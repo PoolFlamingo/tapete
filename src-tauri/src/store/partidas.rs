@@ -3,9 +3,9 @@
 //! tuvo entera, su registro comprimido para repetirla. Aparte del deck: jugar
 //! no cambia su `updated_at`, y al borrar un deck sus partidas se quedan.
 
-use mesa::formato::Formato;
-use mesa::modelo::ComoGano;
-use mesa::{IdJugador, VERSION_CATALOGO};
+use mesa::format::Format;
+use mesa::model::WinMethod;
+use mesa::{PlayerId, CATALOG_VERSION};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -32,7 +32,7 @@ pub enum ModoPartida {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct JugadorHistorial {
-    pub jugador: IdJugador,
+    pub jugador: PlayerId,
     pub nombre: String,
     pub color: String,
     /// El deck de la biblioteca (vacío si no se sabe: un invitado en red).
@@ -58,11 +58,11 @@ pub struct NuevaPartida {
     pub id: String,
     pub empezada: i64,
     pub terminada: i64,
-    pub formato: Formato,
+    pub formato: Format,
     pub modo: ModoPartida,
     pub jugadores: Vec<JugadorHistorial>,
-    pub ganadores: Vec<IdJugador>,
-    pub como: ComoGano,
+    pub ganadores: Vec<PlayerId>,
+    pub como: WinMethod,
     pub nota: String,
     pub rondas: u32,
     pub duracion_ms: u64,
@@ -80,11 +80,11 @@ pub struct FilaPartida {
     pub id: String,
     #[ts(type = "number")]
     pub terminada: i64,
-    pub formato: Formato,
+    pub formato: Format,
     pub modo: ModoPartida,
     pub jugadores: Vec<JugadorHistorial>,
-    pub ganadores: Vec<IdJugador>,
-    pub como: ComoGano,
+    pub ganadores: Vec<PlayerId>,
+    pub como: WinMethod,
     pub nota: String,
     pub rondas: u32,
     #[ts(type = "number")]
@@ -146,7 +146,7 @@ pub fn guardar(db: &Db, p: &NuevaPartida) -> AppResult<()> {
             p.nota,
             p.rondas,
             i64::try_from(p.duracion_ms).unwrap_or(i64::MAX),
-            VERSION_CATALOGO,
+            CATALOG_VERSION,
             p.registro,
         ],
     )?;
@@ -176,8 +176,8 @@ fn completar_listas(db: &Db, p: &mut NuevaPartida) {
             continue;
         }
         if let Ok(Some(l)) = listas::una(db, &j.deck_id, &j.lista_id) {
-            j.cartas_lista = (l.comandantes.len() + l.cartas.len()) as u32;
-            j.lista = l.nombre;
+            j.cartas_lista = (l.commanders.len() + l.cards.len()) as u32;
+            j.lista = l.name;
         }
     }
 }
@@ -224,7 +224,7 @@ pub fn de_deck(db: &Db, deck_id: &str) -> AppResult<HistorialDeck> {
          ORDER BY p.terminada DESC, p.id",
     )?;
     let filas: Vec<FilaPartida> = st
-        .query_map(params![deck_id, VERSION_CATALOGO], fila_de)?
+        .query_map(params![deck_id, CATALOG_VERSION], fila_de)?
         .collect::<Result<_, _>>()?;
     Ok(HistorialDeck {
         partidas: filas.len() as u32,
@@ -253,7 +253,7 @@ pub fn todas(db: &Db, limite: u32, desde: u32) -> AppResult<HistorialGeneral> {
     )?;
     let filas: Vec<FilaPartida> = st
         .query_map(
-            params![VERSION_CATALOGO, limite.min(MAX_PAGINA), desde],
+            params![CATALOG_VERSION, limite.min(MAX_PAGINA), desde],
             fila_de,
         )?
         .collect::<Result<_, _>>()?;
@@ -316,7 +316,7 @@ mod tests {
 
     fn jugador(i: u8, deck_id: &str, puesto: u32) -> JugadorHistorial {
         JugadorHistorial {
-            jugador: IdJugador(i),
+            jugador: PlayerId(i),
             nombre: format!("J{i}"),
             color: "#fff".into(),
             deck_id: deck_id.into(),
@@ -338,7 +338,7 @@ mod tests {
             id: id.into(),
             empezada: t - 1_000,
             terminada: t,
-            formato: Formato::Commander,
+            formato: Format::Commander,
             modo: ModoPartida::Local,
             ganadores: js
                 .iter()
@@ -346,7 +346,7 @@ mod tests {
                 .map(|j| j.jugador)
                 .collect(),
             jugadores: js,
-            como: ComoGano::Combo,
+            como: WinMethod::Combo,
             nota: "gg".into(),
             rondas: 7,
             duracion_ms: 1_000,
@@ -403,7 +403,7 @@ mod tests {
         assert!(h.filas[1].gano && h.filas[1].repetible);
         assert!(!h.filas[0].gano && !h.filas[0].repetible);
         assert_eq!(h.filas[1].jugadores.len(), 2);
-        assert_eq!(h.filas[1].como, ComoGano::Combo);
+        assert_eq!(h.filas[1].como, WinMethod::Combo);
         assert_eq!(registro(&db, "a").unwrap(), Some(vec![1, 2]));
         assert_eq!(registro(&db, "b").unwrap(), None);
         assert_eq!(registro(&db, "no").unwrap(), None);
@@ -516,11 +516,11 @@ mod tests {
         let lista = listas::guardar(
             &db,
             &d.id,
-            &mesa::lista::ListaDeJuego {
+            &mesa::list::GameList {
                 id: String::new(),
-                nombre: "Cien".into(),
-                comandantes: vec!["c1".into()],
-                cartas: vec!["a".into(), "b".into()],
+                name: "Cien".into(),
+                commanders: vec!["c1".into()],
+                cards: vec!["a".into(), "b".into()],
             },
         )
         .unwrap();

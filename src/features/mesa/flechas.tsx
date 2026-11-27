@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { type Mesa, NINGUNA, tableroDe, useMesa } from "@/stores/mesa-store";
@@ -16,7 +16,7 @@ const COLOR_FLECHA = "#e11d48";
  * grande, en sus coordenadas. Lo pone `mesas.tsx` con varios tableros; sin
  * él (un solo tablero), lo de fuera entra por arriba en el centro.
  */
-export const MesasAlrededor = createContext<Partial<Record<IdJugador, { x: number; y: number }>>>(
+export const MesasAlrededor = createContext<Partial<Record<PlayerId, { x: number; y: number }>>>(
 	{},
 );
 
@@ -24,7 +24,7 @@ export const MesasAlrededor = createContext<Partial<Record<IdJugador, { x: numbe
  * El jugador cuyo marcador de vida está en pantalla: yo y, si no hay «yo» (la
  * repetición con todo a la vista), el del tablero que se mira.
  */
-export function duenoDeControles(m: Pick<Mesa, "yo"> & { mirando: IdJugador | null }): IdJugador {
+export function duenoDeControles(m: Pick<Mesa, "yo"> & { mirando: PlayerId | null }): PlayerId {
 	return m.yo ?? tableroDe(m);
 }
 
@@ -76,7 +76,7 @@ export function Flechas({ disp }: { disp: Disposicion }) {
 		}
 		setFantasmas(medidos);
 		// Al borde de arriba, en el centro: la punta no tapa el número.
-		const arriba = (j: IdJugador) => {
+		const arriba = (j: PlayerId) => {
 			const el = document.querySelector(`[${ATRIBUTO_VIDA}="${j}"]`);
 			if (!caja || !el) return null;
 			const r = el.getBoundingClientRect();
@@ -93,7 +93,7 @@ export function Flechas({ disp }: { disp: Disposicion }) {
 	// Lo que entra de fuera, por el borde del campo que se ve (con zoom, `campo`
 	// es el ampliado y sus bordes quedan fuera de la pantalla). Sin zoom es `campo`.
 	const marco = disp.visible ?? disp.campo;
-	const desde = (j: IdJugador) => {
+	const desde = (j: PlayerId) => {
 		const p = entradaDesde(marco.w, marco.h, alrededor[j]);
 		return { x: marco.x + p.x, y: marco.y + p.y };
 	};

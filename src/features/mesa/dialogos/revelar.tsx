@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import type { Destino } from "@/bindings/Destino";
-import type { Filtro } from "@/bindings/Filtro";
-import type { FormaExcavar } from "@/bindings/FormaExcavar";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { RestoExcavar } from "@/bindings/RestoExcavar";
+import type { CardId } from "@/bindings/CardId";
+import type { Destination } from "@/bindings/Destination";
+import type { DigMode } from "@/bindings/DigMode";
+import type { DigRest } from "@/bindings/DigRest";
+import type { Filter } from "@/bindings/Filter";
 import { CampoNumero, Fila, Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { useLang } from "@/components/language-provider";
@@ -26,7 +26,7 @@ import { usePantalla } from "../pantalla";
 
 type Preset = "descubrir" | "cascada" | "hasta" | "revelarN" | "jodah" | "sunbird" | "medida";
 
-const FILTRO_VACIO: Filtro = {
+const FILTRO_VACIO: Filter = {
 	noTierra: false,
 	supertipo: null,
 	tipo: null,
@@ -44,9 +44,9 @@ export function excavacion(
 	n: number,
 	tipo: string,
 	pararTras: number,
-	resto: RestoExcavar,
+	resto: DigRest,
 	medida: { noTierra: boolean; legendaria: boolean },
-): { forma: FormaExcavar; filtro: Filtro; pararTras: number; resto: RestoExcavar } {
+): { forma: DigMode; filtro: Filter; pararTras: number; resto: DigRest } {
 	switch (preset) {
 		case "descubrir":
 			return {
@@ -118,13 +118,13 @@ export function RevelarDialog({ presetInicial }: { presetInicial?: Preset }) {
 	const [n, setN] = useState(3);
 	const [tipo, setTipo] = useState("Creature");
 	const [pararTras, setPararTras] = useState(1);
-	const [resto, setResto] = useState<RestoExcavar>("abajoAlAzar");
+	const [resto, setResto] = useState<DigRest>("abajoAlAzar");
 	const [medida, setMedida] = useState({ noTierra: true, legendaria: false });
 	// Las veces que se repite (Apex Devastator: cascada cuatro veces) y por cuál va.
 	const [veces, setVeces] = useState(1);
 	const [vez, setVez] = useState(1);
-	const [reveladas, setReveladas] = useState<IdCarta[] | null>(null);
-	const [destinos, setDestinos] = useState<Record<IdCarta, DestinoRevelada>>({});
+	const [reveladas, setReveladas] = useState<CardId[] | null>(null);
+	const [destinos, setDestinos] = useState<Record<CardId, DestinoRevelada>>({});
 	const plan = excavacion(preset, n, tipo, pararTras, resto, medida);
 	const repetible = preset === "descubrir" || preset === "cascada" || preset === "jodah";
 	const total = repetible ? veces : 1;
@@ -155,11 +155,11 @@ export function RevelarDialog({ presetInicial }: { presetInicial?: Preset }) {
 	// La que coincide (la última revelada en «hasta que»), elegida para lanzar.
 	const elegidaPorDefecto =
 		plan.forma.tipo === "hastaQueCoincida" ? lista[lista.length - 1] : undefined;
-	const dest = (id: IdCarta): DestinoRevelada =>
+	const dest = (id: CardId): DestinoRevelada =>
 		destinos[id] ?? (id === elegidaPorDefecto ? "lanzar" : "resto");
 	const terminar = async () => {
-		const elegidas: [IdCarta, Destino][] = [];
-		const quedan: IdCarta[] = [];
+		const elegidas: [CardId, Destination][] = [];
+		const quedan: CardId[] = [];
 		for (const id of lista) {
 			const d = dest(id);
 			if (d === "resto") quedan.push(id);
@@ -284,7 +284,7 @@ export function RevelarDialog({ presetInicial }: { presetInicial?: Preset }) {
 						)}
 						{(preset === "hasta" || preset === "revelarN" || preset === "medida") && (
 							<Fila etiqueta={t("El resto va")}>
-								<Selector<RestoExcavar>
+								<Selector<DigRest>
 									valor={resto}
 									onChange={setResto}
 									opciones={[

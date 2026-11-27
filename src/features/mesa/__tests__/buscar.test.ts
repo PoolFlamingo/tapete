@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
 import { arribaTrasSacar, filtrar } from "../dialogos/buscar";
 
-function carta(id: number, nombre: string, tipo: string, colores: string[]): VistaCarta {
+function carta(id: number, nombre: string, tipo: string, colores: string[]): CardView {
 	return {
 		id,
 		origen: {
@@ -28,7 +28,7 @@ function carta(id: number, nombre: string, tipo: string, colores: string[]): Vis
 				esComandante: false,
 			},
 		},
-	} as unknown as VistaCarta;
+	} as unknown as CardView;
 }
 
 const cartas = [
@@ -58,7 +58,7 @@ describe("buscador de la biblioteca", () => {
 		]);
 	});
 	it("las boca abajo que no se conocen no salen", () => {
-		const oculta = { ...cartas[0], origen: null } as unknown as VistaCarta;
+		const oculta = { ...cartas[0], origen: null } as unknown as CardView;
 		expect(filtrar([oculta], { texto: "", tipo: "todo", color: "" })).toEqual([]);
 	});
 });

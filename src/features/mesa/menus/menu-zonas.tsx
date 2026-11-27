@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Zona } from "@/bindings/Zona";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { Zone } from "@/bindings/Zone";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
@@ -30,7 +30,7 @@ function Tecla({ contexto, nombre }: { contexto: "biblioteca" | "mesa"; nombre: 
 }
 
 /** El menú de la biblioteca (`capturas/pablo/10–11`, `14`). */
-export function MenuBiblioteca({ jugador, children }: { jugador: IdJugador; children: ReactNode }) {
+export function MenuBiblioteca({ jugador, children }: { jugador: PlayerId; children: ReactNode }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo ?? 0);
 	const nombre = useMesa((s) => s.jugadores[jugador]?.nombre ?? "");
@@ -189,8 +189,8 @@ export function MenuZona({
 	jugador,
 	children,
 }: {
-	zona: Zona;
-	jugador: IdJugador;
+	zona: Zone;
+	jugador: PlayerId;
 	children: ReactNode;
 }) {
 	const { t } = useLang();
@@ -219,7 +219,7 @@ export function MenuZona({
 										["mano", paraTraducir("A la mano")],
 										["campo", paraTraducir("Al campo")],
 										["exilio", paraTraducir("Al exilio")],
-									] as [Zona, string][]
+									] as [Zone, string][]
 								)
 									.filter(([a]) => a !== zona)
 									.map(([a, nombre]) => (
@@ -278,7 +278,7 @@ export function MenuCampo({
 	posicion,
 }: {
 	/** De quién es el campo (el que se mira). */
-	jugador: IdJugador;
+	jugador: PlayerId;
 	children: ReactNode;
 	/** Dónde se abrió el menú, en posición del motor (para la bolita). */
 	posicion: () => { x: number; y: number };
@@ -386,7 +386,7 @@ export function MenuCampo({
  * al cementerio), hacer que descarte al azar o entera, que la enseñe a todos
  * (Telepathy) o que robe. Queda todo en el registro.
  */
-export function MenuManoAjena({ jugador, children }: { jugador: IdJugador; children: ReactNode }) {
+export function MenuManoAjena({ jugador, children }: { jugador: PlayerId; children: ReactNode }) {
 	const { t } = useLang();
 	const nombre = useMesa((s) => s.jugadores[jugador]?.nombre ?? "");
 	const mirando = useMesa((s) => (s.zonas[`${jugador}:mano`]?.visibles.length ?? 0) > 0);

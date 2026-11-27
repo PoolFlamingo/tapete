@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 
 const hacer = vi.fn();
 vi.mock("../acciones", () => ({ hacer: (a: unknown) => hacer(a) }));
@@ -11,7 +11,7 @@ const { elegirCarta, elegirJugador } = await import("../objetivo");
 const { usePantalla } = await import("../pantalla");
 
 const t = (s: string) => s;
-const carta = (id: number) => ({ id: id as IdCarta, controlador: 1 }) as unknown as VistaCarta;
+const carta = (id: number) => ({ id: id as CardId, controlador: 1 }) as unknown as CardView;
 
 describe("elegir objetivo", () => {
 	beforeEach(() => {
@@ -26,7 +26,7 @@ describe("elegir objetivo", () => {
 	});
 
 	it("una flecha puede acabar en un jugador (pulsar su mesa) y termina el modo", () => {
-		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as IdCarta, flecha: "ataque" });
+		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		expect(elegirJugador(1, t)).toBe(true);
 		expect(hacer).toHaveBeenCalledWith({
 			que: "flecha",
@@ -38,13 +38,13 @@ describe("elegir objetivo", () => {
 	});
 
 	it("adjuntar solo admite cartas: pulsar un jugador no cambia nada", () => {
-		usePantalla.getState().setModo({ tipo: "adjuntar", carta: 3 as IdCarta });
+		usePantalla.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
 		expect(elegirJugador(1, t)).toBe(false);
 		expect(usePantalla.getState().modo).not.toBeNull();
 	});
 
 	it("una flecha a una carta de otra mesa la apunta y termina el modo", () => {
-		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as IdCarta, flecha: "objetivo" });
+		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "objetivo" });
 		expect(elegirCarta(carta(9), t)).toBe(true);
 		expect(hacer).toHaveBeenCalledWith({
 			que: "flecha",
@@ -58,9 +58,9 @@ describe("elegir objetivo", () => {
 		hacer.mockResolvedValue(true);
 		usePantalla.getState().setModo({
 			tipo: "flecha",
-			de: 3 as IdCarta,
+			de: 3 as CardId,
 			flecha: "ataque",
-			con: [4 as IdCarta, 9 as IdCarta],
+			con: [4 as CardId, 9 as CardId],
 		});
 		expect(elegirCarta(carta(9), t)).toBe(true);
 		await vi.waitFor(() => expect(hacer).toHaveBeenCalledTimes(2));
@@ -77,9 +77,9 @@ describe("elegir objetivo", () => {
 		hacer.mockResolvedValue(false);
 		usePantalla.getState().setModo({
 			tipo: "flecha",
-			de: 3 as IdCarta,
+			de: 3 as CardId,
 			flecha: "ataque",
-			con: [4 as IdCarta],
+			con: [4 as CardId],
 		});
 		expect(elegirJugador(1, t)).toBe(true);
 		await new Promise((r) => setTimeout(r, 0));

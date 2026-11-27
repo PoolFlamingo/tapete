@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 
-use mesa::modelo::RefImagen;
+use mesa::model::ImageRef;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -35,7 +35,7 @@ pub struct OriginalMesa {
     pub idioma: String,
     /// Sus caras en el idioma pedido o, si no existe, en inglés. Vacío: no
     /// hay otra impresión y la carta se queda como está.
-    pub caras: Vec<RefImagen>,
+    pub caras: Vec<ImageRef>,
 }
 
 /// El código de Scryfall al que se pide cada idioma de la interfaz: los que
@@ -67,7 +67,7 @@ pub async fn localizar<A: CardApi>(
     carpeta: &Path,
     carta: &ScryCard,
     idioma: &str,
-) -> AppResult<Option<Vec<RefImagen>>> {
+) -> AppResult<Option<Vec<ImageRef>>> {
     let mut objetivo = None;
     for lang in [idioma, "en"] {
         if carta.lang == lang {
@@ -100,9 +100,9 @@ pub async fn localizar<A: CardApi>(
             let img = proxy_core::imaging::decode::decode(&bytes)?;
             guardar_scryfall_en(carpeta, &objetivo.id, cara, &img)?;
         }
-        caras.push(RefImagen::Scryfall {
+        caras.push(ImageRef::Scryfall {
             id: objetivo.id.clone(),
-            cara,
+            face: cara,
             url,
         });
     }
@@ -114,7 +114,7 @@ pub async fn localizar<A: CardApi>(
 #[derive(Debug, Clone)]
 enum Estado {
     EnCurso,
-    Hecho(Vec<RefImagen>),
+    Hecho(Vec<ImageRef>),
 }
 
 static MEMORIA: OnceLock<Mutex<BTreeMap<(String, String), Estado>>> = OnceLock::new();
@@ -152,7 +152,7 @@ pub fn reclamar(scryfall_id: &str, idioma: &str) -> Toca {
 }
 
 /// Anota el resultado; si falló, se quita la marca para poder reintentar.
-pub fn terminar(scryfall_id: &str, idioma: &str, caras: Option<Vec<RefImagen>>) {
+pub fn terminar(scryfall_id: &str, idioma: &str, caras: Option<Vec<ImageRef>>) {
     let mut m = memoria();
     let clave = (scryfall_id.to_string(), idioma.to_string());
     match caras {
@@ -245,9 +245,9 @@ mod tests {
         d
     }
 
-    fn id_de(r: &RefImagen) -> &str {
+    fn id_de(r: &ImageRef) -> &str {
         match r {
-            RefImagen::Scryfall { id, .. } => id,
+            ImageRef::Scryfall { id, .. } => id,
             _ => "",
         }
     }
@@ -312,7 +312,7 @@ mod tests {
         assert!(matches!(reclamar(id, "es"), Toca::Esperar));
         // Otro idioma es otra cosa.
         assert!(matches!(reclamar(id, "fr"), Toca::Resolver));
-        terminar(id, "es", Some(vec![RefImagen::Generica]));
+        terminar(id, "es", Some(vec![ImageRef::Generic]));
         assert!(matches!(reclamar(id, "es"), Toca::Reenviar(_)));
         // Si falló, se puede reintentar.
         terminar(id, "fr", None);

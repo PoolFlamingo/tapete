@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { OrigenFicha } from "@/bindings/OrigenFicha";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { TokenSource } from "@/bindings/TokenSource";
 import { CampoNumero, Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -40,12 +40,12 @@ const AYUDA = [
  * ayuda, cualquiera de Scryfall (o una carta de verdad para copiarla) y una
  * libre. Cantidad y «como un montón».
  */
-export function FichasDialog({ para: paraInicial }: { para?: IdJugador }) {
+export function FichasDialog({ para: paraInicial }: { para?: PlayerId }) {
 	const { t, mensaje } = useLang();
 	const yo = useMesa((s) => s.yo ?? 0);
 	const jugadores = useMesa((s) => s.jugadores);
 	// Para quién (Beast Within, Forbidden Orchard…): de fábrica, el del campo donde se abrió.
-	const [para, setPara] = useState<IdJugador>(paraInicial ?? yo);
+	const [para, setPara] = useState<PlayerId>(paraInicial ?? yo);
 	const delDeck = useMesa((s) => s.jugadores[yo]?.fichas ?? NINGUNA);
 	const [cantidad, setCantidad] = useState(1);
 	const [monton, setMonton] = useState(false);
@@ -57,11 +57,11 @@ export function FichasDialog({ para: paraInicial }: { para?: IdJugador }) {
 	const [libre, setLibre] = useState({ nombre: "", fuerza: "1", resistencia: "1" });
 	const cerrar = () => usePantalla.getState().abrir(null);
 
-	const crear = async (de: OrigenFicha) => {
+	const crear = async (de: TokenSource) => {
 		// Las del deck son las de quien juega: para otro, van como carta.
 		const origen =
 			de.tipo === "delDeck" && para !== yo && delDeck[de.indice]
-				? ({ tipo: "carta", origen: delDeck[de.indice] } as OrigenFicha)
+				? ({ tipo: "carta", origen: delDeck[de.indice] } as TokenSource)
 				: de;
 		const ok = await hacerPor(para, { que: "crearFicha", de: origen, cantidad, monton, pos: null });
 		if (ok) cerrar();

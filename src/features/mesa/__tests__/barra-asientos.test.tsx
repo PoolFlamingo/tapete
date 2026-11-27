@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 
 const hacer = vi.fn();
 const mirarJugador = vi.fn();
@@ -88,7 +88,7 @@ describe("la barra de asientos del móvil", () => {
 	});
 
 	it("con una flecha en marcha, tocar a un jugador lo marca como objetivo", () => {
-		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as IdCarta, flecha: "ataque" });
+		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		pintar();
 		pulsar(fila("Bea"));
 		expect(hacer).toHaveBeenCalledWith({
@@ -102,7 +102,7 @@ describe("la barra de asientos del móvil", () => {
 	});
 
 	it("el ojo enseña su tablero sin terminar la flecha, para apuntar a una de sus cartas", () => {
-		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as IdCarta, flecha: "ataque" });
+		usePantalla.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		pintar();
 		const ojo = caja.querySelector('[aria-label="Ver el tablero de Bea"]');
 		if (!ojo) throw new Error("no está el ojo");
@@ -115,7 +115,7 @@ describe("la barra de asientos del móvil", () => {
 	});
 
 	it("adjuntar solo admite cartas: tocar sigue cambiando de tablero", () => {
-		usePantalla.getState().setModo({ tipo: "adjuntar", carta: 3 as IdCarta });
+		usePantalla.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
 		pintar();
 		pulsar(fila("Bea"));
 		expect(mirarJugador).toHaveBeenCalledWith(2);
@@ -150,7 +150,7 @@ describe("la barra de asientos del móvil", () => {
 		pulsar(plegar);
 		expect(botones().some((b) => b.textContent?.includes("Bea"))).toBe(false);
 		act(() =>
-			usePantalla.getState().setModo({ tipo: "flecha", de: 3 as IdCarta, flecha: "ataque" }),
+			usePantalla.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" }),
 		);
 		expect(botones().some((b) => b.textContent?.includes("Bea"))).toBe(true);
 		// Al terminar vuelve a como estaba.

@@ -1,5 +1,5 @@
-import type { IdEquipo } from "@/bindings/IdEquipo";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { TeamId } from "@/bindings/TeamId";
 
 /**
  * **Cuentas del final de partida** (H1). Quién queda en pie, el orden de
@@ -8,7 +8,7 @@ import type { IdJugador } from "@/bindings/IdJugador";
  */
 
 /** Lo mínimo de cada jugador que hace falta para saber si queda un ganador. */
-export type EstadoDeJugador = { eliminado: boolean; equipo: IdEquipo | null };
+export type EstadoDeJugador = { eliminado: boolean; equipo: TeamId | null };
 
 /**
  * Los que ganarían si se terminara ahora: el único que sigue en pie o, con
@@ -16,9 +16,9 @@ export type EstadoDeJugador = { eliminado: boolean; equipo: IdEquipo | null };
  * uno (o de un equipo) en pie, si no queda nadie o si se juega solo.
  */
 export function ganadoresEnPie(
-	asientos: readonly IdJugador[],
-	estado: (id: IdJugador) => EstadoDeJugador | undefined,
-): IdJugador[] {
+	asientos: readonly PlayerId[],
+	estado: (id: PlayerId) => EstadoDeJugador | undefined,
+): PlayerId[] {
 	if (asientos.length < 2) return [];
 	const vivos = asientos.filter((id) => estado(id)?.eliminado === false);
 	if (vivos.length === 0) return [];

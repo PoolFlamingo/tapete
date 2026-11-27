@@ -8,7 +8,7 @@
 //! abriendo una guardada del historial (`desde_guardada`, en una sesión que
 //! solo existe para verla).
 
-use mesa::{aplicar, Cambio, IdJugador, Partida};
+use mesa::{apply, Change, Game, PlayerId};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -19,11 +19,11 @@ use crate::error::{AppError, AppResult, ErrorCode};
 /// El estado de la repetición dentro de la sesión.
 pub struct Repeticion {
     /// La partida en el punto que se mira.
-    pub punto: Partida,
+    pub punto: Game,
     /// Cuántos eventos vigentes se han aplicado (0 = antes del primero).
     pub pos: u32,
     /// Quién mira: un jugador, o todo (`None`).
-    pub como: Option<IdJugador>,
+    pub como: Option<PlayerId>,
     /// Los `seq` de los eventos vigentes, en orden.
     seqs: Vec<u64>,
     /// Dónde empieza cada turno.
@@ -41,7 +41,7 @@ pub struct Hito {
     pub pos: u32,
     pub turno: u32,
     pub ronda: u32,
-    pub activo: IdJugador,
+    pub activo: PlayerId,
     #[ts(type = "number")]
     pub t_ms: u64,
 }
@@ -54,7 +54,7 @@ pub struct VistaRepeticion {
     /// Eventos que cuentan.
     pub total: u32,
     pub pos: u32,
-    pub como: Option<IdJugador>,
+    pub como: Option<PlayerId>,
     pub hitos: Vec<Hito>,
     /// La hora (del anfitrión) de cada evento, para el ritmo de la reproducción.
     #[ts(type = "Array<number>")]
@@ -75,7 +75,7 @@ impl Sesion {
         if self.repeticion.is_none() {
             let (seqs, hitos) = indice(self)?;
             let pos = seqs.len() as u32;
-            let punto = self.registro.partida().clone();
+            let punto = self.registro.game().clone();
             self.repeticion = Some(Repeticion {
                 punto,
                 pos,
@@ -93,20 +93,20 @@ impl Sesion {
     pub fn repeticion_ir(
         &mut self,
         pos: u32,
-        como: Option<IdJugador>,
+        como: Option<PlayerId>,
     ) -> AppResult<VistaRepeticion> {
         let fuera = || AppError::new(ErrorCode::Rejected).with("motivo", "no_es_repeticion");
         let r = self.repeticion.as_ref().ok_or_else(fuera)?;
         let pos = pos.min(r.seqs.len() as u32);
         if let Some(c) = como {
-            if self.registro.partida().jugador(c).is_none() {
+            if self.registro.game().player(c).is_none() {
                 return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_existe"));
             }
         }
         // Un mensaje dicho en medio de algo que se deshizo: la mesa, la del
         // último evento de antes que sigue en pie.
         let mut n = pos as usize;
-        while n > 0 && self.registro.en_lo_deshecho(r.seqs[n - 1]) {
+        while n > 0 && self.registro.in_undone(r.seqs[n - 1]) {
             n -= 1;
         }
         let seq = match n {
@@ -115,7 +115,7 @@ impl Sesion {
         };
         let punto = self
             .registro
-            .en(seq.max(self.registro.inicial.seq))
+            .within(seq.max(self.registro.initial.seq))
             .map_err(|e| AppError::new(ErrorCode::Rejected).with("motivo", e.to_string()))?;
         if let Some(r) = self.repeticion.as_mut() {
             r.punto = punto;
@@ -152,7 +152,7 @@ impl Sesion {
             .repeticion
             .as_ref()
             .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("motivo", "no_es_repeticion"))?;
-        let vigentes = self.registro.vigentes();
+        let vigentes = self.registro.in_effect();
         Ok(VistaRepeticion {
             total: r.seqs.len() as u32,
             pos: r.pos,
@@ -168,31 +168,31 @@ impl Sesion {
 /// registro entero una vez, aplicando también lo deshecho para que cada
 /// estado sea el de verdad.
 fn indice(s: &Sesion) -> AppResult<(Vec<u64>, Vec<Hito>)> {
-    let vigentes = s.registro.vigentes();
+    let vigentes = s.registro.in_effect();
     let seqs: Vec<u64> = vigentes.iter().map(|e| e.seq).collect();
-    let mut p = s.registro.inicial.clone();
-    let mut ultimo = p.turno.numero;
+    let mut p = s.registro.initial.clone();
+    let mut ultimo = p.turn.number;
     let mut hitos = Vec::new();
     let mut pos = 0u32;
     let mut siguiente = 0usize;
-    for ev in &s.registro.eventos {
-        aplicar(&mut p, ev).map_err(|e| {
+    for ev in &s.registro.events {
+        apply(&mut p, ev).map_err(|e| {
             AppError::new(ErrorCode::Internal).with("detalle", format!("repetición: {e}"))
         })?;
         if siguiente < seqs.len() && seqs[siguiente] == ev.seq {
             siguiente += 1;
             pos += 1;
-            if !matches!(ev.cambio, Cambio::Restaurar { .. }) && p.turno.numero != ultimo {
+            if !matches!(ev.change, Change::Restore { .. }) && p.turn.number != ultimo {
                 hitos.push(Hito {
                     pos,
-                    turno: p.turno.numero,
-                    ronda: p.turno.ronda,
-                    activo: p.turno.activo,
+                    turno: p.turn.number,
+                    ronda: p.turn.round,
+                    activo: p.turn.active,
                     t_ms: ev.t_ms,
                 });
             }
         }
-        ultimo = p.turno.numero;
+        ultimo = p.turn.number;
     }
     Ok((seqs, hitos))
 }
@@ -201,15 +201,15 @@ fn indice(s: &Sesion) -> AppResult<(Vec<u64>, Vec<Hito>)> {
 mod tests {
     use super::*;
     use crate::mesa::sesion::tests::{config, mazo};
-    use mesa::Accion;
+    use mesa::Action;
 
     fn jugada() -> Sesion {
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         for _ in 0..6 {
-            s.accion(Accion::Robar { n: 1 }, None).unwrap();
-            s.accion(Accion::PasarTurno, None).unwrap();
+            s.accion(Action::Draw { n: 1 }, None).unwrap();
+            s.accion(Action::PassTurn, None).unwrap();
         }
         s
     }
@@ -217,27 +217,27 @@ mod tests {
     #[test]
     fn ir_a_cualquier_punto_da_la_huella_de_ese_momento() {
         let mut s = jugada();
-        let total = s.registro.vigentes().len() as u32;
+        let total = s.registro.in_effect().len() as u32;
         let v = s.entrar_repeticion(false).unwrap();
         assert_eq!(v.total, total);
         assert_eq!(v.pos, total);
-        let final_ = mesa::huella(s.partida());
+        let final_ = mesa::fingerprint(s.partida());
         for pos in [0, 1, 5, total / 2, total - 1, total] {
             s.repeticion_ir(pos, None).unwrap();
             let seq = if pos == 0 {
-                s.registro.vigentes()[0].seq - 1
+                s.registro.in_effect()[0].seq - 1
             } else {
-                s.registro.vigentes()[pos as usize - 1].seq
+                s.registro.in_effect()[pos as usize - 1].seq
             };
-            let esperada = s.registro.en(seq).unwrap();
+            let esperada = s.registro.within(seq).unwrap();
             assert_eq!(
-                mesa::huella(s.en_pantalla()),
-                mesa::huella(&esperada),
+                mesa::fingerprint(s.en_pantalla()),
+                mesa::fingerprint(&esperada),
                 "pos {pos}"
             );
         }
         s.repeticion_ir(total, None).unwrap();
-        assert_eq!(mesa::huella(s.en_pantalla()), final_);
+        assert_eq!(mesa::fingerprint(s.en_pantalla()), final_);
     }
 
     #[test]
@@ -246,28 +246,25 @@ mod tests {
         let v = s.entrar_repeticion(false).unwrap();
         assert!(v.hitos.len() >= 6, "{:?}", v.hitos);
         assert!(v.hitos.windows(2).all(|w| w[0].pos < w[1].pos));
-        let e = s.accion(Accion::Robar { n: 1 }, None).unwrap_err();
+        let e = s.accion(Action::Draw { n: 1 }, None).unwrap_err();
         assert_eq!(e.params["motivo"], "repeticion");
         assert!(!s.guardable());
         // Salir deja la partida como terminó.
         s.repeticion_ir(0, None).unwrap();
         s.salir_de_repeticion();
         assert!(s.repeticion.is_none());
-        assert_eq!(
-            s.en_pantalla().turno.numero,
-            s.registro.partida().turno.numero
-        );
+        assert_eq!(s.en_pantalla().turn.number, s.registro.game().turn.number);
     }
 
     #[test]
     fn ver_como_un_jugador_o_todo_y_uno_que_no_existe() {
         let mut s = jugada();
         s.entrar_repeticion(false).unwrap();
-        s.repeticion_ir(3, Some(IdJugador(0))).unwrap();
-        assert_eq!(s.vista().yo, Some(IdJugador(0)));
+        s.repeticion_ir(3, Some(PlayerId(0))).unwrap();
+        assert_eq!(s.vista().me, Some(PlayerId(0)));
         s.repeticion_ir(3, None).unwrap();
-        assert_eq!(s.vista().yo, None);
-        assert!(s.repeticion_ir(3, Some(IdJugador(9))).is_err());
+        assert_eq!(s.vista().me, None);
+        assert!(s.repeticion_ir(3, Some(PlayerId(9))).is_err());
     }
 
     #[test]
@@ -276,28 +273,31 @@ mod tests {
         let g = guardada::de_sesion(&s);
         let r = Sesion::desde_guardada(g).unwrap();
         assert!(r.repeticion.as_ref().is_some_and(|x| x.desde_historial));
-        assert_eq!(mesa::huella(r.partida()), mesa::huella(s.partida()));
+        assert_eq!(
+            mesa::fingerprint(r.partida()),
+            mesa::fingerprint(s.partida())
+        );
     }
 
     #[test]
     fn cada_punto_coincide_con_la_huella_que_tenia_al_jugarse() {
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        let mut huellas = vec![mesa::huella(s.partida())];
-        let mut jugar = |s: &mut Sesion, a: Accion| {
+        let mut huellas = vec![mesa::fingerprint(s.partida())];
+        let mut jugar = |s: &mut Sesion, a: Action| {
             s.accion(a, None).unwrap();
-            huellas.push(mesa::huella(s.partida()));
+            huellas.push(mesa::fingerprint(s.partida()));
         };
-        jugar(&mut s, Accion::QuedarseCon { al_fondo: vec![] });
+        jugar(&mut s, Action::KeepHand { to_bottom: vec![] });
         for _ in 0..8 {
-            jugar(&mut s, Accion::Robar { n: 1 });
-            jugar(&mut s, Accion::Barajar);
-            jugar(&mut s, Accion::PasarTurno);
+            jugar(&mut s, Action::Draw { n: 1 });
+            jugar(&mut s, Action::Shuffle);
+            jugar(&mut s, Action::PassTurn);
         }
         s.entrar_repeticion(false).unwrap();
         assert_eq!(huellas.len(), s.repeticion.as_ref().unwrap().seqs.len() + 1);
         for (pos, esperada) in huellas.iter().enumerate() {
             s.repeticion_ir(pos as u32, None).unwrap();
-            assert_eq!(&mesa::huella(s.en_pantalla()), esperada, "pos {pos}");
+            assert_eq!(&mesa::fingerprint(s.en_pantalla()), esperada, "pos {pos}");
         }
     }
 }

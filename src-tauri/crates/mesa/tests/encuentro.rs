@@ -1,139 +1,139 @@
 //! Encuentros (G6): el marcador y el cambio de cartas con el banquillo.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::encuentro::{cambiar, Encuentro, ErrorEncuentro};
-use mesa::modelo::{Partida, RefZona, Zona};
-use mesa::preparar::{iniciar, Seccion};
-use mesa::IdJugador;
+use common::*;
+use mesa::matches::{swap, Match, MatchError};
+use mesa::model::{Game, Zone, ZoneRef};
+use mesa::setup::{initialize, TableSection};
+use mesa::PlayerId;
 
-const A: IdJugador = IdJugador(0);
-const B: IdJugador = IdJugador(1);
+const A: PlayerId = PlayerId(0);
+const B: PlayerId = PlayerId(1);
 
-fn en_biblioteca(p: &Partida, j: IdJugador) -> Vec<String> {
-    p.zona(&RefZona::de(j, Zona::Biblioteca))
+fn in_library(p: &Game, j: PlayerId) -> Vec<String> {
+    p.zone(&ZoneRef::from(j, Zone::Library))
         .iter()
-        .map(|c| p.cartas[c].origen.carta_deck.clone())
+        .map(|c| p.cards[c].origin.deck_card.clone())
         .collect()
 }
 
-fn cuantas(p: &Partida, j: IdJugador) -> usize {
-    p.zona(&RefZona::de(j, Zona::Biblioteca)).len() + p.zona(&RefZona::de(j, Zona::Mano)).len()
+fn count(p: &Game, j: PlayerId) -> usize {
+    p.zone(&ZoneRef::from(j, Zone::Library)).len() + p.zone(&ZoneRef::from(j, Zone::Hand)).len()
 }
 
-fn en_partida(p: &Partida, j: IdJugador) -> Vec<String> {
-    let mut v = en_biblioteca(p, j);
+fn in_game(p: &Game, j: PlayerId) -> Vec<String> {
+    let mut v = in_library(p, j);
     v.extend(
-        p.zona(&RefZona::de(j, Zona::Mano))
+        p.zone(&ZoneRef::from(j, Zone::Hand))
             .iter()
-            .map(|c| p.cartas[c].origen.carta_deck.clone()),
+            .map(|c| p.cards[c].origin.deck_card.clone()),
     );
     v
 }
 
 #[test]
-fn solo_se_ofrecen_1_3_y_5() {
+fn only_1_3_and_5_are_offered() {
     for ok in [1u8, 3, 5] {
-        assert!(Encuentro::nuevo(ok).is_ok());
+        assert!(Match::new_card(ok).is_ok());
     }
     for mal in [0u8, 2, 4, 7] {
-        assert_eq!(Encuentro::nuevo(mal), Err(ErrorEncuentro::Duracion));
+        assert_eq!(Match::new_card(mal), Err(MatchError::Duration));
     }
 }
 
 #[test]
-fn al_mejor_de_tres_gana_quien_llega_a_dos() {
-    let mut e = Encuentro::nuevo(3).unwrap();
-    assert_eq!(e.necesarias(), 2);
+fn best_of_three_is_won_at_two() {
+    let mut e = Match::new_card(3).unwrap();
+    assert_eq!(e.needed(), 2);
     // Primera partida en curso: aún sin terminar.
-    let s = e.estado(2, None);
+    let s = e.state(2, None);
     assert_eq!(
-        (s.marcador.clone(), s.jugadas, s.terminado),
+        (s.score.clone(), s.plays, s.finished),
         (vec![0, 0], 0, false)
     );
     // Termina: la cuenta ya cuenta la de ahora, sin cerrarla.
-    let s = e.estado(2, Some(&[A]));
-    assert_eq!((s.marcador, s.jugadas, s.terminado), (vec![1, 0], 1, false));
-    e.cerrar(vec![A]);
-    e.cerrar(vec![B]);
-    let s = e.estado(2, None);
-    assert_eq!(s.marcador, vec![1, 1]);
-    assert!(!s.terminado);
+    let s = e.state(2, Some(&[A]));
+    assert_eq!((s.score, s.plays, s.finished), (vec![1, 0], 1, false));
+    e.close(vec![A]);
+    e.close(vec![B]);
+    let s = e.state(2, None);
+    assert_eq!(s.score, vec![1, 1]);
+    assert!(!s.finished);
     // La tercera, para B: 1–2.
-    let s = e.estado(2, Some(&[B]));
-    assert_eq!(s.marcador, vec![1, 2]);
-    assert!(s.terminado);
-    assert_eq!(s.ganadores, vec![B]);
+    let s = e.state(2, Some(&[B]));
+    assert_eq!(s.score, vec![1, 2]);
+    assert!(s.finished);
+    assert_eq!(s.winners, vec![B]);
 }
 
 #[test]
-fn a_una_sola_partida_se_acaba_al_terminar_la_primera() {
-    let e = Encuentro::nuevo(1).unwrap();
-    assert!(!e.estado(2, None).terminado);
-    assert!(e.estado(2, Some(&[A])).terminado);
+fn single_game_match_ends_after_the_first() {
+    let e = Match::new_card(1).unwrap();
+    assert!(!e.state(2, None).finished);
+    assert!(e.state(2, Some(&[A])).finished);
 }
 
 #[test]
-fn con_tablas_se_acaba_al_agotar_las_partidas() {
-    let mut e = Encuentro::nuevo(3).unwrap();
-    e.cerrar(vec![]);
-    e.cerrar(vec![]);
-    let s = e.estado(2, Some(&[]));
-    assert_eq!(s.marcador, vec![0, 0]);
-    assert!(s.terminado);
-    assert!(s.ganadores.is_empty());
+fn drawn_match_ends_when_games_run_out() {
+    let mut e = Match::new_card(3).unwrap();
+    e.close(vec![]);
+    e.close(vec![]);
+    let s = e.state(2, Some(&[]));
+    assert_eq!(s.score, vec![0, 0]);
+    assert!(s.finished);
+    assert!(s.winners.is_empty());
 }
 
 #[test]
-fn un_equipo_gana_junto() {
-    let mut e = Encuentro::nuevo(3).unwrap();
-    e.cerrar(vec![IdJugador(0), IdJugador(1)]);
-    let s = e.estado(4, Some(&[IdJugador(0), IdJugador(1)]));
-    assert_eq!(s.marcador, vec![2, 2, 0, 0]);
-    assert_eq!(s.ganadores, vec![IdJugador(0), IdJugador(1)]);
+fn a_team_wins_together() {
+    let mut e = Match::new_card(3).unwrap();
+    e.close(vec![PlayerId(0), PlayerId(1)]);
+    let s = e.state(4, Some(&[PlayerId(0), PlayerId(1)]));
+    assert_eq!(s.score, vec![2, 2, 0, 0]);
+    assert_eq!(s.winners, vec![PlayerId(0), PlayerId(1)]);
 }
 
 #[test]
-fn empieza_la_siguiente_quien_perdio() {
-    assert_eq!(Encuentro::primero_siguiente(2, &[A]), Some(B));
-    assert_eq!(Encuentro::primero_siguiente(2, &[B]), Some(A));
+fn loser_starts_the_next_one() {
+    assert_eq!(Match::next_first(2, &[A]), Some(B));
+    assert_eq!(Match::next_first(2, &[B]), Some(A));
     // Un equipo ganador deja empezar al primero de los que perdieron.
     assert_eq!(
-        Encuentro::primero_siguiente(4, &[IdJugador(0), IdJugador(1)]),
-        Some(IdJugador(2))
+        Match::next_first(4, &[PlayerId(0), PlayerId(1)]),
+        Some(PlayerId(2))
     );
     // Tablas: al azar.
-    assert_eq!(Encuentro::primero_siguiente(2, &[]), None);
+    assert_eq!(Match::next_first(2, &[]), None);
 }
 
 #[test]
-fn cambiar_dos_cartas_las_deja_en_la_biblioteca_de_la_partida_siguiente() {
+fn swapping_two_cards_leaves_them_in_next_game_library() {
     let mut d = deck("D0");
     let antes: usize = d
-        .cartas
+        .cards
         .iter()
-        .filter(|c| c.seccion == Seccion::Mazo)
+        .filter(|c| c.section == TableSection::Deck)
         .count();
     // Entran dos del banquillo (una añadida a la de siempre) y salen dos tierras.
     let mut extra = d
-        .cartas
+        .cards
         .iter()
-        .find(|c| c.seccion == Seccion::Banquillo)
+        .find(|c| c.section == TableSection::Sideboard)
         .unwrap()
         .clone();
-    extra.carta_deck = "deck-Pyroblast 2".into();
-    extra.origen.carta_deck = "deck-Pyroblast 2".into();
-    d.cartas.push(extra);
+    extra.deck_card = "deck-Pyroblast 2".into();
+    extra.origin.deck_card = "deck-Pyroblast 2".into();
+    d.cards.push(extra);
     let sale = vec!["deck-Forest 0".to_string(), "deck-Forest 1".to_string()];
     let entra = vec!["deck-Pyroblast".to_string(), "deck-Pyroblast 2".to_string()];
-    cambiar(&mut d, &sale, &entra).unwrap();
+    swap(&mut d, &sale, &entra).unwrap();
 
     let mut cfg = config(2);
-    cfg.formato = mesa::formato::Formato::Constructed;
-    cfg.jugadores[0].mazo = d;
-    let p = iniciar("p".into(), cfg, 7, 0).unwrap();
-    let cartas = en_partida(&p, A);
+    cfg.format = mesa::format::Format::Constructed;
+    cfg.players[0].library_zone = d;
+    let p = initialize("p".into(), cfg, 7, 0).unwrap();
+    let cartas = in_game(&p, A);
     for id in &entra {
         assert!(cartas.contains(id), "{id} debería estar en el mazo");
     }
@@ -142,42 +142,42 @@ fn cambiar_dos_cartas_las_deja_en_la_biblioteca_de_la_partida_siguiente() {
     }
     // El resto sigue donde estaba y el tamaño es el mismo.
     assert!(cartas.contains(&"deck-Forest 2".to_string()));
-    assert_eq!(cuantas(&p, A), antes);
+    assert_eq!(count(&p, A), antes);
 }
 
 #[test]
-fn cambiar_valida_antes_de_tocar_nada() {
+fn swap_validates_before_changing_anything() {
     let mut d = deck("D0");
     let original = d.clone();
     let uno = |s: &str| vec![s.to_string()];
     assert_eq!(
-        cambiar(&mut d, &uno("deck-Forest 0"), &[]),
-        Err(ErrorEncuentro::Tamano)
+        swap(&mut d, &uno("deck-Forest 0"), &[]),
+        Err(MatchError::Size)
     );
     assert_eq!(
-        cambiar(&mut d, &uno("deck-Pyroblast"), &uno("deck-Pyroblast")),
-        Err(ErrorEncuentro::Repetida("deck-Pyroblast".into()))
+        swap(&mut d, &uno("deck-Pyroblast"), &uno("deck-Pyroblast")),
+        Err(MatchError::Duplicate("deck-Pyroblast".into()))
     );
     // Lo que sale tiene que estar en el mazo (no en el banquillo, ni ser el comandante).
     assert!(matches!(
-        cambiar(&mut d, &uno("deck-Pyroblast"), &uno("deck-Forest 0")),
-        Err(ErrorEncuentro::NoEstaEnElMazo(_))
+        swap(&mut d, &uno("deck-Pyroblast"), &uno("deck-Forest 0")),
+        Err(MatchError::NotInDeck(_))
     ));
     assert!(matches!(
-        cambiar(&mut d, &uno("deck-Yusri"), &uno("deck-Pyroblast")),
-        Err(ErrorEncuentro::NoEstaEnElMazo(_))
+        swap(&mut d, &uno("deck-Yusri"), &uno("deck-Pyroblast")),
+        Err(MatchError::NotInDeck(_))
     ));
     // Lo que entra tiene que estar en el banquillo.
     assert!(matches!(
-        cambiar(&mut d, &uno("deck-Forest 0"), &uno("deck-Forest 1")),
-        Err(ErrorEncuentro::NoEstaEnElBanquillo(_))
+        swap(&mut d, &uno("deck-Forest 0"), &uno("deck-Forest 1")),
+        Err(MatchError::NotInSideboard(_))
     ));
     assert!(matches!(
-        cambiar(&mut d, &uno("deck-Forest 0"), &uno("no-existe")),
-        Err(ErrorEncuentro::NoEstaEnElBanquillo(_))
+        swap(&mut d, &uno("deck-Forest 0"), &uno("no-existe")),
+        Err(MatchError::NotInSideboard(_))
     ));
     // Y si una de dos falla, no se ha movido ninguna.
-    assert!(cambiar(
+    assert!(swap(
         &mut d,
         &["deck-Forest 0".to_string(), "deck-Forest 1".to_string()],
         &["deck-Pyroblast".to_string(), "no-existe".to_string()],

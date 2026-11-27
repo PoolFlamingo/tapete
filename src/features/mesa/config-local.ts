@@ -1,8 +1,8 @@
 import type { ConfigMesa } from "@/bindings/ConfigMesa";
-import type { Equipo } from "@/bindings/Equipo";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import type { JugadorMesa } from "@/bindings/JugadorMesa";
-import type { Variantes } from "@/bindings/Variantes";
+import type { Team } from "@/bindings/Team";
+import type { Variants } from "@/bindings/Variants";
 import { COLOR_CONTRA_ARCHIENEMIGO, COLORES_EQUIPO, COLORES_JUGADOR } from "./colores";
 import { opcionesDeFabrica } from "./opciones-fabrica";
 
@@ -25,7 +25,7 @@ export type AsientoLocal = {
 };
 
 export type AjustesLocal = {
-	formato: Formato;
+	formato: Format;
 	modo: ModoEquiposLocal;
 	fuegoAmigo: boolean;
 	vidaCompartida: boolean;
@@ -45,7 +45,7 @@ export type AjustesLocal = {
 export type AlMejorDe = 1 | 3 | 5;
 
 /** Los formatos con banquillo entre partidas. */
-export function conBanquillo(f: Formato): boolean {
+export function conBanquillo(f: Format): boolean {
 	return f === "constructed" || f === "limited";
 }
 
@@ -91,7 +91,7 @@ export function asientoArchienemigo(a: AjustesLocal, jugadores: number): number 
 	return Math.max(0, Math.min(a.archienemigo, jugadores - 1));
 }
 
-export function variantesDe(a: AjustesLocal, jugadores = MAX_JUGADORES): Variantes {
+export function variantesDe(a: AjustesLocal, jugadores = MAX_JUGADORES): Variants {
 	return {
 		// Archenemy es «todos contra uno»: los demás van en un equipo sin fuego amigo.
 		equipos:
@@ -119,7 +119,7 @@ export function equiposDe(
 	vidaInicial: number,
 	nombre: NombreDeEquipo,
 	heroes = nombre(1),
-): Equipo[] {
+): Team[] {
 	if (a.modo === "archienemigo") {
 		return [{ id: 0, nombre: heroes, color: COLOR_CONTRA_ARCHIENEMIGO, vidaCompartida: null }];
 	}

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -53,7 +53,7 @@ export function VidaJugador({
 	ajena = false,
 	conNombre = false,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	ajena?: boolean;
 	conNombre?: boolean;
 }) {
@@ -215,7 +215,7 @@ function MenuJugador({
 	ajena,
 	children,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	ajena: boolean;
 	children: React.ReactNode;
 }) {
@@ -392,7 +392,7 @@ export function OpcionesDeVida({
 	jugador,
 	children,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	children?: React.ReactNode;
 }) {
 	const { t } = useLang();

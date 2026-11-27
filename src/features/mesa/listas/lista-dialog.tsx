@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { AvisoLista } from "@/bindings/AvisoLista";
-import type { CartaDeLista } from "@/bindings/CartaDeLista";
-import type { Formato } from "@/bindings/Formato";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
+import type { Format } from "@/bindings/Format";
+import type { GameList } from "@/bindings/GameList";
+import type { ListCard } from "@/bindings/ListCard";
+import type { ListWarning } from "@/bindings/ListWarning";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { BotonMenu, FilaMenu, HojaMenu } from "@/components/hoja-menu";
 import { Icono } from "@/components/icono";
@@ -40,7 +40,7 @@ import {
 type T = (es: string, vars?: Record<string, string | number>) => string;
 
 /** Un aviso de la comprobación, en palabras. */
-export function textoAviso(a: AvisoLista, t: T): string {
+export function textoAviso(a: ListWarning, t: T): string {
 	switch (a.tipo) {
 		case "tamano":
 			return a.hasta === null
@@ -101,10 +101,10 @@ export function ListaDialog({
 	abierto: boolean;
 	onCerrar: () => void;
 	deckId: string;
-	formato: Formato;
+	formato: Format;
 	/** La que se edita, o `null` para una nueva. */
-	lista: ListaDeJuego | null;
-	onGuardada: (l: ListaDeJuego) => void;
+	lista: GameList | null;
+	onGuardada: (l: GameList) => void;
 	onBorrada: (id: string) => void;
 }) {
 	const { t, mensaje } = useLang();
@@ -113,10 +113,10 @@ export function ListaDialog({
 	const lado = movil && horizontal;
 	const [pestana, setPestana] = useState<"comandante" | "cartas">("cartas");
 	const [verAvisos, setVerAvisos] = useState(false);
-	const [todas, setTodas] = useState<CartaDeLista[] | null>(null);
+	const [todas, setTodas] = useState<ListCard[] | null>(null);
 	const [nombre, setNombre] = useState("");
 	const [eleccion, setEleccion] = useState<Eleccion>({ comandantes: [], cartas: [] });
-	const [avisos, setAvisos] = useState<AvisoLista[]>([]);
+	const [avisos, setAvisos] = useState<ListWarning[]>([]);
 	const [filtro, setFiltro] = useState("");
 	const [soloElegidas, setSoloElegidas] = useState(false);
 	const [guardando, setGuardando] = useState(false);
@@ -172,7 +172,7 @@ export function ListaDialog({
 	const grupos = useMemo(() => {
 		const f = filtro.trim().toLowerCase();
 		const elegidas = new Set([...eleccion.comandantes, ...eleccion.cartas]);
-		const m = new Map<string, CartaDeLista[]>();
+		const m = new Map<string, ListCard[]>();
 		for (const c of todas ?? []) {
 			if (f && !c.nombre.toLowerCase().includes(f) && !(c.tipo ?? "").toLowerCase().includes(f))
 				continue;
@@ -224,7 +224,7 @@ export function ListaDialog({
 
 	// En el móvil, tres por fila y a más resolución: se tienen que poder reconocer.
 	const anchoCarta = movil ? 92 : 75;
-	const miniatura = (c: CartaDeLista, elegida: boolean, alPulsar: () => void, corona = false) => (
+	const miniatura = (c: ListCard, elegida: boolean, alPulsar: () => void, corona = false) => (
 		<button
 			key={c.id}
 			type="button"
@@ -269,7 +269,7 @@ export function ListaDialog({
 	// carta y las básicas con su contador ya no desordenan las filas.
 	const estiloRejilla = { gridTemplateColumns: `repeat(auto-fill, ${anchoCarta}px)` };
 	const celda = (
-		c: CartaDeLista,
+		c: ListCard,
 		elegida: boolean,
 		alPulsar: () => void,
 		corona = false,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
 import { cartaDeArribaRevelada } from "../arriba-biblioteca";
 
-const carta = (id: number, revelada: boolean) => ({ id, revelada }) as unknown as VistaCarta;
+const carta = (id: number, revelada: boolean) => ({ id, revelada }) as unknown as CardView;
 
 function mesa(visible: boolean, revelada: boolean, siempre = false) {
 	return {

@@ -1,27 +1,27 @@
 //! El orden de los turnos (G7): se juega por asientos desde el primer
 //! jugador, se salta a los eliminados y la ronda sube al pasar por el primero.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::accion::Intencion;
-use mesa::preparar::iniciar;
-use mesa::{Accion, Azar, IdJugador, ModoDeshacer, Registro};
+use common::*;
+use mesa::action::Intent;
+use mesa::setup::initialize;
+use mesa::{Action, Log, PlayerId, Rng, UndoMode};
 
 /// `n` jugadores que ya se han quedado con su mano y empieza `primero`.
-fn mesa(n: usize, primero: u8) -> (Registro, Azar) {
+fn table(n: usize, primero: u8) -> (Log, Rng) {
     let mut c = config(n);
-    c.primero = Some(IdJugador(primero));
-    let mut r = Registro::nuevo(
-        iniciar("p".into(), c, 5, 0).unwrap(),
-        ModoDeshacer::SinLimite,
+    c.first = Some(PlayerId(primero));
+    let mut r = Log::new_card(
+        initialize("p".into(), c, 5, 0).unwrap(),
+        UndoMode::Unlimited,
     );
-    let mut azar = Azar::new(1);
+    let mut azar = Rng::new(1);
     for j in 0..n as u8 {
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(j),
-                accion: Accion::QuedarseCon { al_fondo: vec![] },
+        r.process(
+            &Intent {
+                actor: PlayerId(j),
+                action: Action::KeepHand { to_bottom: vec![] },
             },
             &mut azar,
             1_000,
@@ -31,11 +31,11 @@ fn mesa(n: usize, primero: u8) -> (Registro, Azar) {
     (r, azar)
 }
 
-fn haz(r: &mut Registro, azar: &mut Azar, actor: u8, accion: Accion) {
-    r.procesar(
-        &Intencion {
-            actor: IdJugador(actor),
-            accion,
+fn do_it(r: &mut Log, azar: &mut Rng, actor: u8, accion: Action) {
+    r.process(
+        &Intent {
+            actor: PlayerId(actor),
+            action: accion,
         },
         azar,
         2_000,
@@ -44,33 +44,33 @@ fn haz(r: &mut Registro, azar: &mut Azar, actor: u8, accion: Accion) {
 }
 
 /// Pasa el turno `veces` veces y devuelve (quién juega, ronda) tras cada una.
-fn pasa(r: &mut Registro, azar: &mut Azar, veces: usize) -> Vec<(u8, u32)> {
+fn passes(r: &mut Log, azar: &mut Rng, veces: usize) -> Vec<(u8, u32)> {
     (0..veces)
         .map(|_| {
-            let activo = r.partida().turno.activo.0;
-            haz(r, azar, activo, Accion::PasarTurno);
-            let t = &r.partida().turno;
-            (t.activo.0, t.ronda)
+            let activo = r.game().turn.active.0;
+            do_it(r, azar, activo, Action::PassTurn);
+            let t = &r.game().turn;
+            (t.active.0, t.round)
         })
         .collect()
 }
 
 #[test]
-fn cinco_jugadores_con_uno_eliminado_se_salta_y_la_ronda_sube_al_pasar_por_el_primero() {
+fn eliminated_player_is_skipped_and_round_rises_at_first() {
     // Empieza el asiento 2 y el 4 está fuera.
-    let (mut r, mut azar) = mesa(5, 2);
-    haz(
+    let (mut r, mut azar) = table(5, 2);
+    do_it(
         &mut r,
         &mut azar,
         0,
-        Accion::Eliminar {
-            jugador: IdJugador(4),
-            por: None,
+        Action::Eliminate {
+            player: PlayerId(4),
+            by: None,
         },
     );
-    assert_eq!(r.partida().turno.activo, IdJugador(2));
-    assert_eq!(r.partida().turno.ronda, 1);
-    let v = pasa(&mut r, &mut azar, 8);
+    assert_eq!(r.game().turn.active, PlayerId(2));
+    assert_eq!(r.game().turn.round, 1);
+    let v = passes(&mut r, &mut azar, 8);
     assert_eq!(
         v,
         vec![
@@ -87,21 +87,21 @@ fn cinco_jugadores_con_uno_eliminado_se_salta_y_la_ronda_sube_al_pasar_por_el_pr
 }
 
 #[test]
-fn si_el_primero_se_va_la_ronda_sigue_subiendo_en_su_asiento() {
-    let (mut r, mut azar) = mesa(4, 1);
-    haz(
+fn if_first_player_leaves_rounds_still_advance() {
+    let (mut r, mut azar) = table(4, 1);
+    do_it(
         &mut r,
         &mut azar,
         0,
-        Accion::Eliminar {
-            jugador: IdJugador(1),
-            por: None,
+        Action::Eliminate {
+            player: PlayerId(1),
+            by: None,
         },
     );
     // El que empezaba era el 1 y ha salido: pasa el turno solo, al 2.
-    let t = &r.partida().turno;
-    assert_eq!((t.activo.0, t.ronda), (2, 1));
-    let v = pasa(&mut r, &mut azar, 6);
+    let t = &r.game().turn;
+    assert_eq!((t.active.0, t.round), (2, 1));
+    let v = passes(&mut r, &mut azar, 6);
     assert_eq!(
         v,
         vec![
@@ -116,24 +116,24 @@ fn si_el_primero_se_va_la_ronda_sigue_subiendo_en_su_asiento() {
 }
 
 #[test]
-fn con_empiece_en_el_asiento_cero_todo_sigue_igual() {
-    let (mut r, mut azar) = mesa(3, 0);
-    let v = pasa(&mut r, &mut azar, 4);
+fn starting_at_seat_zero_changes_nothing() {
+    let (mut r, mut azar) = table(3, 0);
+    let v = passes(&mut r, &mut azar, 4);
     assert_eq!(v, vec![(1, 1), (2, 1), (0, 2), (1, 2)]);
 }
 
 #[test]
-fn solo_en_la_mesa_cada_turno_es_una_ronda() {
-    let (mut r, mut azar) = mesa(2, 1);
-    haz(
+fn alone_each_turn_is_a_round() {
+    let (mut r, mut azar) = table(2, 1);
+    do_it(
         &mut r,
         &mut azar,
         0,
-        Accion::Eliminar {
-            jugador: IdJugador(0),
-            por: None,
+        Action::Eliminate {
+            player: PlayerId(0),
+            by: None,
         },
     );
-    let v = pasa(&mut r, &mut azar, 2);
+    let v = passes(&mut r, &mut azar, 2);
     assert_eq!(v, vec![(1, 2), (1, 3)]);
 }

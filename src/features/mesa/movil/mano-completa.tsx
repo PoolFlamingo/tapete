@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -175,7 +175,7 @@ function tituloDeGrupo(
 }
 
 /** Una carta de la mano: un toque la elige y la lee; mantenerla abre su menú. */
-function CartaDeMano({ id }: { id: IdCarta }) {
+function CartaDeMano({ id }: { id: CardId }) {
 	const c = useMesa((s) => s.cartas[id]);
 	const elegida = useMesa((s) => s.seleccion.length === 1 && s.seleccion[0] === id);
 	if (!c) return null;
@@ -197,7 +197,7 @@ function CartaDeMano({ id }: { id: IdCarta }) {
 }
 
 /** Lo que más se hace con la carta elegida de la mano, a mano. */
-function AccionesDeLaElegida({ id }: { id: IdCarta }) {
+function AccionesDeLaElegida({ id }: { id: CardId }) {
 	const { t } = useLang();
 	const c = useMesa((s) => s.cartas[id]);
 	const sinPermiso = useMesa((s) => (c ? campoAjeno(s, c) : true));

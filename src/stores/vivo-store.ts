@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { CardId } from "@/bindings/CardId";
+import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
  * **Lo que los demás hacen ahora mismo** (E7): el cursor de cada jugador,
@@ -9,11 +9,11 @@ import type { IdJugador } from "@/bindings/IdJugador";
  * Cada dato lleva la hora local de cuando llegó, para que caduque.
  */
 export type FantasmaVivo = {
-	tablero: IdJugador;
+	tablero: PlayerId;
 	/** La carta que arrastra (`null`: solo el cursor). */
-	carta: IdCarta | null;
+	carta: CardId | null;
 	/** Las demás cartas que arrastra con ella (en pila). */
-	mas: IdCarta[];
+	mas: CardId[];
 	/** Posición del motor, 0–10.000. */
 	x: number;
 	y: number;
@@ -51,7 +51,7 @@ export const MS_SOLTADA = 5000;
 export type Soltada = {
 	hasta: number;
 	origen: Origen;
-	donde?: { tablero: IdJugador; x: number; y: number };
+	donde?: { tablero: PlayerId; x: number; y: number };
 };
 
 /** Si una carta soltada sigue en el sitio de antes (aún no ha llegado su movimiento). */
@@ -64,9 +64,9 @@ export function soltadaSigue(
 
 export type SenalViva = {
 	id: number;
-	jugador: IdJugador;
-	carta: IdCarta | null;
-	a: IdJugador | null;
+	jugador: PlayerId;
+	carta: CardId | null;
+	a: PlayerId | null;
 	/** `performance.now()` hasta el que se ve el aro. */
 	hasta: number;
 };
@@ -87,14 +87,14 @@ type VivoStore = {
 	 * arrastra (solo se usa la primera vez que se la ve arrastrar).
 	 */
 	fantasma: (
-		jugador: IdJugador,
-		f: Omit<FantasmaVivo, "visto" | "mas" | "origenes"> & { mas?: IdCarta[] },
+		jugador: PlayerId,
+		f: Omit<FantasmaVivo, "visto" | "mas" | "origenes"> & { mas?: CardId[] },
 		ahora: number,
 		origenes?: Record<number, Origen>,
 	) => void;
 	/** Mis propias cartas que acabo de soltar: se ocultan en su sitio de antes hasta que se muevan. */
 	soltar: (origenes: Record<number, Origen>, ahora: number) => void;
-	senal: (jugador: IdJugador, carta: IdCarta | null, a: IdJugador | null, ahora: number) => void;
+	senal: (jugador: PlayerId, carta: CardId | null, a: PlayerId | null, ahora: number) => void;
 	/** Quita lo que ya caducó (y no cambia nada si no hay nada). */
 	purgar: (ahora: number) => void;
 	/** El movimiento no se hizo (rechazado): lo soltado vuelve a verse ya. */
@@ -108,7 +108,7 @@ export function caducado(f: FantasmaVivo, ahora: number): boolean {
 }
 
 /** Las cartas que arrastra un fantasma. */
-export function cartasDeFantasma(f: Pick<FantasmaVivo, "carta" | "mas">): IdCarta[] {
+export function cartasDeFantasma(f: Pick<FantasmaVivo, "carta" | "mas">): CardId[] {
 	return f.carta === null ? [] : [f.carta, ...f.mas];
 }
 
@@ -119,7 +119,7 @@ export function cartasDeFantasma(f: Pick<FantasmaVivo, "carta" | "mas">): IdCart
  */
 export function enVuelo(
 	s: Pick<VivoStore, "fantasmas" | "soltadas">,
-	id: IdCarta,
+	id: CardId,
 	actual: () => Origen,
 ): boolean {
 	for (const f of Object.values(s.fantasmas)) {

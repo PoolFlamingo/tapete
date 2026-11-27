@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 import { useRepeticion } from "@/stores/repeticion-store";
 import { useSinAnimaciones } from "./fps";
 
@@ -20,18 +20,18 @@ const DURACION = 180;
  * a su sitio, así que al llegar el movimiento no se animan otra vez desde
  * donde estaban.
  */
-const arrastradas = new Map<IdCarta, number>();
+const arrastradas = new Map<CardId, number>();
 const GRACIA_ARRASTRE_MS = 1500;
 
 /** Apunta que estas cartas se están arrastrando (o se acaban de soltar). */
-export function marcarArrastradas(ids: IdCarta[]) {
+export function marcarArrastradas(ids: CardId[]) {
 	const t = performance.now();
 	for (const id of ids) arrastradas.set(id, t);
 }
 /** Un sitio apuntado hace más de esto ya no cuenta (la carta se fue a una zona oculta). */
 const CADUCA_MS = 5000;
 
-const clave = (ambito: string, id: IdCarta) => `${ambito}:${id}`;
+const clave = (ambito: string, id: CardId) => `${ambito}:${id}`;
 
 /**
  * Olvida dónde estaba cada carta: tras cambiar de tablero o saltar en una
@@ -67,7 +67,7 @@ export type OpcionesFlip = {
 };
 
 export function useFlip(
-	id: IdCarta,
+	id: CardId,
 	ref: RefObject<HTMLElement | null>,
 	activo: boolean,
 	clavePosicion: unknown,
@@ -101,7 +101,7 @@ export function useFlip(
 }
 
 /** Apunta el sitio de una carta que se va a dejar de pintar (para la siguiente). */
-export function apuntar(id: IdCarta, el: HTMLElement | null) {
+export function apuntar(id: CardId, el: HTMLElement | null) {
 	if (!el) return;
 	const r = el.getBoundingClientRect();
 	ultimas.set(clave("", id), {

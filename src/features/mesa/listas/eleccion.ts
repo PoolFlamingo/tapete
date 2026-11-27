@@ -1,6 +1,6 @@
-import type { AvisoLista } from "@/bindings/AvisoLista";
-import type { CartaDeLista } from "@/bindings/CartaDeLista";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
+import type { GameList } from "@/bindings/GameList";
+import type { ListCard } from "@/bindings/ListCard";
+import type { ListWarning } from "@/bindings/ListWarning";
 
 /**
  * **Elegir las cartas de una lista para jugar**, sin reglas: lo que se pinta
@@ -9,10 +9,10 @@ import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
  * equivocarse: en singleton, elegir una variante de diseño quita las otras
  * de la misma carta.
  */
-export type Eleccion = Pick<ListaDeJuego, "comandantes" | "cartas">;
+export type Eleccion = Pick<GameList, "comandantes" | "cartas">;
 
 /** Lo que se elige al crear una lista: las copias sin marca (ni variante, ni opcional, ni banquillo). */
-export function eleccionDeFabrica(todas: CartaDeLista[]): Eleccion {
+export function eleccionDeFabrica(todas: ListCard[]): Eleccion {
 	return { comandantes: [], cartas: todas.filter((c) => !c.marca).map((c) => c.id) };
 }
 
@@ -24,8 +24,8 @@ export function cuantas(e: Eleccion): number {
 /** Elige o quita una copia. */
 export function alternarCarta(
 	e: Eleccion,
-	c: CartaDeLista,
-	todas: CartaDeLista[],
+	c: ListCard,
+	todas: ListCard[],
 	singleton: boolean,
 ): Eleccion {
 	if (e.cartas.includes(c.id)) return { ...e, cartas: e.cartas.filter((x) => x !== c.id) };
@@ -45,7 +45,7 @@ export function alternarCarta(
  * elegirlo sale de las demás cartas, con sus otras variantes; con dos ya
  * elegidos, el nuevo reemplaza al segundo.
  */
-export function alternarComandante(e: Eleccion, c: CartaDeLista, todas: CartaDeLista[]): Eleccion {
+export function alternarComandante(e: Eleccion, c: ListCard, todas: ListCard[]): Eleccion {
 	if (e.comandantes.includes(c.id))
 		return { ...e, comandantes: e.comandantes.filter((x) => x !== c.id) };
 	const misma = new Set(todas.filter((x) => x.nombre === c.nombre).map((x) => x.id));
@@ -57,7 +57,7 @@ export function alternarComandante(e: Eleccion, c: CartaDeLista, todas: CartaDeL
 }
 
 /** Deja `k` copias elegidas de una carta sin límite (las básicas): las primeras. */
-export function conCopias(e: Eleccion, grupo: CartaDeLista[], k: number): Eleccion {
+export function conCopias(e: Eleccion, grupo: ListCard[], k: number): Eleccion {
 	const ids = new Set(grupo.map((c) => c.id));
 	const n = Math.max(0, Math.min(k, grupo.length));
 	return {
@@ -67,7 +67,7 @@ export function conCopias(e: Eleccion, grupo: CartaDeLista[], k: number): Elecci
 }
 
 /** Si algún aviso impide jugar (lo mismo que `AvisoLista::impide` en Rust). */
-export function impide(a: AvisoLista): boolean {
+export function impide(a: ListWarning): boolean {
 	return (
 		a.tipo === "tamano" ||
 		a.tipo === "sinComandante" ||

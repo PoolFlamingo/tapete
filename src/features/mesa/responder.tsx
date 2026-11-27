@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -147,7 +147,7 @@ export function BotonResponder({
 }
 
 /** Una entrada del menú: responder como este jugador, con el punto de su color. */
-function ItemJugador({ id }: { id: IdJugador }) {
+function ItemJugador({ id }: { id: PlayerId }) {
 	const nombre = useMesa((s) => s.jugadores[id]?.nombre ?? "");
 	const color = useMesa((s) => s.jugadores[id]?.color);
 	return (

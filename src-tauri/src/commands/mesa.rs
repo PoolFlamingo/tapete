@@ -1,14 +1,14 @@
 //! Los comandos de la mesa de juego: empezar o seguir una partida, mandarle
 //! acciones, suscribirse a su vista y el tapete.
 
-use mesa::accion::Accion;
-use mesa::formato::Formato;
-use mesa::lista::{comprobar, AvisoLista, CartaDeLista, Construccion, ListaDeJuego};
-use mesa::modelo::{OrigenCarta, RefImagen};
-use mesa::preparar::{secciones_de_mesa, Seccion};
-use mesa::resumen::ResumenPartida;
-use mesa::vista::VistaMesa;
-use mesa::{IdCarta, IdJugador};
+use mesa::action::Action;
+use mesa::format::Format;
+use mesa::list::{check, DeckRules, GameList, ListCard, ListWarning};
+use mesa::model::{CardOrigin, ImageRef};
+use mesa::setup::{table_sections, TableSection};
+use mesa::summary::GameSummary;
+use mesa::view::TableView;
+use mesa::{CardId, PlayerId};
 use proxy_core::model::Deck;
 use serde::Serialize;
 use tauri::ipc::Channel;
@@ -127,24 +127,29 @@ async fn lista_para_jugar(
     state: &AppState,
     deck: &Deck,
     id: Option<&str>,
-    formato: Formato,
-) -> AppResult<Option<ListaDeJuego>> {
+    formato: Format,
+) -> AppResult<Option<GameList>> {
     let mal = |motivo: &str| AppError::new(ErrorCode::InvalidInput).with("motivo", motivo);
     let Some(id) = id else {
-        let cuentan = secciones_de_mesa(deck, None)
+        let cuentan = table_sections(deck, None)
             .iter()
-            .filter(|(_, s)| matches!(s, Seccion::Mazo | Seccion::Comandante | Seccion::Companero))
+            .filter(|(_, s)| {
+                matches!(
+                    s,
+                    TableSection::Deck | TableSection::Commander | TableSection::Companion
+                )
+            })
             .count() as u32;
-        if Construccion::de(formato).is_some_and(|c| c.pide_lista(cuentan)) {
+        if DeckRules::from(formato).is_some_and(|c| c.requires_list(cuentan)) {
             return Err(mal("falta_lista"));
         }
         return Ok(None);
     };
     let lista = listas::una(&state.db, &deck.id, id)?.ok_or_else(|| mal("lista"))?;
     let cartas = cartas_de_lista(state, state.scryfall.as_ref(), deck).await?;
-    if comprobar(&cartas, &lista, formato)
+    if check(&cartas, &lista, formato)
         .iter()
-        .any(AvisoLista::impide)
+        .any(ListWarning::prevents)
     {
         return Err(mal("lista"));
     }
@@ -167,8 +172,8 @@ pub async fn preparar_mazo(
     p: Progreso,
     deck_id: &str,
     lista: Option<&str>,
-    formato: Formato,
-) -> AppResult<mesa::preparar::DeckDeMesa> {
+    formato: Format,
+) -> AppResult<mesa::setup::TableDeck> {
     let deck = crate::store::decks::open(&state.db, deck_id)?;
     let app2 = app.clone();
     let progreso = move |hechas: u32, total: u32| {
@@ -193,7 +198,7 @@ pub async fn preparar_mazo(
     )
     .await?;
     if let Some(t) = tapete::de_deck(state, deck_id)? {
-        m.tapete = tapete::para_mesa(state, &t.blob).ok();
+        m.playmat = tapete::para_mesa(state, &t.blob).ok();
     }
     Ok(m)
 }
@@ -286,16 +291,18 @@ pub fn mesa_empezar(app: AppHandle, state: State<'_, AppState>, config: ConfigMe
 
 /// Las imágenes de una partida guardada que ya no están en la caché.
 fn faltan_imagenes(state: &AppState, g: &guardada::PartidaGuardada) -> bool {
-    let falta = |r: &RefImagen| match r {
-        RefImagen::Propia { sha256, .. } => !imagenes::ruta_propia(state, sha256).exists(),
-        RefImagen::Scryfall { id, cara, .. } => !imagenes::ruta_scryfall(state, id, *cara).exists(),
-        RefImagen::Generica => false,
+    let falta = |r: &ImageRef| match r {
+        ImageRef::Custom { sha256, .. } => !imagenes::ruta_propia(state, sha256).exists(),
+        ImageRef::Scryfall { id, face: cara, .. } => {
+            !imagenes::ruta_scryfall(state, id, *cara).exists()
+        }
+        ImageRef::Generic => false,
     };
     g.mazos.iter().any(|m| {
-        falta(&m.dorso)
-            || m.cartas
+        falta(&m.back)
+            || m.cards
                 .iter()
-                .any(|c| c.origen.caras.iter().any(falta) || falta(&c.origen.dorso))
+                .any(|c| c.origin.faces.iter().any(falta) || falta(&c.origin.back))
     })
 }
 
@@ -440,7 +447,7 @@ pub fn mesa_suscribir(
 }
 
 #[tauri::command]
-pub fn mesa_vista(state: State<'_, AppState>) -> AppResult<VistaMesa> {
+pub fn mesa_vista(state: State<'_, AppState>) -> AppResult<TableView> {
     if !state.hay_partida() {
         if let Some(v) = con_mirada(&state, |v| v.vista.clone()) {
             return Ok(v);
@@ -452,15 +459,15 @@ pub fn mesa_vista(state: State<'_, AppState>) -> AppResult<VistaMesa> {
 /// Pasa a mirar (y a jugar) como otro jugador de la partida local. En red,
 /// `Rejected { motivo: "red" }`.
 #[tauri::command]
-pub fn mesa_mirar_como(state: State<'_, AppState>, jugador: IdJugador) -> AppResult<()> {
+pub fn mesa_mirar_como(state: State<'_, AppState>, jugador: PlayerId) -> AppResult<()> {
     con_sesion(&state, |s| s.cambiar_yo(jugador))
 }
 
 #[tauri::command]
 pub fn mesa_accion(
     state: State<'_, AppState>,
-    accion: Accion,
-    como: Option<IdJugador>,
+    accion: Action,
+    como: Option<PlayerId>,
 ) -> AppResult<()> {
     if !state.hay_partida() && state.hay_mirada() {
         return Err(AppError::new(ErrorCode::Rejected).with("motivo", "espectador"));
@@ -478,8 +485,8 @@ pub fn mesa_encuentro(state: State<'_, AppState>) -> AppResult<VistaEncuentro> {
 
 /// En qué puesto acabó cada uno, cuándo y por quién cayó (H1).
 #[tauri::command]
-pub fn mesa_resumen(state: State<'_, AppState>) -> AppResult<ResumenPartida> {
-    con_sesion(&state, |s| Ok(mesa::resumir(&s.registro)))
+pub fn mesa_resumen(state: State<'_, AppState>) -> AppResult<GameSummary> {
+    con_sesion(&state, |s| Ok(mesa::summarize(&s.registro)))
 }
 
 /// Las partidas terminadas de un deck y cómo le ha ido (H2). Aparte de los
@@ -542,7 +549,7 @@ async fn respuesta_del_anfitrion(
 #[tauri::command]
 pub async fn mesa_banquillo(
     state: State<'_, AppState>,
-    jugador: IdJugador,
+    jugador: PlayerId,
 ) -> AppResult<VistaBanquillo> {
     match pedir_al_anfitrion(&state, AlHost::PideBanquillo)? {
         Some(rx) => respuesta_del_anfitrion(rx).await,
@@ -555,7 +562,7 @@ pub async fn mesa_banquillo(
 #[tauri::command]
 pub async fn mesa_banquillo_cambiar(
     state: State<'_, AppState>,
-    jugador: IdJugador,
+    jugador: PlayerId,
     sale: Vec<String>,
     entra: Vec<String>,
 ) -> AppResult<()> {
@@ -671,7 +678,7 @@ pub fn repeticion_sin_imagen(state: State<'_, AppState>) -> AppResult<Vec<String
     con_sesion(&state, |s| {
         Ok(crate::mesa::imagenes::sin_imagen(
             &state,
-            &[&s.registro.inicial, s.partida()],
+            &[&s.registro.initial, s.partida()],
         ))
     })
 }
@@ -680,7 +687,7 @@ pub fn repeticion_sin_imagen(state: State<'_, AppState>) -> AppResult<Vec<String
 #[tauri::command]
 pub fn repeticion_actual(state: State<'_, AppState>) -> AppResult<VistaRepeticion> {
     con_sesion(&state, |s| {
-        if s.partida().fin.is_none() {
+        if s.partida().end.is_none() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "sin_terminar"));
         }
         s.entrar_repeticion(false)
@@ -693,7 +700,7 @@ pub fn repeticion_actual(state: State<'_, AppState>) -> AppResult<VistaRepeticio
 pub fn repeticion_ir(
     state: State<'_, AppState>,
     pos: u32,
-    como: Option<IdJugador>,
+    como: Option<PlayerId>,
 ) -> AppResult<VistaRepeticion> {
     con_sesion(&state, |s| s.repeticion_ir(pos, como))
 }
@@ -715,15 +722,15 @@ pub fn repeticion_salir(app: AppHandle, state: State<'_, AppState>) -> AppResult
 }
 
 #[tauri::command]
-pub async fn mesa_info_carta(state: State<'_, AppState>, carta: IdCarta) -> AppResult<ReglasCarta> {
+pub async fn mesa_info_carta(state: State<'_, AppState>, carta: CardId) -> AppResult<ReglasCarta> {
     let origen = con_sesion(&state, |s| {
         let p = s.en_pantalla();
-        let c = p.cartas.get(&carta).ok_or_else(sin_partida)?;
-        let (z, i) = p.donde(carta).ok_or_else(sin_partida)?;
-        if !mesa::visibilidad::ve(p, c, &z, i, s.mirador()) {
+        let c = p.cards.get(&carta).ok_or_else(sin_partida)?;
+        let (z, i) = p.location(carta).ok_or_else(sin_partida)?;
+        if !mesa::visibility::sees(p, c, &z, i, s.mirador()) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "SinPermiso"));
         }
-        Ok(c.origen.clone())
+        Ok(c.origin.clone())
     })?;
     let datos = match &origen.scryfall_id {
         Some(id) => crate::scryfall::cache::leer(&state.db, id)?.map(|(c, _)| c),
@@ -753,17 +760,17 @@ pub async fn mesa_info_carta(state: State<'_, AppState>, carta: IdCarta) -> AppR
             lealtad: d.loyalty.clone(),
         }],
         None => vec![CaraReglas {
-            nombre: origen.nombre.clone(),
-            coste: origen.info.coste.clone(),
-            tipo: origen.info.tipo.clone(),
+            nombre: origen.name.clone(),
+            coste: origen.info.cost.clone(),
+            tipo: origen.info.kind.clone(),
             texto: None,
-            fuerza: origen.info.fuerza.clone(),
-            resistencia: origen.info.resistencia.clone(),
-            lealtad: origen.info.lealtad.clone(),
+            fuerza: origen.info.power.clone(),
+            resistencia: origen.info.toughness.clone(),
+            lealtad: origen.info.loyalty.clone(),
         }],
     };
     Ok(ReglasCarta {
-        nombre: origen.nombre,
+        nombre: origen.name,
         caras,
     })
 }
@@ -774,7 +781,7 @@ pub async fn mesa_info_carta(state: State<'_, AppState>, carta: IdCarta) -> AppR
 pub async fn mesa_origen_scryfall(
     state: State<'_, AppState>,
     scryfall_id: String,
-) -> AppResult<OrigenCarta> {
+) -> AppResult<CardOrigin> {
     origen_de_scryfall(&state, scryfall_id).await
 }
 
@@ -864,8 +871,8 @@ pub fn mesa_originales(app: AppHandle, ids: Vec<String>, idioma: String) -> AppR
 pub async fn mesa_sparring_carta(
     state: State<'_, AppState>,
     nombre: String,
-) -> AppResult<OrigenCarta> {
-    if mesa::sparring::cartas::por_nombre(&nombre).is_none() {
+) -> AppResult<CardOrigin> {
+    if mesa::sparring::cards::by_name(&nombre).is_none() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
     let clave = format!("mesa.sparring.{nombre}");
@@ -892,7 +899,7 @@ pub async fn mesa_sparring_carta(
 }
 
 /// Una carta de Scryfall como origen de la mesa, con sus imágenes preparadas.
-async fn origen_de_scryfall(state: &AppState, scryfall_id: String) -> AppResult<OrigenCarta> {
+async fn origen_de_scryfall(state: &AppState, scryfall_id: String) -> AppResult<CardOrigin> {
     if !imagenes::es_id_scryfall(&scryfall_id) {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
@@ -921,14 +928,14 @@ async fn origen_de_scryfall(state: &AppState, scryfall_id: String) -> AppResult<
             let img = proxy_core::imaging::decode::decode(&bytes)?;
             imagenes::guardar_scryfall(state, &scryfall_id, cara, &img)?;
         }
-        caras.push(RefImagen::Scryfall {
+        caras.push(ImageRef::Scryfall {
             id: scryfall_id.clone(),
-            cara,
+            face: cara,
             url,
         });
     }
     if caras.is_empty() {
-        caras.push(RefImagen::Generica);
+        caras.push(ImageRef::Generic);
     }
     let card = proxy_core::model::DeckCard {
         id: String::new(),
@@ -943,11 +950,11 @@ async fn origen_de_scryfall(state: &AppState, scryfall_id: String) -> AppResult<
         design: None,
         marca: None,
     };
-    Ok(OrigenCarta {
-        carta_deck: String::new(),
-        nombre: carta.name.clone(),
-        caras,
-        dorso: RefImagen::Generica,
+    Ok(CardOrigin {
+        deck_card: String::new(),
+        name: carta.name.clone(),
+        faces: caras,
+        back: ImageRef::Generic,
         scryfall_id: Some(scryfall_id),
         info: crate::mesa::preparar::info_de(&card, Some(&carta)),
     })
@@ -1031,7 +1038,7 @@ pub async fn mesa_tapete_partida(state: State<'_, AppState>, deck: String) -> Ap
         return Ok(());
     }
     con_sesion(&state, |s| {
-        s.accion(Accion::CambiarTapete { tapete: nuevo }, None)
+        s.accion(Action::ChangePlaymat { playmat: nuevo }, None)
     })?;
     guardar_si_toca(&state, false);
     Ok(())
@@ -1081,16 +1088,21 @@ pub fn mesa_dados_imagen(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ListasDeDeck {
-    pub listas: Vec<ListaDeJuego>,
+    pub listas: Vec<GameList>,
     pub cuentan: u32,
 }
 
 #[tauri::command]
 pub fn mesa_listas(state: State<'_, AppState>, deck: String) -> AppResult<ListasDeDeck> {
     let d = crate::store::decks::open(&state.db, &deck)?;
-    let cuentan = secciones_de_mesa(&d, None)
+    let cuentan = table_sections(&d, None)
         .iter()
-        .filter(|(_, s)| matches!(s, Seccion::Mazo | Seccion::Comandante | Seccion::Companero))
+        .filter(|(_, s)| {
+            matches!(
+                s,
+                TableSection::Deck | TableSection::Commander | TableSection::Companion
+            )
+        })
         .count() as u32;
     Ok(ListasDeDeck {
         listas: listas::de_deck(&state.db, &deck)?,
@@ -1104,7 +1116,7 @@ pub fn mesa_listas(state: State<'_, AppState>, deck: String) -> AppResult<Listas
 pub async fn mesa_lista_cartas(
     state: State<'_, AppState>,
     deck: String,
-) -> AppResult<Vec<CartaDeLista>> {
+) -> AppResult<Vec<ListCard>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
     cartas_de_lista(&state, state.scryfall.as_ref(), &d).await
 }
@@ -1114,12 +1126,12 @@ pub async fn mesa_lista_cartas(
 pub async fn mesa_lista_comprobar(
     state: State<'_, AppState>,
     deck: String,
-    formato: Formato,
-    lista: ListaDeJuego,
-) -> AppResult<Vec<AvisoLista>> {
+    formato: Format,
+    lista: GameList,
+) -> AppResult<Vec<ListWarning>> {
     let d = crate::store::decks::open(&state.db, &deck)?;
     let cartas = cartas_de_lista(&state, state.scryfall.as_ref(), &d).await?;
-    Ok(comprobar(&cartas, &lista, formato))
+    Ok(check(&cartas, &lista, formato))
 }
 
 /// Guarda (crea o reemplaza) una lista; devuelve la guardada, con su id.
@@ -1127,8 +1139,8 @@ pub async fn mesa_lista_comprobar(
 pub fn mesa_lista_guardar(
     state: State<'_, AppState>,
     deck: String,
-    lista: ListaDeJuego,
-) -> AppResult<ListaDeJuego> {
+    lista: GameList,
+) -> AppResult<GameList> {
     listas::guardar(&state.db, &deck, &lista)
 }
 

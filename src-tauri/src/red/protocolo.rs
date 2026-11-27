@@ -21,12 +21,12 @@
 //! las cartas). El actor de una intención nunca viaja: lo pone el host según
 //! la conexión.
 
-use mesa::accion::{Accion, Evento};
-use mesa::encuentro::Encuentro;
-use mesa::modelo::{Partida, RefImagen};
-use mesa::preparar::DeckDeMesa;
-use mesa::vista::{ParcheVista, VistaMesa};
-use mesa::{IdCarta, IdJugador};
+use mesa::action::{Action, Event};
+use mesa::matches::Match;
+use mesa::model::{Game, ImageRef};
+use mesa::setup::TableDeck;
+use mesa::view::{TableView, ViewPatch};
+use mesa::{CardId, PlayerId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -97,7 +97,7 @@ pub enum AlHost {
     /// El deck con el que entra (en la sala de espera). Mandarlo otra vez
     /// lo cambia por el nuevo.
     Preparacion {
-        deck: DeckDeMesa,
+        deck: TableDeck,
     },
     /// Cómo se llama en la sala de espera: lo cambió a mano. El host lo
     /// limpia (`limpiar_apodo`) y se lo cuenta a todos.
@@ -107,7 +107,7 @@ pub enum AlHost {
     /// Una intención: el host pone el actor según la conexión.
     Intencion {
         id: u64,
-        accion: Accion,
+        accion: Action,
     },
     /// Le faltan eventos (un hueco): que se los mande desde `seq`.
     Pide {
@@ -145,7 +145,7 @@ pub struct EnSala {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodoJugador {
-    pub jugador: IdJugador,
+    pub jugador: PlayerId,
     pub nodo: String,
     /// Su `EndpointAddr` en JSON, si se sabe (Fase K: para buscarlo sin
     /// servidor si el anfitrión se va).
@@ -167,8 +167,8 @@ pub enum DelHost {
     /// A un jugador: la partida entera (empieza o vuelve) y quién es en ella.
     Bienvenida {
         epoch: u32,
-        yo: IdJugador,
-        partida: Box<Partida>,
+        yo: PlayerId,
+        partida: Box<Game>,
         nodos: Vec<NodoJugador>,
     },
     /// Un evento, en orden de `seq`. `confirma` es el `id` de la intención de
@@ -176,7 +176,7 @@ pub enum DelHost {
     /// partida del host tras aplicarlo.
     Evento {
         epoch: u32,
-        evento: Box<Evento>,
+        evento: Box<Event>,
         confirma: Option<u64>,
         huella: Option<String>,
     },
@@ -185,7 +185,7 @@ pub enum DelHost {
     /// A un espectador: su vista (nunca la partida: lo oculto no viaja).
     VistaEspectador {
         epoch: u32,
-        vista: Box<VistaMesa>,
+        vista: Box<TableView>,
         /// Los jugadores, para seguir mirando si el anfitrión se va (Fase K).
         #[serde(default)]
         nodos: Vec<NodoJugador>,
@@ -193,8 +193,8 @@ pub enum DelHost {
     /// A un espectador: lo que cambió y, si se puede contar, el evento.
     ParcheEspectador {
         epoch: u32,
-        parche: Box<ParcheVista>,
-        evento: Option<Box<Evento>>,
+        parche: Box<ViewPatch>,
+        evento: Option<Box<Event>>,
     },
     /// El host cierra la partida.
     Cerrada,
@@ -205,16 +205,16 @@ pub enum DelHost {
     /// A un jugador: cómo va el encuentro (al mejor de varias). Cada uno lleva
     /// el marcador por su cuenta con esto y el resultado de su partida.
     Encuentro {
-        encuentro: Option<Encuentro>,
+        encuentro: Option<Match>,
         /// Quién se eligió para empezar la primera partida, si se eligió.
-        primero: Option<IdJugador>,
+        primero: Option<PlayerId>,
     },
     /// El host se va a propósito y la partida sigue: `jugador` es su asiento
     /// y `sucesor` quien sigue de anfitrión (el primero de los conectados,
     /// por asiento). No hace falta esperar a que se note que falta.
     Traspaso {
-        jugador: IdJugador,
-        sucesor: IdJugador,
+        jugador: PlayerId,
+        sucesor: PlayerId,
     },
 }
 
@@ -245,7 +245,7 @@ impl AlHost {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Enlace {
-    pub jugador: IdJugador,
+    pub jugador: PlayerId,
     /// Ida y vuelta, en milisegundos (0 en el propio anfitrión).
     pub rtt_ms: u32,
     /// Camino directo (`true`) o por el relé (`false`).
@@ -257,7 +257,7 @@ pub struct Enlace {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Ausente {
-    pub jugador: IdJugador,
+    pub jugador: PlayerId,
     /// Desde hace cuánto, en milisegundos (en el reloj del anfitrión).
     pub hace_ms: u32,
 }
@@ -286,22 +286,22 @@ pub enum Datagrama {
     /// quien arrastra: lo pone el anfitrión según la conexión, nunca se fía
     /// de lo que dice quien lo manda.
     Fantasma {
-        jugador: IdJugador,
-        tablero: IdJugador,
-        carta: Option<IdCarta>,
+        jugador: PlayerId,
+        tablero: PlayerId,
+        carta: Option<CardId>,
         /// Las demás cartas que arrastra con `carta` (hasta `MAX_MAS`): salen
         /// en pila junto a ella.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        mas: Vec<IdCarta>,
+        mas: Vec<CardId>,
         x: u16,
         y: u16,
         t: u64,
     },
     /// Un aro sobre una carta o un jugador.
     Senal {
-        jugador: IdJugador,
-        carta: Option<IdCarta>,
-        a: Option<IdJugador>,
+        jugador: PlayerId,
+        carta: Option<CardId>,
+        a: Option<PlayerId>,
         t: u64,
     },
     /// Anfitrión → jugador, cada 2 s: cómo va el enlace de cada uno con él y
@@ -428,13 +428,13 @@ fn texto_corto(s: &str, max: usize) -> bool {
     s.chars().count() <= max
 }
 
-fn imagen_valida(r: &RefImagen) -> bool {
+fn imagen_valida(r: &ImageRef) -> bool {
     match r {
-        RefImagen::Generica => true,
-        RefImagen::Propia {
+        ImageRef::Generic => true,
+        ImageRef::Custom {
             sha256,
-            ancho,
-            alto,
+            width: ancho,
+            height: alto,
         } => {
             sha256.len() == 64
                 && sha256.chars().all(|c| c.is_ascii_hexdigit())
@@ -444,7 +444,11 @@ fn imagen_valida(r: &RefImagen) -> bool {
                 && *alto <= 4096
         }
         // Las de Scryfall las baja cada uno, y solo de cards.scryfall.io (E9).
-        RefImagen::Scryfall { id, url, cara } => {
+        ImageRef::Scryfall {
+            id,
+            url,
+            face: cara,
+        } => {
             texto_corto(id, 64)
                 && *cara <= 1
                 && url.starts_with("https://cards.scryfall.io/")
@@ -454,29 +458,29 @@ fn imagen_valida(r: &RefImagen) -> bool {
 }
 
 /// Lo que se le consiente al deck que trae un jugador.
-pub fn validar_deck(d: &DeckDeMesa) -> Result<(), &'static str> {
-    if d.cartas.len() > MAX_CARTAS_DECK {
+pub fn validar_deck(d: &TableDeck) -> Result<(), &'static str> {
+    if d.cards.len() > MAX_CARTAS_DECK {
         return Err("demasiadas cartas");
     }
-    if !texto_corto(&d.nombre, 200) || !imagen_valida(&d.dorso) {
+    if !texto_corto(&d.name, 200) || !imagen_valida(&d.back) {
         return Err("deck");
     }
-    if d.tapete.as_ref().is_some_and(|t| !imagen_valida(t)) {
+    if d.playmat.as_ref().is_some_and(|t| !imagen_valida(t)) {
         return Err("tapete");
     }
-    for c in &d.cartas {
-        let o = &c.origen;
+    for c in &d.cards {
+        let o = &c.origin;
         let info = &o.info;
-        let ok = texto_corto(&o.nombre, 200)
-            && texto_corto(&c.carta_deck, 100)
-            && o.caras.len() <= 4
-            && o.caras.iter().all(imagen_valida)
-            && imagen_valida(&o.dorso)
-            && info.tipo.as_deref().is_none_or(|t| texto_corto(t, 200))
-            && info.coste.as_deref().is_none_or(|t| texto_corto(t, 100))
-            && info.palabras_clave.len() <= 30
-            && info.funciones.len() <= 30
-            && info.colores.len() <= 6;
+        let ok = texto_corto(&o.name, 200)
+            && texto_corto(&c.deck_card, 100)
+            && o.faces.len() <= 4
+            && o.faces.iter().all(imagen_valida)
+            && imagen_valida(&o.back)
+            && info.kind.as_deref().is_none_or(|t| texto_corto(t, 200))
+            && info.cost.as_deref().is_none_or(|t| texto_corto(t, 100))
+            && info.keywords.len() <= 30
+            && info.roles.len() <= 30
+            && info.colors.len() <= 6;
         if !ok {
             return Err("carta");
         }
@@ -488,33 +492,33 @@ pub fn validar_deck(d: &DeckDeMesa) -> Result<(), &'static str> {
 mod tests {
     use super::*;
     use crate::mesa::encuentro::CartaBanquillo;
-    use mesa::accion::{Actor, Cambio};
-    use mesa::modelo::{InfoCarta, OrigenCarta};
-    use mesa::preparar::{CartaDeMesa, Seccion};
+    use mesa::action::{Actor, Change};
+    use mesa::model::{CardInfo, CardOrigin};
+    use mesa::setup::{TableCard, TableSection};
 
-    fn deck(n: usize) -> DeckDeMesa {
-        DeckDeMesa {
-            nombre: "Prueba".into(),
-            cartas: (0..n)
-                .map(|i| CartaDeMesa {
-                    carta_deck: format!("c{i}"),
-                    seccion: Seccion::Mazo,
-                    origen: OrigenCarta {
-                        carta_deck: format!("c{i}"),
-                        nombre: format!("Carta {i}"),
-                        caras: vec![RefImagen::Propia {
+    fn deck(n: usize) -> TableDeck {
+        TableDeck {
+            name: "Prueba".into(),
+            cards: (0..n)
+                .map(|i| TableCard {
+                    deck_card: format!("c{i}"),
+                    section: TableSection::Deck,
+                    origin: CardOrigin {
+                        deck_card: format!("c{i}"),
+                        name: format!("Carta {i}"),
+                        faces: vec![ImageRef::Custom {
                             sha256: "a".repeat(64),
-                            ancho: 745,
-                            alto: 1040,
+                            width: 745,
+                            height: 1040,
                         }],
-                        dorso: RefImagen::Generica,
+                        back: ImageRef::Generic,
                         scryfall_id: None,
-                        info: InfoCarta::default(),
+                        info: CardInfo::default(),
                     },
                 })
                 .collect(),
-            tapete: None,
-            dorso: RefImagen::Generica,
+            playmat: None,
+            back: ImageRef::Generic,
         }
     }
 
@@ -522,7 +526,7 @@ mod tests {
         AlHost::Hola {
             protocolo: PROTOCOLO,
             version_app: version_app(),
-            version_catalogo: mesa::VERSION_CATALOGO,
+            version_catalogo: mesa::CATALOG_VERSION,
             rol: Rol::Jugador,
             apodo: "Pablo".into(),
             secreto: Some("00".repeat(16)),
@@ -544,7 +548,7 @@ mod tests {
             },
             AlHost::Intencion {
                 id: 7,
-                accion: Accion::Robar { n: 1 },
+                accion: Action::Draw { n: 1 },
             },
             AlHost::Pide { desde_seq: 40 },
             AlHost::PideBanquillo,
@@ -554,13 +558,13 @@ mod tests {
             },
             AlHost::Adios,
         ];
-        let evento = Evento {
+        let evento = Event {
             seq: 41,
-            actor: Actor::Jugador(IdJugador(1)),
+            actor: Actor::Player(PlayerId(1)),
             t_ms: 5,
-            cambio: Cambio::Accion {
-                accion: Accion::Robar { n: 1 },
-                azar: None,
+            change: Change::Action {
+                action: Action::Draw { n: 1 },
+                random: None,
             },
         };
         let del_host = vec![
@@ -586,29 +590,29 @@ mod tests {
             // etiquetado (llegan como texto).
             DelHost::Bienvenida {
                 epoch: 1,
-                yo: IdJugador(1),
+                yo: PlayerId(1),
                 partida: Box::new(
-                    mesa::preparar::iniciar(
+                    mesa::setup::initialize(
                         "p".into(),
-                        mesa::preparar::Config {
-                            fantasmas_extra: None,
-                            formato: mesa::formato::Formato::Constructed,
-                            variantes: Default::default(),
-                            opciones: mesa::formato::Opciones::de_fabrica(
-                                mesa::formato::Formato::Constructed,
+                        mesa::setup::Config {
+                            extra_ghosts: None,
+                            format: mesa::format::Format::Constructed,
+                            variants: Default::default(),
+                            options: mesa::format::Options::factory_default(
+                                mesa::format::Format::Constructed,
                                 &Default::default(),
                                 2,
                             ),
-                            jugadores: (0..2)
-                                .map(|i| mesa::preparar::JugadorNuevo {
-                                    nombre: format!("J{i}"),
+                            players: (0..2)
+                                .map(|i| mesa::setup::NewPlayer {
+                                    name: format!("J{i}"),
                                     color: "#fff".into(),
-                                    equipo: None,
-                                    mazo: deck(40),
+                                    team: None,
+                                    library_zone: deck(40),
                                 })
                                 .collect(),
-                            equipos: vec![],
-                            primero: None,
+                            teams: vec![],
+                            first: None,
                         },
                         1,
                         0,
@@ -619,8 +623,8 @@ mod tests {
             },
             DelHost::Cerrada,
             DelHost::Traspaso {
-                jugador: IdJugador(0),
-                sucesor: IdJugador(1),
+                jugador: PlayerId(0),
+                sucesor: PlayerId(1),
             },
             DelHost::Banquillo {
                 vista: VistaBanquillo {
@@ -635,8 +639,8 @@ mod tests {
                 motivo: "sin_terminar".into(),
             },
             DelHost::Encuentro {
-                encuentro: Some(Encuentro::nuevo(3).unwrap()),
-                primero: Some(IdJugador(1)),
+                encuentro: Some(Match::new_card(3).unwrap()),
+                primero: Some(PlayerId(1)),
             },
         ];
         let (mut a, mut b) = tokio::io::duplex(8 * 1024 * 1024);
@@ -652,28 +656,28 @@ mod tests {
             Datagrama::Latido { t: 1 },
             Datagrama::Eco { t: 1, t_host: 2 },
             Datagrama::Fantasma {
-                jugador: IdJugador(1),
-                tablero: IdJugador(0),
-                carta: Some(IdCarta(3)),
-                mas: vec![IdCarta(4)],
+                jugador: PlayerId(1),
+                tablero: PlayerId(0),
+                carta: Some(CardId(3)),
+                mas: vec![CardId(4)],
                 x: 5_000,
                 y: 2_000,
                 t: 9,
             },
             Datagrama::Senal {
-                jugador: IdJugador(0),
+                jugador: PlayerId(0),
                 carta: None,
-                a: Some(IdJugador(1)),
+                a: Some(PlayerId(1)),
                 t: 9,
             },
             Datagrama::Enlaces {
                 filas: vec![Enlace {
-                    jugador: IdJugador(1),
+                    jugador: PlayerId(1),
                     rtt_ms: 23,
                     directo: true,
                 }],
                 ausentes: vec![Ausente {
-                    jugador: IdJugador(2),
+                    jugador: PlayerId(2),
                     hace_ms: 31_000,
                 }],
                 t: 9,
@@ -696,7 +700,7 @@ mod tests {
             AlHost::Preparacion { deck: deck(1) },
             AlHost::Intencion {
                 id: 7,
-                accion: Accion::Robar { n: 1 },
+                accion: Action::Draw { n: 1 },
             },
             AlHost::Pide { desde_seq: 40 },
             AlHost::PideBanquillo,
@@ -717,13 +721,13 @@ mod tests {
             },
             DelHost::Evento {
                 epoch: 1,
-                evento: Box::new(Evento {
+                evento: Box::new(Event {
                     seq: 41,
-                    actor: Actor::Jugador(IdJugador(1)),
+                    actor: Actor::Player(PlayerId(1)),
                     t_ms: 5,
-                    cambio: Cambio::Accion {
-                        accion: Accion::Robar { n: 1 },
-                        azar: None,
+                    change: Change::Action {
+                        action: Action::Draw { n: 1 },
+                        random: None,
                     },
                 }),
                 confirma: Some(7),
@@ -735,8 +739,8 @@ mod tests {
             },
             DelHost::Cerrada,
             DelHost::Traspaso {
-                jugador: IdJugador(0),
-                sucesor: IdJugador(1),
+                jugador: PlayerId(0),
+                sucesor: PlayerId(1),
             },
             DelHost::Banquillo {
                 vista: VistaBanquillo {
@@ -751,43 +755,43 @@ mod tests {
                 motivo: "sin_terminar".into(),
             },
             DelHost::Encuentro {
-                encuentro: Some(Encuentro::nuevo(3).unwrap()),
-                primero: Some(IdJugador(1)),
+                encuentro: Some(Match::new_card(3).unwrap()),
+                primero: Some(PlayerId(1)),
             },
         ];
         let dg = vec![
             Datagrama::Latido { t: 1 },
             Datagrama::Eco { t: 1, t_host: 2 },
             Datagrama::Fantasma {
-                jugador: IdJugador(1),
-                tablero: IdJugador(0),
-                carta: Some(IdCarta(3)),
-                mas: vec![IdCarta(4)],
+                jugador: PlayerId(1),
+                tablero: PlayerId(0),
+                carta: Some(CardId(3)),
+                mas: vec![CardId(4)],
                 x: 5_000,
                 y: 2_000,
                 t: 9,
             },
             Datagrama::Senal {
-                jugador: IdJugador(0),
+                jugador: PlayerId(0),
                 carta: None,
-                a: Some(IdJugador(1)),
+                a: Some(PlayerId(1)),
                 t: 9,
             },
             Datagrama::Enlaces {
                 filas: vec![
                     Enlace {
-                        jugador: IdJugador(0),
+                        jugador: PlayerId(0),
                         rtt_ms: 0,
                         directo: true,
                     },
                     Enlace {
-                        jugador: IdJugador(1),
+                        jugador: PlayerId(1),
                         rtt_ms: 42,
                         directo: false,
                     },
                 ],
                 ausentes: vec![Ausente {
-                    jugador: IdJugador(2),
+                    jugador: PlayerId(2),
                     hace_ms: 31_000,
                 }],
                 t: 10,
@@ -841,8 +845,8 @@ mod tests {
         // Una intención inflada con un texto enorme.
         let gorda = AlHost::Intencion {
             id: 1,
-            accion: Accion::Chat {
-                texto: "x".repeat(100 * 1024),
+            accion: Action::Chat {
+                text: "x".repeat(100 * 1024),
             },
         };
         let bytes = serde_json::to_vec(&gorda).unwrap();
@@ -874,18 +878,18 @@ mod tests {
         assert_eq!(validar_deck(&deck(501)), Err("demasiadas cartas"));
         // Una imagen de Scryfall de otro sitio.
         let mut d = deck(1);
-        d.cartas[0].origen.caras = vec![RefImagen::Scryfall {
+        d.cards[0].origin.faces = vec![ImageRef::Scryfall {
             id: "x".into(),
-            cara: 0,
+            face: 0,
             url: "https://malo.example/x.jpg".into(),
         }];
         assert_eq!(validar_deck(&d), Err("carta"));
         // Una huella que no lo es.
         let mut d = deck(1);
-        d.cartas[0].origen.caras = vec![RefImagen::Propia {
+        d.cards[0].origin.faces = vec![ImageRef::Custom {
             sha256: "../../etc".into(),
-            ancho: 1,
-            alto: 1,
+            width: 1,
+            height: 1,
         }];
         assert_eq!(validar_deck(&d), Err("carta"));
         assert_eq!(validar_deck(&deck(10)), Ok(()));

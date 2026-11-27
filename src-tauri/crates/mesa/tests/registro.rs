@@ -1,191 +1,196 @@
 //! Deshacer, rehacer y repetición (A8), huella (A9) y mulligan (A7).
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::accion::{Accion, Intencion};
-use mesa::formato::ModoMulligan;
-use mesa::modelo::{RefZona, Zona};
-use mesa::{huella, Azar, IdJugador, ModoDeshacer, Rechazo, Registro};
+use common::*;
+use mesa::action::{Action, Intent};
+use mesa::format::MulliganMode;
+use mesa::model::{Zone, ZoneRef};
+use mesa::{fingerprint, Log, PlayerId, Rejection, Rng, UndoMode};
 
-fn n_acciones(r: &mut Registro, azar: &mut Azar, gen: &mut Azar, n: usize, jugadores: usize) {
+fn action_count(r: &mut Log, azar: &mut Rng, gen: &mut Rng, n: usize, jugadores: usize) {
     let mut hechas = 0;
     let mut t = 5_000;
     while hechas < n {
-        let i = intencion_al_azar(r.partida(), gen, jugadores);
+        let i = random_intent(r.game(), gen, jugadores);
         t += 1;
-        if matches!(i.accion, Accion::Deshacer { .. } | Accion::Rehacer) {
+        if matches!(i.action, Action::Undo { .. } | Action::Redo) {
             continue;
         }
-        if r.procesar(&i, azar, t).is_ok() {
+        if r.process(&i, azar, t).is_ok() {
             hechas += 1;
         }
     }
 }
 
 #[test]
-fn deshacer_20_de_300_es_como_no_haberlas_hecho() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
+fn undoing_20_of_300_is_as_if_never_done() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
     // Con una semilla cuyo rehacer no vuelve a resolver un `Ordenar` tras un
     // barajado: rehecho, el barajado da otro orden (como en la mesa) y ese
     // `Ordenar` ya no vale, y se rechaza.
-    let mut gen = Azar::new(3);
-    n_acciones(&mut r, &mut azar, &mut gen, 280, 2);
-    let a_los_280 = huella(r.partida());
-    let seq_280 = r.partida().seq;
-    n_acciones(&mut r, &mut azar, &mut gen, 20, 2);
+    let mut gen = Rng::new(3);
+    action_count(&mut r, &mut azar, &mut gen, 280, 2);
+    let a_los_280 = fingerprint(r.game());
+    let seq_280 = r.game().seq;
+    action_count(&mut r, &mut azar, &mut gen, 20, 2);
     for _ in 0..20 {
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(0),
-                accion: Accion::Deshacer { hasta: None },
+        r.process(
+            &Intent {
+                actor: PlayerId(0),
+                action: Action::Undo { until: None },
             },
             &mut azar,
             9_999,
         )
         .unwrap();
     }
-    assert_eq!(huella(r.partida()), a_los_280);
-    assert_eq!(huella(&r.en(seq_280).unwrap()), a_los_280);
+    assert_eq!(fingerprint(r.game()), a_los_280);
+    assert_eq!(fingerprint(&r.within(seq_280).unwrap()), a_los_280);
     // Rehacer 10: diez eventos nuevos.
-    let antes = r.eventos.len();
+    let antes = r.events.len();
     for _ in 0..10 {
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(0),
-                accion: Accion::Rehacer,
+        r.process(
+            &Intent {
+                actor: PlayerId(0),
+                action: Action::Redo,
             },
             &mut azar,
             10_000,
         )
         .unwrap();
     }
-    assert_eq!(r.eventos.len(), antes + 10);
+    assert_eq!(r.events.len(), antes + 10);
 }
 
 #[test]
-fn deshacer_hasta_una_linea_del_registro() {
-    let (mut r, mut azar) = empezada(1, ModoDeshacer::SinLimite);
-    let mut gen = Azar::new(2);
-    n_acciones(&mut r, &mut azar, &mut gen, 30, 1);
-    let seq = r.partida().seq;
-    let objetivo = huella(&r.en(seq - 10).unwrap());
+fn undo_up_to_a_log_line() {
+    let (mut r, mut azar) = started(1, UndoMode::Unlimited);
+    let mut gen = Rng::new(2);
+    action_count(&mut r, &mut azar, &mut gen, 30, 1);
+    let seq = r.game().seq;
+    let objetivo = fingerprint(&r.within(seq - 10).unwrap());
     // La línea `seq - 9` y todo lo de después.
     let desde = r
-        .eventos
+        .events
         .iter()
         .find(|e| e.seq > seq - 10)
         .map(|e| e.seq)
         .unwrap();
-    r.procesar(
-        &Intencion {
-            actor: IdJugador(0),
-            accion: Accion::Deshacer { hasta: Some(desde) },
+    r.process(
+        &Intent {
+            actor: PlayerId(0),
+            action: Action::Undo { until: Some(desde) },
         },
         &mut azar,
         1,
     )
     .unwrap();
-    assert_eq!(huella(r.partida()), objetivo);
+    assert_eq!(fingerprint(r.game()), objetivo);
     // El registro que se enseña ya no tiene lo deshecho ni el `Restaurar`.
-    let vigentes = r.vigentes();
+    let vigentes = r.in_effect();
     assert!(vigentes.iter().all(|e| e.seq < desde));
     assert_eq!(
         vigentes.len(),
-        r.eventos.iter().filter(|e| e.seq < desde).count()
+        r.events.iter().filter(|e| e.seq < desde).count()
     );
 }
 
 #[test]
-fn en_multijugador_solo_la_ultima_propia() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::UltimaPropia);
-    let robar = |j: u8| Intencion {
-        actor: IdJugador(j),
-        accion: Accion::Vida {
-            jugador: IdJugador(j),
+fn multiplayer_only_own_last() {
+    let (mut r, mut azar) = started(2, UndoMode::OwnLast);
+    let robar = |j: u8| Intent {
+        actor: PlayerId(j),
+        action: Action::Life {
+            player: PlayerId(j),
             delta: 1,
         },
     };
-    let deshacer = |j: u8| Intencion {
-        actor: IdJugador(j),
-        accion: Accion::Deshacer { hasta: None },
+    let deshacer = |j: u8| Intent {
+        actor: PlayerId(j),
+        action: Action::Undo { until: None },
     };
-    r.procesar(&robar(0), &mut azar, 1).unwrap();
-    r.procesar(&robar(1), &mut azar, 2).unwrap();
+    r.process(&robar(0), &mut azar, 1).unwrap();
+    r.process(&robar(1), &mut azar, 2).unwrap();
     assert_eq!(
-        r.procesar(&deshacer(0), &mut azar, 3).err(),
-        Some(Rechazo::NoSePuede),
+        r.process(&deshacer(0), &mut azar, 3).err(),
+        Some(Rejection::NotAllowed),
         "otro hizo algo después"
     );
-    r.procesar(&deshacer(1), &mut azar, 4).unwrap();
-    assert_eq!(r.partida().jugador(IdJugador(1)).unwrap().vida, 40);
+    r.process(&deshacer(1), &mut azar, 4).unwrap();
+    assert_eq!(r.game().player(PlayerId(1)).unwrap().life, 40);
     assert_eq!(
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(1),
-                accion: Accion::Rehacer
+        r.process(
+            &Intent {
+                actor: PlayerId(1),
+                action: Action::Redo
             },
             &mut azar,
             5
         )
         .err(),
-        Some(Rechazo::NoSePuede)
+        Some(Rejection::NotAllowed)
     );
 }
 
 #[test]
-fn un_invitado_que_entra_tarde_sigue_al_host() {
-    let (mut host, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    let mut gen = Azar::new(3);
-    n_acciones(&mut host, &mut azar, &mut gen, 60, 2);
+fn late_guest_follows_host() {
+    let (mut host, mut azar) = started(2, UndoMode::Unlimited);
+    let mut gen = Rng::new(3);
+    action_count(&mut host, &mut azar, &mut gen, 60, 2);
     // Entra con una instantánea.
-    let mut invitado = Registro::nuevo(host.partida().clone(), ModoDeshacer::UltimaPropia);
-    let desde = host.eventos.len();
-    n_acciones(&mut host, &mut azar, &mut gen, 20, 2);
-    host.procesar(
-        &Intencion {
-            actor: IdJugador(0),
-            accion: Accion::Deshacer { hasta: None },
+    let mut invitado = Log::new_card(host.game().clone(), UndoMode::OwnLast);
+    let desde = host.events.len();
+    action_count(&mut host, &mut azar, &mut gen, 20, 2);
+    host.process(
+        &Intent {
+            actor: PlayerId(0),
+            action: Action::Undo { until: None },
         },
         &mut azar,
         1,
     )
     .unwrap();
-    for ev in &host.eventos[desde..] {
-        invitado.recibir(ev.clone()).unwrap();
+    for ev in &host.events[desde..] {
+        invitado.receive(ev.clone()).unwrap();
     }
-    assert_eq!(huella(invitado.partida()), huella(host.partida()));
+    assert_eq!(fingerprint(invitado.game()), fingerprint(host.game()));
     // Un evento fuera de orden se rechaza y no cambia nada.
-    let viejo = host.eventos[desde].clone();
-    let h = huella(invitado.partida());
-    assert!(invitado.recibir(viejo).is_err());
-    assert_eq!(huella(invitado.partida()), h);
+    let viejo = host.events[desde].clone();
+    let h = fingerprint(invitado.game());
+    assert!(invitado.receive(viejo).is_err());
+    assert_eq!(fingerprint(invitado.game()), h);
 }
 
 #[test]
-fn la_repeticion_llega_a_cualquier_momento() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    let mut gen = Azar::new(4);
-    n_acciones(&mut r, &mut azar, &mut gen, 130, 2);
+fn replay_reaches_any_moment() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    let mut gen = Rng::new(4);
+    action_count(&mut r, &mut azar, &mut gen, 130, 2);
     // Aplicando uno a uno desde el principio.
-    let mut p = r.inicial.clone();
-    for ev in &r.eventos {
-        mesa::aplicar(&mut p, ev).unwrap();
-        assert_eq!(huella(&r.en(ev.seq).unwrap()), huella(&p), "en({})", ev.seq);
+    let mut p = r.initial.clone();
+    for ev in &r.events {
+        mesa::apply(&mut p, ev).unwrap();
+        assert_eq!(
+            fingerprint(&r.within(ev.seq).unwrap()),
+            fingerprint(&p),
+            "en({})",
+            ev.seq
+        );
     }
-    assert!(!r.fotos.is_empty());
+    assert!(!r.snapshots.is_empty());
 }
 
 #[test]
-fn huella_estable_y_sensible() {
-    let p = partida(2);
-    assert_eq!(huella(&p), huella(&p.clone()));
-    assert_eq!(huella(&p).len(), 16);
+fn fingerprint_stable_and_sensitive() {
+    let p = game(2);
+    assert_eq!(fingerprint(&p), fingerprint(&p.clone()));
+    assert_eq!(fingerprint(&p).len(), 16);
     let mut q = p.clone();
-    q.jugadores[0].vida -= 1;
-    assert_ne!(huella(&p), huella(&q));
+    q.players[0].life -= 1;
+    assert_ne!(fingerprint(&p), fingerprint(&q));
     // Ningún HashMap en el modelo (revisión del código).
-    for f in ["modelo.rs", "formato.rs", "sparring/mod.rs"] {
+    for f in ["model.rs", "format.rs", "sparring/mod.rs"] {
         let src =
             std::fs::read_to_string(format!("{}/src/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
         assert!(
@@ -205,109 +210,106 @@ fn huella_estable_y_sensible() {
     }
 }
 
-fn mulligan(modo: ModoMulligan, mulligans: usize, al_fondo: usize) -> Result<(), Rechazo> {
+fn mulligan(modo: MulliganMode, mulligans: usize, al_fondo: usize) -> Result<(), Rejection> {
     let mut cfg = config(1);
-    cfg.opciones.mulligan = modo;
-    let p = mesa::preparar::iniciar("m".into(), cfg, 5, 0).unwrap();
-    let mut r = Registro::nuevo(p, ModoDeshacer::SinLimite);
-    let mut azar = Azar::new(6);
-    let yo = IdJugador(0);
+    cfg.options.mulligan = modo;
+    let p = mesa::setup::initialize("m".into(), cfg, 5, 0).unwrap();
+    let mut r = Log::new_card(p, UndoMode::Unlimited);
+    let mut azar = Rng::new(6);
+    let yo = PlayerId(0);
     for _ in 0..mulligans {
-        r.procesar(
-            &Intencion {
+        r.process(
+            &Intent {
                 actor: yo,
-                accion: Accion::Mulligan,
+                action: Action::Mulligan,
             },
             &mut azar,
             0,
         )?;
-        assert_eq!(r.partida().zona(&RefZona::de(yo, Zona::Mano)).len(), 7);
+        assert_eq!(r.game().zone(&ZoneRef::from(yo, Zone::Hand)).len(), 7);
     }
-    let mano = r.partida().zona(&RefZona::de(yo, Zona::Mano)).to_vec();
+    let mano = r.game().zone(&ZoneRef::from(yo, Zone::Hand)).to_vec();
     let fondo = mano[..al_fondo].to_vec();
-    r.procesar(
-        &Intencion {
+    r.process(
+        &Intent {
             actor: yo,
-            accion: Accion::QuedarseCon {
-                al_fondo: fondo.clone(),
+            action: Action::KeepHand {
+                to_bottom: fondo.clone(),
             },
         },
         &mut azar,
         0,
     )?;
-    let lib = r.partida().zona(&RefZona::de(yo, Zona::Biblioteca));
+    let lib = r.game().zone(&ZoneRef::from(yo, Zone::Library));
     assert_eq!(&lib[lib.len() - al_fondo..], &fondo[..]);
-    assert!(r.partida().mulligan.is_none());
-    assert_eq!(r.partida().turno.numero, 1);
+    assert!(r.game().mulligan.is_none());
+    assert_eq!(r.game().turn.number, 1);
     Ok(())
 }
 
 #[test]
-fn mulligan_londres() {
-    assert!(mulligan(ModoMulligan::Londres, 0, 0).is_ok());
-    assert!(mulligan(ModoMulligan::Londres, 1, 1).is_ok());
-    assert!(mulligan(ModoMulligan::Londres, 2, 2).is_ok());
-    assert_eq!(mulligan(ModoMulligan::Londres, 2, 1), Err(Rechazo::Limite));
-    assert!(mulligan(ModoMulligan::LondresPrimeroGratis, 1, 0).is_ok());
-    assert!(mulligan(ModoMulligan::LondresPrimeroGratis, 2, 1).is_ok());
+fn london_mulligan() {
+    assert!(mulligan(MulliganMode::London, 0, 0).is_ok());
+    assert!(mulligan(MulliganMode::London, 1, 1).is_ok());
+    assert!(mulligan(MulliganMode::London, 2, 2).is_ok());
+    assert_eq!(mulligan(MulliganMode::London, 2, 1), Err(Rejection::Limit));
+    assert!(mulligan(MulliganMode::LondonFirstFree, 1, 0).is_ok());
+    assert!(mulligan(MulliganMode::LondonFirstFree, 2, 1).is_ok());
     assert_eq!(
-        mulligan(ModoMulligan::LondresPrimeroGratis, 1, 1),
-        Err(Rechazo::Limite)
+        mulligan(MulliganMode::LondonFirstFree, 1, 1),
+        Err(Rejection::Limit)
     );
-    assert!(mulligan(ModoMulligan::Amistoso, 3, 0).is_ok());
-    assert!(mulligan(ModoMulligan::Libre, 1, 3).is_ok());
+    assert!(mulligan(MulliganMode::Friendly, 3, 0).is_ok());
+    assert!(mulligan(MulliganMode::Free, 1, 3).is_ok());
 }
 
 #[test]
-fn nadie_empieza_hasta_que_todos_deciden() {
-    let p = partida(3);
-    let mut r = Registro::nuevo(p, ModoDeshacer::SinLimite);
-    let mut azar = Azar::new(1);
-    let quedarse = |j: u8| Intencion {
-        actor: IdJugador(j),
-        accion: Accion::QuedarseCon { al_fondo: vec![] },
+fn no_one_starts_until_all_decide() {
+    let p = game(3);
+    let mut r = Log::new_card(p, UndoMode::Unlimited);
+    let mut azar = Rng::new(1);
+    let quedarse = |j: u8| Intent {
+        actor: PlayerId(j),
+        action: Action::KeepHand { to_bottom: vec![] },
     };
-    r.procesar(&quedarse(0), &mut azar, 0).unwrap();
+    r.process(&quedarse(0), &mut azar, 0).unwrap();
     assert_eq!(
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(0),
-                accion: Accion::PasarTurno
+        r.process(
+            &Intent {
+                actor: PlayerId(0),
+                action: Action::PassTurn
             },
             &mut azar,
             0
         )
         .err(),
-        Some(Rechazo::NoSePuede)
+        Some(Rejection::NotAllowed)
     );
-    r.procesar(&quedarse(1), &mut azar, 0).unwrap();
-    assert!(r.partida().mulligan.is_some());
-    r.procesar(&quedarse(2), &mut azar, 0).unwrap();
-    assert!(r.partida().mulligan.is_none());
+    r.process(&quedarse(1), &mut azar, 0).unwrap();
+    assert!(r.game().mulligan.is_some());
+    r.process(&quedarse(2), &mut azar, 0).unwrap();
+    assert!(r.game().mulligan.is_none());
     // Con 3 jugadores el primero sí roba.
     assert_eq!(
-        r.partida()
-            .zona(&RefZona::de(IdJugador(0), Zona::Mano))
-            .len(),
+        r.game().zone(&ZoneRef::from(PlayerId(0), Zone::Hand)).len(),
         8
     );
 }
 
 #[test]
-fn una_partida_guardada_se_reconstruye_igual() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    let mut gen = Azar::new(9);
-    n_acciones(&mut r, &mut azar, &mut gen, 120, 2);
-    let json = serde_json::to_string(&(&r.inicial, &r.eventos)).unwrap();
-    let (inicial, eventos): (mesa::Partida, Vec<mesa::Evento>) =
-        serde_json::from_str(&json).unwrap();
-    let mut otra = Registro::reconstruir(inicial, eventos, ModoDeshacer::SinLimite).unwrap();
-    assert_eq!(huella(otra.partida()), huella(r.partida()));
+fn saved_game_rebuilds_identically() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    let mut gen = Rng::new(9);
+    action_count(&mut r, &mut azar, &mut gen, 120, 2);
+    let json = serde_json::to_string(&(&r.initial, &r.events)).unwrap();
+    let (inicial, eventos): (mesa::Game, Vec<mesa::Event>) = serde_json::from_str(&json).unwrap();
+    let mut otra = Log::rebuild(inicial, eventos, UndoMode::Unlimited).unwrap();
+    assert_eq!(fingerprint(otra.game()), fingerprint(r.game()));
     // Y se puede deshacer lo de antes de guardar.
-    otra.procesar(
-        &Intencion {
-            actor: IdJugador(0),
-            accion: Accion::Deshacer { hasta: None },
+    otra.process(
+        &Intent {
+            actor: PlayerId(0),
+            action: Action::Undo { until: None },
         },
         &mut azar,
         1,
@@ -316,34 +318,34 @@ fn una_partida_guardada_se_reconstruye_igual() {
 }
 
 #[test]
-fn deshacer_lo_mio_no_borra_lo_que_dijeron_los_demas() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::UltimaPropia);
-    let de = |j: u8, accion: Accion| Intencion {
-        actor: IdJugador(j),
-        accion,
+fn undoing_mine_keeps_what_others_said() {
+    let (mut r, mut azar) = started(2, UndoMode::OwnLast);
+    let de = |j: u8, accion: Action| Intent {
+        actor: PlayerId(j),
+        action: accion,
     };
-    let vida = Accion::Vida {
-        jugador: IdJugador(0),
+    let vida = Action::Life {
+        player: PlayerId(0),
         delta: -3,
     };
-    r.procesar(&de(0, vida), &mut azar, 1).unwrap();
-    let chat = r.partida().seq + 1;
-    r.procesar(
+    r.process(&de(0, vida), &mut azar, 1).unwrap();
+    let chat = r.game().seq + 1;
+    r.process(
         &de(
             1,
-            Accion::Chat {
-                texto: "¡ay!".into(),
+            Action::Chat {
+                text: "¡ay!".into(),
             },
         ),
         &mut azar,
         2,
     )
     .unwrap();
-    r.procesar(&de(0, Accion::Deshacer { hasta: None }), &mut azar, 3)
+    r.process(&de(0, Action::Undo { until: None }), &mut azar, 3)
         .unwrap();
-    assert_eq!(r.partida().jugador(IdJugador(0)).unwrap().vida, 40);
-    let vigentes: Vec<u64> = r.vigentes().iter().map(|e| e.seq).collect();
+    assert_eq!(r.game().player(PlayerId(0)).unwrap().life, 40);
+    let vigentes: Vec<u64> = r.in_effect().iter().map(|e| e.seq).collect();
     assert!(vigentes.contains(&chat), "el chat sigue en el registro");
-    assert!(r.en_lo_deshecho(chat), "pero su momento ya no existe");
-    assert!(!r.en_lo_deshecho(chat - 2));
+    assert!(r.in_undone(chat), "pero su momento ya no existe");
+    assert!(!r.in_undone(chat - 2));
 }

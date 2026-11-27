@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { traduccionSuelta } from "@/components/language-provider";
 import { mensajeDeError } from "@/lib/errores";
 import { call } from "@/lib/ipc";
@@ -27,7 +27,7 @@ export function esLocalDeVarios(): boolean {
  * que el que mira sea ese jugador (la vista entera llega por el canal); en
  * red solo cambia el tablero que se ve.
  */
-export async function mirarJugador(id: IdJugador): Promise<void> {
+export async function mirarJugador(id: PlayerId): Promise<void> {
 	// Otro tablero: las cartas que salen no vienen de donde estaban en el anterior.
 	olvidarSitios();
 	// Cambiar de jugador vuelve a tapar la mano de quien respondía.
@@ -86,7 +86,7 @@ export function useAjusteSeguir(): [boolean, (v: boolean) => void] {
  * mirar como `id`, con su mano tapada por la cortina hasta que lo decida. Sin
  * `id`, el siguiente que puede responder desde el turno.
  */
-export async function responderComo(id?: IdJugador): Promise<void> {
+export async function responderComo(id?: PlayerId): Promise<void> {
 	const m = useMesa.getState();
 	const quien = id ?? quienResponde(m)[0];
 	if (quien === undefined) return;

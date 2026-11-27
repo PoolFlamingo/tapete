@@ -1,5 +1,5 @@
 import type { FilaPartida } from "@/bindings/FilaPartida";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 
 /**
  * **Cuentas del historial general** (J1): filtrar las partidas que ya están
@@ -13,7 +13,7 @@ export type FiltroHistorial = {
 	/** Se busca en nombres de jugador, decks, listas y la nota. */
 	texto: string;
 	resultado: FiltroResultado;
-	formato: Formato | "todos";
+	formato: Format | "todos";
 };
 
 export const FILTRO_VACIO: FiltroHistorial = { texto: "", resultado: "todas", formato: "todos" };

@@ -1,199 +1,201 @@
 //! Las notas de los jugadores: quién las ve, quién las toca, cuándo se
 //! borran y que deshacer no se las lleva.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::accion::{Accion, Intencion};
-use mesa::{parche, vista, Azar, IdJugador, Mirador, ModoDeshacer, Rechazo, Registro};
+use common::*;
+use mesa::action::{Action, Intent};
+use mesa::{patch, view, Log, PlayerId, Rejection, Rng, UndoMode, Viewer};
 
-const A: IdJugador = IdJugador(0);
-const B: IdJugador = IdJugador(1);
+const A: PlayerId = PlayerId(0);
+const B: PlayerId = PlayerId(1);
 
-fn pide(
-    r: &mut Registro,
-    azar: &mut Azar,
-    actor: IdJugador,
-    accion: Accion,
-) -> Result<(), Rechazo> {
-    let t = 10_000 + r.partida().seq;
-    r.procesar(&Intencion { actor, accion }, azar, t)
-        .map(|_| ())
+fn asks(r: &mut Log, azar: &mut Rng, actor: PlayerId, accion: Action) -> Result<(), Rejection> {
+    let t = 10_000 + r.game().seq;
+    r.process(
+        &Intent {
+            actor,
+            action: accion,
+        },
+        azar,
+        t,
+    )
+    .map(|_| ())
 }
 
-fn poner(texto: &str, temporal: bool, privada: bool) -> Accion {
-    Accion::PonerNota {
-        texto: texto.into(),
-        temporal,
-        privada,
+fn add(texto: &str, temporal: bool, privada: bool) -> Action {
+    Action::AddNote {
+        text: texto.into(),
+        temporary: temporal,
+        private: privada,
     }
 }
 
-fn textos(r: &Registro, m: Mirador) -> Vec<String> {
-    vista(r.partida(), m)
+fn texts(r: &Log, m: Viewer) -> Vec<String> {
+    view(r.game(), m)
         .general
-        .notas
+        .notes
         .into_iter()
-        .map(|n| n.texto)
+        .map(|n| n.text)
         .collect()
 }
 
 #[test]
-fn las_privadas_solo_las_ve_su_autor() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    pide(&mut r, &mut azar, A, poner("2 de maná rojo", true, true)).unwrap();
-    pide(
+fn private_ones_only_visible_to_author() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    asks(&mut r, &mut azar, A, add("2 de maná rojo", true, true)).unwrap();
+    asks(
         &mut r,
         &mut azar,
         A,
-        poner("Tesoro sacrificado", false, false),
+        add("Tesoro sacrificado", false, false),
     )
     .unwrap();
     assert_eq!(
-        textos(&r, Mirador::Jugador(A)),
+        texts(&r, Viewer::Player(A)),
         vec!["2 de maná rojo", "Tesoro sacrificado"]
     );
-    assert_eq!(textos(&r, Mirador::Jugador(B)), vec!["Tesoro sacrificado"]);
-    assert_eq!(textos(&r, Mirador::Espectador), vec!["Tesoro sacrificado"]);
+    assert_eq!(texts(&r, Viewer::Player(B)), vec!["Tesoro sacrificado"]);
+    assert_eq!(texts(&r, Viewer::Spectator), vec!["Tesoro sacrificado"]);
     // Ni la repetición con todo a la vista enseña lo privado.
-    assert_eq!(textos(&r, Mirador::Todo), vec!["Tesoro sacrificado"]);
+    assert_eq!(texts(&r, Viewer::Everything), vec!["Tesoro sacrificado"]);
 }
 
 #[test]
-fn el_parche_de_otro_no_lleva_la_privada() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
+fn other_players_patch_omits_private() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
     let h = r
-        .procesar(
-            &Intencion {
+        .process(
+            &Intent {
                 actor: A,
-                accion: poner("secreto", false, true),
+                action: add("secreto", false, true),
             },
             &mut azar,
             5_000,
         )
         .unwrap();
-    let del_otro = parche(r.partida(), &h.tocado, Mirador::Jugador(B));
-    let notas = del_otro.general.map(|g| g.notas).unwrap_or_default();
+    let del_otro = patch(r.game(), &h.touched, Viewer::Player(B));
+    let notas = del_otro.general.map(|g| g.notes).unwrap_or_default();
     assert!(notas.is_empty());
-    let propio = parche(r.partida(), &h.tocado, Mirador::Jugador(A));
-    assert_eq!(propio.general.unwrap().notas.len(), 1);
+    let propio = patch(r.game(), &h.touched, Viewer::Player(A));
+    assert_eq!(propio.general.unwrap().notes.len(), 1);
 }
 
 #[test]
-fn cada_uno_toca_solo_las_suyas() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    pide(&mut r, &mut azar, A, poner("mía", false, false)).unwrap();
-    let id = r.partida().notas[0].id;
-    let editar = |texto: &str| Accion::EditarNota {
+fn each_player_touches_only_their_own() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    asks(&mut r, &mut azar, A, add("mía", false, false)).unwrap();
+    let id = r.game().notes[0].id;
+    let editar = |texto: &str| Action::EditNote {
         id,
-        texto: texto.into(),
-        temporal: false,
-        privada: false,
+        text: texto.into(),
+        temporary: false,
+        private: false,
     };
     assert_eq!(
-        pide(&mut r, &mut azar, B, editar("de B")),
-        Err(Rechazo::SinPermiso)
+        asks(&mut r, &mut azar, B, editar("de B")),
+        Err(Rejection::NotPermitted)
     );
     assert_eq!(
-        pide(&mut r, &mut azar, B, Accion::QuitarNota { id }),
-        Err(Rechazo::SinPermiso)
+        asks(&mut r, &mut azar, B, Action::RemoveNote { id }),
+        Err(Rejection::NotPermitted)
     );
-    pide(&mut r, &mut azar, A, editar("  cambiada  ")).unwrap();
-    assert_eq!(r.partida().notas[0].texto, "cambiada");
-    pide(&mut r, &mut azar, A, Accion::QuitarNota { id }).unwrap();
-    assert!(r.partida().notas.is_empty());
+    asks(&mut r, &mut azar, A, editar("  cambiada  ")).unwrap();
+    assert_eq!(r.game().notes[0].text, "cambiada");
+    asks(&mut r, &mut azar, A, Action::RemoveNote { id }).unwrap();
+    assert!(r.game().notes.is_empty());
     assert_eq!(
-        pide(&mut r, &mut azar, A, Accion::QuitarNota { id }),
-        Err(Rechazo::NoExiste)
+        asks(&mut r, &mut azar, A, Action::RemoveNote { id }),
+        Err(Rejection::NotFound)
     );
 }
 
 #[test]
-fn una_nota_se_puede_hacer_privada_o_temporal_despues() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    pide(&mut r, &mut azar, A, poner("x", false, false)).unwrap();
-    let id = r.partida().notas[0].id;
-    pide(
+fn note_can_become_private_or_temporary_later() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    asks(&mut r, &mut azar, A, add("x", false, false)).unwrap();
+    let id = r.game().notes[0].id;
+    asks(
         &mut r,
         &mut azar,
         A,
-        Accion::EditarNota {
+        Action::EditNote {
             id,
-            texto: "x".into(),
-            temporal: true,
-            privada: true,
+            text: "x".into(),
+            temporary: true,
+            private: true,
         },
     )
     .unwrap();
-    assert!(textos(&r, Mirador::Jugador(B)).is_empty());
-    assert!(r.partida().notas[0].temporal);
+    assert!(texts(&r, Viewer::Player(B)).is_empty());
+    assert!(r.game().notes[0].temporary);
 }
 
 #[test]
-fn los_limites() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
+fn the_limits() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
     assert_eq!(
-        pide(&mut r, &mut azar, A, poner("   ", false, false)),
-        Err(Rechazo::Limite)
+        asks(&mut r, &mut azar, A, add("   ", false, false)),
+        Err(Rejection::Limit)
     );
     let larga = "a".repeat(201);
     assert_eq!(
-        pide(&mut r, &mut azar, A, poner(&larga, false, false)),
-        Err(Rechazo::Limite)
+        asks(&mut r, &mut azar, A, add(&larga, false, false)),
+        Err(Rejection::Limit)
     );
     for i in 0..30 {
-        pide(&mut r, &mut azar, A, poner(&format!("n{i}"), false, false)).unwrap();
+        asks(&mut r, &mut azar, A, add(&format!("n{i}"), false, false)).unwrap();
     }
     assert_eq!(
-        pide(&mut r, &mut azar, A, poner("una más", false, false)),
-        Err(Rechazo::Limite)
+        asks(&mut r, &mut azar, A, add("una más", false, false)),
+        Err(Rejection::Limit)
     );
     // El tope es de cada jugador.
-    pide(&mut r, &mut azar, B, poner("de B", false, false)).unwrap();
+    asks(&mut r, &mut azar, B, add("de B", false, false)).unwrap();
 }
 
 #[test]
-fn las_temporales_se_borran_al_pasar_el_turno() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    pide(&mut r, &mut azar, A, poner("hasta el final", true, false)).unwrap();
-    pide(&mut r, &mut azar, B, poner("temporal privada", true, true)).unwrap();
-    pide(&mut r, &mut azar, A, poner("fija", false, false)).unwrap();
-    let activo = r.partida().turno.activo;
-    pide(&mut r, &mut azar, activo, Accion::PasarTurno).unwrap();
-    let quedan: Vec<_> = r.partida().notas.iter().map(|n| n.texto.as_str()).collect();
+fn temporary_ones_clear_on_pass_turn() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    asks(&mut r, &mut azar, A, add("hasta el final", true, false)).unwrap();
+    asks(&mut r, &mut azar, B, add("temporal privada", true, true)).unwrap();
+    asks(&mut r, &mut azar, A, add("fija", false, false)).unwrap();
+    let activo = r.game().turn.active;
+    asks(&mut r, &mut azar, activo, Action::PassTurn).unwrap();
+    let quedan: Vec<_> = r.game().notes.iter().map(|n| n.text.as_str()).collect();
     assert_eq!(quedan, vec!["fija"]);
 }
 
 #[test]
-fn deshacer_no_se_lleva_las_notas() {
-    for modo in [ModoDeshacer::SinLimite, ModoDeshacer::UltimaPropia] {
-        let (mut r, mut azar) = empezada(2, modo);
-        pide(
+fn undo_keeps_notes() {
+    for modo in [UndoMode::Unlimited, UndoMode::OwnLast] {
+        let (mut r, mut azar) = started(2, modo);
+        asks(
             &mut r,
             &mut azar,
             A,
-            Accion::Vida {
-                jugador: A,
+            Action::Life {
+                player: A,
                 delta: -3,
             },
         )
         .unwrap();
-        pide(&mut r, &mut azar, A, poner("tras la vida", false, false)).unwrap();
+        asks(&mut r, &mut azar, A, add("tras la vida", false, false)).unwrap();
         // Una nota no cuenta como «la última acción»: se deshace la vida.
-        pide(&mut r, &mut azar, A, Accion::Deshacer { hasta: None }).unwrap();
-        assert_eq!(r.partida().jugador(A).unwrap().vida, 40, "{modo:?}");
-        assert_eq!(r.partida().notas.len(), 1, "{modo:?}");
+        asks(&mut r, &mut azar, A, Action::Undo { until: None }).unwrap();
+        assert_eq!(r.game().player(A).unwrap().life, 40, "{modo:?}");
+        assert_eq!(r.game().notes.len(), 1, "{modo:?}");
         // Quitar una nota tampoco se deshace: no vuelve con otro deshacer.
-        let id = r.partida().notas[0].id;
-        pide(&mut r, &mut azar, A, Accion::QuitarNota { id }).unwrap();
-        let _ = pide(&mut r, &mut azar, A, Accion::Deshacer { hasta: None });
-        assert!(r.partida().notas.is_empty(), "{modo:?}");
+        let id = r.game().notes[0].id;
+        asks(&mut r, &mut azar, A, Action::RemoveNote { id }).unwrap();
+        let _ = asks(&mut r, &mut azar, A, Action::Undo { until: None });
+        assert!(r.game().notes.is_empty(), "{modo:?}");
     }
 }
 
 #[test]
-fn sin_notas_la_huella_no_cambia() {
-    let (r, _) = empezada(2, ModoDeshacer::SinLimite);
-    let json = serde_json::to_string(r.partida()).unwrap();
+fn without_notes_fingerprint_is_unchanged() {
+    let (r, _) = started(2, UndoMode::Unlimited);
+    let json = serde_json::to_string(r.game()).unwrap();
     assert!(!json.contains("\"notas\""));
 }

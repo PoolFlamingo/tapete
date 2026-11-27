@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { Nota } from "@/bindings/Nota";
+import type { CardId } from "@/bindings/CardId";
+import type { Note } from "@/bindings/Note";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -27,7 +27,7 @@ import { usePantalla } from "./pantalla";
 const cerrar = () => usePantalla.getState().abrir(null);
 
 /** Cambia una nota propia sin tocar lo demás. */
-function editar(n: Nota, cambios: Partial<Pick<Nota, "texto" | "temporal" | "privada">>) {
+function editar(n: Note, cambios: Partial<Pick<Note, "texto" | "temporal" | "privada">>) {
 	return hacer({
 		que: "editarNota",
 		id: n.id,
@@ -44,7 +44,7 @@ export function atarNota(nota: number) {
 }
 
 /** Suelta de su carta todas mis notas atadas a ella. */
-export function soltarNotasDe(carta: IdCarta) {
+export function soltarNotasDe(carta: CardId) {
 	const m = useMesa.getState();
 	for (const n of m.general?.notas ?? []) {
 		if (n.carta === carta && n.autor === m.yo)
@@ -57,7 +57,7 @@ export function soltarNotasDe(carta: IdCarta) {
  * campo vacío) o ya atada a una carta (clic derecho en la carta). Con el texto
  * van si es temporal (se borra al pasar el turno) y si es privada.
  */
-export function NotaDialog({ carta, nota }: { carta: IdCarta | null; nota?: Nota }) {
+export function NotaDialog({ carta, nota }: { carta: CardId | null; nota?: Note }) {
 	const { t } = useLang();
 	const nombre = useMesa((s) => (carta !== null ? s.cartas[carta]?.origen?.nombre : undefined));
 	const [texto, setTexto] = useState(nota?.texto ?? "");
@@ -217,7 +217,7 @@ export function NotasSueltas() {
 }
 
 /** El menú de una nota mía: editarla, atarla, temporal o fija, privada o pública, borrarla. */
-function MenuNota({ nota }: { nota: Nota }) {
+function MenuNota({ nota }: { nota: Note }) {
 	const { t } = useLang();
 	return (
 		<ContenidoContextual className="w-56 text-xs">
@@ -265,7 +265,7 @@ function MenuNota({ nota }: { nota: Nota }) {
  * Lo de las notas en el menú de una carta del campo: escribir una atada a
  * ella y, de las mías que lleva, editarlas o soltarlas.
  */
-export function NotasEnMenuCarta({ carta }: { carta: IdCarta }) {
+export function NotasEnMenuCarta({ carta }: { carta: CardId }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo);
 	const mias = useMesa(

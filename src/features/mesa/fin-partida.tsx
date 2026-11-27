@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { ResumenPartida } from "@/bindings/ResumenPartida";
+import type { GameSummary } from "@/bindings/GameSummary";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -17,9 +17,9 @@ import { useEncuentro } from "./encuentro";
 import { verRepeticionActual } from "./repeticion";
 
 /** El resumen de la partida (puestos, rondas, duración), pedido a Rust al terminar. */
-export function useResumen(): ResumenPartida | null {
+export function useResumen(): GameSummary | null {
 	const fin = useMesa((s) => s.general?.fin ?? null);
-	const [r, setR] = useState<ResumenPartida | null>(null);
+	const [r, setR] = useState<GameSummary | null>(null);
 	useEffect(() => {
 		if (!fin) return setR(null);
 		let vivo = true;

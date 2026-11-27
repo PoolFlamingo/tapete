@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
-import type { IdJugador } from "@/bindings/IdJugador";
 import type { OriginalMesa } from "@/bindings/OriginalMesa";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { leerIdioma } from "@/components/language-provider";
 import { idioma as datosDeIdioma } from "@/lib/idiomas";
 import { call } from "@/lib/ipc";
@@ -67,7 +67,7 @@ export function pedirOriginales() {
 }
 
 /** Cambia el modo de un jugador: sus cartas pasan a los originales o vuelven a como las tiene. */
-export function alternarOriginales(jugador: IdJugador) {
+export function alternarOriginales(jugador: PlayerId) {
 	escuchar();
 	const o = useOriginales.getState();
 	const encender = !o.modos[jugador];

@@ -1,9 +1,9 @@
 import { type ComponentProps, memo, useRef } from "react";
-import type { Equipo } from "@/bindings/Equipo";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { VistaCarta } from "@/bindings/VistaCarta";
-import type { VistaJugador } from "@/bindings/VistaJugador";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { PlayerView } from "@/bindings/PlayerView";
+import type { Team } from "@/bindings/Team";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -58,7 +58,7 @@ function Deslizante({
 	className,
 	...resto
 }: {
-	carta: IdCarta;
+	carta: CardId;
 	/** De qué escala es: el sitio de una miniatura no vale para otra de otro tamaño. */
 	ambito: string;
 	/** Cambia cuando la carta cambia de sitio. */
@@ -97,36 +97,36 @@ const ANCHO_GRANDE = 420;
 const ALTO_GRANDE = 340;
 
 type DatosMini = {
-	j: VistaJugador | undefined;
-	campo: VistaCarta[];
+	j: PlayerView | undefined;
+	campo: CardView[];
 	mano: number;
 	/** Las cartas de la mano que este mirador ve (la de un compañero); el resto, reversos. */
-	manoVista: VistaCarta[];
+	manoVista: CardView[];
 	biblioteca: number;
 	/** La de arriba, si está boca arriba (revelada). */
-	arribaBiblioteca: VistaCarta | null;
+	arribaBiblioteca: CardView | null;
 	/** La de arriba de cada zona a la vista (la última de la lista) y cuántas hay. */
 	cementerio: ArribaMini;
 	exilio: ArribaMini;
 	mando: ArribaMini;
 	activo: boolean;
-	equipo: Equipo | undefined;
+	equipo: Team | undefined;
 };
 
-type ArribaMini = { carta: VistaCarta | null; n: number };
+type ArribaMini = { carta: CardView | null; n: number };
 
 /** Lo que enseña la miniatura de `jugador`, sacado de la mesa. */
 export function datosMini(
 	m: Pick<ReturnType<typeof useMesa.getState>, "jugadores" | "zonas" | "cartas" | "general">,
-	jugador: IdJugador,
+	jugador: PlayerId,
 ): DatosMini {
 	const j = m.jugadores[jugador];
-	const campo: VistaCarta[] = [];
+	const campo: CardView[] = [];
 	for (const id of cartasDe(m, zonaDe(jugador, "campo"))) {
 		const c = m.cartas[id];
 		if (c) campo.push(c);
 	}
-	const manoVista: VistaCarta[] = [];
+	const manoVista: CardView[] = [];
 	for (const id of cartasDe(m, zonaDe(jugador, "mano"))) {
 		const c = m.cartas[id];
 		if (c) manoVista.push(c);
@@ -187,7 +187,7 @@ export const TableroMini = memo(function TableroMini({
 	w,
 	h,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	w: number;
 	h: number;
 }) {
@@ -381,8 +381,8 @@ function CaraDeMano({
 	carta,
 	dorso,
 }: {
-	carta: VistaCarta | undefined;
-	dorso: VistaJugador["dorso"] | null;
+	carta: CardView | undefined;
+	dorso: PlayerView["dorso"] | null;
 }) {
 	if (carta) return <ImagenCarta imagen={caraVisible(carta)} ancho={146} />;
 	return dorso ? <ImagenCarta imagen={dorso} ancho={146} /> : <DorsoGenerico />;
@@ -479,7 +479,7 @@ function ZonasMini({ d, w, h, ancho }: { d: DatosMini; w: number; h: number; anc
 	const zonas: {
 		clave: string;
 		nombre: string;
-		carta: VistaCarta | null;
+		carta: CardView | null;
 		n: number;
 		dorso?: boolean;
 	}[] = [];
@@ -586,7 +586,7 @@ function LecturaGrande({ d, w, h }: { d: DatosMini; w: number; h: number }) {
 	const disp = disponer(w, alto, tamano);
 	const dorso = d.j?.dorso ?? null;
 	const reverso = dorso ? <ImagenCarta imagen={dorso} ancho={244} /> : <DorsoGenerico />;
-	const cartas: Record<number, VistaCarta> = {};
+	const cartas: Record<number, CardView> = {};
 	for (const c of d.campo) cartas[c.id] = c;
 	const { puestos } = puestosDelCampo(
 		d.campo.map((c) => c.id),
@@ -599,7 +599,7 @@ function LecturaGrande({ d, w, h }: { d: DatosMini; w: number; h: number }) {
 	const zonas: {
 		clave: string;
 		nombre: string;
-		carta: VistaCarta | null;
+		carta: CardView | null;
 		n: number;
 		dorso?: boolean;
 	}[] = [];

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Flecha } from "@/bindings/Flecha";
+import type { Arrow } from "@/bindings/Arrow";
 import { atacantesDe, duenoDeExtremo, entradaDesde, idDePunta } from "../cuentas-flechas";
 
 const cartas = { 7: { controlador: 1 }, 8: { controlador: 2 } } as never;
-const flecha = (a: Flecha["a"], tipo: Flecha["tipo"] = "ataque"): Flecha => ({
+const flecha = (a: Arrow["a"], tipo: Arrow["tipo"] = "ataque"): Arrow => ({
 	de: { tipo: "carta", id: 3 },
 	a,
 	tipo,

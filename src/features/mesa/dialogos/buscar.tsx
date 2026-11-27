@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { VistaCarta } from "@/bindings/VistaCarta";
-import type { Zona } from "@/bindings/Zona";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { Zone } from "@/bindings/Zone";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
@@ -31,7 +31,7 @@ export type FiltroBusqueda = {
 };
 
 /** Las cartas que pasan el filtro del buscador (nombre, tipo y color). */
-export function filtrar(cartas: VistaCarta[], f: FiltroBusqueda): VistaCarta[] {
+export function filtrar(cartas: CardView[], f: FiltroBusqueda): CardView[] {
 	const texto = f.texto.trim().toLowerCase();
 	return cartas.filter((c) => {
 		const o = c.origen;
@@ -69,7 +69,7 @@ export function filtrar(cartas: VistaCarta[], f: FiltroBusqueda): VistaCarta[] {
  * arriba del todo) tras mover `id` a `zona`: se añade si va arriba y se quita
  * si va a otro sitio.
  */
-export function arribaTrasSacar(arriba: IdCarta[], id: IdCarta, zona: Zona): IdCarta[] {
+export function arribaTrasSacar(arriba: CardId[], id: CardId, zona: Zone): CardId[] {
 	const sin = arriba.filter((x) => x !== id);
 	return zona === "biblioteca" ? [...sin, id] : sin;
 }
@@ -97,9 +97,9 @@ function Rejilla({
 	acciones,
 	separadorAntes,
 }: {
-	cartas: VistaCarta[];
+	cartas: CardView[];
 	filtroInicial: FiltroBusqueda["tipo"];
-	acciones: (c: VistaCarta) => React.ReactNode;
+	acciones: (c: CardView) => React.ReactNode;
 	/** Con el separador «Antes»: lo que llegó en rondas anteriores (cementerio, exilio). */
 	separadorAntes?: number;
 }) {
@@ -112,7 +112,7 @@ function Rejilla({
 			: visibles;
 	const antes =
 		separadorAntes !== undefined ? visibles.filter((c) => c.llegoEnRonda < separadorAntes) : [];
-	const pinta = (lista: VistaCarta[]) =>
+	const pinta = (lista: CardView[]) =>
 		lista.map((c) => (
 			<div key={c.id} className="flex w-32 flex-col gap-1">
 				<div className="h-[178px] overflow-hidden rounded-carta" {...manejadoresLeer(c.id)}>
@@ -201,23 +201,23 @@ function BotonCarta({
 }
 
 /** Buscar en la biblioteca (tutor, buscar tierra, ver la biblioteca). Al cerrar, ofrece barajar. */
-export function BuscarDialog({ de, filtro }: { de: IdJugador; filtro: "todo" | "tierra" }) {
+export function BuscarDialog({ de, filtro }: { de: PlayerId; filtro: "todo" | "tierra" }) {
 	const { t } = useLang();
 	const lib = useMesa((s) => s.zonas[`${de}:biblioteca`]);
 	const todas = useMesa((s) => s.cartas);
 	const [sacada, setSacada] = useState(false);
 	// Lo que se ha puesto arriba mientras está abierto, en el orden en que se puso
 	// (la última queda arriba del todo): barajar no lo deshace.
-	const [arriba, setArriba] = useState<IdCarta[]>([]);
+	const [arriba, setArriba] = useState<CardId[]>([]);
 	const cartas = useMemo(
 		() =>
 			(lib?.visibles ?? [])
 				.sort(([a], [b]) => a - b)
 				.map(([, id]) => todas[id])
-				.filter((c): c is VistaCarta => !!c),
+				.filter((c): c is CardView => !!c),
 		[lib, todas],
 	);
-	const sacar = (id: IdCarta, zona: Zona, s = sitio.arriba) => {
+	const sacar = (id: CardId, zona: Zone, s = sitio.arriba) => {
 		setSacada(true);
 		setArriba((a) => arribaTrasSacar(a, id, zona));
 		void mover([id], destino(zona, s, zona === "campo" ? de : null));
@@ -281,7 +281,7 @@ export function BuscarDialog({ de, filtro }: { de: IdJugador; filtro: "todo" | "
 	);
 }
 
-const NOMBRES_ZONA: Partial<Record<Zona, string>> = {
+const NOMBRES_ZONA: Partial<Record<Zone, string>> = {
 	cementerio: paraTraducir("Cementerio"),
 	exilio: paraTraducir("Exilio"),
 	mando: paraTraducir("Mando"),
@@ -295,7 +295,7 @@ const NOMBRES_ZONA: Partial<Record<Zona, string>> = {
  * selector con las de cada uno (y cuántas lleva cada cual): se abre desde la
  * barra, el menú de la zona o con doble clic en ella.
  */
-export function VerZonaDialog({ jugador, zona }: { jugador: IdJugador; zona: Zona }) {
+export function VerZonaDialog({ jugador, zona }: { jugador: PlayerId; zona: Zone }) {
 	const { t } = useLang();
 	const [de, setDe] = useState(jugador);
 	const [cual, setCual] = useState(zona);
@@ -309,14 +309,14 @@ export function VerZonaDialog({ jugador, zona }: { jugador: IdJugador; zona: Zon
 			[...(v?.cartas ?? [])]
 				.reverse()
 				.map((id) => todas[id])
-				.filter((c): c is VistaCarta => !!c),
+				.filter((c): c is CardView => !!c),
 		[v, todas],
 	);
 	const pestanas = zona === "cementerio" || zona === "exilio";
-	const cuantas = (j: IdJugador, z: Zona) => zonas[`${j}:${z}`]?.cuantas ?? 0;
+	const cuantas = (j: PlayerId, z: Zone) => zonas[`${j}:${z}`]?.cuantas ?? 0;
 	const lista = Object.values(jugadores);
 	// El campo es de quien mueve: robar del cementerio de otro lo lleva al propio.
-	const a = (id: IdCarta, z: Zona, s = sitio.arriba) => void mover([id], destino(z, s, null));
+	const a = (id: CardId, z: Zone, s = sitio.arriba) => void mover([id], destino(z, s, null));
 	return (
 		<Dialog open onOpenChange={(o) => !o && usePantalla.getState().abrir(null)}>
 			<DialogoAdaptable className="sm:max-w-5xl" cambiosSinGuardar={false}>

@@ -1,6 +1,6 @@
-import type { Evento } from "@/bindings/Evento";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
+import type { Event } from "@/bindings/Event";
 
 /**
  * **Cuentas del registro** (H4): cuánto tardó cada turno y a qué líneas se les
@@ -16,7 +16,7 @@ export const ULTIMAS_PARA_APILAR = 8;
  * apuntan o cambian **públicas**: una privada no se nombra (ni su texto ni
  * que existe) y borrar una nota no dice si lo era.
  */
-export function visibleEnRegistro(ev: Evento): boolean {
+export function visibleEnRegistro(ev: Event): boolean {
 	if (ev.cambio.tipo !== "accion") return true;
 	const a = ev.cambio.accion;
 	if (a.que === "quitarNota" || a.que === "atarNota") return false;
@@ -24,11 +24,11 @@ export function visibleEnRegistro(ev: Evento): boolean {
 	return true;
 }
 
-function pasaTurno(ev: Evento): boolean {
+function pasaTurno(ev: Event): boolean {
 	return ev.cambio.tipo === "accion" && ev.cambio.accion.que === "pasarTurno";
 }
 
-function empiezaPartida(ev: Evento): boolean {
+function empiezaPartida(ev: Event): boolean {
 	return ev.cambio.tipo === "restaurar" && ev.cambio.deshecho === null;
 }
 
@@ -38,7 +38,7 @@ function empiezaPartida(ev: Evento): boolean {
  * «pasar turno» o si el principio ya no está en la lista (solo se guardan los
  * últimos eventos).
  */
-export function duracionDeTurno(registro: readonly Evento[], i: number): number | null {
+export function duracionDeTurno(registro: readonly Event[], i: number): number | null {
 	const ev = registro[i];
 	if (!ev || !pasaTurno(ev)) return null;
 	for (let j = i - 1; j >= 0; j--) {
@@ -60,10 +60,10 @@ export function duracionDeTurno(registro: readonly Evento[], i: number): number 
  * sin pasar por la pila), solo entre las últimas líneas.
  */
 export function cartaParaApilar(
-	registro: readonly Evento[],
+	registro: readonly Event[],
 	i: number,
-	cartas: Record<number, VistaCarta | undefined>,
-): IdCarta | null {
+	cartas: Record<number, CardView | undefined>,
+): CardId | null {
 	if (i < registro.length - ULTIMAS_PARA_APILAR) return null;
 	const c = registro[i]?.cambio;
 	if (c?.tipo !== "accion" || c.accion.que !== "mover") return null;

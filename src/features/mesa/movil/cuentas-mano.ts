@@ -1,5 +1,5 @@
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 
 /**
  * **La mano entera del móvil**, agrupada por tipo o por coste. Solo reparte
@@ -26,7 +26,7 @@ export type TipoMano = (typeof TIPOS)[number];
 /** Desde este coste de maná, todas van al mismo grupo («7 o más»). */
 export const COSTE_MAXIMO = 7;
 
-type CartaMano = Pick<VistaCarta, "id" | "origen">;
+type CartaMano = Pick<CardView, "id" | "origen">;
 
 /** El grupo por tipo de una carta: el primero que cuadra (una criatura artefacto es criatura). */
 export function tipoDeMano(c: CartaMano): TipoMano {
@@ -54,13 +54,13 @@ export function costeDeMano(c: CartaMano): number | null {
 }
 
 export type GrupoMano =
-	| { por: "tipo"; clave: TipoMano; ids: IdCarta[] }
-	| { por: "coste"; clave: number | "tierras"; ids: IdCarta[] };
+	| { por: "tipo"; clave: TipoMano; ids: CardId[] }
+	| { por: "coste"; clave: number | "tierras"; ids: CardId[] };
 
 /** Los grupos de la mano (sin los vacíos), en orden. */
 export function agruparMano(cartas: CartaMano[], por: AgruparMano): GrupoMano[] {
 	if (por === "tipo") {
-		const grupos = new Map<TipoMano, IdCarta[]>();
+		const grupos = new Map<TipoMano, CardId[]>();
 		for (const c of cartas) {
 			const t = tipoDeMano(c);
 			grupos.set(t, [...(grupos.get(t) ?? []), c.id]);
@@ -70,8 +70,8 @@ export function agruparMano(cartas: CartaMano[], por: AgruparMano): GrupoMano[] 
 			return ids ? [{ por: "tipo" as const, clave, ids }] : [];
 		});
 	}
-	const tierras: IdCarta[] = [];
-	const costes = new Map<number, IdCarta[]>();
+	const tierras: CardId[] = [];
+	const costes = new Map<number, CardId[]>();
 	for (const c of cartas) {
 		const coste = costeDeMano(c);
 		if (coste === null) tierras.push(c.id);

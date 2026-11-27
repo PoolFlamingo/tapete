@@ -1,7 +1,7 @@
-import type { Accion } from "@/bindings/Accion";
-import type { Destino } from "@/bindings/Destino";
-import type { Evento } from "@/bindings/Evento";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { Action } from "@/bindings/Action";
+import type { CardId } from "@/bindings/CardId";
+import type { Destination } from "@/bindings/Destination";
+import type { Event } from "@/bindings/Event";
 import { paraTraducir } from "@/components/language-provider";
 import type { Mesa } from "@/stores/mesa-store";
 import { nombreEnRegistro } from "./contadores";
@@ -17,7 +17,7 @@ type T = (es: string, vars?: Record<string, string | number>) => string;
  */
 
 /** Las acciones y su frase (con `{quien}` y lo demás). */
-export const FRASES: Record<Accion["que"], string> = {
+export const FRASES: Record<Action["que"], string> = {
 	mover: paraTraducir("{quien} mueve {cartas} {destino}"),
 	girar: paraTraducir("{quien} gira {cartas}"),
 	bocaAbajo: paraTraducir("{quien} pone boca abajo {cartas}"),
@@ -133,7 +133,7 @@ export const FRASES: Record<Accion["que"], string> = {
 };
 
 /** Las que cuentan cartas, con una sola (la fuente española no tiene plural). */
-const CON_UNA: Partial<Record<Accion["que"], string>> = {
+const CON_UNA: Partial<Record<Action["que"], string>> = {
 	robar: paraTraducir("{quien} roba una carta"),
 	moler: paraTraducir("{quien} muele una carta"),
 	manifestar: paraTraducir("{quien} manifiesta una carta"),
@@ -166,19 +166,19 @@ const CIERRA = "\u0003";
 const ABRE_FANTASMA = "\u0004";
 const CIERRA_FANTASMA = "\u0005";
 
-function nombreCarta(m: Pick<Mesa, "cartas">, id: IdCarta, t: T, marcar: boolean): string {
+function nombreCarta(m: Pick<Mesa, "cartas">, id: CardId, t: T, marcar: boolean): string {
 	const nombre = m.cartas[id]?.origen?.nombre;
 	if (!nombre) return t("una carta");
 	return marcar ? `${ABRE}${id}${MEDIO}${nombre}${CIERRA}` : nombre;
 }
 
-function nombresCartas(m: Pick<Mesa, "cartas">, ids: IdCarta[], t: T, marcar: boolean): string {
+function nombresCartas(m: Pick<Mesa, "cartas">, ids: CardId[], t: T, marcar: boolean): string {
 	if (ids.length > 3) return t("{n} cartas", { n: ids.length });
 	return ids.map((id) => nombreCarta(m, id, t, marcar)).join(", ");
 }
 
 /** Una pieza de una frase del registro: texto suelto o el nombre de una carta que se puede ver. */
-export type PiezaTexto = string | { carta: IdCarta; nombre: string } | { fantasma: string };
+export type PiezaTexto = string | { carta: CardId; nombre: string } | { fantasma: string };
 
 /** Parte un texto escrito con `marcar` en sus piezas (los nombres de carta, aparte). */
 export function piezasDeTexto(texto: string): PiezaTexto[] {
@@ -207,13 +207,13 @@ export function piezasDeTexto(texto: string): PiezaTexto[] {
 	return piezas;
 }
 
-function destino(d: Destino, t: T): string {
+function destino(d: Destination, t: T): string {
 	return t(DESTINOS[d.zona.zona] ?? "");
 }
 
 /** La frase de un evento (vista de quien mira ahora). */
 export function textoDeEvento(
-	ev: Evento,
+	ev: Event,
 	m: Pick<Mesa, "cartas" | "jugadores">,
 	t: T,
 	marcar = false,
@@ -259,7 +259,7 @@ export function textoDeEvento(
 	const a = c.accion;
 	if (a.que === "porJugador") {
 		// «Bob roba 2 cartas (lo hace Ana)».
-		const interior: Evento = {
+		const interior: Event = {
 			...ev,
 			actor: { tipo: "jugador", id: a.jugador },
 			cambio: { ...c, accion: a.accion },

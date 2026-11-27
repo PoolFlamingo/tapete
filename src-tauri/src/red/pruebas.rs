@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use iroh::{Endpoint, SecretKey};
-use mesa::accion::{Accion, Destino, Sitio, ZonaDestino};
-use mesa::modelo::{ComoGano, Equipo, Pos, RefZona, Resultado, Zona};
-use mesa::{Azar, IdEquipo, IdJugador};
+use mesa::action::{Action, Destination, DestinationZone, Position};
+use mesa::model::{Outcome, Pos, Team, WinMethod, Zone, ZoneRef};
+use mesa::{PlayerId, Rng, TeamId};
 
 use super::anfitrion::{atender, empezar_partida, vigilar_ausentes, Anfitrion};
 use super::codigo::{secreto_nuevo, Codigo};
@@ -22,10 +22,10 @@ use crate::mesa::encuentro::VistaBanquillo;
 use crate::mesa::imagenes::propia_en;
 use crate::mesa::sesion::tests::mazo;
 use crate::mesa::sesion::{ConfigMesa, JugadorMesa, RedSesion};
-use mesa::formato::{Formato, ModoEquipos, Variantes};
-use mesa::modelo::RefImagen;
-use mesa::preparar::{DeckDeMesa, Seccion};
-use mesa::sparring::Intensidad;
+use mesa::format::{Format, TeamMode, Variants};
+use mesa::model::ImageRef;
+use mesa::setup::{TableDeck, TableSection};
+use mesa::sparring::Intensity;
 
 struct Jugador {
     mesa: MesaEnMemoria,
@@ -57,7 +57,7 @@ pub(super) fn seq(m: &MesaEnMemoria) -> Option<u64> {
 }
 
 pub(super) fn huella(m: &MesaEnMemoria) -> Option<String> {
-    m.con(|s| s.as_ref().map(|s| mesa::huella(s.partida())))
+    m.con(|s| s.as_ref().map(|s| mesa::fingerprint(s.partida())))
 }
 
 pub(super) fn pendientes(m: &MesaEnMemoria) -> usize {
@@ -73,7 +73,7 @@ async fn partida(n: usize) -> Partida3 {
 }
 
 /// Lo mismo, con el deck de cada invitado.
-async fn partida_con(decks: Vec<DeckDeMesa>) -> Partida3 {
+async fn partida_con(decks: Vec<TableDeck>) -> Partida3 {
     partida_ajustada(decks, mazo(), &[], |_| {}).await
 }
 
@@ -83,8 +83,8 @@ async fn partida_con(decks: Vec<DeckDeMesa>) -> Partida3 {
 /// invitados de `config.jugadores` tras el anfitrión son lo que eligió de
 /// cada uno, por asiento.
 async fn partida_ajustada(
-    decks: Vec<DeckDeMesa>,
-    deck_host: DeckDeMesa,
+    decks: Vec<TableDeck>,
+    deck_host: TableDeck,
     orden: &[usize],
     ajustar: impl FnOnce(&mut ConfigMesa),
 ) -> Partida3 {
@@ -139,10 +139,10 @@ async fn partida_ajustada(
             lista: None,
             equipo: None,
         }],
-        formato: Formato::Constructed,
-        variantes: Variantes::default(),
+        formato: Format::Constructed,
+        variantes: Variants::default(),
         opciones: None,
-        intensidad: Intensidad::Apagado,
+        intensidad: Intensity::Off,
         equipos: Vec::new(),
         al_mejor_de: None,
         primero: None,
@@ -173,31 +173,31 @@ async fn partida_ajustada(
 }
 
 /// Una jugada al azar del jugador `j` sobre su copia.
-pub(super) fn jugada(m: &MesaEnMemoria, j: IdJugador, azar: &mut Azar) {
+pub(super) fn jugada(m: &MesaEnMemoria, j: PlayerId, azar: &mut Rng) {
     m.con(|s| {
         let Some(s) = s.as_mut() else { return };
-        let mano = s.partida().zona(&RefZona::de(j, Zona::Mano)).to_vec();
-        let accion = match azar.menor_que(6) {
-            0 => Accion::Robar { n: 1 },
-            1 => Accion::Moler { n: 1 },
-            2 => Accion::Vida {
-                jugador: j,
-                delta: if azar.moneda() { 1 } else { -1 },
+        let mano = s.partida().zone(&ZoneRef::from(j, Zone::Hand)).to_vec();
+        let accion = match azar.below(6) {
+            0 => Action::Draw { n: 1 },
+            1 => Action::Mill { n: 1 },
+            2 => Action::Life {
+                player: j,
+                delta: if azar.coin() { 1 } else { -1 },
             },
-            3 => Accion::PasarTurno,
-            4 if !mano.is_empty() => Accion::Mover {
-                cartas: vec![mano[azar.menor_que(mano.len() as u64) as usize]],
-                a: Destino {
-                    zona: ZonaDestino::De(Zona::Campo),
-                    jugador: Some(j),
-                    sitio: Sitio::EnCampo(Pos::nueva(
-                        azar.menor_que(10_001) as u16,
-                        azar.menor_que(10_001) as u16,
+            3 => Action::PassTurn,
+            4 if !mano.is_empty() => Action::Move {
+                cards: vec![mano[azar.below(mano.len() as u64) as usize]],
+                to: Destination {
+                    zone: DestinationZone::Owned(Zone::Battlefield),
+                    player: Some(j),
+                    position: Position::OnBattlefield(Pos::is_new(
+                        azar.below(10_001) as u16,
+                        azar.below(10_001) as u16,
                     )),
                 },
-                como: None,
+                how: None,
             },
-            _ => Accion::Barajar,
+            _ => Action::Shuffle,
         };
         // Lo que el motor rechace (no es su turno…) no importa aquí.
         let _ = s.accion(accion, None);
@@ -219,7 +219,7 @@ async fn quedarse_todos(p: &Partida3) {
         m.con(|s| {
             s.as_mut()
                 .unwrap()
-                .accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+                .accion(Action::KeepHand { to_bottom: vec![] }, None)
                 .unwrap()
         });
     }
@@ -230,15 +230,15 @@ async fn quedarse_todos(p: &Partida3) {
 async fn tres_jugadores_y_200_jugadas_acaban_con_la_misma_partida() {
     let p = partida(2).await;
     quedarse_todos(&p).await;
-    let mut azar = Azar::new(7);
+    let mut azar = Rng::new(7);
     for k in 0..200 {
-        let quien = azar.menor_que(3) as usize;
+        let quien = azar.below(3) as usize;
         let m = if quien == 0 {
             &p.host.mesa
         } else {
             &p.invitados[quien - 1].mesa
         };
-        jugada(m, IdJugador(quien as u8), &mut azar);
+        jugada(m, PlayerId(quien as u8), &mut azar);
         // De vez en cuando se deja respirar a la red.
         if k % 10 == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
@@ -261,17 +261,17 @@ async fn tres_jugadores_y_200_jugadas_acaban_con_la_misma_partida() {
 async fn un_invitado_que_se_corta_vuelve_con_la_misma_partida() {
     let p = partida(2).await;
     quedarse_todos(&p).await;
-    p.anf.cortar(IdJugador(2));
+    p.anf.cortar(PlayerId(2));
     // Mientras vuelve, los otros juegan.
-    let mut azar = Azar::new(11);
+    let mut azar = Rng::new(11);
     for _ in 0..40 {
-        let quien = azar.menor_que(2) as usize;
+        let quien = azar.below(2) as usize;
         let m = if quien == 0 {
             &p.host.mesa
         } else {
             &p.invitados[0].mesa
         };
-        jugada(m, IdJugador(quien as u8), &mut azar);
+        jugada(m, PlayerId(quien as u8), &mut azar);
     }
     esperar("que intente volver", || {
         p.invitados[1]
@@ -293,7 +293,7 @@ async fn un_invitado_que_se_corta_vuelve_con_la_misma_partida() {
     })
     .await;
     // Y sigue jugando.
-    jugada(&p.invitados[1].mesa, IdJugador(2), &mut azar);
+    jugada(&p.invitados[1].mesa, PlayerId(2), &mut azar);
     todos_iguales(&p).await;
 }
 
@@ -357,7 +357,7 @@ pub(super) fn activo(m: &MesaEnMemoria) -> bool {
     })
 }
 
-fn hace(m: &MesaEnMemoria, accion: Accion) -> Result<(), String> {
+fn hace(m: &MesaEnMemoria, accion: Action) -> Result<(), String> {
     m.con(|s| s.as_mut().unwrap().accion(accion, None))
         .map_err(|e| e.params.get("motivo").cloned().unwrap_or_default())
 }
@@ -366,15 +366,15 @@ fn hace(m: &MesaEnMemoria, accion: Accion) -> Result<(), String> {
 async fn si_se_va_el_anfitrion_otro_sigue_la_partida_sin_servidor() {
     let p = partida(2).await;
     quedarse_todos(&p).await;
-    let mut azar = Azar::new(3);
+    let mut azar = Rng::new(3);
     for _ in 0..100 {
-        let quien = azar.menor_que(3) as usize;
+        let quien = azar.below(3) as usize;
         let m = if quien == 0 {
             &p.host.mesa
         } else {
             &p.invitados[quien - 1].mesa
         };
-        jugada(m, IdJugador(quien as u8), &mut azar);
+        jugada(m, PlayerId(quien as u8), &mut azar);
     }
     todos_iguales(&p).await;
     let antes = seq(&p.invitados[0].mesa).unwrap();
@@ -397,18 +397,18 @@ async fn si_se_va_el_anfitrion_otro_sigue_la_partida_sin_servidor() {
     // Con 2 de 3, B tiene la mayoría y deja jugar.
     esperar("que B juegue", || activo(&b.mesa)).await;
     assert!(avisos(&c.mesa).contains(&AvisoRed::NuevoAnfitrion {
-        jugador: IdJugador(1),
+        jugador: PlayerId(1),
         soy_yo: false
     }));
     assert!(avisos(&b.mesa).contains(&AvisoRed::NuevoAnfitrion {
-        jugador: IdJugador(1),
+        jugador: PlayerId(1),
         soy_yo: true
     }));
     // Otras 100 jugadas entre B y C.
     for _ in 0..100 {
-        let quien = 1 + azar.menor_que(2) as usize;
+        let quien = 1 + azar.below(2) as usize;
         let m = &p.invitados[quien - 1].mesa;
-        jugada(m, IdJugador(quien as u8), &mut azar);
+        jugada(m, PlayerId(quien as u8), &mut azar);
     }
     esperar("la misma partida en B y C", || {
         pendientes(&c.mesa) == 0 && seq(&c.mesa) == seq(&b.mesa)
@@ -430,7 +430,7 @@ async fn con_dos_jugadores_el_que_queda_espera_sin_jugar() {
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert!(!activo(&b.mesa));
     assert_eq!(
-        hace(&b.mesa, Accion::Robar { n: 1 }),
+        hace(&b.mesa, Action::Draw { n: 1 }),
         Err("sin_mayoria".into())
     );
     assert!(avisos(&b.mesa).contains(&AvisoRed::Mayoria {
@@ -475,7 +475,7 @@ async fn el_espectador_sigue_mirando_con_el_anfitrion_nuevo() {
     .await;
     // Lo que se juega con B le llega.
     let antes = esp.mesa.mirada(|v| v.as_ref().map(|v| v.vista.version));
-    hace(&b.mesa, Accion::Robar { n: 1 }).unwrap();
+    hace(&b.mesa, Action::Draw { n: 1 }).unwrap();
     esperar("el parche de B", || {
         esp.mesa.mirada(|v| v.as_ref().map(|v| v.vista.version)) > antes
     })
@@ -489,13 +489,13 @@ async fn el_anfitrion_que_se_queda_solo_se_para_y_luego_se_une_al_nuevo() {
     // El anfitrión pierde la red: ya no atiende a nadie y se le cortan los
     // dos, pero su app sigue abierta.
     p.aceptador.abort();
-    p.anf.cortar(IdJugador(1));
-    p.anf.cortar(IdJugador(2));
+    p.anf.cortar(PlayerId(1));
+    p.anf.cortar(PlayerId(2));
     let (b, c) = (&p.invitados[0], &p.invitados[1]);
     // Con 1 de 3, se para: no puede seguir mientras los otros dos eligen.
     esperar("que el anfitrión se pare", || !p.anf.activo()).await;
     assert_eq!(
-        hace(&p.host.mesa, Accion::Robar { n: 1 }),
+        hace(&p.host.mesa, Action::Draw { n: 1 }),
         Err("sin_mayoria".into())
     );
     esperar("que B sea el anfitrión", || es_anfitrion(&b.mesa)).await;
@@ -507,8 +507,8 @@ async fn el_anfitrion_que_se_queda_solo_se_para_y_luego_se_une_al_nuevo() {
     })
     .await;
     assert!(p.anf.acabado());
-    hace(&b.mesa, Accion::Robar { n: 1 }).unwrap();
-    hace(&p.host.mesa, Accion::Robar { n: 1 }).unwrap();
+    hace(&b.mesa, Action::Draw { n: 1 }).unwrap();
+    hace(&p.host.mesa, Action::Draw { n: 1 }).unwrap();
     for m in [&c.mesa, &p.host.mesa] {
         esperar("todos con la partida de B", || {
             pendientes(m) == 0 && seq(m) == seq(&b.mesa)
@@ -530,18 +530,18 @@ async fn si_el_anfitrion_se_va_a_proposito_la_partida_sigue_con_el_primero_que_q
     // Con 2 de 2 (el que se fue no cuenta), B deja jugar.
     esperar("que B juegue", || activo(&b.mesa)).await;
     assert!(avisos(&c.mesa).contains(&AvisoRed::NuevoAnfitrion {
-        jugador: IdJugador(1),
+        jugador: PlayerId(1),
         soy_yo: false
     }));
     // Nadie ha visto la partida cerrada.
     assert!(!avisos(&b.mesa).contains(&AvisoRed::Cerrada));
     assert!(!avisos(&c.mesa).contains(&AvisoRed::Cerrada));
-    let mut azar = Azar::new(11);
+    let mut azar = Rng::new(11);
     for _ in 0..60 {
-        let quien = 1 + azar.menor_que(2) as usize;
+        let quien = 1 + azar.below(2) as usize;
         jugada(
             &p.invitados[quien - 1].mesa,
-            IdJugador(quien as u8),
+            PlayerId(quien as u8),
             &mut azar,
         );
     }
@@ -563,7 +563,7 @@ async fn con_dos_jugadores_el_que_queda_sigue_sin_esperar_a_nadie_si_el_anfitrio
     // El que se fue a propósito no cuenta: 1 de 1 es mayoría (si se hubiera
     // caído, B esperaría a que volviera).
     esperar("que B juegue", || activo(&b.mesa)).await;
-    hace(&b.mesa, Accion::Robar { n: 1 }).unwrap();
+    hace(&b.mesa, Action::Draw { n: 1 }).unwrap();
 }
 
 #[tokio::test]
@@ -575,7 +575,7 @@ async fn el_anfitrion_cede_a_quien_dice_aunque_haya_otro_de_asiento_mas_bajo_cai
     // conectado, sin que C pierda tiempo probando con B.
     b.ep.close().await;
     esperar("que se note que falta B", || {
-        p.anf.ausentes().iter().any(|a| a.jugador == IdJugador(1))
+        p.anf.ausentes().iter().any(|a| a.jugador == PlayerId(1))
     })
     .await;
     assert!(p.anf.irse().await);
@@ -587,9 +587,9 @@ async fn si_no_queda_nadie_que_siga_el_anfitrion_cierra_la_partida() {
     let p = partida(1).await;
     quedarse_todos(&p).await;
     let b = &p.invitados[0];
-    p.anf.cortar(IdJugador(1));
+    p.anf.cortar(PlayerId(1));
     esperar("que se note que falta", || {
-        p.anf.ausentes().iter().any(|a| a.jugador == IdJugador(1))
+        p.anf.ausentes().iter().any(|a| a.jugador == PlayerId(1))
     })
     .await;
     assert!(!p.anf.irse().await);
@@ -661,16 +661,16 @@ async fn el_espectador_no_ve_lo_oculto_hasta_que_se_revela() {
         m.mirada(|v| {
             v.as_ref().map_or(0, |v| {
                 v.vista
-                    .cartas
+                    .cards
                     .iter()
                     .filter(|c| {
                         matches!(
-                            c.zona,
-                            RefZona::De {
-                                zona: Zona::Mano | Zona::Biblioteca,
+                            c.zone,
+                            ZoneRef::Owned {
+                                zone: Zone::Hand | Zone::Library,
                                 ..
                             }
-                        ) && c.origen.is_some()
+                        ) && c.origin.is_some()
                     })
                     .count()
             })
@@ -680,16 +680,16 @@ async fn el_espectador_no_ve_lo_oculto_hasta_que_se_revela() {
     // El anfitrión baja una carta de la mano: el espectador la ve entonces.
     let carta = p.host.mesa.con(|s| {
         let s = s.as_mut().unwrap();
-        let c = s.partida().zona(&RefZona::de(IdJugador(0), Zona::Mano))[0];
+        let c = s.partida().zone(&ZoneRef::from(PlayerId(0), Zone::Hand))[0];
         s.accion(
-            Accion::Mover {
-                cartas: vec![c],
-                a: Destino {
-                    zona: ZonaDestino::De(Zona::Campo),
-                    jugador: Some(IdJugador(0)),
-                    sitio: Sitio::EnCampo(Pos::nueva(5_000, 5_000)),
+            Action::Move {
+                cards: vec![c],
+                to: Destination {
+                    zone: DestinationZone::Owned(Zone::Battlefield),
+                    player: Some(PlayerId(0)),
+                    position: Position::OnBattlefield(Pos::is_new(5_000, 5_000)),
                 },
-                como: None,
+                how: None,
             },
             None,
         )
@@ -700,9 +700,9 @@ async fn el_espectador_no_ve_lo_oculto_hasta_que_se_revela() {
     esperar("el parche del espectador", || version(&esp.mesa) == ultima).await;
     let vista = esp.mesa.mirada(|v| {
         v.as_ref()
-            .and_then(|v| v.vista.cartas.iter().find(|c| c.id == carta).cloned())
+            .and_then(|v| v.vista.cards.iter().find(|c| c.id == carta).cloned())
     });
-    assert!(vista.and_then(|c| c.origen).is_some());
+    assert!(vista.and_then(|c| c.origin).is_some());
     assert_eq!(ocultas(&esp.mesa), 0);
     // Y no puede jugar.
     let r = esp.mesa.con(|s| s.is_none());
@@ -724,15 +724,15 @@ async fn las_imagenes_propias_llegan_por_el_anfitrion_y_con_su_huella() {
     // Una que dice ser otra cosa: su fichero no tiene esa huella.
     let falsa = huella(b"otra cosa");
     let mut deck = mazo();
-    deck.cartas[0].origen.caras[0] = RefImagen::Propia {
+    deck.cards[0].origin.faces[0] = ImageRef::Custom {
         sha256: buena.clone(),
-        ancho: 100,
-        alto: 140,
+        width: 100,
+        height: 140,
     };
-    deck.cartas[1].origen.caras[0] = RefImagen::Propia {
+    deck.cards[1].origin.faces[0] = ImageRef::Custom {
         sha256: falsa.clone(),
-        ancho: 100,
-        alto: 140,
+        width: 100,
+        height: 140,
     };
     let p = partida_con(vec![deck, mazo()]).await;
     let b = &p.invitados[0];
@@ -849,12 +849,12 @@ async fn el_reloj_del_anfitrion_se_calcula_aunque_el_de_aqui_vaya_atrasado() {
     .await;
     let (desfase, filas) = ultimos_enlaces(&mesa).unwrap();
     assert!((desfase - 5_000).abs() <= 200, "desfase {desfase}");
-    let mio = filas.iter().find(|f| f.jugador == IdJugador(0)).unwrap();
+    let mio = filas.iter().find(|f| f.jugador == PlayerId(0)).unwrap();
     assert!(mio.directo && mio.rtt_ms < 50, "{mio:?}");
     tarea.abort();
 }
 
-fn fantasmas(m: &MesaEnMemoria) -> Vec<(IdJugador, IdJugador, Option<mesa::IdCarta>, u16, u16)> {
+fn fantasmas(m: &MesaEnMemoria) -> Vec<(PlayerId, PlayerId, Option<mesa::CardId>, u16, u16)> {
     avisos(m)
         .into_iter()
         .filter_map(|a| match a {
@@ -885,8 +885,8 @@ async fn el_fantasma_de_un_invitado_llega_al_anfitrion_y_a_los_demas_con_su_nomb
     latencia::enviar(
         &conn,
         &Datagrama::Fantasma {
-            jugador: IdJugador(7),
-            tablero: IdJugador(1),
+            jugador: PlayerId(7),
+            tablero: PlayerId(1),
             carta: None,
             mas: vec![],
             x: 60_000,
@@ -894,7 +894,7 @@ async fn el_fantasma_de_un_invitado_llega_al_anfitrion_y_a_los_demas_con_su_nomb
             t: 1,
         },
     );
-    let esperado = (IdJugador(1), IdJugador(1), None, 10_000, 2_000);
+    let esperado = (PlayerId(1), PlayerId(1), None, 10_000, 2_000);
     esperar("el fantasma en el anfitrión", || {
         fantasmas(&p.host.mesa).contains(&esperado)
     })
@@ -910,8 +910,8 @@ async fn el_fantasma_de_un_invitado_llega_al_anfitrion_y_a_los_demas_con_su_nomb
     latencia::enviar(
         &conn,
         &Datagrama::Fantasma {
-            jugador: IdJugador(1),
-            tablero: IdJugador(1),
+            jugador: PlayerId(1),
+            tablero: PlayerId(1),
             carta: None,
             mas: vec![],
             x: 1,
@@ -953,20 +953,20 @@ async fn al_espectador_solo_le_llega_el_movimiento_de_lo_que_ve() {
         s.as_ref()
             .unwrap()
             .partida()
-            .zona(&RefZona::de(IdJugador(1), Zona::Mano))[0]
+            .zone(&ZoneRef::from(PlayerId(1), Zone::Hand))[0]
     });
     let visible = p.host.mesa.con(|s| {
         let s = s.as_mut().unwrap();
-        let c = s.partida().zona(&RefZona::de(IdJugador(0), Zona::Mano))[0];
+        let c = s.partida().zone(&ZoneRef::from(PlayerId(0), Zone::Hand))[0];
         s.accion(
-            Accion::Mover {
-                cartas: vec![c],
-                a: Destino {
-                    zona: ZonaDestino::De(Zona::Campo),
-                    jugador: Some(IdJugador(0)),
-                    sitio: Sitio::EnCampo(Pos::nueva(5_000, 5_000)),
+            Action::Move {
+                cards: vec![c],
+                to: Destination {
+                    zone: DestinationZone::Owned(Zone::Battlefield),
+                    player: Some(PlayerId(0)),
+                    position: Position::OnBattlefield(Pos::is_new(5_000, 5_000)),
                 },
-                como: None,
+                how: None,
             },
             None,
         )
@@ -984,8 +984,8 @@ async fn al_espectador_solo_le_llega_el_movimiento_de_lo_que_ve() {
         latencia::enviar(
             &conn,
             &Datagrama::Fantasma {
-                jugador: IdJugador(1),
-                tablero: IdJugador(1),
+                jugador: PlayerId(1),
+                tablero: PlayerId(1),
                 carta: Some(carta),
                 mas: vec![],
                 x: 100,
@@ -1000,8 +1000,8 @@ async fn al_espectador_solo_le_llega_el_movimiento_de_lo_que_ve() {
     latencia::enviar(
         &conn,
         &Datagrama::Fantasma {
-            jugador: IdJugador(1),
-            tablero: IdJugador(1),
+            jugador: PlayerId(1),
+            tablero: PlayerId(1),
             carta: Some(visible),
             mas: vec![oculta],
             x: 200,
@@ -1039,12 +1039,12 @@ async fn quien_se_va_aparece_como_ausente_para_todos_y_deja_de_estarlo_al_volver
     // El jugador 2 se va (cierra su conexión).
     p.invitados[1].conexion.take().unwrap().salir().await;
     esperar("que el anfitrión lo apunte", || {
-        p.anf.ausentes().iter().any(|a| a.jugador == IdJugador(2))
+        p.anf.ausentes().iter().any(|a| a.jugador == PlayerId(2))
     })
     .await;
     let lo_ve = |m: &MesaEnMemoria| {
         m.avisos.lock().unwrap().iter().any(|a| match a {
-            AvisoRed::Ausentes { filas } => filas.iter().any(|f| f.jugador == IdJugador(2)),
+            AvisoRed::Ausentes { filas } => filas.iter().any(|f| f.jugador == PlayerId(2)),
             _ => false,
         })
     };
@@ -1079,7 +1079,7 @@ async fn si_el_ausente_no_decide_su_mano_el_anfitrion_se_queda_por_el() {
         m.con(|s| {
             s.as_mut()
                 .unwrap()
-                .accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+                .accion(Action::KeepHand { to_bottom: vec![] }, None)
                 .unwrap()
         });
     }
@@ -1103,14 +1103,14 @@ async fn el_expulsado_queda_eliminado_se_le_corta_y_no_vuelve_a_entrar() {
     quedarse_todos(&p).await;
     let nodo = p.invitados[1].ep.id();
     let jugador = p.anf.expulsar(nodo);
-    assert_eq!(jugador, Some(IdJugador(2)));
+    assert_eq!(jugador, Some(PlayerId(2)));
     p.host.mesa.con(|s| {
         let s = s.as_mut().unwrap();
         s.suplir(
-            IdJugador(0),
-            Accion::Eliminar {
-                jugador: IdJugador(2),
-                por: None,
+            PlayerId(0),
+            Action::Eliminate {
+                player: PlayerId(2),
+                by: None,
             },
         )
         .unwrap()
@@ -1120,8 +1120,8 @@ async fn el_expulsado_queda_eliminado_se_le_corta_y_no_vuelve_a_entrar() {
         p.invitados[0].mesa.con(|s| {
             s.as_ref().is_some_and(|s| {
                 s.partida()
-                    .jugador(IdJugador(2))
-                    .is_some_and(|j| j.eliminado.is_some())
+                    .player(PlayerId(2))
+                    .is_some_and(|j| j.eliminated.is_some())
             })
         })
     })
@@ -1144,10 +1144,10 @@ async fn el_expulsado_queda_eliminado_se_le_corta_y_no_vuelve_a_entrar() {
     // Solo el anfitrión puede suplir: un invitado, no.
     let e = p.invitados[0].mesa.con(|s| {
         s.as_mut().unwrap().suplir(
-            IdJugador(1),
-            Accion::Eliminar {
-                jugador: IdJugador(0),
-                por: None,
+            PlayerId(1),
+            Action::Eliminate {
+                player: PlayerId(0),
+                by: None,
             },
         )
     });
@@ -1155,15 +1155,15 @@ async fn el_expulsado_queda_eliminado_se_le_corta_y_no_vuelve_a_entrar() {
 }
 
 /// Un mazo de 60 con tres cartas de banquillo (`banq0`…).
-fn mazo_con_banquillo() -> DeckDeMesa {
+fn mazo_con_banquillo() -> TableDeck {
     let mut m = mazo();
     for i in 0..3 {
-        let mut extra = m.cartas[i].clone();
-        extra.carta_deck = format!("banq{i}");
-        extra.origen.carta_deck = format!("banq{i}");
-        extra.origen.nombre = format!("Del banquillo {i}");
-        extra.seccion = Seccion::Banquillo;
-        m.cartas.push(extra);
+        let mut extra = m.cards[i].clone();
+        extra.deck_card = format!("banq{i}");
+        extra.origin.deck_card = format!("banq{i}");
+        extra.origin.name = format!("Del banquillo {i}");
+        extra.section = TableSection::Sideboard;
+        m.cards.push(extra);
     }
     m
 }
@@ -1185,12 +1185,12 @@ async fn banquillo_del_invitado(
         .expect("el canal sigue abierto")
 }
 
-fn gana_el_anfitrion() -> Accion {
-    Accion::Terminar {
-        resultado: Resultado {
-            ganadores: vec![IdJugador(0)],
-            como: ComoGano::Combate,
-            nota: String::new(),
+fn gana_el_anfitrion() -> Action {
+    Action::Finish {
+        outcome: Outcome {
+            winners: vec![PlayerId(0)],
+            how: WinMethod::Combat,
+            note: String::new(),
         },
     }
 }
@@ -1200,9 +1200,9 @@ fn nombres(m: &MesaEnMemoria) -> Vec<String> {
         s.as_ref()
             .unwrap()
             .partida()
-            .jugadores
+            .players
             .iter()
-            .map(|j| j.nombre.clone())
+            .map(|j| j.name.clone())
             .collect()
     })
 }
@@ -1218,28 +1218,30 @@ async fn el_anfitrion_elige_el_orden_de_los_asientos_los_equipos_y_quien_empieza
     };
     // Llegan Invitado 0, 1 y 2; se sientan 2, 0 y 1, en dos equipos.
     let p = partida_ajustada(vec![mazo(), mazo(), mazo()], mazo(), &[2, 0, 1], |c| {
-        c.variantes.equipos = ModoEquipos::Equipos { fuego_amigo: false };
+        c.variantes.teams = TeamMode::Teams {
+            friendly_fire: false,
+        };
         c.equipos = vec![
-            Equipo {
-                id: IdEquipo(0),
-                nombre: "A".into(),
+            Team {
+                id: TeamId(0),
+                name: "A".into(),
                 color: "#111111".into(),
-                vida_compartida: None,
+                shared_life: None,
             },
-            Equipo {
-                id: IdEquipo(1),
-                nombre: "B".into(),
+            Team {
+                id: TeamId(1),
+                name: "B".into(),
                 color: "#222222".into(),
-                vida_compartida: None,
+                shared_life: None,
             },
         ];
-        c.jugadores[0].equipo = Some(IdEquipo(0));
+        c.jugadores[0].equipo = Some(TeamId(0));
         c.jugadores.extend([
-            nuevo_jugador("#aa0000", Some(IdEquipo(0))),
-            nuevo_jugador("#00bb00", Some(IdEquipo(1))),
-            nuevo_jugador("#0000cc", Some(IdEquipo(1))),
+            nuevo_jugador("#aa0000", Some(TeamId(0))),
+            nuevo_jugador("#00bb00", Some(TeamId(1))),
+            nuevo_jugador("#0000cc", Some(TeamId(1))),
         ]);
-        c.primero = Some(IdJugador(2));
+        c.primero = Some(PlayerId(2));
     })
     .await;
     let esperado = ["Host", "Invitado 2", "Invitado 0", "Invitado 1"];
@@ -1253,19 +1255,19 @@ async fn el_anfitrion_elige_el_orden_de_los_asientos_los_equipos_y_quien_empieza
     assert_eq!(asiento(&p.invitados[2].mesa), 1);
     p.host.mesa.con(|s| {
         let partida = s.as_ref().unwrap().partida();
-        let equipos: Vec<_> = partida.jugadores.iter().map(|j| j.equipo).collect();
+        let equipos: Vec<_> = partida.players.iter().map(|j| j.team).collect();
         assert_eq!(
             equipos,
             vec![
-                Some(IdEquipo(0)),
-                Some(IdEquipo(0)),
-                Some(IdEquipo(1)),
-                Some(IdEquipo(1))
+                Some(TeamId(0)),
+                Some(TeamId(0)),
+                Some(TeamId(1)),
+                Some(TeamId(1))
             ]
         );
-        let colores: Vec<_> = partida.jugadores.iter().map(|j| j.color.as_str()).collect();
+        let colores: Vec<_> = partida.players.iter().map(|j| j.color.as_str()).collect();
         assert_eq!(&colores[1..], ["#aa0000", "#00bb00", "#0000cc"]);
-        assert_eq!(partida.turno.activo, IdJugador(2));
+        assert_eq!(partida.turn.active, PlayerId(2));
     });
     // Los invitados reciben lo mismo.
     todos_iguales(&p).await;
@@ -1275,7 +1277,7 @@ async fn el_anfitrion_elige_el_orden_de_los_asientos_los_equipos_y_quien_empieza
             j.mesa.con(|s| {
                 s.as_ref()
                     .and_then(|s| s.estado_encuentro().empieza)
-                    .is_some_and(|e| e.jugador == IdJugador(2))
+                    .is_some_and(|e| e.jugador == PlayerId(2))
             })
         })
         .await;
@@ -1299,10 +1301,10 @@ async fn si_la_sala_cambia_entre_medias_no_empieza_nada() {
             lista: None,
             equipo: None,
         }],
-        formato: Formato::Constructed,
-        variantes: Variantes::default(),
+        formato: Format::Constructed,
+        variantes: Variants::default(),
         opciones: None,
-        intensidad: Intensidad::Apagado,
+        intensidad: Intensity::Off,
         equipos: Vec::new(),
         al_mejor_de: None,
         primero: None,
@@ -1335,7 +1337,7 @@ async fn el_invitado_cambia_su_banquillo_y_el_anfitrion_abre_la_siguiente_partid
     );
     hace(&p.host.mesa, gana_el_anfitrion()).unwrap();
     esperar("el fin en el invitado", || {
-        b.mesa.con(|s| s.as_ref().unwrap().partida().fin.is_some())
+        b.mesa.con(|s| s.as_ref().unwrap().partida().end.is_some())
     })
     .await;
     let v = banquillo_del_invitado(&b.mesa, AlHost::PideBanquillo)
@@ -1370,12 +1372,12 @@ async fn el_invitado_cambia_su_banquillo_y_el_anfitrion_abre_la_siguiente_partid
     let ajeno = p
         .host
         .mesa
-        .con(|s| s.as_ref().unwrap().banquillo(IdJugador(1)))
+        .con(|s| s.as_ref().unwrap().banquillo(PlayerId(1)))
         .unwrap_err();
     assert_eq!(ajeno.params["motivo"], "ajeno");
     let directo = b
         .mesa
-        .con(|s| s.as_ref().unwrap().banquillo(IdJugador(1)))
+        .con(|s| s.as_ref().unwrap().banquillo(PlayerId(1)))
         .unwrap_err();
     assert_eq!(directo.params["motivo"], "invitado");
     // El anfitrión abre la siguiente partida con el mazo cambiado.
@@ -1384,7 +1386,7 @@ async fn el_invitado_cambia_su_banquillo_y_el_anfitrion_abre_la_siguiente_partid
         .con(|s| s.as_mut().unwrap().siguiente_partida())
         .unwrap();
     esperar("la partida nueva en el invitado", || {
-        b.mesa.con(|s| s.as_ref().unwrap().partida().fin.is_none())
+        b.mesa.con(|s| s.as_ref().unwrap().partida().end.is_none())
     })
     .await;
     esperar("el marcador al día", || {
@@ -1393,17 +1395,17 @@ async fn el_invitado_cambia_su_banquillo_y_el_anfitrion_abre_la_siguiente_partid
                 .unwrap()
                 .estado_encuentro()
                 .estado
-                .is_some_and(|e| e.marcador == vec![1, 0])
+                .is_some_and(|e| e.score == vec![1, 0])
         })
     })
     .await;
     // En juego: biblioteca y mano (el banquillo también es una zona de la mesa).
     let en_juego = b.mesa.con(|s| {
         let p = s.as_ref().unwrap().partida();
-        [Zona::Biblioteca, Zona::Mano]
+        [Zone::Library, Zone::Hand]
             .into_iter()
-            .flat_map(|z| p.zona(&RefZona::de(IdJugador(1), z)).to_vec())
-            .map(|c| p.cartas[&c].origen.carta_deck.clone())
+            .flat_map(|z| p.zone(&ZoneRef::from(PlayerId(1), z)).to_vec())
+            .map(|c| p.cards[&c].origin.deck_card.clone())
             .collect::<Vec<_>>()
     });
     assert_eq!(en_juego.len(), 60);
@@ -1508,7 +1510,7 @@ async fn en_la_sala_cada_uno_cambia_su_nombre_y_su_deck_y_todos_lo_ven_al_moment
 
     // Un invitado cambia de deck: se ve el nuevo en todas las salas.
     let mut otro = mazo();
-    otro.nombre = "Otro deck".into();
+    otro.name = "Otro deck".into();
     b.conexion.as_ref().unwrap().cambiar_deck(otro);
     esperar("el deck nuevo en el otro invitado", || {
         sala_vista(&a.mesa)
@@ -1520,7 +1522,7 @@ async fn en_la_sala_cada_uno_cambia_su_nombre_y_su_deck_y_todos_lo_ven_al_moment
     .await;
     assert_eq!(anf.vista_sala()[2].deck.as_deref(), Some("Otro deck"));
     // Y quien no lo cambió, conserva el suyo.
-    assert_eq!(anf.vista_sala()[1].deck, Some(mazo().nombre));
+    assert_eq!(anf.vista_sala()[1].deck, Some(mazo().name));
 
     aceptador.abort();
 }
@@ -1532,16 +1534,16 @@ async fn un_invitado_no_reinicia_ni_termina_la_partida_de_todos() {
     let p = partida(1).await;
     quedarse_todos(&p).await;
     let antes = seq(&p.host.mesa);
-    hace(&p.invitados[0].mesa, Accion::Reiniciar).unwrap();
+    hace(&p.invitados[0].mesa, Action::Restart).unwrap();
     hace(&p.invitados[0].mesa, gana_el_anfitrion()).unwrap();
     esperar("los rechazos", || pendientes(&p.invitados[0].mesa) == 0).await;
     // Y algo que sí puede hacer, para saber que lo de antes ya pasó.
-    hace(&p.invitados[0].mesa, Accion::Robar { n: 1 }).unwrap();
+    hace(&p.invitados[0].mesa, Action::Draw { n: 1 }).unwrap();
     esperar("el robo", || seq(&p.host.mesa) == antes.map(|s| s + 1)).await;
     todos_iguales(&p).await;
     p.host
         .mesa
-        .con(|s| assert!(s.as_ref().unwrap().partida().fin.is_none()));
+        .con(|s| assert!(s.as_ref().unwrap().partida().end.is_none()));
 }
 
 /// Pasar un deck con una partida abierta no la corta ni levanta un segundo
@@ -1591,15 +1593,15 @@ async fn pasar_un_deck_con_la_partida_abierta_no_la_corta() {
     .unwrap();
 
     // Mientras llega, la partida sigue en marcha.
-    let mut azar = Azar::new(11);
+    let mut azar = Rng::new(11);
     for k in 0..60 {
-        let quien = azar.menor_que(3) as usize;
+        let quien = azar.below(3) as usize;
         let m = if quien == 0 {
             &p.host.mesa
         } else {
             &p.invitados[quien - 1].mesa
         };
-        jugada(m, IdJugador(quien as u8), &mut azar);
+        jugada(m, PlayerId(quien as u8), &mut azar);
         if k % 10 == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -1637,7 +1639,7 @@ async fn pasar_un_deck_con_la_partida_abierta_no_la_corta() {
     // Y se puede seguir jugando.
     let antes = seq(&p.host.mesa).unwrap();
     for _ in 0..40 {
-        jugada(&p.host.mesa, IdJugador(0), &mut azar);
+        jugada(&p.host.mesa, PlayerId(0), &mut azar);
     }
     todos_iguales(&p).await;
     assert!(seq(&p.host.mesa).unwrap() > antes);

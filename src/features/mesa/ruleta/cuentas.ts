@@ -1,4 +1,4 @@
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { TableView } from "@/bindings/TableView";
 
 /** Un jugador en la ruleta. */
 export type Sector = { id: number; nombre: string; color: string };
@@ -81,7 +81,7 @@ export function recortarNombre(nombre: string, maxEm: number): string {
  * Lo que no lo sea (retomar una a medias, volver a una en marcha) ya tiene
  * decidido quién empezó, y no hay nada que sortear.
  */
-export function partidaSinEmpezar(v: Pick<VistaMesa, "jugadores" | "general">): boolean {
+export function partidaSinEmpezar(v: Pick<TableView, "jugadores" | "general">): boolean {
 	return (
 		v.jugadores.length >= 2 &&
 		v.general.turno.numero === 0 &&

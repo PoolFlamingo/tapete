@@ -1,6 +1,6 @@
 import { memo, useRef } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { useFormato } from "@/lib/formato";
@@ -19,7 +19,7 @@ import { MenuCarta } from "./menus/menu-carta";
 import { usePantalla } from "./pantalla";
 import { PRESETS_3D, varsMano } from "./profundidad";
 
-export type AlPulsar = (e: React.PointerEvent, c: VistaCarta) => void;
+export type AlPulsar = (e: React.PointerEvent, c: CardView) => void;
 
 /**
  * El efecto 3D en la mano (Ajustes > Mesa > «Efecto 3D»): la carta, echada hacia
@@ -62,7 +62,7 @@ export const CartaMesa = memo(function CartaMesa({
 	levantar = false,
 	profundidad = false,
 }: {
-	id: IdCarta;
+	id: CardId;
 	x: number;
 	y: number;
 	w: number;
@@ -71,7 +71,7 @@ export const CartaMesa = memo(function CartaMesa({
 	giro?: number;
 	z?: number;
 	alPulsar: AlPulsar;
-	alDobleClic?: (c: VistaCarta) => void;
+	alDobleClic?: (c: CardView) => void;
 	insignias?: boolean;
 	/** Se levanta al pasar el ratón (la mano). */
 	levantar?: boolean;

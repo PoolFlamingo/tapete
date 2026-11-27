@@ -26,12 +26,12 @@ use std::time::{Duration, Instant};
 
 use iroh::endpoint::Connection;
 use iroh::{Endpoint, EndpointAddr, EndpointId};
-use mesa::accion::{Cambio, Evento};
-use mesa::encuentro::Encuentro;
-use mesa::preparar::DeckDeMesa;
-use mesa::registro::Hecho;
-use mesa::vista::{parche, vista};
-use mesa::{IdJugador, Mirador, Partida};
+use mesa::action::{Change, Event};
+use mesa::log::Done;
+use mesa::matches::Match;
+use mesa::setup::TableDeck;
+use mesa::view::{patch, view};
+use mesa::{Game, PlayerId, Viewer};
 use tokio::sync::mpsc;
 
 use super::codigo::mismo_secreto;
@@ -58,8 +58,8 @@ struct Par {
     nodo: EndpointId,
     apodo: String,
     rol: Rol,
-    deck: Option<DeckDeMesa>,
-    jugador: Option<IdJugador>,
+    deck: Option<TableDeck>,
+    jugador: Option<PlayerId>,
     tx: Option<mpsc::UnboundedSender<DelHost>>,
     conn: Option<Connection>,
     /// La última intención aplicada (las de antes se tiran).
@@ -94,7 +94,7 @@ pub struct Anfitrion {
     expulsados: Mutex<std::collections::BTreeSet<EndpointId>>,
     /// El asiento de esta app: el 0 al abrir la partida; al heredarla, el
     /// suyo.
-    pub mi_jugador: IdJugador,
+    pub mi_jugador: PlayerId,
     /// El nodo de esta app, si heredó la partida (no se cuenta entre los
     /// demás).
     mi_nodo: Option<EndpointId>,
@@ -109,14 +109,14 @@ pub struct Anfitrion {
     /// Cómo va el encuentro (al mejor de varias) y quién se eligió para
     /// empezar: se les manda a los jugadores al empezar, al volver y con
     /// cada partida nueva del encuentro.
-    encuentro: Mutex<(Option<Encuentro>, Option<IdJugador>)>,
+    encuentro: Mutex<(Option<Match>, Option<PlayerId>)>,
 }
 
 /// Cómo queda quien entra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Admision {
     pub conexion: u64,
-    pub jugador: Option<IdJugador>,
+    pub jugador: Option<PlayerId>,
     pub empezada: bool,
 }
 
@@ -149,7 +149,7 @@ impl Anfitrion {
             }),
             siguiente: AtomicU64::new(1),
             expulsados: Mutex::new(Default::default()),
-            mi_jugador: IdJugador(0),
+            mi_jugador: PlayerId(0),
             mi_nodo: None,
             endpoint: Mutex::new(None),
             activo: AtomicBool::new(true),
@@ -167,7 +167,7 @@ impl Anfitrion {
         secreto: String,
         apodo: String,
         mi_nodo: EndpointId,
-        mi_jugador: IdJugador,
+        mi_jugador: PlayerId,
         nodos: &[NodoJugador],
     ) -> Arc<Self> {
         let pares = nodos
@@ -277,12 +277,12 @@ impl Anfitrion {
     }
 
     /// Apunta cómo va el encuentro, sin mandarlo (se manda con la bienvenida).
-    pub fn poner_encuentro(&self, encuentro: Option<Encuentro>, primero: Option<IdJugador>) {
+    pub fn poner_encuentro(&self, encuentro: Option<Match>, primero: Option<PlayerId>) {
         *cerrojo(&self.encuentro) = (encuentro, primero);
     }
 
     /// Apunta cómo va el encuentro y se lo manda a los jugadores conectados.
-    pub fn repartir_encuentro(&self, encuentro: Option<Encuentro>, primero: Option<IdJugador>) {
+    pub fn repartir_encuentro(&self, encuentro: Option<Match>, primero: Option<PlayerId>) {
         self.poner_encuentro(encuentro, primero);
         let s = cerrojo(&self.sala);
         for p in s.pares.iter().filter(|p| p.rol == Rol::Jugador) {
@@ -304,7 +304,7 @@ impl Anfitrion {
 
     /// Apunta que este jugador se fue a propósito (el anfitrión de antes, que
     /// cedió la partida): deja de contar para la mayoría.
-    pub fn marcar_ido(&self, jugador: IdJugador) {
+    pub fn marcar_ido(&self, jugador: PlayerId) {
         let mut s = cerrojo(&self.sala);
         for p in s.pares.iter_mut().filter(|p| p.jugador == Some(jugador)) {
             p.ido = true;
@@ -313,7 +313,7 @@ impl Anfitrion {
 
     /// A quien dejar la partida si este anfitrión se va: el conectado de
     /// asiento más bajo (como el que buscarían los demás si se cayera).
-    fn sucesor(&self) -> Option<IdJugador> {
+    fn sucesor(&self) -> Option<PlayerId> {
         let expulsados = cerrojo(&self.expulsados).clone();
         cerrojo(&self.sala)
             .pares
@@ -325,7 +325,7 @@ impl Anfitrion {
 
     /// Quién seguiría si el anfitrión se fuera ahora: solo con la partida
     /// empezada, de código directo y algún jugador conectado.
-    fn sucesor_si_cede(&self) -> Option<IdJugador> {
+    fn sucesor_si_cede(&self) -> Option<PlayerId> {
         (self.empezada() && self.con_codigo() && !self.acabado())
             .then(|| self.sucesor())
             .flatten()
@@ -405,7 +405,7 @@ impl Anfitrion {
             id: p.conexion,
             apodo: p.apodo.clone(),
             rol: p.rol,
-            deck: p.deck.as_ref().map(|d| d.nombre.clone()),
+            deck: p.deck.as_ref().map(|d| d.name.clone()),
         }));
         v
     }
@@ -509,7 +509,7 @@ impl Anfitrion {
     }
 
     /// La conexión de un jugador conectado (para pedirle sus imágenes).
-    pub fn conexion_de(&self, jugador: IdJugador) -> Option<Connection> {
+    pub fn conexion_de(&self, jugador: PlayerId) -> Option<Connection> {
         let s = cerrojo(&self.sala);
         s.pares
             .iter()
@@ -518,7 +518,7 @@ impl Anfitrion {
     }
 
     /// El jugador de esta conexión, si juega y la partida ya empezó.
-    pub fn jugador_de(&self, conexion: u64) -> Option<IdJugador> {
+    pub fn jugador_de(&self, conexion: u64) -> Option<PlayerId> {
         let s = cerrojo(&self.sala);
         if !s.empezada {
             return None;
@@ -581,7 +581,7 @@ impl Anfitrion {
 
     /// Reparte un datagrama a los conectados, salvo a `excepto`. A los
     /// espectadores solo si `a_espectadores` (lo que no ven, no se les cuenta).
-    pub fn repartir(&self, d: &Datagrama, excepto: Option<IdJugador>, a_espectadores: bool) {
+    pub fn repartir(&self, d: &Datagrama, excepto: Option<PlayerId>, a_espectadores: bool) {
         let Some(bytes) = datagrama_a_bytes(d) else {
             return;
         };
@@ -600,7 +600,7 @@ impl Anfitrion {
     }
 
     /// Corta la conexión de un jugador (expulsarlo, o en las pruebas).
-    pub fn cortar(&self, jugador: IdJugador) {
+    pub fn cortar(&self, jugador: PlayerId) {
         let s = cerrojo(&self.sala);
         if let Some(c) = s
             .pares
@@ -615,7 +615,7 @@ impl Anfitrion {
     /// Expulsa a un nodo (G8): se corta su conexión y ya no entra más a esta
     /// partida. Con la partida empezada devuelve su jugador, para darlo por
     /// eliminado; en la sala de espera simplemente deja de estar.
-    pub fn expulsar(&self, nodo: EndpointId) -> Option<IdJugador> {
+    pub fn expulsar(&self, nodo: EndpointId) -> Option<PlayerId> {
         cerrojo(&self.expulsados).insert(nodo);
         let mut s = cerrojo(&self.sala);
         let empezada = s.empezada;
@@ -688,7 +688,7 @@ impl Anfitrion {
     }
 
     /// El deck con el que entra alguien de la sala.
-    pub fn preparacion(&self, conexion: u64, deck: DeckDeMesa) -> bool {
+    pub fn preparacion(&self, conexion: u64, deck: TableDeck) -> bool {
         let mut s = cerrojo(&self.sala);
         if s.empezada {
             return false;
@@ -725,7 +725,7 @@ impl Anfitrion {
 
     /// Para empezar: los jugadores de la sala con deck, en el orden en que
     /// entraron (los que no lo mandaron, se quedan fuera).
-    pub fn para_empezar(&self) -> Vec<(u64, String, DeckDeMesa)> {
+    pub fn para_empezar(&self) -> Vec<(u64, String, TableDeck)> {
         let s = cerrojo(&self.sala);
         s.pares
             .iter()
@@ -735,7 +735,7 @@ impl Anfitrion {
     }
 
     /// Empieza: cada conexión con su jugador. Los de la sala sin deck se van.
-    pub fn empezar(&self, asignados: &[(u64, IdJugador)]) {
+    pub fn empezar(&self, asignados: &[(u64, PlayerId)]) {
         let mut s = cerrojo(&self.sala);
         s.empezada = true;
         for p in s.pares.iter_mut() {
@@ -786,7 +786,7 @@ impl Anfitrion {
     }
 
     /// La partida entera a un jugador, o su vista a un espectador.
-    pub fn bienvenida(&self, conexion: u64, partida: &Partida, nodos: Vec<NodoJugador>) {
+    pub fn bienvenida(&self, conexion: u64, partida: &Game, nodos: Vec<NodoJugador>) {
         let s = cerrojo(&self.sala);
         let Some(p) = s.pares.iter().find(|p| p.conexion == conexion) else {
             return;
@@ -801,7 +801,7 @@ impl Anfitrion {
             },
             _ => DelHost::VistaEspectador {
                 epoch: self.epoch,
-                vista: Box::new(vista(partida, Mirador::Espectador)),
+                vista: Box::new(view(partida, Viewer::Spectator)),
                 nodos,
             },
         };
@@ -812,7 +812,7 @@ impl Anfitrion {
     }
 
     /// Las bienvenidas de todos (al empezar).
-    pub fn bienvenidas(&self, partida: &Partida, yo: EndpointId) {
+    pub fn bienvenidas(&self, partida: &Game, yo: EndpointId) {
         let nodos = self.nodos(yo);
         let conexiones: Vec<u64> = cerrojo(&self.sala)
             .pares
@@ -827,20 +827,20 @@ impl Anfitrion {
     /// Reparte un evento recién hecho: a los jugadores, el evento (con la
     /// confirmación de su intención y, cada 50, la huella); a los
     /// espectadores, su parche (o su vista entera, si era un deshacer).
-    pub fn difundir(&self, partida: &Partida, hecho: &Hecho, origen: Option<(IdJugador, u64)>) {
+    pub fn difundir(&self, partida: &Game, hecho: &Done, origen: Option<(PlayerId, u64)>) {
         let s = cerrojo(&self.sala);
-        let seq = hecho.evento.seq;
+        let seq = hecho.event.seq;
         let huella = seq
             .is_multiple_of(HUELLA_CADA)
-            .then(|| mesa::huella(partida));
-        let restaura = matches!(hecho.evento.cambio, Cambio::Restaurar { .. });
+            .then(|| mesa::fingerprint(partida));
+        let restaura = matches!(hecho.event.change, Change::Restore { .. });
         let mut espectador = None;
         for p in s.pares.iter() {
             let Some(tx) = &p.tx else { continue };
             let m = match (p.rol, p.jugador) {
                 (Rol::Jugador, Some(j)) => DelHost::Evento {
                     epoch: self.epoch,
-                    evento: Box::new(hecho.evento.clone()),
+                    evento: Box::new(hecho.event.clone()),
                     confirma: origen.filter(|(o, _)| *o == j).map(|(_, id)| id),
                     huella: huella.clone(),
                 },
@@ -856,7 +856,7 @@ impl Anfitrion {
     /// Si la intención `id` de esta conexión hay que hacerla: no repetida y
     /// sin pasarse del ritmo. Devuelve el jugador, o el motivo del rechazo
     /// (`None` = repetida, se tira sin más).
-    fn puede(&self, conexion: u64, id: u64) -> Result<IdJugador, Option<&'static str>> {
+    fn puede(&self, conexion: u64, id: u64) -> Result<PlayerId, Option<&'static str>> {
         let mut s = cerrojo(&self.sala);
         let empezada = s.empezada;
         let Some(p) = s.pares.iter_mut().find(|p| p.conexion == conexion) else {
@@ -913,7 +913,7 @@ pub fn empezar_partida<M: Mesa>(
     mesa: &M,
     yo: EndpointId,
     mut config: crate::mesa::sesion::ConfigMesa,
-    deck: DeckDeMesa,
+    deck: TableDeck,
     orden: &[u64],
 ) -> crate::error::AppResult<()> {
     let mut invitados = anf.para_empezar();
@@ -938,12 +938,12 @@ pub fn empezar_partida<M: Mesa>(
     let mut mazos = vec![deck];
     let mut asignados = Vec::new();
     for (i, (conexion, apodo, d)) in invitados.into_iter().enumerate() {
-        let j = IdJugador(u8::try_from(i + 1).unwrap_or(u8::MAX));
+        let j = PlayerId(u8::try_from(i + 1).unwrap_or(u8::MAX));
         let elegido = elegidos.get(i);
         config.jugadores.push(crate::mesa::sesion::JugadorMesa {
             deck_id: String::new(),
             nombre: if apodo.trim().is_empty() {
-                d.nombre.clone()
+                d.name.clone()
             } else {
                 apodo
             },
@@ -1032,7 +1032,7 @@ pub const ESPERA_MULLIGAN: Duration = Duration::from_secs(60);
 pub fn vigilar_ausentes<M: Mesa>(anf: &Arc<Anfitrion>, mesa: M, espera_mulligan: Duration) {
     let debil = Arc::downgrade(anf);
     tauri::async_runtime::spawn(async move {
-        let mut ultimos: Option<Vec<IdJugador>> = None;
+        let mut ultimos: Option<Vec<PlayerId>> = None;
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
             let Some(anf) = debil.upgrade() else { return };
@@ -1040,7 +1040,7 @@ pub fn vigilar_ausentes<M: Mesa>(anf: &Arc<Anfitrion>, mesa: M, espera_mulligan:
                 return;
             }
             let ausentes = anf.ausentes();
-            let quienes: Vec<IdJugador> = ausentes.iter().map(|a| a.jugador).collect();
+            let quienes: Vec<PlayerId> = ausentes.iter().map(|a| a.jugador).collect();
             if ultimos.as_ref() != Some(&quienes) {
                 ultimos = Some(quienes);
                 mesa.avisar(AvisoRed::Ausentes {
@@ -1053,9 +1053,7 @@ pub fn vigilar_ausentes<M: Mesa>(anf: &Arc<Anfitrion>, mesa: M, espera_mulligan:
             {
                 mesa.con(|m| {
                     let Some(s) = m.as_mut() else { return };
-                    if let Some(accion) =
-                        mesa::ausencia::quedarse_por_defecto(s.partida(), a.jugador)
-                    {
+                    if let Some(accion) = mesa::absence::default_keep(s.partida(), a.jugador) {
                         if let Err(e) = s.suplir(a.jugador, accion) {
                             tracing::warn!(error = ?e.code, "no se pudo quedar por el ausente");
                         }
@@ -1066,18 +1064,18 @@ pub fn vigilar_ausentes<M: Mesa>(anf: &Arc<Anfitrion>, mesa: M, espera_mulligan:
     });
 }
 
-fn para_espectador(epoch: u32, partida: &Partida, hecho: &Hecho, restaura: bool) -> DelHost {
+fn para_espectador(epoch: u32, partida: &Game, hecho: &Done, restaura: bool) -> DelHost {
     if restaura {
         DelHost::VistaEspectador {
             epoch,
-            vista: Box::new(vista(partida, Mirador::Espectador)),
+            vista: Box::new(view(partida, Viewer::Spectator)),
             // Los nodos ya los tiene de su primera vista.
             nodos: Vec::new(),
         }
     } else {
-        let parche = parche(partida, &hecho.tocado, Mirador::Espectador);
-        let evento = evento_visible(partida, &hecho.evento.cambio, &parche.quitadas)
-            .then(|| Box::new(hecho.evento.clone()));
+        let parche = patch(partida, &hecho.touched, Viewer::Spectator);
+        let evento = evento_visible(partida, &hecho.event.change, &parche.removed)
+            .then(|| Box::new(hecho.event.clone()));
         DelHost::ParcheEspectador {
             epoch,
             parche: Box::new(parche),
@@ -1108,7 +1106,7 @@ const CAMPOS_DE_CARTA: &[&str] = &[
 /// Las cartas que nombra un cambio. Se leen del JSON por el nombre del campo
 /// para no tener que tocar este código con cada acción nueva; si sobra algún
 /// número, el espectador se queda sin esa línea del registro, nunca al revés.
-fn cartas_nombradas(cambio: &Cambio) -> Vec<u32> {
+fn cartas_nombradas(cambio: &Change) -> Vec<u32> {
     fn ids(v: &serde_json::Value, out: &mut Vec<u32>) {
         match v {
             serde_json::Value::Number(n) => {
@@ -1164,23 +1162,22 @@ fn cartas_nombradas(cambio: &Cambio) -> Vec<u32> {
 /// id de una carta oculta (de la mano a la biblioteca, por ejemplo) diría
 /// algo que su vista no dice. Deshacer nunca le llega como evento (lleva la
 /// partida entera).
-fn evento_visible(partida: &Partida, cambio: &Cambio, quitadas: &[mesa::IdCarta]) -> bool {
-    if matches!(cambio, Cambio::Restaurar { .. }) {
+fn evento_visible(partida: &Game, cambio: &Change, quitadas: &[mesa::CardId]) -> bool {
+    if matches!(cambio, Change::Restore { .. }) {
         return false;
     }
     // Las notas (privadas o no) llegan al espectador solo en el parche.
-    if matches!(cambio, Cambio::Accion { accion, .. } if accion.es_nota()) {
+    if matches!(cambio, Change::Action { action: accion, .. } if accion.is_note()) {
         return false;
     }
     cartas_nombradas(cambio).into_iter().all(|n| {
-        let id = mesa::IdCarta(n);
+        let id = mesa::CardId(n);
         if quitadas.contains(&id) {
             return true;
         }
-        match (partida.donde(id), partida.cartas.get(&id)) {
+        match (partida.location(id), partida.cards.get(&id)) {
             (Some((zona, i)), Some(c)) => {
-                zona.es_publica()
-                    || mesa::visibilidad::ve(partida, c, &zona, i, Mirador::Espectador)
+                zona.is_public() || mesa::visibility::sees(partida, c, &zona, i, Viewer::Spectator)
             }
             // Ya no existe (una ficha que se fue): estaba a la vista.
             _ => true,
@@ -1260,7 +1257,7 @@ pub(crate) async fn atender_conexion<M: Mesa>(
         direccion.filter(|d| serde_json::from_str::<EndpointAddr>(d).is_ok_and(|a| a.id == nodo));
     let rechazo = if protocolo != PROTOCOLO
         || v != version_app()
-        || version_catalogo != mesa::VERSION_CATALOGO
+        || version_catalogo != mesa::CATALOG_VERSION
     {
         Some("version")
     } else if !anf.deja_entrar(nodo, secreto.as_deref()) {
@@ -1398,14 +1395,14 @@ pub(crate) async fn atender_conexion<M: Mesa>(
                 // Los eventos que le faltan; si no los hay, la partida entera.
                 let r = mesa.con(|m| {
                     m.as_ref().map(|s| {
-                        let eventos: Vec<Evento> = s
+                        let eventos: Vec<Event> = s
                             .registro
-                            .eventos
+                            .events
                             .iter()
                             .filter(|e| e.seq >= desde_seq)
                             .cloned()
                             .collect();
-                        let completos = desde_seq > s.registro.inicial.seq
+                        let completos = desde_seq > s.registro.initial.seq
                             && eventos.first().is_some_and(|e| e.seq == desde_seq);
                         (completos.then_some(eventos), s.partida().clone())
                     })
@@ -1446,22 +1443,22 @@ mod tests {
     use super::*;
     use crate::mesa::sesion::tests::{config, mazo};
     use crate::mesa::sesion::Sesion;
-    use mesa::accion::{Destino, Sitio, ZonaDestino};
-    use mesa::modelo::{RefZona, Zona};
-    use mesa::Accion;
+    use mesa::action::{Destination, DestinationZone, Position};
+    use mesa::model::{Zone, ZoneRef};
+    use mesa::Action;
 
-    fn mover(cartas: Vec<mesa::IdCarta>, zona: Zona) -> Cambio {
-        Cambio::Accion {
-            accion: Accion::Mover {
-                cartas,
-                a: Destino {
-                    zona: ZonaDestino::De(zona),
-                    jugador: None,
-                    sitio: Sitio::Arriba,
+    fn mover(cartas: Vec<mesa::CardId>, zona: Zone) -> Change {
+        Change::Action {
+            action: Action::Move {
+                cards: cartas,
+                to: Destination {
+                    zone: DestinationZone::Owned(zona),
+                    player: None,
+                    position: Position::Top,
                 },
-                como: None,
+                how: None,
             },
-            azar: None,
+            random: None,
         }
     }
 
@@ -1469,25 +1466,25 @@ mod tests {
     fn al_espectador_no_le_llega_el_id_de_una_carta_oculta() {
         let s = Sesion::nueva(config(), vec![mazo()]).unwrap();
         let p = s.partida();
-        let yo = IdJugador(0);
-        let oculta = p.zona(&RefZona::de(yo, Zona::Biblioteca))[5];
+        let yo = PlayerId(0);
+        let oculta = p.zone(&ZoneRef::from(yo, Zone::Library))[5];
         // De la biblioteca a la mano: no la ve antes ni después.
-        assert!(!evento_visible(p, &mover(vec![oculta], Zona::Mano), &[]));
+        assert!(!evento_visible(p, &mover(vec![oculta], Zone::Hand), &[]));
         // Si el parche la quita de su vista, es que la veía.
         assert!(evento_visible(
             p,
-            &mover(vec![oculta], Zona::Mano),
+            &mover(vec![oculta], Zone::Hand),
             &[oculta]
         ));
         // Acciones sin cartas (robar) y cartas que ya no existen, sí.
-        let robar = Cambio::Accion {
-            accion: Accion::Robar { n: 1 },
-            azar: None,
+        let robar = Change::Action {
+            action: Action::Draw { n: 1 },
+            random: None,
         };
         assert!(evento_visible(p, &robar, &[]));
         assert!(evento_visible(
             p,
-            &mover(vec![mesa::IdCarta(9_999)], Zona::Cementerio),
+            &mover(vec![mesa::CardId(9_999)], Zone::Graveyard),
             &[]
         ));
     }
@@ -1495,24 +1492,24 @@ mod tests {
     #[test]
     fn al_espectador_no_le_llegan_los_eventos_de_notas() {
         let s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        let nota = Cambio::Accion {
-            accion: Accion::PonerNota {
-                texto: "secreto".into(),
-                temporal: false,
-                privada: true,
+        let nota = Change::Action {
+            action: Action::AddNote {
+                text: "secreto".into(),
+                temporary: false,
+                private: true,
             },
-            azar: None,
+            random: None,
         };
         assert!(!evento_visible(s.partida(), &nota, &[]));
     }
 
     #[test]
     fn las_cartas_se_leen_de_todos_los_campos_que_las_nombran() {
-        let c = mover(vec![mesa::IdCarta(3), mesa::IdCarta(4)], Zona::Mano);
+        let c = mover(vec![mesa::CardId(3), mesa::CardId(4)], Zone::Hand);
         assert_eq!(cartas_nombradas(&c), vec![3, 4]);
-        let d = Cambio::Dados {
-            tiradas: vec![],
-            semilla_animacion: 7,
+        let d = Change::Dice {
+            rolls: vec![],
+            animation_seed: 7,
         };
         assert!(cartas_nombradas(&d).is_empty());
     }

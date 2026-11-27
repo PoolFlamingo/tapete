@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { VistaCarta } from "@/bindings/VistaCarta";
-import type { VistaJugador } from "@/bindings/VistaJugador";
+import type { CardView } from "@/bindings/CardView";
+import type { PlayerView } from "@/bindings/PlayerView";
 import { MESA_VACIA, type Mesa } from "@/stores/mesa-store";
 import { igualesLista } from "../lento";
 import { datosMini, igualMini } from "../tablero-mini";
 
-const jugador = (id: number, parte: Partial<VistaJugador> = {}): VistaJugador =>
+const jugador = (id: number, parte: Partial<PlayerView> = {}): PlayerView =>
 	({
 		id,
 		nombre: `J${id}`,
@@ -14,8 +14,8 @@ const jugador = (id: number, parte: Partial<VistaJugador> = {}): VistaJugador =>
 		vida: 40,
 		eliminado: null,
 		...parte,
-	}) as VistaJugador;
-const carta = (id: number, parte: Partial<VistaCarta> = {}): VistaCarta =>
+	}) as PlayerView;
+const carta = (id: number, parte: Partial<CardView> = {}): CardView =>
 	({
 		id,
 		pos: { x: 100, y: 100 },
@@ -23,7 +23,7 @@ const carta = (id: number, parte: Partial<VistaCarta> = {}): VistaCarta =>
 		adjuntaA: null,
 		agrupadaBajo: null,
 		...parte,
-	}) as VistaCarta;
+	}) as CardView;
 
 function mesa(): Pick<Mesa, "jugadores" | "zonas" | "cartas" | "general"> {
 	return {

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -10,16 +10,16 @@ import { useMesa } from "@/stores/mesa-store";
 import { useRed } from "@/stores/red-store";
 import { DURA_PREGUNTA_MS, debePreguntarDano, REPOSO_DANO_MS, vidaPerdida } from "./cuentas-muerte";
 
-type Pregunta = { jugador: IdJugador; dano: number };
+type Pregunta = { jugador: PlayerId; dano: number };
 
 /**
  * Lo que se sabe de quién hizo el último daño a cada jugador (solo en esta
  * pantalla: sirve para apuntar quién lo eliminó) y la pregunta abierta.
  */
 export const useDanoDe = create<{
-	ultimo: Record<number, IdJugador>;
+	ultimo: Record<number, PlayerId>;
 	pregunta: Pregunta | null;
-	apuntar: (jugador: IdJugador, quien: IdJugador) => void;
+	apuntar: (jugador: PlayerId, quien: PlayerId) => void;
 	preguntar: (p: Pregunta | null) => void;
 	limpiar: () => void;
 }>((set) => ({

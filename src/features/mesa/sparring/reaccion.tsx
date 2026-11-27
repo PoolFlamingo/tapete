@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import type { CardId } from "@/bindings/CardId";
 import type { Decision } from "@/bindings/Decision";
-import type { IdCarta } from "@/bindings/IdCarta";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { CartaFantasma } from "./carta-fantasma";
 import { lineaBase, porQue, titulo } from "./textos";
 import { useSenalarFantasma } from "./vista-fantasma";
 
-const NINGUNA: IdCarta[] = [];
+const NINGUNA: CardId[] = [];
 
 function Tecla({ children }: { children: React.ReactNode }) {
 	return (
@@ -67,7 +67,7 @@ export function ReaccionPendiente() {
 		}
 	}, [id]);
 
-	const decidir = (decision: Decision, eleccion: IdCarta | null = null) => {
+	const decidir = (decision: Decision, eleccion: CardId | null = null) => {
 		if (id === null) return;
 		void hacer({ que: "decidirSparring", reaccion: id, decision, eleccion });
 	};

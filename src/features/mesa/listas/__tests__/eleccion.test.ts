@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CartaDeLista } from "@/bindings/CartaDeLista";
+import type { ListCard } from "@/bindings/ListCard";
 import {
 	alternarCarta,
 	alternarComandante,
@@ -9,7 +9,7 @@ import {
 	impide,
 } from "../eleccion";
 
-const carta = (id: string, nombre: string, cambios: Partial<CartaDeLista> = {}): CartaDeLista => ({
+const carta = (id: string, nombre: string, cambios: Partial<ListCard> = {}): ListCard => ({
 	id,
 	nombre,
 	tipo: null,

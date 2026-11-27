@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { EstadoMesa } from "@/bindings/EstadoMesa";
-import type { Formato } from "@/bindings/Formato";
-import type { Intensidad } from "@/bindings/Intensidad";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
+import type { Format } from "@/bindings/Format";
+import type { GameList } from "@/bindings/GameList";
+import type { Intensity } from "@/bindings/Intensity";
 import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
-import type { ModoMulligan } from "@/bindings/ModoMulligan";
-import type { Opciones } from "@/bindings/Opciones";
+import type { MulliganMode } from "@/bindings/MulliganMode";
+import type { Options } from "@/bindings/Options";
 import { CampoNumero, Fila, FilaInterruptor, Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
 import { FilaMenu } from "@/components/hoja-menu";
@@ -84,8 +84,8 @@ function Entrada() {
 	const [elegido, setElegido] = useState<string | null>(null);
 	const sparring = useUi((s) => s.mesa.sparring);
 	const rivales = useUi((s) => s.mesa.rivalesFantasma);
-	const [formato, setFormato] = useState<Formato>("commander");
-	const [opciones, setOpciones] = useState<Opciones>(() => opcionesDeFabrica("commander", 1));
+	const [formato, setFormato] = useState<Format>("commander");
+	const [opciones, setOpciones] = useState<Options>(() => opcionesDeFabrica("commander", 1));
 	const nombre = useNombre((s) => s.nombre);
 	const setNombre = useNombre((s) => s.poner);
 	const [tapete, setTapete] = useState(false);
@@ -96,7 +96,7 @@ function Entrada() {
 	const [listaId, setListaId] = useState<string | null>(null);
 	// De qué deck son las listas que hay: la sala de espera espera a tenerlas.
 	const [listasDe, setListasDe] = useState<string | null>(null);
-	const [editando, setEditando] = useState<{ lista: ListaDeJuego | null } | null>(null);
+	const [editando, setEditando] = useState<{ lista: GameList | null } | null>(null);
 	const [red, setRed] = useState(false);
 	const [local, setLocal] = useState(false);
 	const [historial, setHistorial] = useState(false);
@@ -197,11 +197,11 @@ function Entrada() {
 		});
 	};
 
-	const cambiarFormato = (f: Formato) => {
+	const cambiarFormato = (f: Format) => {
 		setFormato(f);
 		setOpciones(opcionesDeFabrica(f, 1));
 	};
-	const ayuda = (k: keyof Opciones["ayudas"], v: boolean) =>
+	const ayuda = (k: keyof Options["ayudas"], v: boolean) =>
 		setOpciones({ ...opciones, ayudas: { ...opciones.ayudas, [k]: v } });
 
 	// Ctrl+F busca, como en la biblioteca.
@@ -259,7 +259,7 @@ function Entrada() {
 		opciones,
 		nombre: nombre.trim() || t("Jugador"),
 	};
-	const formatos: { valor: Formato; etiqueta: string }[] = [
+	const formatos: { valor: Format; etiqueta: string }[] = [
 		{ valor: "commander", etiqueta: "Commander" },
 		{ valor: "constructed", etiqueta: t("60 cartas") },
 		{ valor: "limited", etiqueta: t("Limitado") },
@@ -277,7 +277,7 @@ function Entrada() {
 				/>
 			</Fila>
 			<Fila etiqueta={t("Mulligan")}>
-				<Selector<ModoMulligan>
+				<Selector<MulliganMode>
 					valor={opciones.mulligan}
 					onChange={(m) => setOpciones({ ...opciones, mulligan: m })}
 					opciones={[
@@ -317,7 +317,7 @@ function Entrada() {
 				onChange={(v) => ayuda("contadoresAlEntrar", v)}
 			/>
 			<Fila etiqueta={t("Sparring (rival fantasma)")}>
-				<Selector<Intensidad>
+				<Selector<Intensity>
 					valor={sparring}
 					onChange={(v) => useUi.getState().setMesa({ sparring: v })}
 					opciones={INTENSIDADES.map((i) => ({
@@ -645,7 +645,7 @@ function Entrada() {
 										</div>
 									</Fila>
 									<Fila etiqueta={t("Formato")}>
-										<Selector<Formato>
+										<Selector<Format>
 											valor={formato}
 											onChange={cambiarFormato}
 											opciones={formatos}

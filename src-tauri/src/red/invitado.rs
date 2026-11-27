@@ -19,8 +19,8 @@ use std::time::Duration;
 
 use iroh::endpoint::{Connection, RecvStream, SendStream};
 use iroh::Endpoint;
-use mesa::accion::Accion;
-use mesa::preparar::DeckDeMesa;
+use mesa::action::Action;
+use mesa::setup::TableDeck;
 use tokio::sync::{mpsc, Mutex};
 
 use super::codigo::Codigo;
@@ -45,7 +45,7 @@ pub struct Invitado {
     pub(crate) tx: mpsc::UnboundedSender<AlHost>,
     siguiente: u64,
     /// Intenciones mandadas y aún sin confirmar.
-    pub pendientes: BTreeMap<u64, Accion>,
+    pub pendientes: BTreeMap<u64, Action>,
     /// Quién es quién (para seguir de anfitrión si el de ahora se va).
     pub nodos: Vec<NodoJugador>,
     /// Quien espera la respuesta del anfitrión sobre el banquillo.
@@ -80,7 +80,7 @@ impl Invitado {
     }
 
     /// Manda una intención al anfitrión.
-    pub fn enviar(&mut self, accion: Accion) -> AppResult<()> {
+    pub fn enviar(&mut self, accion: Action) -> AppResult<()> {
         self.siguiente += 1;
         let id = self.siguiente;
         self.pendientes.insert(id, accion.clone());
@@ -111,7 +111,7 @@ pub struct Union {
     pub apodo: String,
     pub rol: Rol,
     /// El deck (los espectadores no traen).
-    pub deck: Option<DeckDeMesa>,
+    pub deck: Option<TableDeck>,
 }
 
 static UNIONES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -157,7 +157,7 @@ pub(super) async fn conectar(
         &AlHost::Hola {
             protocolo: PROTOCOLO,
             version_app: version_app(),
-            version_catalogo: mesa::VERSION_CATALOGO,
+            version_catalogo: mesa::CATALOG_VERSION,
             rol: u.rol,
             apodo: u.apodo.clone(),
             secreto: Some(u.codigo.secreto.clone()),
@@ -211,7 +211,7 @@ impl Conexion {
     }
 
     /// Cambia el deck con el que se juega, en la sala de espera.
-    pub fn cambiar_deck(&self, deck: DeckDeMesa) {
+    pub fn cambiar_deck(&self, deck: TableDeck) {
         let _ = self.tx.send(AlHost::Preparacion { deck });
     }
 

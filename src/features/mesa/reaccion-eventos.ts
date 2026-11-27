@@ -1,4 +1,4 @@
-import type { Evento } from "@/bindings/Evento";
+import type { Event } from "@/bindings/Event";
 import { useChat } from "@/stores/chat-store";
 import { useMesa } from "@/stores/mesa-store";
 import { useRepeticion } from "@/stores/repeticion-store";
@@ -19,7 +19,7 @@ import { sonar, sonidoDeEvento } from "./sonidos";
  * `soloEfectos`: la repetición, donde los mensajes ya están en el registro y
  * no hay bocadillos ni cuenta de sin leer, solo suena.
  */
-export function reaccionarAEvento(ev: Evento, soloEfectos = false) {
+export function reaccionarAEvento(ev: Event, soloEfectos = false) {
 	const mesa = useMesa.getState();
 	const chat = useChat.getState();
 	const m = mensajeDeEvento(ev);
@@ -41,7 +41,7 @@ export function reaccionarAEvento(ev: Evento, soloEfectos = false) {
  * se tiran los dados, como en la partida. Un salto o ir atrás, no; y se apaga en
  * Ajustes > Mesa.
  */
-export function reaccionarEnRepeticion(antes: readonly Evento[]) {
+export function reaccionarEnRepeticion(antes: readonly Event[]) {
 	const rep = useRepeticion.getState();
 	if (!rep.activa || rep.animarMs === 0 || !useUi.getState().mesa.efectosRepeticion) return;
 	for (const ev of eventosNuevos(antes, useMesa.getState().registro)) {

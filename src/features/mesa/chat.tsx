@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Senal } from "@/bindings/Senal";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { Signal } from "@/bindings/Signal";
 import { AyudaAlTocar } from "@/components/ayuda-al-tocar";
 import { BotonEmoji } from "@/components/emoji/boton-emoji";
 import { insertarEnCursor } from "@/components/emoji/insertar";
@@ -238,7 +238,7 @@ export function ChatPanel() {
 }
 
 /** El bocadillo con lo último que dijo un jugador (unos segundos). */
-export function Bocadillo({ jugador, className }: { jugador: IdJugador; className?: string }) {
+export function Bocadillo({ jugador, className }: { jugador: PlayerId; className?: string }) {
 	const { t } = useLang();
 	const b = useChat((s) => s.bocadillos[jugador]);
 	if (!b) return null;
@@ -272,7 +272,7 @@ export function BocadillosFlotantes() {
 	);
 }
 
-function BocadilloConNombre({ jugador }: { jugador: IdJugador }) {
+function BocadilloConNombre({ jugador }: { jugador: PlayerId }) {
 	const habla = useChat((s) => s.bocadillos[jugador] !== undefined);
 	const j = useMesa((s) => s.jugadores[jugador]);
 	if (!habla) return null;
@@ -289,7 +289,7 @@ function BocadilloConNombre({ jugador }: { jugador: IdJugador }) {
 	);
 }
 
-const ICONOS_SENAL: Record<Senal, string> = {
+const ICONOS_SENAL: Record<Signal, string> = {
 	sinRespuesta: "lucide:circle-check",
 	espera: "lucide:hand",
 	pensando: "lucide:brain",
@@ -297,7 +297,7 @@ const ICONOS_SENAL: Record<Senal, string> = {
 };
 
 /** La señal de prioridad de un jugador, junto a su nombre o su vida. */
-export function InsigniaSenal({ jugador, className }: { jugador: IdJugador; className?: string }) {
+export function InsigniaSenal({ jugador, className }: { jugador: PlayerId; className?: string }) {
 	const { t } = useLang();
 	const senal = useMesa((s) => s.jugadores[jugador]?.senal ?? null);
 	if (!senal) return null;

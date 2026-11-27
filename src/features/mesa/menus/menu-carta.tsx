@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { ComoResolver } from "@/bindings/ComoResolver";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
+import type { ResolveMode } from "@/bindings/ResolveMode";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
@@ -36,7 +36,7 @@ function Tecla({ nombre }: { nombre: string }) {
  * según la zona: campo, mano, pila, mando, cementerio y exilio. Actúa sobre
  * la selección si la carta está en ella.
  */
-export function MenuCarta({ c, children }: { c: VistaCarta; children: ReactNode }) {
+export function MenuCarta({ c, children }: { c: CardView; children: ReactNode }) {
 	const { t } = useLang();
 	const zona = c.zona.tipo === "de" ? c.zona.zona : c.zona.zona;
 	const abrir = (abierto: boolean) => {
@@ -86,7 +86,7 @@ export function MenuCarta({ c, children }: { c: VistaCarta; children: ReactNode 
 	);
 }
 
-function DelCampo({ c }: { c: VistaCarta }) {
+function DelCampo({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const varias = useMesa((s) => s.seleccion.length > 1 && s.seleccion.includes(c.id));
 	const caras = c.origen?.caras.length ?? 1;
@@ -171,7 +171,7 @@ function DelCampo({ c }: { c: VistaCarta }) {
  * «Atacar / objetivo» con varias elegidas: solo la carta pulsada o todas juntas
  * contra el mismo objetivo (una flecha desde cada una).
  */
-function FlechaDeVarias({ c }: { c: VistaCarta }) {
+function FlechaDeVarias({ c }: { c: CardView }) {
 	const { t } = useLang();
 	return (
 		<ContextMenuSub>
@@ -199,7 +199,7 @@ function FlechaDeVarias({ c }: { c: VistaCarta }) {
  * controla otro (robar, para siempre o hasta el final del turno). Va con la
  * carta lo que lleva encima: contadores, equipos, auras y montones.
  */
-function Control({ c }: { c: VistaCarta }) {
+function Control({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo);
 	const jugadores = useMesa((s) => s.jugadores);
@@ -237,7 +237,7 @@ function Control({ c }: { c: VistaCarta }) {
 	);
 }
 
-function Contadores({ c }: { c: VistaCarta }) {
+function Contadores({ c }: { c: CardView }) {
 	const { t } = useLang();
 	return (
 		<ContextMenuSub>
@@ -357,7 +357,7 @@ function Contadores({ c }: { c: VistaCarta }) {
 	);
 }
 
-function Resaltar({ c }: { c: VistaCarta }) {
+function Resaltar({ c }: { c: CardView }) {
 	const { t } = useLang();
 	return (
 		<ContextMenuSub>
@@ -388,7 +388,7 @@ function Resaltar({ c }: { c: VistaCarta }) {
 	);
 }
 
-function Monton({ c, varias }: { c: VistaCarta; varias: boolean }) {
+function Monton({ c, varias }: { c: CardView; varias: boolean }) {
 	const { t } = useLang();
 	return (
 		<ContextMenuSub>
@@ -441,7 +441,7 @@ function Monton({ c, varias }: { c: VistaCarta; varias: boolean }) {
  * Enseñar una carta que solo ves tú (de la mano o boca abajo en el campo) a
  * todos —también a quien solo mira— o a un jugador, y volver a taparla.
  */
-function Mostrar({ c }: { c: VistaCarta }) {
+function Mostrar({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo);
 	// El selector devuelve el objeto del store (estable); el filtro va fuera: un array
@@ -474,7 +474,7 @@ function Mostrar({ c }: { c: VistaCarta }) {
 	);
 }
 
-function DeLaMano({ c }: { c: VistaCarta }) {
+function DeLaMano({ c }: { c: CardView }) {
 	const { t } = useLang();
 	return (
 		<>
@@ -496,14 +496,14 @@ function DeLaMano({ c }: { c: VistaCarta }) {
 	);
 }
 
-const RESOLVER: { como: ComoResolver; nombre: string }[] = [
+const RESOLVER: { como: ResolveMode; nombre: string }[] = [
 	{ como: "permanente", nombre: paraTraducir("Al campo") },
 	{ como: "hechizo", nombre: paraTraducir("Al cementerio") },
 	{ como: "mitadAventura", nombre: paraTraducir("Al exilio (aventura)") },
 	{ como: "mitadOmen", nombre: paraTraducir("Barajarla (omen)") },
 ];
 
-function DeLaPila({ c }: { c: VistaCarta }) {
+function DeLaPila({ c }: { c: CardView }) {
 	const { t } = useLang();
 	return (
 		<>
@@ -530,7 +530,7 @@ function DeLaPila({ c }: { c: VistaCarta }) {
 	);
 }
 
-function DelMando({ c }: { c: VistaCarta }) {
+function DelMando({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo ?? 0);
 	const lanzado = useMesa((s) => s.jugadores[c.dueno]?.lanzamientos[c.id] ?? 0);
@@ -571,7 +571,7 @@ function DelMando({ c }: { c: VistaCarta }) {
 	);
 }
 
-function DeOtraZona({ c }: { c: VistaCarta }) {
+function DeOtraZona({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const zona = c.zona.tipo === "de" ? c.zona.zona : null;
 	const jugador = c.zona.tipo === "de" ? c.zona.jugador : null;
@@ -602,7 +602,7 @@ function DeOtraZona({ c }: { c: VistaCarta }) {
 }
 
 /** «Mover a…»: todas las zonas, con las teclas de Playgroup. */
-function MoverA({ c }: { c: VistaCarta }) {
+function MoverA({ c }: { c: CardView }) {
 	const { t } = useLang();
 	const yo = useMesa((s) => s.yo ?? 0);
 	const ids = () => objetivo(c.id);
@@ -679,4 +679,4 @@ function MoverA({ c }: { c: VistaCarta }) {
 	);
 }
 
-export type { IdCarta };
+export type { CardId as IdCarta };

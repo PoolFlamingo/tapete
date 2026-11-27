@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -21,7 +21,7 @@ function corto(tipo: string): string {
  * resistencia cambiadas, etiquetas, palabras clave, cantidad del montón e
  * insignias «Robada» y «Copia» (ficha que copia otra carta).
  */
-export function Insignias({ c, yo }: { c: VistaCarta; yo: number | null }) {
+export function Insignias({ c, yo }: { c: CardView; yo: number | null }) {
 	const { t } = useLang();
 	const pt = ptDe(c);
 	const jugadores = useMesa((s) => s.jugadores);

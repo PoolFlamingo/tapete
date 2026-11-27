@@ -6,7 +6,7 @@
 //! pantalla (velo y desenfoque) van con él en `app_settings`
 //! (`mesa.tapete.<deck>` y `mesa.tapete`).
 
-use mesa::modelo::RefImagen;
+use mesa::model::ImageRef;
 use proxy_core::model::ImageOrigin;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -136,7 +136,7 @@ pub async fn importar<A: CardApi>(
 }
 
 /// El tapete preparado para la mesa (reducido a `ANCHO_TAPETE`).
-pub fn para_mesa(state: &AppState, blob: &str) -> AppResult<RefImagen> {
+pub fn para_mesa(state: &AppState, blob: &str) -> AppResult<ImageRef> {
     let clave = format!("t-{blob}");
     if let Some(r) = imagenes::de_indice(state, &clave) {
         return Ok(r);

@@ -1,5 +1,5 @@
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { CardId } from "@/bindings/CardId";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { call } from "@/lib/ipc";
 import { useRed } from "@/stores/red-store";
 import { useUi } from "@/stores/ui-store";
@@ -23,7 +23,7 @@ export function mandaEnVivo(): boolean {
 	return (papel === "anfitrion" || papel === "jugador") && useUi.getState().mesa.movimientoEnVivo;
 }
 
-function mandar(tablero: IdJugador, carta: IdCarta | null, mas: IdCarta[], x: number, y: number) {
+function mandar(tablero: PlayerId, carta: CardId | null, mas: CardId[], x: number, y: number) {
 	void call("mesa_fantasma", { tablero, carta, mas, x, y }).catch(() => {});
 }
 
@@ -35,8 +35,8 @@ export const MAX_ARRASTRADAS = 9;
  * lleva el puntero. `fuerza`: sin esperar al ritmo.
  */
 export function arrastre(
-	tablero: IdJugador,
-	cartas: IdCarta[],
+	tablero: PlayerId,
+	cartas: CardId[],
 	pos: { x: number; y: number },
 	fuerza = false,
 ) {
@@ -46,13 +46,13 @@ export function arrastre(
 }
 
 /** El cursor está sobre `pos`; sin carta (`fuerza` al soltar lo arrastrado). */
-export function cursor(tablero: IdJugador, pos: { x: number; y: number }, fuerza = false) {
+export function cursor(tablero: PlayerId, pos: { x: number; y: number }, fuerza = false) {
 	if (!mandaEnVivo() || !limCursor(fuerza)) return;
 	mandar(tablero, null, [], pos.x, pos.y);
 }
 
 /** Avisa a todos con un aro sobre una carta o un jugador (2 s). */
-export function senalar(carta: IdCarta | null, a: IdJugador | null) {
+export function senalar(carta: CardId | null, a: PlayerId | null) {
 	if (useRed.getState().papel === null || useRed.getState().papel === "espectador") return;
 	void call("mesa_senal", { carta, a }).catch(() => {});
 }

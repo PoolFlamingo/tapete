@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Evento } from "@/bindings/Evento";
+import type { Event } from "@/bindings/Event";
 import { CampoNumero, Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -126,7 +126,7 @@ export function AzarDialog() {
  * semilla) y, debajo, lo que no se ve en las piezas: la suma o la cara del
  * dado planar.
  */
-function UltimaTirada({ ultimo }: { ultimo: Evento | null }) {
+function UltimaTirada({ ultimo }: { ultimo: Event | null }) {
 	const { t } = useLang();
 	const tirada = useMemo(() => (ultimo ? tiradaDe(ultimo) : null), [ultimo]);
 	const { estilo } = useEstiloDe(tirada?.actor ?? null);

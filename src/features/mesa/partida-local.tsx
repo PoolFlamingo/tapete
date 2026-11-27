@@ -2,8 +2,8 @@ import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } f
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { DeckSummary } from "@/bindings/DeckSummary";
-import type { Formato } from "@/bindings/Formato";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
+import type { Format } from "@/bindings/Format";
+import type { GameList } from "@/bindings/GameList";
 import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
 import { Fila, Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
@@ -51,7 +51,7 @@ import { ListaDialog } from "./listas/lista-dialog";
 const TODO_EL_DECK = "*";
 
 /** El deck pasa del tamaño del formato: hay que elegir una lista (como `Construccion::pide_lista`). */
-const pideLista = (l: ListasDeDeck | undefined, formato: Formato) =>
+const pideLista = (l: ListasDeDeck | undefined, formato: Format) =>
 	formato === "commander" && (l?.cuentan ?? 0) > 100;
 
 /**
@@ -79,7 +79,7 @@ export function PartidaLocalDialog({
 	const [empezando, setEmpezando] = useState(false);
 	// Las listas para jugar de cada deck que se sienta a la mesa, y la que se edita.
 	const [listas, setListas] = useState<Record<string, ListasDeDeck>>({});
-	const [editando, setEditando] = useState<{ asiento: number; lista: ListaDeJuego | null } | null>(
+	const [editando, setEditando] = useState<{ asiento: number; lista: GameList | null } | null>(
 		null,
 	);
 
@@ -193,7 +193,7 @@ export function PartidaLocalDialog({
 				<DialogCuerpo>
 					<div className="flex flex-col gap-2.5">
 						<Fila etiqueta={t("Formato")}>
-							<Selector<Formato>
+							<Selector<Format>
 								valor={formato}
 								onChange={(f) => cambiarAjustes({ formato: f })}
 								opciones={[

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Evento } from "@/bindings/Evento";
+import type { Event } from "@/bindings/Event";
 import { ATAJOS } from "../atajos";
 import {
 	AVISOS,
@@ -12,7 +12,7 @@ import {
 	textoDeAviso,
 } from "../cuentas-chat";
 
-const ev = (seq: number, id: number, cambio: Evento["cambio"]): Evento => ({
+const ev = (seq: number, id: number, cambio: Event["cambio"]): Event => ({
 	seq,
 	tMs: seq * 1000,
 	actor: { tipo: "jugador", id },
@@ -22,7 +22,7 @@ const chat = (seq: number, id: number, texto: string) =>
 	ev(seq, id, { tipo: "accion", accion: { que: "chat", texto } });
 
 describe("mensajes del chat", () => {
-	const registro: Evento[] = [
+	const registro: Event[] = [
 		chat(1, 0, "hola"),
 		ev(2, 1, { tipo: "accion", accion: { que: "aviso", tipo: "espera" } }),
 		ev(3, 1, { tipo: "accion", accion: { que: "robar", n: 1 } }),
@@ -31,8 +31,8 @@ describe("mensajes del chat", () => {
 	];
 	it("solo salen el chat y los avisos de jugadores", () => {
 		expect(mensajesDeChat(registro, []).map((m) => m.seq)).toEqual([1, 2, 4]);
-		expect(mensajeDeEvento(registro[2] as Evento)).toBeNull();
-		expect(mensajeDeEvento(registro[1] as Evento)?.aviso).toBe("espera");
+		expect(mensajeDeEvento(registro[2] as Event)).toBeNull();
+		expect(mensajeDeEvento(registro[1] as Event)?.aviso).toBe("espera");
 	});
 	it("silenciar a alguien oculta sus mensajes y avisos", () => {
 		expect(mensajesDeChat(registro, [1]).map((m) => m.seq)).toEqual([1, 4]);

@@ -1,4 +1,4 @@
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 import { paraTraducir } from "@/components/language-provider";
 import { tableroDe, useMesa } from "@/stores/mesa-store";
 import { hacer, objetivo, sitio } from "./acciones";
@@ -23,10 +23,10 @@ export type Atajo = {
 	/** Como se escribe en `KeyboardEvent.key` (con `Mayús+` o `Ctrl+` delante). */
 	tecla: string;
 	nombre: string;
-	hacer: (carta: IdCarta | null) => void;
+	hacer: (carta: CardId | null) => void;
 };
 
-const conCarta = (f: (id: IdCarta) => unknown) => (id: IdCarta | null) => {
+const conCarta = (f: (id: CardId) => unknown) => (id: CardId | null) => {
 	if (id !== null) void f(id);
 };
 
@@ -342,7 +342,7 @@ export function bonita(tecla: string): string {
  */
 export function atajoDe(
 	tecla: string,
-	carta: IdCarta | null,
+	carta: CardId | null,
 	sobreBiblioteca: boolean,
 ): (() => void) | null {
 	if (sobreBiblioteca && /^[1-9]$/.test(tecla))

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
 import { bonoDeContadores, ptDe } from "../pt";
 
-function carta(fuerza: string | null, cambios: Partial<VistaCarta> = {}): VistaCarta {
+function carta(fuerza: string | null, cambios: Partial<CardView> = {}): CardView {
 	return {
 		id: 1,
 		zona: { tipo: "de", jugador: 0, zona: "campo" },

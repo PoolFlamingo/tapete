@@ -1,5 +1,5 @@
-import type { Evento } from "@/bindings/Evento";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { Event } from "@/bindings/Event";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { type Audio, audio as audioMesa, azar, envolvente, hayHueco } from "./audio";
 import { MUESTRAS, tocar } from "./muestras";
 
@@ -41,9 +41,9 @@ export const GRUPO_DE_SONIDO: Record<SonidoMesa, "cartas" | "turno" | "chat"> = 
  * distinto si llega a mí.
  */
 export function sonidoDeEvento(
-	ev: Evento,
-	yo: IdJugador | null,
-	activo: IdJugador | null,
+	ev: Event,
+	yo: PlayerId | null,
+	activo: PlayerId | null,
 ): SonidoMesa | null {
 	const c = ev.cambio;
 	if (c.tipo === "sparring") return "sparring";

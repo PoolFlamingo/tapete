@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { TableView } from "@/bindings/TableView";
 import { useUi } from "@/stores/ui-store";
 import { sonar } from "../sonidos";
 import {
@@ -67,7 +67,7 @@ export function anguloDe(g: Giro, ahora: number): number {
 const encendida = () => useUi.getState().mesa.ruletaEmpieza;
 
 /** ¿Hay que enseñar la ruleta con esta vista? Apagada en Ajustes, nunca (el sorteo es el mismo). */
-export function tocaRuleta(v: Pick<VistaMesa, "jugadores" | "general">): boolean {
+export function tocaRuleta(v: Pick<TableView, "jugadores" | "general">): boolean {
 	return encendida() && partidaSinEmpezar(v);
 }
 

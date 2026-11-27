@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import type { Accion } from "@/bindings/Accion";
-import type { VidaFantasma as VidaFantasmaBinding } from "@/bindings/VidaFantasma";
+import type { Action } from "@/bindings/Action";
+import type { GhostLife as VidaFantasmaBinding } from "@/bindings/GhostLife";
 import { AyudaAlTocar } from "@/components/ayuda-al-tocar";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
@@ -235,13 +235,13 @@ function Marcador({
 }
 
 /** Las acciones de sumar a un fantasma: el primero y los demás van por variantes distintas. */
-function accionVida(otro: number | null, delta: number): Accion {
+function accionVida(otro: number | null, delta: number): Action {
 	return otro === null
 		? { que: "vidaFantasma", delta }
 		: { que: "vidaOtroFantasma", fantasma: otro, delta };
 }
 
-function accionVeneno(otro: number | null, delta: number): Accion {
+function accionVeneno(otro: number | null, delta: number): Action {
 	return otro === null
 		? { que: "venenoFantasma", delta }
 		: { que: "venenoOtroFantasma", fantasma: otro, delta };

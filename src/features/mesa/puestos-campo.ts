@@ -1,5 +1,5 @@
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 import { type Disposicion, posAPx } from "./disposicion";
 
 /** Las cartas adjuntas asoman por arriba a la izquierda de su carta. */
@@ -15,13 +15,13 @@ export type Puesto = { x: number; y: number; z?: number };
  * con su carta con la misma geometría. `hijas`: las de cada carta, en orden.
  */
 export function puestosDelCampo(
-	ids: readonly IdCarta[],
-	cartas: Record<number, VistaCarta | undefined>,
+	ids: readonly CardId[],
+	cartas: Record<number, CardView | undefined>,
 	disp: Pick<Disposicion, "campo" | "carta">,
-): { puestos: Map<IdCarta, Puesto>; hijas: Map<IdCarta, IdCarta[]> } {
+): { puestos: Map<CardId, Puesto>; hijas: Map<CardId, CardId[]> } {
 	const { w, h } = disp.carta;
-	const puestos = new Map<IdCarta, Puesto>();
-	const hijas = new Map<IdCarta, IdCarta[]>();
+	const puestos = new Map<CardId, Puesto>();
+	const hijas = new Map<CardId, CardId[]>();
 	for (const id of ids) {
 		const c = cartas[id];
 		const madre = c?.adjuntaA ?? c?.agrupadaBajo ?? null;
@@ -51,10 +51,7 @@ export function puestosDelCampo(
  * Lo que acompaña a `llevadas` al arrastrarlas: sus adjuntas y amontonadas
  * (las que ya van entre las llevadas no cuentan).
  */
-export function acompanantes(
-	llevadas: readonly IdCarta[],
-	hijas: Map<IdCarta, IdCarta[]>,
-): IdCarta[] {
+export function acompanantes(llevadas: readonly CardId[], hijas: Map<CardId, CardId[]>): CardId[] {
 	return llevadas.flatMap((id) => hijas.get(id) ?? []).filter((h) => !llevadas.includes(h));
 }
 
@@ -64,11 +61,11 @@ export function acompanantes(
  * otro): se pinta junto a su carta, que es donde está, y no en su campo.
  */
 export function conLasAjenas(
-	ids: readonly IdCarta[],
-	cartas: Record<number, VistaCarta | undefined>,
-): IdCarta[] {
+	ids: readonly CardId[],
+	cartas: Record<number, CardView | undefined>,
+): CardId[] {
 	const propias = new Set(ids);
-	const ajenas: IdCarta[] = [];
+	const ajenas: CardId[] = [];
 	for (const c of Object.values(cartas)) {
 		if (!c || propias.has(c.id) || c.zona.tipo !== "de" || c.zona.zona !== "campo") continue;
 		const madre = c.adjuntaA ?? c.agrupadaBajo;

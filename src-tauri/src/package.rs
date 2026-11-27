@@ -50,7 +50,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::blobs::{es_huella, BlobStore, FichaBlob};
 use crate::store::db::Db;
 use crate::store::{colecciones, decks, etiquetas, linaje, listas};
-use mesa::lista::ListaDeJuego;
+use mesa::list::GameList;
 
 pub const FORMATO: &str = "proxy-builder-deck";
 pub const VERSION: u32 = 2;
@@ -120,7 +120,7 @@ struct Biblioteca {
     clase: Option<proxy_core::stats::DeckKind>,
     /// Las listas para jugar (mesa de juego), con los ids de copias del deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    listas: Vec<ListaDeJuego>,
+    listas: Vec<GameList>,
     /// El linaje del deck (`store::linaje`): el mismo en todas sus copias.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     linaje: Option<String>,
@@ -776,11 +776,11 @@ pub fn import_con<R: Read + Seek>(
             let _ = listas::guardar(
                 db,
                 &deck.id,
-                &ListaDeJuego {
+                &GameList {
                     id: String::new(),
-                    nombre: l.nombre.clone(),
-                    comandantes: cambiar(&l.comandantes),
-                    cartas: cambiar(&l.cartas),
+                    name: l.name.clone(),
+                    commanders: cambiar(&l.commanders),
+                    cards: cambiar(&l.cards),
                 },
             );
         }
@@ -835,7 +835,7 @@ pub fn import_con<R: Read + Seek>(
 /// Lo que «Reemplazar» cambia de un deck de aquí, para volver atrás.
 struct Copia {
     deck: Deck,
-    listas: Vec<ListaDeJuego>,
+    listas: Vec<GameList>,
     portada: Option<String>,
     linaje: linaje::Linaje,
 }
@@ -1307,11 +1307,11 @@ mod tests {
         listas::guardar(
             &db,
             &d.id,
-            &ListaDeJuego {
+            &GameList {
                 id: String::new(),
-                nombre: "Torneo".into(),
-                comandantes: vec!["c1".into()],
-                cartas: vec!["c1".into(), "ya-no-esta".into()],
+                name: "Torneo".into(),
+                commanders: vec!["c1".into()],
+                cards: vec!["c1".into(), "ya-no-esta".into()],
             },
         )
         .unwrap();
@@ -1321,11 +1321,11 @@ mod tests {
         let nuevo = import(std::fs::File::open(&ruta).unwrap(), &s2, &db2).unwrap();
         let l = listas::de_deck(&db2, &nuevo.id).unwrap();
         assert_eq!(l.len(), 1);
-        assert_eq!(l[0].nombre, "Torneo");
+        assert_eq!(l[0].name, "Torneo");
         let id = nuevo.cards[0].id.clone();
         assert_ne!(id, "c1");
-        assert_eq!(l[0].comandantes, vec![id.clone()]);
-        assert_eq!(l[0].cartas, vec![id], "la que no estaba en el deck, fuera");
+        assert_eq!(l[0].commanders, vec![id.clone()]);
+        assert_eq!(l[0].cards, vec![id], "la que no estaba en el deck, fuera");
     }
 
     #[test]
@@ -1571,11 +1571,11 @@ mod tests {
         listas::guardar(
             &db,
             &d.id,
-            &ListaDeJuego {
+            &GameList {
                 id: String::new(),
-                nombre: "L".into(),
-                comandantes: vec!["c1".into()],
-                cartas: vec!["c1".into()],
+                name: "L".into(),
+                commanders: vec!["c1".into()],
+                cards: vec!["c1".into()],
             },
         )
         .unwrap();
@@ -1639,11 +1639,11 @@ mod tests {
         listas::guardar(
             &db,
             &d.id,
-            &ListaDeJuego {
+            &GameList {
                 id: String::new(),
-                nombre: "Nueva".into(),
-                comandantes: vec!["c2".into()],
-                cartas: vec!["c1".into(), "c2".into()],
+                name: "Nueva".into(),
+                commanders: vec!["c2".into()],
+                cards: vec!["c1".into(), "c2".into()],
             },
         )
         .unwrap();
@@ -1690,11 +1690,11 @@ mod tests {
         listas::guardar(
             &db2,
             &primera.id,
-            &ListaDeJuego {
+            &GameList {
                 id: String::new(),
-                nombre: "Vieja".into(),
-                comandantes: vec![primera.cards[0].id.clone()],
-                cartas: vec![primera.cards[0].id.clone()],
+                name: "Vieja".into(),
+                commanders: vec![primera.cards[0].id.clone()],
+                cards: vec![primera.cards[0].id.clone()],
             },
         )
         .unwrap();
@@ -1732,8 +1732,8 @@ mod tests {
         // Las listas son las del paquete, con los ids nuevos.
         let l = listas::de_deck(&db2, &primera.id).unwrap();
         assert_eq!(l.len(), 1);
-        assert_eq!(l[0].nombre, "Nueva");
-        assert_eq!(l[0].comandantes, vec![ahora.cards[1].id.clone()]);
+        assert_eq!(l[0].name, "Nueva");
+        assert_eq!(l[0].commanders, vec![ahora.cards[1].id.clone()]);
         // La portada: la del paquete, con el id nuevo.
         assert_eq!(r.cover_card_id.as_deref(), Some(ahora.cards[1].id.as_str()));
         // Sigue habiendo un solo deck y su linaje.
@@ -1759,11 +1759,11 @@ mod tests {
         listas::guardar(
             &db,
             &d.id,
-            &ListaDeJuego {
+            &GameList {
                 id: "l1".into(),
-                nombre: "Mía".into(),
-                comandantes: vec!["c1".into()],
-                cartas: vec!["c1".into()],
+                name: "Mía".into(),
+                commanders: vec!["c1".into()],
+                cards: vec!["c1".into()],
             },
         )
         .unwrap();

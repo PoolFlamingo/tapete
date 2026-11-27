@@ -28,7 +28,7 @@ use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 use iroh::{Endpoint, EndpointAddr, EndpointId};
-use mesa::IdJugador;
+use mesa::PlayerId;
 
 use super::anfitrion::{atender, vigilar_ausentes, Anfitrion, ESPERA_MULLIGAN};
 use super::codigo::Codigo;
@@ -79,18 +79,14 @@ pub fn direccion_de(n: &NodoJugador) -> Option<EndpointAddr> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Traspaso {
     /// El asiento del que se va: ya no cuenta para la mayoría.
-    pub ido: IdJugador,
+    pub ido: PlayerId,
     /// Quien sigue de anfitrión.
-    pub sucesor: IdJugador,
+    pub sucesor: PlayerId,
 }
 
 /// Los candidatos a seguir de anfitrión, por orden de asiento, sin el que
 /// se fue. Si el anfitrión dijo quién sigue, ese va el primero.
-pub fn candidatos(
-    nodos: &[NodoJugador],
-    sin: &str,
-    sucesor: Option<IdJugador>,
-) -> Vec<NodoJugador> {
+pub fn candidatos(nodos: &[NodoJugador], sin: &str, sucesor: Option<PlayerId>) -> Vec<NodoJugador> {
     let mut v: Vec<NodoJugador> = nodos.iter().filter(|n| n.nodo != sin).cloned().collect();
     v.sort_by_key(|n| (Some(n.jugador) != sucesor, n.jugador));
     v
@@ -106,7 +102,7 @@ pub enum Busqueda {
 
 /// Lo que hace falta saber de la partida para buscar: los nodos, la época,
 /// el asiento de esta app (si juega) y el último evento que tiene.
-fn datos<M: Mesa>(mesa: &M) -> Option<(Vec<NodoJugador>, u32, Option<IdJugador>, u64)> {
+fn datos<M: Mesa>(mesa: &M) -> Option<(Vec<NodoJugador>, u32, Option<PlayerId>, u64)> {
     mesa.con(|m| {
         let s = m.as_ref()?;
         match &s.red {
@@ -187,9 +183,9 @@ fn hacerse_anfitrion<M: Mesa>(
     u: &Union,
     mesa: &M,
     epoch: u32,
-    yo: IdJugador,
+    yo: PlayerId,
     nodos: &[NodoJugador],
-    ido: Option<IdJugador>,
+    ido: Option<PlayerId>,
 ) {
     let anf = Anfitrion::desde(
         epoch,
@@ -331,7 +327,7 @@ mod tests {
 
     fn nodo(j: u8, n: &str) -> NodoJugador {
         NodoJugador {
-            jugador: IdJugador(j),
+            jugador: PlayerId(j),
             nodo: n.into(),
             direccion: None,
         }
@@ -351,7 +347,7 @@ mod tests {
             .collect();
         assert_eq!(c, vec!["a", "c"]);
         // Si el anfitrión que se va dice quién sigue, ese va el primero.
-        let c: Vec<String> = candidatos(&v, "a", Some(IdJugador(2)))
+        let c: Vec<String> = candidatos(&v, "a", Some(PlayerId(2)))
             .into_iter()
             .map(|n| n.nodo)
             .collect();

@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { AvisoRapido } from "@/bindings/AvisoRapido";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { QuickMessage } from "@/bindings/QuickMessage";
 
 /**
  * **Lo que la pantalla recuerda del chat** (H5): el bocadillo de cada
@@ -12,17 +12,17 @@ export type Bocadillo = {
 	/** `seq` del evento: distingue un mensaje nuevo del anterior. */
 	seq: number;
 	texto: string | null;
-	aviso: AvisoRapido | null;
+	aviso: QuickMessage | null;
 };
 
 type ChatStore = {
 	bocadillos: Record<number, Bocadillo | undefined>;
-	silenciados: IdJugador[];
+	silenciados: PlayerId[];
 	sinLeer: number;
-	poner: (jugador: IdJugador, b: Bocadillo) => void;
+	poner: (jugador: PlayerId, b: Bocadillo) => void;
 	/** Quita el bocadillo si sigue siendo ese mensaje (no uno más nuevo). */
-	quitar: (jugador: IdJugador, seq: number) => void;
-	alternarSilencio: (jugador: IdJugador) => void;
+	quitar: (jugador: PlayerId, seq: number) => void;
+	alternarSilencio: (jugador: PlayerId) => void;
 	sumarSinLeer: () => void;
 	marcarLeido: () => void;
 	limpiar: () => void;

@@ -3,7 +3,7 @@
 //! Aparte del deck, como las etiquetas: guardar el deck no las toca y no
 //! cambian su fecha. Se borran con el deck.
 
-use mesa::lista::ListaDeJuego;
+use mesa::list::GameList;
 use rusqlite::params;
 
 use super::db::Db;
@@ -18,7 +18,7 @@ fn de_json(s: &str) -> Vec<String> {
 }
 
 /// Las listas de un deck, por nombre.
-pub fn de_deck(db: &Db, deck_id: &str) -> AppResult<Vec<ListaDeJuego>> {
+pub fn de_deck(db: &Db, deck_id: &str) -> AppResult<Vec<GameList>> {
     let c = db.conn()?;
     let mut st = c.prepare(
         "SELECT id, nombre, comandantes, cartas FROM deck_listas
@@ -26,11 +26,11 @@ pub fn de_deck(db: &Db, deck_id: &str) -> AppResult<Vec<ListaDeJuego>> {
     )?;
     let v = st
         .query_map([deck_id], |r| {
-            Ok(ListaDeJuego {
+            Ok(GameList {
                 id: r.get(0)?,
-                nombre: r.get(1)?,
-                comandantes: de_json(&r.get::<_, String>(2)?),
-                cartas: de_json(&r.get::<_, String>(3)?),
+                name: r.get(1)?,
+                commanders: de_json(&r.get::<_, String>(2)?),
+                cards: de_json(&r.get::<_, String>(3)?),
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -38,26 +38,26 @@ pub fn de_deck(db: &Db, deck_id: &str) -> AppResult<Vec<ListaDeJuego>> {
 }
 
 /// Una lista de un deck, si existe.
-pub fn una(db: &Db, deck_id: &str, id: &str) -> AppResult<Option<ListaDeJuego>> {
+pub fn una(db: &Db, deck_id: &str, id: &str) -> AppResult<Option<GameList>> {
     Ok(de_deck(db, deck_id)?.into_iter().find(|l| l.id == id))
 }
 
 /// Guarda (crea o reemplaza) una lista. Sin id, le pone uno nuevo; el nombre
 /// se limpia (sin espacios de más, hasta 60 caracteres).
-pub fn guardar(db: &Db, deck_id: &str, lista: &ListaDeJuego) -> AppResult<ListaDeJuego> {
+pub fn guardar(db: &Db, deck_id: &str, lista: &GameList) -> AppResult<GameList> {
     let mut l = lista.clone();
     if l.id.trim().is_empty() {
         l.id = uuid::Uuid::new_v4().to_string();
     }
-    l.nombre = l
-        .nombre
+    l.name = l
+        .name
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .chars()
         .take(60)
         .collect();
-    if l.nombre.is_empty() {
+    if l.name.is_empty() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "lista_sin_nombre"));
     }
     db.conn()?.execute(
@@ -69,9 +69,9 @@ pub fn guardar(db: &Db, deck_id: &str, lista: &ListaDeJuego) -> AppResult<ListaD
         params![
             deck_id,
             l.id,
-            l.nombre,
-            json(&l.comandantes)?,
-            json(&l.cartas)?,
+            l.name,
+            json(&l.commanders)?,
+            json(&l.cards)?,
             super::ahora_ms()
         ],
     )?;
@@ -91,12 +91,12 @@ mod tests {
     use super::*;
     use crate::store::decks;
 
-    fn lista(nombre: &str) -> ListaDeJuego {
-        ListaDeJuego {
+    fn lista(nombre: &str) -> GameList {
+        GameList {
             id: String::new(),
-            nombre: nombre.into(),
-            comandantes: vec!["a".into()],
-            cartas: vec!["b".into(), "c".into()],
+            name: nombre.into(),
+            commanders: vec!["a".into()],
+            cards: vec!["b".into(), "c".into()],
         }
     }
 
@@ -106,17 +106,17 @@ mod tests {
         let d = decks::create(&db, "Grande", None).unwrap();
         let l = guardar(&db, &d.id, &lista("  Torneo   de  viernes ")).unwrap();
         assert!(!l.id.is_empty());
-        assert_eq!(l.nombre, "Torneo de viernes");
+        assert_eq!(l.name, "Torneo de viernes");
         guardar(&db, &d.id, &lista("Casual")).unwrap();
         let todas = de_deck(&db, &d.id).unwrap();
         assert_eq!(
-            todas.iter().map(|l| l.nombre.as_str()).collect::<Vec<_>>(),
+            todas.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
             vec!["Casual", "Torneo de viernes"]
         );
         let mut otra = l.clone();
-        otra.cartas = vec!["z".into()];
+        otra.cards = vec!["z".into()];
         guardar(&db, &d.id, &otra).unwrap();
-        assert_eq!(una(&db, &d.id, &l.id).unwrap().unwrap().cartas, vec!["z"]);
+        assert_eq!(una(&db, &d.id, &l.id).unwrap().unwrap().cards, vec!["z"]);
         borrar(&db, &d.id, &l.id).unwrap();
         assert_eq!(de_deck(&db, &d.id).unwrap().len(), 1);
         assert!(guardar(&db, &d.id, &lista("   ")).is_err());

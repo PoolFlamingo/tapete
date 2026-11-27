@@ -1,5 +1,5 @@
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Nota } from "@/bindings/Nota";
+import type { Note } from "@/bindings/Note";
+import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
  * **Cuentas de las notas**: cómo se reparten en el panel. Quién ve qué lo
@@ -10,18 +10,18 @@ import type { Nota } from "@/bindings/Nota";
 /** Lo más largo que puede ser una nota (el mismo tope que pone Rust). */
 export const MAX_NOTA = 200;
 
-export type NotasDeAutor = { autor: IdJugador; notas: Nota[] };
+export type NotasDeAutor = { autor: PlayerId; notas: Note[] };
 
 /**
  * Las notas propias, por orden de creación, y las de los demás agrupadas por
  * jugador en el orden de los asientos.
  */
 export function repartirNotas(
-	notas: readonly Nota[],
-	yo: IdJugador | null,
-	asientos: readonly IdJugador[],
-): { mias: Nota[]; ajenas: NotasDeAutor[] } {
-	const porId = (a: Nota, b: Nota) => a.id - b.id;
+	notas: readonly Note[],
+	yo: PlayerId | null,
+	asientos: readonly PlayerId[],
+): { mias: Note[]; ajenas: NotasDeAutor[] } {
+	const porId = (a: Note, b: Note) => a.id - b.id;
 	const mias = notas.filter((n) => n.autor === yo).sort(porId);
 	const ajenas: NotasDeAutor[] = [];
 	for (const autor of asientos) {

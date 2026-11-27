@@ -1,4 +1,4 @@
-import type { Intensidad } from "@/bindings/Intensidad";
+import type { Intensity } from "@/bindings/Intensity";
 import { Fila, FilaDeslizador, FilaInterruptor, Seccion, Selector } from "@/components/campos";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
@@ -73,7 +73,7 @@ export function AjustesMesa({
 				onChange={(v) => set({ ruletaEmpieza: v })}
 			/>
 			<Fila etiqueta={t("Sparring al empezar en solitario")}>
-				<Selector<Intensidad>
+				<Selector<Intensity>
 					valor={m.sparring}
 					onChange={(v) => set({ sparring: v })}
 					opciones={INTENSIDADES.map((i) => ({ valor: i.valor, etiqueta: t(i.nombre) }))}

@@ -1,8 +1,8 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
-import type { Opciones } from "@/bindings/Opciones";
+import type { Options } from "@/bindings/Options";
 import type { RolEnSala } from "@/bindings/RolEnSala";
 import { FilaInterruptor, Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
@@ -74,8 +74,8 @@ export type Preparacion = {
 	/** Cambia el deck y la lista desde la sala de espera (son los de la entrada de «Jugar»). */
 	elegirDeck: (id: string) => void;
 	elegirLista: (id: string | null) => void;
-	formato: Formato;
-	opciones: Opciones;
+	formato: Format;
+	opciones: Options;
 	nombre: string;
 };
 

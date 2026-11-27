@@ -1,4 +1,4 @@
-import type { CaraPlanar } from "@/bindings/CaraPlanar";
+import type { PlanarFace } from "@/bindings/PlanarFace";
 import type { PiezaTirada } from "./cola";
 import { conResultado, geometria, type TipoDado } from "./geometria";
 
@@ -9,7 +9,7 @@ import { conResultado, geometria, type TipoDado } from "./geometria";
  */
 
 /** El dado planar es un d6: 1 = planeswalk, 6 = caos (opuestos), lo demás en blanco. */
-export const VALOR_PLANAR: Record<CaraPlanar, number> = { planeswalk: 1, caos: 6, nada: 2 };
+export const VALOR_PLANAR: Record<PlanarFace, number> = { planeswalk: 1, caos: 6, nada: 2 };
 
 /** El modelo de una pieza (la moneda no tiene). */
 export function tipoDe(p: PiezaTirada): TipoDado | null {

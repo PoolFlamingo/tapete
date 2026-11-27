@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -40,10 +40,10 @@ export function MirarDialog({ d }: { d: Extract<DialogoMesa, { tipo: "mirar" }> 
 				.map(([, id]) => id),
 		[lib, cartas],
 	);
-	const [reparto, setReparto] = useState<Record<IdCarta, Pila>>({});
-	const [orden, setOrden] = useState<IdCarta[] | null>(null);
+	const [reparto, setReparto] = useState<Record<CardId, Pila>>({});
+	const [orden, setOrden] = useState<CardId[] | null>(null);
 	const lista = orden ?? (d.desde === "abajo" ? [...miradas].reverse() : miradas);
-	const donde = (id: IdCarta): Pila => reparto[id] ?? (d.desde === "abajo" ? "abajo" : "arriba");
+	const donde = (id: CardId): Pila => reparto[id] ?? (d.desde === "abajo" ? "abajo" : "arriba");
 	const cerrar = () => {
 		usePantalla.getState().abrir(null);
 		void hacer({ que: "dejarDeMirar", de: d.de });
@@ -64,7 +64,7 @@ export function MirarDialog({ d }: { d: Extract<DialogoMesa, { tipo: "mirar" }> 
 		const v = [...lista];
 		const j = i + delta;
 		if (j < 0 || j >= v.length) return;
-		[v[i], v[j]] = [v[j] as IdCarta, v[i] as IdCarta];
+		[v[i], v[j]] = [v[j] as CardId, v[i] as CardId];
 		setOrden(v);
 	};
 	const opciones: { pila: Pila; icono: React.ReactNode; nombre: string }[] = [

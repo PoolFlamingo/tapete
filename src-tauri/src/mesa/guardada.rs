@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
-use mesa::encuentro::Encuentro;
-use mesa::preparar::DeckDeMesa;
-use mesa::{Evento, ModoDeshacer, Partida, Registro, VERSION_CATALOGO};
+use mesa::matches::Match;
+use mesa::setup::TableDeck;
+use mesa::{Event, Game, Log, UndoMode, CATALOG_VERSION};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -30,13 +30,13 @@ pub const CADA_MS: u64 = 20_000;
 pub struct PartidaGuardada {
     pub version_catalogo: u32,
     pub config: ConfigMesa,
-    pub mazos: Vec<DeckDeMesa>,
-    pub inicial: Partida,
-    pub eventos: Vec<Evento>,
+    pub mazos: Vec<TableDeck>,
+    pub inicial: Game,
+    pub eventos: Vec<Event>,
     pub guardada_ms: u64,
     /// El marcador, si se juega al mejor de varias.
     #[serde(default)]
-    pub encuentro: Option<Encuentro>,
+    pub encuentro: Option<Match>,
 }
 
 /// Lo que la pantalla enseña de la partida guardada antes de seguirla.
@@ -59,11 +59,11 @@ pub fn ruta(data: &Path) -> PathBuf {
 /// Lo que hace falta de la sesión para volver a abrirla (o repetirla).
 pub fn de_sesion(s: &Sesion) -> PartidaGuardada {
     PartidaGuardada {
-        version_catalogo: VERSION_CATALOGO,
+        version_catalogo: CATALOG_VERSION,
         config: s.config.clone(),
         mazos: s.mazos.clone(),
-        inicial: s.registro.inicial.clone(),
-        eventos: s.registro.eventos.clone(),
+        inicial: s.registro.initial.clone(),
+        eventos: s.registro.events.clone(),
         guardada_ms: super::sesion::ahora_ms(),
         encuentro: s.encuentro.clone(),
     }
@@ -85,7 +85,7 @@ pub fn decodificar(bytes: &[u8]) -> AppResult<PartidaGuardada> {
     GzDecoder::new(bytes).read_to_end(&mut json)?;
     let g: PartidaGuardada = serde_json::from_slice(&json)
         .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
-    if g.version_catalogo > VERSION_CATALOGO {
+    if g.version_catalogo > CATALOG_VERSION {
         return Err(AppError::new(ErrorCode::Unsupported).with("motivo", "version"));
     }
     Ok(g)
@@ -107,29 +107,25 @@ pub fn borrar(data: &Path) {
 }
 
 pub fn resumen(g: &PartidaGuardada) -> AppResult<ResumenGuardada> {
-    let r = Registro::reconstruir(
-        g.inicial.clone(),
-        g.eventos.clone(),
-        ModoDeshacer::SinLimite,
-    )?;
-    let t = &r.partida().turno;
+    let r = Log::rebuild(g.inicial.clone(), g.eventos.clone(), UndoMode::Unlimited)?;
+    let t = &r.game().turn;
     Ok(ResumenGuardada {
-        mazos: g.mazos.iter().map(|m| m.nombre.clone()).collect(),
+        mazos: g.mazos.iter().map(|m| m.name.clone()).collect(),
         deck_ids: g
             .config
             .jugadores
             .iter()
             .map(|j| j.deck_id.clone())
             .collect(),
-        turno: t.numero,
-        ronda: t.ronda,
+        turno: t.number,
+        ronda: t.round,
         guardada_ms: g.guardada_ms,
     })
 }
 
 /// La sesión de una partida guardada.
 pub fn sesion(g: PartidaGuardada) -> AppResult<Sesion> {
-    let r = Registro::reconstruir(g.inicial, g.eventos, ModoDeshacer::SinLimite)?;
+    let r = Log::rebuild(g.inicial, g.eventos, UndoMode::Unlimited)?;
     let mut s = Sesion::con_registro(g.config, g.mazos, r);
     s.encuentro = g.encuentro;
     Ok(s)
@@ -139,23 +135,26 @@ pub fn sesion(g: PartidaGuardada) -> AppResult<Sesion> {
 mod tests {
     use super::*;
     use crate::mesa::sesion::tests::{config, mazo};
-    use mesa::accion::Accion;
+    use mesa::action::Action;
 
     #[test]
     fn guardar_y_seguir_deja_la_misma_huella() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         for _ in 0..5 {
-            s.accion(Accion::Robar { n: 1 }, None).unwrap();
-            s.accion(Accion::PasarTurno, None).unwrap();
+            s.accion(Action::Draw { n: 1 }, None).unwrap();
+            s.accion(Action::PassTurn, None).unwrap();
         }
         guardar(dir.path(), &s).unwrap();
         let g = leer(dir.path()).unwrap().unwrap();
         assert_eq!(resumen(&g).unwrap().mazos, vec!["Prueba"]);
         let otra = sesion(g).unwrap();
-        assert_eq!(mesa::huella(otra.partida()), mesa::huella(s.partida()));
+        assert_eq!(
+            mesa::fingerprint(otra.partida()),
+            mesa::fingerprint(s.partida())
+        );
         borrar(dir.path());
         assert!(leer(dir.path()).unwrap().is_none());
     }

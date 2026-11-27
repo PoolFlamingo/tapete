@@ -3,9 +3,9 @@
 
 use std::time::Duration;
 
-use mesa::formato::Formato;
-use mesa::sparring::Intensidad;
-use mesa::{IdCarta, IdJugador};
+use mesa::format::Format;
+use mesa::sparring::Intensity;
+use mesa::{CardId, PlayerId};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
@@ -246,7 +246,7 @@ pub fn red_deck(
     state: State<'_, AppState>,
     deck_id: String,
     lista: Option<String>,
-    formato: Formato,
+    formato: Format,
 ) -> AppResult<u32> {
     let juega = state.red.con_sala(|s| {
         matches!(
@@ -274,7 +274,7 @@ pub fn red_deck(
             crate::red::recordar_mi_deck(Some(crate::red::MiDeck {
                 deck_id: deck_id.clone(),
                 lista: lista.clone(),
-                nombre: deck.nombre.clone(),
+                nombre: deck.name.clone(),
             }));
             estado.red.con_sala(|s| match s {
                 Some(Sala::Invitado { conexion, .. }) => {
@@ -318,7 +318,7 @@ pub struct PeticionUnion {
     pub deck_id: Option<String>,
     pub lista: Option<String>,
     /// El formato con el que se comprueba la lista.
-    pub formato: Formato,
+    pub formato: Format,
 }
 
 #[tauri::command]
@@ -364,7 +364,7 @@ pub fn red_unirse(
                     crate::red::recordar_mi_deck(Some(crate::red::MiDeck {
                         deck_id: id.clone(),
                         lista: lista.clone(),
-                        nombre: d.nombre.clone(),
+                        nombre: d.name.clone(),
                     }));
                     Some(d)
                 }
@@ -489,7 +489,7 @@ pub fn red_empezar(
     if config.jugadores.is_empty() || config.jugadores.len() > 1 + invitados.len() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
-    config.intensidad = Intensidad::Apagado;
+    config.intensidad = Intensity::Off;
     let (job_id, _) = state.jobs.alta();
     lanzar_trabajo(app.clone(), job_id, async move {
         let estado = app.state::<AppState>();
@@ -533,9 +533,9 @@ pub fn red_empezar(
 #[tauri::command]
 pub fn mesa_fantasma(
     state: State<'_, AppState>,
-    tablero: IdJugador,
-    carta: Option<IdCarta>,
-    mas: Option<Vec<IdCarta>>,
+    tablero: PlayerId,
+    carta: Option<CardId>,
+    mas: Option<Vec<CardId>>,
     x: u16,
     y: u16,
 ) {
@@ -544,7 +544,7 @@ pub fn mesa_fantasma(
 
 /// Señala una carta o a un jugador: un aro de 2 s en todas las pantallas.
 #[tauri::command]
-pub fn mesa_senal(state: State<'_, AppState>, carta: Option<IdCarta>, a: Option<IdJugador>) {
+pub fn mesa_senal(state: State<'_, AppState>, carta: Option<CardId>, a: Option<PlayerId>) {
     crate::red::latencia::senalar(&state, carta, a);
 }
 
@@ -575,7 +575,7 @@ pub fn red_expulsar(app: AppHandle, state: State<'_, AppState>, jugador: u8) -> 
     let nodo = anf
         .nodos(yo)
         .into_iter()
-        .find(|n| n.jugador == IdJugador(jugador))
+        .find(|n| n.jugador == PlayerId(jugador))
         .and_then(|n| n.nodo.parse::<iroh::EndpointId>().ok())
         .filter(|n| *n != yo)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
@@ -584,7 +584,13 @@ pub fn red_expulsar(app: AppHandle, state: State<'_, AppState>, jugador: u8) -> 
         Some(jugador) => mesa.con(|m| {
             if let Some(s) = m.as_mut() {
                 let yo = s.yo;
-                if let Err(e) = s.suplir(yo, mesa::Accion::Eliminar { jugador, por: None }) {
+                if let Err(e) = s.suplir(
+                    yo,
+                    mesa::Action::Eliminate {
+                        player: jugador,
+                        by: None,
+                    },
+                ) {
                     tracing::warn!(error = ?e.code, "no se pudo eliminar al expulsado");
                 }
             }

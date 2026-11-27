@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { FilaPt } from "@/bindings/FilaPt";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { PtRow } from "@/bindings/PtRow";
 import type { ReglasCarta } from "@/bindings/ReglasCarta";
 import { CampoNumero, FilaInterruptor } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
@@ -120,7 +120,7 @@ export function ContadorDialog({
 	cartas,
 	temporal: temporalInicial = false,
 }: {
-	cartas: IdCarta[];
+	cartas: CardId[];
 	temporal?: boolean;
 }) {
 	const { t, lang } = useLang();
@@ -285,7 +285,7 @@ type FilaDeContador = { tipo: string; n: number; clave: boolean };
  * de permanentes a temporales (se pierden al terminar el turno) y al revés.
  * Salen en dos grupos; los de palabra clave van sin cantidad.
  */
-export function EditarContadoresDialog({ carta }: { carta: IdCarta }) {
+export function EditarContadoresDialog({ carta }: { carta: CardId }) {
 	const { t } = useLang();
 	const c = useMesa((s) => s.cartas[carta]);
 	useEffect(() => {
@@ -410,11 +410,11 @@ export function EditarContadoresDialog({ carta }: { carta: IdCarta }) {
 }
 
 /** Las filas de fuerza y resistencia de una carta (`capturas/playgroup`, §2.2). */
-export function PtDialog({ carta }: { carta: IdCarta }) {
+export function PtDialog({ carta }: { carta: CardId }) {
 	const { t } = useLang();
 	const c = useMesa((s) => s.cartas[carta]);
 	if (!c) return null;
-	const fila = (nombre: string, f: FilaPt, valor: [number, number] | null, nulo: boolean) => (
+	const fila = (nombre: string, f: PtRow, valor: [number, number] | null, nulo: boolean) => (
 		<FilaPtEditable
 			key={f}
 			nombre={nombre}
@@ -487,7 +487,7 @@ function FilaPtEditable({
 	);
 }
 
-export function EtiquetaDialog({ carta }: { carta: IdCarta }) {
+export function EtiquetaDialog({ carta }: { carta: CardId }) {
 	const { t } = useLang();
 	const c = useMesa((s) => s.cartas[carta]);
 	const [texto, setTexto] = useState("");

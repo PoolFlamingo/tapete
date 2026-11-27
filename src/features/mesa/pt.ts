@@ -1,4 +1,4 @@
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
 
 /** Un número de fuerza o resistencia impreso («2», «*», «1+*»). */
 function numero(s: string | null | undefined): number | null {
@@ -32,7 +32,7 @@ export function bonoDeContadores(contadores: Record<string, number>): [number, n
  * tapa todo. `null` si la carta no tiene F/R ni nada que la cambie.
  * `cambiada`: si no es la impresa (se pinta resaltada).
  */
-export function ptDe(c: VistaCarta): { f: number; r: number; cambiada: boolean } | null {
+export function ptDe(c: CardView): { f: number; r: number; cambiada: boolean } | null {
 	const base = { f: numero(c.origen?.info.fuerza), r: numero(c.origen?.info.resistencia) };
 	if (c.pt.fijo) return { f: c.pt.fijo[0], r: c.pt.fijo[1], cambiada: true };
 	const [masF, masR] = bonoDeContadores(c.contadores);

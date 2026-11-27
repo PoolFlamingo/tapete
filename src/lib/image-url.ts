@@ -119,7 +119,7 @@ export type AnchoMesa = AnchoMiniatura | 1920;
  * (el reverso de la app) no tiene URL: la pinta la pantalla.
  */
 export function urlMesa(
-	ref: import("@/bindings/RefImagen").RefImagen,
+	ref: import("@/bindings/ImageRef").ImageRef,
 	ancho: AnchoMesa,
 ): string | null {
 	switch (ref.tipo) {

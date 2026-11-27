@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
-import type { Extremo } from "@/bindings/Extremo";
-import type { Flecha } from "@/bindings/Flecha";
+import type { Arrow } from "@/bindings/Arrow";
+import type { Endpoint } from "@/bindings/Endpoint";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -45,7 +45,7 @@ export function MisFlechasDialog() {
 	// Al cerrar, ninguna resaltada.
 	useEffect(() => () => resaltar(null), [resaltar]);
 
-	const nombre = (e: Extremo): string => {
+	const nombre = (e: Endpoint): string => {
 		switch (e.tipo) {
 			case "carta":
 				return cartas[e.id]?.origen?.nombre ?? t("una carta");
@@ -57,7 +57,7 @@ export function MisFlechasDialog() {
 				return nombreFantasma(t, e.id, otros);
 		}
 	};
-	const quitar = (f: Flecha) => {
+	const quitar = (f: Arrow) => {
 		// Los sitios cambian al quitar una: la resaltada ya no sería esa.
 		resaltar(null);
 		void hacer({ que: "quitarFlecha", de: f.de, a: f.a, tipo: f.tipo });

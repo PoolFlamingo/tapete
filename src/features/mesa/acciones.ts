@@ -1,13 +1,13 @@
 import { toast } from "sonner";
-import type { Accion } from "@/bindings/Accion";
-import type { Destino } from "@/bindings/Destino";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { Action } from "@/bindings/Action";
+import type { CardId } from "@/bindings/CardId";
+import type { Destination } from "@/bindings/Destination";
+import type { PlayerId } from "@/bindings/PlayerId";
 import type { Pos } from "@/bindings/Pos";
-import type { RefZona } from "@/bindings/RefZona";
-import type { Sitio } from "@/bindings/Sitio";
-import type { Zona } from "@/bindings/Zona";
-import type { ZonaComun } from "@/bindings/ZonaComun";
+import type { Position } from "@/bindings/Position";
+import type { SharedZone } from "@/bindings/SharedZone";
+import type { Zone } from "@/bindings/Zone";
+import type { ZoneRef } from "@/bindings/ZoneRef";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { esAppError, mensajeDeError } from "@/lib/errores";
 import { call } from "@/lib/ipc";
@@ -31,7 +31,7 @@ function avisarQueSoloMira() {
 	toast.info(traduccionSuelta(SOLO_MIRA));
 }
 
-export async function hacer(accion: Accion): Promise<boolean> {
+export async function hacer(accion: Action): Promise<boolean> {
 	// Una repetición solo se mira: nada de lo que se toque llega a la partida.
 	if (useRepeticion.getState().activa) return false;
 	// Quien solo mira no juega (el anfitrión también lo rechazaría).
@@ -59,44 +59,44 @@ function esSinPermiso(e: unknown): boolean {
 }
 
 export const sitio = {
-	arriba: { tipo: "arriba" } as Sitio,
-	abajo: { tipo: "abajo" } as Sitio,
-	alAzar: { tipo: "alAzar" } as Sitio,
-	barajar: { tipo: "barajarDentro" } as Sitio,
-	indice: (n: number): Sitio => ({ tipo: "indice", valor: n }),
-	xDesdeArriba: (n: number): Sitio => ({ tipo: "xDesdeArriba", valor: n }),
-	campo: (p: Pos): Sitio => ({ tipo: "enCampo", valor: p }),
+	arriba: { tipo: "arriba" } as Position,
+	abajo: { tipo: "abajo" } as Position,
+	alAzar: { tipo: "alAzar" } as Position,
+	barajar: { tipo: "barajarDentro" } as Position,
+	indice: (n: number): Position => ({ tipo: "indice", valor: n }),
+	xDesdeArriba: (n: number): Position => ({ tipo: "xDesdeArriba", valor: n }),
+	campo: (p: Pos): Position => ({ tipo: "enCampo", valor: p }),
 };
 
 export function destino(
-	zona: Zona,
-	s: Sitio = sitio.arriba,
-	jugador: IdJugador | null = null,
-): Destino {
+	zona: Zone,
+	s: Position = sitio.arriba,
+	jugador: PlayerId | null = null,
+): Destination {
 	return { zona: { tipo: "de", zona }, jugador, sitio: s };
 }
 
-export function destinoComun(zona: ZonaComun, s: Sitio = sitio.arriba): Destino {
+export function destinoComun(zona: SharedZone, s: Position = sitio.arriba): Destination {
 	return { zona: { tipo: "comun", zona }, jugador: null, sitio: s };
 }
 
-export function mover(cartas: IdCarta[], a: Destino, como: "lanzar" | "poner" | null = null) {
+export function mover(cartas: CardId[], a: Destination, como: "lanzar" | "poner" | null = null) {
 	return hacer({ que: "mover", cartas, a, como });
 }
 
 /** Varias cartas al campo de `jugador`, cada una en su punto (un solo evento). */
-export function colocar(cartas: [IdCarta, Pos][], jugador: IdJugador | null) {
+export function colocar(cartas: [CardId, Pos][], jugador: PlayerId | null) {
 	return hacer({ que: "colocar", cartas, jugador });
 }
 
-export const zonaDe = (jugador: IdJugador, zona: Zona): RefZona => ({ tipo: "de", jugador, zona });
-export const zonaComun = (zona: ZonaComun): RefZona => ({ tipo: "comun", zona });
+export const zonaDe = (jugador: PlayerId, zona: Zone): ZoneRef => ({ tipo: "de", jugador, zona });
+export const zonaComun = (zona: SharedZone): ZoneRef => ({ tipo: "comun", zona });
 
 /**
  * Las cartas sobre las que actúa un menú o un atajo: la selección si la
  * carta está en ella; si no, solo esa carta.
  */
-export function objetivo(id: IdCarta): IdCarta[] {
+export function objetivo(id: CardId): CardId[] {
 	const sel = useMesa.getState().seleccion;
 	return sel.includes(id) ? sel : [id];
 }

@@ -2,181 +2,191 @@
 //! controla; lo de otro se coge con `TomarControl` y, ya suyo, no lo toca su
 //! dueño. Cementerio, exilio y pila siguen abiertos. Apagado, todo igual.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::accion::*;
-use mesa::modelo::*;
-use mesa::preparar::iniciar;
-use mesa::{Azar, IdCarta, IdJugador, ModoDeshacer, Rechazo, Registro};
+use common::*;
+use mesa::action::*;
+use mesa::model::*;
+use mesa::setup::initialize;
+use mesa::{CardId, Log, PlayerId, Rejection, Rng, UndoMode};
 
-const YO: IdJugador = IdJugador(0);
-const OTRO: IdJugador = IdJugador(1);
+const ME: PlayerId = PlayerId(0);
+const OTHER: PlayerId = PlayerId(1);
 
-struct Banco {
-    r: Registro,
-    azar: Azar,
+struct Bench {
+    r: Log,
+    random: Rng,
 }
 
-impl Banco {
+impl Bench {
     /// Dos jugadores con su mano, con la protección encendida o no.
-    fn nuevo(protegido: bool) -> Self {
+    fn new_card(protegido: bool) -> Self {
         let mut cfg = config(2);
-        cfg.opciones.campo_ajeno_protegido = protegido;
-        let mut r = Registro::nuevo(
-            iniciar("p".into(), cfg, 1234, 1_000).unwrap(),
-            ModoDeshacer::SinLimite,
+        cfg.options.others_battlefield_protected = protegido;
+        let mut r = Log::new_card(
+            initialize("p".into(), cfg, 1234, 1_000).unwrap(),
+            UndoMode::Unlimited,
         );
-        let mut azar = Azar::new(99);
-        for j in [YO, OTRO] {
-            r.procesar(
-                &Intencion {
+        let mut random = Rng::new(99);
+        for j in [ME, OTHER] {
+            r.process(
+                &Intent {
                     actor: j,
-                    accion: Accion::QuedarseCon { al_fondo: vec![] },
+                    action: Action::KeepHand { to_bottom: vec![] },
                 },
-                &mut azar,
+                &mut random,
                 2_000,
             )
             .unwrap();
         }
-        Banco { r, azar }
+        Bench { r, random }
     }
 
-    fn como(&mut self, actor: IdJugador, accion: Accion) -> Result<(), Rechazo> {
-        let t = 10_000 + self.r.partida().seq;
+    fn how(&mut self, actor: PlayerId, accion: Action) -> Result<(), Rejection> {
+        let t = 10_000 + self.r.game().seq;
         self.r
-            .procesar(&Intencion { actor, accion }, &mut self.azar, t)
+            .process(
+                &Intent {
+                    actor,
+                    action: accion,
+                },
+                &mut self.random,
+                t,
+            )
             .map(|_| ())
     }
 
     /// Una carta de la mano de `j` al campo de `j`.
-    fn al_campo(&mut self, j: IdJugador) -> IdCarta {
-        let id = self.r.partida().zona(&RefZona::de(j, Zona::Mano))[0];
-        self.mover(j, id, Zona::Campo).unwrap();
+    fn put_on_battlefield(&mut self, j: PlayerId) -> CardId {
+        let id = self.r.game().zone(&ZoneRef::from(j, Zone::Hand))[0];
+        self.move_card(j, id, Zone::Battlefield).unwrap();
         id
     }
 
-    fn mover(&mut self, actor: IdJugador, id: IdCarta, a: Zona) -> Result<(), Rechazo> {
-        self.como(
+    fn move_card(&mut self, actor: PlayerId, id: CardId, a: Zone) -> Result<(), Rejection> {
+        self.how(
             actor,
-            Accion::Mover {
-                cartas: vec![id],
-                a: Destino {
-                    zona: ZonaDestino::De(a),
-                    jugador: None,
-                    sitio: Sitio::Arriba,
+            Action::Move {
+                cards: vec![id],
+                to: Destination {
+                    zone: DestinationZone::Owned(a),
+                    player: None,
+                    position: Position::Top,
                 },
-                como: None,
+                how: None,
             },
         )
     }
 
-    fn girar(&mut self, actor: IdJugador, id: IdCarta) -> Result<(), Rechazo> {
-        self.como(
+    fn tap(&mut self, actor: PlayerId, id: CardId) -> Result<(), Rejection> {
+        self.how(
             actor,
-            Accion::Girar {
-                cartas: vec![id],
-                girada: true,
+            Action::Tap {
+                cards: vec![id],
+                tapped: true,
             },
         )
     }
 
-    fn controla(&self, id: IdCarta) -> IdJugador {
-        self.r.partida().cartas[&id].controlador
+    fn controls(&self, id: CardId) -> PlayerId {
+        self.r.game().cards[&id].controller
     }
 }
 
 #[test]
-fn el_campo_de_otro_se_cierra_en_red() {
-    let mut b = Banco::nuevo(true);
-    let suya = b.al_campo(OTRO);
-    assert_eq!(b.girar(YO, suya), Err(Rechazo::SinPermiso));
+fn others_battlefield_is_closed_online() {
+    let mut b = Bench::new_card(true);
+    let suya = b.put_on_battlefield(OTHER);
+    assert_eq!(b.tap(ME, suya), Err(Rejection::NotPermitted));
     assert_eq!(
-        b.mover(YO, suya, Zona::Cementerio),
-        Err(Rechazo::SinPermiso)
+        b.move_card(ME, suya, Zone::Graveyard),
+        Err(Rejection::NotPermitted)
     );
     // Lo suyo, sí.
-    b.girar(OTRO, suya).unwrap();
+    b.tap(OTHER, suya).unwrap();
     // Y lo mío, también.
-    let mia = b.al_campo(YO);
-    b.girar(YO, mia).unwrap();
+    let mia = b.put_on_battlefield(ME);
+    b.tap(ME, mia).unwrap();
 }
 
 #[test]
-fn tomar_el_control_abre_la_carta_y_cierra_a_su_dueno() {
-    let mut b = Banco::nuevo(true);
-    let suya = b.al_campo(OTRO);
-    b.como(
-        YO,
-        Accion::TomarControl {
-            cartas: vec![suya],
-            hasta_fin_de_turno: false,
+fn taking_control_opens_card_and_closes_owner() {
+    let mut b = Bench::new_card(true);
+    let suya = b.put_on_battlefield(OTHER);
+    b.how(
+        ME,
+        Action::TakeControl {
+            cards: vec![suya],
+            until_end_of_turn: false,
         },
     )
     .unwrap();
-    assert_eq!(b.controla(suya), YO);
+    assert_eq!(b.controls(suya), ME);
     // Ya es mía: la toco yo y su dueño no.
-    b.girar(YO, suya).unwrap();
-    assert_eq!(b.girar(OTRO, suya), Err(Rechazo::SinPermiso));
+    b.tap(ME, suya).unwrap();
+    assert_eq!(b.tap(OTHER, suya), Err(Rejection::NotPermitted));
     // Para recuperarla, el dueño la toma de vuelta (queda en el registro).
-    b.como(
-        OTRO,
-        Accion::TomarControl {
-            cartas: vec![suya],
-            hasta_fin_de_turno: false,
+    b.how(
+        OTHER,
+        Action::TakeControl {
+            cards: vec![suya],
+            until_end_of_turn: false,
         },
     )
     .unwrap();
-    assert_eq!(b.controla(suya), OTRO);
+    assert_eq!(b.controls(suya), OTHER);
 }
 
 #[test]
-fn cementerio_y_exilio_siguen_abiertos() {
-    let mut b = Banco::nuevo(true);
-    let suya = b.al_campo(OTRO);
-    b.mover(OTRO, suya, Zona::Cementerio).unwrap();
+fn graveyard_and_exile_stay_open() {
+    let mut b = Bench::new_card(true);
+    let suya = b.put_on_battlefield(OTHER);
+    b.move_card(OTHER, suya, Zone::Graveyard).unwrap();
     // Reanimarla desde su cementerio, a mi campo.
-    b.mover(YO, suya, Zona::Campo).unwrap();
-    assert_eq!(b.controla(suya), YO);
+    b.move_card(ME, suya, Zone::Battlefield).unwrap();
+    assert_eq!(b.controls(suya), ME);
     // Y exiliar la de su cementerio.
-    let otra = b.al_campo(OTRO);
-    b.mover(OTRO, otra, Zona::Cementerio).unwrap();
-    b.mover(YO, otra, Zona::Exilio).unwrap();
+    let otra = b.put_on_battlefield(OTHER);
+    b.move_card(OTHER, otra, Zone::Graveyard).unwrap();
+    b.move_card(ME, otra, Zone::Exile).unwrap();
 }
 
 #[test]
-fn apagado_todo_sigue_como_antes() {
-    let mut b = Banco::nuevo(false);
-    let suya = b.al_campo(OTRO);
-    b.girar(YO, suya).unwrap();
-    b.mover(YO, suya, Zona::Cementerio).unwrap();
+fn off_keeps_previous_behavior() {
+    let mut b = Bench::new_card(false);
+    let suya = b.put_on_battlefield(OTHER);
+    b.tap(ME, suya).unwrap();
+    b.move_card(ME, suya, Zone::Graveyard).unwrap();
 }
 
 #[test]
-fn una_partida_guardada_sin_la_opcion_la_trae_apagada() {
-    let mut v = serde_json::to_value(config(2).opciones).unwrap();
+fn saved_game_without_option_loads_it_off() {
+    let mut v = serde_json::to_value(config(2).options).unwrap();
     v.as_object_mut().unwrap().remove("campoAjenoProtegido");
-    let o: mesa::formato::Opciones = serde_json::from_value(v).unwrap();
-    assert!(!o.campo_ajeno_protegido);
+    let o: mesa::format::Options = serde_json::from_value(v).unwrap();
+    assert!(!o.others_battlefield_protected);
 }
 
 #[test]
-fn ni_enderezar_ni_ordenar_el_campo_cerrado_de_otro() {
-    let por = |accion: Accion| Accion::PorJugador {
-        jugador: OTRO,
-        accion: Box::new(accion),
+fn cannot_untap_or_arrange_a_closed_battlefield() {
+    let por = |accion: Action| Action::PerPlayer {
+        player: OTHER,
+        action: Box::new(accion),
     };
-    let mut b = Banco::nuevo(true);
-    b.al_campo(OTRO);
+    let mut b = Bench::new_card(true);
+    b.put_on_battlefield(OTHER);
     assert_eq!(
-        b.como(YO, por(Accion::EnderezarTodo)),
-        Err(Rechazo::SinPermiso)
+        b.how(ME, por(Action::UntapAll)),
+        Err(Rejection::NotPermitted)
     );
-    assert_eq!(b.como(YO, por(Accion::Organizar)), Err(Rechazo::SinPermiso));
+    assert_eq!(
+        b.how(ME, por(Action::Arrange)),
+        Err(Rejection::NotPermitted)
+    );
     // Lo suyo, su dueño sí; y sin la protección, cualquiera (una mesa local).
-    assert!(b.como(OTRO, Accion::EnderezarTodo).is_ok());
-    let mut b = Banco::nuevo(false);
-    b.al_campo(OTRO);
-    assert!(b.como(YO, por(Accion::EnderezarTodo)).is_ok());
-    assert!(b.como(YO, por(Accion::Organizar)).is_ok());
+    assert!(b.how(OTHER, Action::UntapAll).is_ok());
+    let mut b = Bench::new_card(false);
+    b.put_on_battlefield(OTHER);
+    assert!(b.how(ME, por(Action::UntapAll)).is_ok());
+    assert!(b.how(ME, por(Action::Arrange)).is_ok());
 }

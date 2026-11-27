@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { RefImagen } from "@/bindings/RefImagen";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
+import type { ImageRef } from "@/bindings/ImageRef";
 import { Icono } from "@/components/icono";
 import { type AnchoMesa, urlMesa } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const REINTENTO_MS = 4000;
 
 /** La cara que se ve de una carta: la suya, o el dorso si está boca abajo o no se conoce. */
-export function caraVisible(c: VistaCarta, verBocaAbajo = false): RefImagen {
+export function caraVisible(c: CardView, verBocaAbajo = false): ImageRef {
 	if (!c.origen || (c.bocaAbajo && !verBocaAbajo)) return c.dorso;
 	return c.origen.caras[c.cara] ?? c.origen.caras[0] ?? c.dorso;
 }
@@ -35,7 +35,7 @@ export function ImagenCarta({
 	nombre,
 	className,
 }: {
-	imagen: RefImagen;
+	imagen: ImageRef;
 	ancho: AnchoMesa;
 	nombre?: string;
 	className?: string;

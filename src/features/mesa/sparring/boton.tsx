@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Intensidad } from "@/bindings/Intensidad";
+import type { Intensity } from "@/bindings/Intensity";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,7 +42,7 @@ export function BotonSparring({ compacto = false }: { compacto?: boolean }) {
 	const [comoFunciona, setComoFunciona] = useState<"no" | "ver" | "primera">("no");
 	if (!solo) return null;
 
-	const elegir = (i: Intensidad) => {
+	const elegir = (i: Intensity) => {
 		void hacer({ que: "intensidadSparring", intensidad: i });
 		const ui = useUi.getState();
 		if (i !== "apagado" && !ui.mesa.sparringVisto) {

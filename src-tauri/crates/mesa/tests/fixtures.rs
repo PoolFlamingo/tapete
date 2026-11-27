@@ -3,34 +3,34 @@
 //! parches sobre la primera vista tiene que dar la última. Se reescribe con
 //! `PB_FIXTURES=1 cargo test -p mesa --test fixtures`.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::vista::{parche, vista};
-use mesa::{Azar, IdJugador, Mirador, ModoDeshacer};
+use common::*;
+use mesa::view::{patch, view};
+use mesa::{PlayerId, Rng, UndoMode, Viewer};
 
 #[test]
-fn vista_y_parches_de_ejemplo() {
-    let (mut r, mut azar) = empezada(2, ModoDeshacer::SinLimite);
-    let yo = Mirador::Jugador(IdJugador(0));
-    let inicial = vista(r.partida(), yo);
-    let mut gen = Azar::new(21);
+fn sample_view_and_patches() {
+    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    let yo = Viewer::Player(PlayerId(0));
+    let inicial = view(r.game(), yo);
+    let mut gen = Rng::new(21);
     let mut parches = Vec::new();
     let mut t = 0;
     while parches.len() < 60 {
         t += 1;
-        let i = intencion_al_azar(r.partida(), &mut gen, 2);
-        if let Ok(h) = r.procesar(&i, &mut azar, t) {
-            if matches!(h.evento.cambio, mesa::Cambio::Restaurar { .. }) {
+        let i = random_intent(r.game(), &mut gen, 2);
+        if let Ok(h) = r.process(&i, &mut azar, t) {
+            if matches!(h.event.change, mesa::Change::Restore { .. }) {
                 continue;
             }
-            parches.push(parche(r.partida(), &h.tocado, yo));
+            parches.push(patch(r.game(), &h.touched, yo));
         }
     }
-    let fin = vista(r.partida(), yo);
+    let fin = view(r.game(), yo);
     let mut v = inicial.clone();
     for p in &parches {
-        mesa::vista::aplicar_parche(&mut v, p);
+        mesa::view::apply_patch(&mut v, p);
     }
     assert_eq!(v, fin);
     if std::env::var("PB_FIXTURES").is_ok() {

@@ -12,9 +12,9 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use iroh::SecretKey;
-use mesa::formato::{Formato, Variantes};
-use mesa::sparring::Intensidad;
-use mesa::{Accion, Azar, IdJugador};
+use mesa::format::{Format, Variants};
+use mesa::sparring::Intensity;
+use mesa::{Action, PlayerId, Rng};
 
 use super::anfitrion::{atender, empezar_partida, Anfitrion};
 use super::codigo::{secreto_nuevo, Codigo};
@@ -89,8 +89,8 @@ fn publicar(dir: &Path, rol: &str, m: &MesaEnMemoria) {
 }
 
 /// Juega al azar y cuenta su estado hasta que el padre crea `parar`.
-async fn jugar(dir: &Path, rol: &str, m: &MesaEnMemoria, yo: IdJugador, jugadas: bool) {
-    let mut azar = Azar::new(7 + u64::from(yo.0));
+async fn jugar(dir: &Path, rol: &str, m: &MesaEnMemoria, yo: PlayerId, jugadas: bool) {
+    let mut azar = Rng::new(7 + u64::from(yo.0));
     let fin = Instant::now() + Duration::from_secs(240);
     while Instant::now() < fin {
         if leer(dir, "parar").is_some() {
@@ -115,7 +115,7 @@ fn quedarse(m: &MesaEnMemoria) {
         let _ = s
             .as_mut()
             .unwrap()
-            .accion(Accion::QuedarseCon { al_fondo: vec![] }, None);
+            .accion(Action::KeepHand { to_bottom: vec![] }, None);
     });
 }
 
@@ -160,17 +160,17 @@ async fn como_anfitrion(dir: &Path) {
             lista: None,
             equipo: None,
         }],
-        formato: Formato::Constructed,
-        variantes: Variantes::default(),
+        formato: Format::Constructed,
+        variantes: Variants::default(),
         opciones: None,
-        intensidad: Intensidad::Apagado,
+        intensidad: Intensity::Off,
         equipos: Vec::new(),
         al_mejor_de: None,
         primero: None,
     };
     empezar_partida(&anf, &mesa, ep.id(), config, mazo(), &[]).unwrap();
     quedarse(&mesa);
-    jugar(dir, "host", &mesa, IdJugador(0), true).await;
+    jugar(dir, "host", &mesa, PlayerId(0), true).await;
 }
 
 async fn como_invitado(dir: &Path, i: usize) {
@@ -196,7 +196,7 @@ async fn como_invitado(dir: &Path, i: usize) {
     .unwrap();
     esperar("la bienvenida", || seq(&mesa).is_some()).await;
     quedarse(&mesa);
-    jugar(dir, &format!("inv{i}"), &mesa, IdJugador(i as u8 + 1), true).await;
+    jugar(dir, &format!("inv{i}"), &mesa, PlayerId(i as u8 + 1), true).await;
 }
 
 fn lanzar(dir: &Path, rol: &str, i: usize) -> Hijo {

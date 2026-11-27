@@ -1,6 +1,6 @@
-import type { Accion } from "@/bindings/Accion";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { Action } from "@/bindings/Action";
+import type { CardId } from "@/bindings/CardId";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { deltaSeguro } from "../dano-comandante";
 
 /**
@@ -12,7 +12,7 @@ import { deltaSeguro } from "../dano-comandante";
  */
 
 export type Objetivo =
-	| { tipo: "jugador"; id: IdJugador }
+	| { tipo: "jugador"; id: PlayerId }
 	| { tipo: "fantasma" }
 	/** Uno de los otros fantasmas, por su sitio en `fantasmasExtra`. */
 	| { tipo: "otroFantasma"; i: number };
@@ -34,7 +34,7 @@ export function nombreFantasma(
 export type Cuenta =
 	| { que: "vida" }
 	| { que: "veneno" }
-	| { que: "comandante"; comandante: IdCarta };
+	| { que: "comandante"; comandante: CardId };
 
 export const mismoObjetivo = (a: Objetivo, b: Objetivo): boolean =>
 	claveObjetivo(a) === claveObjetivo(b);
@@ -54,7 +54,7 @@ export function claveDe(o: Objetivo, c: Cuenta): string {
  * daño de comandante nunca baja de 0: se manda lo que quita de verdad).
  * `null` si no hay nada que mandar.
  */
-export function accionDe(o: Objetivo, c: Cuenta, delta: number, actual = 0): Accion | null {
+export function accionDe(o: Objetivo, c: Cuenta, delta: number, actual = 0): Action | null {
 	if (delta === 0) return null;
 	if (c.que === "vida") {
 		if (o.tipo === "otroFantasma") return { que: "vidaOtroFantasma", fantasma: o.i, delta };
@@ -190,7 +190,7 @@ export function alternarObjetivo(elegidos: Objetivo[], o: Objetivo): Objetivo[] 
 }
 
 /** Lo justo de un jugador y de los equipos para la vida compartida (2HG). */
-type JugadorConVida = { id: IdJugador; vida: number; equipo: number | null };
+type JugadorConVida = { id: PlayerId; vida: number; equipo: number | null };
 type EquipoConVida = { id: number; vidaCompartida?: number | null };
 
 /** El equipo de `j` si comparte la vida (`null` si no). */

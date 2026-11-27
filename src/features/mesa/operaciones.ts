@@ -1,8 +1,8 @@
-import type { Accion } from "@/bindings/Accion";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { ModoExilio } from "@/bindings/ModoExilio";
-import type { Zona } from "@/bindings/Zona";
+import type { Action } from "@/bindings/Action";
+import type { CardId } from "@/bindings/CardId";
+import type { ExileMode } from "@/bindings/ExileMode";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { Zone } from "@/bindings/Zone";
 import { traduccionSuelta as t } from "@/components/language-provider";
 import { useMesa } from "@/stores/mesa-store";
 import { useUi } from "@/stores/ui-store";
@@ -17,16 +17,16 @@ import { laEnsena } from "./privacidad";
  * selección si la carta está en ella (`objetivo`).
  */
 
-const carta = (id: IdCarta) => useMesa.getState().cartas[id];
+const carta = (id: CardId) => useMesa.getState().cartas[id];
 const yo = () => useMesa.getState().yo ?? 0;
 
-export function girar(id: IdCarta) {
+export function girar(id: CardId) {
 	const ids = objetivo(id);
 	const girada = !carta(id)?.girada;
 	return hacer({ que: "girar", cartas: ids, girada });
 }
 
-export function bocaAbajo(id: IdCarta) {
+export function bocaAbajo(id: CardId) {
 	const c = carta(id);
 	if (!c) return;
 	if (c.zona.tipo === "de" && c.zona.zona === "mano") {
@@ -35,69 +35,69 @@ export function bocaAbajo(id: IdCarta) {
 	return hacer({ que: "bocaAbajo", cartas: objetivo(id), si: !c.bocaAbajo });
 }
 
-export function transformar(id: IdCarta) {
+export function transformar(id: CardId) {
 	return hacer({ que: "cambiarCara", carta: id });
 }
 
-export function masUno(id: IdCarta, delta: number) {
+export function masUno(id: CardId, delta: number) {
 	return hacer({ que: "contador", cartas: objetivo(id), tipo: "+1/+1", delta });
 }
 
-export function aZona(id: IdCarta, zona: Zona, s = sitio.arriba) {
+export function aZona(id: CardId, zona: Zone, s = sitio.arriba) {
 	return mover(objetivo(id), destino(zona, s));
 }
 
-export function aLaPila(id: IdCarta) {
+export function aLaPila(id: CardId) {
 	return mover(objetivo(id), destinoComun("pila"));
 }
 
-export function exiliarBocaAbajo(id: IdCarta) {
+export function exiliarBocaAbajo(id: CardId) {
 	const ids = objetivo(id);
 	void mover(ids, destino("exilio")).then((ok) => {
 		if (ok) void hacer({ que: "bocaAbajo", cartas: ids, si: true });
 	});
 }
 
-export function barajarDentro(id: IdCarta) {
+export function barajarDentro(id: CardId) {
 	return mover(objetivo(id), destino("biblioteca", sitio.barajar));
 }
 
-export function aLaPosicion(id: IdCarta) {
+export function aLaPosicion(id: CardId) {
 	pedirNumero(t("¿En qué posición desde arriba?"), 3, (n) =>
 		mover(objetivo(id), destino("biblioteca", sitio.xDesdeArriba(n))),
 	);
 }
 
-export function resaltar(id: IdCarta, color: number | null) {
+export function resaltar(id: CardId, color: number | null) {
 	return hacer({ que: "resaltar", cartas: objetivo(id), color });
 }
 
-export function alternarResaltado(id: IdCarta) {
+export function alternarResaltado(id: CardId) {
 	return resaltar(id, carta(id)?.resaltada == null ? 0 : null);
 }
 
-export function copiaFicha(id: IdCarta) {
+export function copiaFicha(id: CardId) {
 	return hacer({ que: "copiaFicha", cartas: objetivo(id) });
 }
 
-export function faseFuera(id: IdCarta) {
+export function faseFuera(id: CardId) {
 	return hacer({ que: "faseFuera", cartas: objetivo(id), si: !carta(id)?.faseFuera });
 }
 
-export function noEndereza(id: IdCarta) {
+export function noEndereza(id: CardId) {
 	return hacer({ que: "noEndereza", cartas: objetivo(id), si: !carta(id)?.noEndereza });
 }
 
-export function soltarAdjunto(id: IdCarta) {
+export function soltarAdjunto(id: CardId) {
 	return hacer({ que: "adjuntar", carta: id, a: null });
 }
 
-export function adjuntarA(id: IdCarta) {
+export function adjuntarA(id: CardId) {
 	usePantalla.getState().setModo({ tipo: "adjuntar", carta: id });
 }
 
 /** Adjunta `id` a `a` y, si toca, ofrece su bono (`ofrecerBono`). */
-export async function adjuntar(id: IdCarta, a: IdCarta) {
+export async function adjuntar(id: CardId, a: CardId) {
 	if (await hacer({ que: "adjuntar", carta: id, a })) ofrecerBono(id, a);
 }
 
@@ -108,7 +108,7 @@ const conSigno = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
  * gets +2/+2»), ofrece sumarlo a la criatura en la fila «otros» (Ajustes >
  * Mesa). El motor no lo suma solo: muchas lo condicionan y quien juega decide.
  */
-export function ofrecerBono(adjunta: IdCarta, a: IdCarta) {
+export function ofrecerBono(adjunta: CardId, a: CardId) {
 	if (!useUi.getState().mesa.ofrecerBono) return;
 	const bono = carta(adjunta)?.origen?.info.bonoFijo;
 	const criatura = carta(a)?.origen;
@@ -123,7 +123,7 @@ export function ofrecerBono(adjunta: IdCarta, a: IdCarta) {
 }
 
 /** Enseña estas cartas (la pulsada y su selección) a todos, o solo a un jugador. */
-export function mostrar(id: IdCarta, a?: IdJugador) {
+export function mostrar(id: CardId, a?: PlayerId) {
 	const ids = objetivo(id);
 	return a === undefined
 		? hacer({ que: "mostrarATodos", cartas: ids })
@@ -131,12 +131,12 @@ export function mostrar(id: IdCarta, a?: IdJugador) {
 }
 
 /** Vuelve a taparlas. */
-export function dejarDeMostrar(id: IdCarta) {
+export function dejarDeMostrar(id: CardId) {
 	return hacer({ que: "dejarDeMostrar", cartas: objetivo(id) });
 }
 
 /** El atajo: la enseña a todos, o la tapa si ya está enseñada. */
-export function alternarMostrada(id: IdCarta) {
+export function alternarMostrada(id: CardId) {
 	const c = carta(id);
 	// Solo lo tuyo (el motor rechaza lo demás): lo que otro te enseña no se pasa ni se tapa.
 	if (!c || !laEnsena(useMesa.getState(), c)) return;
@@ -144,17 +144,17 @@ export function alternarMostrada(id: IdCarta) {
 }
 
 /** Da el control de estas cartas (con lo que llevan encima) a otro jugador. */
-export function darControl(ids: IdCarta[], a: IdJugador) {
+export function darControl(ids: CardId[], a: PlayerId) {
 	return hacer({ que: "darControl", cartas: ids, a });
 }
 
 /** Toma el control de lo que controla otro, para siempre o hasta el final del turno. */
-export function tomarControl(ids: IdCarta[], hastaFinDeTurno = false) {
+export function tomarControl(ids: CardId[], hastaFinDeTurno = false) {
 	return hacer({ que: "tomarControl", cartas: ids, hastaFinDeTurno });
 }
 
 export function flecha(
-	id: IdCarta,
+	id: CardId,
 	tipo: "ataque" | "objetivo" = "ataque",
 	/** Con varias elegidas, que ataquen todas al mismo objetivo (si no, solo esta). */
 	enConjunto = false,
@@ -165,11 +165,11 @@ export function flecha(
 		.setModo({ tipo: "flecha", de: id, flecha: tipo, ...(con.length > 0 && { con }) });
 }
 
-export function inspeccionar(id: IdCarta) {
+export function inspeccionar(id: CardId) {
 	useMesa.getState().inspeccionar(id);
 }
 
-export function habilidadEnPila(id: IdCarta) {
+export function habilidadEnPila(id: CardId) {
 	usePantalla.getState().abrir({
 		tipo: "texto",
 		titulo: t("Habilidad a la pila"),
@@ -178,11 +178,11 @@ export function habilidadEnPila(id: IdCarta) {
 	});
 }
 
-export function sacarDelMonton(id: IdCarta, n = 1) {
+export function sacarDelMonton(id: CardId, n = 1) {
 	return hacer({ que: "sacarDelMonton", monton: id, n });
 }
 
-export function amontonar(id: IdCarta) {
+export function amontonar(id: CardId) {
 	const ids = objetivo(id);
 	if (ids.length < 2) return;
 	// La pulsada, la base.
@@ -196,21 +196,21 @@ export function amontonar(id: IdCarta) {
  * (`porJugador`: que robe, muela, baraje, exilie su cementerio…), como si lo
  * hiciera él. En una mesa cada uno puede hacer lo que quiera.
  */
-export function hacerPor(jugador: IdJugador | null | undefined, accion: Accion) {
+export function hacerPor(jugador: PlayerId | null | undefined, accion: Action) {
 	return jugador == null || jugador === yo()
 		? hacer(accion)
 		: hacer({ que: "porJugador", jugador, accion });
 }
 
-export function robar(n = 1, de?: IdJugador) {
+export function robar(n = 1, de?: PlayerId) {
 	return hacerPor(de, { que: "robar", n });
 }
 
-export function moler(n = 1, de?: IdJugador) {
+export function moler(n = 1, de?: PlayerId) {
 	return hacerPor(de, { que: "moler", n });
 }
 
-export function exiliarDeArriba(modo: ModoExilio, n = 1, de?: IdJugador) {
+export function exiliarDeArriba(modo: ExileMode, n = 1, de?: PlayerId) {
 	return hacerPor(de, { que: "exiliarDeArriba", n, modo });
 }
 
@@ -218,7 +218,7 @@ export function exiliarDeArriba(modo: ModoExilio, n = 1, de?: IdJugador) {
 export function mirar(
 	modo: "mirar" | "escrutar" | "vigilar",
 	desde: "arriba" | "abajo" = "arriba",
-	de: IdJugador = yo(),
+	de: PlayerId = yo(),
 ) {
 	const titulo =
 		modo === "escrutar"
@@ -236,22 +236,22 @@ export function mirar(
 }
 
 /** Busca en la biblioteca de `de` (la de otro: Bribery, Praetor's Grasp…). */
-export function buscar(filtro: "todo" | "tierra" = "todo", de: IdJugador = yo()) {
+export function buscar(filtro: "todo" | "tierra" = "todo", de: PlayerId = yo()) {
 	void hacer({ que: "buscar", de }).then((ok) => {
 		if (ok) usePantalla.getState().abrir({ tipo: "buscar", de, filtro });
 	});
 }
 
-export function barajar(de?: IdJugador) {
+export function barajar(de?: PlayerId) {
 	return hacerPor(de, { que: "barajar" });
 }
 
-export function enderezarTodo(de?: IdJugador) {
+export function enderezarTodo(de?: PlayerId) {
 	return hacerPor(de, { que: "enderezarTodo" });
 }
 
 /** Mira (o deja de mirar) la mano de otro jugador. */
-export function mirarMano(de: IdJugador, si = true) {
+export function mirarMano(de: PlayerId, si = true) {
 	return hacer({ que: "mirarMano", de, si });
 }
 

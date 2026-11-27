@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::LazyLock;
 
-use mesa::lista::{comandante_por_texto, sin_limite_por_texto, CartaDeLista, ListaDeJuego};
-use mesa::modelo::{InfoCarta, OrigenCarta, RefImagen};
-use mesa::preparar::{candidatas_de_lista, secciones_de_mesa, CartaDeMesa, DeckDeMesa};
+use mesa::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
+use mesa::model::{CardInfo, CardOrigin, ImageRef};
+use mesa::setup::{list_candidates, table_sections, TableCard, TableDeck};
 use proxy_core::diseno::modelo::CardData;
 use proxy_core::diseno::render::Salida;
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
@@ -118,7 +118,7 @@ fn bono_fijo(texto: &str) -> Option<(i32, i32)> {
 }
 
 /// Lo que el motor sabe de una carta.
-pub fn info_de(c: &DeckCard, s: Option<&ScryCard>) -> InfoCarta {
+pub fn info_de(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let tipo = s
         .and_then(|s| s.type_line.clone())
         .or_else(|| c.meta.type_line.clone());
@@ -129,12 +129,12 @@ pub fn info_de(c: &DeckCard, s: Option<&ScryCard>) -> InfoCarta {
         if let Some(d) = &c.design {
             return info_de_diseno(&d.card);
         }
-        return InfoCarta {
-            es_tierra: delante.contains("land"),
-            es_criatura: delante.contains("creature"),
-            es_legendaria: delante.contains("legendary"),
-            tipo,
-            ..InfoCarta::default()
+        return CardInfo {
+            is_land: delante.contains("land"),
+            is_creature: delante.contains("creature"),
+            is_legendary: delante.contains("legendary"),
+            kind: tipo,
+            ..CardInfo::default()
         };
     };
     let cara = s.card_faces.first();
@@ -155,27 +155,27 @@ pub fn info_de(c: &DeckCard, s: Option<&ScryCard>) -> InfoCarta {
     } else {
         s.colors.clone()
     };
-    InfoCarta {
-        tipo,
-        cmc_decimas: s.cmc.map(|x| (x * 10.0).round().clamp(0.0, 9_999.0) as u16),
-        coste: s.coste(),
-        colores: colores.iter().filter_map(|x| x.chars().next()).collect(),
-        es_tierra,
-        es_criatura: delante.contains("creature"),
-        es_legendaria: delante.contains("legendary"),
-        fuerza: s
+    CardInfo {
+        kind: tipo,
+        cmc_tenths: s.cmc.map(|x| (x * 10.0).round().clamp(0.0, 9_999.0) as u16),
+        cost: s.coste(),
+        colors: colores.iter().filter_map(|x| x.chars().next()).collect(),
+        is_land: es_tierra,
+        is_creature: delante.contains("creature"),
+        is_legendary: delante.contains("legendary"),
+        power: s
             .power
             .clone()
             .or_else(|| cara.and_then(|f| f.power.clone())),
-        resistencia: s
+        toughness: s
             .toughness
             .clone()
             .or_else(|| cara.and_then(|f| f.toughness.clone())),
-        lealtad: s.loyalty.clone(),
-        palabras_clave: keywords,
-        funciones,
-        bono_fijo: bono_fijo(&oracle),
-        es_comandante: false,
+        loyalty: s.loyalty.clone(),
+        keywords,
+        roles: funciones,
+        flat_bonus: bono_fijo(&oracle),
+        is_commander: false,
     }
 }
 
@@ -185,8 +185,8 @@ pub async fn cartas_de_lista<A: CardApi>(
     state: &AppState,
     api: &A,
     deck: &Deck,
-) -> AppResult<Vec<CartaDeLista>> {
-    let cartas = candidatas_de_lista(deck);
+) -> AppResult<Vec<ListCard>> {
+    let cartas = list_candidates(deck);
     let datos = datos_de(state, api, &cartas).await?;
     Ok(cartas
         .iter()
@@ -194,7 +194,7 @@ pub async fn cartas_de_lista<A: CardApi>(
         .collect())
 }
 
-fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> CartaDeLista {
+fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
     let (nombre, tipo, oracle, keywords, identidad) = match (s, &c.design) {
         (Some(s), _) => (
             s.name.clone(),
@@ -229,21 +229,21 @@ fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> CartaDeLista {
         ),
     };
     let tipo_l = tipo.clone().unwrap_or_default();
-    let (puede, pareja) = comandante_por_texto(&tipo_l, &oracle, &keywords);
+    let (puede, pareja) = commander_by_text(&tipo_l, &oracle, &keywords);
     let basica = tipo_l
         .split(" // ")
         .next()
         .is_some_and(|t| t.to_lowercase().contains("basic"));
-    CartaDeLista {
+    ListCard {
         id: c.id.clone(),
-        nombre,
-        tipo,
-        identidad: identidad.iter().filter_map(|x| x.chars().next()).collect(),
-        puede_ser_comandante: puede,
-        con_pareja: pareja,
-        sin_limite: basica || sin_limite_por_texto(&oracle),
-        imagen: c.front.as_ref().map(|f| f.blob.clone()),
-        marca: c.marca.map(|m| {
+        name: nombre,
+        kind: tipo,
+        color_identity: identidad.iter().filter_map(|x| x.chars().next()).collect(),
+        can_be_commander: puede,
+        with_partner: pareja,
+        unlimited: basica || unlimited_by_text(&oracle),
+        image: c.front.as_ref().map(|f| f.blob.clone()),
+        mark: c.marca.map(|m| {
             match m {
                 MarcaCarta::Variante => "variante",
                 MarcaCarta::Opcional => "opcional",
@@ -257,7 +257,7 @@ fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> CartaDeLista {
 
 /// La información de juego de los datos de un diseño (los mismos de Scryfall
 /// guardados en la carta), para cuando la caché no los tiene.
-fn info_de_diseno(d: &CardData) -> InfoCarta {
+fn info_de_diseno(d: &CardData) -> CardInfo {
     let cara = d.faces.first();
     let tipo = (!d.faces.is_empty()).then(|| {
         d.faces
@@ -286,21 +286,21 @@ fn info_de_diseno(d: &CardData) -> InfoCarta {
     .map(str::to_string)
     .collect();
     let coste = cara.map(|f| f.mana_cost.clone()).filter(|m| !m.is_empty());
-    InfoCarta {
-        tipo,
-        cmc_decimas: Some((d.cmc * 10.0).round().clamp(0.0, 9_999.0) as u16),
-        coste,
-        colores: d.colors.iter().filter_map(|x| x.chars().next()).collect(),
-        es_tierra,
-        es_criatura: delante.contains("creature"),
-        es_legendaria: delante.contains("legendary"),
-        fuerza: cara.and_then(|f| f.power.clone()),
-        resistencia: cara.and_then(|f| f.toughness.clone()),
-        lealtad: cara.and_then(|f| f.loyalty.clone()),
-        palabras_clave: d.keywords.clone(),
-        funciones,
-        bono_fijo: bono_fijo(&oracle),
-        es_comandante: false,
+    CardInfo {
+        kind: tipo,
+        cmc_tenths: Some((d.cmc * 10.0).round().clamp(0.0, 9_999.0) as u16),
+        cost: coste,
+        colors: d.colors.iter().filter_map(|x| x.chars().next()).collect(),
+        is_land: es_tierra,
+        is_creature: delante.contains("creature"),
+        is_legendary: delante.contains("legendary"),
+        power: cara.and_then(|f| f.power.clone()),
+        toughness: cara.and_then(|f| f.toughness.clone()),
+        loyalty: cara.and_then(|f| f.loyalty.clone()),
+        keywords: d.keywords.clone(),
+        roles: funciones,
+        flat_bonus: bono_fijo(&oracle),
+        is_commander: false,
     }
 }
 
@@ -334,7 +334,7 @@ fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, dorso: bool) -> RenderSp
 impl Contexto<'_> {
     /// Una imagen del almacén, con sus retoques, como en la vista previa
     /// (sin sangrado).
-    fn de_blob(&self, img: &FaceImage, edits: CardEdits, dorso: bool) -> AppResult<RefImagen> {
+    fn de_blob(&self, img: &FaceImage, edits: CardEdits, dorso: bool) -> AppResult<ImageRef> {
         let sp = spec(img, edits, self.deck, dorso);
         let clave = format!("r-{}", sp.key());
         if let Some(r) = imagenes::de_indice(self.state, &clave) {
@@ -349,7 +349,7 @@ impl Contexto<'_> {
     }
 
     /// Una cara de una carta diseñada, pintada por el motor.
-    fn de_diseno(&self, c: &DeckCard, cara: u32) -> AppResult<Option<RefImagen>> {
+    fn de_diseno(&self, c: &DeckCard, cara: u32) -> AppResult<Option<ImageRef>> {
         let Some(d) = &c.design else { return Ok(None) };
         let s = &self.deck.settings;
         let e = efectivo_de(d, &self.colecciones);
@@ -374,7 +374,7 @@ impl Contexto<'_> {
 
     /// Una cara de Scryfall sin retoques: la referencia para que los demás
     /// la bajen, y la copia local.
-    fn de_scryfall(&self, c: &DeckCard, img: &FaceImage, cara: u8) -> AppResult<Option<RefImagen>> {
+    fn de_scryfall(&self, c: &DeckCard, img: &FaceImage, cara: u8) -> AppResult<Option<ImageRef>> {
         let CardSource::Scryfall { scryfall_id } = &c.source else {
             return Ok(None);
         };
@@ -404,19 +404,19 @@ impl Contexto<'_> {
             PINTADAS.fetch_add(1, Ordering::Relaxed);
             imagenes::guardar_scryfall(self.state, scryfall_id, cara, &rgba)?;
         }
-        Ok(Some(RefImagen::Scryfall {
+        Ok(Some(ImageRef::Scryfall {
             id: scryfall_id.clone(),
-            cara,
+            face: cara,
             url,
         }))
     }
 
-    fn cara(&self, c: &DeckCard, img: Option<&FaceImage>, cara: u8) -> AppResult<RefImagen> {
+    fn cara(&self, c: &DeckCard, img: Option<&FaceImage>, cara: u8) -> AppResult<ImageRef> {
         if let Some(r) = self.de_diseno(c, u32::from(cara))? {
             return Ok(r);
         }
         let Some(img) = img else {
-            return Ok(RefImagen::Generica);
+            return Ok(ImageRef::Generic);
         };
         if let Some(r) = self.de_scryfall(c, img, cara)? {
             return Ok(r);
@@ -430,7 +430,7 @@ impl Contexto<'_> {
         self.de_blob(img, edits, false)
     }
 
-    fn origen(&self, c: &DeckCard, dorso_deck: &RefImagen) -> AppResult<OrigenCarta> {
+    fn origen(&self, c: &DeckCard, dorso_deck: &ImageRef) -> AppResult<CardOrigin> {
         let mut caras = vec![self.cara(c, c.front.as_ref(), 0)?];
         let dorso = match &c.back {
             BackSpec::Dfc { image } => {
@@ -446,11 +446,11 @@ impl Contexto<'_> {
         } else {
             c.meta.name.clone()
         };
-        Ok(OrigenCarta {
-            carta_deck: c.id.clone(),
-            nombre,
-            caras,
-            dorso,
+        Ok(CardOrigin {
+            deck_card: c.id.clone(),
+            name: nombre,
+            faces: caras,
+            back: dorso,
             scryfall_id: id_scryfall(c).map(str::to_string),
             info: info_de(c, s),
         })
@@ -463,10 +463,10 @@ pub async fn deck_de_mesa<A: CardApi>(
     state: &AppState,
     api: &A,
     deck: &Deck,
-    lista: Option<&ListaDeJuego>,
+    lista: Option<&GameList>,
     progreso: &(dyn Fn(u32, u32) + Sync),
-) -> AppResult<DeckDeMesa> {
-    let secciones = secciones_de_mesa(deck, lista);
+) -> AppResult<TableDeck> {
+    let secciones = table_sections(deck, lista);
     let cartas: Vec<&DeckCard> = secciones.iter().map(|(c, _)| *c).collect();
     let datos = datos_de(state, api, &cartas).await?;
     let ctx = Contexto {
@@ -483,33 +483,33 @@ pub async fn deck_de_mesa<A: CardApi>(
             Ok(img) => ctx.de_blob(&img, CardEdits::default(), true)?,
             Err(e) => {
                 tracing::warn!(codigo = ?e.code, "sin el reverso de la app para la mesa");
-                RefImagen::Generica
+                ImageRef::Generic
             }
         },
     };
     imagenes::reducir_de_antemano(state, &dorso);
     let total = secciones.len() as u32;
     let hechas = AtomicU32::new(0);
-    let cartas: Vec<AppResult<CartaDeMesa>> = secciones
+    let cartas: Vec<AppResult<TableCard>> = secciones
         .par_iter()
         .map(|(c, seccion)| {
             let origen = ctx.origen(c, &dorso)?;
-            for cara in &origen.caras {
+            for cara in &origen.faces {
                 imagenes::reducir_de_antemano(state, cara);
             }
             progreso(hechas.fetch_add(1, Ordering::Relaxed) + 1, total);
-            Ok(CartaDeMesa {
-                carta_deck: c.id.clone(),
-                seccion: *seccion,
-                origen,
+            Ok(TableCard {
+                deck_card: c.id.clone(),
+                section: *seccion,
+                origin: origen,
             })
         })
         .collect();
-    Ok(DeckDeMesa {
-        nombre: deck.name.clone(),
-        cartas: cartas.into_iter().collect::<AppResult<_>>()?,
-        tapete: None,
-        dorso,
+    Ok(TableDeck {
+        name: deck.name.clone(),
+        cards: cartas.into_iter().collect::<AppResult<_>>()?,
+        playmat: None,
+        back: dorso,
     })
 }
 
@@ -648,21 +648,26 @@ pub(crate) mod tests {
             .unwrap();
         // Las tres caras y el reverso de la app (el deck no tiene uno propio).
         assert_eq!(PINTADAS.load(Ordering::SeqCst) - antes, 4);
-        assert!(matches!(m.dorso, RefImagen::Propia { .. }), "{:?}", m.dorso);
-        let caras: Vec<&RefImagen> = m.cartas.iter().map(|c| &c.origen.caras[0]).collect();
+        assert!(matches!(m.back, ImageRef::Custom { .. }), "{:?}", m.back);
+        let caras: Vec<&ImageRef> = m.cards.iter().map(|c| &c.origin.faces[0]).collect();
         assert!(
-            matches!(caras[0], RefImagen::Scryfall { id, cara: 0, url } if id == ID && url.starts_with("https://cards.scryfall.io/"))
+            matches!(caras[0], ImageRef::Scryfall { id, face: 0, url } if id == ID && url.starts_with("https://cards.scryfall.io/"))
         );
         for r in &caras[1..] {
-            let RefImagen::Propia { sha256, ancho, .. } = r else {
+            let ImageRef::Custom {
+                sha256,
+                width: ancho,
+                ..
+            } = r
+            else {
                 panic!("{r:?}")
             };
             assert_eq!(*ancho, ANCHO_MESA);
             assert!(imagenes::ruta_propia(&s, sha256).exists());
         }
         assert!(imagenes::ruta_scryfall(&s, ID, 0).exists());
-        assert_eq!(m.cartas[0].origen.info.cmc_decimas, Some(20));
-        assert!(m.cartas[0].origen.info.es_criatura);
+        assert_eq!(m.cards[0].origin.info.cmc_tenths, Some(20));
+        assert!(m.cards[0].origin.info.is_creature);
         // La segunda vez, nada que pintar y las mismas referencias.
         let antes = PINTADAS.load(Ordering::SeqCst);
         let m2 = deck_de_mesa(&s, &SinRed, &deck, None, &|_, _| {})
@@ -671,7 +676,7 @@ pub(crate) mod tests {
         assert_eq!(PINTADAS.load(Ordering::SeqCst), antes);
         assert_eq!(m, m2);
         // Y se sirven reducidas.
-        let RefImagen::Propia { sha256, .. } = caras[1] else {
+        let ImageRef::Custom { sha256, .. } = caras[1] else {
             unreachable!()
         };
         let b = imagenes::servir(&s, &imagenes::ImagenMesa::Propia(sha256.clone()), 244).unwrap();
@@ -712,14 +717,14 @@ pub(crate) mod tests {
         };
         c.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
         let i = info_de(&c, None);
-        assert_eq!(i.fuerza.as_deref(), Some("2"));
-        assert_eq!(i.resistencia.as_deref(), Some("2"));
-        assert!(i.es_criatura && !i.es_tierra);
-        assert_eq!(i.tipo.as_deref(), Some("Creature — Bear"));
-        assert_eq!(i.coste.as_deref(), Some("{1}{G}"));
-        assert_eq!(i.cmc_decimas, Some(20));
-        assert_eq!(i.colores, vec!['G']);
-        assert_eq!(i.palabras_clave, vec!["Trample".to_string()]);
+        assert_eq!(i.power.as_deref(), Some("2"));
+        assert_eq!(i.toughness.as_deref(), Some("2"));
+        assert!(i.is_creature && !i.is_land);
+        assert_eq!(i.kind.as_deref(), Some("Creature — Bear"));
+        assert_eq!(i.cost.as_deref(), Some("{1}{G}"));
+        assert_eq!(i.cmc_tenths, Some(20));
+        assert_eq!(i.colors, vec!['G']);
+        assert_eq!(i.keywords, vec!["Trample".to_string()]);
     }
 
     #[test]
@@ -749,10 +754,10 @@ pub(crate) mod tests {
         };
         c.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
         let l = carta_de_lista(&c, None);
-        assert!(l.puede_ser_comandante && !l.con_pareja && !l.sin_limite);
-        assert_eq!(l.identidad, vec!['G', 'U']);
-        assert_eq!(l.imagen.as_deref(), Some("1".repeat(64).as_str()));
-        assert_eq!(l.marca.as_deref(), Some("variante"));
+        assert!(l.can_be_commander && !l.with_partner && !l.unlimited);
+        assert_eq!(l.color_identity, vec!['G', 'U']);
+        assert_eq!(l.image.as_deref(), Some("1".repeat(64).as_str()));
+        assert_eq!(l.mark.as_deref(), Some("variante"));
     }
 
     #[test]

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
+import type { GameList } from "@/bindings/GameList";
 import { formatoDeDeck } from "../opciones-fabrica";
 
-const lista = (comandantes: string[]): ListaDeJuego => ({
+const lista = (comandantes: string[]): GameList => ({
 	id: "l",
 	nombre: "Main",
 	comandantes,

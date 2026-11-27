@@ -1,5 +1,5 @@
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
+import type { PlayerId } from "@/bindings/PlayerId";
 import type { Mesa } from "@/stores/mesa-store";
 
 /**
@@ -10,8 +10,8 @@ import type { Mesa } from "@/stores/mesa-store";
  */
 export function cartaDeArribaRevelada(
 	m: Pick<Mesa, "jugadores" | "zonas" | "cartas">,
-	jugador: IdJugador,
-): VistaCarta | null {
+	jugador: PlayerId,
+): CardView | null {
 	const id = m.zonas[`${jugador}:biblioteca`]?.visibles?.find(([i]) => i === 0)?.[1];
 	const c = id === undefined ? undefined : m.cartas[id];
 	if (!c) return null;

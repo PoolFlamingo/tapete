@@ -1,58 +1,54 @@
 //! Equipos (G4): quién cuenta como oponente y la vida compartida.
 
-mod comun;
+mod common;
 
-use comun::*;
-use mesa::accion::Intencion;
-use mesa::formato::{Formato, ModoEquipos, Opciones, Variantes};
-use mesa::modelo::{ComoGano, Equipo, Resultado};
-use mesa::preparar::iniciar;
-use mesa::{Accion, Azar, IdEquipo, IdJugador, Mirador, ModoDeshacer, Registro};
+use common::*;
+use mesa::action::Intent;
+use mesa::format::{Format, Options, TeamMode, Variants};
+use mesa::model::{Outcome, Team, WinMethod};
+use mesa::setup::initialize;
+use mesa::{Action, Log, PlayerId, Rng, TeamId, UndoMode, Viewer};
 
-const A: IdEquipo = IdEquipo(0);
-const B: IdEquipo = IdEquipo(1);
+const A: TeamId = TeamId(0);
+const B: TeamId = TeamId(1);
 
 /// Cuatro jugadores en dos equipos (0 y 1 contra 2 y 3), todos ya con su mano.
-fn mesa_de_equipos(modo: ModoEquipos, compartida: bool) -> (Registro, Azar) {
-    mesa_de_equipos_con(modo, compartida, false)
+fn team_table(modo: TeamMode, compartida: bool) -> (Log, Rng) {
+    team_table_with(modo, compartida, false)
 }
 
-fn mesa_de_equipos_con(
-    modo: ModoEquipos,
-    compartida: bool,
-    mano_privada_en_equipo: bool,
-) -> (Registro, Azar) {
-    let variantes = Variantes {
-        equipos: modo,
-        mano_privada_en_equipo,
-        ..Variantes::default()
+fn team_table_with(modo: TeamMode, compartida: bool, mano_privada_en_equipo: bool) -> (Log, Rng) {
+    let variantes = Variants {
+        teams: modo,
+        private_hands_in_team: mano_privada_en_equipo,
+        ..Variants::default()
     };
     let mut c = config(4);
-    c.opciones = Opciones::de_fabrica(Formato::Commander, &variantes, 4);
-    let vida = c.opciones.vida_inicial;
-    c.variantes = variantes;
-    c.equipos = [(A, "Rojo"), (B, "Azul")]
+    c.options = Options::factory_default(Format::Commander, &variantes, 4);
+    let vida = c.options.starting_life;
+    c.variants = variantes;
+    c.teams = [(A, "Rojo"), (B, "Azul")]
         .into_iter()
-        .map(|(id, nombre)| Equipo {
+        .map(|(id, nombre)| Team {
             id,
-            nombre: nombre.into(),
+            name: nombre.into(),
             color: "#fff".into(),
-            vida_compartida: compartida.then_some(vida),
+            shared_life: compartida.then_some(vida),
         })
         .collect();
-    for (i, j) in c.jugadores.iter_mut().enumerate() {
-        j.equipo = Some(IdEquipo((i / 2) as u8));
+    for (i, j) in c.players.iter_mut().enumerate() {
+        j.team = Some(TeamId((i / 2) as u8));
     }
-    let mut r = Registro::nuevo(
-        iniciar("p".into(), c, 7, 1_000).unwrap(),
-        ModoDeshacer::SinLimite,
+    let mut r = Log::new_card(
+        initialize("p".into(), c, 7, 1_000).unwrap(),
+        UndoMode::Unlimited,
     );
-    let mut azar = Azar::new(3);
+    let mut azar = Rng::new(3);
     for j in 0..4u8 {
-        r.procesar(
-            &Intencion {
-                actor: IdJugador(j),
-                accion: Accion::QuedarseCon { al_fondo: vec![] },
+        r.process(
+            &Intent {
+                actor: PlayerId(j),
+                action: Action::KeepHand { to_bottom: vec![] },
             },
             &mut azar,
             2_000,
@@ -62,11 +58,11 @@ fn mesa_de_equipos_con(
     (r, azar)
 }
 
-fn haz(r: &mut Registro, azar: &mut Azar, actor: u8, accion: Accion) {
-    r.procesar(
-        &Intencion {
-            actor: IdJugador(actor),
-            accion,
+fn do_it(r: &mut Log, azar: &mut Rng, actor: u8, accion: Action) {
+    r.process(
+        &Intent {
+            actor: PlayerId(actor),
+            action: accion,
         },
         azar,
         3_000,
@@ -74,259 +70,304 @@ fn haz(r: &mut Registro, azar: &mut Azar, actor: u8, accion: Accion) {
     .unwrap();
 }
 
-fn vida(r: &Registro, j: u8) -> i32 {
-    r.partida().jugador(IdJugador(j)).unwrap().vida
+fn life(r: &Log, j: u8) -> i32 {
+    r.game().player(PlayerId(j)).unwrap().life
 }
 
-fn vidas(r: &Registro) -> [i32; 4] {
-    [vida(r, 0), vida(r, 1), vida(r, 2), vida(r, 3)]
+fn lives(r: &Log) -> [i32; 4] {
+    [life(r, 0), life(r, 1), life(r, 2), life(r, 3)]
 }
 
 #[test]
-fn sin_fuego_amigo_drenar_no_toca_al_compañero() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    haz(&mut r, &mut azar, 0, Accion::Drenar { n: 2 });
+fn without_friendly_fire_drain_spares_teammate() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    do_it(&mut r, &mut azar, 0, Action::Drain { n: 2 });
     // El 1 es del equipo del 0: no pierde; el 2 y el 3 pierden 2 cada uno y el 0 gana 4.
-    assert_eq!(vidas(&r), [44, 40, 38, 38]);
+    assert_eq!(lives(&r), [44, 40, 38, 38]);
 }
 
 #[test]
-fn con_fuego_amigo_drenar_toca_a_todos_los_demas() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: true }, false);
-    haz(&mut r, &mut azar, 0, Accion::Drenar { n: 2 });
-    assert_eq!(vidas(&r), [46, 38, 38, 38]);
+fn friendly_fire_drain_hits_everyone_else() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: true,
+        },
+        false,
+    );
+    do_it(&mut r, &mut azar, 0, Action::Drain { n: 2 });
+    assert_eq!(lives(&r), [46, 38, 38, 38]);
 }
 
 #[test]
-fn vida_a_todos_los_oponentes_respeta_el_fuego_amigo() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    haz(
+fn life_to_all_opponents_respects_friendly_fire() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    do_it(
         &mut r,
         &mut azar,
         2,
-        Accion::VidaATodos {
+        Action::LifeToAll {
             delta: -3,
-            solo_oponentes: true,
+            opponents_only: true,
         },
     );
-    assert_eq!(vidas(&r), [37, 37, 40, 40]);
+    assert_eq!(lives(&r), [37, 37, 40, 40]);
 
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: true }, false);
-    haz(
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: true,
+        },
+        false,
+    );
+    do_it(
         &mut r,
         &mut azar,
         2,
-        Accion::VidaATodos {
+        Action::LifeToAll {
             delta: -3,
-            solo_oponentes: true,
+            opponents_only: true,
         },
     );
-    assert_eq!(vidas(&r), [37, 37, 40, 37]);
+    assert_eq!(lives(&r), [37, 37, 40, 37]);
 }
 
 #[test]
-fn sin_equipos_todos_son_oponentes() {
+fn without_teams_everyone_is_an_opponent() {
     let (mut r, mut azar) = {
-        let mut r = Registro::nuevo(partida(4), ModoDeshacer::SinLimite);
-        let mut azar = Azar::new(3);
+        let mut r = Log::new_card(game(4), UndoMode::Unlimited);
+        let mut azar = Rng::new(3);
         for j in 0..4u8 {
-            haz(
-                &mut r,
-                &mut azar,
-                j,
-                Accion::QuedarseCon { al_fondo: vec![] },
-            );
+            do_it(&mut r, &mut azar, j, Action::KeepHand { to_bottom: vec![] });
         }
         (r, azar)
     };
-    haz(&mut r, &mut azar, 0, Accion::Drenar { n: 1 });
-    assert_eq!(vidas(&r), [43, 39, 39, 39]);
+    do_it(&mut r, &mut azar, 0, Action::Drain { n: 1 });
+    assert_eq!(lives(&r), [43, 39, 39, 39]);
 }
 
 #[test]
-fn los_oponentes_dejan_fuera_a_los_eliminados() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    haz(
+fn opponents_exclude_eliminated_players() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    do_it(
         &mut r,
         &mut azar,
         0,
-        Accion::Eliminar {
-            jugador: IdJugador(3),
-            por: None,
+        Action::Eliminate {
+            player: PlayerId(3),
+            by: None,
         },
     );
     assert_eq!(
-        r.partida().oponentes(IdJugador(0)),
-        vec![IdJugador(2)],
+        r.game().opponents(PlayerId(0)),
+        vec![PlayerId(2)],
         "el compañero no cuenta y el eliminado, tampoco"
     );
 }
 
 #[test]
-fn con_vida_compartida_el_daño_a_uno_baja_la_del_equipo() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, true);
-    haz(
+fn shared_life_damage_to_one_lowers_the_team() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        true,
+    );
+    do_it(
         &mut r,
         &mut azar,
         2,
-        Accion::Vida {
-            jugador: IdJugador(0),
+        Action::Life {
+            player: PlayerId(0),
             delta: -7,
         },
     );
-    let p = r.partida();
-    let rojo = p.equipos.iter().find(|e| e.id == A).unwrap();
-    assert_eq!(rojo.vida_compartida, Some(33));
+    let p = r.game();
+    let rojo = p.teams.iter().find(|e| e.id == A).unwrap();
+    assert_eq!(rojo.shared_life, Some(33));
     // La de cada jugador no se toca: la que vale es la del equipo.
-    assert_eq!(vida(&r, 0), 40);
-    assert_eq!(vida(&r, 1), 40);
+    assert_eq!(life(&r, 0), 40);
+    assert_eq!(life(&r, 1), 40);
     // Y los dos la leen igual en la vista, con la del otro equipo intacta.
     for yo in [0u8, 1, 2] {
-        let v = mesa::vista(r.partida(), Mirador::Jugador(IdJugador(yo)));
-        let rojo = v.general.equipos.iter().find(|e| e.id == A).unwrap();
-        let azul = v.general.equipos.iter().find(|e| e.id == B).unwrap();
-        assert_eq!(rojo.vida_compartida, Some(33));
-        assert_eq!(azul.vida_compartida, Some(40));
+        let v = mesa::view(r.game(), Viewer::Player(PlayerId(yo)));
+        let rojo = v.general.teams.iter().find(|e| e.id == A).unwrap();
+        let azul = v.general.teams.iter().find(|e| e.id == B).unwrap();
+        assert_eq!(rojo.shared_life, Some(33));
+        assert_eq!(azul.shared_life, Some(40));
     }
 }
 
 #[test]
-fn con_vida_compartida_drenar_resta_a_cada_oponente_y_suma_al_propio_equipo() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, true);
-    haz(&mut r, &mut azar, 0, Accion::Drenar { n: 2 });
-    let p = r.partida();
-    let get = |e| {
-        p.equipos
-            .iter()
-            .find(|x| x.id == e)
-            .unwrap()
-            .vida_compartida
-    };
+fn shared_life_drain_hits_each_opponent_and_adds_to_own_team() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        true,
+    );
+    do_it(&mut r, &mut azar, 0, Action::Drain { n: 2 });
+    let p = r.game();
+    let get = |e| p.teams.iter().find(|x| x.id == e).unwrap().shared_life;
     // El azul tiene dos oponentes de 0: pierde 2 por cada uno; el rojo gana lo drenado.
     assert_eq!(get(B), Some(36));
     assert_eq!(get(A), Some(44));
 }
 
 #[test]
-fn dos_cabezas_trae_30_de_vida_compartida_por_parejas() {
-    let variantes = Variantes {
-        equipos: ModoEquipos::DosCabezas,
-        ..Variantes::default()
+fn two_headed_gives_30_shared_life_per_pair() {
+    let variantes = Variants {
+        teams: TeamMode::TwoHeadedGiant,
+        ..Variants::default()
     };
     let mut c = config(4);
-    c.opciones = Opciones::de_fabrica(Formato::Commander, &variantes, 4);
-    c.variantes = variantes;
-    let p = iniciar("p".into(), c, 1, 0).unwrap();
-    assert_eq!(p.equipos.len(), 2);
-    assert!(p.equipos.iter().all(|e| e.vida_compartida == Some(30)));
-    let eq = |j: u8| p.jugador(IdJugador(j)).unwrap().equipo;
+    c.options = Options::factory_default(Format::Commander, &variantes, 4);
+    c.variants = variantes;
+    let p = initialize("p".into(), c, 1, 0).unwrap();
+    assert_eq!(p.teams.len(), 2);
+    assert!(p.teams.iter().all(|e| e.shared_life == Some(30)));
+    let eq = |j: u8| p.player(PlayerId(j)).unwrap().team;
     assert_eq!(eq(0), eq(1));
     assert_eq!(eq(2), eq(3));
     assert_ne!(eq(0), eq(2));
     // Sin fuego amigo.
-    assert_eq!(p.oponentes(IdJugador(0)), vec![IdJugador(2), IdJugador(3)]);
+    assert_eq!(p.opponents(PlayerId(0)), vec![PlayerId(2), PlayerId(3)]);
 }
 
 #[test]
-fn un_equipo_gana_junto() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    haz(
+fn a_team_wins_together() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    do_it(
         &mut r,
         &mut azar,
         0,
-        Accion::Terminar {
-            resultado: Resultado {
-                ganadores: vec![IdJugador(0), IdJugador(1)],
-                como: ComoGano::Combate,
-                nota: String::new(),
+        Action::Finish {
+            outcome: Outcome {
+                winners: vec![PlayerId(0), PlayerId(1)],
+                how: WinMethod::Combat,
+                note: String::new(),
             },
         },
     );
-    let fin = r.partida().fin.clone().unwrap();
-    assert_eq!(fin.ganadores, vec![IdJugador(0), IdJugador(1)]);
+    let fin = r.game().end.clone().unwrap();
+    assert_eq!(fin.winners, vec![PlayerId(0), PlayerId(1)]);
 }
 
 #[test]
-fn un_equipo_que_no_existe_es_un_error_al_empezar() {
+fn unknown_team_is_an_error_at_start() {
     let mut c = config(2);
-    c.jugadores[0].equipo = Some(IdEquipo(5));
-    assert!(iniciar("p".into(), c, 1, 0).is_err());
+    c.players[0].team = Some(TeamId(5));
+    assert!(initialize("p".into(), c, 1, 0).is_err());
 }
 
 /// Cuántas cartas de la mano de `de` ve `mira` (con sus ids), según su vista.
-fn ve_la_mano(r: &Registro, mira: Mirador, de: u8) -> Option<usize> {
-    let v = mesa::vista::vista(r.partida(), mira);
+fn sees_hand(r: &Log, mira: Viewer, de: u8) -> Option<usize> {
+    let v = mesa::view::view(r.game(), mira);
     let z = v
-        .zonas
+        .zones
         .iter()
         .find(|z| {
-            z.zona
-                == mesa::modelo::RefZona::De {
-                    jugador: IdJugador(de),
-                    zona: mesa::modelo::Zona::Mano,
+            z.zone
+                == mesa::model::ZoneRef::Owned {
+                    player: PlayerId(de),
+                    zone: mesa::model::Zone::Hand,
                 }
         })
         .unwrap();
     // `cuantas` siempre llega; los ids y las caras, solo si se ve.
-    assert!(z.cuantas > 0);
-    z.cartas.as_ref().map(|c| c.len())
+    assert!(z.count > 0);
+    z.cards.as_ref().map(|c| c.len())
 }
 
 #[test]
-fn con_equipos_los_companeros_se_ven_la_mano_y_los_rivales_no() {
-    let (r, _) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    let j = |i: u8| Mirador::Jugador(IdJugador(i));
+fn teammates_see_hands_and_opponents_do_not() {
+    let (r, _) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    let j = |i: u8| Viewer::Player(PlayerId(i));
     // El 0 y el 1 son compañeros; el 2 y el 3, rivales de ambos.
-    assert!(ve_la_mano(&r, j(0), 1).is_some());
-    assert!(ve_la_mano(&r, j(1), 0).is_some());
-    assert!(ve_la_mano(&r, j(2), 3).is_some());
-    assert!(ve_la_mano(&r, j(0), 2).is_none());
-    assert!(ve_la_mano(&r, j(2), 0).is_none());
+    assert!(sees_hand(&r, j(0), 1).is_some());
+    assert!(sees_hand(&r, j(1), 0).is_some());
+    assert!(sees_hand(&r, j(2), 3).is_some());
+    assert!(sees_hand(&r, j(0), 2).is_none());
+    assert!(sees_hand(&r, j(2), 0).is_none());
     // Un espectador no ve ninguna.
-    assert!(ve_la_mano(&r, Mirador::Espectador, 0).is_none());
-    assert!(ve_la_mano(&r, Mirador::Espectador, 1).is_none());
+    assert!(sees_hand(&r, Viewer::Spectator, 0).is_none());
+    assert!(sees_hand(&r, Viewer::Spectator, 1).is_none());
 }
 
 #[test]
-fn con_dos_cabezas_tambien_y_sin_equipos_nadie_ve_la_ajena() {
-    let (r, _) = mesa_de_equipos(ModoEquipos::DosCabezas, true);
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(0)), 1).is_some());
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(0)), 2).is_none());
+fn two_headed_too_and_without_teams_no_one_sees_other_hands() {
+    let (r, _) = team_table(TeamMode::TwoHeadedGiant, true);
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_some());
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 2).is_none());
     // Sin equipos (cada uno por su cuenta) la mano de otro sigue siendo suya.
-    let p = iniciar("p".into(), config(4), 7, 1_000).unwrap();
-    let r = Registro::nuevo(p, ModoDeshacer::SinLimite);
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(0)), 1).is_none());
+    let p = initialize("p".into(), config(4), 7, 1_000).unwrap();
+    let r = Log::new_card(p, UndoMode::Unlimited);
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_none());
 }
 
 #[test]
-fn si_la_mano_es_privada_en_equipo_ni_los_compañeros_la_ven() {
-    let (r, _) = mesa_de_equipos_con(ModoEquipos::Equipos { fuego_amigo: false }, false, true);
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(0)), 1).is_none());
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(1)), 0).is_none());
+fn private_team_hands_hide_from_teammates() {
+    let (r, _) = team_table_with(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+        true,
+    );
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 1).is_none());
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(1)), 0).is_none());
     // La propia sí.
-    assert!(ve_la_mano(&r, Mirador::Jugador(IdJugador(0)), 0).is_some());
+    assert!(sees_hand(&r, Viewer::Player(PlayerId(0)), 0).is_some());
 }
 
 #[test]
-fn robar_se_ve_en_el_parche_del_companero_y_no_en_el_del_rival() {
-    let (mut r, mut azar) = mesa_de_equipos(ModoEquipos::Equipos { fuego_amigo: false }, false);
-    haz(&mut r, &mut azar, 1, Accion::Robar { n: 1 });
-    let ok = |m: Mirador| {
+fn draws_show_in_teammate_patch_not_opponent() {
+    let (mut r, mut azar) = team_table(
+        TeamMode::Teams {
+            friendly_fire: false,
+        },
+        false,
+    );
+    do_it(&mut r, &mut azar, 1, Action::Draw { n: 1 });
+    let ok = |m: Viewer| {
         // La vista tras el evento enseña la mano al compañero y no al rival.
-        let v = mesa::vista::vista(r.partida(), m);
-        v.zonas
+        let v = mesa::view::view(r.game(), m);
+        v.zones
             .iter()
             .find(|z| {
-                z.zona
-                    == mesa::modelo::RefZona::De {
-                        jugador: IdJugador(1),
-                        zona: mesa::modelo::Zona::Mano,
+                z.zone
+                    == mesa::model::ZoneRef::Owned {
+                        player: PlayerId(1),
+                        zone: mesa::model::Zone::Hand,
                     }
             })
             .unwrap()
-            .cartas
+            .cards
             .is_some()
     };
-    assert!(ok(Mirador::Jugador(IdJugador(0))));
-    assert!(!ok(Mirador::Jugador(IdJugador(2))));
+    assert!(ok(Viewer::Player(PlayerId(0))));
+    assert!(!ok(Viewer::Player(PlayerId(2))));
 }

@@ -1,4 +1,4 @@
-import type { Destino } from "@/bindings/Destino";
+import type { Destination } from "@/bindings/Destination";
 import { destino, sitio } from "./acciones";
 import { type Disposicion, dentro, pxAPos, type ZonaPantalla } from "./disposicion";
 import { esArrastre } from "./gestos";
@@ -19,8 +19,8 @@ export function destinoDeSoltar(
 	x: number,
 	y: number,
 	alFondo = false,
-): Destino | null {
-	const zonas: [ZonaPantalla, Destino][] = [
+): Destination | null {
+	const zonas: [ZonaPantalla, Destination][] = [
 		["cementerio", destino("cementerio")],
 		["exilio", destino("exilio")],
 		["mando", destino("mando")],

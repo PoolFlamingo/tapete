@@ -13,7 +13,7 @@
 use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
-use mesa::modelo::RefImagen;
+use mesa::model::ImageRef;
 use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -64,19 +64,19 @@ pub fn disponible(state: &AppState, sha: &str) -> bool {
 /// estas partidas que tienen alguna cara propia que no se puede enseñar: la
 /// repetición las pinta con su original en vez de con un reverso. Las cartas
 /// sin vínculo no tienen nada mejor que enseñar.
-pub fn sin_imagen(state: &AppState, partidas: &[&mesa::modelo::Partida]) -> Vec<String> {
+pub fn sin_imagen(state: &AppState, partidas: &[&mesa::model::Game]) -> Vec<String> {
     sin_imagen_con(partidas, |sha| disponible(state, sha))
 }
 
 /// `sin_imagen` con la pregunta de si una imagen está (para probarla sin disco).
-fn sin_imagen_con(partidas: &[&mesa::modelo::Partida], esta: impl Fn(&str) -> bool) -> Vec<String> {
+fn sin_imagen_con(partidas: &[&mesa::model::Game], esta: impl Fn(&str) -> bool) -> Vec<String> {
     let mut ids: Vec<String> = partidas
         .iter()
-        .flat_map(|p| p.cartas.values())
+        .flat_map(|p| p.cards.values())
         .filter_map(|c| {
-            let id = c.origen.scryfall_id.as_ref()?;
-            let falta = c.origen.caras.iter().any(|r| match r {
-                RefImagen::Propia { sha256, .. } => !esta(sha256),
+            let id = c.origin.scryfall_id.as_ref()?;
+            let falta = c.origin.faces.iter().any(|r| match r {
+                ImageRef::Custom { sha256, .. } => !esta(sha256),
                 _ => false,
             });
             (falta && es_id_scryfall(id)).then(|| id.clone())
@@ -114,7 +114,7 @@ pub fn es_id_scryfall(s: &str) -> bool {
 }
 
 /// Guarda una imagen ya pintada y devuelve su referencia.
-pub fn guardar_propia(state: &AppState, img: &RgbaImage) -> AppResult<RefImagen> {
+pub fn guardar_propia(state: &AppState, img: &RgbaImage) -> AppResult<ImageRef> {
     let jpg = proxy_core::imaging::encode::jpeg(img, CALIDAD)?;
     let sha: String = Sha256::digest(&jpg)
         .iter()
@@ -124,10 +124,10 @@ pub fn guardar_propia(state: &AppState, img: &RgbaImage) -> AppResult<RefImagen>
     if !ruta.exists() {
         escribir_atomico(&ruta, &jpg)?;
     }
-    Ok(RefImagen::Propia {
+    Ok(ImageRef::Custom {
         sha256: sha,
-        ancho: img.width(),
-        alto: img.height(),
+        width: img.width(),
+        height: img.height(),
     })
 }
 
@@ -148,18 +148,18 @@ fn ruta_indice(state: &AppState, clave: &str) -> PathBuf {
     carpeta(state).join("i").join(format!("{clave}.json"))
 }
 
-pub fn de_indice(state: &AppState, clave: &str) -> Option<RefImagen> {
+pub fn de_indice(state: &AppState, clave: &str) -> Option<ImageRef> {
     let txt = std::fs::read_to_string(ruta_indice(state, clave)).ok()?;
-    let r: RefImagen = serde_json::from_str(&txt).ok()?;
+    let r: ImageRef = serde_json::from_str(&txt).ok()?;
     let existe = match &r {
-        RefImagen::Propia { sha256, .. } => ruta_propia(state, sha256).exists(),
-        RefImagen::Scryfall { id, cara, .. } => ruta_scryfall(state, id, *cara).exists(),
-        RefImagen::Generica => true,
+        ImageRef::Custom { sha256, .. } => ruta_propia(state, sha256).exists(),
+        ImageRef::Scryfall { id, face: cara, .. } => ruta_scryfall(state, id, *cara).exists(),
+        ImageRef::Generic => true,
     };
     existe.then_some(r)
 }
 
-pub fn al_indice(state: &AppState, clave: &str, r: &RefImagen) {
+pub fn al_indice(state: &AppState, clave: &str, r: &ImageRef) {
     if let Ok(j) = serde_json::to_vec(r) {
         let _ = escribir_atomico(&ruta_indice(state, clave), &j);
     }
@@ -171,11 +171,11 @@ pub const ANCHOS_DE_ANTEMANO: [u32; 3] = [146, 244, 488];
 
 /// Deja hechas las reducidas de una cara (si ya estaban, no hace nada). Un
 /// fallo no para nada: la pantalla la pedirá y se hará entonces.
-pub fn reducir_de_antemano(state: &AppState, r: &RefImagen) {
+pub fn reducir_de_antemano(state: &AppState, r: &ImageRef) {
     let img = match r {
-        RefImagen::Propia { sha256, .. } => ImagenMesa::Propia(sha256.clone()),
-        RefImagen::Scryfall { id, cara, .. } => ImagenMesa::Scryfall(id.clone(), *cara),
-        RefImagen::Generica => return,
+        ImageRef::Custom { sha256, .. } => ImagenMesa::Propia(sha256.clone()),
+        ImageRef::Scryfall { id, face: cara, .. } => ImagenMesa::Scryfall(id.clone(), *cara),
+        ImageRef::Generic => return,
     };
     for ancho in ANCHOS_DE_ANTEMANO {
         let _ = servir(state, &img, ancho);
@@ -245,21 +245,21 @@ mod tests {
     #[test]
     fn sin_imagen_da_las_cartas_vinculadas_cuya_imagen_propia_no_esta() {
         let mut m = mazo();
-        let propia = |sha: &str| RefImagen::Propia {
+        let propia = |sha: &str| ImageRef::Custom {
             sha256: sha.into(),
-            ancho: 745,
-            alto: 1040,
+            width: 745,
+            height: 1040,
         };
         let a = "a".repeat(64);
         let b = "b".repeat(64);
         // Vinculada y sin su imagen: sale.
-        m.cartas[0].origen.caras = vec![propia(&a)];
-        m.cartas[0].origen.scryfall_id = Some(SCRY.into());
+        m.cards[0].origin.faces = vec![propia(&a)];
+        m.cards[0].origin.scryfall_id = Some(SCRY.into());
         // Vinculada con su imagen: no.
-        m.cartas[1].origen.caras = vec![propia(&b)];
-        m.cartas[1].origen.scryfall_id = Some("1111579f-7b35-4ed3-b44c-db2a538066fe".into());
+        m.cards[1].origin.faces = vec![propia(&b)];
+        m.cards[1].origin.scryfall_id = Some("1111579f-7b35-4ed3-b44c-db2a538066fe".into());
         // Sin vínculo: nada mejor que enseñar.
-        m.cartas[2].origen.caras = vec![propia(&a)];
+        m.cards[2].origin.faces = vec![propia(&a)];
         let s = Sesion::nueva(config(), vec![m]).unwrap();
         let ids = sin_imagen_con(&[s.partida(), s.partida()], |sha| sha == b);
         assert_eq!(ids, vec![SCRY.to_string()]);

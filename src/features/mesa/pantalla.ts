@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Lado } from "@/bindings/Lado";
-import type { Nota } from "@/bindings/Nota";
-import type { Zona } from "@/bindings/Zona";
+import type { CardId } from "@/bindings/CardId";
+import type { Note } from "@/bindings/Note";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { Side } from "@/bindings/Side";
+import type { Zone } from "@/bindings/Zone";
 
 /**
  * **El estado de pantalla de la mesa** que no es de la partida: el diálogo
@@ -14,21 +14,21 @@ import type { Zona } from "@/bindings/Zona";
 export type DialogoMesa =
 	| { tipo: "numero"; titulo: string; inicial: number; hacer: (n: number) => void }
 	| { tipo: "texto"; titulo: string; max: number; hacer: (texto: string) => void }
-	| { tipo: "contador"; cartas: IdCarta[]; temporal?: boolean }
-	| { tipo: "editarContadores"; carta: IdCarta }
-	| { tipo: "pt"; carta: IdCarta }
-	| { tipo: "etiqueta"; carta: IdCarta }
-	| { tipo: "mirar"; de: IdJugador; n: number; desde: Lado; modo: "mirar" | "escrutar" | "vigilar" }
-	| { tipo: "buscar"; de: IdJugador; filtro: "todo" | "tierra" }
+	| { tipo: "contador"; cartas: CardId[]; temporal?: boolean }
+	| { tipo: "editarContadores"; carta: CardId }
+	| { tipo: "pt"; carta: CardId }
+	| { tipo: "etiqueta"; carta: CardId }
+	| { tipo: "mirar"; de: PlayerId; n: number; desde: Side; modo: "mirar" | "escrutar" | "vigilar" }
+	| { tipo: "buscar"; de: PlayerId; filtro: "todo" | "tierra" }
 	| { tipo: "revelar"; preset?: "descubrir" | "cascada" }
-	| { tipo: "zona"; jugador: IdJugador; zona: Zona }
-	| { tipo: "fichas"; para?: IdJugador }
+	| { tipo: "zona"; jugador: PlayerId; zona: Zone }
+	| { tipo: "fichas"; para?: PlayerId }
 	| { tipo: "azar" }
 	| { tipo: "terminar" }
 	| { tipo: "danoComandante" }
 	| { tipo: "atajos" }
 	/** Escribir una nota (suelta o atada a `carta`) o cambiar `nota`. */
-	| { tipo: "nota"; carta: IdCarta | null; nota?: Nota }
+	| { tipo: "nota"; carta: CardId | null; nota?: Note }
 	| { tipo: "tapete" }
 	/** Los ajustes de la mesa sin salir de la partida. */
 	| { tipo: "ajustes" }
@@ -46,21 +46,21 @@ export type CapaMovil = "mano" | "vida";
 
 /** Elegir con el siguiente clic la carta (o jugador) a la que se adjunta o apunta. */
 export type ModoObjetivo =
-	| { tipo: "adjuntar"; carta: IdCarta }
+	| { tipo: "adjuntar"; carta: CardId }
 	| {
 			tipo: "flecha";
-			de: IdCarta;
+			de: CardId;
 			flecha: "ataque" | "objetivo";
 			/** «En conjunto»: las demás elegidas, cada una con su flecha al mismo objetivo. */
-			con?: IdCarta[];
+			con?: CardId[];
 	  }
 	/** Atar esta nota a la carta del campo que se pulse. */
 	| { tipo: "nota"; nota: number };
 
 export type Arrastre = {
-	ids: IdCarta[];
+	ids: CardId[];
 	/** Lo que va con ellas sin llevarlo el puntero: sus adjuntas y amontonadas. */
-	con: IdCarta[];
+	con: CardId[];
 	/** De dónde salen (para devolverlas a su sitio si no se sueltan en ninguno). */
 	desde: "campo" | "mano" | "zona";
 	/** El puntero ahora, relativo al tablero. */
@@ -84,7 +84,7 @@ type Pantalla = {
 	modo: ModoObjetivo | null;
 	arrastre: Arrastre | null;
 	/** La zona bajo el ratón (biblioteca, cementerio…), para los atajos. */
-	zonaSobre: Zona | null;
+	zonaSobre: Zone | null;
 	/** Sube cada vez que se cambia el tapete, para que el tablero lo relea. */
 	tapeteCambiado: number;
 	/** El panel lateral abierto (registro, chat o notas). */
@@ -95,7 +95,7 @@ type Pantalla = {
 	 * En una partida local, el jugador cuya mano se ha destapado con la cortina
 	 * (el que responde fuera de su turno). Cambiar de jugador la vuelve a tapar.
 	 */
-	manoMostrada: IdJugador | null;
+	manoMostrada: PlayerId | null;
 	/** La carta del fantasma (por nombre) que se señala, para verla en grande. */
 	fantasma: string | null;
 	/** La flecha (su sitio en `general.flechas`) que se señala en «Mis flechas»: resalta en la mesa. */
@@ -113,10 +113,10 @@ type Pantalla = {
 	abrir: (d: DialogoMesa | null) => void;
 	setPanel: (p: PanelMesa | null) => void;
 	setCapa: (c: CapaMovil | null) => void;
-	mostrarMano: (j: IdJugador | null) => void;
+	mostrarMano: (j: PlayerId | null) => void;
 	setModo: (m: ModoObjetivo | null) => void;
 	setArrastre: (a: Arrastre | null) => void;
-	setZonaSobre: (z: Zona | null) => void;
+	setZonaSobre: (z: Zone | null) => void;
 };
 
 export const usePantalla = create<Pantalla>((set) => ({

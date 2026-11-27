@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
 import type { Pos } from "@/bindings/Pos";
 import type { Tapete as TapeteGuardado } from "@/bindings/Tapete";
-import type { VistaCarta } from "@/bindings/VistaCarta";
-import type { Zona } from "@/bindings/Zona";
+import type { Zone } from "@/bindings/Zone";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { WithTooltip } from "@/components/ui/with-tooltip";
@@ -55,9 +55,9 @@ import { VidaFantasma } from "./vida-fantasma";
 /** Cuánto se mantiene pulsada una carta con el ratón para abrir su menú (si está activado), en ms. */
 const MS_SOSTENIDO = 500;
 /** Las zonas que se abren con un doble clic (o doble toque). */
-const ZONAS_QUE_SE_ABREN: Zona[] = ["cementerio", "exilio", "mando", "banquillo"];
+const ZONAS_QUE_SE_ABREN: Zone[] = ["cementerio", "exilio", "mando", "banquillo"];
 /** Sin cartas conocidas en una zona oculta (una referencia estable para el store). */
-const SIN_VISIBLES: [number, IdCarta][] = [];
+const SIN_VISIBLES: [number, CardId][] = [];
 
 /**
  * **El tablero del jugador** (`capturas/pablo/00.jpg`): el tapete de fondo,
@@ -211,7 +211,7 @@ export function Tablero({ deckId }: { deckId: string | null }) {
 		};
 	}, []);
 
-	const alDobleClic = useCallback((c: VistaCarta) => {
+	const alDobleClic = useCallback((c: CardView) => {
 		if (campoAjeno(useMesa.getState(), c)) return;
 		if (c.zona.tipo === "de" && c.zona.zona === "campo") void op.girar(c.id);
 		else if (c.zona.tipo === "de" && c.zona.zona === "mano") {
@@ -253,7 +253,7 @@ export function Tablero({ deckId }: { deckId: string | null }) {
 			const conDedo = !hayEncima(tipo);
 			let empezado = false;
 			// Lo adjunto a lo que se lleva (equipos, auras, montones) se lleva con ello.
-			let con: IdCarta[] = [];
+			let con: CardId[] = [];
 			const elemento = e.currentTarget;
 			const abrirMenu = (x: number, y: number) =>
 				elemento.dispatchEvent(
@@ -603,7 +603,7 @@ export function Tablero({ deckId }: { deckId: string | null }) {
 
 /** Lo que pasa al soltar lo arrastrado. */
 function soltar(
-	ids: IdCarta[],
+	ids: CardId[],
 	p: { x: number; y: number },
 	p0: { x: number; y: number },
 	desdeCampo: boolean,
@@ -621,7 +621,7 @@ function soltar(
 			// llegan juntas y un «deshacer» las devuelve juntas.
 			const dx = p.x - p0.x;
 			const dy = p.y - p0.y;
-			const cartas: [IdCarta, Pos][] = [];
+			const cartas: [CardId, Pos][] = [];
 			for (const id of ids) {
 				const pos = m.cartas[id]?.pos;
 				if (!pos) continue;
@@ -664,7 +664,7 @@ function Tapete({
 	tapete,
 	deckId,
 }: {
-	tapete: import("@/bindings/RefImagen").RefImagen | null;
+	tapete: import("@/bindings/ImageRef").ImageRef | null;
 	deckId: string | null;
 }) {
 	const version = usePantalla((s) => s.tapeteCambiado);
@@ -751,7 +751,7 @@ function Campo({
 }: {
 	disp: Disposicion;
 	alPulsar: AlPulsar;
-	alDobleClic: (c: VistaCarta) => void;
+	alDobleClic: (c: CardView) => void;
 }) {
 	const yo = useMesa(tableroDe);
 	const ids = useMesa((s) => cartasDe(s, zonaDe(yo, "campo")));
@@ -833,7 +833,7 @@ function Mano({
 }: {
 	disp: Disposicion;
 	alPulsar: AlPulsar;
-	alDobleClic: (c: VistaCarta) => void;
+	alDobleClic: (c: CardView) => void;
 }) {
 	const { t } = useLang();
 	const yo = useMesa(tableroDe);
@@ -1131,7 +1131,7 @@ function Zonas({ disp, alPulsar }: { disp: Disposicion; alPulsar: AlPulsar }) {
 }
 
 /** Una carta pintada sin más (la de arriba de la biblioteca revelada). */
-function CartaSuelta({ id }: { id: IdCarta }) {
+function CartaSuelta({ id }: { id: CardId }) {
 	const c = useMesa((s) => s.cartas[id]);
 	if (!c) return null;
 	return <ImagenCarta imagen={caraVisible(c)} ancho={244} nombre={c.origen?.nombre} />;

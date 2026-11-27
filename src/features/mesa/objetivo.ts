@@ -1,7 +1,7 @@
 import { toast } from "sonner";
-import type { Extremo } from "@/bindings/Extremo";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
+import type { Endpoint } from "@/bindings/Endpoint";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { useMesa } from "@/stores/mesa-store";
 import { hacer } from "./acciones";
 import { ataqueAUnCompanero } from "./equipos";
@@ -12,8 +12,8 @@ type Traducir = (texto: string) => string;
 
 /** Avisa si un ataque va contra un compañero de equipo y el fuego amigo está apagado. */
 function avisarFuegoAmigo(
-	de: VistaCarta | undefined,
-	contra: IdJugador,
+	de: CardView | undefined,
+	contra: PlayerId,
 	t: Traducir,
 	md: { flecha: "ataque" | "objetivo" },
 ) {
@@ -29,7 +29,7 @@ function avisarFuegoAmigo(
  * elegidas (menos la que sea el propio objetivo). El motor solo sabe de flechas
  * sueltas: van una tras otra, en orden.
  */
-async function ponerFlechas(md: Extract<ModoObjetivo, { tipo: "flecha" }>, a: Extremo) {
+async function ponerFlechas(md: Extract<ModoObjetivo, { tipo: "flecha" }>, a: Endpoint) {
 	for (const de of [md.de, ...(md.con ?? [])]) {
 		if (a.tipo === "carta" && a.id === de) continue;
 		if (!(await hacer({ que: "flecha", de: { tipo: "carta", id: de }, a, tipo: md.flecha })))
@@ -43,7 +43,7 @@ async function ponerFlechas(md: Extract<ModoObjetivo, { tipo: "flecha" }>, a: Ex
  * modo (la carta se pulsa como siempre). Sirve para las cartas de cualquier
  * mesa, también la que se mira en pequeño en una partida local.
  */
-export function elegirCarta(c: VistaCarta, t: Traducir): boolean {
+export function elegirCarta(c: CardView, t: Traducir): boolean {
 	const pantalla = usePantalla.getState();
 	const md = pantalla.modo;
 	if (!md) return false;
@@ -80,7 +80,7 @@ export function elegirFantasma(_t: Traducir, otro: number | null = null): boolea
  * Con una flecha en marcha, este jugador es el objetivo (pulsar su mesa).
  * Devuelve `false` si no hay una flecha que poner (adjuntar solo admite cartas).
  */
-export function elegirJugador(jugador: IdJugador, t: Traducir): boolean {
+export function elegirJugador(jugador: PlayerId, t: Traducir): boolean {
 	const pantalla = usePantalla.getState();
 	const md = pantalla.modo;
 	if (md?.tipo !== "flecha") return false;

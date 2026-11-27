@@ -1,15 +1,11 @@
 import type { DeckKind } from "@/bindings/DeckKind";
-import type { Formato } from "@/bindings/Formato";
-import type { ListaDeJuego } from "@/bindings/ListaDeJuego";
-import type { ModoEquipos } from "@/bindings/ModoEquipos";
-import type { Opciones } from "@/bindings/Opciones";
+import type { Format } from "@/bindings/Format";
+import type { GameList } from "@/bindings/GameList";
+import type { Options } from "@/bindings/Options";
+import type { TeamMode } from "@/bindings/TeamMode";
 
 /** Los valores de fábrica de un formato (lo mismo que `Opciones::de_fabrica` de Rust). */
-export function opcionesDeFabrica(
-	formato: Formato,
-	jugadores: number,
-	equipos?: ModoEquipos,
-): Opciones {
+export function opcionesDeFabrica(formato: Format, jugadores: number, equipos?: TeamMode): Options {
 	return {
 		vidaInicial: equipos?.tipo === "dosCabezas" ? 30 : formato === "commander" ? 40 : 20,
 		manoInicial: 7,
@@ -37,9 +33,9 @@ export function opcionesDeFabrica(
  */
 export function formatoDeDeck(
 	kind: DeckKind,
-	listas: ListaDeJuego[] | null,
+	listas: GameList[] | null,
 	manual: DeckKind | null = null,
-): Formato {
+): Format {
 	if (manual) kind = manual;
 	else if (listas?.some((l) => l.comandantes.length > 0)) return "commander";
 	return kind === "commander" ? "commander" : kind === "limited" ? "limited" : "constructed";

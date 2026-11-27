@@ -1,5 +1,5 @@
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
+import type { PlayerId } from "@/bindings/PlayerId";
 import type { Mesa } from "@/stores/mesa-store";
 
 /**
@@ -12,9 +12,9 @@ import type { Mesa } from "@/stores/mesa-store";
  */
 export function manoOcultaPorTurno(
 	m: Pick<Mesa, "general" | "asientos">,
-	tablero: IdJugador,
+	tablero: PlayerId,
 	enRed: boolean,
-	mostrada: IdJugador | null = null,
+	mostrada: PlayerId | null = null,
 ): boolean {
 	if (enRed || m.asientos.length < 2) return false;
 	if (m.general?.mulligan != null) return false;
@@ -26,12 +26,12 @@ export function manoOcultaPorTurno(
  * Quién puede responder ahora en una partida local: los que no tienen el
  * turno y siguen en juego, en el orden de la mesa a partir del que juega.
  */
-export function quienResponde(m: Pick<Mesa, "general" | "asientos" | "jugadores">): IdJugador[] {
+export function quienResponde(m: Pick<Mesa, "general" | "asientos" | "jugadores">): PlayerId[] {
 	const activo = m.general?.turno.activo;
 	const desde = activo === undefined ? -1 : m.asientos.indexOf(activo);
 	if (desde < 0) return [];
 	const n = m.asientos.length;
-	const orden: IdJugador[] = [];
+	const orden: PlayerId[] = [];
 	for (let k = 1; k < n; k++) {
 		const j = m.asientos[(desde + k) % n];
 		if (j !== undefined && m.jugadores[j]?.eliminado === null) orden.push(j);
@@ -47,8 +47,8 @@ export function quienResponde(m: Pick<Mesa, "general" | "asientos" | "jugadores"
  */
 export function deckDelTablero(
 	deckIds: string[],
-	asientos: IdJugador[],
-	jugador: IdJugador,
+	asientos: PlayerId[],
+	jugador: PlayerId,
 ): string | null {
 	const i = asientos.indexOf(jugador);
 	return i < 0 ? null : deckIds[i] || null;
@@ -61,7 +61,7 @@ export function deckDelTablero(
  */
 export function siguienteAlResponder(
 	m: Pick<Mesa, "general" | "asientos" | "jugadores" | "yo">,
-): IdJugador | null {
+): PlayerId | null {
 	const activo = m.general?.turno.activo;
 	const quienes = quienResponde(m);
 	if (m.yo === null || m.yo === activo) return quienes[0] ?? null;
@@ -76,7 +76,7 @@ export function siguienteAlResponder(
  */
 export function campoAjeno(
 	m: Pick<Mesa, "opciones" | "yo">,
-	c: Pick<VistaCarta, "zona" | "controlador">,
+	c: Pick<CardView, "zona" | "controlador">,
 ): boolean {
 	return (
 		m.opciones?.campoAjenoProtegido === true &&
@@ -96,7 +96,7 @@ const PUBLICAS = new Set(["campo", "cementerio", "exilio", "mando", "planesEnMar
  */
 export function laEnsena(
 	m: Pick<Mesa, "opciones" | "yo">,
-	c: Pick<VistaCarta, "zona" | "controlador" | "dueno" | "bocaAbajo">,
+	c: Pick<CardView, "zona" | "controlador" | "dueno" | "bocaAbajo">,
 ): boolean {
 	if (m.opciones?.todosTocanTodo === true) return true;
 	if (c.zona.tipo !== "de") return !c.bocaAbajo;

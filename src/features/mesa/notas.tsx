@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { Nota } from "@/bindings/Nota";
+import type { Note } from "@/bindings/Note";
 import { AyudaAlTocar } from "@/components/ayuda-al-tocar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -196,10 +196,10 @@ function Interruptor({
 }
 
 /** Una nota mía: se edita en su sitio, se cambia lo temporal y lo privado con un clic y se borra. */
-function NotaPropia({ nota, puedeEditar }: { nota: Nota; puedeEditar: boolean }) {
+function NotaPropia({ nota, puedeEditar }: { nota: Note; puedeEditar: boolean }) {
 	const { t } = useLang();
 	const [editando, setEditando] = useState<string | null>(null);
-	const cambiar = (cambios: Partial<Pick<Nota, "texto" | "temporal" | "privada">>) =>
+	const cambiar = (cambios: Partial<Pick<Note, "texto" | "temporal" | "privada">>) =>
 		hacer({
 			que: "editarNota",
 			id: nota.id,

@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import type { Cambio } from "@/bindings/Cambio";
-import type { CaraPlanar } from "@/bindings/CaraPlanar";
-import type { Evento } from "@/bindings/Evento";
+import type { Change } from "@/bindings/Change";
+import type { Event } from "@/bindings/Event";
+import type { PlanarFace } from "@/bindings/PlanarFace";
 import { dadosDeTirada, type TipoDado } from "./geometria";
 
 /**
@@ -16,7 +16,7 @@ export const MAX_PIEZAS = 20;
 export type PiezaTirada =
 	| { forma: "dado"; tipo: TipoDado; valor: number; decenas?: boolean }
 	| { forma: "moneda"; cara: boolean }
-	| { forma: "planar"; cara: CaraPlanar };
+	| { forma: "planar"; cara: PlanarFace };
 
 export type Tirada = {
 	/** El `seq` del evento. */
@@ -30,12 +30,12 @@ export type Tirada = {
 };
 
 export type CambioAzar = Extract<
-	Cambio,
+	Change,
 	{ tipo: "dados" } | { tipo: "monedas" } | { tipo: "dadoPlanar" }
 >;
 
 /** La tirada que hay que pintar de un evento, o `null` si no es de azar. */
-export function tiradaDe(ev: Evento): Tirada | null {
+export function tiradaDe(ev: Event): Tirada | null {
 	const c = ev.cambio;
 	const actor = ev.actor.tipo === "jugador" ? ev.actor.id : null;
 	switch (c.tipo) {
@@ -77,7 +77,7 @@ export function tiradaDe(ev: Evento): Tirada | null {
 
 type Cola = {
 	tiradas: Tirada[];
-	encolar: (ev: Evento) => void;
+	encolar: (ev: Event) => void;
 	/** Quita la primera (ya enseñada). */
 	siguiente: () => void;
 	vaciar: () => void;

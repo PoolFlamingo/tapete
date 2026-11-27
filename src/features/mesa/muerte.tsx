@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
-import type { Causa } from "@/bindings/Causa";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { Cause } from "@/bindings/Cause";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -29,7 +29,7 @@ const NADIE = "nadie";
 function useMotivo() {
 	const { t } = useLang();
 	const jugadores = useMesa((s) => s.jugadores);
-	return (id: IdJugador, c: Causa): string => {
+	return (id: PlayerId, c: Cause): string => {
 		const j = jugadores[id];
 		switch (c.tipo) {
 			case "vida":
@@ -67,7 +67,7 @@ export function Muertes() {
 	);
 }
 
-function useControlados(): IdJugador[] {
+function useControlados(): PlayerId[] {
 	const asientos = useMesa(useShallow((s) => s.asientos));
 	const yo = useMesa((s) => s.yo ?? 0);
 	const enRed = useRed((s) => s.papel !== null);
@@ -85,9 +85,7 @@ function ConfirmarMuerte() {
 	const ultimo = useDanoDe((s) => s.ultimo);
 	// «Sigo en juego»: no se vuelve a preguntar por lo mismo (hasta que cambie el motivo).
 	const [descartados, setDescartados] = useState<Record<number, string>>({});
-	const [elegido, setElegido] = useState<{ jugador: IdJugador; por: IdJugador | null } | null>(
-		null,
-	);
+	const [elegido, setElegido] = useState<{ jugador: PlayerId; por: PlayerId | null } | null>(null);
 
 	useEffect(() => {
 		setDescartados((d) => {

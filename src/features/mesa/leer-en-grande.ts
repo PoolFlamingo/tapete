@@ -1,5 +1,5 @@
 import { type PointerEvent, useEffect, useMemo } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
+import type { CardId } from "@/bindings/CardId";
 import { useMesa } from "@/stores/mesa-store";
 
 /**
@@ -37,7 +37,7 @@ export function sobreTras<T extends number | string>(
 	return evento === "toque" ? id : undefined;
 }
 
-function aplicar(id: IdCarta, evento: EventoLeer, tipo: string) {
+function aplicar(id: CardId, evento: EventoLeer, tipo: string) {
 	const m = useMesa.getState();
 	const nuevo = sobreTras(m.sobre, id, evento, tipo);
 	if (nuevo !== undefined && nuevo !== m.sobre) m.setSobre(nuevo);
@@ -59,7 +59,7 @@ const SIN_TOQUE = (): void => {};
  * tiene su propio gesto de toque (las cartas del tablero: tocar, mantener o
  * arrastrar son tres cosas distintas, `tablero.tsx`).
  */
-export function manejadoresLeer(id: IdCarta, conToque = true): ManejadoresLeer {
+export function manejadoresLeer(id: CardId, conToque = true): ManejadoresLeer {
 	return {
 		// táctil: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
 		onPointerEnter: (e) => aplicar(id, "entra", e.pointerType),
@@ -70,7 +70,7 @@ export function manejadoresLeer(id: IdCarta, conToque = true): ManejadoresLeer {
 }
 
 /** `manejadoresLeer` para un componente con una carta fija (o ninguna: `null`). */
-export function useLeerEnGrande(id: IdCarta | null, conToque = true): ManejadoresLeer | undefined {
+export function useLeerEnGrande(id: CardId | null, conToque = true): ManejadoresLeer | undefined {
 	return useMemo(() => (id === null ? undefined : manejadoresLeer(id, conToque)), [id, conToque]);
 }
 

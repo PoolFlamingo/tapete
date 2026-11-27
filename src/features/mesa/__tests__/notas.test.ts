@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Accion } from "@/bindings/Accion";
-import type { Evento } from "@/bindings/Evento";
-import type { Nota } from "@/bindings/Nota";
+import type { Action } from "@/bindings/Action";
+import type { Event } from "@/bindings/Event";
+import type { Note } from "@/bindings/Note";
 import { repartirNotas } from "../cuentas-notas";
 import { visibleEnRegistro } from "../cuentas-registro";
 import { textoDeEvento } from "../textos-eventos";
@@ -9,7 +9,7 @@ import { textoDeEvento } from "../textos-eventos";
 const t = (es: string, vars?: Record<string, string | number>) =>
 	es.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`));
 
-const nota = (id: number, autor: number, extra: Partial<Nota> = {}): Nota => ({
+const nota = (id: number, autor: number, extra: Partial<Note> = {}): Note => ({
 	id,
 	autor,
 	texto: `n${id}`,
@@ -18,7 +18,7 @@ const nota = (id: number, autor: number, extra: Partial<Nota> = {}): Nota => ({
 	...extra,
 });
 
-const evento = (accion: Accion): Evento => ({
+const evento = (accion: Action): Event => ({
 	seq: 1,
 	tMs: 0,
 	actor: { tipo: "jugador", id: 0 },

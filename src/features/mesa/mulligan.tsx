@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { ModoMulligan } from "@/bindings/ModoMulligan";
+import type { CardId } from "@/bindings/CardId";
+import type { MulliganMode } from "@/bindings/MulliganMode";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { manejadoresLeer } from "./leer-en-grande";
 import { cartaEnFila } from "./movil/cuentas-mano";
 
 /** Cuántas van al fondo al quedarse (lo mismo que el motor, `QuedarseCon`). */
-export function alFondo(modo: ModoMulligan, mulligans: number, enMano: number): number | null {
+export function alFondo(modo: MulliganMode, mulligans: number, enMano: number): number | null {
 	switch (modo) {
 		case "londres":
 			return Math.min(mulligans, enMano);
@@ -28,7 +28,7 @@ export function alFondo(modo: ModoMulligan, mulligans: number, enMano: number): 
 	}
 }
 
-const REGLAS: Record<ModoMulligan, string> = {
+const REGLAS: Record<MulliganMode, string> = {
 	londres: paraTraducir("Londres: robas otra vez siete y pones al fondo una por cada mulligan."),
 	londresPrimeroGratis: paraTraducir(
 		"Londres con el primero gratis: el primer mulligan no cuesta ninguna carta.",
@@ -76,13 +76,13 @@ export function Mulligan() {
 		ro.observe(el);
 		return () => ro.disconnect();
 	}, [enFila, abierto]);
-	const [fondo, setFondo] = useState<IdCarta[]>([]);
+	const [fondo, setFondo] = useState<CardId[]>([]);
 	if (!abierto) return null;
 	// Lo que baja la elegida (`translate-y-2`) también tiene que caber.
 	const carta = cartaEnFila(hueco.w, Math.max(0, hueco.h - 10), mano.length);
 	const toca = alFondo(modo, mulligans, mano.length);
 	const listo = toca === null || fondo.length === toca;
-	const alternar = (id: IdCarta) =>
+	const alternar = (id: CardId) =>
 		setFondo((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 	return (
 		<div

@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import { Fila, FilaInterruptor, Selector } from "@/components/campos";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -35,7 +35,7 @@ export function AjustesDePartida({
 }: {
 	ajustes: AjustesLocal;
 	onChange: (c: Partial<AjustesLocal>) => void;
-	formato: Formato;
+	formato: Format;
 	/** Cuántos asientos hay. */
 	asientos: number;
 	nombreDeAsiento: NombreDeAsiento;

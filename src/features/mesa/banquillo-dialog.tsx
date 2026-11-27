@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import type { VistaBanquillo } from "@/bindings/VistaBanquillo";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -32,9 +32,9 @@ import {
 	useEncuentro,
 } from "./encuentro";
 
-type Datos = { id: IdJugador; mazo: GrupoCartas[]; banquillo: GrupoCartas[] };
+type Datos = { id: PlayerId; mazo: GrupoCartas[]; banquillo: GrupoCartas[] };
 
-const agrupado = (b: VistaBanquillo, id: IdJugador): Datos => ({
+const agrupado = (b: VistaBanquillo, id: PlayerId): Datos => ({
 	id,
 	mazo: agrupar(b.mazo),
 	banquillo: agrupar(b.banquillo),
@@ -63,7 +63,7 @@ export function BanquilloDialog({ onCerrar }: { onCerrar: () => void }) {
 	const invitado = papel === "jugador";
 	const [datos, setDatos] = useState<Datos[]>([]);
 	const [cambios, setCambios] = useState<Record<number, CambioDeJugador>>({});
-	const [actual, setActual] = useState<IdJugador>(asientos[0] ?? 0);
+	const [actual, setActual] = useState<PlayerId>(asientos[0] ?? 0);
 	const [empezando, setEmpezando] = useState(false);
 
 	useEffect(() => {

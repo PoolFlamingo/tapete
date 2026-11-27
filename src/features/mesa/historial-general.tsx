@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { FilaPartida } from "@/bindings/FilaPartida";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import type { JugadorHistorial } from "@/bindings/JugadorHistorial";
 import { Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
@@ -120,7 +120,7 @@ export function HistorialGeneralDialog({
 							{ valor: "perdidas", etiqueta: t("Derrotas") },
 						]}
 					/>
-					<Selector<Formato | "todos">
+					<Selector<Format | "todos">
 						valor={filtro.formato}
 						onChange={(formato) => setFiltro({ ...filtro, formato })}
 						ancho="w-44"

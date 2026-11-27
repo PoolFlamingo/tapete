@@ -1,8 +1,8 @@
 import { create } from "zustand";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { CardView } from "@/bindings/CardView";
+import type { ImageRef } from "@/bindings/ImageRef";
 import type { OriginalMesa } from "@/bindings/OriginalMesa";
-import type { RefImagen } from "@/bindings/RefImagen";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
  * **Originales en mi idioma** (E9) en pantalla: de qué jugadores se ven las
@@ -17,10 +17,10 @@ type OriginalesStore = {
 	 *  que la guardó sin ella): se ven con su original, sea de quien sea. */
 	sinImagen: Record<string, true>;
 	/** Las caras en mi idioma de cada impresión de Scryfall (vacío: no hay otra). */
-	caras: Record<string, RefImagen[]>;
+	caras: Record<string, ImageRef[]>;
 	/** El idioma (de cartas) de `caras`; si cambia la interfaz, se rehace. */
 	idioma: string | null;
-	activar: (jugador: IdJugador, si: boolean) => void;
+	activar: (jugador: PlayerId, si: boolean) => void;
 	recibir: (o: OriginalMesa) => void;
 	ponerSinImagen: (ids: string[]) => void;
 	/** Tira lo resuelto (otro idioma). */
@@ -47,7 +47,7 @@ export const useOriginales = create<OriginalesStore>((set, get) => ({
 
 /** Si esta carta se ve con su original: por el modo de su dueño o porque no tiene su imagen. */
 export function quiereOriginal(
-	c: VistaCarta,
+	c: CardView,
 	o: Pick<OriginalesStore, "modos" | "sinImagen">,
 ): boolean {
 	const id = c.origen?.scryfallId;
@@ -60,9 +60,9 @@ export function quiereOriginal(
  * (las que falten, las que ya tenía). Si no hay nada que cambiar, la misma carta.
  */
 export function conOriginales(
-	c: VistaCarta,
+	c: CardView,
 	o: Pick<OriginalesStore, "modos" | "sinImagen" | "caras">,
-): VistaCarta {
+): CardView {
 	const id = c.origen?.scryfallId;
 	if (!c.origen || !id || !quiereOriginal(c, o)) return c;
 	const nuevas = o.caras[id];

@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Evento } from "@/bindings/Evento";
-import type { ParcheVista } from "@/bindings/ParcheVista";
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { Event } from "@/bindings/Event";
+import type { TableView } from "@/bindings/TableView";
+import type { ViewPatch } from "@/bindings/ViewPatch";
 import { conParche, desdeVista, useMesa } from "@/stores/mesa-store";
 import datos from "./fixtures/mesa-parches.json";
 
 // Una partida de ejemplo jugada en Rust (`crates/mesa/tests/fixtures.rs`):
 // la primera vista, los parches de 60 acciones y la vista final.
 const { inicial, parches, final } = datos as unknown as {
-	inicial: VistaMesa;
-	parches: ParcheVista[];
-	final: VistaMesa;
+	inicial: TableView;
+	parches: ViewPatch[];
+	final: TableView;
 };
 
-const evento = (seq: number): Evento => ({
+const evento = (seq: number): Event => ({
 	seq,
 	actor: { tipo: "mesa" },
 	tMs: 0,

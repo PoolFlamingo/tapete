@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
 import { Fila } from "@/components/campos";
 import { HojaMenu } from "@/components/hoja-menu";
@@ -57,9 +57,9 @@ export function PanelEmpezarMovil({
 	guardada: { texto: string; seguir: () => void; descartar: () => void; ocupado: boolean } | null;
 	nombre: string;
 	onNombre: (v: string) => void;
-	formato: Formato;
-	formatos: { valor: Formato; etiqueta: string }[];
-	onFormato: (f: Formato) => void;
+	formato: Format;
+	formatos: { valor: Format; etiqueta: string }[];
+	onFormato: (f: Format) => void;
 	/** Las listas del deck elegido (`null`: sin deck o aún no han llegado). */
 	listas: ListasDeDeck | null;
 	listaId: string | null;
@@ -106,7 +106,7 @@ export function PanelEmpezarMovil({
 				<div className="flex min-w-0 flex-[4] basis-0">
 					<Desplegable
 						valor={formato}
-						onChange={(v) => onFormato(v as Formato)}
+						onChange={(v) => onFormato(v as Format)}
 						opciones={formatos}
 						etiqueta={t("Formato")}
 					/>

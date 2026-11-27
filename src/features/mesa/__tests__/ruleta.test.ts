@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { TableView } from "@/bindings/TableView";
 import { useUi } from "@/stores/ui-store";
 import {
 	anguloFrenando,
@@ -78,7 +78,7 @@ describe("la ruleta de quién empieza", () => {
 		({
 			jugadores: Array.from({ length: n }),
 			general: { turno: { numero }, mulligan: numero === 0 ? { decididos } : null },
-		}) as unknown as Pick<VistaMesa, "jugadores" | "general">;
+		}) as unknown as Pick<TableView, "jugadores" | "general">;
 
 	it("solo se sortea en una partida de varios sin empezar", () => {
 		expect(partidaSinEmpezar(vista(2, 0))).toBe(true);
@@ -104,7 +104,7 @@ describe("el estado de la ruleta", () => {
 		const v = {
 			jugadores: sectores,
 			general: { turno: { numero: 0 }, mulligan: { decididos: [] } },
-		} as unknown as Pick<VistaMesa, "jugadores" | "general">;
+		} as unknown as Pick<TableView, "jugadores" | "general">;
 		expect(tocaRuleta(v)).toBe(true);
 		useUi.getState().setMesa({ ruletaEmpieza: false });
 		expect(tocaRuleta(v)).toBe(false);

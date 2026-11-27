@@ -7,14 +7,14 @@
 //! milisegundos); la Fase E pone delante el transporte de la red sin tocar
 //! esto.
 
-use mesa::accion::{Accion, Evento, Intencion};
-use mesa::encuentro::Encuentro;
-use mesa::formato::{Formato, Opciones, Variantes};
-use mesa::modelo::{Equipo, Partida, RefImagen};
-use mesa::preparar::{iniciar, Config, DeckDeMesa, JugadorNuevo};
-use mesa::sparring::Intensidad;
-use mesa::vista::{parche, vista, ParcheVista, VistaMesa};
-use mesa::{Azar, Cambio, IdEquipo, IdJugador, Mirador, ModoDeshacer, Rechazo, Registro};
+use mesa::action::{Action, Event, Intent};
+use mesa::format::{Format, Options, Variants};
+use mesa::matches::Match;
+use mesa::model::{Game, ImageRef, Team};
+use mesa::setup::{initialize, Config, NewPlayer, TableDeck};
+use mesa::sparring::Intensity;
+use mesa::view::{patch, view, TableView, ViewPatch};
+use mesa::{Change, Log, PlayerId, Rejection, Rng, TeamId, UndoMode, Viewer};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use ts_rs::TS;
@@ -37,7 +37,7 @@ pub struct JugadorMesa {
     /// Su equipo (de los de `ConfigMesa.equipos`), si se juega por equipos.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub equipo: Option<IdEquipo>,
+    pub equipo: Option<TeamId>,
 }
 
 /// Lo que elige la pantalla al empezar.
@@ -46,14 +46,14 @@ pub struct JugadorMesa {
 #[ts(export)]
 pub struct ConfigMesa {
     pub jugadores: Vec<JugadorMesa>,
-    pub formato: Formato,
-    pub variantes: Variantes,
+    pub formato: Format,
+    pub variantes: Variants,
     /// `None`: las de fábrica del formato.
-    pub opciones: Option<Opciones>,
-    pub intensidad: Intensidad,
+    pub opciones: Option<Options>,
+    pub intensidad: Intensity,
     /// Los equipos de la partida (Fase G); los de 2HG los monta el motor solo.
     #[serde(default)]
-    pub equipos: Vec<Equipo>,
+    pub equipos: Vec<Team>,
     /// «Al mejor de» 1, 3 o 5 partidas, con banquillo entre ellas (Fase G);
     /// `None`, una partida suelta.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -62,7 +62,7 @@ pub struct ConfigMesa {
     /// Quién empieza la primera partida (por asiento); `None`, se sortea.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub primero: Option<IdJugador>,
+    pub primero: Option<PlayerId>,
     /// Los rivales imaginados de más en solitario, aparte del primero.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -78,16 +78,16 @@ pub enum MensajeMesa {
     /// registro que sigue contando (los últimos `REGISTRO_EN_VISTA`): así la
     /// pantalla deja de enseñar lo deshecho y lo de la partida anterior.
     Vista {
-        vista: Box<VistaMesa>,
-        registro: Vec<Evento>,
+        vista: Box<TableView>,
+        registro: Vec<Event>,
         /// Viene de empezar otra partida («Otra partida», la siguiente de un
         /// encuentro) y no de deshacer: la pantalla enseña quién empieza.
         nueva: bool,
     },
     /// Lo que cambió con un evento, y el evento (para el registro).
     Parche {
-        parche: Box<ParcheVista>,
-        evento: Box<Evento>,
+        parche: Box<ViewPatch>,
+        evento: Box<Event>,
     },
     /// La partida se ha cerrado.
     Cerrada,
@@ -118,9 +118,12 @@ pub enum Recibido {
     Desfase,
 }
 
-impl From<Rechazo> for AppError {
-    fn from(r: Rechazo) -> Self {
-        AppError::new(ErrorCode::Rejected).with("motivo", format!("{r:?}"))
+impl From<Rejection> for AppError {
+    fn from(r: Rejection) -> Self {
+        // The screen translates the serialized name, not the Rust identifier.
+        let reason = serde_json::to_value(r).ok();
+        let reason = reason.as_ref().and_then(|v| v.as_str()).unwrap_or_default();
+        AppError::new(ErrorCode::Rejected).with("motivo", reason)
     }
 }
 
@@ -145,12 +148,12 @@ pub fn ahora_ms() -> u64 {
 pub struct Sesion {
     pub config: ConfigMesa,
     /// Los decks preparados, para reiniciar con la misma lista.
-    pub mazos: Vec<DeckDeMesa>,
-    pub registro: Registro,
-    azar: Azar,
+    pub mazos: Vec<TableDeck>,
+    pub registro: Log,
+    azar: Rng,
     canal: Option<Channel<MensajeMesa>>,
     /// Quién mira en esta pantalla.
-    pub yo: IdJugador,
+    pub yo: PlayerId,
     /// Eventos desde la última vez que se guardó.
     pub sin_guardar: u32,
     /// Cuándo se guardó por última vez (ms de reloj), para no dejar
@@ -159,7 +162,7 @@ pub struct Sesion {
     /// En red, el papel de esta app; `None`, solitario.
     pub red: Option<RedSesion>,
     /// El marcador si se juega al mejor de varias (`mesa/encuentro.rs`).
-    pub encuentro: Option<Encuentro>,
+    pub encuentro: Option<Match>,
     /// Si se está viendo la repetición de una partida (`mesa/repeticion.rs`).
     pub repeticion: Option<super::repeticion::Repeticion>,
 }
@@ -167,63 +170,63 @@ pub struct Sesion {
 /// La partida del motor para esta configuración.
 pub(super) fn partida(
     config: &ConfigMesa,
-    mazos: &[DeckDeMesa],
+    mazos: &[TableDeck],
     semilla: u64,
-    primero: Option<IdJugador>,
-) -> AppResult<Partida> {
+    primero: Option<PlayerId>,
+) -> AppResult<Game> {
     if config.jugadores.len() != mazos.len() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
     let opciones = config.opciones.clone().unwrap_or_else(|| {
-        Opciones::de_fabrica(config.formato, &config.variantes, config.jugadores.len())
+        Options::factory_default(config.formato, &config.variantes, config.jugadores.len())
     });
     let cfg = Config {
-        fantasmas_extra: config.fantasmas_extra,
-        formato: config.formato,
-        variantes: config.variantes.clone(),
-        opciones,
-        jugadores: config
+        extra_ghosts: config.fantasmas_extra,
+        format: config.formato,
+        variants: config.variantes.clone(),
+        options: opciones,
+        players: config
             .jugadores
             .iter()
             .zip(mazos)
-            .map(|(j, m)| JugadorNuevo {
-                nombre: j.nombre.clone(),
+            .map(|(j, m)| NewPlayer {
+                name: j.nombre.clone(),
                 color: j.color.clone(),
-                equipo: j.equipo,
-                mazo: m.clone(),
+                team: j.equipo,
+                library_zone: m.clone(),
             })
             .collect(),
-        equipos: config.equipos.clone(),
-        primero,
+        teams: config.equipos.clone(),
+        first: primero,
     };
     let id = format!("{semilla:016x}");
-    let mut p = iniciar(id, cfg, semilla, ahora_ms())?;
-    p.sparring.intensidad = config.intensidad;
+    let mut p = initialize(id, cfg, semilla, ahora_ms())?;
+    p.sparring.intensity = config.intensidad;
     Ok(p)
 }
 
 impl Sesion {
-    pub fn nueva(config: ConfigMesa, mazos: Vec<DeckDeMesa>) -> AppResult<Sesion> {
+    pub fn nueva(config: ConfigMesa, mazos: Vec<TableDeck>) -> AppResult<Sesion> {
         let s = semilla();
         let p = partida(&config, &mazos, s, config.primero)?;
         Ok(Sesion::con_registro(
             config,
             mazos,
-            Registro::nuevo(p, ModoDeshacer::SinLimite),
+            Log::new_card(p, UndoMode::Unlimited),
         ))
     }
 
     /// Una sesión con un registro ya hecho (la partida guardada).
-    pub fn con_registro(config: ConfigMesa, mazos: Vec<DeckDeMesa>, registro: Registro) -> Sesion {
-        let encuentro = config.al_mejor_de.and_then(|n| Encuentro::nuevo(n).ok());
+    pub fn con_registro(config: ConfigMesa, mazos: Vec<TableDeck>, registro: Log) -> Sesion {
+        let encuentro = config.al_mejor_de.and_then(|n| Match::new_card(n).ok());
         Sesion {
             encuentro,
             config,
             mazos,
             registro,
-            azar: Azar::new(semilla()),
+            azar: Rng::new(semilla()),
             canal: None,
-            yo: IdJugador(0),
+            yo: PlayerId(0),
             sin_guardar: 0,
             guardada_ms: ahora_ms(),
             red: None,
@@ -235,55 +238,47 @@ impl Sesion {
     /// Deshacer, solo la última acción propia y si nadie ha hecho nada después.
     pub fn en_red(
         config: ConfigMesa,
-        mazos: Vec<DeckDeMesa>,
+        mazos: Vec<TableDeck>,
         anfitrion: std::sync::Arc<crate::red::anfitrion::Anfitrion>,
     ) -> AppResult<Sesion> {
         let p = partida(&config, &mazos, semilla(), config.primero)?;
-        let mut s = Sesion::con_registro(
-            config,
-            mazos,
-            Registro::nuevo(p, ModoDeshacer::UltimaPropia),
-        );
+        let mut s = Sesion::con_registro(config, mazos, Log::new_card(p, UndoMode::OwnLast));
         s.red = Some(RedSesion::Anfitrion(anfitrion));
         Ok(s)
     }
 
     /// La partida que recibe un invitado (o el anfitrión nuevo, tras migrar).
-    pub fn invitada(
-        partida: Partida,
-        yo: IdJugador,
-        inv: crate::red::invitado::Invitado,
-    ) -> Sesion {
+    pub fn invitada(partida: Game, yo: PlayerId, inv: crate::red::invitado::Invitado) -> Sesion {
         let config = ConfigMesa {
             fantasmas_extra: None,
             // De los demás no se sabe el deck; del propio, el que se eligió
             // (para guardarla en su historial).
             jugadores: partida
-                .jugadores
+                .players
                 .iter()
                 .map(|j| {
                     let mio = (j.id == yo).then(crate::red::mi_deck).flatten();
                     JugadorMesa {
                         deck_id: mio.as_ref().map(|d| d.deck_id.clone()).unwrap_or_default(),
-                        nombre: j.nombre.clone(),
+                        nombre: j.name.clone(),
                         color: j.color.clone(),
                         lista: mio.and_then(|d| d.lista),
-                        equipo: j.equipo,
+                        equipo: j.team,
                     }
                 })
                 .collect(),
-            formato: partida.formato,
-            variantes: partida.variantes.clone(),
-            opciones: Some(partida.opciones.clone()),
-            intensidad: Intensidad::Apagado,
-            equipos: partida.equipos.clone(),
+            formato: partida.format,
+            variantes: partida.variants.clone(),
+            opciones: Some(partida.options.clone()),
+            intensidad: Intensity::Off,
+            equipos: partida.teams.clone(),
             al_mejor_de: None,
             primero: None,
         };
         let mut s = Sesion::con_registro(
             config,
             Vec::new(),
-            Registro::nuevo(partida, ModoDeshacer::UltimaPropia),
+            Log::new_card(partida, UndoMode::OwnLast),
         );
         s.yo = yo;
         s.red = Some(RedSesion::Invitado(inv));
@@ -304,29 +299,29 @@ impl Sesion {
 
     /// La partida de verdad, la de ahora, aunque se esté mirando la
     /// repetición en su sitio. Es la que va a la red, se guarda y decide.
-    pub fn partida(&self) -> &Partida {
-        self.registro.partida()
+    pub fn partida(&self) -> &Game {
+        self.registro.game()
     }
 
     /// La partida que se ve: la de ahora o, en una repetición, la del punto
     /// que se está mirando. 🛑 Solo para la pantalla: nada de la red ni de lo
     /// que se guarda sale de aquí (un invitado que vuelve recibiría el pasado).
-    pub fn en_pantalla(&self) -> &Partida {
+    pub fn en_pantalla(&self) -> &Game {
         match &self.repeticion {
             Some(r) => &r.punto,
-            None => self.registro.partida(),
+            None => self.registro.game(),
         }
     }
 
-    pub fn mirador(&self) -> Mirador {
+    pub fn mirador(&self) -> Viewer {
         match &self.repeticion {
-            Some(r) => r.como.map_or(Mirador::Todo, Mirador::Jugador),
-            None => Mirador::Jugador(self.yo),
+            Some(r) => r.como.map_or(Viewer::Everything, Viewer::Player),
+            None => Viewer::Player(self.yo),
         }
     }
 
-    pub fn vista(&self) -> VistaMesa {
-        vista(self.en_pantalla(), self.mirador())
+    pub fn vista(&self) -> TableView {
+        view(self.en_pantalla(), self.mirador())
     }
 
     pub(super) fn mandar(&self, m: MensajeMesa) {
@@ -341,7 +336,7 @@ impl Sesion {
     /// parches.
     /// La vista entera con el registro vigente.
     pub(super) fn mensaje_vista(&self) -> MensajeMesa {
-        let mut vigentes = self.registro.vigentes();
+        let mut vigentes = self.registro.in_effect();
         if let Some(r) = &self.repeticion {
             vigentes.truncate(r.pos as usize);
         }
@@ -385,9 +380,9 @@ impl Sesion {
 
     /// Una acción de la pantalla. `como`: a nombre de otro jugador de esta
     /// sesión local (partida local de varios, Fase G).
-    pub fn accion(&mut self, accion: Accion, como: Option<IdJugador>) -> AppResult<()> {
+    pub fn accion(&mut self, accion: Action, como: Option<PlayerId>) -> AppResult<()> {
         // Mirando la repetición en su sitio, la pantalla solo habla (el chat).
-        if self.repeticion.is_some() && !accion.es_comunicacion() {
+        if self.repeticion.is_some() && !accion.is_communication() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "repeticion"));
         }
         // El invitado no aplica nada: se lo pide al anfitrión (sin predecir,
@@ -407,11 +402,11 @@ impl Sesion {
     /// Pasa a mirar (y a jugar) como otro jugador de la partida local: la
     /// vista se vuelve a calcular con lo que ese jugador puede ver, su mano
     /// incluida, y se manda entera. En red no se puede.
-    pub fn cambiar_yo(&mut self, jugador: IdJugador) -> AppResult<()> {
+    pub fn cambiar_yo(&mut self, jugador: PlayerId) -> AppResult<()> {
         if self.red.is_some() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "red"));
         }
-        if self.partida().jugador(jugador).is_none() {
+        if self.partida().player(jugador).is_none() {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_existe"));
         }
         if jugador != self.yo {
@@ -423,14 +418,14 @@ impl Sesion {
 
     /// Una intención de un jugador remoto (en el anfitrión). `id` es el suyo,
     /// para confirmársela con el evento.
-    pub fn accion_remota(&mut self, jugador: IdJugador, id: u64, accion: Accion) -> AppResult<()> {
+    pub fn accion_remota(&mut self, jugador: PlayerId, id: u64, accion: Action) -> AppResult<()> {
         self.hacer(jugador, accion, Some((jugador, id)))
     }
 
     /// El anfitrión hace algo en nombre de otro jugador: darlo por eliminado
     /// al expulsarlo o quedarse con su mano si se fue durante el mulligan
     /// (G8). Solo vale en el anfitrión de una partida en red.
-    pub fn suplir(&mut self, actor: IdJugador, accion: Accion) -> AppResult<()> {
+    pub fn suplir(&mut self, actor: PlayerId, accion: Action) -> AppResult<()> {
         if !matches!(self.red, Some(RedSesion::Anfitrion(_))) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_anfitrion"));
         }
@@ -439,9 +434,9 @@ impl Sesion {
 
     fn hacer(
         &mut self,
-        actor: IdJugador,
-        accion: Accion,
-        origen: Option<(IdJugador, u64)>,
+        actor: PlayerId,
+        accion: Action,
+        origen: Option<(PlayerId, u64)>,
     ) -> AppResult<()> {
         // Lo que piden los demás sigue aunque el anfitrión esté mirando la
         // repetición (un «deshacer» de un `Terminar` por error, el chat…): solo
@@ -455,35 +450,41 @@ impl Sesion {
         }
         // Empezar otra o terminar la de todos lo decide el anfitrión (la barra
         // solo se lo ofrece a él); lo de un invitado no se hace.
-        if origen.is_some() && matches!(accion, Accion::Reiniciar | Accion::Terminar { .. }) {
+        if origen.is_some() && matches!(accion, Action::Restart | Action::Finish { .. }) {
             return Err(AppError::new(ErrorCode::Rejected).with("motivo", "SinPermiso"));
         }
         let ahora = ahora_ms();
         // El fantasma mira la partida de antes y la de después (solo si está
         // encendido: la copia no sale gratis).
-        let antes = (self.partida().sparring.intensidad != Intensidad::Apagado)
-            .then(|| self.partida().clone());
+        let antes =
+            (self.partida().sparring.intensity != Intensity::Off).then(|| self.partida().clone());
         let tapete_nuevo = match &accion {
-            Accion::CambiarTapete { tapete } => Some(tapete.clone()),
+            Action::ChangePlaymat { playmat: tapete } => Some(tapete.clone()),
             _ => None,
         };
-        let hecho = if accion == Accion::Reiniciar {
+        let hecho = if accion == Action::Restart {
             let primero = self.primero();
             let p = partida(&self.config, &self.mazos, semilla(), primero)?;
-            self.registro.reemplazar(actor, p, ahora)?
+            self.registro.replace(actor, p, ahora)?
         } else {
-            self.registro
-                .procesar(&Intencion { actor, accion }, &mut self.azar, ahora)?
+            self.registro.process(
+                &Intent {
+                    actor,
+                    action: accion,
+                },
+                &mut self.azar,
+                ahora,
+            )?
         };
         let reaccion = antes.and_then(|a| {
-            mesa::sparring::reaccionar(&a, self.registro.partida(), &hecho.evento, &mut self.azar)
+            mesa::sparring::react(&a, self.registro.game(), &hecho.event, &mut self.azar)
         });
         // El tapete nuevo sigue en «Otra partida» y en la siguiente del
         // encuentro: la partida nueva sale de los mazos.
         if let Some(tapete) = tapete_nuevo {
-            if let Some(i) = self.partida().jugadores.iter().position(|j| j.id == actor) {
+            if let Some(i) = self.partida().players.iter().position(|j| j.id == actor) {
                 if let Some(m) = self.mazos.get_mut(i) {
-                    m.tapete = tapete;
+                    m.playmat = tapete;
                 }
             }
         }
@@ -492,21 +493,21 @@ impl Sesion {
         if let Some(reaccion) = reaccion {
             let h = self
                 .registro
-                .de_la_mesa(Cambio::Sparring { reaccion }, ahora)?;
+                .from_table(Change::Sparring { reaction: reaccion }, ahora)?;
             self.publicar(h, None);
         }
         Ok(())
     }
 
     /// El tapete que tiene ahora en la partida quien juega aquí.
-    pub fn mi_tapete(&self) -> Option<&RefImagen> {
+    pub fn mi_tapete(&self) -> Option<&ImageRef> {
         self.partida()
-            .jugador(self.yo)
-            .and_then(|j| j.tapete.as_ref())
+            .player(self.yo)
+            .and_then(|j| j.playmat.as_ref())
     }
 
     /// En el invitado: un evento del anfitrión, en orden de `seq`.
-    pub fn recibir(&mut self, ev: Evento, huella: Option<&str>) -> Recibido {
+    pub fn recibir(&mut self, ev: Event, huella: Option<&str>) -> Recibido {
         let ultimo = self.partida().seq;
         if ev.seq <= ultimo {
             return Recibido::Tirado;
@@ -514,20 +515,26 @@ impl Sesion {
         if ev.seq > ultimo + 1 {
             return Recibido::Hueco(ultimo + 1);
         }
-        let Ok(tocado) = self.registro.recibir(ev.clone()) else {
+        let Ok(tocado) = self.registro.receive(ev.clone()) else {
             return Recibido::Desfase;
         };
-        if huella.is_some_and(|h| h != mesa::huella(self.partida())) {
+        if huella.is_some_and(|h| h != mesa::fingerprint(self.partida())) {
             tracing::warn!(seq = ev.seq, "la partida no coincide con la del anfitrión");
             return Recibido::Desfase;
         }
-        self.publicar(mesa::registro::Hecho { evento: ev, tocado }, None);
+        self.publicar(
+            mesa::log::Done {
+                event: ev,
+                touched: tocado,
+            },
+            None,
+        );
         Recibido::Aplicado
     }
 
     /// En el invitado: la partida entera (al volver o si se desfasó).
-    pub fn recibir_partida(&mut self, partida: Partida, yo: IdJugador) {
-        self.registro = Registro::nuevo(partida, ModoDeshacer::UltimaPropia);
+    pub fn recibir_partida(&mut self, partida: Game, yo: PlayerId) {
+        self.registro = Log::new_card(partida, UndoMode::OwnLast);
         self.yo = yo;
         // Una repetición abierta apuntaba al registro de antes: se rehace sobre
         // el nuevo, en su último punto.
@@ -556,20 +563,16 @@ impl Sesion {
 
     /// Apunta un evento hecho, se lo manda a la pantalla y, en el anfitrión,
     /// a los demás (`origen`: de qué intención remota viene).
-    pub(super) fn publicar(
-        &mut self,
-        hecho: mesa::registro::Hecho,
-        origen: Option<(IdJugador, u64)>,
-    ) {
+    pub(super) fn publicar(&mut self, hecho: mesa::log::Done, origen: Option<(PlayerId, u64)>) {
         if let Some(RedSesion::Anfitrion(a)) = &self.red {
-            a.difundir(self.registro.partida(), &hecho, origen);
+            a.difundir(self.registro.game(), &hecho, origen);
         }
         self.sin_guardar += 1;
         // Al terminar la partida, al historial (H2).
         if matches!(
-            &hecho.evento.cambio,
-            Cambio::Accion {
-                accion: Accion::Terminar { .. },
+            &hecho.event.change,
+            Change::Action {
+                action: Action::Finish { .. },
                 ..
             }
         ) {
@@ -583,13 +586,16 @@ impl Sesion {
             self.repeticion_al_dia();
             return;
         }
-        if let Cambio::Restaurar { deshecho, .. } = &hecho.evento.cambio {
+        if let Change::Restore {
+            undone: deshecho, ..
+        } = &hecho.event.change
+        {
             self.mandar(self.mensaje_tras_restaurar(*deshecho));
         } else {
-            let pa = parche(self.partida(), &hecho.tocado, self.mirador());
+            let pa = patch(self.partida(), &hecho.touched, self.mirador());
             self.mandar(MensajeMesa::Parche {
                 parche: Box::new(pa),
-                evento: Box::new(hecho.evento),
+                evento: Box::new(hecho.event),
             });
         }
     }
@@ -598,33 +604,33 @@ impl Sesion {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use mesa::modelo::{InfoCarta, OrigenCarta, RefImagen};
-    use mesa::preparar::{CartaDeMesa, Seccion};
+    use mesa::model::{CardInfo, CardOrigin, ImageRef};
+    use mesa::setup::{TableCard, TableSection};
 
-    pub fn mazo() -> DeckDeMesa {
-        let carta = |i: usize, tipo: &str| CartaDeMesa {
-            carta_deck: format!("c{i}"),
-            seccion: Seccion::Mazo,
-            origen: OrigenCarta {
-                carta_deck: format!("c{i}"),
-                nombre: format!("Carta {i}"),
-                caras: vec![RefImagen::Generica],
-                dorso: RefImagen::Generica,
+    pub fn mazo() -> TableDeck {
+        let carta = |i: usize, tipo: &str| TableCard {
+            deck_card: format!("c{i}"),
+            section: TableSection::Deck,
+            origin: CardOrigin {
+                deck_card: format!("c{i}"),
+                name: format!("Carta {i}"),
+                faces: vec![ImageRef::Generic],
+                back: ImageRef::Generic,
                 scryfall_id: None,
-                info: InfoCarta {
-                    tipo: Some(tipo.into()),
-                    es_tierra: tipo.contains("Land"),
-                    ..InfoCarta::default()
+                info: CardInfo {
+                    kind: Some(tipo.into()),
+                    is_land: tipo.contains("Land"),
+                    ..CardInfo::default()
                 },
             },
         };
-        DeckDeMesa {
-            nombre: "Prueba".into(),
-            cartas: (0..60)
+        TableDeck {
+            name: "Prueba".into(),
+            cards: (0..60)
                 .map(|i| carta(i, if i % 3 == 0 { "Land" } else { "Creature" }))
                 .collect(),
-            tapete: None,
-            dorso: RefImagen::Generica,
+            playmat: None,
+            back: ImageRef::Generic,
         }
     }
 
@@ -638,10 +644,10 @@ pub(crate) mod tests {
                 lista: None,
                 equipo: None,
             }],
-            formato: Formato::Constructed,
-            variantes: Variantes::default(),
+            formato: Format::Constructed,
+            variantes: Variants::default(),
             opciones: None,
-            intensidad: Intensidad::Apagado,
+            intensidad: Intensity::Off,
             equipos: Vec::new(),
             al_mejor_de: None,
             primero: None,
@@ -651,30 +657,30 @@ pub(crate) mod tests {
     #[test]
     fn cincuenta_acciones_dan_la_misma_vista_por_parches() {
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         // La vista de la pantalla al suscribirse, y los parches que le irían
         // llegando por el canal.
         let mut v = s.vista();
-        let mut azar = Azar::new(5);
+        let mut azar = Rng::new(5);
         let mut hechas = 0;
         while hechas < 50 {
-            let accion = match azar.menor_que(4) {
-                0 => Accion::Robar { n: 1 },
-                1 => Accion::Moler { n: 1 },
-                2 => Accion::PasarTurno,
-                _ => Accion::Vida {
-                    jugador: IdJugador(0),
+            let accion = match azar.below(4) {
+                0 => Action::Draw { n: 1 },
+                1 => Action::Mill { n: 1 },
+                2 => Action::PassTurn,
+                _ => Action::Life {
+                    player: PlayerId(0),
                     delta: -1,
                 },
             };
-            let antes = s.registro.eventos.len();
+            let antes = s.registro.events.len();
             if s.accion(accion, None).is_ok() {
                 hechas += 1;
-                let ev = s.registro.eventos[antes].clone();
-                let mut p = s.registro.en(ev.seq - 1).unwrap();
-                let t = mesa::aplicar(&mut p, &ev).unwrap();
-                mesa::vista::aplicar_parche(&mut v, &parche(s.partida(), &t, s.mirador()));
+                let ev = s.registro.events[antes].clone();
+                let mut p = s.registro.within(ev.seq - 1).unwrap();
+                let t = mesa::apply(&mut p, &ev).unwrap();
+                mesa::view::apply_patch(&mut v, &patch(s.partida(), &t, s.mirador()));
             }
         }
         assert_eq!(v, s.vista());
@@ -698,7 +704,7 @@ pub(crate) mod tests {
     #[test]
     fn un_rechazo_llega_como_error_con_su_motivo() {
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        let e = s.accion(Accion::PasarTurno, None).unwrap_err();
+        let e = s.accion(Action::PassTurn, None).unwrap_err();
         assert_eq!(e.code, ErrorCode::Rejected);
         assert_eq!(e.params["motivo"], "NoSePuede");
     }
@@ -707,70 +713,72 @@ pub(crate) mod tests {
     /// reacción; «Resolverla» quita la carta y deshacer la devuelve.
     #[test]
     fn el_fantasma_reacciona_y_deshacer_lo_devuelve_todo() {
-        use mesa::accion::{Destino, Sitio, ZonaDestino};
-        use mesa::modelo::{Pos, RefZona, Zona};
-        use mesa::sparring::{Decision, TipoReaccion};
+        use mesa::action::{Destination, DestinationZone, Position};
+        use mesa::model::{Pos, Zone, ZoneRef};
+        use mesa::sparring::{Decision, ReactionKind};
         let mut c = config();
-        c.intensidad = Intensidad::Despiadado;
+        c.intensidad = Intensity::Ruthless;
         let mut s = Sesion::nueva(c, vec![mazo()]).unwrap();
-        s.azar = Azar::new(42);
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.azar = Rng::new(42);
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         for _ in 0..5 {
-            s.accion(Accion::PasarTurno, None).unwrap();
+            s.accion(Action::PassTurn, None).unwrap();
         }
-        assert_eq!(s.partida().turno.ronda, 6);
+        assert_eq!(s.partida().turn.round, 6);
         let yo = s.yo;
-        let campo = RefZona::de(yo, Zona::Campo);
-        let biblioteca = RefZona::de(yo, Zona::Biblioteca);
+        let campo = ZoneRef::from(yo, Zone::Battlefield);
+        let biblioteca = ZoneRef::from(yo, Zone::Library);
         for _ in 0..30 {
             // Una criatura de la biblioteca, directa al campo.
-            let Some(id) =
-                s.partida().zona(&biblioteca).iter().copied().find(|c| {
-                    s.partida().cartas[c].origen.info.tipo.as_deref() == Some("Creature")
-                })
+            let Some(id) = s
+                .partida()
+                .zone(&biblioteca)
+                .iter()
+                .copied()
+                .find(|c| s.partida().cards[c].origin.info.kind.as_deref() == Some("Creature"))
             else {
                 break;
             };
             s.accion(
-                Accion::Mover {
-                    cartas: vec![id],
-                    a: Destino {
-                        zona: ZonaDestino::De(Zona::Campo),
-                        jugador: Some(yo),
-                        sitio: Sitio::EnCampo(Pos::nueva(5_000, 5_000)),
+                Action::Move {
+                    cards: vec![id],
+                    to: Destination {
+                        zone: DestinationZone::Owned(Zone::Battlefield),
+                        player: Some(yo),
+                        position: Position::OnBattlefield(Pos::is_new(5_000, 5_000)),
                     },
-                    como: None,
+                    how: None,
                 },
                 None,
             )
             .unwrap();
-            let Some(r) = s.partida().sparring.reacciones.last().cloned() else {
+            let Some(r) = s.partida().sparring.reactions.last().cloned() else {
                 continue;
             };
             // Llegó como evento de la mesa, justo detrás.
-            let ultimo = s.registro.eventos.last().unwrap();
-            assert_eq!(ultimo.actor, mesa::accion::Actor::Mesa);
-            assert_eq!(ultimo.seq, r.reaccion.id);
+            let ultimo = s.registro.events.last().unwrap();
+            assert_eq!(ultimo.actor, mesa::action::Actor::Table);
+            assert_eq!(ultimo.seq, r.reaction.id);
             let antes = s.partida().clone();
-            let eleccion = (r.reaccion.tipo == TipoReaccion::Sacrificio).then_some(id);
+            let eleccion = (r.reaction.kind == ReactionKind::Sacrifice).then_some(id);
             s.accion(
-                Accion::DecidirSparring {
-                    reaccion: r.reaccion.id,
-                    decision: Decision::Aceptar,
-                    eleccion,
+                Action::DecideSparring {
+                    reaction: r.reaction.id,
+                    decision: Decision::Accept,
+                    choice: eleccion,
                 },
                 None,
             )
             .unwrap();
-            let quitada = r.reaccion.objetivo.first().copied().unwrap_or(id);
-            if r.reaccion.tipo != TipoReaccion::Barrer {
-                assert!(!s.partida().zona(&campo).contains(&quitada));
+            let quitada = r.reaction.target.first().copied().unwrap_or(id);
+            if r.reaction.kind != ReactionKind::Wipe {
+                assert!(!s.partida().zone(&campo).contains(&quitada));
             }
             // Deshacer la decisión lo devuelve todo.
-            s.accion(Accion::Deshacer { hasta: None }, None).unwrap();
-            assert_eq!(s.partida().cartas, antes.cartas);
-            assert_eq!(s.partida().zonas, antes.zonas);
+            s.accion(Action::Undo { until: None }, None).unwrap();
+            assert_eq!(s.partida().cards, antes.cards);
+            assert_eq!(s.partida().zones, antes.zones);
             return;
         }
         panic!("el fantasma no reaccionó");
@@ -789,13 +797,13 @@ pub(crate) mod tests {
         Sesion::nueva(c, vec![mazo(), mazo()]).unwrap()
     }
 
-    fn mano_visible(s: &Sesion, de: u8) -> Option<Vec<mesa::IdCarta>> {
-        let z = mesa::modelo::RefZona::de(IdJugador(de), mesa::modelo::Zona::Mano);
+    fn mano_visible(s: &Sesion, de: u8) -> Option<Vec<mesa::CardId>> {
+        let z = mesa::model::ZoneRef::from(PlayerId(de), mesa::model::Zone::Hand);
         s.vista()
-            .zonas
+            .zones
             .into_iter()
-            .find(|v| v.zona == z)
-            .and_then(|v| v.cartas)
+            .find(|v| v.zone == z)
+            .and_then(|v| v.cards)
     }
 
     #[test]
@@ -803,21 +811,21 @@ pub(crate) mod tests {
         let mut s = local_de_dos();
         assert!(mano_visible(&s, 0).is_some_and(|m| m.len() == 7));
         assert!(mano_visible(&s, 1).is_none());
-        s.cambiar_yo(IdJugador(1)).unwrap();
-        assert_eq!(s.vista().yo, Some(IdJugador(1)));
+        s.cambiar_yo(PlayerId(1)).unwrap();
+        assert_eq!(s.vista().me, Some(PlayerId(1)));
         assert!(mano_visible(&s, 1).is_some_and(|m| m.len() == 7));
         assert!(mano_visible(&s, 0).is_none());
         // Un jugador que no existe no cambia nada.
-        assert!(s.cambiar_yo(IdJugador(7)).is_err());
-        assert_eq!(s.yo, IdJugador(1));
+        assert!(s.cambiar_yo(PlayerId(7)).is_err());
+        assert_eq!(s.yo, PlayerId(1));
         // Y las acciones salen a nombre del que mira.
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         assert!(s
             .partida()
             .mulligan
             .as_ref()
-            .is_some_and(|m| m.decididos == vec![IdJugador(1)]));
+            .is_some_and(|m| m.decided == vec![PlayerId(1)]));
     }
 
     #[test]
@@ -826,10 +834,10 @@ pub(crate) mod tests {
         s.red = Some(RedSesion::Anfitrion(
             crate::red::anfitrion::Anfitrion::nuevo("A".into(), "s".into()),
         ));
-        let e = s.cambiar_yo(IdJugador(1)).unwrap_err();
+        let e = s.cambiar_yo(PlayerId(1)).unwrap_err();
         assert_eq!(e.code, ErrorCode::Rejected);
         let e = s
-            .accion(Accion::QuedarseCon { al_fondo: vec![] }, Some(IdJugador(1)))
+            .accion(Action::KeepHand { to_bottom: vec![] }, Some(PlayerId(1)))
             .unwrap_err();
         assert_eq!(e.code, ErrorCode::Rejected);
     }
@@ -837,11 +845,11 @@ pub(crate) mod tests {
     #[test]
     fn reiniciar_empieza_otra_con_la_misma_lista() {
         let mut s = Sesion::nueva(config(), vec![mazo()]).unwrap();
-        s.accion(Accion::QuedarseCon { al_fondo: vec![] }, None)
+        s.accion(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
-        s.accion(Accion::Reiniciar, None).unwrap();
+        s.accion(Action::Restart, None).unwrap();
         assert!(s.partida().mulligan.is_some());
-        assert_eq!(s.partida().cartas.len(), 60);
+        assert_eq!(s.partida().cards.len(), 60);
     }
 
     #[test]
@@ -861,9 +869,9 @@ pub(crate) mod tests {
         });
         let mut s = local_de_dos();
         s.suscribir(canal);
-        s.accion(Accion::Mulligan, None).unwrap();
-        s.accion(Accion::Deshacer { hasta: None }, None).unwrap();
-        s.accion(Accion::Reiniciar, None).unwrap();
+        s.accion(Action::Mulligan, None).unwrap();
+        s.accion(Action::Undo { until: None }, None).unwrap();
+        s.accion(Action::Restart, None).unwrap();
         // Suscribirse, deshacer (aunque vuelva a dejarla sin empezar) y otra partida.
         assert_eq!(*nuevas.lock().unwrap(), vec![false, false, true]);
     }
@@ -871,15 +879,15 @@ pub(crate) mod tests {
     #[test]
     fn empieza_quien_se_eligio_y_reiniciar_lo_respeta() {
         let mut s = local_de_dos();
-        s.config.primero = Some(IdJugador(1));
-        s.accion(Accion::Reiniciar, None).unwrap();
-        assert_eq!(s.partida().turno.primero, IdJugador(1));
-        assert_eq!(s.partida().turno.activo, IdJugador(1));
+        s.config.primero = Some(PlayerId(1));
+        s.accion(Action::Restart, None).unwrap();
+        assert_eq!(s.partida().turn.first, PlayerId(1));
+        assert_eq!(s.partida().turn.active, PlayerId(1));
         // Una sesión nueva con la elección hecha empieza igual.
         let mut c = config();
         c.jugadores.push(s.config.jugadores[1].clone());
-        c.primero = Some(IdJugador(1));
+        c.primero = Some(PlayerId(1));
         let n = Sesion::nueva(c, vec![mazo(), mazo()]).unwrap();
-        assert_eq!(n.partida().turno.primero, IdJugador(1));
+        assert_eq!(n.partida().turn.first, PlayerId(1));
     }
 }

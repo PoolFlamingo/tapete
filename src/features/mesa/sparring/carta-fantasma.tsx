@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { OrigenCarta } from "@/bindings/OrigenCarta";
+import type { CardOrigin } from "@/bindings/CardOrigin";
 import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { ImagenCarta } from "../imagen-carta";
@@ -10,9 +10,9 @@ import { ImagenCarta } from "../imagen-carta";
  * el coste sobre el reverso.
  */
 
-const pedidas = new Map<string, Promise<OrigenCarta | null>>();
+const pedidas = new Map<string, Promise<CardOrigin | null>>();
 
-function pedir(nombre: string): Promise<OrigenCarta | null> {
+function pedir(nombre: string): Promise<CardOrigin | null> {
 	let p = pedidas.get(nombre);
 	if (!p) {
 		p = call("mesa_sparring_carta", { nombre }).catch(() => {
@@ -36,7 +36,7 @@ export function CartaFantasma({
 	/** Entera, sin recortar (la carta en grande del móvil). */
 	contener?: boolean;
 }) {
-	const [origen, setOrigen] = useState<OrigenCarta | null>(null);
+	const [origen, setOrigen] = useState<CardOrigin | null>(null);
 	useEffect(() => {
 		let vivo = true;
 		setOrigen(null);

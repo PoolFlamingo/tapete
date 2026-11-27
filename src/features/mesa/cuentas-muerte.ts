@@ -1,5 +1,5 @@
-import type { Causa } from "@/bindings/Causa";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { Cause } from "@/bindings/Cause";
+import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
  * **Muertes y «de quién fue el daño»** (G8). La cuenta de quién está fuera la
@@ -18,7 +18,7 @@ export const REPOSO_DANO_MS = 1_200;
 export const DURA_PREGUNTA_MS = 12_000;
 
 /** Una clave que cambia cuando cambia el motivo (para volver a preguntar). */
-export function claveCausa(c: Causa): string {
+export function claveCausa(c: Cause): string {
 	return c.tipo === "comandante" ? `comandante:${c.carta}` : c.tipo;
 }
 
@@ -28,12 +28,12 @@ export function claveCausa(c: Causa): string {
  * daño y, si no, el jugador del turno. `null`: nadie en concreto.
  */
 export function eliminadoPorDefecto(o: {
-	causa: Causa;
-	jugador: IdJugador;
-	activo: IdJugador;
-	ultimoDano: IdJugador | undefined;
-	vivos: readonly IdJugador[];
-}): IdJugador | null {
+	causa: Cause;
+	jugador: PlayerId;
+	activo: PlayerId;
+	ultimoDano: PlayerId | undefined;
+	vivos: readonly PlayerId[];
+}): PlayerId | null {
 	const { causa, jugador, activo, ultimoDano, vivos } = o;
 	if (causa.tipo === "comandante" && causa.de !== jugador) return causa.de;
 	if (ultimoDano !== undefined && ultimoDano !== jugador) return ultimoDano;
@@ -48,9 +48,9 @@ export function eliminadoPorDefecto(o: {
  */
 export function debePreguntarDano(o: {
 	total: number;
-	jugador: IdJugador;
-	activo: IdJugador;
-	vivos: readonly IdJugador[];
+	jugador: PlayerId;
+	activo: PlayerId;
+	vivos: readonly PlayerId[];
 	controlado: boolean;
 	terminada: boolean;
 }): boolean {
@@ -76,10 +76,10 @@ export const ESPERA_SALTAR_MS = 30_000;
 
 /** El siguiente asiento que sigue en la partida después de `activo` (el que puede saltar su turno). */
 export function siguienteVivo(
-	asientos: readonly IdJugador[],
-	vivos: readonly IdJugador[],
-	activo: IdJugador,
-): IdJugador | null {
+	asientos: readonly PlayerId[],
+	vivos: readonly PlayerId[],
+	activo: PlayerId,
+): PlayerId | null {
 	const i = asientos.indexOf(activo);
 	if (i < 0) return null;
 	for (let k = 1; k < asientos.length; k++) {

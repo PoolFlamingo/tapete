@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use mesa::{IdCarta, IdJugador};
+use mesa::{CardId, PlayerId};
 use serde::Serialize;
 use tauri::{Emitter, Manager};
 use ts_rs::TS;
@@ -57,28 +57,28 @@ pub enum AvisoRed {
     /// tablero, en coordenadas 0–10.000. Nada de esto se guarda.
     #[serde(rename_all = "camelCase")]
     Fantasma {
-        jugador: IdJugador,
-        tablero: IdJugador,
-        carta: Option<IdCarta>,
+        jugador: PlayerId,
+        tablero: PlayerId,
+        carta: Option<CardId>,
         /// Las demás cartas que arrastra con ella.
-        mas: Vec<IdCarta>,
+        mas: Vec<CardId>,
         x: u16,
         y: u16,
     },
     /// Alguien señala una carta o a un jugador (un aro de 2 s).
     Senal {
-        jugador: IdJugador,
-        carta: Option<IdCarta>,
-        a: Option<IdJugador>,
+        jugador: PlayerId,
+        carta: Option<CardId>,
+        a: Option<PlayerId>,
     },
     /// El anfitrión no vuelve: se prueba con el siguiente (Fase K).
     BuscandoAnfitrion {
-        candidato: IdJugador,
+        candidato: PlayerId,
     },
     /// Hay anfitrión nuevo (`soy_yo`: esta app).
     #[serde(rename_all = "camelCase")]
     NuevoAnfitrion {
-        jugador: IdJugador,
+        jugador: PlayerId,
         soy_yo: bool,
     },
     /// Esta app es el anfitrión: cuántos jugadores están conectados (con

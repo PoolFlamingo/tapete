@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { CardId } from "@/bindings/CardId";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -73,7 +73,7 @@ export function DanoComandanteDialog() {
 	);
 }
 
-function Punto({ jugador }: { jugador: IdJugador }) {
+function Punto({ jugador }: { jugador: PlayerId }) {
 	const color = useMesa((s) => s.jugadores[jugador]?.color ?? "transparent");
 	return <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
@@ -116,7 +116,7 @@ function FilaJugador({
 	comandantes,
 	limite,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	comandantes: Comandante[];
 	limite: number;
 }) {
@@ -142,7 +142,7 @@ function Celda({
 	comandante,
 	limite,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	comandante: Comandante;
 	limite: number;
 }) {
@@ -156,7 +156,7 @@ function Celda({
 		void hacer({
 			que: "danoComandante",
 			jugador,
-			comandante: comandante.id as IdCarta,
+			comandante: comandante.id as CardId,
 			delta: deltaSeguro(dano, delta),
 		});
 	return (

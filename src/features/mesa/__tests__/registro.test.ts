@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Accion } from "@/bindings/Accion";
-import type { Cambio } from "@/bindings/Cambio";
-import type { Evento } from "@/bindings/Evento";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { Action } from "@/bindings/Action";
+import type { CardView } from "@/bindings/CardView";
+import type { Change } from "@/bindings/Change";
+import type { Event } from "@/bindings/Event";
 import {
 	CATEGORIAS_DE_ACCION,
 	CATEGORIAS_DE_CAMBIO,
@@ -14,13 +14,13 @@ import { FRASES, piezasDeTexto, textoDeEvento } from "../textos-eventos";
 const t = (es: string, vars?: Record<string, string | number>) =>
 	es.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`));
 
-const ev = (seq: number, tMs: number, cambio: Cambio): Evento => ({
+const ev = (seq: number, tMs: number, cambio: Change): Event => ({
 	seq,
 	tMs,
 	actor: { tipo: "jugador", id: 0 },
 	cambio,
 });
-const accion = (seq: number, tMs: number, a: Accion) => ev(seq, tMs, { tipo: "accion", accion: a });
+const accion = (seq: number, tMs: number, a: Action) => ev(seq, tMs, { tipo: "accion", accion: a });
 
 describe("categorías y frases", () => {
 	it("cada acción tiene frase y categoría (y al revés)", () => {
@@ -65,13 +65,13 @@ describe("duracionDeTurno", () => {
 });
 
 describe("cartaParaApilar", () => {
-	const mover = (id: number, zona: "campo" | "mano"): Accion => ({
+	const mover = (id: number, zona: "campo" | "mano"): Action => ({
 		que: "mover",
 		cartas: [id],
 		a: { zona: { tipo: "de", zona }, jugador: null, sitio: "arriba" } as never,
 		como: null,
 	});
-	const enCampo = { zona: { tipo: "de", jugador: 0, zona: "campo" } } as VistaCarta;
+	const enCampo = { zona: { tipo: "de", jugador: 0, zona: "campo" } } as CardView;
 	it("solo una carta que se puso en el campo y sigue allí", () => {
 		const reg = [accion(1, 0, mover(7, "campo")), accion(2, 0, mover(8, "mano"))];
 		expect(cartaParaApilar(reg, 0, { 7: enCampo, 8: enCampo })).toBe(7);
@@ -86,7 +86,7 @@ describe("cartaParaApilar", () => {
 });
 
 describe("textos en piezas", () => {
-	const cartas = { 7: { origen: { nombre: "Sol Ring" } } } as unknown as Record<number, VistaCarta>;
+	const cartas = { 7: { origen: { nombre: "Sol Ring" } } } as unknown as Record<number, CardView>;
 	const jugadores = { 0: { nombre: "Ana" } } as never;
 	it("el nombre de la carta sale como pieza aparte", () => {
 		const e = accion(1, 0, { que: "adjuntar", carta: 7, a: 3 } as never);
@@ -110,7 +110,7 @@ describe("textos en piezas", () => {
 				porQue: { clave: "contrarrestar", params: {} },
 				base: [],
 			},
-		} as unknown as Cambio);
+		} as unknown as Change);
 		const texto = textoDeEvento(e, { cartas, jugadores }, t, true);
 		expect(piezasDeTexto(texto)).toEqual([
 			"El fantasma contrarresta ",

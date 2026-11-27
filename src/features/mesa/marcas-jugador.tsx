@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
 import { AyudaAlTocar } from "@/components/ayuda-al-tocar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -20,7 +20,7 @@ export function MarcasJugador({
 	pequeno = false,
 	className,
 }: {
-	jugador: IdJugador;
+	jugador: PlayerId;
 	pequeno?: boolean;
 	className?: string;
 }) {

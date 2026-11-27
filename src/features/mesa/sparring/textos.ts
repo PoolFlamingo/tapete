@@ -1,7 +1,7 @@
-import type { Explicacion } from "@/bindings/Explicacion";
-import type { Intensidad } from "@/bindings/Intensidad";
-import type { ReaccionSparring } from "@/bindings/ReaccionSparring";
-import type { TipoReaccion } from "@/bindings/TipoReaccion";
+import type { Explanation } from "@/bindings/Explanation";
+import type { Intensity } from "@/bindings/Intensity";
+import type { ReactionKind } from "@/bindings/ReactionKind";
+import type { SparringReaction } from "@/bindings/SparringReaction";
 import { paraTraducir } from "@/components/language-provider";
 
 /**
@@ -12,19 +12,19 @@ import { paraTraducir } from "@/components/language-provider";
 
 type T = (es: string, vars?: Record<string, string | number>) => string;
 
-export const INTENSIDADES: { valor: Intensidad; nombre: string }[] = [
+export const INTENSIDADES: { valor: Intensity; nombre: string }[] = [
 	{ valor: "apagado", nombre: paraTraducir("Desactivado") },
 	{ valor: "suave", nombre: paraTraducir("Ligero") },
 	{ valor: "realista", nombre: paraTraducir("Realista") },
 	{ valor: "despiadado", nombre: paraTraducir("Despiadado") },
 ];
 
-export function nombreIntensidad(i: Intensidad, t: T): string {
+export function nombreIntensidad(i: Intensity, t: T): string {
 	return t(INTENSIDADES.find((x) => x.valor === i)?.nombre ?? "Desactivado");
 }
 
 /** Lo que hace la reacción, como título («Exilia tu Metallic Mimic»). */
-export function titulo(r: ReaccionSparring, objetivo: string, t: T): string {
+export function titulo(r: SparringReaction, objetivo: string, t: T): string {
 	const n = r.objetivo.length;
 	switch (r.tipo) {
 		case "eliminar":
@@ -49,7 +49,7 @@ export function titulo(r: ReaccionSparring, objetivo: string, t: T): string {
 }
 
 /** «¿Por qué ahora?». */
-export function porQue(e: Explicacion, t: T): string {
+export function porQue(e: Explanation, t: T): string {
 	const p = e.params;
 	switch (e.clave) {
 		case "contrarrestar":
@@ -76,7 +76,7 @@ export function porQue(e: Explicacion, t: T): string {
 	}
 }
 
-const REPARTO: Record<TipoReaccion, string> = {
+const REPARTO: Record<ReactionKind, string> = {
 	eliminar: paraTraducir("Las eliminaciones son el {pct} % de toda la interacción"),
 	contrarrestar: paraTraducir("Los contrahechizos son el {pct} % de toda la interacción"),
 	barrer: paraTraducir("Los barridos son el {pct} % de toda la interacción"),
@@ -85,11 +85,11 @@ const REPARTO: Record<TipoReaccion, string> = {
 };
 
 /** Una línea de «Ver el porqué». */
-export function lineaBase(e: Explicacion, t: T): string {
+export function lineaBase(e: Explanation, t: T): string {
 	const p = e.params;
 	switch (e.clave) {
 		case "reparto":
-			return t(REPARTO[p.tipo as TipoReaccion] ?? REPARTO.eliminar, p);
+			return t(REPARTO[p.tipo as ReactionKind] ?? REPARTO.eliminar, p);
 		case "ritmo":
 			return t("La ronda {ronda} está en el {pct} % del pico de este tipo de reacción", p);
 		case "amenaza":
@@ -104,7 +104,7 @@ export function lineaBase(e: Explicacion, t: T): string {
 			});
 		case "intensidad":
 			return t("Intensidad: {intensidad}", {
-				intensidad: nombreIntensidad((p.intensidad ?? "apagado") as Intensidad, t),
+				intensidad: nombreIntensidad((p.intensidad ?? "apagado") as Intensity, t),
 			});
 		case "probabilidad":
 			return t("Saltó con un {pct} % de probabilidad", p);
@@ -118,7 +118,7 @@ export function lineaBase(e: Explicacion, t: T): string {
 }
 
 /** El resumen de una reacción en el panel («Quitó Metallic Mimic»). */
-export function resumen(r: ReaccionSparring, objetivo: string, t: T): string {
+export function resumen(r: SparringReaction, objetivo: string, t: T): string {
 	switch (r.tipo) {
 		case "eliminar":
 			return t("Quitó {carta}", { carta: objetivo });
@@ -135,7 +135,7 @@ export function resumen(r: ReaccionSparring, objetivo: string, t: T): string {
 
 /** La línea del registro de la partida. */
 export function lineaRegistro(
-	r: ReaccionSparring,
+	r: SparringReaction,
 	objetivo: string,
 	t: T,
 	carta = r.carta.nombre,

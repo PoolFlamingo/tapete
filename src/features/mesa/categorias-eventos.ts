@@ -1,6 +1,6 @@
-import type { Accion } from "@/bindings/Accion";
-import type { Cambio } from "@/bindings/Cambio";
-import type { Evento } from "@/bindings/Evento";
+import type { Action } from "@/bindings/Action";
+import type { Change } from "@/bindings/Change";
+import type { Event } from "@/bindings/Event";
 
 /**
  * **A qué categoría pertenece cada evento** del registro: da el icono y el
@@ -23,7 +23,7 @@ export type CategoriaEvento =
 	| "deshacer"
 	| "otro";
 
-export const CATEGORIAS_DE_ACCION: Record<Accion["que"], CategoriaEvento> = {
+export const CATEGORIAS_DE_ACCION: Record<Action["que"], CategoriaEvento> = {
 	mover: "mover",
 	girar: "girar",
 	bocaAbajo: "girar",
@@ -138,7 +138,7 @@ export const CATEGORIAS_DE_ACCION: Record<Accion["que"], CategoriaEvento> = {
 	rehacer: "deshacer",
 };
 
-export const CATEGORIAS_DE_CAMBIO: Record<Cambio["tipo"], CategoriaEvento | null> = {
+export const CATEGORIAS_DE_CAMBIO: Record<Change["tipo"], CategoriaEvento | null> = {
 	/** La acción: la categoría la da cada `Accion`. */
 	accion: null,
 	dados: "azar",
@@ -148,7 +148,7 @@ export const CATEGORIAS_DE_CAMBIO: Record<Cambio["tipo"], CategoriaEvento | null
 	sparring: "sparring",
 };
 
-export function categoriaDeEvento(ev: Evento): CategoriaEvento {
+export function categoriaDeEvento(ev: Event): CategoriaEvento {
 	const c = ev.cambio;
 	if (c.tipo === "accion") {
 		// Lo hecho por otro jugador cuenta como lo que se hizo.

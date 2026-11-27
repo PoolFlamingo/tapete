@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import { Fila, Selector } from "@/components/campos";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -16,7 +16,7 @@ const ESPERA_NOMBRE_MS = 300;
 const SIN_DECKS: never[] = [];
 
 /** Lo que se aplica cuando se cambia el deck o la lista desde la sala. */
-export type EleccionAplicada = { deckId: string; lista: string | null; formato: Formato };
+export type EleccionAplicada = { deckId: string; lista: string | null; formato: Format };
 
 /**
  * **Lo que cada uno elige en la sala de espera**: cómo se llama y, si juega,

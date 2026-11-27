@@ -2,7 +2,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import type { AvisoRed } from "@/bindings/AvisoRed";
 import type { ConfigMesa } from "@/bindings/ConfigMesa";
-import type { Formato } from "@/bindings/Formato";
+import type { Format } from "@/bindings/Format";
 import type { PeticionUnion } from "@/bindings/PeticionUnion";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { mensajeDeError } from "@/lib/errores";
@@ -190,7 +190,7 @@ export async function cambiarDeckAnfitrion(deckId: string): Promise<boolean> {
 export function cambiarDeckInvitado(
 	deckId: string,
 	lista: string | null,
-	formato: Formato,
+	formato: Format,
 ): Promise<boolean> {
 	return conProgreso(
 		() => call("red_deck", { deckId, lista, formato }),

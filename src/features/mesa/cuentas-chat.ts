@@ -1,7 +1,7 @@
-import type { AvisoRapido } from "@/bindings/AvisoRapido";
-import type { Evento } from "@/bindings/Evento";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Senal } from "@/bindings/Senal";
+import type { Event } from "@/bindings/Event";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { QuickMessage } from "@/bindings/QuickMessage";
+import type { Signal } from "@/bindings/Signal";
 import { paraTraducir } from "@/components/language-provider";
 
 /**
@@ -17,7 +17,7 @@ export const MAX_CHAT = 500;
 export const BOCADILLO_MS = 6_000;
 
 /** Los avisos de un clic, con su texto y su tecla (Alt+1…6). */
-export const AVISOS: readonly { tipo: AvisoRapido; texto: string; tecla: string }[] = [
+export const AVISOS: readonly { tipo: QuickMessage; texto: string; tecla: string }[] = [
 	{ tipo: "espera", texto: paraTraducir("Espera"), tecla: "Alt+1" },
 	{ tipo: "respondo", texto: paraTraducir("Respondo"), tecla: "Alt+2" },
 	{ tipo: "ok", texto: paraTraducir("OK"), tecla: "Alt+3" },
@@ -31,7 +31,7 @@ export const AVISOS: readonly { tipo: AvisoRapido; texto: string; tecla: string 
  * Van como avisos del motor, no como texto libre: cada jugador las lee en su
  * idioma (`t()`), aunque quien las mande use otro.
  */
-export const AVISOS_AMIGABLES: readonly { tipo: AvisoRapido; texto: string }[] = [
+export const AVISOS_AMIGABLES: readonly { tipo: QuickMessage; texto: string }[] = [
 	{ tipo: "holaATodos", texto: paraTraducir("¡Hola a todos!") },
 	{ tipo: "buenaPartida", texto: paraTraducir("¡Buena partida!") },
 	{ tipo: "buenaJugada", texto: paraTraducir("¡Buena jugada!") },
@@ -49,7 +49,7 @@ export const AVISOS_AMIGABLES: readonly { tipo: AvisoRapido; texto: string }[] =
 ];
 
 /** Las señales de prioridad con su texto y su tecla (Ctrl+Mayús+1…4). */
-export const SENALES: readonly { senal: Senal; texto: string; atajo: string; tecla: string }[] = [
+export const SENALES: readonly { senal: Signal; texto: string; atajo: string; tecla: string }[] = [
 	{
 		senal: "sinRespuesta",
 		texto: paraTraducir("Sin respuesta"),
@@ -76,7 +76,7 @@ export const SENALES: readonly { senal: Senal; texto: string; atajo: string; tec
 	},
 ];
 
-export function textoDeAviso(tipo: AvisoRapido): string {
+export function textoDeAviso(tipo: QuickMessage): string {
 	return (
 		AVISOS.find((a) => a.tipo === tipo)?.texto ??
 		AVISOS_AMIGABLES.find((a) => a.tipo === tipo)?.texto ??
@@ -88,14 +88,14 @@ export function textoDeAviso(tipo: AvisoRapido): string {
 export type MensajeChat = {
 	seq: number;
 	tMs: number;
-	jugador: IdJugador;
+	jugador: PlayerId;
 	/** Texto escrito (`null` en un aviso). */
 	texto: string | null;
-	aviso: AvisoRapido | null;
+	aviso: QuickMessage | null;
 };
 
 /** El mensaje que lleva un evento, si es de chat o de aviso y de un jugador. */
-export function mensajeDeEvento(ev: Evento): MensajeChat | null {
+export function mensajeDeEvento(ev: Event): MensajeChat | null {
 	if (ev.cambio.tipo !== "accion" || ev.actor.tipo !== "jugador") return null;
 	const a = ev.cambio.accion;
 	const base = { seq: ev.seq, tMs: ev.tMs, jugador: ev.actor.id };
@@ -106,8 +106,8 @@ export function mensajeDeEvento(ev: Evento): MensajeChat | null {
 
 /** Los mensajes del registro, sin los de los jugadores silenciados (solo para quien silencia). */
 export function mensajesDeChat(
-	registro: readonly Evento[],
-	silenciados: readonly IdJugador[],
+	registro: readonly Event[],
+	silenciados: readonly PlayerId[],
 ): MensajeChat[] {
 	const fuera = new Set(silenciados);
 	const salida: MensajeChat[] = [];
@@ -135,6 +135,6 @@ export function teclaDeComunicacion(e: TeclaEvento): string | null {
 }
 
 /** La señal que queda al elegir `elegida` estando `actual`: la misma otra vez la quita. */
-export function senalTrasElegir(actual: Senal | null, elegida: Senal): Senal | null {
+export function senalTrasElegir(actual: Signal | null, elegida: Signal): Signal | null {
 	return actual === elegida ? null : elegida;
 }

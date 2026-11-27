@@ -399,9 +399,9 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
         super::listas::guardar(
             db,
             &d.id,
-            &mesa::lista::ListaDeJuego {
-                comandantes: cambiar(&l.comandantes),
-                cartas: cambiar(&l.cartas),
+            &mesa::list::GameList {
+                commanders: cambiar(&l.commanders),
+                cards: cambiar(&l.cards),
                 ..l
             },
         )?;
@@ -751,22 +751,22 @@ mod tests {
         crate::store::listas::guardar(
             &db,
             &deck.id,
-            &mesa::lista::ListaDeJuego {
+            &mesa::list::GameList {
                 id: String::new(),
-                nombre: "Torneo".into(),
-                comandantes: vec![a],
-                cartas: vec![b],
+                name: "Torneo".into(),
+                commanders: vec![a],
+                cards: vec![b],
             },
         )
         .unwrap();
         let copia = duplicate(&db, &deck.id, "Dos").unwrap();
         let l = crate::store::listas::de_deck(&db, &copia.id).unwrap();
         assert_eq!(l.len(), 1);
-        assert_eq!(l[0].comandantes, vec![copia.cards[0].id.clone()]);
-        assert_eq!(l[0].cartas, vec![copia.cards[1].id.clone()]);
+        assert_eq!(l[0].commanders, vec![copia.cards[0].id.clone()]);
+        assert_eq!(l[0].cards, vec![copia.cards[1].id.clone()]);
         // La del original sigue con los suyos.
         assert_eq!(
-            crate::store::listas::de_deck(&db, &deck.id).unwrap()[0].cartas,
+            crate::store::listas::de_deck(&db, &deck.id).unwrap()[0].cards,
             vec![deck.cards[1].id.clone()]
         );
     }

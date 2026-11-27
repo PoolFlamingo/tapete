@@ -24,8 +24,8 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use iroh::endpoint::Connection;
-use mesa::modelo::Partida;
-use mesa::{IdCarta, IdJugador, Mirador};
+use mesa::model::Game;
+use mesa::{CardId, PlayerId, Viewer};
 
 use super::anfitrion::Anfitrion;
 use super::mesa::{AvisoRed, Mesa};
@@ -111,11 +111,11 @@ impl Reloj {
 /// que traen una hora mayor que la del último.
 #[derive(Debug, Default)]
 pub struct Frescura {
-    ultimos: BTreeMap<(IdJugador, u8), u64>,
+    ultimos: BTreeMap<(PlayerId, u8), u64>,
 }
 
 impl Frescura {
-    pub fn admite(&mut self, jugador: IdJugador, clase: u8, t: u64) -> bool {
+    pub fn admite(&mut self, jugador: PlayerId, clase: u8, t: u64) -> bool {
         match self.ultimos.get(&(jugador, clase)) {
             Some(&u) if t <= u => false,
             _ => {
@@ -148,12 +148,12 @@ pub(super) fn enviar(conn: &Connection, d: &Datagrama) {
 
 /// Si un espectador vería esta carta tal como está ahora (si no, ni el
 /// movimiento de lo que arrastra le llega).
-pub fn visible_para_espectador(p: &Partida, carta: IdCarta) -> bool {
-    let Some(c) = p.cartas.get(&carta) else {
+pub fn visible_para_espectador(p: &Game, carta: CardId) -> bool {
+    let Some(c) = p.cards.get(&carta) else {
         return false;
     };
-    p.donde(carta)
-        .is_some_and(|(zona, i)| mesa::visibilidad::ve(p, c, &zona, i, Mirador::Espectador))
+    p.location(carta)
+        .is_some_and(|(zona, i)| mesa::visibility::sees(p, c, &zona, i, Viewer::Spectator))
 }
 
 fn limitar_coordenada(v: u16) -> u16 {
@@ -227,7 +227,7 @@ fn tratar_en_host<M: Mesa>(
                 return;
             }
             mas.truncate(MAX_MAS);
-            let cartas: Vec<IdCarta> = carta.into_iter().chain(mas.iter().copied()).collect();
+            let cartas: Vec<CardId> = carta.into_iter().chain(mas.iter().copied()).collect();
             let d = Datagrama::Fantasma {
                 jugador: quien,
                 tablero,
@@ -279,8 +279,8 @@ fn repartir<M: Mesa>(
     anf: &Arc<Anfitrion>,
     mesa: &M,
     d: &Datagrama,
-    excepto: Option<IdJugador>,
-    cartas: &[IdCarta],
+    excepto: Option<PlayerId>,
+    cartas: &[CardId],
 ) {
     // Primero la sesión y luego la sala, nunca al revés (orden de cerrojos).
     // Al espectador solo le llega si ve todas las cartas que se arrastran.
@@ -387,7 +387,7 @@ fn avisar_enlaces<M: Mesa>(
     let mut filas = filas.to_vec();
     if let Some((rtt, directo)) = medir(conn) {
         let mio = Enlace {
-            jugador: IdJugador(0),
+            jugador: PlayerId(0),
             rtt_ms: rtt_app.unwrap_or(rtt),
             directo,
         };
@@ -422,7 +422,7 @@ fn salida(state: &AppState) -> Option<Salida> {
 }
 
 /// Quién soy en la partida abierta (el asiento que mira esta pantalla).
-fn yo(state: &AppState) -> Option<IdJugador> {
+fn yo(state: &AppState) -> Option<PlayerId> {
     let g = match state.mesa.lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),
@@ -431,7 +431,7 @@ fn yo(state: &AppState) -> Option<IdJugador> {
 }
 
 /// Si lo que se mueve es visible para un espectador (todas las cartas).
-fn visible(state: &AppState, cartas: &[IdCarta]) -> bool {
+fn visible(state: &AppState, cartas: &[CardId]) -> bool {
     let g = match state.mesa.lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),
@@ -447,9 +447,9 @@ fn visible(state: &AppState, cartas: &[IdCarta]) -> bool {
 /// Sin partida en red (o mirando), no hace nada.
 pub fn mover_fantasma(
     state: &AppState,
-    tablero: IdJugador,
-    carta: Option<IdCarta>,
-    mut mas: Vec<IdCarta>,
+    tablero: PlayerId,
+    carta: Option<CardId>,
+    mut mas: Vec<CardId>,
     x: u16,
     y: u16,
 ) {
@@ -457,7 +457,7 @@ pub fn mover_fantasma(
         return;
     };
     mas.truncate(MAX_MAS);
-    let cartas: Vec<IdCarta> = carta.into_iter().chain(mas.iter().copied()).collect();
+    let cartas: Vec<CardId> = carta.into_iter().chain(mas.iter().copied()).collect();
     let d = Datagrama::Fantasma {
         jugador: yo,
         tablero,
@@ -471,7 +471,7 @@ pub fn mover_fantasma(
 }
 
 /// La pantalla señala una carta o un jugador (un aro de 2 s en todas).
-pub fn senalar(state: &AppState, carta: Option<IdCarta>, a: Option<IdJugador>) {
+pub fn senalar(state: &AppState, carta: Option<CardId>, a: Option<PlayerId>) {
     let (Some(salida), Some(yo)) = (salida(state), yo(state)) else {
         return;
     };
@@ -484,7 +484,7 @@ pub fn senalar(state: &AppState, carta: Option<IdCarta>, a: Option<IdJugador>) {
     mandar(state, salida, &d, yo, carta.as_slice());
 }
 
-fn mandar(state: &AppState, salida: Salida, d: &Datagrama, yo: IdJugador, cartas: &[IdCarta]) {
+fn mandar(state: &AppState, salida: Salida, d: &Datagrama, yo: PlayerId, cartas: &[CardId]) {
     match salida {
         Salida::Anfitrion(anf) => anf.repartir(d, Some(yo), visible(state, cartas)),
         Salida::Invitado(conn) => enviar(&conn, d),
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn los_datagramas_viejos_se_tiran_por_jugador_y_clase() {
         let mut f = Frescura::default();
-        let (a, b) = (IdJugador(0), IdJugador(1));
+        let (a, b) = (PlayerId(0), PlayerId(1));
         assert!(f.admite(a, CLASE_FANTASMA, 10));
         assert!(!f.admite(a, CLASE_FANTASMA, 10));
         assert!(!f.admite(a, CLASE_FANTASMA, 9));

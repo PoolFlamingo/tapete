@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Accion } from "@/bindings/Accion";
-import type { Evento } from "@/bindings/Evento";
+import type { Action } from "@/bindings/Action";
+import type { Event } from "@/bindings/Event";
 import { GRUPO_DE_SONIDO, sonidoDeEvento } from "../sonidos";
 
-const accion = (a: Accion, actor = 0): Evento => ({
+const accion = (a: Action, actor = 0): Event => ({
 	seq: 1,
 	tMs: 0,
 	actor: { tipo: "jugador", id: actor },
 	cambio: { tipo: "accion", accion: a },
 });
-const mover = (zona: "campo" | "mano"): Accion => ({
+const mover = (zona: "campo" | "mano"): Action => ({
 	que: "mover",
 	cartas: [1],
 	a: { zona: { tipo: "de", zona }, jugador: null, sitio: "arriba" } as never,
@@ -30,19 +30,19 @@ describe("sonido de cada evento", () => {
 		expect(sonidoDeEvento(accion({ que: "pasarTurno" }), null, 1)).toBe("turno");
 	});
 	it("mis mensajes no me suenan, los de otros sí", () => {
-		const chat: Accion = { que: "chat", texto: "hola" };
+		const chat: Action = { que: "chat", texto: "hola" };
 		expect(sonidoDeEvento(accion(chat, 0), 0, 0)).toBeNull();
 		expect(sonidoDeEvento(accion(chat, 1), 0, 0)).toBe("chat");
 		expect(sonidoDeEvento(accion({ que: "aviso", tipo: "ok" }, 1), 0, 0)).toBe("chat");
 	});
 	it("lo demás no suena y otra partida baraja", () => {
 		expect(sonidoDeEvento(accion({ que: "vida", jugador: 0, delta: 1 }), 0, 0)).toBeNull();
-		const otra: Evento = {
+		const otra: Event = {
 			...accion({ que: "robar", n: 1 }),
 			cambio: { tipo: "restaurar", deshecho: null },
 		};
 		expect(sonidoDeEvento(otra, 0, 0)).toBe("barajar");
-		const deshacer: Evento = { ...otra, cambio: { tipo: "restaurar", deshecho: 3 } };
+		const deshacer: Event = { ...otra, cambio: { tipo: "restaurar", deshecho: 3 } };
 		expect(sonidoDeEvento(deshacer, 0, 0)).toBeNull();
 	});
 	it("cada sonido pertenece a un interruptor", () => {

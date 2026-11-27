@@ -17,87 +17,108 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::ids::IdCarta;
+use crate::ids::CardId;
 
-pub mod amenaza;
-pub mod cartas;
-mod reacciones;
+pub mod cards;
+mod reactions;
+pub mod threat;
 
-pub use reacciones::{clave_tipo, factor, reaccionar};
+pub use reactions::{factor, react, type_key};
 
 /// Cuánto molesta el fantasma. De fábrica, apagado.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum Intensidad {
+pub enum Intensity {
     #[default]
-    Apagado,
-    Suave,
-    Realista,
-    Despiadado,
+    #[serde(rename = "apagado")]
+    Off,
+    #[serde(rename = "suave")]
+    Gentle,
+    #[serde(rename = "realista")]
+    Realistic,
+    #[serde(rename = "despiadado")]
+    Ruthless,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct EstadoSparring {
-    pub intensidad: Intensidad,
-    pub reacciones: Vec<ReaccionApuntada>,
+pub struct SparringState {
+    #[serde(rename = "intensidad")]
+    pub intensity: Intensity,
+    #[serde(rename = "reacciones")]
+    pub reactions: Vec<LoggedReaction>,
 }
 
 /// Una reacción de esta partida y lo que decidió el jugador.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct ReaccionApuntada {
-    pub ronda: u32,
-    pub reaccion: ReaccionSparring,
+pub struct LoggedReaction {
+    #[serde(rename = "ronda")]
+    pub round: u32,
+    #[serde(rename = "reaccion")]
+    pub reaction: SparringReaction,
     pub decision: Option<Decision>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum TipoReaccion {
-    Eliminar,
-    Contrarrestar,
-    Barrer,
-    Devolver,
-    Sacrificio,
+pub enum ReactionKind {
+    #[serde(rename = "eliminar")]
+    Eliminate,
+    #[serde(rename = "contrarrestar")]
+    CounterSpell,
+    #[serde(rename = "barrer")]
+    Wipe,
+    #[serde(rename = "devolver")]
+    Bounce,
+    #[serde(rename = "sacrificio")]
+    Sacrifice,
 }
 
 /// Lo que hace el fantasma: con qué carta y a qué.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct ReaccionSparring {
+pub struct SparringReaction {
     /// El `seq` del evento que la trajo.
     #[ts(type = "number")]
     pub id: u64,
-    pub tipo: TipoReaccion,
-    pub objetivo: Vec<IdCarta>,
-    pub carta: CartaFantasma,
+    #[serde(rename = "tipo")]
+    pub kind: ReactionKind,
+    #[serde(rename = "objetivo")]
+    pub target: Vec<CardId>,
+    #[serde(rename = "carta")]
+    pub card: PhantomCard,
     /// Lo eliminado va al exilio y no al cementerio («Farewell»).
-    pub exilia: bool,
-    pub por_que: Explicacion,
-    pub base: Vec<Explicacion>,
+    #[serde(rename = "exilia")]
+    pub exiles: bool,
+    #[serde(rename = "porQue")]
+    pub reason: Explanation,
+    pub base: Vec<Explanation>,
 }
 
 /// La carta con la que reacciona el fantasma.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct CartaFantasma {
-    pub nombre: String,
+pub struct PhantomCard {
+    #[serde(rename = "nombre")]
+    pub name: String,
     pub scryfall_id: String,
-    pub coste: String,
+    #[serde(rename = "coste")]
+    pub cost: String,
 }
 
 /// Un porqué como clave + parámetros: el texto lo pone la pantalla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
-pub struct Explicacion {
-    pub clave: String,
+pub struct Explanation {
+    #[serde(rename = "clave")]
+    pub key: String,
     pub params: BTreeMap<String, String>,
 }
 
@@ -107,9 +128,12 @@ pub struct Explicacion {
 #[ts(export)]
 pub enum Decision {
     /// «Resolverla»: se aplica.
-    Aceptar,
+    #[serde(rename = "aceptar")]
+    Accept,
     /// «Tengo respuesta»: se queda sin efecto.
-    TeniaRespuesta,
+    #[serde(rename = "teniaRespuesta")]
+    HadAnswer,
     /// «No aplica»: se quita.
-    NoAplica,
+    #[serde(rename = "noAplica")]
+    NotApplicable,
 }

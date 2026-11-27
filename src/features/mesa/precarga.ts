@@ -1,5 +1,5 @@
-import type { RefImagen } from "@/bindings/RefImagen";
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { ImageRef } from "@/bindings/ImageRef";
+import type { TableView } from "@/bindings/TableView";
 import { type AnchoMesa, urlMesa } from "@/lib/image-url";
 import { useUi } from "@/stores/ui-store";
 import { caraVisible } from "./imagen-carta";
@@ -14,8 +14,8 @@ const ANCHOS_FIJOS: AnchoMesa[] = [244, 146];
  * a la vista (campo, mano, lo de arriba de cada zona), los reversos y los
  * tapetes, a los anchos que pide el tablero. Pura, para probarla.
  */
-export function urlsAPrecargar(v: VistaMesa, calidad: AnchoMesa): string[] {
-	const refs: RefImagen[] = [];
+export function urlsAPrecargar(v: TableView, calidad: AnchoMesa): string[] {
+	const refs: ImageRef[] = [];
 	for (const j of v.jugadores) {
 		refs.push(j.dorso);
 	}
@@ -39,7 +39,7 @@ export function urlsAPrecargar(v: VistaMesa, calidad: AnchoMesa): string[] {
  * mesa (así no aparecen carta a carta), como mucho `ESPERA_PRECARGA_MS`: lo
  * que no llegue a tiempo sigue cargando y entra luego.
  */
-export function precargar(v: VistaMesa): Promise<void> {
+export function precargar(v: TableView): Promise<void> {
 	const urls = urlsAPrecargar(v, useUi.getState().mesa.calidad);
 	if (urls.length === 0) return Promise.resolve();
 	const todas = Promise.allSettled(

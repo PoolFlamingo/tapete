@@ -2,7 +2,7 @@ import { Channel } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import type { ConfigMesa } from "@/bindings/ConfigMesa";
 import type { MensajeMesa } from "@/bindings/MensajeMesa";
-import type { VistaMesa } from "@/bindings/VistaMesa";
+import type { TableView } from "@/bindings/TableView";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { mensajeDeError } from "@/lib/errores";
 import { call } from "@/lib/ipc";
@@ -52,10 +52,10 @@ export function esperarSorteo() {
 	empiezaEnRed = true;
 }
 
-const sectoresDe = (v: VistaMesa): Sector[] =>
+const sectoresDe = (v: TableView): Sector[] =>
 	v.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, color: j.color }));
 
-const esMio = (v: VistaMesa) => {
+const esMio = (v: TableView) => {
 	const papel = useRed.getState().papel;
 	return papel !== null && papel !== "espectador" && v.yo === v.general.turno.primero;
 };
@@ -70,7 +70,7 @@ async function seSorteo(): Promise<boolean> {
 }
 
 /** Enseña la ruleta de la primera vista, si toca. Se cumple cuando ya se ha visto. */
-async function sorteoDeLaPrimeraVista(v: VistaMesa): Promise<void> {
+async function sorteoDeLaPrimeraVista(v: TableView): Promise<void> {
 	const girando = useRuleta.getState().giro !== null;
 	const enRed = empiezaEnRed;
 	empiezaEnRed = false;
@@ -82,7 +82,7 @@ async function sorteoDeLaPrimeraVista(v: VistaMesa): Promise<void> {
 }
 
 /** «Otra partida» o la siguiente de un encuentro: no carga nada, pero también se sortea. */
-async function sorteoDeOtraPartida(v: VistaMesa) {
+async function sorteoDeOtraPartida(v: TableView) {
 	if (!tocaRuleta(v) || !(await seSorteo())) return;
 	await parar(v.general.turno.primero, sectoresDe(v), esMio(v));
 	cerrarRuleta();

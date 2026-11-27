@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Variantes } from "@/bindings/Variantes";
+import type { Variants } from "@/bindings/Variants";
 import { ataqueAUnCompanero, hayFuegoAmigo, sonCompaneros } from "../equipos";
 
 const jugadores = { 0: { equipo: 0 }, 1: { equipo: 0 }, 2: { equipo: 1 }, 3: { equipo: null } };
-const v = (equipos: Variantes["equipos"]): Variantes => ({
+const v = (equipos: Variants["equipos"]): Variants => ({
 	equipos,
 	archenemy: null,
 	planechase: false,

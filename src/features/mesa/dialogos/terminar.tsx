@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ComoGano } from "@/bindings/ComoGano";
-import type { IdJugador } from "@/bindings/IdJugador";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { WinMethod } from "@/bindings/WinMethod";
 import { Selector } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -21,7 +21,7 @@ import { hacer } from "../acciones";
 import { ganadoresEnPie } from "../cuentas-fin";
 import { usePantalla } from "../pantalla";
 
-export const COMO: { valor: ComoGano; nombre: string }[] = [
+export const COMO: { valor: WinMethod; nombre: string }[] = [
 	{ valor: "combate", nombre: paraTraducir("Combate") },
 	{ valor: "combo", nombre: paraTraducir("Combo") },
 	{ valor: "comandante", nombre: paraTraducir("Daño de comandante") },
@@ -44,7 +44,7 @@ export function TerminarDialog() {
 	const jugadores = useMesa((s) => s.jugadores);
 	const solitario = asientos.length === 1;
 	// Si solo queda uno en pie (o un equipo), se propone como ganador.
-	const [ganadores, setGanadores] = useState<IdJugador[]>(() =>
+	const [ganadores, setGanadores] = useState<PlayerId[]>(() =>
 		solitario
 			? [asientos[0] ?? 0]
 			: ganadoresEnPie(asientos, (id) => {
@@ -52,14 +52,14 @@ export function TerminarDialog() {
 					return j ? { eliminado: j.eliminado != null, equipo: j.equipo } : undefined;
 				}),
 	);
-	const [como, setComo] = useState<ComoGano>("combate");
+	const [como, setComo] = useState<WinMethod>("combate");
 	const [nota, setNota] = useState("");
 	// Un teléfono de lado (~390 dp de alto): «cómo» y la nota en una fila y los botones
 	// también, para que «Terminar» se vea sin desplazar.
 	const { tamano, horizontal } = useFormato();
 	const deLado = tamano === "movil" && horizontal;
 	const cerrar = () => usePantalla.getState().abrir(null);
-	const alternar = (j: IdJugador) =>
+	const alternar = (j: PlayerId) =>
 		setGanadores((g) => (g.includes(j) ? g.filter((x) => x !== j) : [...g, j]));
 	return (
 		<Dialog open onOpenChange={(o) => !o && cerrar()}>
@@ -115,7 +115,7 @@ export function TerminarDialog() {
 					)}
 				</div>
 				<div className={cn("flex gap-2.5", deLado ? "flex-row" : "flex-col")}>
-					<Selector<ComoGano>
+					<Selector<WinMethod>
 						valor={como}
 						onChange={setComo}
 						opciones={COMO.map((c) => ({ valor: c.valor, etiqueta: t(c.nombre) }))}

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { RefImagen } from "@/bindings/RefImagen";
-import type { VistaCarta } from "@/bindings/VistaCarta";
+import type { CardView } from "@/bindings/CardView";
+import type { ImageRef } from "@/bindings/ImageRef";
 import { conOriginales } from "../originales-store";
 
-const scry = (id: string, cara = 0): RefImagen => ({ tipo: "scryfall", id, cara, url: `u/${id}` });
+const scry = (id: string, cara = 0): ImageRef => ({ tipo: "scryfall", id, cara, url: `u/${id}` });
 
-function carta(dueno: number, scryfallId: string | null, caras: RefImagen[]): VistaCarta {
+function carta(dueno: number, scryfallId: string | null, caras: ImageRef[]): CardView {
 	return {
 		id: 1,
 		dueno,
 		origen: { scryfallId, caras, nombre: "X" },
-	} as unknown as VistaCarta;
+	} as unknown as CardView;
 }
 
 describe("conOriginales", () => {

@@ -5,8 +5,8 @@
 
 use std::collections::VecDeque;
 
-use mesa::accion::Evento;
-use mesa::vista::{aplicar_parche, ParcheVista, VistaMesa};
+use mesa::action::Event;
+use mesa::view::{apply_patch, TableView, ViewPatch};
 use tauri::ipc::Channel;
 
 use super::protocolo::NodoJugador;
@@ -17,10 +17,10 @@ const REGISTRO: usize = 500;
 
 pub struct Mirada {
     pub epoch: u32,
-    pub vista: VistaMesa,
+    pub vista: TableView,
     /// Los jugadores de la partida, para buscar otro anfitrión (Fase K).
     pub nodos: Vec<NodoJugador>,
-    registro: VecDeque<Evento>,
+    registro: VecDeque<Event>,
     canal: Option<Channel<MensajeMesa>>,
 }
 
@@ -35,7 +35,7 @@ pub enum Visto {
 }
 
 impl Mirada {
-    pub fn nueva(epoch: u32, vista: VistaMesa) -> Self {
+    pub fn nueva(epoch: u32, vista: TableView) -> Self {
         Mirada {
             epoch,
             vista,
@@ -67,7 +67,7 @@ impl Mirada {
     }
 
     /// La vista entera (al entrar, al volver, tras un deshacer).
-    pub fn vista_entera(&mut self, epoch: u32, vista: VistaMesa) {
+    pub fn vista_entera(&mut self, epoch: u32, vista: TableView) {
         // La época es la del anfitrión que la manda (tras un traspaso puede
         // ser otra, mayor o menor).
         self.epoch = epoch;
@@ -77,7 +77,7 @@ impl Mirada {
 
     /// Un parche del anfitrión. Sin el evento (no se puede contar), la
     /// pantalla recibe la vista entera.
-    pub fn parche(&mut self, epoch: u32, parche: ParcheVista, evento: Option<Evento>) -> Visto {
+    pub fn parche(&mut self, epoch: u32, parche: ViewPatch, evento: Option<Event>) -> Visto {
         if epoch < self.epoch || parche.version <= self.vista.version {
             return Visto::Tirado;
         }
@@ -85,7 +85,7 @@ impl Mirada {
             return Visto::Falta;
         }
         self.epoch = epoch;
-        aplicar_parche(&mut self.vista, &parche);
+        apply_patch(&mut self.vista, &parche);
         let Some(evento) = evento else {
             self.mandar(self.mensaje_vista());
             return Visto::Aplicado;

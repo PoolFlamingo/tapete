@@ -2,8 +2,8 @@ import { create } from "zustand";
 import type { Ausente } from "@/bindings/Ausente";
 import type { Enlace } from "@/bindings/Enlace";
 import type { EnSala } from "@/bindings/EnSala";
-import type { IdJugador } from "@/bindings/IdJugador";
 import type { PapelRed } from "@/bindings/PapelRed";
+import type { PlayerId } from "@/bindings/PlayerId";
 
 /** Cómo va la conexión con la partida en red (para el aviso de la mesa). */
 export type EstadoConexion = "conectada" | "reconectando" | "buscando" | "perdida";
@@ -38,7 +38,7 @@ type RedStore = {
 	/** Los jugadores que no están conectados con el anfitrión (G8). */
 	ausentes: AusenteVisto[];
 	/** Con quién se prueba mientras se busca otro anfitrión (Fase K). */
-	candidato: IdJugador | null;
+	candidato: PlayerId | null;
 	/** Si esta app es el anfitrión: cuántos hay conectados y si se juega. */
 	mayoria: MayoriaRed | null;
 	/**
@@ -61,7 +61,7 @@ const VACIA = {
 	desfaseMs: 0,
 	enlaces: [] as Enlace[],
 	ausentes: [] as AusenteVisto[],
-	candidato: null as IdJugador | null,
+	candidato: null as PlayerId | null,
 	mayoria: null as MayoriaRed | null,
 	volviendoHasta: 0,
 };

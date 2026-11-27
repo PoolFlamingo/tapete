@@ -27,9 +27,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use iroh::endpoint::{Connection, RecvStream, SendStream};
-use mesa::modelo::{OrigenCarta, Partida, RefImagen};
-use mesa::vista::VistaMesa;
-use mesa::IdJugador;
+use mesa::model::{CardOrigin, Game, ImageRef};
+use mesa::view::TableView;
+use mesa::PlayerId;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -62,23 +62,23 @@ struct Pide {
 /// un tapete (otro tope y otra medida).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeQuien {
-    pub dueno: IdJugador,
+    pub dueno: PlayerId,
     pub tapete: bool,
 }
 
-fn caras(o: &OrigenCarta) -> impl Iterator<Item = &RefImagen> {
-    o.caras.iter().chain(std::iter::once(&o.dorso))
+fn caras(o: &CardOrigin) -> impl Iterator<Item = &ImageRef> {
+    o.faces.iter().chain(std::iter::once(&o.back))
 }
 
-fn es_propia(r: &RefImagen, sha: &str) -> bool {
-    matches!(r, RefImagen::Propia { sha256, .. } if sha256 == sha)
+fn es_propia(r: &ImageRef, sha: &str) -> bool {
+    matches!(r, ImageRef::Custom { sha256, .. } if sha256 == sha)
 }
 
-fn url_scryfall<'a>(r: &'a RefImagen, id: &str, cara: u8) -> Option<&'a str> {
+fn url_scryfall<'a>(r: &'a ImageRef, id: &str, cara: u8) -> Option<&'a str> {
     match r {
-        RefImagen::Scryfall {
+        ImageRef::Scryfall {
             id: i,
-            cara: c,
+            face: c,
             url,
         } if i == id && *c == cara => Some(url),
         _ => None,
@@ -86,85 +86,85 @@ fn url_scryfall<'a>(r: &'a RefImagen, id: &str, cara: u8) -> Option<&'a str> {
 }
 
 /// De quién es la imagen propia `sha` en la partida (o `None`: no está).
-pub fn en_partida(p: &Partida, sha: &str) -> Option<DeQuien> {
-    for j in &p.jugadores {
-        if j.tapete.as_ref().is_some_and(|t| es_propia(t, sha)) {
+pub fn en_partida(p: &Game, sha: &str) -> Option<DeQuien> {
+    for j in &p.players {
+        if j.playmat.as_ref().is_some_and(|t| es_propia(t, sha)) {
             return Some(DeQuien {
                 dueno: j.id,
                 tapete: true,
             });
         }
-        if es_propia(&j.dorso, sha) || j.fichas.iter().flat_map(caras).any(|r| es_propia(r, sha)) {
+        if es_propia(&j.back, sha) || j.tokens.iter().flat_map(caras).any(|r| es_propia(r, sha)) {
             return Some(DeQuien {
                 dueno: j.id,
                 tapete: false,
             });
         }
     }
-    p.cartas
+    p.cards
         .values()
-        .find(|c| caras(&c.origen).any(|r| es_propia(r, sha)))
+        .find(|c| caras(&c.origin).any(|r| es_propia(r, sha)))
         .map(|c| DeQuien {
-            dueno: c.dueno,
+            dueno: c.owner,
             tapete: false,
         })
 }
 
 /// Lo mismo en la vista de un espectador (solo lo que ve).
-pub fn en_vista(v: &VistaMesa, sha: &str) -> Option<DeQuien> {
-    for j in &v.jugadores {
-        if j.tapete.as_ref().is_some_and(|t| es_propia(t, sha)) {
+pub fn en_vista(v: &TableView, sha: &str) -> Option<DeQuien> {
+    for j in &v.players {
+        if j.playmat.as_ref().is_some_and(|t| es_propia(t, sha)) {
             return Some(DeQuien {
                 dueno: j.id,
                 tapete: true,
             });
         }
-        if es_propia(&j.dorso, sha) {
+        if es_propia(&j.back, sha) {
             return Some(DeQuien {
                 dueno: j.id,
                 tapete: false,
             });
         }
     }
-    v.cartas
+    v.cards
         .iter()
         .find(|c| {
-            es_propia(&c.dorso, sha)
-                || c.origen
+            es_propia(&c.back, sha)
+                || c.origin
                     .as_ref()
                     .is_some_and(|o| caras(o).any(|r| es_propia(r, sha)))
         })
         .map(|c| DeQuien {
-            dueno: c.dueno,
+            dueno: c.owner,
             tapete: false,
         })
 }
 
 /// La `url` de una imagen de Scryfall de la partida.
-pub fn url_en_partida(p: &Partida, id: &str, cara: u8) -> Option<String> {
-    p.jugadores
+pub fn url_en_partida(p: &Game, id: &str, cara: u8) -> Option<String> {
+    p.players
         .iter()
         .flat_map(|j| {
-            j.fichas
+            j.tokens
                 .iter()
                 .flat_map(caras)
-                .chain(std::iter::once(&j.dorso))
+                .chain(std::iter::once(&j.back))
         })
-        .chain(p.cartas.values().flat_map(|c| caras(&c.origen)))
+        .chain(p.cards.values().flat_map(|c| caras(&c.origin)))
         .find_map(|r| url_scryfall(r, id, cara))
         .map(str::to_string)
 }
 
-pub fn url_en_vista(v: &VistaMesa, id: &str, cara: u8) -> Option<String> {
-    v.cartas
+pub fn url_en_vista(v: &TableView, id: &str, cara: u8) -> Option<String> {
+    v.cards
         .iter()
         .flat_map(|c| {
-            c.origen
+            c.origin
                 .iter()
                 .flat_map(caras)
-                .chain(std::iter::once(&c.dorso))
+                .chain(std::iter::once(&c.back))
         })
-        .chain(v.jugadores.iter().map(|j| &j.dorso))
+        .chain(v.players.iter().map(|j| &j.back))
         .find_map(|r| url_scryfall(r, id, cara))
         .map(str::to_string)
 }
@@ -369,24 +369,24 @@ pub async fn bajar_scryfall<M: Mesa>(mesa: &M, id: &str, cara: u8) -> AppResult<
 
 /// Las imágenes propias de una partida (de todos los jugadores): caras,
 /// fichas, reversos y tapetes, cada una con si es un tapete.
-pub fn propias_de(p: &Partida) -> Vec<(String, bool)> {
+pub fn propias_de(p: &Game) -> Vec<(String, bool)> {
     let mut out: BTreeMap<String, bool> = BTreeMap::new();
-    let mut meter = |r: &RefImagen, tapete: bool| {
-        if let RefImagen::Propia { sha256, .. } = r {
+    let mut meter = |r: &ImageRef, tapete: bool| {
+        if let ImageRef::Custom { sha256, .. } = r {
             out.entry(sha256.clone()).or_insert(tapete);
         }
     };
-    for j in &p.jugadores {
-        if let Some(t) = &j.tapete {
+    for j in &p.players {
+        if let Some(t) = &j.playmat {
             meter(t, true);
         }
-        meter(&j.dorso, false);
-        for f in &j.fichas {
+        meter(&j.back, false);
+        for f in &j.tokens {
             caras(f).for_each(|r| meter(r, false));
         }
     }
-    for c in p.cartas.values() {
-        caras(&c.origen).for_each(|r| meter(r, false));
+    for c in p.cards.values() {
+        caras(&c.origin).for_each(|r| meter(r, false));
     }
     out.into_iter().collect()
 }
@@ -433,7 +433,7 @@ pub async fn precargar_invitado<M: Mesa>(mesa: M, conn: Connection) {
 /// imágenes se guardan por su huella: el mismo deck otra vez no ocupa más.
 pub async fn precargar_anfitrion<M: Mesa>(mesa: M, anf: Arc<Anfitrion>) {
     let carpeta = mesa.carpeta();
-    let faltan: Vec<(String, bool, IdJugador)> = mesa.con(|s| {
+    let faltan: Vec<(String, bool, PlayerId)> = mesa.con(|s| {
         s.as_ref()
             .map(|s| {
                 let p = s.partida();

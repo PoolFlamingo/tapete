@@ -1,17 +1,17 @@
 import { create } from "zustand";
-import type { Evento } from "@/bindings/Evento";
-import type { Formato } from "@/bindings/Formato";
-import type { IdCarta } from "@/bindings/IdCarta";
-import type { IdJugador } from "@/bindings/IdJugador";
-import type { Opciones } from "@/bindings/Opciones";
-import type { ParcheVista } from "@/bindings/ParcheVista";
-import type { RefZona } from "@/bindings/RefZona";
-import type { Variantes } from "@/bindings/Variantes";
-import type { VistaCarta } from "@/bindings/VistaCarta";
-import type { VistaGeneral } from "@/bindings/VistaGeneral";
-import type { VistaJugador } from "@/bindings/VistaJugador";
-import type { VistaMesa } from "@/bindings/VistaMesa";
-import type { VistaZona } from "@/bindings/VistaZona";
+import type { CardId } from "@/bindings/CardId";
+import type { CardView } from "@/bindings/CardView";
+import type { Event } from "@/bindings/Event";
+import type { Format } from "@/bindings/Format";
+import type { GeneralView } from "@/bindings/GeneralView";
+import type { Options } from "@/bindings/Options";
+import type { PlayerId } from "@/bindings/PlayerId";
+import type { PlayerView } from "@/bindings/PlayerView";
+import type { TableView } from "@/bindings/TableView";
+import type { Variants } from "@/bindings/Variants";
+import type { ViewPatch } from "@/bindings/ViewPatch";
+import type { ZoneRef } from "@/bindings/ZoneRef";
+import type { ZoneView } from "@/bindings/ZoneView";
 import { conOriginales, useOriginales } from "./originales-store";
 
 /**
@@ -25,22 +25,22 @@ import { conOriginales, useOriginales } from "./originales-store";
  */
 
 /** La clave de una zona en el store. */
-export function claveZona(z: RefZona): string {
+export function claveZona(z: ZoneRef): string {
 	return z.tipo === "de" ? `${z.jugador}:${z.zona}` : `c:${z.zona}`;
 }
 
 export type Mesa = {
 	version: number;
-	yo: IdJugador | null;
-	formato: Formato | null;
-	variantes: Variantes | null;
-	opciones: Opciones | null;
-	cartas: Record<number, VistaCarta>;
-	zonas: Record<string, VistaZona>;
-	jugadores: Record<number, VistaJugador>;
+	yo: PlayerId | null;
+	formato: Format | null;
+	variantes: Variants | null;
+	opciones: Options | null;
+	cartas: Record<number, CardView>;
+	zonas: Record<string, ZoneView>;
+	jugadores: Record<number, PlayerView>;
 	/** El orden de los asientos. */
-	asientos: IdJugador[];
-	general: VistaGeneral | null;
+	asientos: PlayerId[];
+	general: GeneralView | null;
 };
 
 export const MESA_VACIA: Mesa = {
@@ -57,13 +57,13 @@ export const MESA_VACIA: Mesa = {
 };
 
 /** La mesa entera desde una vista. */
-export function desdeVista(v: VistaMesa): Mesa {
-	const cartas: Record<number, VistaCarta> = {};
+export function desdeVista(v: TableView): Mesa {
+	const cartas: Record<number, CardView> = {};
 	const orig = useOriginales.getState();
 	for (const c of v.cartas) cartas[c.id] = conOriginales(c, orig);
-	const zonas: Record<string, VistaZona> = {};
+	const zonas: Record<string, ZoneView> = {};
 	for (const z of v.zonas) zonas[claveZona(z.zona)] = z;
-	const jugadores: Record<number, VistaJugador> = {};
+	const jugadores: Record<number, PlayerView> = {};
 	for (const j of v.jugadores) jugadores[j.id] = j;
 	return {
 		version: v.version,
@@ -84,7 +84,7 @@ export function desdeVista(v: VistaMesa): Mesa {
  * tocó sigue siendo el mismo objeto y su componente no se repinta). Si el
  * parche no sigue a la versión que hay, `null`: hay que pedir la vista.
  */
-export function conParche(m: Mesa, p: ParcheVista): Mesa | null {
+export function conParche(m: Mesa, p: ViewPatch): Mesa | null {
 	if (p.version !== m.version + 1) return null;
 	let cartas = m.cartas;
 	if (p.cartas.length > 0 || p.quitadas.length > 0) {
@@ -120,31 +120,31 @@ type MesaStore = Mesa & {
 	/** Hay una partida abierta y la pantalla está suscrita. */
 	activa: boolean;
 	/** Los últimos eventos, para el registro. */
-	registro: Evento[];
+	registro: Event[];
 	/** Selección de cartas en la pantalla. */
-	seleccion: IdCarta[];
+	seleccion: CardId[];
 	/** La carta bajo el ratón (vista grande). */
-	sobre: IdCarta | null;
+	sobre: CardId | null;
 	/** La carta que se inspecciona (detalle con su texto). */
-	inspeccion: IdCarta | null;
+	inspeccion: CardId | null;
 	/**
 	 * De quién es el tablero que se ve (`null`: el propio). En red, para mirar
 	 * el de un rival; los tableros a la vez llegan con la Fase G.
 	 */
-	mirando: IdJugador | null;
+	mirando: PlayerId | null;
 	/**
 	 * La vista entera. Con `registro` (al suscribirse, deshacer o reiniciar)
 	 * también cambia el registro: lo deshecho y lo de antes ya no sale.
 	 */
-	recibirVista: (v: VistaMesa, registro?: Evento[]) => void;
+	recibirVista: (v: TableView, registro?: Event[]) => void;
 	/** Aplica un parche; devuelve `false` si hay que pedir la vista. */
-	recibirParche: (p: ParcheVista, ev: Evento) => boolean;
+	recibirParche: (p: ViewPatch, ev: Event) => boolean;
 	cerrar: () => void;
-	seleccionar: (ids: IdCarta[]) => void;
-	alternar: (id: IdCarta) => void;
-	setSobre: (id: IdCarta | null) => void;
-	inspeccionar: (id: IdCarta | null) => void;
-	mirar: (j: IdJugador | null) => void;
+	seleccionar: (ids: CardId[]) => void;
+	alternar: (id: CardId) => void;
+	setSobre: (id: CardId | null) => void;
+	inspeccionar: (id: CardId | null) => void;
+	mirar: (j: PlayerId | null) => void;
 	/** Pone al día las caras de las cartas con el modo «originales» (E9). */
 	reaplicarOriginales: () => void;
 };
@@ -205,7 +205,7 @@ export const useMesa = create<MesaStore>((set, get) => ({
 	reaplicarOriginales: () => {
 		const orig = useOriginales.getState();
 		const cartas = get().cartas;
-		let nuevas: Record<number, VistaCarta> | null = null;
+		let nuevas: Record<number, CardView> | null = null;
 		for (const c of Object.values(cartas)) {
 			const n = conOriginales(c, orig);
 			if (n !== c) {
@@ -218,7 +218,7 @@ export const useMesa = create<MesaStore>((set, get) => ({
 }));
 
 /** De quién es el tablero que se ve: el que se mira o el propio. */
-export function tableroDe(m: Pick<MesaStore, "mirando" | "yo">): IdJugador {
+export function tableroDe(m: Pick<MesaStore, "mirando" | "yo">): PlayerId {
 	return m.mirando ?? m.yo ?? 0;
 }
 
@@ -226,11 +226,11 @@ export function tableroDe(m: Pick<MesaStore, "mirando" | "yo">): IdJugador {
 export const NINGUNA: never[] = [];
 
 /** Las cartas de una zona, en orden (las que se ven). */
-export function cartasDe(m: Pick<Mesa, "zonas">, z: RefZona): IdCarta[] {
+export function cartasDe(m: Pick<Mesa, "zonas">, z: ZoneRef): CardId[] {
 	return m.zonas[claveZona(z)]?.cartas ?? NINGUNA;
 }
 
 /** Cuántas cartas hay en una zona (se vean o no). */
-export function cuantasEn(m: Pick<Mesa, "zonas">, z: RefZona): number {
+export function cuantasEn(m: Pick<Mesa, "zonas">, z: ZoneRef): number {
 	return m.zonas[claveZona(z)]?.cuantas ?? 0;
 }

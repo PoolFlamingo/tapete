@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ImagePolicy } from "@/bindings/ImagePolicy";
-import type { Intensidad } from "@/bindings/Intensidad";
+import type { Intensity } from "@/bindings/Intensity";
 import type { ConfigDisposicion } from "@/features/mesa/disposicion";
 import type { Intensidad3d } from "@/features/mesa/profundidad";
 import { formatoActual } from "@/lib/formato";
@@ -68,7 +68,7 @@ export type PreferenciasMesa = {
 	/** En una repetición, que suenen las cartas y el turno y se vean los dados de cada paso. */
 	efectosRepeticion: boolean;
 	/** La intensidad del sparring con la que empieza el solitario. */
-	sparring: Intensidad;
+	sparring: Intensity;
 	/** Si ya se enseñó la tarjeta de «Cómo funciona» del sparring. */
 	sparringVisto: boolean;
 	/** Mantener pulsado el botón izquierdo abre el menú de la carta. */
