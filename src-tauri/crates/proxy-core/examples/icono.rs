@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-fn pintar(svg: &Path, png: &Path, lado: u32) -> Result<(), Box<dyn std::error::Error>> {
+fn paint(svg: &Path, png: &Path, lado: u32) -> Result<(), Box<dyn std::error::Error>> {
     let datos = std::fs::read(svg)?;
     let arbol = resvg::usvg::Tree::from_data(&datos, &resvg::usvg::Options::default())?;
     let mut lienzo = tiny_skia::Pixmap::new(lado, lado).ok_or("lienzo vacío")?;
@@ -30,12 +30,12 @@ fn pintar(svg: &Path, png: &Path, lado: u32) -> Result<(), Box<dyn std::error::E
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let iconos = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../icons");
-    pintar(
+    paint(
         &iconos.join("icono.svg"),
         &iconos.join("icono-1024.png"),
         1024,
     )?;
-    pintar(
+    paint(
         &iconos.join("icono-frente.svg"),
         &iconos.join("icono-frente-1024.png"),
         1024,

@@ -20,7 +20,7 @@ use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource, FaceImage, Im
 struct Disco(HashMap<String, Arc<RgbaImage>>);
 
 impl Imagenes for Disco {
-    fn imagen(&self, blob: &str) -> Option<Arc<RgbaImage>> {
+    fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         self.0.get(blob).cloned()
     }
 }

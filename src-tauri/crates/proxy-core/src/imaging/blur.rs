@@ -5,7 +5,7 @@
 use rayon::prelude::*;
 
 /// Radios de las tres cajas que aproximan un gaussiano de σ (Wells, 1986).
-fn radios(sigma: f32) -> [usize; 3] {
+fn radii(sigma: f32) -> [usize; 3] {
     let n = 3.0f32;
     let ideal = ((12.0 * sigma * sigma / n) + 1.0).sqrt();
     let mut wl = ideal.floor() as i32;
@@ -20,7 +20,7 @@ fn radios(sigma: f32) -> [usize; 3] {
     [r(0), r(1), r(2)]
 }
 
-fn caja_h(src: &[f32], dst: &mut [f32], w: usize, r: usize) {
+fn rect_h(src: &[f32], dst: &mut [f32], w: usize, r: usize) {
     if r == 0 {
         dst.copy_from_slice(src);
         return;
@@ -38,7 +38,7 @@ fn caja_h(src: &[f32], dst: &mut [f32], w: usize, r: usize) {
         });
 }
 
-fn transponer(src: &[f32], w: usize, h: usize) -> Vec<f32> {
+fn transpose(src: &[f32], w: usize, h: usize) -> Vec<f32> {
     let mut out = vec![0.0; w * h];
     out.par_chunks_mut(h).enumerate().for_each(|(x, col)| {
         for (y, v) in col.iter_mut().enumerate() {
@@ -53,20 +53,20 @@ pub fn gauss(plano: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     if sigma < 0.3 || w == 0 || h == 0 {
         return plano.to_vec();
     }
-    let rs = radios(sigma);
+    let rs = radii(sigma);
     let mut a = plano.to_vec();
     let mut b = vec![0.0; a.len()];
     for r in rs {
-        caja_h(&a, &mut b, w, r);
+        rect_h(&a, &mut b, w, r);
         std::mem::swap(&mut a, &mut b);
     }
-    let mut t = transponer(&a, w, h);
+    let mut t = transpose(&a, w, h);
     let mut b = vec![0.0; t.len()];
     for r in rs {
-        caja_h(&t, &mut b, h, r);
+        rect_h(&t, &mut b, h, r);
         std::mem::swap(&mut t, &mut b);
     }
-    transponer(&t, h, w)
+    transpose(&t, h, w)
 }
 
 #[cfg(test)]
@@ -74,14 +74,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn un_plano_uniforme_no_cambia() {
+    fn uniform_area_is_unchanged() {
         let p = vec![0.5f32; 40 * 30];
         let r = gauss(&p, 40, 30, 4.0);
         assert!(r.iter().all(|v| (v - 0.5).abs() < 1e-5));
     }
 
     #[test]
-    fn un_punto_se_reparte_y_conserva_la_masa() {
+    fn a_point_spreads_and_keeps_mass() {
         let (w, h) = (51, 51);
         let mut p = vec![0.0f32; w * h];
         p[25 * w + 25] = 1.0;

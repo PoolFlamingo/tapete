@@ -40,13 +40,13 @@ pub struct ColoresIconoHex {
 }
 
 impl ColoresIconoHex {
-    fn colores(&self) -> Option<proxy_core::icono::ColoresIcono> {
-        use proxy_core::icono::de_hex;
-        Some(proxy_core::icono::ColoresIcono {
-            claro: de_hex(&self.claro)?,
-            medio: de_hex(&self.medio)?,
-            oscuro: de_hex(&self.oscuro)?,
-            figura: de_hex(&self.figura)?,
+    fn colores(&self) -> Option<proxy_core::icon::IconColors> {
+        use proxy_core::icon::from_hex;
+        Some(proxy_core::icon::IconColors {
+            light: from_hex(&self.claro)?,
+            middle: from_hex(&self.medio)?,
+            dark: from_hex(&self.oscuro)?,
+            shape: from_hex(&self.figura)?,
         })
     }
 }
@@ -68,7 +68,7 @@ pub fn al_arrancar(app: &AppHandle, estado: &AppState) {
         // lanzador que dejaban versiones de prueba, fuera).
         let app = app.clone();
         let datos = estado.paths.data.clone();
-        let c = guardados.unwrap_or(proxy_core::icono::DE_FABRICA);
+        let c = guardados.unwrap_or(proxy_core::icon::FACTORY);
         std::thread::spawn(move || tema_linux(&app, &datos, &c));
     }
     if let Some(c) = guardados {
@@ -102,7 +102,7 @@ pub fn aplicar(app: &AppHandle, estado: &AppState, hex: &ColoresIconoHex) -> App
 /// puede pintar el viejo. A los 2 y a los 6 s se vuelve a poner el icono de la
 /// ventana (a otra medida, para que sea otro y avise) y el panel lo pinta ya
 /// con el lanzador recargado. Si entretanto llegó otro color, no se hace.
-fn reavisar(app: &AppHandle, c: proxy_core::icono::ColoresIcono) {
+fn reavisar(app: &AppHandle, c: proxy_core::icon::IconColors) {
     use std::sync::atomic::Ordering;
     let g = GENERACION.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
@@ -119,11 +119,11 @@ fn reavisar(app: &AppHandle, c: proxy_core::icono::ColoresIcono) {
 
 /// El icono de cada ventana, de `lado` px (en el móvil no hay).
 #[allow(unused_variables)]
-fn en_ventanas(app: &AppHandle, c: &proxy_core::icono::ColoresIcono, lado: u32) {
+fn en_ventanas(app: &AppHandle, c: &proxy_core::icon::IconColors, lado: u32) {
     #[cfg(desktop)]
     {
         use tauri::Manager;
-        let Some(img) = proxy_core::icono::pintar(c, lado) else {
+        let Some(img) = proxy_core::icon::paint(c, lado) else {
             return;
         };
         let (w, h) = img.dimensions();
@@ -142,7 +142,7 @@ const LADOS: [u32; 8] = [16, 24, 32, 48, 64, 128, 256, 512];
 
 /// El tema de iconos del usuario y los accesos directos del escritorio.
 #[cfg(target_os = "linux")]
-fn tema_linux(app: &AppHandle, datos_app: &std::path::Path, c: &proxy_core::icono::ColoresIcono) {
+fn tema_linux(app: &AppHandle, datos_app: &std::path::Path, c: &proxy_core::icon::IconColors) {
     use tauri::Manager;
     let Ok(datos) = app.path().data_dir() else {
         return;
@@ -157,7 +157,7 @@ fn tema_linux(app: &AppHandle, datos_app: &std::path::Path, c: &proxy_core::icon
     // archivos pueden estar pintando aún uno de ellos (si se borra, sale un hueco).
     pngs_viejos(&dir_png, 8);
     let raiz = datos.join("icons").join("hicolor");
-    let fabrica = *c == proxy_core::icono::DE_FABRICA;
+    let fabrica = *c == proxy_core::icon::FACTORY;
     let mut cambio = false;
     for lado in LADOS {
         let ruta = raiz
@@ -169,7 +169,7 @@ fn tema_linux(app: &AppHandle, datos_app: &std::path::Path, c: &proxy_core::icon
             cambio |= std::fs::remove_file(&ruta).is_ok();
             continue;
         }
-        let Some(img) = proxy_core::icono::pintar(c, lado) else {
+        let Some(img) = proxy_core::icon::paint(c, lado) else {
             continue;
         };
         let mut png = Vec::new();
@@ -208,12 +208,12 @@ const MARCA_LANZADOR: &str = "# Tapete: el icono con el color del tema (src-taur
 #[cfg(target_os = "linux")]
 fn png_del_color(
     dir_png: &std::path::Path,
-    c: &proxy_core::icono::ColoresIcono,
+    c: &proxy_core::icon::IconColors,
 ) -> Option<std::path::PathBuf> {
-    if *c == proxy_core::icono::DE_FABRICA {
+    if *c == proxy_core::icon::FACTORY {
         return None;
     }
-    let nombre: String = [c.claro, c.medio, c.oscuro, c.figura]
+    let nombre: String = [c.light, c.middle, c.dark, c.shape]
         .iter()
         .flatten()
         .map(|b| format!("{b:02x}"))
@@ -222,7 +222,7 @@ fn png_del_color(
     let png = dir_png.join(nombre);
     let _ = std::fs::create_dir_all(dir_png);
     let listo = png.is_file()
-        || proxy_core::icono::pintar(c, 256)
+        || proxy_core::icon::paint(c, 256)
             .is_some_and(|img| img.save_with_format(&png, image::ImageFormat::Png).is_ok());
     if !listo {
         return None;

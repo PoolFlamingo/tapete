@@ -9,7 +9,7 @@ use krilla::paint::{FillRule, LineCap, Stroke};
 use krilla::surface::Surface;
 use krilla::{Document, SerializeSettings};
 
-use super::sello::{dibujar_linea_hoja, dibujar_sello, Letras, SelloCasilla};
+use super::seal::{draw_seal, draw_sheet_line, Fonts, SlotSeal};
 use super::{color_hex, PdfError};
 use crate::layout::{LineMm, Page, PagePlan, RectMm, Slot};
 use crate::model::CutGuides;
@@ -23,14 +23,14 @@ pub struct PdfMeta {
     pub document_id: String,
     /// El idioma de la línea del margen de cada hoja («Hecho con Tapete · No a la venta»): el
     /// de la app. `None` solo en la hoja de calibración, que no lleva cartas.
-    pub hoja: Option<crate::diseno::modelo::DesignLang>,
+    pub sheet: Option<crate::diseno::modelo::DesignLang>,
 }
 
 /// Lo que va en una casilla: la imagen ya preparada y su sello (texto encima).
 #[derive(Clone)]
-pub struct Casilla {
-    pub imagen: Image,
-    pub sello: Option<SelloCasilla>,
+pub struct SheetCell {
+    pub image: Image,
+    pub seal: Option<SlotSeal>,
 }
 
 fn pt(mm: f64) -> f32 {
@@ -43,7 +43,7 @@ fn rect(r: &RectMm) -> Option<Rect> {
 
 /// Dibuja una casilla: la imagen (que trae el sangrado completo) recortada a
 /// la caja de sangrado de la casilla (siempre derecha, nunca girada).
-pub(crate) fn dibujar_casilla(s: &mut Surface, slot: &Slot, img: Image) -> Result<(), PdfError> {
+pub(crate) fn draw_slot(s: &mut Surface, slot: &Slot, img: Image) -> Result<(), PdfError> {
     let caja = rect(&slot.bleed).ok_or(PdfError::Geometry)?;
     let mut pb = PathBuilder::new();
     pb.push_rect(caja);
@@ -61,7 +61,7 @@ pub(crate) fn dibujar_casilla(s: &mut Surface, slot: &Slot, img: Image) -> Resul
     Ok(())
 }
 
-pub(crate) fn dibujar_lineas(
+pub(crate) fn draw_lines(
     s: &mut Surface,
     lineas: &[LineMm],
     color: (u8, u8, u8),
@@ -90,7 +90,7 @@ pub(crate) fn dibujar_lineas(
     Ok(())
 }
 
-pub(crate) fn documento(meta: &PdfMeta) -> Document {
+pub(crate) fn document(meta: &PdfMeta) -> Document {
     let mut doc = Document::new_with(SerializeSettings {
         xmp_metadata: false,
         ..SerializeSettings::default()
@@ -105,7 +105,7 @@ pub(crate) fn documento(meta: &PdfMeta) -> Document {
     doc
 }
 
-pub(crate) fn tam_pagina(p: &Page) -> Result<Size, PdfError> {
+pub(crate) fn page_size(p: &Page) -> Result<Size, PdfError> {
     Size::from_wh(pt(p.width_mm), pt(p.height_mm)).ok_or(PdfError::Geometry)
 }
 
@@ -116,27 +116,27 @@ pub fn compose(
     plan: &PagePlan,
     guides: &CutGuides,
     meta: &PdfMeta,
-    mut casilla: impl FnMut(&Page, &Slot) -> Result<Option<Casilla>, PdfError>,
+    mut casilla: impl FnMut(&Page, &Slot) -> Result<Option<SheetCell>, PdfError>,
     mut pagina_hecha: impl FnMut(usize) -> bool,
 ) -> Result<Vec<u8>, PdfError> {
-    let mut doc = documento(meta);
+    let mut doc = document(meta);
     let color = color_hex(&guides.color);
     let grosor = css_px_to_pt(guides.width_px) as f32;
-    let mut letras = Letras::default();
+    let mut letras = Fonts::default();
     for (i, p) in plan.pages.iter().enumerate() {
-        let mut hoja = doc.start_page_with(PageSettings::new(tam_pagina(p)?));
+        let mut hoja = doc.start_page_with(PageSettings::new(page_size(p)?));
         let mut s = hoja.surface();
         for slot in &p.slots {
             if let Some(c) = casilla(p, slot)? {
-                dibujar_casilla(&mut s, slot, c.imagen)?;
-                if let Some(sello) = &c.sello {
-                    dibujar_sello(&mut s, &mut letras, &slot.trim, sello);
+                draw_slot(&mut s, slot, c.image)?;
+                if let Some(sello) = &c.seal {
+                    draw_seal(&mut s, &mut letras, &slot.trim, sello);
                 }
             }
         }
-        dibujar_lineas(&mut s, &p.guides, color, grosor)?;
-        if let Some(lang) = meta.hoja {
-            dibujar_linea_hoja(&mut s, &mut letras, p, lang);
+        draw_lines(&mut s, &p.guides, color, grosor)?;
+        if let Some(lang) = meta.sheet {
+            draw_sheet_line(&mut s, &mut letras, p, lang);
         }
         s.finish();
         hoja.finish();
@@ -174,7 +174,7 @@ pub(crate) mod tests {
                     id: format!("c{i}"),
                     source: CardSource::Custom {
                         scryfall_id: None,
-                        externa: None,
+                        external: None,
                     },
                     front: Some(img.clone()),
                     back: BackSpec::DeckDefault,
@@ -182,7 +182,7 @@ pub(crate) mod tests {
                     locked: false,
                     meta: CardMeta::default(),
                     design: None,
-                    marca: None,
+                    mark: None,
                 })
                 .collect(),
             settings: s,
@@ -191,13 +191,13 @@ pub(crate) mod tests {
         }
     }
 
-    pub fn jpeg_de_prueba() -> Vec<u8> {
+    pub fn test_jpeg() -> Vec<u8> {
         encode::jpeg(&RgbaImage::from_pixel(64, 90, Rgba([200, 30, 30, 255])), 90).unwrap()
     }
 
-    fn generar(d: &Deck) -> Vec<u8> {
+    fn generate(d: &Deck) -> Vec<u8> {
         let p = plan(d).unwrap();
-        let jpg = jpeg_de_prueba();
+        let jpg = test_jpeg();
         let img = Image::from_jpeg(Data::from(jpg), true).unwrap();
         compose(
             &p,
@@ -205,12 +205,12 @@ pub(crate) mod tests {
             &PdfMeta {
                 title: "t".into(),
                 document_id: "id".into(),
-                hoja: None,
+                sheet: None,
             },
             |_, _| {
-                Ok(Some(Casilla {
-                    imagen: img.clone(),
-                    sello: None,
+                Ok(Some(SheetCell {
+                    image: img.clone(),
+                    seal: None,
                 }))
             },
             |_| true,
@@ -220,7 +220,7 @@ pub(crate) mod tests {
 
     /// Para cada imagen dibujada, su rectángulo en la página (x, y desde
     /// ARRIBA, w, h), en puntos, a partir de las matrices del contenido.
-    pub fn rects_de_imagenes(pdf: &[u8]) -> Vec<Vec<(f32, f32, f32, f32)>> {
+    pub fn image_rects(pdf: &[u8]) -> Vec<Vec<(f32, f32, f32, f32)>> {
         let doc = Lop::load_mem(pdf).unwrap();
         let mut out = Vec::new();
         for (_n, id) in doc.get_pages() {
@@ -288,8 +288,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn diez_cartas_dan_dos_paginas_a4_y_una_sola_imagen_incrustada() {
-        let pdf = generar(&deck(10, PrintSettings::default()));
+    fn ten_cards_give_two_a4_pages_and_one_embedded_image() {
+        let pdf = generate(&deck(10, PrintSettings::default()));
         let doc = Lop::load_mem(&pdf).unwrap();
         assert_eq!(doc.get_pages().len(), 2);
         let (_, id) = doc.get_pages().into_iter().next().unwrap();
@@ -324,15 +324,15 @@ pub(crate) mod tests {
             _ => false,
         };
         assert!(es_dct);
-        assert_eq!(imagenes[0].content.len(), jpeg_de_prueba().len());
+        assert_eq!(imagenes[0].content.len(), test_jpeg().len());
     }
 
-    fn con_sello(d: &Deck, fondo: crate::sello::Fondo) -> Vec<u8> {
+    fn with_seal(d: &Deck, fondo: crate::seal::Backdrop) -> Vec<u8> {
         let p = plan(d).unwrap();
-        let img = Image::from_jpeg(Data::from(jpeg_de_prueba()), true).unwrap();
-        let colocacion = crate::sello::Colocacion {
-            sitio: crate::sello::SITIOS[0],
-            fondo,
+        let img = Image::from_jpeg(Data::from(test_jpeg()), true).unwrap();
+        let colocacion = crate::seal::Placement {
+            spot: crate::seal::SPOTS[0],
+            background: fondo,
         };
         compose(
             &p,
@@ -340,14 +340,14 @@ pub(crate) mod tests {
             &PdfMeta {
                 title: "t".into(),
                 document_id: "id".into(),
-                hoja: Some(crate::diseno::modelo::DesignLang::Ja),
+                sheet: Some(crate::diseno::modelo::DesignLang::Ja),
             },
             |_, slot| {
-                Ok(Some(Casilla {
-                    imagen: img.clone(),
-                    sello: Some(SelloCasilla {
-                        lang: slot.sello,
-                        colocacion,
+                Ok(Some(SheetCell {
+                    image: img.clone(),
+                    seal: Some(SlotSeal {
+                        lang: slot.seal,
+                        placement: colocacion,
                     }),
                 }))
             },
@@ -356,7 +356,7 @@ pub(crate) mod tests {
         .unwrap()
     }
 
-    fn operadores(pdf: &[u8], op: &str) -> Vec<usize> {
+    fn operators(pdf: &[u8], op: &str) -> Vec<usize> {
         let doc = Lop::load_mem(pdf).unwrap();
         doc.get_pages()
             .into_values()
@@ -374,12 +374,12 @@ pub(crate) mod tests {
     /// El sello va encima como texto: una por carta y la línea de cada hoja, sin tocar la
     /// imagen de la carta (el JPEG entra igual que sin sello).
     #[test]
-    fn cada_carta_lleva_su_sello_y_cada_hoja_su_linea_sin_tocar_la_imagen() {
-        use crate::sello::Fondo;
+    fn each_card_gets_its_seal_and_each_sheet_its_line() {
+        use crate::seal::Backdrop;
         let d = deck(12, PrintSettings::default());
         let p = plan(&d).unwrap();
-        let pdf = con_sello(&d, Fondo::Banda { claro: true });
-        let textos = operadores(&pdf, "BT");
+        let pdf = with_seal(&d, Backdrop::Band { light: true });
+        let textos = operators(&pdf, "BT");
         for (pagina, n) in p.pages.iter().zip(&textos) {
             assert_eq!(*n, pagina.slots.len() + 1, "{textos:?}");
         }
@@ -394,27 +394,27 @@ pub(crate) mod tests {
             })
             .collect();
         assert_eq!(imagenes.len(), 1);
-        assert_eq!(imagenes[0].content.len(), jpeg_de_prueba().len());
+        assert_eq!(imagenes[0].content.len(), test_jpeg().len());
         // Se puede buscar: el texto lleva su correspondencia a Unicode.
         let texto = doc.extract_text(&[1]).unwrap();
         assert!(texto.contains("Tapete"), "{texto}");
         // Con pastilla, además, un relleno por carta.
-        let con = operadores(&con_sello(&d, Fondo::Pastilla), "f");
-        let sin = operadores(&pdf, "f");
+        let con = operators(&with_seal(&d, Backdrop::Pill), "f");
+        let sin = operators(&pdf, "f");
         for ((c, s), pagina) in con.iter().zip(&sin).zip(&p.pages) {
             assert_eq!(*c, *s + pagina.slots.len());
         }
         // Y sigue saliendo igual dos veces.
-        assert_eq!(pdf, con_sello(&d, Fondo::Banda { claro: true }));
+        assert_eq!(pdf, with_seal(&d, Backdrop::Band { light: true }));
     }
 
     #[test]
-    fn la_linea_de_la_hoja_va_en_el_margen_fuera_de_las_cartas_y_las_guias() {
+    fn sheet_line_sits_in_the_margin() {
         let mut s = PrintSettings::default();
         s.cut_guides.enabled = true;
         let p = plan(&deck(9, s)).unwrap();
         for pagina in &p.pages {
-            let base = super::super::sello::base_hoja(pagina).expect("cabe en el margen");
+            let base = super::super::seal::sheet_baseline(pagina).expect("cabe en el margen");
             let fondo_cartas = pagina
                 .slots
                 .iter()
@@ -428,7 +428,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn dos_veces_lo_mismo_dan_los_mismos_bytes() {
+    fn same_input_gives_same_bytes() {
         let d = deck(
             12,
             PrintSettings {
@@ -436,11 +436,11 @@ pub(crate) mod tests {
                 ..Default::default()
             },
         );
-        assert_eq!(generar(&d), generar(&d));
+        assert_eq!(generate(&d), generate(&d));
     }
 
     #[test]
-    fn cada_imagen_cae_donde_dice_el_plan() {
+    fn each_image_lands_where_the_plan_says() {
         for (duplex, landscape) in [
             (Duplex::Off, false),
             (Duplex::LongEdge, false),
@@ -453,7 +453,7 @@ pub(crate) mod tests {
             };
             let d = deck(9, s);
             let p = plan(&d).unwrap();
-            let rects = rects_de_imagenes(&generar(&d));
+            let rects = image_rects(&generate(&d));
             for (pagina, rs) in p.pages.iter().zip(&rects) {
                 assert_eq!(pagina.slots.len(), rs.len());
                 for (slot, r) in pagina.slots.iter().zip(rs) {
@@ -475,13 +475,13 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn las_guias_se_dibujan_solo_en_el_frente() {
+    fn guides_are_drawn_only_on_the_front() {
         let mut s = PrintSettings {
             duplex: Duplex::LongEdge,
             ..Default::default()
         };
         s.cut_guides.enabled = true;
-        let pdf = generar(&deck(9, s));
+        let pdf = generate(&deck(9, s));
         let doc = Lop::load_mem(&pdf).unwrap();
         let paginas: Vec<_> = doc.get_pages().into_values().collect();
         let trazos = |id| {
@@ -500,7 +500,7 @@ pub(crate) mod tests {
     /// toca la geometría o las unidades, la carta impresa no puede cambiar de
     /// tamaño sin que esto falle.
     #[test]
-    fn la_carta_sale_en_el_pdf_con_su_tamano_en_milimetros() {
+    fn card_in_pdf_has_its_size_in_mm() {
         for card_size in [CardSize::MTG, CardSize::POKER, CardSize::FUNDA] {
             for duplex in [Duplex::Off, Duplex::LongEdge] {
                 let s = PrintSettings {
@@ -510,7 +510,7 @@ pub(crate) mod tests {
                     ..Default::default()
                 };
                 let d = deck(9, s);
-                for pagina in rects_de_imagenes(&generar(&d)) {
+                for pagina in image_rects(&generate(&d)) {
                     for (_, _, w, h) in pagina {
                         let mm = |pts: f32| f64::from(pts) * 25.4 / 72.0;
                         assert!((mm(w) - card_size.width_mm).abs() < 0.01, "{w} pt de ancho");

@@ -11,8 +11,8 @@ use std::path::Path;
 
 use futures::StreamExt;
 use image::RgbaImage;
-use proxy_core::foto::firma::ENTERA;
-use proxy_core::foto::Firma;
+use proxy_core::photo::signature::FULL;
+use proxy_core::photo::Signature;
 
 use super::{ImpresionPuntuada, PorDonde};
 use crate::commands::cards::{consulta_impresiones, resumir, CardSummary};
@@ -155,15 +155,15 @@ fn nombre_fichero(id: &str) -> Option<String> {
 /// Las dos huellas de una carta: la de su ilustración (para saber qué arte
 /// es) y la de la carta entera (para el marco, entre las del mismo arte).
 pub struct Huellas {
-    pub arte: Firma,
-    pub entera: Firma,
+    pub arte: Signature,
+    pub entera: Signature,
 }
 
 impl Huellas {
     pub fn de(carta: &RgbaImage) -> Huellas {
         Huellas {
-            arte: Firma::de(carta),
-            entera: Firma::de_zona(carta, ENTERA),
+            arte: Signature::from(carta),
+            entera: Signature::of_zone(carta, FULL),
         }
     }
 }
@@ -236,7 +236,7 @@ pub async fn ordenar_por_imagen(
     let distancias: Vec<Option<f32>> = futures::stream::iter(representantes)
         .map(|r| async move {
             let c = &todas[r?];
-            Some(foto.arte.distancia(&huellas_de(api, dir, c).await?.arte))
+            Some(foto.arte.distance(&huellas_de(api, dir, c).await?.arte))
         })
         .buffered(A_LA_VEZ)
         .collect()
@@ -301,7 +301,7 @@ async fn afinar_marco(
     let marcos: Vec<((String, String), Option<f32>)> = futures::stream::iter(elegidas)
         .map(|(k, i)| async move {
             let h = huellas_de(api, dir, &cartas[i].0).await;
-            (k, h.map(|h| foto.entera.distancia(&h.entera)))
+            (k, h.map(|h| foto.entera.distance(&h.entera)))
         })
         .buffered(A_LA_VEZ)
         .collect()
@@ -346,7 +346,7 @@ mod tests {
     /// del mismo arte).
     fn con_marco(n: u32, w: u32, h: u32) -> RgbaImage {
         let mut c = carta(1, w, h);
-        let arte = proxy_core::foto::firma::ARTE;
+        let arte = proxy_core::photo::signature::ART;
         for (x, y, p) in c.enumerate_pixels_mut() {
             let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
             if !((arte.0..arte.2).contains(&u) && (arte.1..arte.3).contains(&v)) {

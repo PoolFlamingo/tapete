@@ -865,7 +865,7 @@ async fn recibir_uno<E: Entorno>(
                 deck_id: Some(deck.id.clone()),
                 estado: EstadoResultado::Hecho,
                 error: None,
-                faltan_imagenes: proxy_core::compartir::pendientes(&deck).len() as u32,
+                faltan_imagenes: proxy_core::share::pending(&deck).len() as u32,
                 reemplazado: matches!(plan.destino, Destino::Reemplazar(_)),
             }
         }

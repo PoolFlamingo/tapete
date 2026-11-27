@@ -566,11 +566,11 @@ async fn lote(
 #[tauri::command]
 pub async fn card_link_externa(
     state: State<'_, AppState>,
-    fuente: proxy_core::model::FuenteCarta,
+    fuente: proxy_core::model::CardSourceKind,
     id: String,
 ) -> AppResult<CardMeta> {
     match fuente {
-        proxy_core::model::FuenteCarta::Cockatrice => {
+        proxy_core::model::CardSourceKind::Cockatrice => {
             let c =
                 crate::fuentes::cockatrice::catalogo(&state.externo, &state.paths.cache).await?;
             let f = c

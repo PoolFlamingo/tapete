@@ -2,7 +2,7 @@
  * La geometría del escáner en vivo (pura, con tests): el marco guía y dónde cae
  * en la pantalla la carta que ve Rust.
  */
-import type { Punto } from "@/bindings/Punto";
+import type { Point } from "@/bindings/Point";
 
 /** Proporción de una carta de Magic (63 × 88 mm). */
 const PROPORCION = 63 / 88;
@@ -21,12 +21,12 @@ export function marcoGuia(w: number, h: number): { x: number; y: number; w: numb
  * es dónde empieza la caja en la pantalla.
  */
 export function encajar(
-	esquinas: Punto[],
+	esquinas: Point[],
 	ancho: number,
 	alto: number,
 	pantalla: { w: number; h: number },
 	origen: { left: number; top: number } = { left: 0, top: 0 },
-): Punto[] {
+): Point[] {
 	const escala = Math.max(pantalla.w / Math.max(1, ancho), pantalla.h / Math.max(1, alto));
 	const w = ancho * escala;
 	const h = alto * escala;

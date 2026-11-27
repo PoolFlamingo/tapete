@@ -5,7 +5,7 @@
 use image::{Rgba, RgbaImage};
 
 /// Distancia (0..1) entre dos colores RGB.
-fn distancia(a: [u8; 4], b: [u8; 4]) -> f32 {
+fn distance(a: [u8; 4], b: [u8; 4]) -> f32 {
     let d: f32 = (0..3)
         .map(|i| {
             let x = (f32::from(a[i]) - f32::from(b[i])) / 255.0;
@@ -17,7 +17,7 @@ fn distancia(a: [u8; 4], b: [u8; 4]) -> f32 {
 
 /// Color del borde: la mediana (por canal) de los píxeles opacos de un anillo
 /// entre el 1 % y el 2,5 % del ancho desde el canto.
-pub fn color_de_borde(img: &RgbaImage) -> [u8; 4] {
+pub fn edge_color(img: &RgbaImage) -> [u8; 4] {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.01).round().max(1.0) as u32;
     let b = ((w as f32) * 0.025).round().max(2.0) as u32;
@@ -61,11 +61,11 @@ pub fn color_de_borde(img: &RgbaImage) -> [u8; 4] {
 /// queda fuera del arco de una esquina redondeada es, como mucho, un 21 % del
 /// cuadrado de su radio (1 − π/4); si lo inundado es más, no es una esquina
 /// sino parte del dibujo (una franja, un fondo) y no se toca.
-const MAX_ESQUINA: f32 = 0.3;
+const MAX_CORNER: f32 = 0.3;
 
 /// Radio de la esquina redondeada, medido en la diagonal de la esquina
 /// superior izquierda: el primer píxel opaco está a `r·(1 − 1/√2)` del vértice.
-fn radio_por_alfa(img: &RgbaImage) -> Option<u32> {
+fn radius_by_alpha(img: &RgbaImage) -> Option<u32> {
     let (w, h) = img.dimensions();
     if img.get_pixel(0, 0).0[3] == 255 {
         return None;
@@ -78,7 +78,7 @@ fn radio_por_alfa(img: &RgbaImage) -> Option<u32> {
 
 /// Sin rellenar: lo transparente (las esquinas de los PNG de Scryfall) se
 /// pone sobre blanco, el color del papel.
-pub fn sobre_blanco(img: &mut RgbaImage) {
+pub fn on_white(img: &mut RgbaImage) {
     for p in img.pixels_mut() {
         let a = u32::from(p.0[3]);
         if a < 255 {
@@ -93,14 +93,14 @@ pub fn sobre_blanco(img: &mut RgbaImage) {
 /// Rellena esquinas transparentes y, en imágenes opacas, las esquinas claras
 /// que no casan con el borde. Devuelve el color de borde usado.
 pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
-    let borde = color_de_borde(img);
+    let borde = edge_color(img);
     let (w, h) = img.dimensions();
 
     // (0) Esquinas redondeadas con alfa (los PNG de Scryfall): todo lo que
     // queda fuera del círculo de la esquina —y un píxel y medio hacia dentro,
     // donde está el borde suavizado, que trae RGB claro y dejaba un arco gris
     // al imprimir— se pinta del color del borde.
-    if let Some(r) = radio_por_alfa(img) {
+    if let Some(r) = radius_by_alpha(img) {
         let r_f = r as f32;
         let limite = (r_f - 1.5).max(0.0);
         for (cx, cy, x0, y0) in [
@@ -144,7 +144,7 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
     let caja = ((w as f32) * 0.04).round().max(2.0) as u32;
     for (vx, vy) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
         let semilla = img.get_pixel(vx, vy).0;
-        if distancia(semilla, borde) <= 0.25 {
+        if distance(semilla, borde) <= 0.25 {
             continue;
         }
         let x0 = if vx == 0 { 0 } else { w - caja };
@@ -158,7 +158,7 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
                 continue;
             }
             visto[i] = true;
-            if distancia(img.get_pixel(x, y).0, semilla) > 0.12 {
+            if distance(img.get_pixel(x, y).0, semilla) > 0.12 {
                 continue;
             }
             inundados.push((x, y));
@@ -181,7 +181,7 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
         let por_columna = inundados.iter().filter(|(x, _)| *x == vx).count() as f32;
         let simetrica =
             (por_fila - por_columna).abs() <= (0.25 * por_fila.max(por_columna)).max(2.0);
-        if !simetrica || inundados.len() as f32 > MAX_ESQUINA * (caja * caja) as f32 {
+        if !simetrica || inundados.len() as f32 > MAX_CORNER * (caja * caja) as f32 {
             continue;
         }
         for (x, y) in inundados {
@@ -197,7 +197,7 @@ pub(crate) mod tests {
 
     /// Una carta de mentira: borde de 35 px del color dado, interior gris
     /// claro, y esquinas redondeadas de radio 30 con el color `esquina`.
-    pub fn carta(w: u32, h: u32, borde: [u8; 4], esquina: [u8; 4]) -> RgbaImage {
+    pub fn card(w: u32, h: u32, borde: [u8; 4], esquina: [u8; 4]) -> RgbaImage {
         let mut img = RgbaImage::from_pixel(w, h, Rgba([180, 170, 160, 255]));
         let g = 35;
         for y in 0..h {
@@ -228,8 +228,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn las_esquinas_transparentes_se_pintan_del_borde() {
-        let mut img = carta(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
+    fn transparent_corners_take_the_edge_color() {
+        let mut img = card(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
         let b = fill(&mut img);
         assert!(b[0] < 20);
         assert!(img.pixels().all(|p| p.0[3] == 255));
@@ -238,10 +238,10 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn el_borde_suavizado_de_la_esquina_no_deja_un_arco_claro() {
+    fn smoothed_corner_edge_leaves_no_light_arc() {
         // Esquina transparente con un anillo semitransparente BLANCO, como el
         // suavizado de los PNG de Scryfall.
-        let mut img = carta(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
+        let mut img = card(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
         let r = 30.0f32;
         for y in 0..31u32 {
             for x in 0..31u32 {
@@ -264,8 +264,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn las_esquinas_blancas_de_un_escaneo_se_pintan_del_borde() {
-        let mut img = carta(745, 1040, [12, 12, 12, 255], [255, 255, 255, 255]);
+    fn white_scan_corners_take_the_edge_color() {
+        let mut img = card(745, 1040, [12, 12, 12, 255], [255, 255, 255, 255]);
         fill(&mut img);
         assert!(img.get_pixel(0, 0).0[0] < 30, "{:?}", img.get_pixel(0, 0));
         assert!(img.get_pixel(744, 0).0[0] < 30);
@@ -274,7 +274,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn una_carta_a_sangre_con_franja_oscura_abajo_no_cambia() {
+    fn full_bleed_card_with_dark_strip_is_unchanged() {
         // Arte a sangre (cielo claro arriba, verde en medio) con una franja
         // negra abajo de lado a lado, como las tierras de arte completo: las
         // esquinas de abajo son negras y distintas del «borde», pero no son
@@ -307,16 +307,16 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn sin_relleno_las_esquinas_transparentes_quedan_blancas() {
-        let mut img = carta(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
-        sobre_blanco(&mut img);
+    fn without_fill_transparent_corners_stay_white() {
+        let mut img = card(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
+        on_white(&mut img);
         assert_eq!(img.get_pixel(0, 0).0, [255, 255, 255, 255]);
         assert_eq!(img.get_pixel(372, 520).0, [180, 170, 160, 255]);
     }
 
     #[test]
-    fn una_carta_de_borde_blanco_no_cambia() {
-        let mut img = carta(745, 1040, [250, 250, 250, 255], [255, 255, 255, 255]);
+    fn white_border_card_is_unchanged() {
+        let mut img = card(745, 1040, [250, 250, 250, 255], [255, 255, 255, 255]);
         let antes = img.clone();
         fill(&mut img);
         assert_eq!(img, antes);
@@ -329,7 +329,7 @@ pub(crate) mod tests {
 mod en_vivo {
     #[test]
     #[ignore]
-    fn cuantos_pixeles_cambia() {
+    fn changed_pixels() {
         let bytes = std::fs::read(std::env::var("PB_IMG").unwrap()).unwrap();
         let img = crate::imaging::decode::decode(&bytes).unwrap();
         let mut despues = img.clone();

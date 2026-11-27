@@ -85,7 +85,8 @@ pub enum CardSource {
         /// anterior de la app siga abriendo el deck: la ve como propia.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
-        externa: Option<RefExterna>,
+        #[serde(rename = "externa")]
+        external: Option<ExternalRef>,
     },
     /// Un hueco en blanco (lo que deja «+ Añadir página»).
     Blank,
@@ -95,16 +96,16 @@ pub enum CardSource {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum FuenteCarta {
+pub enum CardSourceKind {
     /// La base de fichas de Cockatrice (`Cockatrice/Magic-Token`).
     Cockatrice,
 }
 
-impl FuenteCarta {
+impl CardSourceKind {
     /// Como se escribe en el JSON (`cockatrice`).
-    pub fn codigo(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
-            FuenteCarta::Cockatrice => "cockatrice",
+            CardSourceKind::Cockatrice => "cockatrice",
         }
     }
 }
@@ -113,8 +114,9 @@ impl FuenteCarta {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct RefExterna {
-    pub fuente: FuenteCarta,
+pub struct ExternalRef {
+    #[serde(rename = "fuente")]
+    pub source: CardSourceKind,
     pub id: String,
 }
 
@@ -268,42 +270,51 @@ pub struct DeckCard {
     /// el tamaño del mazo, las copias ni las estadísticas (`cuentan`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub marca: Option<MarcaCarta>,
+    #[serde(rename = "marca")]
+    pub mark: Option<CardMarker>,
 }
 
 /// Las marcas fijas de una carta del deck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum MarcaCarta {
+pub enum CardMarker {
     /// Otra versión (de diseño, de arte…) de una carta que ya está: se
     /// escogerá una. De las copias de esa carta solo cuenta una.
-    Variante,
+    #[serde(rename = "variante")]
+    Variant,
     /// Puede ir o no: no cuenta.
-    Opcional,
+    #[serde(rename = "opcional")]
+    Optional,
     /// Del banquillo (sideboard): no cuenta para el mazo.
-    Banquillo,
+    #[serde(rename = "banquillo")]
+    Sideboard,
     /// Una copia que se usa como ficha (una carta de verdad que hace de la
     /// ficha de un Clone, de un cambiaformas…): se imprime, pero no cuenta
     /// para el mazo y en la mesa sale entre las fichas, no en la biblioteca.
-    Copia,
+    #[serde(rename = "copia")]
+    Copies,
 }
 
 /// Cuántas copias se quedan fuera de las cuentas del mazo por su marca.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Apartadas {
-    pub variantes: u32,
-    pub opcionales: u32,
-    pub banquillo: u32,
+pub struct SetAside {
+    #[serde(rename = "variantes")]
+    pub variants: u32,
+    #[serde(rename = "opcionales")]
+    pub optional_ones: u32,
+    #[serde(rename = "banquillo")]
+    pub sideboard: u32,
     #[serde(default)]
-    pub copias: u32,
+    #[serde(rename = "copias")]
+    pub copies: u32,
 }
 
-impl Apartadas {
+impl SetAside {
     pub fn total(&self) -> u32 {
-        self.variantes + self.opcionales + self.banquillo + self.copias
+        self.variants + self.optional_ones + self.sideboard + self.copies
     }
 }
 
@@ -312,28 +323,28 @@ impl Apartadas {
 /// variantes de diseño, ninguna si la carta también está sin marcar, y una
 /// si todas sus copias son variantes (es la carta que irá, falta escoger
 /// cuál).
-pub fn cuentan(cards: &[DeckCard]) -> (Vec<&DeckCard>, Apartadas) {
-    let mut ap = Apartadas::default();
+pub fn counted(cards: &[DeckCard]) -> (Vec<&DeckCard>, SetAside) {
+    let mut ap = SetAside::default();
     let nombre = |c: &DeckCard| c.meta.name.trim().to_lowercase();
     let sin_marcar: std::collections::HashSet<String> = cards
         .iter()
-        .filter(|c| c.marca.is_none())
+        .filter(|c| c.mark.is_none())
         .map(nombre)
         .collect();
     let mut variante_puesta: std::collections::HashSet<String> = Default::default();
     let mut out = Vec::new();
     for c in cards {
-        match c.marca {
+        match c.mark {
             None => out.push(c),
-            Some(MarcaCarta::Opcional) => ap.opcionales += 1,
-            Some(MarcaCarta::Banquillo) => ap.banquillo += 1,
-            Some(MarcaCarta::Copia) => ap.copias += 1,
-            Some(MarcaCarta::Variante) => {
+            Some(CardMarker::Optional) => ap.optional_ones += 1,
+            Some(CardMarker::Sideboard) => ap.sideboard += 1,
+            Some(CardMarker::Copies) => ap.copies += 1,
+            Some(CardMarker::Variant) => {
                 let n = nombre(c);
                 if !sin_marcar.contains(&n) && variante_puesta.insert(n) {
                     out.push(c);
                 } else {
-                    ap.variantes += 1;
+                    ap.variants += 1;
                 }
             }
         }
@@ -663,7 +674,7 @@ pub struct Deck {
 mod tests {
     use super::*;
 
-    fn copia(nombre: &str, marca: Option<MarcaCarta>) -> DeckCard {
+    fn copy(nombre: &str, marca: Option<CardMarker>) -> DeckCard {
         DeckCard {
             id: nombre.into(),
             source: CardSource::Blank,
@@ -676,43 +687,43 @@ mod tests {
                 ..CardMeta::default()
             },
             design: None,
-            marca,
+            mark: marca,
         }
     }
 
     #[test]
-    fn las_marcadas_no_cuentan() {
-        use MarcaCarta::*;
+    fn marked_cards_do_not_count() {
+        use CardMarker::*;
         let cartas = vec![
-            copia("Sol Ring", None),
+            copy("Sol Ring", None),
             // Variante de una que ya está: no cuenta.
-            copia("Sol Ring", Some(Variante)),
+            copy("Sol Ring", Some(Variant)),
             // Solo variantes: cuenta una.
-            copia("Yusri", Some(Variante)),
-            copia("yusri", Some(Variante)),
-            copia("Counterspell", Some(Opcional)),
-            copia("Pyroblast", Some(Banquillo)),
+            copy("Yusri", Some(Variant)),
+            copy("yusri", Some(Variant)),
+            copy("Counterspell", Some(Optional)),
+            copy("Pyroblast", Some(Sideboard)),
             // Copias que hacen de ficha: ni cuentan ni se repiten.
-            copia("Veyron", Some(Copia)),
-            copia("Veyron", Some(Copia)),
+            copy("Veyron", Some(Copies)),
+            copy("Veyron", Some(Copies)),
         ];
-        let (dentro, ap) = cuentan(&cartas);
+        let (dentro, ap) = counted(&cartas);
         let nombres: Vec<&str> = dentro.iter().map(|c| c.meta.name.as_str()).collect();
         assert_eq!(nombres, ["Sol Ring", "Yusri"]);
         assert_eq!(
             ap,
-            Apartadas {
-                variantes: 2,
-                opcionales: 1,
-                banquillo: 1,
-                copias: 2
+            SetAside {
+                variants: 2,
+                optional_ones: 1,
+                sideboard: 1,
+                copies: 2
             }
         );
         assert_eq!(ap.total(), 6);
     }
 
     #[test]
-    fn los_ajustes_por_defecto_son_los_de_fabricard() {
+    fn default_settings_match_fabricard() {
         let s = PrintSettings::default();
         assert_eq!(s.paper, PaperFormat::A4);
         assert_eq!(s.gap_mm, 2.0);
@@ -726,7 +737,7 @@ mod tests {
     }
 
     #[test]
-    fn el_origen_de_una_carta_viaja_etiquetado() {
+    fn card_origin_travels_tagged() {
         let c = CardSource::Scryfall {
             scryfall_id: "abc".into(),
         };
@@ -738,7 +749,7 @@ mod tests {
     }
 
     #[test]
-    fn los_campos_van_en_camel_case() {
+    fn fields_are_camel_case() {
         let v = serde_json::to_value(PrintSettings::default()).unwrap();
         assert!(v.get("minMarginMm").is_some());
         assert_eq!(v["duplex"], "off");
@@ -746,7 +757,7 @@ mod tests {
     }
 
     #[test]
-    fn faltan_filas_de_desplazamiento_y_valen_cero() {
+    fn missing_offset_rows_count_as_zero() {
         let r = RowOffsets {
             front: vec![Offset {
                 x_mm: 1.0,

@@ -153,7 +153,7 @@ pub struct CardSummary {
     /// De qué fuente es, si no es de Scryfall (`id` es entonces el de allí).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub fuente: Option<proxy_core::model::FuenteCarta>,
+    pub fuente: Option<proxy_core::model::CardSourceKind>,
 }
 
 /// Apunta la URL de una miniatura para el protocolo (`/t/<huella>`).
@@ -334,12 +334,12 @@ pub async fn card_prints(
 #[tauri::command]
 pub async fn card_fetch_externa(
     state: State<'_, AppState>,
-    fuente: proxy_core::model::FuenteCarta,
+    fuente: proxy_core::model::CardSourceKind,
     id: String,
 ) -> AppResult<DeckCard> {
     let _marca = state.trabajo();
     match fuente {
-        proxy_core::model::FuenteCarta::Cockatrice => {
+        proxy_core::model::CardSourceKind::Cockatrice => {
             crate::fuentes::carta_cockatrice(&state, &id).await
         }
     }
@@ -464,7 +464,7 @@ pub(crate) async fn traer_carta<A: CardApi>(
         locked: false,
         meta: crate::scryfall::resolve::meta_de(&c, false),
         design: None,
-        marca: None,
+        mark: None,
     })
 }
 

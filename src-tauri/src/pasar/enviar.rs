@@ -358,7 +358,7 @@ pub(crate) fn oferta_de<E: Entorno>(
     for id in ids {
         let deck = decks::open(&st.db, id)?;
         let lin = linaje::de(&st.db, id)?;
-        let hay = proxy_core::compartir::resumen_proxies(&deck).hay();
+        let hay = proxy_core::share::proxy_summary(&deck).has();
         let sin = package::tamano_estimado(&deck, &st.blobs, &st.db, Modo::SinProxies);
         let manda_proxies = hay && modo != Modo::SinProxies;
         out.push(DeckOfrecido {

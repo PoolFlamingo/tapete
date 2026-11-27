@@ -141,7 +141,7 @@ pub(crate) async fn calcular<A: CardApi>(
 ) -> AppResult<DeckStats> {
     // Solo lo que entra en el mazo: las marcadas como opcionales, banquillo o
     // variantes de diseño de más se cuentan aparte.
-    let (cards, apartadas) = proxy_core::model::cuentan(cards);
+    let (cards, apartadas) = proxy_core::model::counted(cards);
     let mut datos: HashMap<String, ScryCard> = HashMap::new();
     let mut pedir: Vec<String> = Vec::new();
     let ahora = crate::store::ahora_ms();
@@ -240,7 +240,7 @@ pub(crate) async fn calcular<A: CardApi>(
                         .is_some_and(|t| t.starts_with("Token"))
                 })
                 // Y una vinculada a (o traída de) otra fuente, por su tipo.
-                || (matches!(&c.source, CardSource::Custom { externa: Some(_), .. })
+                || (matches!(&c.source, CardSource::Custom { external: Some(_), .. })
                     && c.meta
                         .type_line
                         .as_deref()
@@ -365,7 +365,7 @@ mod tests {
                 ..CardMeta::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 
@@ -408,14 +408,14 @@ mod tests {
         assert_eq!(
             id(CardSource::Custom {
                 scryfall_id: Some("v".into()),
-                externa: None,
+                external: None,
             }),
             Some("v".into())
         );
         assert_eq!(
             id(CardSource::Custom {
                 scryfall_id: None,
-                externa: None
+                external: None
             }),
             None
         );
@@ -613,21 +613,21 @@ mod tests {
                 "2",
                 CardSource::Custom {
                     scryfall_id: Some("goblin".into()),
-                    externa: None,
+                    external: None,
                 },
             ),
             copia(
                 "3",
                 CardSource::Custom {
                     scryfall_id: Some("elfo".into()),
-                    externa: None,
+                    external: None,
                 },
             ),
             copia(
                 "4",
                 CardSource::Custom {
                     scryfall_id: None,
-                    externa: None,
+                    external: None,
                 },
             ),
             copia("5", CardSource::Blank),
@@ -637,8 +637,8 @@ mod tests {
                     "6",
                     CardSource::Custom {
                         scryfall_id: None,
-                        externa: Some(proxy_core::model::RefExterna {
-                            fuente: proxy_core::model::FuenteCarta::Cockatrice,
+                        external: Some(proxy_core::model::ExternalRef {
+                            source: proxy_core::model::CardSourceKind::Cockatrice,
                             id: "kelp".into(),
                         }),
                     },
@@ -659,22 +659,22 @@ mod tests {
 
     #[tokio::test]
     async fn las_cartas_marcadas_no_cuentan_para_el_mazo() {
-        use proxy_core::model::MarcaCarta;
+        use proxy_core::model::CardMarker;
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
         let propia = || CardSource::Custom {
             scryfall_id: None,
-            externa: None,
+            external: None,
         };
         let mut cartas: Vec<DeckCard> = (0..100).map(|i| copia(&i.to_string(), propia())).collect();
         // Una variante de diseño de la primera, una opcional y una del
         // banquillo: el Commander sigue siendo de 100.
         let mut variante = copia("0", propia());
-        variante.marca = Some(MarcaCarta::Variante);
+        variante.mark = Some(CardMarker::Variant);
         let mut opcional = copia("opc", propia());
-        opcional.marca = Some(MarcaCarta::Opcional);
+        opcional.mark = Some(CardMarker::Optional);
         let mut banquillo = copia("sb", propia());
-        banquillo.marca = Some(MarcaCarta::Banquillo);
+        banquillo.mark = Some(CardMarker::Sideboard);
         cartas.extend([variante, opcional, banquillo]);
         let st = calcular(&db, &a, &cartas, Some(DeckKind::Commander))
             .await
@@ -687,9 +687,9 @@ mod tests {
         );
         assert_eq!(
             (
-                st.set_aside.variantes,
-                st.set_aside.opcionales,
-                st.set_aside.banquillo
+                st.set_aside.variants,
+                st.set_aside.optional_ones,
+                st.set_aside.sideboard
             ),
             (1, 1, 1)
         );

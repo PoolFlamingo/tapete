@@ -247,7 +247,7 @@ pub fn arte_reducido(
         cache: &state.imagenes,
     };
     let img = imagenes
-        .imagen(blob)
+        .image(blob)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", blob))?;
     let r = proxy_core::diseno::render::reducida(&img, lado);
     let (bytes, tipo, ruta) = if r.pixels().any(|p| p[3] < 255) {
@@ -338,11 +338,11 @@ pub fn aplicar(
     nueva.source = match &d.card.externa {
         Some(r) if d.card.scryfall_id.is_empty() => CardSource::Custom {
             scryfall_id: None,
-            externa: Some(r.clone()),
+            external: Some(r.clone()),
         },
         _ => CardSource::Custom {
             scryfall_id: Some(d.card.scryfall_id.clone()),
-            externa: None,
+            external: None,
         },
     };
     nueva.front = Some(front);
@@ -479,7 +479,7 @@ mod tests {
             locked: false,
             meta: CardMeta::default(),
             design: None,
-            marca: None,
+            mark: None,
         };
         let datos = CardData {
             scryfall_id: "x".into(),

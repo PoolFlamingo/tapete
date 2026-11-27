@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use proxy_core::diseno::efectivo::{efectivo, huella, DisenoEfectivo};
 use proxy_core::diseno::modelo::{CardDesign, Collection, DesignLang};
 use proxy_core::diseno::render::{render, render_capa, CapaVista, Recursos, Render, Salida};
-use proxy_core::imaging::pipeline::DisenoRef;
+use proxy_core::imaging::pipeline::DesignRef;
 use proxy_core::layout::{Slot, SlotFace};
 use proxy_core::model::{BackSpec, CardSize, Deck, DeckCard};
 
@@ -148,16 +148,16 @@ impl DisenosDelDeck {
         state: &AppState,
         card: &DeckCard,
         slot: &Slot,
-    ) -> AppResult<Option<DisenoRef>> {
+    ) -> AppResult<Option<DesignRef>> {
         let Some(cara) = cara_de_casilla(card, slot) else {
             return Ok(None);
         };
         let Some(e) = self.efectivos.get(&card.id) else {
             return Ok(None);
         };
-        Ok(Some(DisenoRef {
-            huella: huella_de(state, e, cara, self.lang)?,
-            cara,
+        Ok(Some(DesignRef {
+            fingerprint: huella_de(state, e, cara, self.lang)?,
+            face: cara,
             lang: self.lang,
         }))
     }
@@ -223,7 +223,7 @@ mod tests {
             locked: false,
             meta: CardMeta::default(),
             design: None,
-            marca: None,
+            mark: None,
         };
         if disenada {
             let datos = CardData {
@@ -262,7 +262,7 @@ mod tests {
             trim: r,
             bleed: r,
             bleed_full_mm: 0.0,
-            sello: DesignLang::Es,
+            seal: DesignLang::Es,
         }
     }
 
@@ -386,10 +386,10 @@ mod tests {
             .referencia(&s, &dfc, &casilla(SlotFace::Back))
             .unwrap()
             .unwrap();
-        assert_eq!(r.cara, 1);
+        assert_eq!(r.face, 1);
         assert_eq!(r.lang, DesignLang::En);
         assert_eq!(
-            r.huella,
+            r.fingerprint,
             huella_de(&s, &dd.efectivos["c"], 1, DesignLang::En).unwrap()
         );
         assert!(dd

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import type { MarcaCarta } from "@/bindings/MarcaCarta";
+import type { CardMarker } from "@/bindings/CardMarker";
 import { ContenidoContextual } from "@/components/contenido-contextual";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -166,10 +166,10 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 						<ContextMenuSubContent className="max-w-64 text-xs">
 							<ContextMenuRadioGroup
 								value={carta.marca ?? ""}
-								onValueChange={(v) => marcarCartas(ids(), (v || null) as MarcaCarta | null)}
+								onValueChange={(v) => marcarCartas(ids(), (v || null) as CardMarker | null)}
 							>
 								<ContextMenuRadioItem value="">{t("Ninguna")}</ContextMenuRadioItem>
-								{(Object.keys(MARCAS) as MarcaCarta[]).map((m) => (
+								{(Object.keys(MARCAS) as CardMarker[]).map((m) => (
 									<ContextMenuRadioItem key={m} value={m}>
 										{t(MARCAS[m].nombre)}
 									</ContextMenuRadioItem>

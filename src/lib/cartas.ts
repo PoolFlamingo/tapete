@@ -1,7 +1,7 @@
+import type { CardMarker } from "@/bindings/CardMarker";
 import type { Deck } from "@/bindings/Deck";
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
-import type { MarcaCarta } from "@/bindings/MarcaCarta";
 import type { ParsedDecklist } from "@/bindings/ParsedDecklist";
 import type { ParsedLine } from "@/bindings/ParsedLine";
 import { paraTraducir } from "@/components/language-provider";
@@ -47,7 +47,7 @@ export type Insignia = {
 };
 
 /** Las marcas fijas de una carta del deck (`DeckCard.marca`), con su texto. */
-export const MARCAS: Record<MarcaCarta, { nombre: string; insignia: string; ayuda: string }> = {
+export const MARCAS: Record<CardMarker, { nombre: string; insignia: string; ayuda: string }> = {
 	variante: {
 		nombre: paraTraducir("Variante de diseño"),
 		insignia: paraTraducir("VARIANTE"),

@@ -10,7 +10,7 @@ use rayon::prelude::*;
 
 use crate::model::BleedMode;
 
-fn indice(i: i64, n: i64, modo: BleedMode) -> u32 {
+fn index(i: i64, n: i64, modo: BleedMode) -> u32 {
     let j = match modo {
         BleedMode::Clamp => i.clamp(0, n - 1),
         BleedMode::Mirror => {
@@ -38,9 +38,9 @@ pub fn extend(img: &RgbaImage, b: u32, modo: BleedMode) -> RgbaImage {
         .par_chunks_mut(nw as usize * 4)
         .enumerate()
         .for_each(|(y, fila)| {
-            let sy = indice(y as i64 - i64::from(b), i64::from(h), modo);
+            let sy = index(y as i64 - i64::from(b), i64::from(h), modo);
             for x in 0..nw {
-                let sx = indice(i64::from(x) - i64::from(b), i64::from(w), modo);
+                let sx = index(i64::from(x) - i64::from(b), i64::from(w), modo);
                 let s = ((sy * w + sx) * 4) as usize;
                 let d = (x * 4) as usize;
                 fila[d..d + 4].copy_from_slice(&src[s..s + 4]);
@@ -55,7 +55,7 @@ mod tests {
     use image::Rgba;
 
     #[test]
-    fn a_600_ppp_un_milimetro_son_24_px_por_lado() {
+    fn one_mm_at_600_ppi_is_24_px_per_side() {
         let img = RgbaImage::from_fn(1488, 2079, |x, _| Rgba([(x % 256) as u8, 0, 0, 255]));
         let r = extend(&img, 24, BleedMode::Clamp);
         assert_eq!(r.dimensions(), (1536, 2127));
@@ -66,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn en_espejo_se_refleja() {
+    fn mirror_mode_reflects() {
         let img = RgbaImage::from_fn(10, 10, |x, _| Rgba([x as u8, 0, 0, 255]));
         let r = extend(&img, 3, BleedMode::Mirror);
         assert_eq!(r.get_pixel(0, 5).0[0], 2);
@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn sin_sangrado_es_la_misma_imagen() {
+    fn without_bleed_image_is_unchanged() {
         let img = RgbaImage::from_pixel(5, 5, Rgba([1, 2, 3, 255]));
         assert_eq!(extend(&img, 0, BleedMode::Clamp), img);
     }

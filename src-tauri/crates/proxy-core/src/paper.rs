@@ -66,7 +66,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn todos_los_formatos_van_en_vertical() {
+    fn every_format_is_portrait() {
         for f in PaperFormat::TODOS {
             let (w, h) = f.size_mm();
             assert!(w < h, "{f:?}");
@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn apaisado_intercambia_lados() {
+    fn landscape_swaps_sides() {
         assert_eq!(PaperFormat::A4.oriented_mm(true), (297.0, 210.0));
         assert_eq!(PaperFormat::Letter.oriented_mm(false), (215.9, 279.4));
     }

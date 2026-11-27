@@ -948,7 +948,7 @@ async fn origen_de_scryfall(state: &AppState, scryfall_id: String) -> AppResult<
         locked: false,
         meta: Default::default(),
         design: None,
-        marca: None,
+        mark: None,
     };
     Ok(CardOrigin {
         deck_card: String::new(),

@@ -74,9 +74,9 @@ pub fn spec_de_casilla(
         target: SpecTarget::Dpi(s.quality.dpi()),
         format: s.encoding.format,
         jpeg_quality: s.encoding.jpeg_quality,
-        diseno: None,
+        design: None,
         // En el PDF el sello va como texto encima (`proxy_core::pdf`): el JPEG puede pasar tal cual.
-        sello: None,
+        seal: None,
     }
 }
 
@@ -93,8 +93,8 @@ pub fn spec_de_miniatura(blob: &str, img: &FaceImage, p: &PreviewParams, ancho: 
         target: SpecTarget::Width(ancho),
         format: ImageFormat::Jpeg,
         jpeg_quality: 85,
-        diseno: None,
-        sello: p.sello,
+        design: None,
+        seal: p.sello,
     }
 }
 
@@ -200,7 +200,7 @@ mod tests {
                 h: 129.0,
             },
             bleed_full_mm: 1.5,
-            sello: proxy_core::diseno::modelo::DesignLang::Es,
+            seal: proxy_core::diseno::modelo::DesignLang::Es,
         }
     }
 
@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(spec.format, s.encoding.format);
         assert_eq!(spec.jpeg_quality, s.encoding.jpeg_quality);
         assert!(spec.fill_corners);
-        assert!(spec.diseno.is_none());
+        assert!(spec.design.is_none());
     }
 
     /// El sello: en la miniatura de la hoja, pintado (si la pantalla lo pide con el idioma de
@@ -271,16 +271,16 @@ mod tests {
         use proxy_core::diseno::modelo::DesignLang;
         let img = imagen(ImageOrigin::ScryfallPng);
         let mut p = params();
-        assert!(spec_de_miniatura("b", &img, &p, 244).sello.is_none());
+        assert!(spec_de_miniatura("b", &img, &p, 244).seal.is_none());
         p.sello = Some(DesignLang::Ja);
         assert_eq!(
-            spec_de_miniatura("b", &img, &p, 244).sello,
+            spec_de_miniatura("b", &img, &p, 244).seal,
             Some(DesignLang::Ja)
         );
         let casilla = casilla(SlotFace::Front, true);
         let s = PrintSettings::default();
         assert!(spec_de_casilla(&casilla, &img, &CardEdits::default(), &s)
-            .sello
+            .seal
             .is_none());
     }
 

@@ -540,7 +540,7 @@ pub struct CardData {
     /// escribe, así los diseños de siempre no cambian de huella.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub externa: Option<crate::model::RefExterna>,
+    pub externa: Option<crate::model::ExternalRef>,
     /// Cuándo se tomó la instantánea (ms desde 1970).
     #[ts(type = "number")]
     pub fetched_at: i64,
@@ -577,7 +577,7 @@ impl CardData {
     /// lo tiene, el de su fuente (`cockatrice:<id>`).
     pub fn clave(&self) -> String {
         match &self.externa {
-            Some(r) if self.scryfall_id.is_empty() => format!("{}:{}", r.fuente.codigo(), r.id),
+            Some(r) if self.scryfall_id.is_empty() => format!("{}:{}", r.source.code(), r.id),
             _ => self.scryfall_id.clone(),
         }
     }

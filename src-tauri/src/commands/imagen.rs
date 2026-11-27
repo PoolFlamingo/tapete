@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use proxy_core::diseno::componer::medida;
 use proxy_core::diseno::render::Salida;
-use proxy_core::imaging::encode::{en_formato, FormatoImagen};
+use proxy_core::imaging::encode::{in_format, ImageEncoding};
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use proxy_core::model::{BackSpec, DeckCard, FaceImage, ImageFormat, PrintSettings};
 use tauri::{AppHandle, Manager};
@@ -18,12 +18,12 @@ use crate::state::AppState;
 use crate::store::blobs::escribir_atomico;
 
 /// La ruta con su formato; sin extensión, PNG.
-fn destino_y_formato(ruta: &str) -> AppResult<(PathBuf, FormatoImagen)> {
+fn destino_y_formato(ruta: &str) -> AppResult<(PathBuf, ImageEncoding)> {
     let ruta = PathBuf::from(ruta);
     match ruta.extension().and_then(|e| e.to_str()) {
-        None => Ok((ruta.with_extension("png"), FormatoImagen::Png)),
+        None => Ok((ruta.with_extension("png"), ImageEncoding::Png)),
         Some(e) => {
-            let f = FormatoImagen::de_extension(e)
+            let f = ImageEncoding::from_extension(e)
                 .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "formato"))?;
             Ok((ruta, f))
         }
@@ -57,10 +57,10 @@ fn imagen_de_cara(card: &DeckCard, dorso: bool, del_deck: Option<&FaceImage>) ->
 /// El formato que pide un nombre de fichero; sin extensión, PNG. (Un
 /// `content://` de Android no lleva ruta: el formato sale del nombre que le
 /// da el sistema.)
-fn formato_de_nombre(nombre: Option<&str>) -> AppResult<FormatoImagen> {
+fn formato_de_nombre(nombre: Option<&str>) -> AppResult<ImageEncoding> {
     match nombre.and_then(crate::fichero::extension) {
-        None => Ok(FormatoImagen::Png),
-        Some(e) => FormatoImagen::de_extension(&e)
+        None => Ok(ImageEncoding::Png),
+        Some(e) => ImageEncoding::from_extension(&e)
             .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "formato")),
     }
 }
@@ -72,7 +72,7 @@ fn generar(
     dorso: bool,
     s: &PrintSettings,
     del_deck: Option<&FaceImage>,
-    formato: FormatoImagen,
+    formato: ImageEncoding,
 ) -> AppResult<Vec<u8>> {
     let ppp = s.quality.dpi();
     let diseno = matches!((&card.design, cara_diseno(card, dorso)), (Some(_), Some(_)));
@@ -113,24 +113,24 @@ fn generar(
                 target: SpecTarget::Dpi(ppp),
                 format: ImageFormat::Png,
                 jpeg_quality: s.encoding.jpeg_quality,
-                diseno: None,
-                sello: None,
+                design: None,
+                seal: None,
             };
             let (bytes, _) = state.leer_blob(&img.blob)?;
             render_rgba(&bytes, &spec)?
         }
     };
     // El sello de Tapete va siempre en lo que se exporta (no se puede apagar).
-    proxy_core::sello::pintar_como(
+    proxy_core::seal::paint_as(
         &mut imagen,
-        proxy_core::sello::idioma_de_carta(card, s.design_lang),
+        proxy_core::seal::card_language(card, s.design_lang),
         if diseno {
-            proxy_core::sello::Origen::Diseno
+            proxy_core::seal::Origin::Design
         } else {
-            proxy_core::sello::Origen::Propia
+            proxy_core::seal::Origin::Custom
         },
     );
-    Ok(en_formato(&imagen, formato, s.encoding.jpeg_quality)?)
+    Ok(in_format(&imagen, formato, s.encoding.jpeg_quality)?)
 }
 
 pub fn guardar(
@@ -186,23 +186,23 @@ mod tests {
     fn la_extension_manda() {
         assert_eq!(
             destino_y_formato("/x/carta.WEBP").unwrap().1,
-            FormatoImagen::Webp
+            ImageEncoding::Webp
         );
         let (p, f) = destino_y_formato("/x/carta").unwrap();
-        assert_eq!((p, f), (PathBuf::from("/x/carta.png"), FormatoImagen::Png));
+        assert_eq!((p, f), (PathBuf::from("/x/carta.png"), ImageEncoding::Png));
         assert!(destino_y_formato("/x/carta.gif").is_err());
     }
 
     #[test]
     fn el_formato_sale_del_nombre_y_sin_extension_es_png() {
-        assert_eq!(formato_de_nombre(None).unwrap(), FormatoImagen::Png);
+        assert_eq!(formato_de_nombre(None).unwrap(), ImageEncoding::Png);
         assert_eq!(
             formato_de_nombre(Some("carta")).unwrap(),
-            FormatoImagen::Png
+            ImageEncoding::Png
         );
         assert_eq!(
             formato_de_nombre(Some("Carta.JPG")).unwrap(),
-            FormatoImagen::Jpeg
+            ImageEncoding::Jpeg
         );
         assert!(formato_de_nombre(Some("carta.gif")).is_err());
     }
@@ -228,7 +228,7 @@ mod tests {
             locked: false,
             meta: CardMeta::default(),
             design: None,
-            marca: None,
+            mark: None,
         };
         let ajustes = PrintSettings {
             quality: proxy_core::model::Quality::Dpi300,

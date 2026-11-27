@@ -252,7 +252,7 @@ fn nombre_paquete(d: &Deck) -> String {
 pub async fn deck_paquete_info(state: State<'_, AppState>, id: String) -> AppResult<InfoPaquete> {
     let deck = decks::open(&state.db, &id)?;
     Ok(InfoPaquete {
-        proxies: proxy_core::compartir::resumen_proxies(&deck).hay(),
+        proxies: proxy_core::share::proxy_summary(&deck).has(),
         tamano: package::tamano_estimado(&deck, &state.blobs, &state.db, Modo::Original),
         tamano_optimizado: package::tamano_estimado(
             &deck,
@@ -395,7 +395,7 @@ pub async fn paquete_importar(
     Ok(PaqueteImportado {
         deck_id: deck.id.clone(),
         nombre: deck.name.clone(),
-        faltan_imagenes: proxy_core::compartir::pendientes(&deck).len() as u32,
+        faltan_imagenes: proxy_core::share::pending(&deck).len() as u32,
         reemplazado,
     })
 }

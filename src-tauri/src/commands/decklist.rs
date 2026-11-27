@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use proxy_core::decklist::{self, FormatoLista, ParsedDecklist};
+use proxy_core::decklist::{self, ListFormat, ParsedDecklist};
 use proxy_core::model::Deck;
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -18,8 +18,8 @@ pub fn parse_decklist(text: String) -> ParsedDecklist {
 
 /// La lista del deck en un formato (para copiarla).
 #[tauri::command]
-pub fn deck_list_text(deck: Deck, format: FormatoLista) -> String {
-    decklist::exportar(&deck, format)
+pub fn deck_list_text(deck: Deck, format: ListFormat) -> String {
+    decklist::export_list(&deck, format)
 }
 
 /// Guarda la lista del deck en un `.txt` (el que se elige en el diálogo). En
@@ -29,11 +29,15 @@ pub fn deck_list_text(deck: Deck, format: FormatoLista) -> String {
 pub fn deck_list_save(
     app: tauri::AppHandle,
     deck: Deck,
-    format: FormatoLista,
+    format: ListFormat,
     path: String,
 ) -> AppResult<()> {
     if fichero::es_uri(&path) {
-        return fichero::escribir_bytes(&app, &path, decklist::exportar(&deck, format).as_bytes());
+        return fichero::escribir_bytes(
+            &app,
+            &path,
+            decklist::export_list(&deck, format).as_bytes(),
+        );
     }
     let p = PathBuf::from(&path);
     let es_txt = p
@@ -43,5 +47,5 @@ pub fn deck_list_save(
     if !p.is_absolute() || !es_txt {
         return Err(AppError::new(ErrorCode::InvalidInput).with("detalle", path));
     }
-    escribir_atomico(&p, decklist::exportar(&deck, format).as_bytes())
+    escribir_atomico(&p, decklist::export_list(&deck, format).as_bytes())
 }

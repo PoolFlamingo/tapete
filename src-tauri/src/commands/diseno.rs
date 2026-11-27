@@ -32,8 +32,8 @@ pub async fn design_draft(
         borrador::datos_de(&state.db, api.as_ref(), &en, lang).await?
     } else if let Some(r) = borrador::ref_externa(&card) {
         // Una ficha que Scryfall no tiene: los datos, de su fuente.
-        match r.fuente {
-            proxy_core::model::FuenteCarta::Cockatrice => {
+        match r.source {
+            proxy_core::model::CardSourceKind::Cockatrice => {
                 let c = crate::fuentes::cockatrice::catalogo(&state.externo, &state.paths.cache)
                     .await?;
                 let f = c

@@ -9,13 +9,13 @@
 pub mod adjust;
 pub mod bleed;
 pub mod blur;
-pub mod compactar;
+pub mod compact;
 pub mod corners;
 pub mod decode;
 pub mod edges;
 pub mod encode;
 pub mod frame;
-pub mod mitades;
+pub mod halves;
 pub mod pipeline;
 pub mod probe;
 
@@ -33,4 +33,4 @@ pub enum ImagingError {
 }
 
 /// Lado máximo que se acepta al decodificar.
-pub const LADO_MAXIMO: u32 = 12_000;
+pub const MAX_SIDE: u32 = 12_000;

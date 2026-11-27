@@ -2,10 +2,10 @@
 import type { BackSpec } from "./BackSpec";
 import type { CardDesign } from "./CardDesign";
 import type { CardEdits } from "./CardEdits";
+import type { CardMarker } from "./CardMarker";
 import type { CardMeta } from "./CardMeta";
 import type { CardSource } from "./CardSource";
 import type { FaceImage } from "./FaceImage";
-import type { MarcaCarta } from "./MarcaCarta";
 
 /**
  * Una copia física del deck.
@@ -33,4 +33,4 @@ design?: CardDesign,
  * variante de diseño, opcional o banquillo. Las marcadas no cuentan para
  * el tamaño del mazo, las copias ni las estadísticas (`cuentan`).
  */
-marca?: MarcaCarta, };
+marca?: CardMarker, };

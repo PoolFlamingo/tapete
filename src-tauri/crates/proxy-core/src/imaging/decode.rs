@@ -4,7 +4,7 @@ use std::io::Cursor;
 
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbaImage};
 
-use super::{ImagingError, LADO_MAXIMO};
+use super::{ImagingError, MAX_SIDE};
 
 pub fn decode(bytes: &[u8]) -> Result<RgbaImage, ImagingError> {
     let mut lector = ImageReader::new(Cursor::new(bytes))
@@ -14,8 +14,8 @@ pub fn decode(bytes: &[u8]) -> Result<RgbaImage, ImagingError> {
         return Err(ImagingError::Unsupported);
     }
     let mut limites = Limits::default();
-    limites.max_image_width = Some(LADO_MAXIMO);
-    limites.max_image_height = Some(LADO_MAXIMO);
+    limites.max_image_width = Some(MAX_SIDE);
+    limites.max_image_height = Some(MAX_SIDE);
     lector.limits(limites);
     let mut decoder = lector.into_decoder().map_err(error)?;
     let orientacion = decoder.orientation().ok();
@@ -40,7 +40,7 @@ mod tests {
     use crate::imaging::encode;
 
     #[test]
-    fn png_y_jpeg_salen_en_rgba() {
+    fn png_and_jpeg_come_out_rgba() {
         let mut img = RgbaImage::new(8, 6);
         for p in img.pixels_mut() {
             *p = image::Rgba([200, 10, 10, 255]);
@@ -56,13 +56,13 @@ mod tests {
     }
 
     #[test]
-    fn la_basura_no_entra_ni_revienta() {
+    fn garbage_is_rejected_without_crashing() {
         assert!(decode(b"no soy una imagen").is_err());
         assert!(decode(&[0x89, b'P', b'N', b'G', 0, 0, 0]).is_err());
     }
 
     #[test]
-    fn una_imagen_gigante_se_rechaza() {
+    fn a_giant_image_is_rejected() {
         // Cabecera PNG de 13.000 × 10 (no hace falta el resto: el límite salta antes).
         let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
         v.extend_from_slice(&13u32.to_be_bytes());

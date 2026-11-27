@@ -31,7 +31,7 @@ pub fn png(img: &RgbaImage) -> Result<Vec<u8>, ImagingError> {
 
 /// Los formatos en que se puede guardar una carta suelta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FormatoImagen {
+pub enum ImageEncoding {
     Png,
     Jpeg,
     Webp,
@@ -39,9 +39,9 @@ pub enum FormatoImagen {
     Bmp,
 }
 
-impl FormatoImagen {
+impl ImageEncoding {
     /// El formato de una extensión (`png`, `jpg`, `jpeg`, `webp`, `tif`…).
-    pub fn de_extension(ext: &str) -> Option<Self> {
+    pub fn from_extension(ext: &str) -> Option<Self> {
         match ext.to_ascii_lowercase().as_str() {
             "png" => Some(Self::Png),
             "jpg" | "jpeg" => Some(Self::Jpeg),
@@ -53,36 +53,36 @@ impl FormatoImagen {
     }
 
     /// ¿Guarda transparencia? Los que no, reciben la carta sobre blanco.
-    pub fn con_alfa(self) -> bool {
+    pub fn with_alpha(self) -> bool {
         matches!(self, Self::Png | Self::Webp | Self::Tiff)
     }
 }
 
 /// Codifica una imagen en cualquiera de esos formatos. WebP va sin pérdida;
 /// `calidad` solo cuenta para JPEG.
-pub fn en_formato(
+pub fn in_format(
     img: &RgbaImage,
-    formato: FormatoImagen,
+    formato: ImageEncoding,
     calidad: u8,
 ) -> Result<Vec<u8>, ImagingError> {
     let fallo = |e: image::ImageError| ImagingError::Encode(e.to_string());
     let mut sobre_blanco;
-    let img = if formato.con_alfa() {
+    let img = if formato.with_alpha() {
         img
     } else {
         sobre_blanco = img.clone();
-        super::corners::sobre_blanco(&mut sobre_blanco);
+        super::corners::on_white(&mut sobre_blanco);
         &sobre_blanco
     };
     let destino = match formato {
-        FormatoImagen::Jpeg => return jpeg(img, calidad),
-        FormatoImagen::Png => return png(img),
-        FormatoImagen::Webp => image::ImageFormat::WebP,
-        FormatoImagen::Tiff => image::ImageFormat::Tiff,
-        FormatoImagen::Bmp => image::ImageFormat::Bmp,
+        ImageEncoding::Jpeg => return jpeg(img, calidad),
+        ImageEncoding::Png => return png(img),
+        ImageEncoding::Webp => image::ImageFormat::WebP,
+        ImageEncoding::Tiff => image::ImageFormat::Tiff,
+        ImageEncoding::Bmp => image::ImageFormat::Bmp,
     };
     let mut out = std::io::Cursor::new(Vec::new());
-    let dinamica = if formato.con_alfa() {
+    let dinamica = if formato.with_alpha() {
         DynamicImage::ImageRgba8(img.clone())
     } else {
         DynamicImage::ImageRgb8(DynamicImage::ImageRgba8(img.clone()).into_rgb8())
@@ -98,7 +98,7 @@ mod tests {
     use image::Rgba;
 
     /// Una imagen con degradado y un hueco transparente, siempre igual.
-    fn muestra() -> RgbaImage {
+    fn sample() -> RgbaImage {
         RgbaImage::from_fn(31, 17, |x, y| {
             let a = if x < 4 && y < 4 { 0 } else { 255 };
             Rgba([(x * 8) as u8, (y * 15) as u8, 120, a])
@@ -106,8 +106,8 @@ mod tests {
     }
 
     #[test]
-    fn el_png_es_determinista_y_sin_perdida() {
-        let img = muestra();
+    fn png_is_deterministic_and_lossless() {
+        let img = sample();
         let a = png(&img).unwrap();
         let b = png(&img).unwrap();
         // La misma imagen da los mismos bytes (las cachés y los PDF dependen de ello).
@@ -118,8 +118,8 @@ mod tests {
     }
 
     #[test]
-    fn el_jpeg_es_determinista_y_pierde_el_alfa() {
-        let img = muestra();
+    fn jpeg_is_deterministic_and_drops_alpha() {
+        let img = sample();
         let a = jpeg(&img, 90).unwrap();
         assert_eq!(a, jpeg(&img, 90).unwrap());
         assert_eq!(&a[..2], &[0xFF, 0xD8]);
@@ -130,8 +130,8 @@ mod tests {
     }
 
     #[test]
-    fn la_calidad_del_jpeg_se_recorta_al_rango() {
-        let img = muestra();
+    fn jpeg_quality_is_clamped() {
+        let img = sample();
         // 0 no es una calidad válida para el codificador: se usa 1.
         assert_eq!(jpeg(&img, 0).unwrap(), jpeg(&img, 1).unwrap());
         // Más calidad, más bytes.
@@ -140,7 +140,7 @@ mod tests {
     }
 
     #[test]
-    fn una_imagen_de_un_pixel_se_codifica() {
+    fn a_one_pixel_image_encodes() {
         let img = RgbaImage::from_pixel(1, 1, Rgba([1, 2, 3, 4]));
         assert_eq!(decode(&png(&img).unwrap()).unwrap(), img);
         assert_eq!(
@@ -150,20 +150,20 @@ mod tests {
     }
 
     #[test]
-    fn todos_los_formatos_se_leen_de_vuelta() {
-        let img = muestra();
+    fn every_format_reads_back() {
+        let img = sample();
         for (f, ext) in [
-            (FormatoImagen::Png, "png"),
-            (FormatoImagen::Jpeg, "jpg"),
-            (FormatoImagen::Webp, "webp"),
-            (FormatoImagen::Tiff, "tiff"),
-            (FormatoImagen::Bmp, "bmp"),
+            (ImageEncoding::Png, "png"),
+            (ImageEncoding::Jpeg, "jpg"),
+            (ImageEncoding::Webp, "webp"),
+            (ImageEncoding::Tiff, "tiff"),
+            (ImageEncoding::Bmp, "bmp"),
         ] {
-            assert_eq!(FormatoImagen::de_extension(ext), Some(f));
-            let bytes = en_formato(&img, f, 90).unwrap();
+            assert_eq!(ImageEncoding::from_extension(ext), Some(f));
+            let bytes = in_format(&img, f, 90).unwrap();
             let leida = image::load_from_memory(&bytes).unwrap();
             assert_eq!((leida.width(), leida.height()), img.dimensions(), "{ext}");
         }
-        assert_eq!(FormatoImagen::de_extension("gif"), None);
+        assert_eq!(ImageEncoding::from_extension("gif"), None);
     }
 }

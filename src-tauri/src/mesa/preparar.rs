@@ -18,8 +18,8 @@ use proxy_core::diseno::modelo::CardData;
 use proxy_core::diseno::render::Salida;
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use proxy_core::model::{
-    BackSpec, CardEdits, CardSource, Deck, DeckCard, FaceImage, ImageFormat, ImageOrigin,
-    MarcaCarta,
+    BackSpec, CardEdits, CardMarker, CardSource, Deck, DeckCard, FaceImage, ImageFormat,
+    ImageOrigin,
 };
 use rayon::prelude::*;
 use regex::Regex;
@@ -141,11 +141,11 @@ pub fn info_de(c: &DeckCard, s: Option<&ScryCard>) -> CardInfo {
     let oracle = s.texto_completo();
     let keywords = s.keywords.clone().unwrap_or_default();
     let es_tierra = delante.contains("land");
-    let funciones = proxy_core::stats::funciones::funciones(&proxy_core::stats::funciones::Texto {
+    let funciones = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &keywords,
         produced_mana: &s.produced_mana,
-        es_tierra,
+        is_land: es_tierra,
     })
     .into_iter()
     .map(str::to_string)
@@ -243,12 +243,12 @@ fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         with_partner: pareja,
         unlimited: basica || unlimited_by_text(&oracle),
         image: c.front.as_ref().map(|f| f.blob.clone()),
-        mark: c.marca.map(|m| {
+        mark: c.mark.map(|m| {
             match m {
-                MarcaCarta::Variante => "variante",
-                MarcaCarta::Opcional => "opcional",
-                MarcaCarta::Banquillo => "banquillo",
-                MarcaCarta::Copia => "copia",
+                CardMarker::Variant => "variante",
+                CardMarker::Optional => "opcional",
+                CardMarker::Sideboard => "banquillo",
+                CardMarker::Copies => "copia",
             }
             .to_string()
         }),
@@ -276,11 +276,11 @@ fn info_de_diseno(d: &CardData) -> CardInfo {
         .collect::<Vec<_>>()
         .join("\n");
     let es_tierra = delante.contains("land");
-    let funciones = proxy_core::stats::funciones::funciones(&proxy_core::stats::funciones::Texto {
+    let funciones = proxy_core::stats::roles::roles(&proxy_core::stats::roles::Text {
         oracle: &oracle,
         keywords: &d.keywords,
         produced_mana: &[],
-        es_tierra,
+        is_land: es_tierra,
     })
     .into_iter()
     .map(str::to_string)
@@ -326,8 +326,8 @@ fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, dorso: bool) -> RenderSp
         target: SpecTarget::Width(ANCHO_MESA),
         format: ImageFormat::Jpeg,
         jpeg_quality: 85,
-        diseno: None,
-        sello: None,
+        design: None,
+        seal: None,
     }
 }
 
@@ -556,7 +556,7 @@ pub(crate) mod tests {
             id: id.into(),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             front: Some(front),
             back: BackSpec::DeckDefault,
@@ -567,7 +567,7 @@ pub(crate) mod tests {
                 ..CardMeta::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 
@@ -738,7 +738,7 @@ pub(crate) mod tests {
                 height: 88,
             },
         );
-        c.marca = Some(MarcaCarta::Variante);
+        c.mark = Some(CardMarker::Variant);
         let datos = CardData {
             color_identity: vec!["G".into(), "U".into()],
             faces: vec![FaceData {

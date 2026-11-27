@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { FormatoLista } from "@/bindings/FormatoLista";
+import type { ListFormat } from "@/bindings/ListFormat";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { guardarAhora, useDeck } from "@/stores/deck-store";
 import { compartirLista, compartirPaquete, compartirPdf, megas, nombreSeguro } from "./acciones";
 
 /** Los formatos para copiar, como en «Export» de Moxfield. */
-const COPIAR: [FormatoLista, string][] = [
+const COPIAR: [ListFormat, string][] = [
 	["moxfield", paraTraducir("Para Moxfield")],
 	["arena", paraTraducir("Para Arena")],
 	["mtgo", paraTraducir("Para MTGO")],
@@ -53,7 +53,7 @@ export function MenuExportar({ deshabilitado }: { deshabilitado: boolean }) {
 					onClick: () => void call("export_reveal", { path: destino }),
 				};
 
-	const copiar = async (formato: FormatoLista, nombre: string) => {
+	const copiar = async (formato: ListFormat, nombre: string) => {
 		const deck = useDeck.getState().deck;
 		if (!deck) return;
 		try {

@@ -271,7 +271,7 @@ mod tests {
                 ..Default::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 
@@ -283,7 +283,7 @@ mod tests {
         let deck = vec![del_deck(
             CardSource::Custom {
                 scryfall_id: Some("fodder".into()),
-                externa: None,
+                external: None,
             },
             "Dragon Fodder",
             "Sorcery",
@@ -312,7 +312,7 @@ mod tests {
         propia.push(del_deck(
             CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             "Goblin",
             "Ficha de criatura — Trasgo",

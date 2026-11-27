@@ -13,7 +13,7 @@ import { Channel } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EstadoEscaner } from "@/bindings/EstadoEscaner";
-import type { Punto } from "@/bindings/Punto";
+import type { Point } from "@/bindings/Point";
 import { BarraSuperior } from "@/components/barra-superior";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -276,7 +276,7 @@ function Visor({
 					)}
 					{contorno && (
 						<polygon
-							points={contorno.map((p: Punto) => `${p.x},${p.y}`).join(" ")}
+							points={contorno.map((p: Point) => `${p.x},${p.y}`).join(" ")}
 							fill="none"
 							stroke={viendo?.leyendo ? "#f59e0b" : "var(--primary)"}
 							strokeWidth={3}

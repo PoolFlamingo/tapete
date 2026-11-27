@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use iroh::{Endpoint, SecretKey};
 use proxy_core::model::{
-    BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, ImageOrigin, MarcaCarta,
+    BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, ImageOrigin,
 };
 
 use super::tipos::{
@@ -107,7 +107,7 @@ fn carta(
             ..CardMeta::default()
         },
         design: None,
-        marca: None,
+        mark: None,
     }
 }
 
@@ -132,20 +132,20 @@ pub(crate) fn deck(e: &Prueba, nombre: &str, con_proxies: bool, semilla: u8) -> 
             "Lightning Bolt",
             CardSource::Custom {
                 scryfall_id: Some("bolt".into()),
-                externa: None,
+                external: None,
             },
             semilla + 1,
             e,
             ImageOrigin::Upload,
         );
-        p.marca = Some(MarcaCarta::Opcional);
+        p.mark = Some(CardMarker::Optional);
         d.cards.push(p);
         d.cards.push(carta(
             &format!("{nombre}-r"),
             "Mi carta",
             CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             semilla + 2,
             e,
@@ -283,7 +283,7 @@ async fn tres_decks_uno_con_proxies_uno_solo_originales_y_uno_rechazado() {
     let con = decks::open(&b.st.db, &id_de("Con proxies")).unwrap();
     assert_eq!(con.cards.len(), 3);
     assert!(con.cards.iter().all(|c| c.front.is_some()));
-    assert_eq!(con.cards[1].marca, Some(MarcaCarta::Opcional));
+    assert_eq!(con.cards[1].mark, Some(CardMarker::Optional));
     let sin = decks::open(&b.st.db, &id_de("Solo originales")).unwrap();
     assert_eq!(sin.cards.len(), 3);
     // La de Scryfall conserva su imagen; la vinculada espera la suya; la
@@ -1310,7 +1310,7 @@ fn deck_pesado(e: &Prueba, nombre: &str, n: u32, mb: usize) -> Deck {
                 "x",
                 CardSource::Custom {
                     scryfall_id: None,
-                    externa: None,
+                    external: None,
                 },
                 0,
                 e,

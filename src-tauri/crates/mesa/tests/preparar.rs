@@ -9,7 +9,7 @@ use mesa::setup::{list_candidates, table_sections, TableCard, TableSection};
 use mesa::PlayerId;
 use proxy_core::diseno::modelo::CardDesign;
 use proxy_core::model::{
-    BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, MarcaCarta, PrintSettings,
+    BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
 };
 
 fn card(nombre: &str) -> DeckCard {
@@ -28,7 +28,7 @@ fn card(nombre: &str) -> DeckCard {
             ..CardMeta::default()
         },
         design: None,
-        marca: None,
+        mark: None,
     }
 }
 
@@ -91,14 +91,14 @@ fn sections_come_from_the_list() {
 fn marks_count_as_they_should() {
     let mut d = yusri();
     let mut v1 = card("Brainstorm");
-    v1.marca = Some(MarcaCarta::Variante);
+    v1.mark = Some(CardMarker::Variant);
     let mut v2 = card("Brainstorm");
     v2.id = "b2".into();
-    v2.marca = Some(MarcaCarta::Variante);
+    v2.mark = Some(CardMarker::Variant);
     let mut op = card("Opt");
-    op.marca = Some(MarcaCarta::Opcional);
+    op.mark = Some(CardMarker::Optional);
     let mut sb = card("Lightning Bolt");
-    sb.marca = Some(MarcaCarta::Banquillo);
+    sb.mark = Some(CardMarker::Sideboard);
     d.cards.extend([v1, v2, op, sb]);
     assert_eq!(
         from(&d, TableSection::Deck)
@@ -119,7 +119,7 @@ fn marked_copies_are_tokens_not_list_candidates() {
     for i in 0..8 {
         let mut v = card("Veyron");
         v.id = format!("veyron-{i}");
-        v.marca = Some(MarcaCarta::Copia);
+        v.mark = Some(CardMarker::Copies);
         d.cards.push(v);
     }
     assert_eq!(
@@ -143,9 +143,9 @@ fn with_a_list_only_chosen_cards_go() {
     // Otra variante de diseño de Yusri y una alternativa que no se juega.
     let mut yusri2 = card("Yusri, Fortune's Flame");
     yusri2.id = "yusri-2".into();
-    yusri2.marca = Some(MarcaCarta::Variante);
+    yusri2.mark = Some(CardMarker::Variant);
     let mut sb = card("Lightning Bolt");
-    sb.marca = Some(MarcaCarta::Banquillo);
+    sb.mark = Some(CardMarker::Sideboard);
     d.cards.extend([yusri2, card("Opt"), sb]);
     let lista = GameList {
         id: "l".into(),
@@ -265,21 +265,21 @@ fn designed_tokens_and_variants_go_to_tokens() {
     .unwrap();
     diseno.card.layout = "token".into();
     let mut d = yusri();
-    let propia = |id: &str, marca: Option<MarcaCarta>| {
+    let propia = |id: &str, marca: Option<CardMarker>| {
         let mut c = card("Mi ficha");
         c.id = id.into();
         c.source = CardSource::Custom {
             scryfall_id: None,
-            externa: None,
+            external: None,
         };
         c.design = Some(diseno.clone());
-        c.marca = marca;
+        c.mark = marca;
         c
     };
     d.cards.extend([
         propia("a", None),
-        propia("b", Some(MarcaCarta::Variante)),
-        propia("c", Some(MarcaCarta::Variante)),
+        propia("b", Some(CardMarker::Variant)),
+        propia("c", Some(CardMarker::Variant)),
     ]);
     let fichas = from(&d, TableSection::Token);
     assert_eq!(fichas.iter().filter(|n| *n == "Mi ficha").count(), 3);

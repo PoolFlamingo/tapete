@@ -12,10 +12,10 @@
 pub mod calibration;
 pub mod compose;
 pub mod estimate;
-pub mod sello;
+pub mod seal;
 
-pub use compose::{compose, Casilla, PdfMeta};
-pub use sello::SelloCasilla;
+pub use compose::{compose, PdfMeta, SheetCell};
+pub use seal::SlotSeal;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PdfError {
@@ -30,7 +30,7 @@ pub enum PdfError {
 }
 
 /// La letra de las etiquetas (Caladea, licencia en `assets/fuentes`).
-pub(crate) const LETRA: &[u8] = include_bytes!("../../assets/fuentes/Caladea-Regular.ttf");
+pub(crate) const FONT: &[u8] = include_bytes!("../../assets/fuentes/Caladea-Regular.ttf");
 
 /// `#rrggbb` → (r, g, b). Lo que no se entienda, negro.
 pub(crate) fn color_hex(s: &str) -> (u8, u8, u8) {
@@ -45,7 +45,7 @@ pub(crate) fn color_hex(s: &str) -> (u8, u8, u8) {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn colores_hex() {
+    fn hex_colors() {
         assert_eq!(super::color_hex("#00c853"), (0, 200, 83));
         assert_eq!(super::color_hex("rojo"), (0, 0, 0));
     }

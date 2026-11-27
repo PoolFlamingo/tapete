@@ -19,7 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::imaging::compactar;
+use proxy_core::imaging::compact;
 use proxy_core::model::{Deck, ImageOrigin};
 use rayon::prelude::*;
 use serde::Serialize;
@@ -213,7 +213,7 @@ pub fn optimizar(
             .par_iter()
             .map(|(h, ruta, q)| {
                 let bytes = std::fs::read(ruta)?;
-                Ok((h, compactar::png_a_jpeg(&bytes, *q)))
+                Ok((h, compact::png_to_jpeg(&bytes, *q)))
             })
             .collect::<AppResult<Vec<_>>>()?;
         for (h, jpeg) in hechos {
@@ -292,7 +292,7 @@ mod tests {
             id: id.into(),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             front: Some(front),
             back: BackSpec::DeckDefault,
@@ -300,7 +300,7 @@ mod tests {
             locked: false,
             meta: CardMeta::default(),
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 

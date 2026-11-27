@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 
-use proxy_core::decklist::{seccion_de, secciones_de, Section};
-use proxy_core::model::{cuentan, CardSource, Deck, DeckCard, MarcaCarta};
+use proxy_core::decklist::{section_of, sections_of, Section};
+use proxy_core::model::{counted, CardMarker, CardSource, Deck, DeckCard};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -89,7 +89,9 @@ fn is_token(c: &DeckCard) -> bool {
     let disenada = c.design.as_ref().is_some_and(|d| d.card.es_ficha());
     match &c.source {
         CardSource::Token { .. } => true,
-        CardSource::Custom { externa, .. } => externa.is_some() || tipo_ficha || disenada,
+        CardSource::Custom {
+            external: externa, ..
+        } => externa.is_some() || tipo_ficha || disenada,
         _ => tipo_ficha || disenada,
     }
 }
@@ -112,8 +114,8 @@ pub fn table_sections<'a>(
     deck: &'a Deck,
     lista: Option<&GameList>,
 ) -> Vec<(&'a DeckCard, TableSection)> {
-    let secciones = secciones_de(&deck.decklist_text);
-    let (validas, _) = cuentan(&deck.cards);
+    let secciones = sections_of(&deck.decklist_text);
+    let (validas, _) = counted(&deck.cards);
     let cuenta: std::collections::BTreeSet<&str> = validas.iter().map(|c| c.id.as_str()).collect();
     // Con una lista para jugar, solo lo elegido (y lo que no es del mazo:
     // fichas, planos, planes y el banquillo marcado).
@@ -129,10 +131,10 @@ pub fn table_sections<'a>(
             continue;
         }
         let layouts = layout_of(c);
-        let seccion_lista = seccion_de(&secciones, &c.meta.name);
+        let seccion_lista = section_of(&secciones, &c.meta.name);
         let s = if is_token(c)
             || seccion_lista == Section::Tokens
-            || c.marca == Some(MarcaCarta::Copia)
+            || c.mark == Some(CardMarker::Copies)
         {
             TableSection::Token
         } else if layouts.iter().any(|l| l == "planar" || l == "phenomenon") {
@@ -149,16 +151,16 @@ pub fn table_sections<'a>(
                 } else {
                     TableSection::Deck
                 }
-            } else if c.marca == Some(MarcaCarta::Banquillo) {
+            } else if c.mark == Some(CardMarker::Sideboard) {
                 TableSection::Sideboard
             } else {
                 continue;
             }
         } else {
-            match c.marca {
-                Some(MarcaCarta::Opcional) => continue,
-                Some(MarcaCarta::Banquillo) => TableSection::Sideboard,
-                Some(MarcaCarta::Variante) if !cuenta.contains(c.id.as_str()) => continue,
+            match c.mark {
+                Some(CardMarker::Optional) => continue,
+                Some(CardMarker::Sideboard) => TableSection::Sideboard,
+                Some(CardMarker::Variant) if !cuenta.contains(c.id.as_str()) => continue,
                 _ => match seccion_lista {
                     Section::Main | Section::Tokens => TableSection::Deck,
                     Section::Commander => TableSection::Commander,
@@ -177,14 +179,14 @@ pub fn table_sections<'a>(
 /// todas menos los huecos en blanco, las fichas, los planos y los planes
 /// (esos van a la partida por su cuenta), marcadas o no.
 pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
-    let secciones = secciones_de(&deck.decklist_text);
+    let secciones = sections_of(&deck.decklist_text);
     deck.cards
         .iter()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .filter(|c| {
             !is_token(c)
-                && seccion_de(&secciones, &c.meta.name) != Section::Tokens
-                && c.marca != Some(MarcaCarta::Copia)
+                && section_of(&secciones, &c.meta.name) != Section::Tokens
+                && c.mark != Some(CardMarker::Copies)
         })
         .filter(|c| {
             !layout_of(c)

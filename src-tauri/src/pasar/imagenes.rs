@@ -11,7 +11,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::compartir::{self, Origen, Pendiente};
+use proxy_core::share::{self, Origin, PendingImage};
 
 use crate::commands::cards::traer_carta;
 use crate::error::{AppResult, ErrorCode};
@@ -34,12 +34,12 @@ pub struct Bajadas {
 async fn traer<A: CardApi>(
     api: &A,
     st: &AppState,
-    origen: &Origen,
+    origen: &Origin,
 ) -> AppResult<proxy_core::model::DeckCard> {
     match origen {
-        Origen::Scryfall(id) | Origen::Ficha(id) => traer_carta(api, st, id).await,
-        Origen::Externa(r) => match r.fuente {
-            proxy_core::model::FuenteCarta::Cockatrice => {
+        Origin::Scryfall(id) | Origin::Token(id) => traer_carta(api, st, id).await,
+        Origin::External(r) => match r.source {
+            proxy_core::model::CardSourceKind::Cockatrice => {
                 crate::fuentes::carta_cockatrice(st, &r.id).await
             }
         },
@@ -58,7 +58,7 @@ fn guardar(
     let mut deck = decks::open(&st.db, deck_id)?;
     for (id, carta) in traidas.drain(..) {
         if let Some(c) = deck.cards.iter_mut().find(|c| c.id == id) {
-            compartir::completar(c, carta);
+            share::complete(c, carta);
         }
     }
     decks::save(&st.db, &deck)?;
@@ -75,7 +75,7 @@ pub async fn completar<A: CardApi>(
     avance: impl Fn(u32, u32),
 ) -> AppResult<Bajadas> {
     let deck = decks::open(&st.db, deck_id)?;
-    let pendientes: Vec<Pendiente> = compartir::pendientes(&deck);
+    let pendientes: Vec<PendingImage> = share::pending(&deck);
     let total = pendientes.len() as u32;
     let mut r = Bajadas::default();
     let mut traidas = Vec::new();
@@ -85,9 +85,9 @@ pub async fn completar<A: CardApi>(
             r.cancelado = true;
             break;
         }
-        match traer(api, st, &p.origen).await {
+        match traer(api, st, &p.origin).await {
             Ok(c) if c.front.is_some() => {
-                traidas.push((p.carta.clone(), c));
+                traidas.push((p.card.clone(), c));
                 r.bajadas += 1;
             }
             Ok(_) => r.fallidas += 1,
@@ -117,7 +117,7 @@ mod tests {
     use crate::state::{AppState, Paths};
     use crate::store::blobs::tests::png;
     use proxy_core::model::{
-        BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, ImageOrigin, MarcaCarta,
+        BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, ImageOrigin,
     };
     use serde_json::json;
     use std::sync::atomic::AtomicBool;
@@ -193,7 +193,7 @@ mod tests {
                     id: format!("c{i}"),
                     source: CardSource::Custom {
                         scryfall_id: Some(format!("s{i}")),
-                        externa: None,
+                        external: None,
                     },
                     front: Some(img),
                     back: BackSpec::DeckDefault,
@@ -204,7 +204,7 @@ mod tests {
                         ..CardMeta::default()
                     },
                     design: None,
-                    marca: (i == 0).then_some(MarcaCarta::Banquillo),
+                    mark: (i == 0).then_some(CardMarker::Sideboard),
                 });
             }
             crate::store::decks::save(&s.db, &d).unwrap();
@@ -229,7 +229,7 @@ mod tests {
     async fn diez_propias_vinculadas_dan_diez_cartas_de_scryfall_con_su_imagen() {
         let (_dir, st) = estado();
         let deck = deck_recibido(&st, 10);
-        assert_eq!(compartir::pendientes(&deck).len(), 10);
+        assert_eq!(share::pending(&deck).len(), 10);
         assert!(deck.cards.iter().all(|c| c.front.is_none()));
         let api = Api {
             cartas: (0..10).map(|i| scry(&format!("s{i}"))).collect(),
@@ -261,9 +261,9 @@ mod tests {
             let f = c.front.as_ref().expect("con su imagen");
             assert!(st.blobs.locate(&st.db, &f.blob).unwrap().is_some());
             assert_eq!(f.origin, ImageOrigin::ScryfallPng);
-            assert_eq!(c.marca, antes.marca, "y su marca");
+            assert_eq!(c.mark, antes.mark, "y su marca");
         }
-        assert!(compartir::pendientes(&ahora).is_empty());
+        assert!(share::pending(&ahora).is_empty());
     }
 
     #[tokio::test]
@@ -280,7 +280,7 @@ mod tests {
             .unwrap();
         assert_eq!((r.bajadas, r.fallidas, r.cancelado), (3, 2, false));
         let ahora = crate::store::decks::open(&st.db, &deck.id).unwrap();
-        assert_eq!(compartir::pendientes(&ahora).len(), 2);
+        assert_eq!(share::pending(&ahora).len(), 2);
 
         // Cancelar: se para y lo ya bajado se queda.
         let (_d2, st2) = estado();
@@ -300,7 +300,7 @@ mod tests {
         assert!(r.cancelado);
         assert_eq!(r.bajadas, 2);
         let ahora = crate::store::decks::open(&st2.db, &deck2.id).unwrap();
-        assert_eq!(compartir::pendientes(&ahora).len(), 4);
+        assert_eq!(share::pending(&ahora).len(), 4);
         // Un deck que no existe.
         assert!(
             completar(&api2, &st2, "no-existe", &AtomicBool::new(false), |_, _| {})

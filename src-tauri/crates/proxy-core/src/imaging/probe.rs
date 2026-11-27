@@ -89,19 +89,19 @@ mod tests {
     }
 
     #[test]
-    fn reconoce_un_png_y_sus_medidas() {
+    fn recognizes_a_png_and_its_size() {
         let p = probe(&png(2, 3)).unwrap();
         assert_eq!(p.kind, Kind::Png);
         assert_eq!((p.width, p.height), (2, 3));
     }
 
     #[test]
-    fn un_texto_no_es_una_imagen() {
+    fn text_is_not_an_image() {
         assert_eq!(probe(b"hola, esto es texto"), Err(ProbeError::Unsupported));
     }
 
     #[test]
-    fn extension_y_tipo() {
+    fn extension_and_type() {
         assert_eq!(Kind::from_ext("jpeg"), Some(Kind::Jpeg));
         assert_eq!(Kind::Png.mime(), "image/png");
         assert_eq!(Kind::from_ext("gif"), None);

@@ -133,12 +133,12 @@ mod tests {
     use super::*;
     use image::Rgba;
 
-    fn gris(v: u8) -> RgbaImage {
+    fn gray(v: u8) -> RgbaImage {
         RgbaImage::from_pixel(20, 20, Rgba([v, v, v, 255]))
     }
 
     #[test]
-    fn sin_retoques_no_cambia_nada() {
+    fn no_edits_change_nothing() {
         let mut img = RgbaImage::from_fn(30, 20, |x, y| {
             Rgba([(x * 8) as u8, (y * 12) as u8, 77, 255])
         });
@@ -148,8 +148,8 @@ mod tests {
     }
 
     #[test]
-    fn brillo_a_tope_sobre_gris_medio_es_blanco() {
-        let mut img = gris(128);
+    fn max_brightness_on_mid_gray_is_white() {
+        let mut img = gray(128);
         apply(
             &mut img,
             &Adjustments {
@@ -162,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn contraste_minimo_lo_deja_todo_en_gris_medio() {
+    fn min_contrast_gives_mid_gray() {
         let mut img = RgbaImage::from_fn(10, 10, |x, _| Rgba([(x * 25) as u8, 0, 255, 255]));
         apply(
             &mut img,
@@ -178,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn saturacion_minima_es_escala_de_grises() {
+    fn min_saturation_is_grayscale() {
         let mut img = RgbaImage::from_pixel(10, 10, Rgba([200, 40, 90, 255]));
         apply(
             &mut img,
@@ -193,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn la_vineta_oscurece_las_esquinas_y_no_el_centro() {
+    fn vignette_darkens_corners_not_center() {
         let mut img = RgbaImage::from_pixel(101, 101, Rgba([200, 200, 200, 255]));
         apply(
             &mut img,
@@ -208,8 +208,8 @@ mod tests {
     }
 
     #[test]
-    fn la_nitidez_no_cambia_una_zona_lisa() {
-        let mut img = gris(90);
+    fn sharpness_leaves_flat_areas() {
+        let mut img = gray(90);
         apply(
             &mut img,
             &Adjustments {
@@ -226,7 +226,7 @@ mod tests {
     /// `cargo test -p proxy-core --release -- --ignored retoques_rapidos --nocapture`
     #[test]
     #[ignore]
-    fn retoques_rapidos() {
+    fn quick_edits() {
         let mut img = RgbaImage::from_fn(1488, 2079, |x, y| {
             Rgba([(x % 256) as u8, (y % 256) as u8, 100, 255])
         });

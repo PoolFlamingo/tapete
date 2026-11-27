@@ -5,17 +5,17 @@
 //! del bracket. La app le pasa una entrada por copia con los datos de Scryfall
 //! que tenga; aquí solo se cuenta.
 
-pub mod funciones;
 pub mod mana;
-pub mod prob;
+pub mod probability;
+pub mod roles;
 
 use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use funciones::{Texto, FUNCIONES};
-use mana::COLORES;
+use mana::COLORS;
+use roles::{Text, ROLES};
 
 /// Una copia del deck con lo que hace falta para contarla.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -63,7 +63,7 @@ pub enum DeckKind {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Contador {
+pub struct Counter {
     pub key: String,
     pub count: u32,
 }
@@ -72,7 +72,7 @@ pub struct Contador {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct CartaCuenta {
+pub struct CardCount {
     pub name: String,
     pub count: u32,
     pub ids: Vec<String>,
@@ -82,11 +82,11 @@ pub struct CartaCuenta {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct TramoCurva {
+pub struct CurveBucket {
     pub cmc: u32,
     pub total: u32,
     /// Por tipo principal, en el orden de `TIPOS_CURVA` (con ceros).
-    pub by_type: Vec<Contador>,
+    pub by_type: Vec<Counter>,
     pub permanents: u32,
     pub spells: u32,
 }
@@ -96,7 +96,7 @@ pub struct TramoCurva {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct ColorMana {
+pub struct ManaColor {
     pub color: String,
     /// Cartas que no son tierra de ese color.
     pub cards: u32,
@@ -109,16 +109,16 @@ pub struct ColorMana {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Rol {
+pub struct Role {
     pub key: String,
     pub count: u32,
-    pub cards: Vec<CartaCuenta>,
+    pub cards: Vec<CardCount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct CartaPrecio {
+pub struct CardPrice {
     pub name: String,
     pub count: u32,
     /// Precio de una copia.
@@ -130,7 +130,7 @@ pub struct CartaPrecio {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct PrecioTipo {
+pub struct TypePrice {
     pub key: String,
     pub eur: f64,
     pub usd: f64,
@@ -139,7 +139,7 @@ pub struct PrecioTipo {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Precios {
+pub struct Prices {
     pub total_eur: f64,
     pub total_usd: f64,
     /// Copias sin precio en cada moneda.
@@ -147,16 +147,16 @@ pub struct Precios {
     pub without_usd: u32,
     /// Todas las cartas con precio, de la más cara a la más barata (por el
     /// total de sus copias, en euros y si no en dólares).
-    pub cards: Vec<CartaPrecio>,
-    pub by_type: Vec<PrecioTipo>,
+    pub cards: Vec<CardPrice>,
+    pub by_type: Vec<TypePrice>,
     /// Copias por tramo de precio en euros: `<1`, `1-5`, `5-20`, `20-50`, `50+`.
-    pub buckets: Vec<Contador>,
+    pub buckets: Vec<Counter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct SetCuenta {
+pub struct SetCount {
     pub code: String,
     pub name: String,
     pub count: u32,
@@ -165,7 +165,7 @@ pub struct SetCuenta {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Criaturas {
+pub struct Creatures {
     pub count: u32,
     pub average_power: Option<f64>,
     pub average_toughness: Option<f64>,
@@ -177,7 +177,7 @@ pub struct Criaturas {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct ProbCarta {
+pub struct CardOdds {
     /// El nombre de la carta o la clave de la función.
     pub key: String,
     pub copies: u32,
@@ -188,7 +188,7 @@ pub struct ProbCarta {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct TurnoTierra {
+pub struct LandDrop {
     pub turn: u32,
     /// P(tener al menos `turn` tierras en ese turno) yendo primero y segundo.
     pub play: f64,
@@ -198,22 +198,22 @@ pub struct TurnoTierra {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Probabilidades {
+pub struct Odds {
     pub deck_size: u32,
     pub lands: u32,
     /// P(exactamente k tierras en la mano inicial), k = 0..=7.
     pub opening_lands: Vec<f64>,
     /// Tierras que se esperan en la mano inicial.
     pub expected_lands: f64,
-    pub land_drops: Vec<TurnoTierra>,
-    pub cards: Vec<ProbCarta>,
-    pub roles: Vec<ProbCarta>,
+    pub land_drops: Vec<LandDrop>,
+    pub cards: Vec<CardOdds>,
+    pub roles: Vec<CardOdds>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Legalidad {
+pub struct Legality {
     pub format: String,
     pub legal: bool,
     /// Las cartas que lo impiden (sin repetir).
@@ -224,12 +224,13 @@ pub struct Legalidad {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct Problema {
+pub struct Problem {
     /// `copies` (demasiadas copias de una carta) o `size` (tamaño).
     pub code: String,
-    pub cards: Vec<CartaCuenta>,
+    pub cards: Vec<CardCount>,
     pub expected: Option<u32>,
-    pub actual: Option<u32>,
+    #[serde(rename = "actual")]
+    pub current: Option<u32>,
 }
 
 /// Estimación del bracket de Commander por lo que se puede ver en las
@@ -240,10 +241,10 @@ pub struct Problema {
 pub struct Bracket {
     /// El bracket mínimo que permiten las cartas: 2, 3 o 4.
     pub level: u8,
-    pub game_changers: Vec<CartaCuenta>,
-    pub tutors: Vec<CartaCuenta>,
-    pub extra_turns: Vec<CartaCuenta>,
-    pub mass_land_denial: Vec<CartaCuenta>,
+    pub game_changers: Vec<CardCount>,
+    pub tutors: Vec<CardCount>,
+    pub extra_turns: Vec<CardCount>,
+    pub mass_land_denial: Vec<CardCount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -253,7 +254,7 @@ pub struct DeckStats {
     pub kind: DeckKind,
     /// Las copias que no cuentan por su marca (variantes de diseño de más,
     /// opcionales y banquillo): no están en nada de lo de abajo.
-    pub set_aside: crate::model::Apartadas,
+    pub set_aside: crate::model::SetAside,
     /// La que se deduce del deck (la elegida puede ser otra).
     pub detected_kind: DeckKind,
     /// Copias con datos, sin tokens.
@@ -265,45 +266,45 @@ pub struct DeckStats {
     pub tokens: u32,
     /// Copias sin datos de Scryfall (propias sin vincular, sin caché…).
     pub unknown: u32,
-    pub unknown_cards: Vec<CartaCuenta>,
-    pub token_cards: Vec<CartaCuenta>,
+    pub unknown_cards: Vec<CardCount>,
+    pub token_cards: Vec<CardCount>,
     /// Coste medio sin tierras.
     pub average_cmc: f64,
     pub average_cmc_with_lands: f64,
     pub median_cmc: f64,
     pub total_mana_value: f64,
     /// Curva de 0 a 7+, sin tierras.
-    pub curve: Vec<TramoCurva>,
+    pub curve: Vec<CurveBucket>,
     /// W, U, B, R, G y C.
-    pub colors: Vec<ColorMana>,
+    pub colors: Vec<ManaColor>,
     pub color_identity: Vec<String>,
     /// Cartas que no son tierra con 0, 1, … 5 colores.
     pub color_count: Vec<u32>,
     /// Cartas con `{X}` en el coste.
     pub x_spells: u32,
-    pub types: Vec<Contador>,
-    pub supertypes: Vec<Contador>,
-    pub subtypes: Vec<Contador>,
-    pub keywords: Vec<Contador>,
-    pub creatures: Criaturas,
-    pub rarity: Vec<Contador>,
-    pub sets: Vec<SetCuenta>,
+    pub types: Vec<Counter>,
+    pub supertypes: Vec<Counter>,
+    pub subtypes: Vec<Counter>,
+    pub keywords: Vec<Counter>,
+    pub creatures: Creatures,
+    pub rarity: Vec<Counter>,
+    pub sets: Vec<SetCount>,
     pub oldest: Option<String>,
     pub newest: Option<String>,
-    pub roles: Vec<Rol>,
-    pub prices: Precios,
-    pub probability: Probabilidades,
+    pub roles: Vec<Role>,
+    pub prices: Prices,
+    pub probability: Odds,
     /// Tierras que recomienda la fórmula de Frank Karsten para esta curva.
     pub recommended_lands: f64,
     /// Rampa y robo de coste 2 o menos (lo que la fórmula descuenta).
     pub cheap_ramp_draw: u32,
-    pub legality: Vec<Legalidad>,
-    pub problems: Vec<Problema>,
+    pub legality: Vec<Legality>,
+    pub problems: Vec<Problem>,
     pub bracket: Option<Bracket>,
 }
 
 /// Formatos que se enseñan, en este orden.
-pub const FORMATOS: [&str; 9] = [
+pub const FORMATS: [&str; 9] = [
     "standard",
     "pioneer",
     "modern",
@@ -315,7 +316,7 @@ pub const FORMATOS: [&str; 9] = [
     "brawl",
 ];
 
-const TIPOS: [&str; 8] = [
+const TYPES: [&str; 8] = [
     "Creature",
     "Planeswalker",
     "Battle",
@@ -327,7 +328,7 @@ const TIPOS: [&str; 8] = [
 ];
 
 /// Los tipos que se apilan en la curva (las tierras no van en ella).
-pub const TIPOS_CURVA: [&str; 8] = [
+pub const CURVE_TYPES: [&str; 8] = [
     "Creature",
     "Planeswalker",
     "Battle",
@@ -338,17 +339,17 @@ pub const TIPOS_CURVA: [&str; 8] = [
     "Other",
 ];
 
-const SUPERTIPOS: [&str; 5] = ["Legendary", "Basic", "Snow", "World", "Ongoing"];
+const SUPERTYPES: [&str; 5] = ["Legendary", "Basic", "Snow", "World", "Ongoing"];
 
 /// Cuántos subtipos y habilidades se devuelven como mucho.
-const MAX_LISTA: usize = 30;
+const MAX_LIST: usize = 30;
 
 /// El tipo principal de una línea de tipo (`Legendary Artifact Creature — …` → `Creature`).
-fn tipo_principal(linea: &str) -> String {
+fn main_type(linea: &str) -> String {
     let antes = linea.split('—').next().unwrap_or(linea);
     // De la cara frontal en las DFC (`A // B`).
     let frente = antes.split("//").next().unwrap_or(antes);
-    TIPOS
+    TYPES
         .iter()
         .find(|t| frente.split_whitespace().any(|w| w == **t))
         .map(|t| (*t).to_string())
@@ -356,7 +357,7 @@ fn tipo_principal(linea: &str) -> String {
 }
 
 /// Los subtipos de la cara de delante (lo que va tras la raya).
-fn subtipos(linea: &str) -> Vec<String> {
+fn subtypes_count(linea: &str) -> Vec<String> {
     let frente = linea.split("//").next().unwrap_or(linea);
     frente
         .split('—')
@@ -365,47 +366,47 @@ fn subtipos(linea: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn es_tierra(c: &StatInput) -> bool {
+fn is_land(c: &StatInput) -> bool {
     c.type_line
         .as_deref()
-        .map(|l| tipo_principal(l) == "Land")
+        .map(|l| main_type(l) == "Land")
         .unwrap_or(false)
 }
 
-fn es_permanente(tipo: &str) -> bool {
+fn is_permanent(tipo: &str) -> bool {
     !matches!(tipo, "Instant" | "Sorcery")
 }
 
-fn es_basica(c: &StatInput) -> bool {
+fn is_basic(c: &StatInput) -> bool {
     c.type_line
         .as_deref()
         .is_some_and(|l| l.contains("Basic") && l.contains("Land"))
 }
 
-fn precio(p: &Option<String>) -> Option<f64> {
+fn price(p: &Option<String>) -> Option<f64> {
     p.as_deref().and_then(|p| p.parse::<f64>().ok())
 }
 
-fn centimos(x: f64) -> f64 {
+fn cents(x: f64) -> f64 {
     (x * 100.0).round() / 100.0
 }
 
-fn numero(s: &Option<String>) -> Option<f64> {
+fn number(s: &Option<String>) -> Option<f64> {
     s.as_deref().and_then(|s| s.trim().parse::<f64>().ok())
 }
 
 /// Agrupa copias por nombre, en el orden en que aparecen.
 #[derive(Default, Clone)]
-struct Grupos {
-    orden: Vec<String>,
-    mapa: HashMap<String, CartaCuenta>,
+struct Groups {
+    order: Vec<String>,
+    map: HashMap<String, CardCount>,
 }
 
-impl Grupos {
-    fn sumar(&mut self, c: &StatInput) {
-        let e = self.mapa.entry(c.name.clone()).or_insert_with(|| {
-            self.orden.push(c.name.clone());
-            CartaCuenta {
+impl Groups {
+    fn add_up(&mut self, c: &StatInput) {
+        let e = self.map.entry(c.name.clone()).or_insert_with(|| {
+            self.order.push(c.name.clone());
+            CardCount {
                 name: c.name.clone(),
                 count: 0,
                 ids: Vec::new(),
@@ -418,25 +419,25 @@ impl Grupos {
     }
 
     fn total(&self) -> u32 {
-        self.mapa.values().map(|c| c.count).sum()
+        self.map.values().map(|c| c.count).sum()
     }
 
     /// Las cartas, de más copias a menos y, a igualdad, por orden de aparición.
-    fn lista(mut self) -> Vec<CartaCuenta> {
-        let mut v: Vec<CartaCuenta> = self
-            .orden
+    fn list(mut self) -> Vec<CardCount> {
+        let mut v: Vec<CardCount> = self
+            .order
             .iter()
-            .filter_map(|n| self.mapa.remove(n))
+            .filter_map(|n| self.map.remove(n))
             .collect();
         v.sort_by_key(|c| std::cmp::Reverse(c.count));
         v
     }
 }
 
-fn contador(m: BTreeMap<String, u32>, max: usize) -> Vec<Contador> {
-    let mut v: Vec<Contador> = m
+fn counter(m: BTreeMap<String, u32>, max: usize) -> Vec<Counter> {
+    let mut v: Vec<Counter> = m
         .into_iter()
-        .map(|(key, count)| Contador { key, count })
+        .map(|(key, count)| Counter { key, count })
         .collect();
     v.sort_by(|a, b| b.count.cmp(&a.count).then(a.key.cmp(&b.key)));
     v.truncate(max);
@@ -451,7 +452,7 @@ fn contador(m: BTreeMap<String, u32>, max: usize) -> Vec<Contador> {
 /// jugar) pasa de 100 y sigue siendo de Commander. Lo que lo distingue de un
 /// construido grande es que es singleton: un construido lleva varias copias de
 /// casi todo.
-pub fn deducir(entrada: &[StatInput]) -> DeckKind {
+pub fn deduce(entrada: &[StatInput]) -> DeckKind {
     let mazo: Vec<&StatInput> = entrada.iter().filter(|c| !c.is_token).collect();
     let n = mazo.len();
     if n < 50 {
@@ -460,7 +461,7 @@ pub fn deducir(entrada: &[StatInput]) -> DeckKind {
     if n >= 90 {
         let mut copias: HashMap<&str, u32> = HashMap::new();
         for c in &mazo {
-            if !es_basica(c) && !funciones::sin_limite_de_copias(&c.oracle_text) {
+            if !is_basic(c) && !roles::no_copy_limit(&c.oracle_text) {
                 *copias.entry(c.name.as_str()).or_default() += 1;
             }
         }
@@ -478,7 +479,7 @@ pub fn deducir(entrada: &[StatInput]) -> DeckKind {
 /// 31,42 + 3,13 × coste medio − 0,28 × rampa y robo baratos en Commander;
 /// 19,59 + 1,90 × coste medio − 0,28 × … en 60 cartas; y esa misma escalada a
 /// 40 en limitado (aproximado).
-pub fn tierras_recomendadas(kind: DeckKind, coste_medio: f64, baratas: u32) -> f64 {
+pub fn recommended_land_count(kind: DeckKind, coste_medio: f64, baratas: u32) -> f64 {
     let b = f64::from(baratas);
     let r = match kind {
         DeckKind::Commander => 31.42 + 3.13 * coste_medio - 0.28 * b,
@@ -489,16 +490,16 @@ pub fn tierras_recomendadas(kind: DeckKind, coste_medio: f64, baratas: u32) -> f
 }
 
 pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
-    let detectada = deducir(entrada);
+    let detectada = deduce(entrada);
     let kind = kind.unwrap_or(detectada);
 
-    let mut curva: Vec<TramoCurva> = (0..8)
-        .map(|cmc| TramoCurva {
+    let mut curva: Vec<CurveBucket> = (0..8)
+        .map(|cmc| CurveBucket {
             cmc,
             total: 0,
-            by_type: TIPOS_CURVA
+            by_type: CURVE_TYPES
                 .iter()
-                .map(|t| Contador {
+                .map(|t| Counter {
                     key: (*t).to_string(),
                     count: 0,
                 })
@@ -507,9 +508,9 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             spells: 0,
         })
         .collect();
-    let mut colores: Vec<ColorMana> = COLORES
+    let mut colores: Vec<ManaColor> = COLORS
         .iter()
-        .map(|c| ColorMana {
+        .map(|c| ManaColor {
             color: (*c).to_string(),
             cards: 0,
             pips: 0,
@@ -527,14 +528,14 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     let mut rareza: BTreeMap<String, u32> = BTreeMap::new();
     let mut sets: BTreeMap<String, (String, u32)> = BTreeMap::new();
     let (mut mas_viejo, mut mas_nuevo): (Option<String>, Option<String>) = (None, None);
-    let mut roles: BTreeMap<&'static str, Grupos> =
-        FUNCIONES.iter().map(|f| (*f, Grupos::default())).collect();
-    let mut tutores = Grupos::default();
-    let mut game_changers = Grupos::default();
-    let mut desconocidas = Grupos::default();
-    let mut fichas = Grupos::default();
-    let mut todas = Grupos::default();
-    let mut copias_por_nombre: HashMap<String, (bool, Grupos)> = HashMap::new();
+    let mut roles: BTreeMap<&'static str, Groups> =
+        ROLES.iter().map(|f| (*f, Groups::default())).collect();
+    let mut tutores = Groups::default();
+    let mut game_changers = Groups::default();
+    let mut desconocidas = Groups::default();
+    let mut fichas = Groups::default();
+    let mut todas = Groups::default();
+    let mut copias_por_nombre: HashMap<String, (bool, Groups)> = HashMap::new();
     let mut costes: Vec<f64> = Vec::new();
     let (mut cartas, mut tierras, mut tamano) = (0u32, 0u32, 0u32);
     let mut suma_tierras_cmc = 0.0;
@@ -547,36 +548,36 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     let mut por_tipo: BTreeMap<String, (f64, f64)> = BTreeMap::new();
     let mut tramos = [0u32; 5];
     let mut legalidad: BTreeMap<&str, Vec<String>> =
-        FORMATOS.iter().map(|f| (*f, Vec::new())).collect();
+        FORMATS.iter().map(|f| (*f, Vec::new())).collect();
 
     for c in entrada {
         if c.is_token {
-            fichas.sumar(c);
+            fichas.add_up(c);
             continue;
         }
         tamano += 1;
-        todas.sumar(c);
+        todas.add_up(c);
         if c.type_line.is_none() && c.cmc.is_none() {
-            desconocidas.sumar(c);
+            desconocidas.add_up(c);
             continue;
         }
         cartas += 1;
-        let tierra = es_tierra(c);
+        let tierra = is_land(c);
         let tipo = c
             .type_line
             .as_deref()
-            .map(tipo_principal)
+            .map(main_type)
             .unwrap_or_else(|| "Other".into());
         *tipos.entry(tipo.clone()).or_default() += 1;
         if let Some(l) = &c.type_line {
             let frente = l.split("//").next().unwrap_or(l);
             let antes = frente.split('—').next().unwrap_or(frente);
-            for s in SUPERTIPOS {
+            for s in SUPERTYPES {
                 if antes.split_whitespace().any(|w| w == s) {
                     *supertipos.entry(s.to_string()).or_default() += 1;
                 }
             }
-            for s in subtipos(l) {
+            for s in subtypes_count(l) {
                 *subtipos_m.entry(s).or_default() += 1;
             }
         }
@@ -602,7 +603,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         }
 
         // Curva y costes.
-        let coste = c.mana_cost.as_deref().map(mana::leer).unwrap_or_default();
+        let coste = c.mana_cost.as_deref().map(mana::read).unwrap_or_default();
         if tierra {
             tierras += 1;
             suma_tierras_cmc += c.cmc.unwrap_or(0.0);
@@ -610,7 +611,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             let i = (cmc.max(0.0).floor() as usize).min(7);
             let tramo = &mut curva[i];
             tramo.total += 1;
-            let clave = if TIPOS_CURVA.contains(&tipo.as_str()) {
+            let clave = if CURVE_TYPES.contains(&tipo.as_str()) {
                 tipo.as_str()
             } else {
                 "Other"
@@ -618,7 +619,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             if let Some(t) = tramo.by_type.iter_mut().find(|t| t.key == clave) {
                 t.count += 1;
             }
-            if es_permanente(&tipo) {
+            if is_permanent(&tipo) {
                 tramo.permanents += 1;
             } else {
                 tramo.spells += 1;
@@ -637,20 +638,20 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             let n = c
                 .colors
                 .iter()
-                .filter(|col| COLORES[..5].contains(&col.as_str()))
+                .filter(|col| COLORS[..5].contains(&col.as_str()))
                 .count();
             num_colores[n.min(5)] += 1;
             if n == 0 {
                 colores[5].cards += 1;
             }
             for col in &c.colors {
-                if let Some(k) = COLORES[..5].iter().position(|k| k == col) {
+                if let Some(k) = COLORS[..5].iter().position(|k| k == col) {
                     colores[k].cards += 1;
                 }
             }
         }
         for col in &c.produced_mana {
-            if let Some(k) = COLORES.iter().position(|k| k == col) {
+            if let Some(k) = COLORS.iter().position(|k| k == col) {
                 if tierra {
                     colores[k].land_sources += 1;
                 } else {
@@ -667,47 +668,47 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         // Criaturas.
         if tipo == "Creature" {
             cr_n += 1;
-            if let Some(p) = numero(&c.power) {
+            if let Some(p) = number(&c.power) {
                 fuerzas.push(p);
                 por_fuerza[(p.max(0.0).floor() as usize).min(7)] += 1;
             }
-            if let Some(t) = numero(&c.toughness) {
+            if let Some(t) = number(&c.toughness) {
                 resistencias.push(t);
             }
         }
 
         // Funciones.
-        let f = funciones::funciones(&Texto {
+        let f = roles::roles(&Text {
             oracle: &c.oracle_text,
             keywords: &c.keywords,
             produced_mana: &c.produced_mana,
-            es_tierra: tierra,
+            is_land: tierra,
         });
         for k in &f {
             if let Some(g) = roles.get_mut(k) {
-                g.sumar(c);
+                g.add_up(c);
             }
         }
         if f.contains(&"tutor") {
-            tutores.sumar(c);
+            tutores.add_up(c);
         }
         if !tierra && c.cmc.unwrap_or(9.0) <= 2.0 && (f.contains(&"ramp") || f.contains(&"draw")) {
             baratas += 1;
         }
         if c.game_changer {
-            game_changers.sumar(c);
+            game_changers.add_up(c);
         }
 
         // Copias.
-        let libre = es_basica(c) || funciones::sin_limite_de_copias(&c.oracle_text);
+        let libre = is_basic(c) || roles::no_copy_limit(&c.oracle_text);
         copias_por_nombre
             .entry(c.name.clone())
-            .or_insert_with(|| (libre, Grupos::default()))
+            .or_insert_with(|| (libre, Groups::default()))
             .1
-            .sumar(c);
+            .add_up(c);
 
         // Precios.
-        let (eur, usd) = (precio(&c.price_eur), precio(&c.price_usd));
+        let (eur, usd) = (price(&c.price_eur), price(&c.price_usd));
         precio_carta.entry(c.name.clone()).or_insert((eur, usd));
         match eur {
             Some(p) => {
@@ -756,17 +757,17 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         n => (costes[n / 2 - 1] + costes[n / 2]) / 2.0,
     };
     let media_f = |v: &[f64]| -> Option<f64> {
-        (!v.is_empty()).then(|| centimos(v.iter().sum::<f64>() / v.len() as f64))
+        (!v.is_empty()).then(|| cents(v.iter().sum::<f64>() / v.len() as f64))
     };
 
     // Precios: todas las cartas, de la más cara a la más barata.
-    let mut con_precio: Vec<CartaPrecio> = todas
-        .orden
+    let mut con_precio: Vec<CardPrice> = todas
+        .order
         .iter()
         .filter_map(|n| {
-            let g = todas.mapa.get(n)?;
+            let g = todas.map.get(n)?;
             let (eur, usd) = precio_carta.get(n).copied().unwrap_or((None, None));
-            (eur.is_some() || usd.is_some()).then(|| CartaPrecio {
+            (eur.is_some() || usd.is_some()).then(|| CardPrice {
                 name: n.clone(),
                 count: g.count,
                 eur,
@@ -775,57 +776,74 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             })
         })
         .collect();
-    let clave_precio = |c: &CartaPrecio| f64::from(c.count) * c.eur.or(c.usd).unwrap_or(0.0);
+    let clave_precio = |c: &CardPrice| f64::from(c.count) * c.eur.or(c.usd).unwrap_or(0.0);
     con_precio.sort_by(|a, b| clave_precio(b).total_cmp(&clave_precio(a)));
-    let mut por_tipo_v: Vec<PrecioTipo> = por_tipo
+    let mut por_tipo_v: Vec<TypePrice> = por_tipo
         .into_iter()
-        .map(|(key, (eur, usd))| PrecioTipo {
+        .map(|(key, (eur, usd))| TypePrice {
             key,
-            eur: centimos(eur),
-            usd: centimos(usd),
+            eur: cents(eur),
+            usd: cents(usd),
         })
         .collect();
     por_tipo_v.sort_by(|a, b| b.eur.total_cmp(&a.eur));
 
     // Probabilidades.
-    let mut probs_cartas: Vec<ProbCarta> = todas
-        .orden
+    let mut probs_cartas: Vec<CardOdds> = todas
+        .order
         .iter()
-        .filter_map(|n| todas.mapa.get(n))
-        .map(|g| ProbCarta {
+        .filter_map(|n| todas.map.get(n))
+        .map(|g| CardOdds {
             key: g.name.clone(),
             copies: g.count,
-            by_seen: prob::por_vistas(tamano, g.count),
+            by_seen: probability::by_views(tamano, g.count),
         })
         .collect();
     probs_cartas.sort_by(|a, b| a.key.cmp(&b.key));
-    let probs_roles: Vec<ProbCarta> = FUNCIONES
+    let probs_roles: Vec<CardOdds> = ROLES
         .iter()
         .filter_map(|k| {
             let n = roles.get(k)?.total();
-            (n > 0).then(|| ProbCarta {
+            (n > 0).then(|| CardOdds {
                 key: (*k).to_string(),
                 copies: n,
-                by_seen: prob::por_vistas(tamano, n),
+                by_seen: probability::by_views(tamano, n),
             })
         })
         .collect();
-    let probabilidad = Probabilidades {
+    let probabilidad = Odds {
         deck_size: tamano,
         lands: tierras,
-        opening_lands: (0..=prob::MANO)
-            .map(|k| prob::redondear(prob::exacta(tamano, tierras, prob::MANO, k)))
+        opening_lands: (0..=probability::HAND)
+            .map(|k| {
+                probability::round_off(probability::exact_one(
+                    tamano,
+                    tierras,
+                    probability::HAND,
+                    k,
+                ))
+            })
             .collect(),
         expected_lands: if tamano > 0 {
-            centimos(f64::from(prob::MANO.min(tamano)) * f64::from(tierras) / f64::from(tamano))
+            cents(f64::from(probability::HAND.min(tamano)) * f64::from(tierras) / f64::from(tamano))
         } else {
             0.0
         },
         land_drops: (1..=8)
-            .map(|t| TurnoTierra {
+            .map(|t| LandDrop {
                 turn: t,
-                play: prob::redondear(prob::al_menos(tamano, tierras, prob::MANO + t - 1, t)),
-                draw: prob::redondear(prob::al_menos(tamano, tierras, prob::MANO + t, t)),
+                play: probability::round_off(probability::at_least(
+                    tamano,
+                    tierras,
+                    probability::HAND + t - 1,
+                    t,
+                )),
+                draw: probability::round_off(probability::at_least(
+                    tamano,
+                    tierras,
+                    probability::HAND + t,
+                    t,
+                )),
             })
             .collect(),
         cards: probs_cartas,
@@ -840,18 +858,18 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         DeckKind::Limited => None,
     };
     if let Some(max) = max_copias {
-        let mut demasiadas: Vec<CartaCuenta> = copias_por_nombre
+        let mut demasiadas: Vec<CardCount> = copias_por_nombre
             .into_values()
             .filter(|(libre, g)| !libre && g.total() > max)
-            .flat_map(|(_, g)| g.lista())
+            .flat_map(|(_, g)| g.list())
             .collect();
         demasiadas.sort_by(|a, b| a.name.cmp(&b.name));
         if !demasiadas.is_empty() {
-            problemas.push(Problema {
+            problemas.push(Problem {
                 code: "copies".into(),
                 cards: demasiadas,
                 expected: Some(max),
-                actual: None,
+                current: None,
             });
         }
     }
@@ -861,19 +879,19 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         DeckKind::Limited => (40, false),
     };
     if tamano > 0 && (tamano < minimo || (exacto && tamano != minimo)) {
-        problemas.push(Problema {
+        problemas.push(Problem {
             code: "size".into(),
             cards: Vec::new(),
             expected: Some(minimo),
-            actual: Some(tamano),
+            current: Some(tamano),
         });
     }
 
     let bracket = (kind == DeckKind::Commander).then(|| {
-        let gc = game_changers.lista();
-        let turnos = roles.get("extraTurn").cloned().unwrap_or_default().lista();
-        let mld = roles.get("landDenial").cloned().unwrap_or_default().lista();
-        let tut = tutores.lista();
+        let gc = game_changers.list();
+        let turnos = roles.get("extraTurn").cloned().unwrap_or_default().list();
+        let mld = roles.get("landDenial").cloned().unwrap_or_default().list();
+        let tut = tutores.list();
         let level = if !mld.is_empty() || gc.len() > 3 {
             4
         } else if !gc.is_empty() || turnos.len() >= 2 || tut.len() > 3 {
@@ -890,26 +908,26 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         }
     });
 
-    let roles_v: Vec<Rol> = FUNCIONES
+    let roles_v: Vec<Role> = ROLES
         .iter()
         .map(|k| {
             let g = roles.remove(k).unwrap_or_default();
-            Rol {
+            Role {
                 key: (*k).to_string(),
                 count: g.total(),
-                cards: g.lista(),
+                cards: g.list(),
             }
         })
         .collect();
 
-    let mut sets_v: Vec<SetCuenta> = sets
+    let mut sets_v: Vec<SetCount> = sets
         .into_iter()
-        .map(|(code, (name, count))| SetCuenta { code, name, count })
+        .map(|(code, (name, count))| SetCount { code, name, count })
         .collect();
     sets_v.sort_by(|a, b| b.count.cmp(&a.count).then(a.code.cmp(&b.code)));
 
     DeckStats {
-        set_aside: crate::model::Apartadas::default(),
+        set_aside: crate::model::SetAside::default(),
         kind,
         detected_kind: detectada,
         cards: cartas,
@@ -918,39 +936,39 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         nonlands: no_tierras,
         tokens: fichas.total(),
         unknown: desconocidas.total(),
-        unknown_cards: desconocidas.lista(),
-        token_cards: fichas.lista(),
-        average_cmc: centimos(media),
+        unknown_cards: desconocidas.list(),
+        token_cards: fichas.list(),
+        average_cmc: cents(media),
         average_cmc_with_lands: if no_tierras + tierras > 0 {
-            centimos((suma_cmc + suma_tierras_cmc) / f64::from(no_tierras + tierras))
+            cents((suma_cmc + suma_tierras_cmc) / f64::from(no_tierras + tierras))
         } else {
             0.0
         },
         median_cmc: mediana,
-        total_mana_value: centimos(suma_cmc),
+        total_mana_value: cents(suma_cmc),
         curve: curva,
         colors: colores,
         color_identity: identidad,
         color_count: num_colores,
         x_spells,
-        types: contador(tipos, usize::MAX),
-        supertypes: contador(supertipos, usize::MAX),
-        subtypes: contador(subtipos_m, MAX_LISTA),
-        keywords: contador(palabras, MAX_LISTA),
-        creatures: Criaturas {
+        types: counter(tipos, usize::MAX),
+        supertypes: counter(supertipos, usize::MAX),
+        subtypes: counter(subtipos_m, MAX_LIST),
+        keywords: counter(palabras, MAX_LIST),
+        creatures: Creatures {
             count: cr_n,
             average_power: media_f(&fuerzas),
             average_toughness: media_f(&resistencias),
             power: por_fuerza,
         },
-        rarity: contador(rareza, usize::MAX),
+        rarity: counter(rareza, usize::MAX),
         sets: sets_v,
         oldest: mas_viejo,
         newest: mas_nuevo,
         roles: roles_v,
-        prices: Precios {
-            total_eur: centimos(total_eur),
-            total_usd: centimos(total_usd),
+        prices: Prices {
+            total_eur: cents(total_eur),
+            total_usd: cents(total_usd),
             without_eur: sin_eur,
             without_usd: sin_usd,
             cards: con_precio,
@@ -958,20 +976,20 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             buckets: ["<1", "1-5", "5-20", "20-50", "50+"]
                 .iter()
                 .zip(tramos)
-                .map(|(k, count)| Contador {
+                .map(|(k, count)| Counter {
                     key: (*k).to_string(),
                     count,
                 })
                 .collect(),
         },
         probability: probabilidad,
-        recommended_lands: tierras_recomendadas(kind, media, baratas),
+        recommended_lands: recommended_land_count(kind, media, baratas),
         cheap_ramp_draw: baratas,
-        legality: FORMATOS
+        legality: FORMATS
             .iter()
             .map(|f| {
                 let malas = legalidad.remove(f).unwrap_or_default();
-                Legalidad {
+                Legality {
                     format: (*f).to_string(),
                     legal: cartas > 0 && malas.is_empty(),
                     offenders: malas,
@@ -987,7 +1005,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
 mod tests {
     use super::*;
 
-    fn carta(nombre: &str, cmc: f64, tipo: &str, colores: &[&str], eur: Option<&str>) -> StatInput {
+    fn card(nombre: &str, cmc: f64, tipo: &str, colores: &[&str], eur: Option<&str>) -> StatInput {
         StatInput {
             id: format!("id-{nombre}"),
             name: nombre.into(),
@@ -997,7 +1015,7 @@ mod tests {
             type_line: Some(tipo.into()),
             rarity: Some("common".into()),
             price_eur: eur.map(Into::into),
-            legalities: FORMATOS
+            legalities: FORMATS
                 .iter()
                 .map(|f| ((*f).to_string(), "legal".to_string()))
                 .collect(),
@@ -1006,17 +1024,17 @@ mod tests {
     }
 
     fn deck() -> Vec<StatInput> {
-        let mut caro = carta("Sol Ring", 1.0, "Artifact", &[], Some("2.50"));
+        let mut caro = card("Sol Ring", 1.0, "Artifact", &[], Some("2.50"));
         caro.legalities.insert("modern".into(), "not_legal".into());
         caro.produced_mana = vec!["C".into()];
         caro.oracle_text = "{T}: Add {C}{C}.".into();
         caro.game_changer = true;
-        let mut rayo = carta("Lightning Bolt", 1.0, "Instant", &["R"], Some("0.80"));
+        let mut rayo = card("Lightning Bolt", 1.0, "Instant", &["R"], Some("0.80"));
         rayo.mana_cost = Some("{R}".into());
         rayo.oracle_text = "Lightning Bolt deals 3 damage to any target.".into();
-        let mut isla = carta("Island", 0.0, "Basic Land — Island", &[], None);
+        let mut isla = card("Island", 0.0, "Basic Land — Island", &[], None);
         isla.produced_mana = vec!["U".into()];
-        let mut titan = carta("Grave Titan", 6.0, "Creature — Giant", &["B"], Some("3"));
+        let mut titan = card("Grave Titan", 6.0, "Creature — Giant", &["B"], Some("3"));
         titan.mana_cost = Some("{4}{B}{B}".into());
         titan.power = Some("6".into());
         titan.toughness = Some("6".into());
@@ -1026,7 +1044,7 @@ mod tests {
             rayo,
             isla,
             titan,
-            carta(
+            card(
                 "Emrakul",
                 15.0,
                 "Legendary Creature — Eldrazi",
@@ -1048,7 +1066,7 @@ mod tests {
     }
 
     #[test]
-    fn cuenta_curva_colores_tipos_y_precio() {
+    fn counts_curve_colors_types_and_price() {
         let s = stats(&deck(), None);
         assert_eq!(s.cards, 6);
         assert_eq!(s.deck_size, 7);
@@ -1107,12 +1125,12 @@ mod tests {
     }
 
     #[test]
-    fn la_clase_de_mazo_y_sus_problemas() {
+    fn deck_kind_and_its_problems() {
         let mut cien: Vec<StatInput> = (0..60)
-            .map(|i| carta(&format!("C{i}"), 2.0, "Creature — Elf", &["G"], None))
+            .map(|i| card(&format!("C{i}"), 2.0, "Creature — Elf", &["G"], None))
             .collect();
-        cien.extend((0..40).map(|_| carta("Forest", 0.0, "Basic Land — Forest", &[], None)));
-        assert_eq!(deducir(&cien), DeckKind::Commander);
+        cien.extend((0..40).map(|_| card("Forest", 0.0, "Basic Land — Forest", &[], None)));
+        assert_eq!(deduce(&cien), DeckKind::Commander);
         let s = stats(&cien, None);
         assert!(s.problems.is_empty(), "{:?}", s.problems);
         assert!(s.bracket.is_some());
@@ -1131,35 +1149,34 @@ mod tests {
 
         // Con alternativas pasa de 110 y sigue siendo Commander (singleton).
         let mut con_alternativas = cien.clone();
-        con_alternativas.extend(
-            (0..12).map(|i| carta(&format!("Alt{i}"), 3.0, "Creature — Elf", &["G"], None)),
-        );
-        assert_eq!(deducir(&con_alternativas), DeckKind::Commander);
+        con_alternativas
+            .extend((0..12).map(|i| card(&format!("Alt{i}"), 3.0, "Creature — Elf", &["G"], None)));
+        assert_eq!(deduce(&con_alternativas), DeckKind::Commander);
         // Un construido grande lleva copias de casi todo: no lo es.
         let mut construido: Vec<StatInput> = (0..30)
             .flat_map(|i| {
-                (0..4).map(move |_| carta(&format!("K{i}"), 2.0, "Creature — Elf", &["G"], None))
+                (0..4).map(move |_| card(&format!("K{i}"), 2.0, "Creature — Elf", &["G"], None))
             })
             .collect();
         assert_eq!(construido.len(), 120);
-        assert_eq!(deducir(&construido), DeckKind::Constructed);
+        assert_eq!(deduce(&construido), DeckKind::Constructed);
         construido.truncate(92);
-        assert_eq!(deducir(&construido), DeckKind::Constructed);
+        assert_eq!(deduce(&construido), DeckKind::Constructed);
 
         // 61 cartas → construido; 40 → limitado; 99 en Commander → falta una.
-        assert_eq!(deducir(&cien[..61]), DeckKind::Constructed);
-        assert_eq!(deducir(&cien[..40]), DeckKind::Limited);
+        assert_eq!(deduce(&cien[..61]), DeckKind::Constructed);
+        assert_eq!(deduce(&cien[..40]), DeckKind::Limited);
         let s = stats(&cien[..99], Some(DeckKind::Commander));
         assert!(s
             .problems
             .iter()
-            .any(|p| p.code == "size" && p.actual == Some(99)));
+            .any(|p| p.code == "size" && p.current == Some(99)));
     }
 
     #[test]
-    fn el_bracket() {
+    fn bracket_level() {
         let mut v: Vec<StatInput> = (0..100)
-            .map(|i| carta(&format!("C{i}"), 2.0, "Instant", &["U"], None))
+            .map(|i| card(&format!("C{i}"), 2.0, "Instant", &["U"], None))
             .collect();
         v[0].game_changer = true;
         assert_eq!(stats(&v, None).bracket.unwrap().level, 3);
@@ -1177,28 +1194,25 @@ mod tests {
     }
 
     #[test]
-    fn las_tierras_de_karsten() {
-        assert_eq!(tierras_recomendadas(DeckKind::Commander, 3.0, 10), 38.0);
-        assert_eq!(tierras_recomendadas(DeckKind::Constructed, 2.0, 0), 23.4);
+    fn karsten_lands() {
+        assert_eq!(recommended_land_count(DeckKind::Commander, 3.0, 10), 38.0);
+        assert_eq!(recommended_land_count(DeckKind::Constructed, 2.0, 0), 23.4);
     }
 
     #[test]
-    fn el_tipo_principal() {
+    fn the_main_type() {
+        assert_eq!(main_type("Legendary Artifact Creature — Golem"), "Creature");
+        assert_eq!(main_type("Artifact — Equipment"), "Artifact");
+        assert_eq!(main_type("Instant // Sorcery"), "Instant");
+        assert_eq!(main_type("Tribal Kindred"), "Other");
         assert_eq!(
-            tipo_principal("Legendary Artifact Creature — Golem"),
-            "Creature"
-        );
-        assert_eq!(tipo_principal("Artifact — Equipment"), "Artifact");
-        assert_eq!(tipo_principal("Instant // Sorcery"), "Instant");
-        assert_eq!(tipo_principal("Tribal Kindred"), "Other");
-        assert_eq!(
-            subtipos("Creature — Human Wizard // Land"),
+            subtypes_count("Creature — Human Wizard // Land"),
             vec!["Human", "Wizard"]
         );
     }
 
     #[test]
-    fn un_deck_vacio_no_es_legal_en_nada() {
+    fn empty_deck_is_legal_nowhere() {
         let s = stats(&[], None);
         assert!(s.legality.iter().all(|l| !l.legal));
         assert_eq!(s.average_cmc, 0.0);

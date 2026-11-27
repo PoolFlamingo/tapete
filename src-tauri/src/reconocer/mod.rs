@@ -15,7 +15,7 @@ pub mod vivo;
 
 use base64::Engine;
 use image::RgbaImage;
-use proxy_core::foto::{self, Punto};
+use proxy_core::photo::{self, Point};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -59,7 +59,7 @@ pub struct ImpresionPuntuada {
 pub struct Reconocida {
     /// Dónde estaba la carta en la foto, en fracciones de su ancho y alto
     /// (`null`: no se vio y se usó la foto entera).
-    pub esquinas: Option<[Punto; 4]>,
+    pub esquinas: Option<[Point; 4]>,
     /// La carta enderezada, en pequeño (`data:image/jpeg;base64,…`).
     pub miniatura: String,
     /// Lo leído: los nombres del pie y luego el título.
@@ -78,22 +78,22 @@ pub struct Reconocida {
 fn foto_entera(img: &RgbaImage) -> RgbaImage {
     image::imageops::resize(
         img,
-        foto::ANCHO,
-        foto::ALTO,
+        photo::WIDTH,
+        photo::HEIGHT,
         image::imageops::FilterType::Triangle,
     )
 }
 
 /// Encuentra y endereza la carta. Pesado: va en un hilo aparte.
-pub(crate) fn preparar(img: &RgbaImage) -> (Option<[Punto; 4]>, RgbaImage) {
-    let esquinas = foto::detectar(img);
+pub(crate) fn preparar(img: &RgbaImage) -> (Option<[Point; 4]>, RgbaImage) {
+    let esquinas = photo::detect(img);
     let carta = esquinas
         .as_ref()
-        .and_then(|e| foto::enderezar(img, e))
+        .and_then(|e| photo::rectify(img, e))
         .unwrap_or_else(|| foto_entera(img));
     let (w, h) = (img.width().max(1) as f32, img.height().max(1) as f32);
     let fracciones = esquinas.map(|e| {
-        e.map(|p| Punto {
+        e.map(|p| Point {
             x: p.x / w,
             y: p.y / h,
         })
@@ -137,7 +137,7 @@ async fn leer_y_proponer(
     if algo(&r) {
         return Ok((carta, r));
     }
-    let girada = foto::girar180(&carta);
+    let girada = photo::rotate180(&carta);
     let lectura = leer_imagen(state, girada.clone()).await?;
     let r2 = proponer(state, lectura, &[], false).await?;
     Ok(if algo(&r2) || r2.candidates.len() > r.candidates.len() {
@@ -165,7 +165,7 @@ pub async fn reconocer(state: &AppState, img: RgbaImage) -> AppResult<Reconocida
 /// de la foto, solo para enseñarlas).
 pub async fn reconocer_enderezada(
     state: &AppState,
-    esquinas: Option<[Punto; 4]>,
+    esquinas: Option<[Point; 4]>,
     carta: RgbaImage,
 ) -> AppResult<Reconocida> {
     let inicio = std::time::Instant::now();
@@ -204,7 +204,10 @@ mod tests {
         let img = RgbaImage::from_pixel(400, 300, image::Rgba([90, 90, 90, 255]));
         let (esquinas, carta) = preparar(&img);
         assert!(esquinas.is_none());
-        assert_eq!((carta.width(), carta.height()), (foto::ANCHO, foto::ALTO));
+        assert_eq!(
+            (carta.width(), carta.height()),
+            (photo::WIDTH, photo::HEIGHT)
+        );
     }
 
     #[test]

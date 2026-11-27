@@ -202,7 +202,7 @@ mod tests {
                 ..Default::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 
@@ -219,7 +219,7 @@ mod tests {
             "a",
             CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             "",
             &img,
@@ -230,7 +230,7 @@ mod tests {
             "b",
             CardSource::Custom {
                 scryfall_id: Some("x".into()),
-                externa: None,
+                external: None,
             },
             "en",
             &img,
@@ -241,7 +241,7 @@ mod tests {
             "e",
             CardSource::Custom {
                 scryfall_id: Some("z".into()),
-                externa: None,
+                external: None,
             },
             "en",
             &img,

@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use proxy_core::model::FuenteCarta;
+use proxy_core::model::CardSourceKind;
 use sha2::{Digest, Sha256};
 use tokio::sync::Mutex;
 
@@ -46,7 +46,7 @@ pub struct FichaCockatrice {
 }
 
 impl FichaCockatrice {
-    pub const FUENTE: FuenteCarta = FuenteCarta::Cockatrice;
+    pub const FUENTE: CardSourceKind = CardSourceKind::Cockatrice;
 
     /// La línea de tipo con «Token» delante si no lo lleva (como Scryfall).
     pub fn linea_de_tipo(&self) -> String {

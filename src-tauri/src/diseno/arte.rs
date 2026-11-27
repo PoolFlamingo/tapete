@@ -38,7 +38,7 @@ pub fn desde_blob(state: &AppState, blob: &str) -> AppResult<ArtRef> {
 /// dos mitades (`split` en Scryfall: partidas, Fusionar, Habitaciones y
 /// Secuelas), que las trae una al lado de la otra; `None` en las demás.
 fn costura_de(c: &ScryCard) -> Option<f32> {
-    use proxy_core::imaging::mitades::{COSTURA_PARTIDA, COSTURA_SECUELA};
+    use proxy_core::imaging::halves::{AFTERMATH_SEAM, SPLIT_SEAM};
     if c.layout != "split" {
         return None;
     }
@@ -51,11 +51,7 @@ fn costura_de(c: &ScryCard) -> Option<f32> {
                 .as_deref()
                 .is_some_and(|t| t.starts_with("Aftermath"))
         });
-    Some(if secuela {
-        COSTURA_SECUELA
-    } else {
-        COSTURA_PARTIDA
-    })
+    Some(if secuela { AFTERMATH_SEAM } else { SPLIT_SEAM })
 }
 
 /// El `art_crop` de Scryfall de una carta: el de la cara pedida en las de
@@ -79,7 +75,7 @@ pub async fn desde_scryfall(state: &AppState, scryfall_id: &str, cara: usize) ->
     let mut bytes = state.scryfall.download(&url).await?;
     if let Some(costura) = mitad {
         let img = proxy_core::imaging::decode::decode(&bytes)?;
-        let trozo = proxy_core::imaging::mitades::mitad(&img, costura, cara);
+        let trozo = proxy_core::imaging::halves::half(&img, costura, cara);
         bytes = proxy_core::imaging::encode::png(&trozo)?;
     }
     let img = state

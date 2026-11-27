@@ -2,8 +2,8 @@
 import type { CardSummary } from "./CardSummary";
 import type { Confidence } from "./Confidence";
 import type { ImpresionPuntuada } from "./ImpresionPuntuada";
+import type { Point } from "./Point";
 import type { PorDonde } from "./PorDonde";
-import type { Punto } from "./Punto";
 
 /**
  * Lo que se ha sacado de una foto.
@@ -13,7 +13,7 @@ export type Reconocida = {
  * Dónde estaba la carta en la foto, en fracciones de su ancho y alto
  * (`null`: no se vio y se usó la foto entera).
  */
-esquinas: [Punto, Punto, Punto, Punto] | null, 
+esquinas: [Point, Point, Point, Point] | null, 
 /**
  * La carta enderezada, en pequeño (`data:image/jpeg;base64,…`).
  */

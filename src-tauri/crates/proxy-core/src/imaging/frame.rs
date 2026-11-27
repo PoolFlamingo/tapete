@@ -36,11 +36,11 @@ pub fn trim_px(card: CardSize, target: Target) -> (u32, u32) {
 }
 
 /// Píxeles por milímetro con ese trim (para los radios de los retoques y el sangrado).
-pub fn px_por_mm(card: CardSize, trim_w: u32) -> f64 {
+pub fn px_per_mm(card: CardSize, trim_w: u32) -> f64 {
     f64::from(trim_w) / card.width_mm
 }
 
-pub fn rotar(img: RgbaImage, r: Rotation) -> RgbaImage {
+pub fn rotate_by(img: RgbaImage, r: Rotation) -> RgbaImage {
     match r {
         Rotation::R0 => img,
         Rotation::R90 => imageops::rotate90(&img),
@@ -50,22 +50,22 @@ pub fn rotar(img: RgbaImage, r: Rotation) -> RgbaImage {
 }
 
 /// Diferencia de proporción (relativa) hasta la que se estira en vez de recortar.
-pub const MAX_ESTIRADO: f64 = 0.15;
+pub const MAX_STRETCH: f64 = 0.15;
 
 /// ¿Se estira esta imagen al hueco (en vez de recortarla para cubrirlo)?
-pub fn se_estira(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> bool {
+pub fn stretches(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> bool {
     let a = f64::from(src_w) / f64::from(src_h.max(1));
     let b = f64::from(dst_w) / f64::from(dst_h.max(1));
-    (a / b - 1.0).abs() <= MAX_ESTIRADO
+    (a / b - 1.0).abs() <= MAX_STRETCH
 }
 
 /// La caja de recorte (left, top, w, h) en píxeles de origen. Sin zoom es la
 /// imagen entera (que luego se estira al hueco); si la proporción está muy
 /// lejos, la mayor caja con la proporción del hueco.
-pub fn caja(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32, crop: Crop) -> (f64, f64, f64, f64) {
+pub fn rect(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32, crop: Crop) -> (f64, f64, f64, f64) {
     let (sw, sh) = (f64::from(src_w), f64::from(src_h));
     let aspecto = f64::from(dst_w) / f64::from(dst_h);
-    let (mut cw, mut ch) = if se_estira(src_w, src_h, dst_w, dst_h) {
+    let (mut cw, mut ch) = if stretches(src_w, src_h, dst_w, dst_h) {
         (sw, sh)
     } else if sw / sh > aspecto {
         (sh * aspecto, sh)
@@ -89,9 +89,9 @@ pub fn fit(
     dst_w: u32,
     dst_h: u32,
 ) -> Result<RgbaImage, ImagingError> {
-    let img = rotar(img, rotation);
+    let img = rotate_by(img, rotation);
     let (sw, sh) = img.dimensions();
-    let (l, t, cw, ch) = caja(sw, sh, dst_w, dst_h, crop);
+    let (l, t, cw, ch) = rect(sw, sh, dst_w, dst_h, crop);
     let src = ImageRef::new(sw, sh, img.as_raw(), PixelType::U8x4)
         .map_err(|e| ImagingError::Encode(e.to_string()))?;
     let mut dst = Image::new(dst_w, dst_h, PixelType::U8x4);
@@ -112,14 +112,14 @@ mod tests {
     use image::Rgba;
 
     #[test]
-    fn medidas_del_trim() {
+    fn trim_measures() {
         assert_eq!(trim_px(CardSize::MTG, Target::Dpi(600.0)), (1488, 2079));
         assert_eq!(trim_px(CardSize::MTG, Target::Width(745)), (745, 1041));
         assert_eq!(trim_px(CardSize::MTG, Target::Width(488)), (488, 682));
     }
 
     #[test]
-    fn el_centro_cae_en_el_centro() {
+    fn center_maps_to_center() {
         let mut img = RgbaImage::from_pixel(745, 1040, Rgba([0, 0, 0, 255]));
         for y in 510..530 {
             for x in 362..382 {
@@ -133,16 +133,16 @@ mod tests {
     }
 
     #[test]
-    fn girar_una_imagen_apaisada_la_pone_vertical() {
+    fn rotating_a_landscape_image_makes_it_portrait() {
         let img = RgbaImage::from_pixel(1040, 745, Rgba([9, 9, 9, 255]));
-        let r = rotar(img, Rotation::R90);
+        let r = rotate_by(img, Rotation::R90);
         assert_eq!(r.dimensions(), (745, 1040));
     }
 
     #[test]
-    fn el_desplazamiento_no_deja_franjas_vacias() {
+    fn offset_leaves_no_empty_strips() {
         for (ox, oy) in [(-1.0, -1.0), (1.0, 1.0), (1.0, -1.0)] {
-            let (l, t, w, h) = caja(
+            let (l, t, w, h) = rect(
                 1000,
                 1000,
                 630,
@@ -159,12 +159,12 @@ mod tests {
     }
 
     #[test]
-    fn una_proporcion_parecida_se_estira_entera() {
+    fn a_similar_ratio_is_stretched_whole() {
         // 700×1040 es más estrecha que 63×88: no se corta nada, se estira.
-        let (l, t, w, h) = caja(700, 1040, 630, 880, Crop::default());
+        let (l, t, w, h) = rect(700, 1040, 630, 880, Crop::default());
         assert_eq!((l, t, w, h), (0.0, 0.0, 700.0, 1040.0));
         // Con zoom, la caja conserva la proporción de la imagen.
-        let (_, _, w, h) = caja(
+        let (_, _, w, h) = rect(
             700,
             1040,
             630,
@@ -178,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn la_linea_del_nombre_no_se_pierde() {
+    fn name_line_is_not_lost() {
         // Una imagen más alta que la carta: arriba una franja roja (el nombre).
         let mut img = RgbaImage::from_pixel(700, 1100, Rgba([0, 0, 0, 255]));
         for y in 0..20 {
@@ -191,8 +191,8 @@ mod tests {
     }
 
     #[test]
-    fn una_imagen_ancha_se_recorta_por_los_lados() {
-        let (l, t, w, h) = caja(2000, 1000, 630, 880, Crop::default());
+    fn a_wide_image_is_cropped_at_sides() {
+        let (l, t, w, h) = rect(2000, 1000, 630, 880, Crop::default());
         assert!((h - 1000.0).abs() < 1e-9 && t.abs() < 1e-9);
         assert!((w - 1000.0 * 630.0 / 880.0).abs() < 1e-6);
         assert!((l - (2000.0 - w) / 2.0).abs() < 1e-6);

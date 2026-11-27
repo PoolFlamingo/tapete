@@ -15,7 +15,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use image::RgbaImage;
-use proxy_core::foto::{self, Esquinas, Punto};
+use proxy_core::photo::{self, Corners, Point};
 use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -50,7 +50,7 @@ pub enum EstadoEscaner {
     /// derecho), su medida (para encajarlo en la vista previa) y si se está
     /// leyendo.
     Viendo {
-        esquinas: Option<[Punto; 4]>,
+        esquinas: Option<[Point; 4]>,
         ancho: u32,
         alto: u32,
         leyendo: bool,
@@ -72,7 +72,7 @@ pub enum Paso {
 /// secuencias de esquinas.
 #[derive(Debug, Default)]
 pub struct Seguimiento {
-    anteriores: Option<Esquinas>,
+    anteriores: Option<Corners>,
     estable: u32,
     vacios: u32,
     /// La última carta reconocida mientras no salga del encuadre.
@@ -83,14 +83,14 @@ pub struct Seguimiento {
 }
 
 /// Lo que se ha movido la carta: la media de lo que se movió cada esquina.
-fn desplazamiento(a: &Esquinas, b: &Esquinas) -> f32 {
-    a.iter().zip(b).map(|(p, q)| p.distancia(*q)).sum::<f32>() / 4.0
+fn desplazamiento(a: &Corners, b: &Corners) -> f32 {
+    a.iter().zip(b).map(|(p, q)| p.distance(*q)).sum::<f32>() / 4.0
 }
 
 impl Seguimiento {
     /// Un fotograma nuevo con la carta en `esquinas` (o sin carta).
     /// `diagonal`: la del fotograma, en las mismas unidades.
-    pub fn paso(&mut self, esquinas: Option<&Esquinas>, diagonal: f32) -> Paso {
+    pub fn paso(&mut self, esquinas: Option<&Corners>, diagonal: f32) -> Paso {
         let Some(e) = esquinas else {
             self.vacios += 1;
             self.estable = 0;
@@ -234,11 +234,11 @@ fn procesar(
     img: &RgbaImage,
 ) {
     let (w, h) = (img.width(), img.height());
-    let esquinas = foto::detectar(img);
+    let esquinas = photo::detect(img);
     let diagonal = ((w * w + h * h) as f32).sqrt();
     let paso = seg.paso(esquinas.as_ref(), diagonal);
     let fracciones = esquinas.map(|e| {
-        e.map(|p| Punto {
+        e.map(|p| Point {
             x: p.x / w as f32,
             y: p.y / h as f32,
         })
@@ -252,10 +252,10 @@ fn procesar(
     let (Paso::Leer, Some(e)) = (paso, esquinas) else {
         return;
     };
-    let Some(carta) = foto::enderezar(img, &e) else {
+    let Some(carta) = photo::rectify(img, &e) else {
         return;
     };
-    if foto::nitidez(&carta) < NITIDEZ_MINIMA {
+    if photo::sharpness(&carta) < NITIDEZ_MINIMA {
         seg.borrosa();
         return;
     }
@@ -362,9 +362,9 @@ mod tests {
 
     const DIAGONAL: f32 = 1000.0;
 
-    fn carta(x: f32) -> Esquinas {
+    fn carta(x: f32) -> Corners {
         [(0.0, 0.0), (300.0, 0.0), (300.0, 420.0), (0.0, 420.0)]
-            .map(|(a, b)| Punto { x: a + x, y: b })
+            .map(|(a, b)| Point { x: a + x, y: b })
     }
 
     /// Lo que pasa con una secuencia: `Some(x)` = la carta desplazada `x` px.

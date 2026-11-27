@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::frame::{fit, px_por_mm, trim_px, Target};
+use super::frame::{fit, px_per_mm, trim_px, Target};
 use super::probe::{probe, Kind};
 use super::{bleed, corners, decode::decode, edges, encode, ImagingError};
 use crate::model::{BleedMode, CardEdits, CardSize, EdgeDarkening, ImageFormat, ImageOrigin};
@@ -35,21 +35,25 @@ pub struct RenderSpec {
     /// del motor de diseño, a la medida exacta del corte (§3.3 del plan de
     /// la 2.0). `blob` lleva entonces la miniatura, que no se usa.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub diseno: Option<DisenoRef>,
+    #[serde(rename = "diseno")]
+    pub design: Option<DesignRef>,
     /// Pintar el sello de Tapete en este idioma (miniaturas de las hojas e imágenes
     /// exportadas). En el PDF va `None`: allí el sello es texto encima (`pdf::sello`) y el
     /// JPEG puede seguir pasando tal cual. Sin sello no entra en la clave: las de antes valen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sello: Option<crate::diseno::modelo::DesignLang>,
+    #[serde(rename = "sello")]
+    pub seal: Option<crate::diseno::modelo::DesignLang>,
 }
 
 /// Qué diseño pintar en una casilla: su huella (diseño efectivo + recursos),
 /// la cara y el idioma.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DisenoRef {
-    pub huella: String,
-    pub cara: u32,
+pub struct DesignRef {
+    #[serde(rename = "huella")]
+    pub fingerprint: String,
+    #[serde(rename = "cara")]
+    pub face: u32,
     pub lang: crate::diseno::modelo::DesignLang,
 }
 
@@ -113,7 +117,7 @@ impl Rendered {
 
 /// ¿Se puede incrustar el original sin tocarlo?
 fn passthrough(bytes: &[u8], s: &RenderSpec) -> bool {
-    if s.bleed_mm > 0.0 || !s.edits.is_identity() || s.edge.is_some() || s.sello.is_some() {
+    if s.bleed_mm > 0.0 || !s.edits.is_identity() || s.edge.is_some() || s.seal.is_some() {
         return false;
     }
     if !matches!(s.target, SpecTarget::Dpi(_)) {
@@ -132,15 +136,15 @@ fn passthrough(bytes: &[u8], s: &RenderSpec) -> bool {
 /// Lo que queda de la tubería cuando la imagen ya viene a la medida del
 /// corte (las cartas diseñadas): sangrado y codificación. Sin esquinas,
 /// encuadre, retoques ni oscurecido.
-pub fn render_desde_imagen(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, ImagingError> {
+pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, ImagingError> {
     let (tw, _) = img.dimensions();
-    let px_mm = px_por_mm(s.card, tw);
+    let px_mm = px_per_mm(s.card, tw);
     let b = (s.bleed_mm * px_mm).round().max(0.0) as u32;
-    let img = match s.sello {
+    let img = match s.seal {
         Some(lang) => {
             let mut con = img.clone();
             // Esta tubería solo recibe cartas diseñadas (ya a la medida del corte).
-            crate::sello::pintar_como(&mut con, lang, crate::sello::Origen::Diseno);
+            crate::seal::paint_as(&mut con, lang, crate::seal::Origin::Design);
             bleed::extend(&con, b, s.bleed_mode)
         }
         None => bleed::extend(img, b, s.bleed_mode),
@@ -186,18 +190,18 @@ pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingErr
     if s.fill_corners {
         corners::fill(&mut img);
     } else {
-        corners::sobre_blanco(&mut img);
+        corners::on_white(&mut img);
     }
     let (tw, th) = trim_px(s.card, s.target.into());
     let mut img = fit(img, s.edits.rotation, s.edits.crop, tw, th)?;
-    let px_mm = px_por_mm(s.card, tw);
+    let px_mm = px_per_mm(s.card, tw);
     super::adjust::apply(&mut img, &s.edits.adjust, px_mm);
     if let Some(e) = &s.edge {
         edges::apply(&mut img, e);
     }
     // El sello, en la carta ya a su medida y antes del sangrado: nunca cae en lo que se corta.
-    if let Some(lang) = s.sello {
-        crate::sello::pintar(&mut img, lang);
+    if let Some(lang) = s.seal {
+        crate::seal::paint(&mut img, lang);
     }
     let b = (s.bleed_mm * px_mm).round().max(0.0) as u32;
     Ok(bleed::extend(&img, b, s.bleed_mode))
@@ -221,7 +225,7 @@ pub fn edge_for(e: &EdgeDarkening, origin: ImageOrigin, es_dorso: bool) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::imaging::corners::tests::carta;
+    use crate::imaging::corners::tests::card;
     use crate::model::Adjustments;
 
     fn spec(bleed: f64) -> RenderSpec {
@@ -237,13 +241,13 @@ mod tests {
             target: SpecTarget::Dpi(300.0),
             format: ImageFormat::Jpeg,
             jpeg_quality: 95,
-            diseno: None,
-            sello: None,
+            design: None,
+            seal: None,
         }
     }
 
     #[test]
-    fn misma_especificacion_misma_clave_y_cualquier_cambio_otra() {
+    fn same_spec_same_key_and_any_change_another() {
         let a = spec(1.0);
         assert_eq!(a.key(), spec(1.0).key());
         assert_eq!(a.key().len(), 64);
@@ -259,8 +263,8 @@ mod tests {
     }
 
     #[test]
-    fn un_jpeg_63_88_sin_tocar_y_sin_sangrado_va_tal_cual() {
-        let img = carta(630, 880, [20, 20, 20, 255], [20, 20, 20, 255]);
+    fn untouched_63_88_jpeg_passes_through() {
+        let img = card(630, 880, [20, 20, 20, 255], [20, 20, 20, 255]);
         let jpg = encode::jpeg(&img, 90).unwrap();
         let r = render(&jpg, &spec(0.0)).unwrap();
         assert_eq!(r, Rendered::Passthrough { bytes: jpg.clone() });
@@ -272,12 +276,12 @@ mod tests {
     }
 
     #[test]
-    fn con_sello_ya_no_va_tal_cual_y_solo_cambia_la_franja_de_abajo() {
-        let img = carta(630, 880, [20, 20, 20, 255], [20, 20, 20, 255]);
+    fn with_seal_only_the_bottom_strip_changes() {
+        let img = card(630, 880, [20, 20, 20, 255], [20, 20, 20, 255]);
         let jpg = encode::jpeg(&img, 95).unwrap();
         let mut s = spec(0.0);
         let sin = render_rgba(&jpg, &s).unwrap();
-        s.sello = Some(crate::diseno::modelo::DesignLang::Es);
+        s.seal = Some(crate::diseno::modelo::DesignLang::Es);
         assert_ne!(s.key(), spec(0.0).key());
         assert!(matches!(
             render(&jpg, &s).unwrap(),
@@ -296,8 +300,8 @@ mod tests {
     }
 
     #[test]
-    fn un_png_de_scryfall_sale_con_su_sangrado_a_la_resolucion_pedida() {
-        let img = carta(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
+    fn scryfall_png_gets_bleed_at_requested_resolution() {
+        let img = card(745, 1040, [10, 10, 10, 255], [0, 0, 0, 0]);
         let png = encode::png(&img).unwrap();
         let r = render(&png, &spec(1.0)).unwrap();
         let Rendered::Encoded { width, height, .. } = r else {
@@ -308,7 +312,7 @@ mod tests {
     }
 
     #[test]
-    fn el_oscurecido_depende_del_origen_y_la_cara() {
+    fn darkening_depends_on_origin_and_face() {
         let mut e = EdgeDarkening {
             enabled: true,
             ..Default::default()

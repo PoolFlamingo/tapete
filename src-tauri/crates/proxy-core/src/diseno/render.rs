@@ -42,14 +42,14 @@ pub use super::componer::{render, render_capa, CapaVista};
 /// Las imágenes del almacén (arte, emblemas), ya decodificadas. El núcleo no
 /// lee disco: se las da quien llama.
 pub trait Imagenes {
-    fn imagen(&self, blob: &str) -> Option<Arc<RgbaImage>>;
+    fn image(&self, blob: &str) -> Option<Arc<RgbaImage>>;
 }
 
 /// Sin imágenes (tests, vista sin arte).
 pub struct SinImagenes;
 
 impl Imagenes for SinImagenes {
-    fn imagen(&self, _: &str) -> Option<Arc<RgbaImage>> {
+    fn image(&self, _: &str) -> Option<Arc<RgbaImage>> {
         None
     }
 }
@@ -1592,7 +1592,7 @@ impl Carta<'_> {
         let Some((_, c)) = self.hueco(nombre) else {
             return;
         };
-        if let Some(img) = self.rec.imagenes.imagen(blob) {
+        if let Some(img) = self.rec.imagenes.image(blob) {
             pintar_imagen(&mut self.l, &img, (c.x, c.y, c.w, c.h));
         }
     }
@@ -2968,7 +2968,7 @@ pub(super) fn pintar_cara(
                 .faces
                 .get(cara)
                 .and_then(|f| f.art.as_ref())
-                .and_then(|a| rec.imagenes.imagen(&a.image.blob).map(|i| (i, a.framing)));
+                .and_then(|a| rec.imagenes.image(&a.image.blob).map(|i| (i, a.framing)));
             match &img {
                 Some((i, f)) => pintar_arte(&mut c.l, i, r, f, extendido),
                 // Sin ilustración, el fondo del estilo si trae; si no, el gris.

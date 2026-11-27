@@ -13,12 +13,12 @@ use proxy_core::diseno::render::{Imagenes, Motor};
 use proxy_core::diseno::simbolos::Simbolos;
 use proxy_core::model::{FaceImage, ImageOrigin};
 
-pub const ANCHO: u32 = 420;
+pub const WIDTH: u32 = 420;
 
 pub struct Artes(pub HashMap<String, Arc<RgbaImage>>);
 
 impl Imagenes for Artes {
-    fn imagen(&self, blob: &str) -> Option<Arc<RgbaImage>> {
+    fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         self.0.get(blob).cloned()
     }
 }
@@ -46,7 +46,7 @@ pub fn arte(semilla: u32) -> RgbaImage {
 }
 
 /// Un emblema de prueba: un óvalo azul con brillo.
-pub fn emblema() -> RgbaImage {
+pub fn emblem() -> RgbaImage {
     RgbaImage::from_fn(90, 60, |x, y| {
         let (dx, dy) = ((x as f32 - 45.0) / 44.0, (y as f32 - 30.0) / 28.0);
         if dx * dx + dy * dy <= 1.0 {
@@ -59,7 +59,7 @@ pub fn emblema() -> RgbaImage {
 
 /// Símbolos de prueba dibujados aquí: un círculo de color y una marca
 /// distinta por símbolo (sin texto, que usvg no pinta sin letras).
-pub fn simbolos() -> Simbolos {
+pub fn symbols() -> Simbolos {
     let mut s = Simbolos::nuevos();
     let colores = [
         (
@@ -116,7 +116,7 @@ pub fn img(blob: &str) -> FaceImage {
 }
 
 /// Porcentaje de píxeles con algún canal más de 8/255 distinto.
-pub fn diferencia(a: &RgbaImage, b: &RgbaImage) -> f64 {
+pub fn difference(a: &RgbaImage, b: &RgbaImage) -> f64 {
     if a.dimensions() != b.dimensions() {
         return 100.0;
     }
@@ -165,7 +165,7 @@ pub fn pack_balatro() -> (PathBuf, PathBuf, Pack) {
     )
 }
 
-pub fn motor_balatro(base: &std::path::Path) -> Motor {
+pub fn balatro_engine(base: &std::path::Path) -> Motor {
     let mut motor = Motor::de_fabrica().unwrap();
     motor
         .letras

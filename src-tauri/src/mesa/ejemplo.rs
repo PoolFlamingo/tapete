@@ -29,7 +29,7 @@ mod tests {
             id: format!("ejemplo-{i}"),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             front: None,
             back: BackSpec::DeckDefault,
@@ -41,7 +41,7 @@ mod tests {
                 ..CardMeta::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         };
         let datos = CardData {
             scryfall_id: String::new(),
@@ -228,7 +228,7 @@ mod tests {
             for _ in 0..2 {
                 i += 1;
                 let mut c = carta(i, n, coste, tipo.0, reglas, tipo.1);
-                c.marca = Some(proxy_core::model::MarcaCarta::Banquillo);
+                c.mark = Some(proxy_core::model::CardMarker::Sideboard);
                 poner(c, &mut cards);
             }
         }
@@ -273,7 +273,7 @@ mod tests {
                 d.card.color_identity = vec!["G".into(), "U".into()];
             }
             if k == 1 {
-                c.marca = Some(proxy_core::model::MarcaCarta::Variante);
+                c.mark = Some(proxy_core::model::CardMarker::Variant);
             }
             cards.push(c);
         }

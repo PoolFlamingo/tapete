@@ -511,7 +511,7 @@ mod tests {
             id: format!("c{i}"),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             front: Some(img.clone()),
             back: BackSpec::DeckDefault,
@@ -533,7 +533,7 @@ mod tests {
                 ..Default::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
 

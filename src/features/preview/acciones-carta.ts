@@ -1,7 +1,7 @@
 import { toast } from "sonner";
+import type { CardMarker } from "@/bindings/CardMarker";
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
-import type { MarcaCarta } from "@/bindings/MarcaCarta";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { elegirImagenes, type T } from "@/features/decklist/acciones";
 import { imagenDorso, nombreDeFichero } from "@/lib/cartas";
@@ -75,7 +75,7 @@ export function idiomaDeImagen(ids: string[], lang: string | null) {
 }
 
 /** Pone (o quita, con `null`) una marca fija a las cartas elegidas. */
-export function marcarCartas(ids: string[], marca: MarcaCarta | null) {
+export function marcarCartas(ids: string[], marca: CardMarker | null) {
 	useDeck
 		.getState()
 		.setCartas((c) => actualizar(c, ids, (x) => ({ ...x, marca: marca ?? undefined })));

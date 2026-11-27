@@ -104,59 +104,59 @@ mod tests {
     use super::*;
     use crate::paper::PaperFormat;
 
-    fn de(p: PaperFormat, landscape: bool) -> Grid {
+    fn from(p: PaperFormat, landscape: bool) -> Grid {
         let (w, h) = p.oriented_mm(landscape);
         grid(w, h, 63.0, 88.0, 2.0, 5.0, 1.0).unwrap()
     }
 
-    fn cerca(a: f64, b: f64) -> bool {
+    fn near(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-9
     }
 
     #[test]
-    fn a4_vertical_son_3x3_con_el_origen_en_8_5_y_14_5() {
-        let g = de(PaperFormat::A4, false);
+    fn a4_portrait_is_3x3_with_origin_8_5_and_14_5() {
+        let g = from(PaperFormat::A4, false);
         assert_eq!((g.cols, g.rows), (3, 3));
-        assert!(cerca(g.origin_x, 8.5) && cerca(g.origin_y, 14.5), "{g:?}");
+        assert!(near(g.origin_x, 8.5) && near(g.origin_y, 14.5), "{g:?}");
     }
 
     #[test]
-    fn a4_vertical_a_la_medida_de_la_funda_siguen_siendo_3x3() {
+    fn a4_portrait_at_sleeve_size_stays_3x3() {
         let (w, h) = PaperFormat::A4.oriented_mm(false);
         let g = grid(w, h, 65.0, 90.0, 2.0, 5.0, 1.0).unwrap();
         assert_eq!((g.cols, g.rows), (3, 3));
     }
 
     #[test]
-    fn a4_apaisado_son_4x2() {
-        let g = de(PaperFormat::A4, true);
+    fn a4_landscape_is_4x2() {
+        let g = from(PaperFormat::A4, true);
         assert_eq!((g.cols, g.rows), (4, 2));
     }
 
     #[test]
-    fn letter_vertical_son_3x3_y_el_origen_x_es_11_45() {
-        let g = de(PaperFormat::Letter, false);
+    fn letter_portrait_is_3x3_with_origin_x_11_45() {
+        let g = from(PaperFormat::Letter, false);
         assert_eq!((g.cols, g.rows), (3, 3));
-        assert!(cerca(g.origin_x, 11.45), "{g:?}");
+        assert!(near(g.origin_x, 11.45), "{g:?}");
     }
 
     #[test]
-    fn a5_son_2x2_y_foto_4x6_es_una() {
-        let a5 = de(PaperFormat::A5, false);
+    fn a5_is_2x2_and_photo_4x6_is_one() {
+        let a5 = from(PaperFormat::A5, false);
         assert_eq!((a5.cols, a5.rows), (2, 2));
-        let foto = de(PaperFormat::Photo4x6, false);
+        let foto = from(PaperFormat::Photo4x6, false);
         assert_eq!((foto.cols, foto.rows), (1, 1));
     }
 
     #[test]
-    fn la_segunda_casilla_va_un_ancho_mas_un_hueco_despues() {
-        let g = de(PaperFormat::A4, false);
+    fn second_slot_is_one_width_plus_gap_later() {
+        let g = from(PaperFormat::A4, false);
         let c = g.cell(1, 2, 63.0, 88.0, 2.0);
-        assert!(cerca(c.x, 8.5 + 2.0 * 65.0) && cerca(c.y, 14.5 + 90.0));
+        assert!(near(c.x, 8.5 + 2.0 * 65.0) && near(c.y, 14.5 + 90.0));
     }
 
     #[test]
-    fn una_carta_que_no_cabe_es_un_error() {
+    fn a_card_that_does_not_fit_is_an_error() {
         assert_eq!(
             grid(50.0, 50.0, 63.0, 88.0, 2.0, 5.0, 1.0),
             Err(LayoutError::CardDoesNotFit)
@@ -168,7 +168,7 @@ mod tests {
     }
 
     #[test]
-    fn todos_los_formatos_caben_al_menos_una_carta() {
+    fn every_format_fits_a_card() {
         for p in PaperFormat::TODOS {
             for l in [false, true] {
                 let (w, h) = p.oriented_mm(l);

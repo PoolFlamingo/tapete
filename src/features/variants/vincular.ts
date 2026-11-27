@@ -1,6 +1,6 @@
 import type { CardSource } from "@/bindings/CardSource";
+import type { CardSourceKind } from "@/bindings/CardSourceKind";
 import type { DeckCard } from "@/bindings/DeckCard";
-import type { FuenteCarta } from "@/bindings/FuenteCarta";
 import { externaDe, quitarDiseno, scryfallDe } from "@/features/disenar/grupos";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
@@ -15,7 +15,7 @@ import { useDeck } from "@/stores/deck-store";
 const esPropia = (c: DeckCard) => c.source.kind === "custom";
 
 /** La carta con la que se vincula: un id de Scryfall o una de otra fuente. */
-export type Destino = string | { id: string; fuente?: FuenteCarta | null };
+export type Destino = string | { id: string; fuente?: CardSourceKind | null };
 
 /**
  * ¿Vincular `c` con `destino` la cambia de carta? Entonces su diseño (hecho

@@ -10,8 +10,8 @@ use krilla::geom::Point;
 use krilla::page::PageSettings;
 use krilla::text::{Font, TextDirection};
 
-use super::compose::{dibujar_lineas, documento, tam_pagina, PdfMeta};
-use super::{PdfError, LETRA};
+use super::compose::{document, draw_lines, page_size, PdfMeta};
+use super::{PdfError, FONT};
 use crate::layout::{plan, LineMm, SheetSide};
 use crate::model::{
     BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, Duplex, PrintSettings,
@@ -52,7 +52,7 @@ pub fn calibration(
                 id: format!("c{i}"),
                 source: CardSource::Custom {
                     scryfall_id: None,
-                    externa: None,
+                    external: None,
                 },
                 front: None,
                 back: BackSpec::DeckDefault,
@@ -60,21 +60,21 @@ pub fn calibration(
                 locked: false,
                 meta: CardMeta::default(),
                 design: None,
-                marca: None,
+                mark: None,
             })
             .collect(),
         ..base
     };
     let p = plan(&deck).map_err(|_| PdfError::Geometry)?;
-    let fuente = Font::new(LETRA.to_vec().into(), 0).ok_or(PdfError::Write("letra".into()))?;
-    let mut doc = documento(&PdfMeta {
+    let fuente = Font::new(FONT.to_vec().into(), 0).ok_or(PdfError::Write("letra".into()))?;
+    let mut doc = document(&PdfMeta {
         title: textos.title.clone(),
         document_id: "proxy-builder-calibracion".into(),
-        hoja: None,
+        sheet: None,
     });
 
     for pagina in p.pages.iter().take(2) {
-        let mut hoja = doc.start_page_with(PageSettings::new(tam_pagina(pagina)?));
+        let mut hoja = doc.start_page_with(PageSettings::new(page_size(pagina)?));
         let mut sup = hoja.surface();
         match pagina.side {
             SheetSide::Front => {
@@ -155,8 +155,8 @@ pub fn calibration(
                         TextDirection::Auto,
                     );
                 }
-                dibujar_lineas(&mut sup, &contornos, (0, 0, 0), 0.6)?;
-                dibujar_lineas(&mut sup, &reglas, (40, 40, 40), 0.3)?;
+                draw_lines(&mut sup, &contornos, (0, 0, 0), 0.6)?;
+                draw_lines(&mut sup, &reglas, (40, 40, 40), 0.3)?;
                 let mut y = 4.0;
                 for linea in &textos.instructions {
                     sup.draw_text(
@@ -188,7 +188,7 @@ pub fn calibration(
                         y2: cy + 6.0,
                     });
                 }
-                dibujar_lineas(&mut sup, &cruces, (220, 0, 0), 1.0)?;
+                draw_lines(&mut sup, &cruces, (220, 0, 0), 1.0)?;
             }
         }
         sup.finish();
@@ -210,7 +210,7 @@ mod tests {
     use lopdf::content::Content;
     use lopdf::Document as Lop;
 
-    fn textos() -> CalibrationTexts {
+    fn texts() -> CalibrationTexts {
         CalibrationTexts {
             title: "Calibración".into(),
             instructions: vec!["Imprime a doble cara.".into()],
@@ -218,12 +218,12 @@ mod tests {
     }
 
     #[test]
-    fn dos_paginas_y_las_cruces_del_dorso_siguen_el_plan() {
+    fn two_pages_and_back_crosses_follow_plan() {
         let s = PrintSettings {
             duplex: Duplex::LongEdge,
             ..Default::default()
         };
-        let pdf = calibration(&s, &textos()).unwrap();
+        let pdf = calibration(&s, &texts()).unwrap();
         let doc = Lop::load_mem(&pdf).unwrap();
         assert_eq!(doc.get_pages().len(), 2);
         let dorso = doc.get_pages()[&2];
@@ -235,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn el_desplazamiento_de_dorso_mueve_la_cruz_en_espejo() {
+    fn back_offset_moves_cross_mirrored() {
         let x_cruz = |off: f64| {
             let mut s = PrintSettings {
                 duplex: Duplex::LongEdge,
@@ -253,7 +253,7 @@ mod tests {
                     id: "a".into(),
                     source: CardSource::Custom {
                         scryfall_id: None,
-                        externa: None,
+                        external: None,
                     },
                     front: None,
                     back: BackSpec::DeckDefault,
@@ -261,7 +261,7 @@ mod tests {
                     locked: false,
                     meta: CardMeta::default(),
                     design: None,
-                    marca: None,
+                    mark: None,
                 }],
                 settings: s,
                 default_back: None,

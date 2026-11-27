@@ -354,8 +354,8 @@ fn entorno() -> (Pack, Simbolos, Artes) {
     for i in 1..=8 {
         m.insert(format!("arte{i}"), Arc::new(arte(i)));
     }
-    m.insert("emblema".into(), Arc::new(emblema()));
-    (Pack::de_fabrica().unwrap(), simbolos(), Artes(m))
+    m.insert("emblema".into(), Arc::new(emblem()));
+    (Pack::de_fabrica().unwrap(), symbols(), Artes(m))
 }
 
 fn dir() -> PathBuf {
@@ -384,7 +384,7 @@ fn dorados_de_los_casos_base() {
             DesignLang::Es,
             &rec,
             CardSize::MTG,
-            ANCHO,
+            WIDTH,
             Salida::Impresion,
         )
         .unwrap();
@@ -402,7 +402,7 @@ fn dorados_de_los_casos_base() {
             continue;
         }
         let dorado = image::open(&ruta).unwrap().to_rgba8();
-        let d = diferencia(&r.imagen, &dorado);
+        let d = difference(&r.imagen, &dorado);
         if d >= 0.5 {
             r.imagen
                 .save(std::env::temp_dir().join(format!("{}-nuevo.png", c.archivo)))
@@ -493,7 +493,7 @@ fn comparar(archivo: &str, imagen: &image::RgbaImage, fallos: &mut Vec<String>) 
         return;
     }
     let dorado = image::open(&ruta).unwrap().to_rgba8();
-    let d = diferencia(imagen, &dorado);
+    let d = difference(imagen, &dorado);
     if d >= 0.5 {
         imagen
             .save(std::env::temp_dir().join(format!("{archivo}-nuevo.png")))
@@ -522,7 +522,7 @@ fn dorados_en_otros_idiomas() {
             lang,
             &rec,
             CardSize::MTG,
-            ANCHO,
+            WIDTH,
             Salida::Impresion,
         )
         .unwrap();
@@ -573,7 +573,7 @@ fn dorado_en_japones() {
         DesignLang::Ja,
         &rec,
         CardSize::MTG,
-        ANCHO,
+        WIDTH,
         Salida::Impresion,
     )
     .unwrap();
@@ -589,7 +589,7 @@ fn dorado_en_japones() {
         DesignLang::Ja,
         &rec,
         CardSize::MTG,
-        ANCHO,
+        WIDTH,
         Salida::Impresion,
     )
     .unwrap();
@@ -690,7 +690,7 @@ fn cambiar_un_color_del_pack_cambia_el_dorado() {
             DesignLang::Es,
             &rec,
             CardSize::MTG,
-            ANCHO,
+            WIDTH,
             Salida::Impresion,
         )
         .unwrap()
@@ -698,7 +698,7 @@ fn cambiar_un_color_del_pack_cambia_el_dorado() {
     };
     let a = r(&pack, &mut motor);
     let b = r(&otro, &mut motor);
-    assert!(diferencia(&a, &b) > 0.5);
+    assert!(difference(&a, &b) > 0.5);
 }
 
 /// Los tiempos del plan: `cargo test --release -p proxy-core --test dorados -- --ignored --nocapture`.
@@ -889,7 +889,7 @@ fn balatro_con_sus_imagenes() {
         simbolos: &simbolos,
         imagenes: &artes,
     };
-    let mut motor = motor_balatro(&base);
+    let mut motor = balatro_engine(&base);
     let col = coleccion();
     let estilos: Vec<String> = pack
         .def
@@ -1090,7 +1090,7 @@ fn balatro_contra_el_autor() {
         simbolos: &simbolos,
         imagenes: &artes,
     };
-    let mut motor = motor_balatro(&base);
+    let mut motor = balatro_engine(&base);
     let col = coleccion();
     for (archivo, d) in casos {
         let e = efectivo(&d, Some(&col));

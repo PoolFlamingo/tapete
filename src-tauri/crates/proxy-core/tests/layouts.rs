@@ -123,7 +123,7 @@ fn entorno() -> (Pack, proxy_core::diseno::simbolos::Simbolos, Artes) {
     for i in 1..=8 {
         m.insert(format!("arte{i}"), Arc::new(arte(i)));
     }
-    (Pack::de_fabrica().unwrap(), simbolos(), Artes(m))
+    (Pack::de_fabrica().unwrap(), symbols(), Artes(m))
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn dorados_de_los_layouts() {
                 DesignLang::Es,
                 &rec,
                 CardSize::MTG,
-                ANCHO,
+                WIDTH,
                 Salida::Impresion,
             )
             .unwrap();
@@ -174,7 +174,7 @@ fn dorados_de_los_layouts() {
                 continue;
             }
             let dorado = image::open(&ruta).unwrap().to_rgba8();
-            let dif = diferencia(&r.imagen, &dorado);
+            let dif = difference(&r.imagen, &dorado);
             if dif >= 0.5 {
                 r.imagen
                     .save(std::env::temp_dir().join(format!("nuevo-{nombre}")))
@@ -242,7 +242,7 @@ fn balatro_matriz() {
         simbolos: &simbolos,
         imagenes: &artes,
     };
-    let mut motor = motor_balatro(&base);
+    let mut motor = balatro_engine(&base);
     let propios: Vec<(String, Vec<Option<String>>)> = pack
         .def
         .estilos
@@ -278,7 +278,7 @@ fn balatro_matriz() {
                             lang,
                             &rec,
                             CardSize::MTG,
-                            ANCHO,
+                            WIDTH,
                             Salida::Pantalla,
                         ) {
                             Ok(r) => r,

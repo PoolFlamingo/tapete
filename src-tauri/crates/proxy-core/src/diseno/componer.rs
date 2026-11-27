@@ -776,7 +776,7 @@ pub fn render_capa(
             .faces
             .get(cara)
             .and_then(|f| f.art.as_ref())
-            .and_then(|a| rec.imagenes.imagen(&a.image.blob))
+            .and_then(|a| rec.imagenes.image(&a.image.blob))
             .map_or([0, 0, 0], |i| super::render::color_de_borde(&i)),
         radio: [r / ancho as f32, r / alto as f32],
         cara,
@@ -1204,7 +1204,7 @@ mod tests {
     /// Una ilustración de un solo color, para cualquier blob.
     struct Roja;
     impl crate::diseno::render::Imagenes for Roja {
-        fn imagen(&self, _: &str) -> Option<std::sync::Arc<RgbaImage>> {
+        fn image(&self, _: &str) -> Option<std::sync::Arc<RgbaImage>> {
             Some(std::sync::Arc::new(RgbaImage::from_pixel(
                 300,
                 200,

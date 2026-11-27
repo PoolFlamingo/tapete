@@ -757,7 +757,7 @@ pub struct CacheImagenes {
 const MAX_CACHE: usize = 12;
 
 impl Imagenes for ImagenesDelAlmacen<'_> {
-    fn imagen(&self, blob: &str) -> Option<Arc<RgbaImage>> {
+    fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         if let Ok(g) = self.cache.m.lock() {
             if let Some(i) = g.0.get(blob) {
                 return Some(i.clone());

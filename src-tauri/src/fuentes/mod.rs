@@ -18,7 +18,7 @@ use reqwest::redirect::Policy;
 use reqwest::Url;
 
 use proxy_core::model::{
-    BackSpec, CardEdits, CardMeta, CardSource, DeckCard, FuenteCarta, ImageOrigin, RefExterna,
+    BackSpec, CardEdits, CardMeta, CardSource, CardSourceKind, DeckCard, ExternalRef, ImageOrigin,
 };
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -304,7 +304,7 @@ pub fn resumen_cockatrice(
         image_status: None,
         is_dfc: false,
         type_line: Some(f.linea_de_tipo()),
-        fuente: Some(FuenteCarta::Cockatrice),
+        fuente: Some(CardSourceKind::Cockatrice),
     }
 }
 
@@ -390,8 +390,8 @@ pub async fn carta_cockatrice(state: &AppState, id: &str) -> AppResult<DeckCard>
                     id: uuid::Uuid::new_v4().to_string(),
                     source: CardSource::Custom {
                         scryfall_id: None,
-                        externa: Some(RefExterna {
-                            fuente: FuenteCarta::Cockatrice,
+                        external: Some(ExternalRef {
+                            source: CardSourceKind::Cockatrice,
                             id: f.id.clone(),
                         }),
                     },
@@ -401,7 +401,7 @@ pub async fn carta_cockatrice(state: &AppState, id: &str) -> AppResult<DeckCard>
                     locked: false,
                     meta: meta_cockatrice(&f),
                     design: None,
-                    marca: None,
+                    mark: None,
                 });
             }
             Err(e) => error = e,

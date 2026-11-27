@@ -11,17 +11,17 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
-pub mod compartir;
 pub mod decklist;
 pub mod diseno;
-pub mod foto;
-pub mod icono;
+pub mod icon;
 pub mod imaging;
 pub mod layout;
 pub mod model;
 pub mod paper;
 pub mod pdf;
-pub mod sello;
+pub mod photo;
+pub mod seal;
+pub mod share;
 pub mod stats;
 pub mod units;
 

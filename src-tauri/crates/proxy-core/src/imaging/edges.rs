@@ -9,21 +9,21 @@ fn luma(p: [u8; 4]) -> f32 {
     (0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2])) / 255.0
 }
 
-fn saturacion(p: [u8; 4]) -> f32 {
+fn saturation(p: [u8; 4]) -> f32 {
     let max = p[0].max(p[1]).max(p[2]);
     let min = p[0].min(p[1]).min(p[2]);
     f32::from(max - min) / 255.0
 }
 
 /// Un píxel «de borde»: oscuro y casi sin color.
-fn es_de_borde(p: [u8; 4]) -> bool {
-    luma(p) < 0.40 && saturacion(p) < 0.25
+fn is_edge_color(p: [u8; 4]) -> bool {
+    luma(p) < 0.40 && saturation(p) < 0.25
 }
 
 /// Detección automática: ¿esta carta tiene un borde oscuro uniforme?
 /// Mira el anillo exterior del 1,5 %: borde claro (luma media > 0,55) o muy
 /// variado (desviación > 0,12, arte a sangre) → no se toca.
-pub fn tiene_borde_oscuro(img: &RgbaImage) -> bool {
+pub fn has_dark_border(img: &RgbaImage) -> bool {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.015).round().max(1.0) as u32;
     let mut v = Vec::new();
@@ -53,7 +53,7 @@ pub fn tiene_borde_oscuro(img: &RgbaImage) -> bool {
 
 /// Aplica el oscurecido. Devuelve `false` si la detección automática lo descartó.
 pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
-    if e.auto_detect && !tiene_borde_oscuro(img) {
+    if e.auto_detect && !has_dark_border(img) {
         return false;
     }
     let (w, h) = img.dimensions();
@@ -66,13 +66,13 @@ pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
     let marcar = |x: u32, y: u32, zona: &mut Vec<bool>| zona[(y * w + x) as usize] = true;
     for y in 0..h {
         for x in 0..banda.min(w) {
-            if !es_de_borde(img.get_pixel(x, y).0) {
+            if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
             marcar(x, y, &mut zona);
         }
         for x in (w.saturating_sub(banda)..w).rev() {
-            if !es_de_borde(img.get_pixel(x, y).0) {
+            if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
             marcar(x, y, &mut zona);
@@ -80,13 +80,13 @@ pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
     }
     for x in 0..w {
         for y in 0..banda.min(h) {
-            if !es_de_borde(img.get_pixel(x, y).0) {
+            if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
             marcar(x, y, &mut zona);
         }
         for y in (h.saturating_sub(banda)..h).rev() {
-            if !es_de_borde(img.get_pixel(x, y).0) {
+            if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
             marcar(x, y, &mut zona);
@@ -119,9 +119,9 @@ pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::imaging::corners::tests::carta;
+    use crate::imaging::corners::tests::card;
 
-    fn ajustes(mode: EdgeMode) -> EdgeDarkening {
+    fn adjustments(mode: EdgeMode) -> EdgeDarkening {
         EdgeDarkening {
             enabled: true,
             mode,
@@ -130,30 +130,30 @@ mod tests {
     }
 
     #[test]
-    fn negro_solido_pone_el_borde_a_cero_y_no_toca_el_interior() {
-        let mut img = carta(400, 560, [51, 51, 51, 255], [51, 51, 51, 255]);
-        assert!(apply(&mut img, &ajustes(EdgeMode::SolidBlack)));
+    fn solid_black_zeroes_edge_and_keeps_inside() {
+        let mut img = card(400, 560, [51, 51, 51, 255], [51, 51, 51, 255]);
+        assert!(apply(&mut img, &adjustments(EdgeMode::SolidBlack)));
         assert_eq!(img.get_pixel(5, 200).0[..3], [0, 0, 0]);
         assert_eq!(img.get_pixel(200, 280).0[..3], [180, 170, 160]);
     }
 
     #[test]
-    fn contraste_oscurece_segun_la_cantidad() {
-        let mut img = carta(400, 560, [50, 50, 50, 255], [50, 50, 50, 255]);
-        apply(&mut img, &ajustes(EdgeMode::ContrastEdges));
+    fn contrast_darkens_by_amount() {
+        let mut img = card(400, 560, [50, 50, 50, 255], [50, 50, 50, 255]);
+        apply(&mut img, &adjustments(EdgeMode::ContrastEdges));
         assert_eq!(img.get_pixel(5, 200).0[0], 10);
     }
 
     #[test]
-    fn una_carta_de_borde_blanco_no_se_toca() {
-        let mut img = carta(400, 560, [245, 245, 245, 255], [245, 245, 245, 255]);
+    fn white_border_card_is_untouched() {
+        let mut img = card(400, 560, [245, 245, 245, 255], [245, 245, 245, 255]);
         let antes = img.clone();
-        assert!(!apply(&mut img, &ajustes(EdgeMode::SolidBlack)));
+        assert!(!apply(&mut img, &adjustments(EdgeMode::SolidBlack)));
         assert_eq!(img, antes);
     }
 
     #[test]
-    fn un_arte_a_sangre_no_se_toca() {
+    fn full_bleed_art_is_untouched() {
         let mut img = RgbaImage::from_fn(400, 560, |x, y| {
             image::Rgba([
                 ((x * 37 + y * 11) % 256) as u8,
@@ -163,7 +163,7 @@ mod tests {
             ])
         });
         let antes = img.clone();
-        assert!(!apply(&mut img, &ajustes(EdgeMode::SolidBlack)));
+        assert!(!apply(&mut img, &adjustments(EdgeMode::SolidBlack)));
         assert_eq!(img, antes);
     }
 }

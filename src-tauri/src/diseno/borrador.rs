@@ -11,7 +11,7 @@
 use proxy_core::diseno::borrador::{siguiente_numero, tipo_traducido};
 use proxy_core::diseno::estructura::limpiar;
 use proxy_core::diseno::modelo::*;
-use proxy_core::model::{CardSource, DeckCard, FuenteCarta, RefExterna};
+use proxy_core::model::{CardSource, CardSourceKind, DeckCard, ExternalRef};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::cache;
@@ -51,11 +51,11 @@ pub fn id_scryfall(c: &DeckCard) -> Option<&str> {
 
 /// La carta de otra fuente vinculada a una propia del deck que no tiene una
 /// de Scryfall (una ficha de Cockatrice).
-pub fn ref_externa(c: &DeckCard) -> Option<&RefExterna> {
+pub fn ref_externa(c: &DeckCard) -> Option<&ExternalRef> {
     match &c.source {
         CardSource::Custom {
             scryfall_id: None,
-            externa,
+            external: externa,
         } => externa.as_ref(),
         _ => None,
     }
@@ -104,8 +104,8 @@ pub fn datos_cockatrice(
         anadir_idioma(&mut d, &en, lang, None);
     }
     d.scryfall_id = String::new();
-    d.externa = Some(RefExterna {
-        fuente: FuenteCarta::Cockatrice,
+    d.externa = Some(ExternalRef {
+        source: CardSourceKind::Cockatrice,
         id: f.id.clone(),
     });
     d
@@ -669,7 +669,7 @@ mod tests {
             locked: false,
             meta: Default::default(),
             design: None,
-            marca: None,
+            mark: None,
         };
         let b = montar(&card, d, None, &["0001".into(), "T001".into()]);
         assert_eq!(b.avisos, vec![Aviso::SinTextoOficial]);

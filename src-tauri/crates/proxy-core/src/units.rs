@@ -2,17 +2,17 @@
 //! PDF y los píxeles salen de aquí y solo de aquí.
 
 /// Milímetros por pulgada.
-pub const MM_POR_PULGADA: f64 = 25.4;
+pub const MM_PER_INCH: f64 = 25.4;
 
 /// Milímetros a puntos PDF (1 pt = 1/72 de pulgada).
 pub fn mm_to_pt(mm: f64) -> f64 {
-    mm * 72.0 / MM_POR_PULGADA
+    mm * 72.0 / MM_PER_INCH
 }
 
 /// Milímetros a píxeles a una resolución dada, redondeando al entero más
 /// cercano (una imagen no tiene medio píxel).
 pub fn mm_to_px(mm: f64, dpi: f64) -> u32 {
-    let px = (mm / MM_POR_PULGADA * dpi).round();
+    let px = (mm / MM_PER_INCH * dpi).round();
     if px <= 0.0 {
         0
     } else {
@@ -31,19 +31,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn una_pulgada_son_72_puntos() {
+    fn an_inch_is_72_points() {
         assert!((mm_to_pt(25.4) - 72.0).abs() < 1e-9);
     }
 
     #[test]
-    fn una_carta_de_63_mm_a_600_ppp_son_1488_px() {
+    fn a_63_mm_card_at_600_ppi_is_1488_px() {
         assert_eq!(mm_to_px(63.0, 600.0), 1488);
         assert_eq!(mm_to_px(88.0, 600.0), 2079);
         assert_eq!(mm_to_px(1.0, 600.0), 24);
     }
 
     #[test]
-    fn un_px_css_son_tres_cuartos_de_punto() {
+    fn a_css_px_is_three_quarters_of_a_point() {
         assert!((css_px_to_pt(0.5) - 0.375).abs() < 1e-12);
     }
 }

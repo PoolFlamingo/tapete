@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use futures::future::join_all;
 use proxy_core::decklist::{LineKind, ParsedDecklist, ParsedLine, Section};
 use proxy_core::model::{
-    BackSpec, CardEdits, CardMeta, CardSource, DeckCard, FaceImage, ImageOrigin, MarcaCarta,
+    BackSpec, CardEdits, CardMarker, CardMeta, CardSource, DeckCard, FaceImage, ImageOrigin,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -475,7 +475,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
             locked: false,
             meta: meta_de(c, fallback),
             design: None,
-            marca: None,
+            mark: None,
         }
     };
     let mut cards = Vec::new();
@@ -484,8 +484,8 @@ pub async fn resolve<A: CardApi, G: Guardar>(
         let p = Peticion::de(l);
         // La sección de la lista, como marca de la carta.
         let marca = match l.section {
-            Section::Sideboard => Some(MarcaCarta::Banquillo),
-            Section::Maybeboard => Some(MarcaCarta::Opcional),
+            Section::Sideboard => Some(CardMarker::Sideboard),
+            Section::Maybeboard => Some(CardMarker::Optional),
             _ => None,
         };
         match finales.get(&p) {
@@ -498,7 +498,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
                         },
                         *fallback,
                     );
-                    copia.marca = marca;
+                    copia.mark = marca;
                     cards.push(copia);
                 }
             }
@@ -512,7 +512,7 @@ pub async fn resolve<A: CardApi, G: Guardar>(
                             if i > 0 {
                                 copia.id = uuid::Uuid::new_v4().to_string();
                             }
-                            copia.marca = marca;
+                            copia.mark = marca;
                             cards.push(copia);
                         }
                     }
@@ -691,8 +691,8 @@ pub(crate) mod tests {
             id: uuid::Uuid::new_v4().to_string(),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: Some(proxy_core::model::RefExterna {
-                    fuente: proxy_core::model::FuenteCarta::Cockatrice,
+                external: Some(proxy_core::model::ExternalRef {
+                    source: proxy_core::model::CardSourceKind::Cockatrice,
                     id: "kelp".into(),
                 }),
             },
@@ -706,7 +706,7 @@ pub(crate) mod tests {
                 ..CardMeta::default()
             },
             design: None,
-            marca: None,
+            mark: None,
         }
     }
     impl Guardar for ConExternas {
@@ -874,13 +874,13 @@ pub(crate) mod tests {
             opciones("en"),
         )
         .await;
-        let marcas: Vec<_> = r.cards.iter().map(|c| c.marca).collect();
+        let marcas: Vec<_> = r.cards.iter().map(|c| c.mark).collect();
         assert_eq!(
             marcas,
             [
                 None,
-                Some(MarcaCarta::Banquillo),
-                Some(MarcaCarta::Banquillo)
+                Some(CardMarker::Sideboard),
+                Some(CardMarker::Sideboard)
             ]
         );
     }

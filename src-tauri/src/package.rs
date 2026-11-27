@@ -37,7 +37,7 @@ use std::io::{Read, Seek, Write};
 use std::path::Path;
 
 use proxy_core::diseno::modelo::Collection;
-use proxy_core::imaging::compactar;
+use proxy_core::imaging::compact;
 use proxy_core::model::{BackSpec, Deck};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -275,7 +275,7 @@ struct EnPaquete {
 
 fn preparar_imagen(hash: &str, ruta: &Path, calidad: Option<u8>) -> AppResult<EnPaquete> {
     let bytes = std::fs::read(ruta)?;
-    if let Some(jpeg) = calidad.and_then(|q| compactar::png_a_jpeg(&bytes, q)) {
+    if let Some(jpeg) = calidad.and_then(|q| compact::png_to_jpeg(&bytes, q)) {
         return Ok(EnPaquete {
             origen: hash.to_string(),
             hash: Sha256::digest(&jpeg)
@@ -467,7 +467,7 @@ pub fn export_en_fichero(
 
 fn segun(deck: &Deck, modo: Modo) -> Deck {
     if modo == Modo::SinProxies {
-        proxy_core::compartir::sin_proxies(deck)
+        proxy_core::share::without_proxies(deck)
     } else {
         deck.clone()
     }
@@ -658,7 +658,7 @@ pub fn import_con<R: Read + Seek>(
     deck.name = nombre_limpio(&deck.name);
     let mut cols = m.colecciones;
     if op.solo_originales {
-        deck = proxy_core::compartir::sin_proxies(&deck);
+        deck = proxy_core::share::without_proxies(&deck);
         cols.clear();
         if deck.default_back.is_none() {
             deck.default_back = Some(blobs.generic_back(db)?);
@@ -913,7 +913,7 @@ pub fn resumen<R: Read + Seek>(r: R) -> AppResult<ResumenPaquete> {
         }
     }
     // Lo que quedaría sin proxies: las imágenes que sigue usando el deck.
-    let quedan = blobs_del_deck(&proxy_core::compartir::sin_proxies(&m.deck));
+    let quedan = blobs_del_deck(&proxy_core::share::without_proxies(&m.deck));
     let mut tamano_originales = 16 * 1024u64;
     for i in 0..zip.len() {
         let Some(Ok(n)) = zip.name_for_index(i) else {
@@ -933,7 +933,7 @@ pub fn resumen<R: Read + Seek>(r: R) -> AppResult<ResumenPaquete> {
     Ok(ResumenPaquete {
         nombre: nombre_limpio(&m.deck.name),
         cartas: m.deck.cards.len() as u32,
-        proxies: proxy_core::compartir::resumen_proxies(&m.deck).hay(),
+        proxies: proxy_core::share::proxy_summary(&m.deck).has(),
         tamano_originales,
         linaje: b.linaje.filter(|l| linaje_sano(l)),
         actualizado: b.actualizado,
@@ -995,7 +995,7 @@ mod tests {
             id: "c1".into(),
             source: CardSource::Custom {
                 scryfall_id: None,
-                externa: None,
+                external: None,
             },
             front: Some(a),
             back: BackSpec::DeckDefault,
@@ -1003,7 +1003,7 @@ mod tests {
             locked: false,
             meta: CardMeta::default(),
             design: None,
-            marca: None,
+            mark: None,
         });
         decks::save(db, &d).unwrap();
         d
@@ -1253,7 +1253,7 @@ mod tests {
                 locked: false,
                 meta: CardMeta::default(),
                 design: None,
-                marca: None,
+                mark: None,
             });
         }
         decks::save(&db, &d).unwrap();
@@ -1840,7 +1840,7 @@ mod tests {
         let mut d = deck_con_imagenes(db, s);
         d.cards[0].source = CardSource::Custom {
             scryfall_id: Some("bolt".into()),
-            externa: None,
+            external: None,
         };
         d.cards[0].meta.name = "Lightning Bolt".into();
         let scry = s
@@ -2050,7 +2050,7 @@ mod tests {
         let propia = d.cards[0].front.as_ref().unwrap();
         assert!(s2.locate(&db2, &propia.blob).unwrap().is_none());
         assert_eq!(
-            proxy_core::compartir::pendientes(&n).len(),
+            proxy_core::share::pending(&n).len(),
             1,
             "falta bajar una imagen"
         );

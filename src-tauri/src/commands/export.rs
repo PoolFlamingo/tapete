@@ -12,9 +12,9 @@ use proxy_core::imaging::pipeline::{RenderSpec, Rendered};
 use proxy_core::layout::{plan, Page, PagePlan};
 use proxy_core::model::{CardEdits, Deck, PrintSettings};
 use proxy_core::pdf::calibration::{calibration, CalibrationTexts};
-use proxy_core::pdf::estimate::bytes_por_imagen;
-use proxy_core::pdf::{compose, Casilla, PdfError, PdfMeta, SelloCasilla};
-use proxy_core::sello::Colocacion;
+use proxy_core::pdf::estimate::bytes_per_image;
+use proxy_core::pdf::{compose, PdfError, PdfMeta, SheetCell, SlotSeal};
+use proxy_core::seal::Placement;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -29,7 +29,7 @@ use crate::store::blobs::escribir_atomico;
 use proxy_core::diseno::efectivo::DisenoEfectivo;
 use proxy_core::diseno::render::Salida;
 use proxy_core::imaging::frame::{trim_px, Target};
-use proxy_core::imaging::pipeline::{render_desde_imagen, DisenoRef};
+use proxy_core::imaging::pipeline::{render_from_image, DesignRef};
 use proxy_core::model::DeckCard;
 
 impl From<PdfError> for AppError {
@@ -114,14 +114,14 @@ fn encargo(
                     spec.edits = CardEdits::default();
                     spec.edge = None;
                     if let Some(e) = d.efectivos.get(&c.id) {
-                        efectivos.insert(r.huella.clone(), e.clone());
+                        efectivos.insert(r.fingerprint.clone(), e.clone());
                     }
-                    spec.diseno = Some(r);
+                    spec.design = Some(r);
                 }
             }
             let k = spec.key();
             especificaciones.entry(k.clone()).or_insert(spec);
-            idiomas.entry(k.clone()).or_default().insert(slot.sello);
+            idiomas.entry(k.clone()).or_default().insert(slot.seal);
             por_casilla.insert((i, j), k);
         }
     }
@@ -180,12 +180,12 @@ fn ruta_trozo(base: &Path, i: usize, total: usize) -> PathBuf {
 fn render_diseno_para_pdf(
     state: &AppState,
     e: &DisenoEfectivo,
-    d: &DisenoRef,
+    d: &DesignRef,
     spec: &RenderSpec,
 ) -> AppResult<Rendered> {
     let (tw, _) = trim_px(spec.card, spec.target.into());
-    let r = pintar(state, e, d.cara, d.lang, spec.card, tw, Salida::Impresion)?;
-    Ok(render_desde_imagen(&r.imagen, spec)?)
+    let r = pintar(state, e, d.face, d.lang, spec.card, tw, Salida::Impresion)?;
+    Ok(render_from_image(&r.imagen, spec)?)
 }
 
 /// El trabajo entero (síncrono: se lanza en un hilo aparte). `lang_app` es el idioma de la
@@ -215,7 +215,7 @@ pub fn exportar(
         .build()
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
     let lista: Vec<(&String, &RenderSpec)> = enc.especificaciones.iter().collect();
-    type Preparada = (String, Rendered, Vec<(DesignLang, Colocacion)>);
+    type Preparada = (String, Rendered, Vec<(DesignLang, Placement)>);
     let preparadas: Vec<AppResult<Preparada>> = pool.install(|| {
         lista
             .par_iter()
@@ -223,9 +223,9 @@ pub fn exportar(
                 if cancelado.load(Ordering::SeqCst) {
                     return Err(AppError::new(ErrorCode::Cancelled));
                 }
-                let r = match &spec.diseno {
+                let r = match &spec.design {
                     Some(d) => {
-                        let e = enc.disenos.get(&d.huella).ok_or_else(|| {
+                        let e = enc.disenos.get(&d.fingerprint).ok_or_else(|| {
                             AppError::new(ErrorCode::Internal).with("detalle", "diseño perdido")
                         })?;
                         render_diseno_para_pdf(state, e, d, spec)?
@@ -238,16 +238,16 @@ pub fn exportar(
                     .get(*k)
                     .map(|l| l.iter().copied().collect())
                     .unwrap_or_default();
-                let colocaciones = proxy_core::sello::colocaciones(
+                let colocaciones = proxy_core::seal::placements(
                     r.bytes(),
                     spec.card.width_mm,
                     spec.bleed_mm,
                     &langs,
                     // Una carta diseñada tiene el pie conocido; una imagen propia, no.
-                    if spec.diseno.is_some() {
-                        proxy_core::sello::Origen::Diseno
+                    if spec.design.is_some() {
+                        proxy_core::seal::Origin::Design
                     } else {
-                        proxy_core::sello::Origen::Propia
+                        proxy_core::seal::Origin::Custom
                     },
                 )?;
                 let n = hechas.fetch_add(1, Ordering::SeqCst) + 1;
@@ -257,7 +257,7 @@ pub fn exportar(
             .collect()
     });
     let mut imagenes: HashMap<String, Image> = HashMap::new();
-    let mut sellos: HashMap<(String, DesignLang), Colocacion> = HashMap::new();
+    let mut sellos: HashMap<(String, DesignLang), Placement> = HashMap::new();
     for r in preparadas {
         let (k, rendered, colocaciones) = r?;
         for (lang, c) in colocaciones {
@@ -291,7 +291,7 @@ pub fn exportar(
             &PdfMeta {
                 title: deck.name.clone(),
                 document_id: format!("{id}-{t}"),
-                hoja: Some(lang_app),
+                sheet: Some(lang_app),
             },
             |pagina, slot| {
                 let i = indices[sub
@@ -307,15 +307,15 @@ pub fn exportar(
                 let Some(k) = enc.por_casilla.get(&(i, j)) else {
                     return Ok(None);
                 };
-                Ok(imagenes.get(k).map(|img| Casilla {
-                    imagen: img.clone(),
+                Ok(imagenes.get(k).map(|img| SheetCell {
+                    image: img.clone(),
                     // 🛑 El sello no se puede apagar: toda carta impresa lo lleva.
-                    sello: Some(SelloCasilla {
-                        lang: slot.sello,
-                        colocacion: sellos.get(&(k.clone(), slot.sello)).copied().unwrap_or(
-                            Colocacion {
-                                sitio: proxy_core::sello::SITIOS[0],
-                                fondo: proxy_core::sello::Fondo::Pastilla,
+                    seal: Some(SlotSeal {
+                        lang: slot.seal,
+                        placement: sellos.get(&(k.clone(), slot.seal)).copied().unwrap_or(
+                            Placement {
+                                spot: proxy_core::seal::SPOTS[0],
+                                background: proxy_core::seal::Backdrop::Pill,
                             },
                         ),
                     }),
@@ -426,7 +426,7 @@ pub fn export_pdf(
     let en_zip = zip.unwrap_or(false);
     // El idioma de la app, para la línea del margen de cada hoja (lo que no sea uno de los 15,
     // en inglés).
-    let lang_app = proxy_core::sello::idioma(lang.as_deref());
+    let lang_app = proxy_core::seal::language(lang.as_deref());
     let (job_id, cancelado) = state.jobs.alta();
     tauri::async_runtime::spawn_blocking(move || {
         let estado = app.state::<AppState>();
@@ -523,7 +523,7 @@ pub fn export_estimate(deck: Deck) -> AppResult<ExportEstimate> {
     let p = plan(&deck)?;
     let enc = encargo(&deck, &p, None)?;
     let s: &PrintSettings = &deck.settings;
-    let por_imagen = bytes_por_imagen(
+    let por_imagen = bytes_per_image(
         s.card_size,
         s.quality.dpi(),
         s.bleed_mm,
@@ -659,13 +659,13 @@ mod tests {
     #[test]
     fn un_deck_de_100_cartas_a_600_ppp_en_png_no_cabe_en_2_gb_y_a_300_si() {
         let libre = 2u64 * 1024 * 1024 * 1024 * 6 / 10 / 2; // 2 GB, ya con el sistema encima
-        let a600 = bytes_por_imagen(CardSize::MTG, 600.0, 0.0, ImageFormat::Png, 95) * 100;
+        let a600 = bytes_per_image(CardSize::MTG, 600.0, 0.0, ImageFormat::Png, 95) * 100;
         let (w, h) = trim_px(CardSize::MTG, Target::Dpi(600.0));
         assert!(!cabe_en_memoria(
             memoria_necesaria(a600, w.into(), h.into(), 8),
             libre
         ));
-        let a300 = bytes_por_imagen(CardSize::MTG, 300.0, 0.0, ImageFormat::Jpeg, 90) * 100;
+        let a300 = bytes_per_image(CardSize::MTG, 300.0, 0.0, ImageFormat::Jpeg, 90) * 100;
         let (w, h) = trim_px(CardSize::MTG, Target::Dpi(300.0));
         assert!(cabe_en_memoria(
             memoria_necesaria(a300, w.into(), h.into(), 8),
@@ -716,7 +716,7 @@ mod tests {
                     id: format!("c{i}"),
                     source: CardSource::Custom {
                         scryfall_id: None,
-                        externa: None,
+                        external: None,
                     },
                     front: Some(img.clone()),
                     back: BackSpec::DeckDefault,
@@ -724,7 +724,7 @@ mod tests {
                     locked: false,
                     meta: CardMeta::default(),
                     design: None,
-                    marca: None,
+                    mark: None,
                 })
                 .collect(),
             settings: ajustes,
@@ -922,7 +922,7 @@ mod tests {
                 let Some(k) = enc.por_casilla.get(&(i, j)) else {
                     continue;
                 };
-                let cara = enc.especificaciones[k].diseno.as_ref().map(|r| r.cara);
+                let cara = enc.especificaciones[k].design.as_ref().map(|r| r.face);
                 caras.push((slot.face, cara));
             }
         }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CartaCuenta } from "@/bindings/CartaCuenta";
+import type { CardCount } from "@/bindings/CardCount";
 import { AyudaTactil } from "@/components/ayuda-tactil";
 import { ConAyuda } from "@/components/con-ayuda";
 import { Icono } from "@/components/icono";
@@ -138,7 +138,7 @@ export function ListaCartas({
 	clase,
 }: {
 	titulo: string;
-	cartas: CartaCuenta[];
+	cartas: CardCount[];
 	ayuda?: string;
 	abiertaAlPrincipio?: boolean;
 	clase?: string;

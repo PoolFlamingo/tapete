@@ -4,7 +4,7 @@ use crate::imaging::frame::{trim_px, Target};
 use crate::model::{CardSize, ImageFormat};
 
 /// Bytes estimados de una imagen de carta con su sangrado.
-pub fn bytes_por_imagen(
+pub fn bytes_per_image(
     card: CardSize,
     dpi: f64,
     bleed_mm: f64,
@@ -26,9 +26,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_600_ppp_un_jpeg_95_ronda_el_megabyte() {
-        let b = bytes_por_imagen(CardSize::MTG, 600.0, 1.0, ImageFormat::Jpeg, 95);
+    fn jpeg_95_at_600_ppi_is_about_a_megabyte() {
+        let b = bytes_per_image(CardSize::MTG, 600.0, 1.0, ImageFormat::Jpeg, 95);
         assert!((800_000..1_600_000).contains(&b), "{b}");
-        assert!(bytes_por_imagen(CardSize::MTG, 600.0, 1.0, ImageFormat::Png, 95) > b * 4);
+        assert!(bytes_per_image(CardSize::MTG, 600.0, 1.0, ImageFormat::Png, 95) > b * 4);
     }
 }

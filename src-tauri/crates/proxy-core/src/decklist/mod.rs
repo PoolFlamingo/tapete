@@ -9,9 +9,9 @@
 //! No adivina nada: cada línea sale con su tipo y, si no se entiende, con el
 //! motivo (`LineError`) para marcarla en pantalla.
 
-mod exportar;
+mod export_list;
 
-pub use exportar::{exportar, seccion_de, secciones_de, FormatoLista};
+pub use export_list::{export_list, section_of, sections_of, ListFormat};
 
 use std::sync::LazyLock;
 
@@ -96,19 +96,19 @@ pub struct ParsedDecklist {
     pub invalid_count: u32,
 }
 
-const MAX_COPIAS: u32 = 999;
+const MAX_COPIES: u32 = 999;
 
-static RE_CANTIDAD: LazyLock<Option<Regex>> =
+static RE_QUANTITY: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"^(\d+)\s*[xX]?\s+(\S.*)$").ok());
-static RE_CANTIDAD_MAL: LazyLock<Option<Regex>> =
+static RE_BAD_QUANTITY: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"^(?:[xX]\d+|\d+[xX]{2,}|\d+[xX]?)(?:\s|$)").ok());
 static RE_SET: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(r"^(?P<name>.*?)\s+\((?P<set>[A-Za-z0-9]{2,8})\)(?:\s+(?P<num>\S+))?$").ok()
 });
-static RE_MARCAS: LazyLock<Option<Regex>> =
+static RE_MARKS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"(?i)\s*\*(?:F|E|CMDR|Foil|Etched)\*").ok());
 
-fn seccion_de_cabecera(texto: &str) -> Option<Section> {
+fn header_section(texto: &str) -> Option<Section> {
     let t = texto.trim().trim_end_matches(':').trim().to_lowercase();
     // «Commander (1)», «Sideboard (15)»: Moxfield y otros ponen el recuento.
     let t = match t.find('(') {
@@ -128,14 +128,14 @@ fn seccion_de_cabecera(texto: &str) -> Option<Section> {
 }
 
 /// Normaliza el nombre: comillas tipográficas, espacios repetidos.
-fn limpiar_nombre(s: &str) -> String {
+fn clean_name(s: &str) -> String {
     let s = s.replace(['’', '‘', '`'], "'").replace(['“', '”'], "\"");
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Quita y devuelve las categorías de Archidekt (`[Commander{top}]`) y las
 /// etiquetas (`^Have,#37d67a^`) del final de la línea.
-fn quitar_archidekt(s: &str) -> (String, Option<String>) {
+fn strip_archidekt(s: &str) -> (String, Option<String>) {
     let mut resto = s.trim_end().to_string();
     // `^…^` al final.
     if resto.ends_with('^') {
@@ -153,7 +153,7 @@ fn quitar_archidekt(s: &str) -> (String, Option<String>) {
     (resto, categoria)
 }
 
-fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) -> ParsedLine {
+fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) -> ParsedLine {
     let mut p = ParsedLine {
         line_no,
         raw: raw.to_string(),
@@ -181,7 +181,7 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
     } else {
         t
     };
-    if let Some(s) = seccion_de_cabecera(cabecera) {
+    if let Some(s) = header_section(cabecera) {
         *seccion = s;
         *en_about = cabecera.trim_end_matches(':').eq_ignore_ascii_case("about");
         p.kind = LineKind::Section;
@@ -206,7 +206,7 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
     }
     p.section = seccion_linea;
 
-    let (sin_archidekt, categoria) = quitar_archidekt(&cuerpo);
+    let (sin_archidekt, categoria) = strip_archidekt(&cuerpo);
     cuerpo = sin_archidekt;
     let mut incluida = seccion_linea.included_by_default();
     if let Some(c) = &categoria {
@@ -223,7 +223,7 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
         }
     }
 
-    if let Some(re) = RE_MARCAS.as_ref() {
+    if let Some(re) = RE_MARKS.as_ref() {
         if re.is_match(&cuerpo) {
             p.foil = true;
             cuerpo = re.replace_all(&cuerpo, "").trim().to_string();
@@ -231,13 +231,13 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
     }
 
     // Cantidad.
-    let (qty, resto) = match RE_CANTIDAD.as_ref().and_then(|re| re.captures(&cuerpo)) {
+    let (qty, resto) = match RE_QUANTITY.as_ref().and_then(|re| re.captures(&cuerpo)) {
         Some(c) => {
             let n: u64 = c[1].parse().unwrap_or(u64::MAX);
             (n, c[2].to_string())
         }
         None => {
-            if RE_CANTIDAD_MAL
+            if RE_BAD_QUANTITY
                 .as_ref()
                 .is_some_and(|re| re.is_match(&cuerpo))
             {
@@ -263,7 +263,7 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
         p.error = Some(LineError::ZeroQuantity);
         return p;
     }
-    if qty > u64::from(MAX_COPIAS) {
+    if qty > u64::from(MAX_COPIES) {
         p.kind = LineKind::Invalid;
         p.error = Some(LineError::TooMany);
         return p;
@@ -278,7 +278,7 @@ fn linea(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) ->
         ),
         None => (resto.clone(), None, None),
     };
-    let nombre = limpiar_nombre(&nombre);
+    let nombre = clean_name(&nombre);
     if nombre.is_empty() {
         p.kind = LineKind::Invalid;
         p.error = Some(LineError::EmptyName);
@@ -301,7 +301,7 @@ pub fn parse(texto: &str) -> ParsedDecklist {
     let lines: Vec<ParsedLine> = texto
         .lines()
         .enumerate()
-        .map(|(i, l)| linea(i as u32 + 1, l, &mut seccion, &mut en_about))
+        .map(|(i, l)| text_line(i as u32 + 1, l, &mut seccion, &mut en_about))
         .collect();
     let card_count = lines
         .iter()
@@ -321,7 +321,7 @@ mod tests {
     use super::*;
 
     /// (línea, cantidad, nombre, set, número)
-    fn carta(l: &str) -> (u32, String, Option<String>, Option<String>) {
+    fn card(l: &str) -> (u32, String, Option<String>, Option<String>) {
         let p = parse(l);
         let x = &p.lines[0];
         assert_eq!(x.kind, LineKind::Card, "«{l}» → {x:?}");
@@ -333,7 +333,7 @@ mod tests {
     }
 
     #[test]
-    fn cabeceras_escritas_como_comentario() {
+    fn headers_written_as_comments() {
         for cab in [
             "SIDEBOARD",
             "#SIDEBOARD",
@@ -355,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn about_tras_almohadilla() {
+    fn about_after_hash() {
         let p = parse("# About\nName Mi mazo\n\nDeck\n1 Island");
         assert_eq!(p.lines[0].kind, LineKind::Section);
         assert_eq!(p.lines[1].kind, LineKind::Comment);
@@ -363,22 +363,22 @@ mod tests {
     }
 
     #[test]
-    fn los_formatos_de_la_pantalla_de_fabricard() {
-        assert_eq!(carta("Sol Ring"), (1, "Sol Ring".into(), None, None));
-        assert_eq!(carta("2x Sol Ring"), (2, "Sol Ring".into(), None, None));
+    fn fabricard_screen_formats() {
+        assert_eq!(card("Sol Ring"), (1, "Sol Ring".into(), None, None));
+        assert_eq!(card("2x Sol Ring"), (2, "Sol Ring".into(), None, None));
         assert_eq!(
-            carta("1 Sol Ring (CMM) 410"),
+            card("1 Sol Ring (CMM) 410"),
             (1, "Sol Ring".into(), s("cmm"), s("410"))
         );
-        assert_eq!(carta("Bird (teoc)"), (1, "Bird".into(), s("teoc"), None));
+        assert_eq!(card("Bird (teoc)"), (1, "Bird".into(), s("teoc"), None));
     }
 
     /// (línea, cantidad, nombre, set, número) esperados.
-    type Caso<'a> = (&'a str, u32, &'a str, Option<&'a str>, Option<&'a str>);
+    type Case<'a> = (&'a str, u32, &'a str, Option<&'a str>, Option<&'a str>);
 
     #[test]
-    fn formatos_de_arena_moxfield_y_archidekt() {
-        let casos: &[Caso] = &[
+    fn arena_moxfield_and_archidekt_formats() {
+        let casos: &[Case] = &[
             (
                 "4 Lightning Bolt (M10) 146",
                 4,
@@ -522,7 +522,7 @@ mod tests {
         ];
         for (l, q, n, st, num) in casos {
             assert_eq!(
-                carta(l),
+                card(l),
                 (
                     *q,
                     n.to_string(),
@@ -535,14 +535,14 @@ mod tests {
     }
 
     #[test]
-    fn la_marca_de_foil_se_anota() {
+    fn foil_mark_is_recorded() {
         let p = parse("1 Fire // Ice (MH2) 290 *F*");
         assert!(p.lines[0].foil);
         assert!(!parse("1 Sol Ring").lines[0].foil);
     }
 
     #[test]
-    fn lineas_que_no_se_entienden() {
+    fn unreadable_lines() {
         let casos = [
             ("0 Sol Ring", LineError::ZeroQuantity),
             ("x3 Sol Ring", LineError::BadQuantity),
@@ -560,7 +560,7 @@ mod tests {
     }
 
     #[test]
-    fn secciones_comentarios_y_vacias() {
+    fn sections_comments_and_blanks() {
         let p = parse(
             "// mi mazo\nCommander\n1 Atraxa, Praetors' Voice\n\nDeck\n4 Island\nSideboard\n2 Duress\nMaybeboard\n1 Sol Ring\n# nota",
         );
@@ -581,7 +581,7 @@ mod tests {
     }
 
     #[test]
-    fn cabeceras_con_recuento_y_dos_puntos() {
+    fn headers_with_count_and_colon() {
         let p = parse("Commander (1)\n1 Atraxa\nSideboard:\n1 Duress");
         assert_eq!(p.lines[0].kind, LineKind::Section);
         assert_eq!(p.lines[1].section, Section::Commander);
@@ -589,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn prefijo_sb_de_arena_antiguo() {
+    fn old_arena_sb_prefix() {
         let p = parse("SB: 2 Duress\n4 Island");
         assert_eq!(p.lines[0].section, Section::Sideboard);
         assert_eq!(p.lines[0].qty, 2);
@@ -597,14 +597,14 @@ mod tests {
     }
 
     #[test]
-    fn about_de_arena_no_cuenta_como_carta() {
+    fn arena_about_is_not_a_card() {
         let p = parse("About\nName Mono Red\n\nDeck\n20 Mountain");
         assert_eq!(p.lines[1].kind, LineKind::Comment);
         assert_eq!(p.card_count, 20);
     }
 
     #[test]
-    fn archidekt_maybeboard_y_nodeck_no_se_incluyen() {
+    fn archidekt_maybeboard_and_nodeck_are_excluded() {
         let p = parse("1x Sol Ring (cmm) 410 [Maybeboard{noDeck}{noPrice}]\n1x Island [Land{noDeck}]\n1x Atraxa [Commander{top}]");
         assert!(!p.lines[0].included);
         assert_eq!(p.lines[0].section, Section::Maybeboard);
@@ -614,7 +614,7 @@ mod tests {
     }
 
     #[test]
-    fn los_numeros_de_linea_empiezan_en_uno_y_se_conserva_el_texto() {
+    fn line_numbers_start_at_one_and_keep_text() {
         let p = parse("Sol Ring\r\n\r\n2 Island");
         assert_eq!(p.lines[0].line_no, 1);
         assert_eq!(p.lines[2].line_no, 3);
