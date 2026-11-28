@@ -858,13 +858,13 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
 
 /// The `app_settings` key that remembers the Scryfall id of a ghost card.
 pub(crate) fn sparring_card_key(name: &str) -> String {
-    format!("mesa.sparring.{name}")
+    format!("table.sparring.{name}")
 }
 
 /// The card the sparring ghost reacts with. The ghost's cards
 /// go by name (`mesa/assets/sparring/cartas.json`): the first
 /// time it is searched in Scryfall and its id is remembered in `app_settings`
-/// (`mesa.sparring.<nombre>`).
+/// (`table.sparring.<name>`).
 #[tauri::command]
 pub async fn table_sparring_card(
     state: State<'_, AppState>,

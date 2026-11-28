@@ -23,6 +23,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (11, include_str!("migrations/0011_amigos_alias.sql")),
     (12, include_str!("migrations/0012_clase_deck.sql")),
     (13, include_str!("migrations/0013_english_names.sql")),
+    (14, include_str!("migrations/0014_english_settings.sql")),
 ];
 
 /// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
@@ -232,6 +233,26 @@ mod tests {
                 _ => &[],
             }
         };
+        const KEYS: [(&str, &str); 15] = [
+            ("app.icono", "app.icon"),
+            ("red.vuelta", "net.rejoin"),
+            ("red.apodo", "net.nickname"),
+            ("red.avatar", "net.avatar"),
+            ("amigos.activo", "friends.active"),
+            ("amigos.cursor", "friends.cursor"),
+            ("amigos.hola", "friends.hello"),
+            ("amigos.codigo", "friends.code"),
+            ("mesa.dados", "table.dice"),
+            ("mesa.tapete", "table.playmat"),
+            ("mesa.tapete.deck-uno", "table.playmat.deck-uno"),
+            ("optimizar.descartadas", "optimize.dismissed"),
+            ("carpeta_importar", "import_folder"),
+            ("carpeta_exportar", "export_folder"),
+            (
+                "mesa.sparring.Swords to Plowshares",
+                "table.sparring.Swords to Plowshares",
+            ),
+        ];
         let value = |cell: &str| {
             VALUES
                 .iter()
@@ -247,6 +268,13 @@ mod tests {
                 for row in &mut rows {
                     for &i in columns(&name) {
                         row[i] = value(&row[i]);
+                    }
+                    if name == "app_settings" {
+                        if let Some((_, new)) =
+                            KEYS.iter().find(|(o, _)| row[0] == format!("Text({o:?})"))
+                        {
+                            row[0] = format!("Text({new:?})");
+                        }
                     }
                 }
                 rows.sort();
@@ -295,6 +323,13 @@ mod tests {
         assert_eq!(applied.len(), MIGRATIONS.len());
         expected.remove("schema_migrations");
         assert_eq!(now, expected);
+        // No key of the sample is left in Spanish (and none was missed above).
+        for row in &now["app_settings"] {
+            assert!(
+                !row[0].contains("mesa.") && !row[0].contains("red."),
+                "{row:?}"
+            );
+        }
 
         let db = Db::open(&path).unwrap();
         {

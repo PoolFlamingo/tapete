@@ -1,7 +1,7 @@
 //! **The look of the player's dice and coin**: own color (or the
 //! player's), number color, finish, an own image and the metal
 //! of the coin. It is only paint: the result of each roll is still
-//! decided by the engine. It goes in `app_settings` (`mesa.dados`); the image is
+//! decided by the engine. It goes in `app_settings` (`table.dice`); the image is
 //! prepared on importing it (a square of `IMAGE_SIDE` px, cropped from the
 //! center) and saved in the blob store, protected from deletion in
 //! `blob_refs` (`owner_kind = 'table'`, `owner_id = 'dice'`, like the playmat).
@@ -17,7 +17,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::settings;
 
-const KEY: &str = "mesa.dados";
+const KEY: &str = "table.dice";
 const OWNER: &str = "dice";
 
 /// The side of the prepared image: plenty for a die face.

@@ -445,8 +445,8 @@ pub struct Identity {
     pub avatar: Option<String>,
 }
 
-const NICKNAME: &str = "red.apodo";
-const AVATAR: &str = "red.avatar";
+const NICKNAME: &str = "net.nickname";
+const AVATAR: &str = "net.avatar";
 /// The longest a nickname can be.
 pub const MAX_NICKNAME: usize = 32;
 

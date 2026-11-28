@@ -10,7 +10,7 @@
 //!   the system one: this way the menu, the desktop and the panels that use the `.desktop` icon
 //!   (Cinnamon) change too; and the desktop shortcuts point to a PNG of the color. With the factory
 //!   colors everything is removed and the package one comes back;
-//! - the colors are saved (`app_settings` `app.icono`) and at startup they are set again before
+//! - the colors are saved (`app_settings` `app.icon`) and at startup they are set again before
 //!   showing the window: the app already opens with its color.
 //!
 //! The name `proxy-builder` is that of the icon the package installs (`Icon=` in the `.desktop`):
@@ -24,7 +24,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::settings;
 
-pub(crate) const KEY: &str = "app.icono";
+pub(crate) const KEY: &str = "app.icon";
 
 /// The logo colors as `#rrggbb`, as the frontend sends them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

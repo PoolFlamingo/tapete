@@ -22,8 +22,8 @@ pub enum FolderKind {
 
 pub(crate) fn settings_key(kind: FolderKind) -> &'static str {
     match kind {
-        FolderKind::Import => "carpeta_importar",
-        FolderKind::Export => "carpeta_exportar",
+        FolderKind::Import => "import_folder",
+        FolderKind::Export => "export_folder",
     }
 }
 

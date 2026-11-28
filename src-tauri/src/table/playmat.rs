@@ -4,7 +4,7 @@
 //! `owner_kind = 'table'` (not `deck`: `store/decks.rs` rewrites a deck's
 //! `deck` references every time it is saved). Its screen
 //! settings (veil and blur) go with it in `app_settings`
-//! (`mesa.tapete.<deck>` and `mesa.tapete`).
+//! (`table.playmat.<deck>` and `table.playmat`).
 
 use mesa::model::ImageRef;
 use proxy_core::model::ImageOrigin;
@@ -53,8 +53,8 @@ pub enum PlaymatSource {
 
 fn key(deck: Option<&str>) -> String {
     match deck {
-        Some(d) => format!("mesa.tapete.{d}"),
-        None => "mesa.tapete".into(),
+        Some(d) => format!("table.playmat.{d}"),
+        None => "table.playmat".into(),
     }
 }
 

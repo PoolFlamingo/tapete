@@ -17,7 +17,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::db::Db;
 use crate::store::settings;
 
-const KEY: &str = "red.vuelta";
+const KEY: &str = "net.rejoin";
 
 /// What is saved (the code goes as text, as pasted).
 #[derive(Serialize, Deserialize)]

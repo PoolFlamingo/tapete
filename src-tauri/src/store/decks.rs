@@ -426,7 +426,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
     )?;
     tx.execute(
         "DELETE FROM app_settings WHERE key = ?1",
-        [format!("mesa.tapete.{id}")],
+        [format!("table.playmat.{id}")],
     )?;
     tx.commit()?;
     Ok(())

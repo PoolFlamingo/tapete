@@ -38,10 +38,10 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult};
 
 /// Saved settings (`app_settings`).
-pub(crate) const ACTIVE: &str = "amigos.activo";
-pub(crate) const CURSOR: &str = "amigos.cursor";
-pub(crate) const HELLO: &str = "amigos.hola";
-pub(crate) const CODE: &str = "amigos.codigo";
+pub(crate) const ACTIVE: &str = "friends.active";
+pub(crate) const CURSOR: &str = "friends.cursor";
+pub(crate) const HELLO: &str = "friends.hello";
+pub(crate) const CODE: &str = "friends.code";
 
 /// A friend, as the screen paints them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
