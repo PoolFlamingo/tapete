@@ -153,7 +153,7 @@ export function DamageSourcePrompt() {
 				<button
 					type="button"
 					aria-label={t("Close")}
-					className="ml-auto rounded p-0.5 text-white/60 hover:bg-white/10 [[data-tactil]_&]:flex [[data-tactil]_&]:size-11 [[data-tactil]_&]:items-center [[data-tactil]_&]:justify-center"
+					className="ml-auto rounded p-0.5 text-white/60 hover:bg-white/10 [[data-touch]_&]:flex [[data-touch]_&]:size-11 [[data-touch]_&]:items-center [[data-touch]_&]:justify-center"
 					onClick={() => useDamageSource.getState().ask(null)}
 				>
 					<Icon icon="lucide:x" className="size-3.5" />

@@ -166,7 +166,7 @@ export function PlaymatDialog({
 							{t("Remove")}
 						</Button>
 					</div>
-					<div className="flex gap-2.5" data-filtro="">
+					<div className="flex gap-2.5" data-filter="">
 						<Input
 							value={q}
 							onChange={(e) => setQ(e.target.value)}

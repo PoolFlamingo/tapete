@@ -57,10 +57,10 @@ export function DecklistPanel() {
 	const text = useDeck((s) => s.deck?.decklistText ?? "");
 	const hasCards = useDeck((s) => (s.deck?.cards.length ?? 0) > 0);
 	const setWithoutHistory = useDeck((s) => s.setWithoutHistory);
-	const job = useJob((s) => s.actual);
+	const job = useJob((s) => s.current);
 	const busy = job !== null;
 	const ui = useUi();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const [parsed, setParsed] = useState<ParsedDecklist | null>(null);
 	const [confirmLoad, setConfirmLoad] = useState(false);
 	const [dontAsk, setDontAsk] = useState(false);
@@ -79,7 +79,7 @@ export function DecklistPanel() {
 		}
 	};
 
-	const load = guarded(() => loadList(text, "reemplazar", t));
+	const load = guarded(() => loadList(text, "replace", t));
 	const pressLoad = () => {
 		if (hasCards && ui.confirmOnLoad) setConfirmLoad(true);
 		else void load();
@@ -220,7 +220,7 @@ export function DecklistPanel() {
 					<Button
 						size="sm"
 						variant="outline"
-						onClick={guarded(() => loadList(text, "anadir", t))}
+						onClick={guarded(() => loadList(text, "add", t))}
 						disabled={busy || !parsed?.cardCount}
 					>
 						<Icon icon="lucide:plus" />
@@ -244,7 +244,7 @@ export function DecklistPanel() {
 					<Button
 						size="xs"
 						variant="ghost"
-						onClick={() => useUi.getState().open({ kind: "fichas" })}
+						onClick={() => useUi.getState().open({ kind: "tokens" })}
 						disabled={busy || !hasCards}
 					>
 						<Icon icon="lucide:coins" />
@@ -266,14 +266,14 @@ export function DecklistPanel() {
 						value={url}
 						onChange={(e) => setUrl(e.target.value)}
 						placeholder="https://archidekt.com/decks/…"
-						className="h-7 text-xs [[data-tactil]_&]:h-11"
-						data-filtro=""
+						className="h-7 text-xs [[data-touch]_&]:h-11"
+						data-filter=""
 						onKeyDown={(e) => e.key === "Enter" && url.trim() && void importDeck()}
 					/>
 					<Button
 						size="sm"
 						variant="outline"
-						className="h-7 [[data-tactil]_&]:h-11"
+						className="h-7 [[data-touch]_&]:h-11"
 						disabled={!url.trim() || importing}
 						onClick={importDeck}
 					>
@@ -315,7 +315,7 @@ export function DecklistPanel() {
 				</Button>
 				<div className="flex flex-col gap-1.5">
 					<WithHelp
-						className="[[data-tactil]_&]:[&>button:first-child]:flex-1"
+						className="[[data-touch]_&]:[&>button:first-child]:flex-1"
 						content={t(
 							"Looks up the real Scryfall card for each custom image (by file name or by reading the card: the title, the original name at the bottom or any line) and shows you what it found so you can review it before linking. With several cards selected, only those to begin with.",
 						)}
@@ -328,7 +328,7 @@ export function DecklistPanel() {
 								// A single selected card is usually left over from an earlier click (duplicate, the
 								// menu…): by default, the whole deck; the dialog lets you choose.
 								useUi.getState().open({
-									kind: "vincularLote",
+									kind: "batchLink",
 									ids: sel.length > 0 ? sel : undefined,
 									selectionOnly: sel.length > 1,
 								});
@@ -388,7 +388,7 @@ export function DecklistPanel() {
 					onChange={(v) => ui.setPreference("confirmOnLoad", v)}
 				/>
 				<WithHelp
-					className="[[data-tactil]_&]:[&>button:first-child]:flex-1"
+					className="[[data-touch]_&]:[&>button:first-child]:flex-1"
 					content={t("Fetches the unlocked cards again in the chosen language")}
 				>
 					<Button
@@ -416,7 +416,7 @@ export function DecklistPanel() {
 				    (without the handle: with a finger the height is not split). */}
 				<TopBar
 					title={t("Decklist")}
-					className="landscape:[[data-formato=movil][data-teclado]_&]:hidden"
+					className="landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden"
 				>
 					<Button
 						size="icon-sm"
@@ -444,10 +444,10 @@ export function DecklistPanel() {
 				</TopBar>
 				<ScrollArea className="min-h-0 flex-1">
 					<div className="flex flex-col gap-2.5 p-2.5">
-						<div className="flex h-[38dvh] min-h-40 flex-col" data-tutorial="lista-cuadro">
+						<div className="flex h-[38dvh] min-h-40 flex-col" data-tutorial="list-box">
 							{editor}
 						</div>
-						<div className="flex flex-col gap-2.5" data-tutorial="lista-opciones">
+						<div className="flex flex-col gap-2.5" data-tutorial="list-options">
 							{loadBlock}
 						</div>
 						{sections}
@@ -476,13 +476,13 @@ export function DecklistPanel() {
 				onLayoutChanged={layout.onLayoutChanged}
 			>
 				<ResizablePanel id="list" defaultSize="45" minSize={72}>
-					<div className="flex h-full min-h-0 flex-col p-2.5 pb-1.5" data-tutorial="lista-cuadro">
+					<div className="flex h-full min-h-0 flex-col p-2.5 pb-1.5" data-tutorial="list-box">
 						{editor}
 					</div>
 				</ResizablePanel>
 				<ResizeHandle withHandle />
 				<ResizablePanel id="options" minSize={160}>
-					<div className="flex h-full min-h-0 flex-col" data-tutorial="lista-opciones">
+					<div className="flex h-full min-h-0 flex-col" data-tutorial="list-options">
 						<div className="flex shrink-0 flex-col gap-2.5 p-2.5">{loadBlock}</div>
 
 						<ScrollArea className="min-h-0 flex-1 border-t">
@@ -501,7 +501,7 @@ export function DecklistPanel() {
 /** The footer: the running job (with “Cancel”) or the summary and the last action. */
 function PanelFooter() {
 	const { t } = useLang();
-	const job = useJob((s) => s.actual);
+	const job = useJob((s) => s.current);
 	const cards = useDeck((s) => s.deck?.cards.length ?? 0);
 	const markedCount = useDeck((s) => s.deck?.cards.filter((c) => c.mark).length ?? 0);
 	const sheets = usePlan((s) => s.plan?.sheets ?? 0);
@@ -516,7 +516,7 @@ function PanelFooter() {
 	}, [latest]);
 
 	return (
-		<footer className="flex min-h-11 shrink-0 flex-col justify-center gap-1 border-t px-2.5 py-1.5 text-[11px] landscape:[[data-formato=movil][data-teclado]_&]:hidden">
+		<footer className="flex min-h-11 shrink-0 flex-col justify-center gap-1 border-t px-2.5 py-1.5 text-[11px] landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden">
 			{job ? (
 				<>
 					<div className="flex items-center gap-2">

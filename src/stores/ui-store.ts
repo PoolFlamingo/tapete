@@ -146,24 +146,24 @@ export function defaultTablePrefs(touch: boolean): TablePreferences {
 
 /** The dialogs opened from the cards or the bars. */
 export type DialogName =
-	| { kind: "editar"; id: string }
-	| { kind: "variante"; id: string }
-	| { kind: "vincular"; id: string }
+	| { kind: "edit"; id: string }
+	| { kind: "variant"; id: string }
+	| { kind: "link"; id: string }
 	/** Batch review: of the cards `ids` or, without them, of the whole deck. */
 	/** `ids`: the selection, if there is one; `soloSeleccion`: start limited to it
 	 *  (it can be changed to the whole deck in the dialog). */
-	| { kind: "vincularLote"; ids?: string[]; selectionOnly?: boolean }
+	| { kind: "batchLink"; ids?: string[]; selectionOnly?: boolean }
 	/** `en`: position where it goes in; `hueco`: blank slot the card replaces. */
-	| { kind: "anadir"; at?: number; slot?: string; change?: string }
+	| { kind: "add"; at?: number; slot?: string; change?: string }
 	| { kind: "moverA"; ids: string[] }
-	| { kind: "fichas" }
+	| { kind: "tokens" }
 	| { kind: "sets" }
-	| { kind: "estadisticas" }
+	| { kind: "stats" }
 	/** Card editor: collections; fonts, packs and symbols; crop art. */
-	| { kind: "colecciones" }
-	| { kind: "recursosDiseno" }
-	| { kind: "disenarDeck" }
-	| { kind: "exportarPng" };
+	| { kind: "collections" }
+	| { kind: "designResources" }
+	| { kind: "designDeck" }
+	| { kind: "exportPng" };
 
 export type View = "deck" | "library" | "search" | "design" | "table";
 
@@ -227,7 +227,7 @@ function readStored(): Preferences {
 	const factory = defaultTablePrefs(format.touch);
 	const defaults: Preferences = {
 		...DEFAULTS,
-		previewQuality: defaultPreviewQuality(format.touch, format.size === "escritorio"),
+		previewQuality: defaultPreviewQuality(format.touch, format.size === "desktop"),
 	};
 	try {
 		const saved = readUpgraded(STORAGE_KEY, upgradeScreenPrefs);

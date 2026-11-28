@@ -55,7 +55,7 @@ export function useDraft(
 	const [original, setOriginal] = useState<CardDesign | null>(null);
 	const [loading, setLoading] = useState(false);
 	// The registered fingerprint and the design it belongs to (to know whether it is up to date).
-	const [fingerprint, setFingerprint] = useState<{ h: string; de: CardDesign } | null>(null);
+	const [fingerprint, setFingerprint] = useState<{ h: string; of: CardDesign } | null>(null);
 	const [notices, setNotices] = useState<DesignWarning[]>([]);
 	const [saving, setSaving] = useState(false);
 	// Goes up when the design is removed: the card asks for a new draft again.
@@ -131,7 +131,7 @@ export function useDraft(
 		const request = () => {
 			r.inFlight = true;
 			call("design_register", { design, face: face, lang })
-				.then((h) => generation.current === ticket && setFingerprint({ h, de: design }))
+				.then((h) => generation.current === ticket && setFingerprint({ h, of: design }))
 				.catch((e) => toast.error(message(e)))
 				.finally(() => {
 					r.inFlight = false;
@@ -214,12 +214,12 @@ export function useDraft(
 		loading: loading,
 		fingerprint: fingerprint?.h ?? null,
 		/** The fingerprint is that of the current design (not of an earlier one). */
-		upToDate: !!design && fingerprint?.de === design,
+		upToDate: !!design && fingerprint?.of === design,
 		notices: notices,
 		save: save,
-		guardando: saving,
+		saving: saving,
 		remove: remove,
-		cambiado: changed,
+		changed: changed,
 		discard: () => setDesign(original),
 	};
 }

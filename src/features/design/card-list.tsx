@@ -14,10 +14,10 @@ import { useDeck } from "@/stores/deck-store";
 import { type CardGroup, type DesignState, stateOf } from "./groups";
 
 const STATES: Record<DesignState, { className: string }> = {
-	sinVincular: { className: "bg-muted text-muted-foreground" },
-	sinDiseno: { className: "bg-muted text-foreground/70" },
-	borrador: { className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-	listo: { className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+	unlinked: { className: "bg-muted text-muted-foreground" },
+	undesigned: { className: "bg-muted text-foreground/70" },
+	draft: { className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+	ready: { className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
 };
 
 /** The name a card is shown with: the design's one in the deck language and, without it, the
@@ -44,10 +44,10 @@ export function CardList({
 	const lang = settings?.designLang ?? "es";
 	const [filter, setFilter] = useState("");
 	const label: Record<DesignState, string> = {
-		sinVincular: t("Not linked"),
-		sinDiseno: t("No design"),
-		borrador: t("Draft"),
-		listo: t("Ready"),
+		unlinked: t("Not linked"),
+		undesigned: t("No design"),
+		draft: t("Draft"),
+		ready: t("Ready"),
 	};
 	const visibleItems = useMemo(() => {
 		const f = filter.trim().toLowerCase();
@@ -60,10 +60,10 @@ export function CardList({
 			return names.some((n) => n?.toLowerCase().includes(f));
 		});
 	}, [groups, filter]);
-	const completed = groups.filter((g) => stateOf(g) === "listo").length;
+	const completed = groups.filter((g) => stateOf(g) === "ready").length;
 
 	return (
-		<div className="flex h-full flex-col gap-2.5 p-2.5" data-tutorial="disenar-lista">
+		<div className="flex h-full flex-col gap-2.5 p-2.5" data-tutorial="design-list">
 			<div className="relative">
 				<Icon
 					icon="lucide:search"
@@ -89,8 +89,8 @@ export function CardList({
 						const row = (
 							<button
 								type="button"
-								onClick={() => state !== "sinVincular" && onPick(g)}
-								disabled={state === "sinVincular"}
+								onClick={() => state !== "unlinked" && onPick(g)}
+								disabled={state === "unlinked"}
 								className={cn(
 									"flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55",
 									picked === g.key && "bg-muted ring-1 ring-primary/50",
@@ -129,7 +129,7 @@ export function CardList({
 										)}
 									</div>
 								</div>
-								{state === "sinVincular" && (
+								{state === "unlinked" && (
 									<Icon icon="lucide:link-2-off" className="size-3.5 text-muted-foreground" />
 								)}
 							</button>
@@ -143,7 +143,7 @@ export function CardList({
 								);
 						return (
 							<li key={g.key}>
-								{state === "sinVincular" ? (
+								{state === "unlinked" ? (
 									<div className="flex items-center gap-1">
 										<WithTooltip content={unlinked}>
 											<span className="block min-w-0 flex-1">{row}</span>

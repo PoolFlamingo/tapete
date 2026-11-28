@@ -64,7 +64,7 @@ export function FiltersPanel() {
 		{ value: "identity", label: t("Colour identity within these") },
 	];
 	const types: SelectOption<string>[] = [
-		{ value: "todos", label: t("All types") },
+		{ value: "all", label: t("All types") },
 		{ value: "creature", label: t("Creatures") },
 		{ value: "instant", label: t("Instants") },
 		{ value: "sorcery", label: t("Sorceries") },
@@ -75,7 +75,7 @@ export function FiltersPanel() {
 		{ value: "land", label: t("Lands") },
 	];
 	const formats: SelectOption<string>[] = [
-		{ value: "todos", label: t("Any format") },
+		{ value: "all", label: t("Any format") },
 		...Object.entries(FORMATS).map(([value, label]) => ({ value: value, label: label })),
 	];
 	const comparisons: SelectOption<CostComparator>[] = [
@@ -120,9 +120,9 @@ export function FiltersPanel() {
 			</FilterGroup>
 			<FilterGroup title={t("Type")}>
 				<SelectField
-					value={f.kind ?? "todos"}
+					value={f.kind ?? "all"}
 					options={types}
-					onChange={(v) => update({ kind: v === "todos" ? null : v })}
+					onChange={(v) => update({ kind: v === "all" ? null : v })}
 					width="w-full"
 					ariaLabel={t("Type")}
 				/>
@@ -147,9 +147,9 @@ export function FiltersPanel() {
 			</FilterGroup>
 			<FilterGroup title={t("Legal in")}>
 				<SelectField
-					value={f.format ?? "todos"}
+					value={f.format ?? "all"}
 					options={formats}
-					onChange={(v) => update({ format: v === "todos" ? null : v })}
+					onChange={(v) => update({ format: v === "all" ? null : v })}
 					width="w-full"
 					ariaLabel={t("Legal in")}
 				/>

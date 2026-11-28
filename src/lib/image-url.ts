@@ -100,7 +100,7 @@ export function layerUrl(fingerprint: string, width: ThumbnailWidth): string {
 /** Sides of the reduced art the protocol accepts. */
 export type ArtSide = 1000 | 2000;
 
-/** Art from the store reduced to `lado` px (the longest side). */
+/** Art from the store reduced to `side` px (the longest side). */
 export function artUrl(blob: string, side: ArtSide): string {
 	return `${protocolRoot()}b/${blob}/${side}`;
 }

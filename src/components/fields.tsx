@@ -112,7 +112,7 @@ export function Row({
 		<label
 			htmlFor={htmlFor}
 			className={cn(
-				"min-w-0 flex-1 truncate text-xs text-foreground/90 [[data-tactil]_&]:whitespace-normal",
+				"min-w-0 flex-1 truncate text-xs text-foreground/90 [[data-touch]_&]:whitespace-normal",
 			)}
 		>
 			{label}
@@ -123,12 +123,12 @@ export function Row({
 			className={cn(
 				"flex min-h-7 items-center gap-2.5",
 				stackOnMobile &&
-					"[[data-formato=movil]_&]:flex-col [[data-formato=movil]_&]:items-stretch [[data-formato=movil]_&]:gap-1.5",
+					"[[data-form-factor=phone]_&]:flex-col [[data-form-factor=phone]_&]:items-stretch [[data-form-factor=phone]_&]:gap-1.5",
 				className,
 			)}
 		>
 			{help ? (
-				<WithHelp content={help} className="[[data-tactil]_&]:min-w-0 [[data-tactil]_&]:flex-1">
+				<WithHelp content={help} className="[[data-touch]_&]:min-w-0 [[data-touch]_&]:flex-1">
 					{text}
 				</WithHelp>
 			) : (

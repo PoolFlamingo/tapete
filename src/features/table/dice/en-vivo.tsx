@@ -69,10 +69,10 @@ export function LiveRoll({
 				if (!scene.current) {
 					const { DiceScene } = await import("./scene3d");
 					if (!alive) return;
-					scene.current = new DiceScene(canvas, "piezas");
+					scene.current = new DiceScene(canvas, "pieces");
 				}
-				if (playSound.current && roll.pieces.some((p) => p.shape === "moneda")) tossCoin();
-				await scene.current.tirar(roll, style, readyBackground.canvas, (coin, force) => {
+				if (playSound.current && roll.pieces.some((p) => p.shape === "coin")) tossCoin();
+				await scene.current.roll(roll, style, readyBackground.canvas, (coin, force) => {
 					if (!playSound.current) return;
 					if (coin) coinHit(force);
 					else dieHit(force);
@@ -92,11 +92,11 @@ export function LiveRoll({
 	useEffect(() => {
 		const el = surface.current;
 		if (!el) return;
-		const obs = new ResizeObserver(() => scene.current?.medir());
+		const obs = new ResizeObserver(() => scene.current?.measure());
 		obs.observe(el);
 		return () => {
 			obs.disconnect();
-			scene.current?.destruir();
+			scene.current?.destroy();
 			scene.current = null;
 		};
 	}, []);

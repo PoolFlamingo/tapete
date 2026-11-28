@@ -28,7 +28,7 @@ import {
  * timeline. Rust (`table/replay.rs`) computes the game at each point; here you
  * only choose where to go, at what pace and as whom you watch.
  */
-const EVERYTHING = "todo";
+const EVERYTHING = "everything";
 
 /** Opens a game from the history and goes to the table to watch it. */
 export async function viewHistoryReplay(id: string): Promise<boolean> {
@@ -158,7 +158,7 @@ export function ReplayBar() {
 	return (
 		<div
 			className="absolute bottom-2 left-1/2 z-[7000] flex w-[min(860px,94%)] -translate-x-1/2 flex-col gap-1.5 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-white shadow-lg backdrop-blur-md"
-			data-tutorial="mesa-repeticion"
+			data-tutorial="table-replay"
 		>
 			<div className="flex items-center gap-2 text-xs">
 				<span className="font-medium">{t("Replay")}</span>

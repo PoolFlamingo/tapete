@@ -15,7 +15,7 @@ import { toggleResponse } from "./viewing";
  * test checks that no key is repeated in the same context.
  */
 
-export type ShortcutContext = "carta" | "biblioteca" | "mesa";
+export type ShortcutContext = "card" | "library" | "table";
 
 export type Shortcut = {
 	context: ShortcutContext;
@@ -35,123 +35,121 @@ const libraryOwner = () => boardOf(useTable.getState());
 export const SHORTCUTS: Shortcut[] = [
 	// ── Card (under the mouse or chosen) ──
 	{
-		context: "carta",
+		context: "card",
 		keyName: "t",
 		name: markForTranslation("Tap / untap"),
 		run: withCard(op.tap),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "r",
 		name: markForTranslation("Transform"),
 		run: withCard(op.transform),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "f",
 		name: markForTranslation("Face down"),
 		run: withCard(op.turnFaceDown),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "c",
 		name: markForTranslation("Add counter"),
-		run: withCard((id) =>
-			useScreen.getState().open({ kind: "contador", cards: actionTargets(id) }),
-		),
+		run: withCard((id) => useScreen.getState().open({ kind: "counter", cards: actionTargets(id) })),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "+",
 		name: markForTranslation("Add +1/+1"),
 		run: withCard((id) => op.plusOne(id, 1)),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "=",
 		name: markForTranslation("Add +1/+1"),
 		run: withCard((id) => op.plusOne(id, 1)),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "-",
 		name: markForTranslation("Remove +1/+1"),
 		run: withCard((id) => op.plusOne(id, -1)),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "m",
 		name: markForTranslation("Show to everyone / stop showing"),
 		run: withCard(op.toggleShown),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "x",
 		name: markForTranslation("Power and toughness"),
 		run: withCard((id) => useScreen.getState().open({ kind: "pt", card: id })),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "g",
 		name: markForTranslation("To graveyard"),
 		run: withCard((id) => op.moveToZone(id, "graveyard")),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "h",
 		name: markForTranslation("To hand"),
 		run: withCard((id) => op.moveToZone(id, "hand")),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "e",
 		name: markForTranslation("To exile"),
 		run: withCard((id) => op.moveToZone(id, "exile")),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "Mayús+E",
 		name: markForTranslation("To exile face down"),
 		run: withCard(op.exileFaceDown),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "s",
 		name: markForTranslation("Shuffle into library"),
 		run: withCard(op.shuffleIn),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "b",
 		name: markForTranslation("Bottom of library"),
-		run: withCard((id) => op.moveToZone(id, "library", positions.abajo)),
+		run: withCard((id) => op.moveToZone(id, "library", positions.bottom)),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "i",
 		name: markForTranslation("Inspect"),
 		run: withCard(op.inspect),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "p",
 		name: markForTranslation("Highlight"),
 		run: withCard(op.toggleHighlight),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "a",
 		name: markForTranslation("Attach to…"),
 		run: withCard(op.startAttaching),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "d",
 		name: markForTranslation("Attack / target"),
 		run: withCard((id) => op.arrow(id)),
 	},
 	{
-		context: "carta",
+		context: "card",
 		keyName: "o",
 		name: markForTranslation("Take one from the pile"),
 		run: withCard((id) => op.takeFromPile(id)),
@@ -159,104 +157,104 @@ export const SHORTCUTS: Shortcut[] = [
 	// ── Library (with the mouse over it: the big board's, which over the network may
 	// be someone else's, as in its menu) ──
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "d",
 		name: markForTranslation("Draw"),
 		run: () => op.drawCards(1, libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "s",
 		name: markForTranslation("Scry"),
-		run: () => op.look("escrutar", "top", libraryOwner()),
+		run: () => op.look("scry", "top", libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "u",
 		name: markForTranslation("Surveil"),
-		run: () => op.look("vigilar", "top", libraryOwner()),
+		run: () => op.look("surveil", "top", libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "m",
 		name: markForTranslation("Mill"),
 		run: () => op.mill(1, libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "e",
 		name: markForTranslation("Exile the top card"),
 		run: () => op.exileFromTop("normal", 1, libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "Mayús+E",
 		name: markForTranslation("Exile the top card face down"),
 		run: () => op.exileFromTop("faceDown", 1, libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "v",
 		name: markForTranslation("View library"),
-		run: () => op.search("todo", libraryOwner()),
+		run: () => op.search("all", libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "t",
 		name: markForTranslation("Search for a card"),
-		run: () => op.search("todo", libraryOwner()),
+		run: () => op.search("all", libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "l",
 		name: markForTranslation("Search for a land"),
-		run: () => op.search("tierra", libraryOwner()),
+		run: () => op.search("land", libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "h",
 		name: markForTranslation("Shuffle"),
 		run: () => op.shuffle(libraryOwner()),
 	},
 	{
-		context: "biblioteca",
+		context: "library",
 		keyName: "o",
 		name: markForTranslation("Look at the top card"),
-		run: () => op.look("mirar", "top", libraryOwner()),
+		run: () => op.look("look", "top", libraryOwner()),
 	},
 	// ── Whole table ──
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "u",
 		name: markForTranslation("Untap all"),
 		run: () => op.untapAll(),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Ctrl+z",
 		name: markForTranslation("Undo"),
 		run: () => op.undo(),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Ctrl+y",
 		name: markForTranslation("Redo"),
 		run: () => op.redo(),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Mayús+R",
 		name: markForTranslation("Respond / back to the turn"),
 		run: () => void toggleResponse(),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Ctrl+Enter",
 		name: markForTranslation("Pass the turn"),
 		run: () => op.passTurn(),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Ctrl+a",
 		name: markForTranslation("Select the whole battlefield"),
 		run: () => {
@@ -267,14 +265,14 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 	// ── Chat, quick messages and signals (handled by `chat.tsx`: key by physical code) ──
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Enter",
 		name: markForTranslation("Write in the chat"),
 		run: () => useScreen.getState().setPanel("chat"),
 	},
 	...QUICK_MESSAGES.map(
 		(a): Shortcut => ({
-			context: "mesa",
+			context: "table",
 			keyName: a.keyName,
 			name: a.text,
 			run: () => void perform({ type: "quickNotice", kind: a.kind }),
@@ -282,7 +280,7 @@ export const SHORTCUTS: Shortcut[] = [
 	),
 	...PINGS.map(
 		(s): Shortcut => ({
-			context: "mesa",
+			context: "table",
 			keyName: s.keyName,
 			name: s.shortcut,
 			run: () => {
@@ -295,7 +293,7 @@ export const SHORTCUTS: Shortcut[] = [
 		}),
 	),
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Escape",
 		name: markForTranslation("Clear selection"),
 		run: () => {
@@ -304,16 +302,16 @@ export const SHORTCUTS: Shortcut[] = [
 		},
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "?",
 		name: markForTranslation("Keyboard shortcuts"),
-		run: () => useScreen.getState().open({ kind: "atajos" }),
+		run: () => useScreen.getState().open({ kind: "shortcuts" }),
 	},
 	{
-		context: "mesa",
+		context: "table",
 		keyName: "Mayús+?",
 		name: markForTranslation("Keyboard shortcuts"),
-		run: () => useScreen.getState().open({ kind: "atajos" }),
+		run: () => useScreen.getState().open({ kind: "shortcuts" }),
 	},
 ];
 
@@ -352,9 +350,9 @@ export function shortcutFor(
 	const search = (c: ShortcutContext) =>
 		SHORTCUTS.find((a) => a.context === c && a.keyName === keyName);
 	const a =
-		(card !== null ? search("carta") : undefined) ??
-		(overLibrary ? search("biblioteca") : undefined) ??
-		search("mesa");
+		(card !== null ? search("card") : undefined) ??
+		(overLibrary ? search("library") : undefined) ??
+		search("table");
 	if (!a) return null;
 	return () => a.run(card);
 }

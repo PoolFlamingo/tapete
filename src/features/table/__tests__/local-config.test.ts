@@ -35,7 +35,7 @@ describe("buildConfig", () => {
 		const seats = [seat(1, 0), seat(2, 0), seat(3, 2), seat(4, 2), seat(5)];
 		const c = buildConfig(
 			seats,
-			{ ...DEFAULT_LOCAL_SETTINGS, mode: "equipos", friendlyFire: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "teams", friendlyFire: true },
 			name,
 		);
 		expect(c.variants.teams).toEqual({ type: "teams", friendlyFire: true });
@@ -50,7 +50,7 @@ describe("buildConfig", () => {
 	it("with shared life, each team gets the starting life", () => {
 		const c = buildConfig(
 			[seat(1, 0), seat(2, 0), seat(3, 1), seat(4, 1)],
-			{ ...DEFAULT_LOCAL_SETTINGS, format: "free", mode: "equipos", sharedLife: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, format: "free", mode: "teams", sharedLife: true },
 			name,
 		);
 		expect(c.options?.startingLife).toBe(20);
@@ -60,7 +60,7 @@ describe("buildConfig", () => {
 	it("Two-Headed Giant: 30 life and the engine sets up the teams", () => {
 		const c = buildConfig(
 			[seat(1), seat(2), seat(3), seat(4)],
-			{ ...DEFAULT_LOCAL_SETTINGS, mode: "dosCabezas" },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "twoHeaded" },
 			name,
 		);
 		expect(c.variants.teams).toEqual({ type: "twoHeadedGiant" });
@@ -76,19 +76,19 @@ describe("buildConfig", () => {
 
 describe("teamsProblem", () => {
 	it("without teams there is no problem", () => {
-		expect(teamsProblem([seat(1), seat(2)], "ninguno")).toBeNull();
+		expect(teamsProblem([seat(1), seat(2)], "none")).toBeNull();
 	});
 	it("playing by teams needs one with two or more", () => {
-		expect(teamsProblem([seat(1, 0), seat(2, 1)], "equipos")).toBe("sinCompaneros");
-		expect(teamsProblem([seat(1), seat(2)], "equipos")).toBe("sinCompaneros");
-		expect(teamsProblem([seat(1, 0), seat(2, 0), seat(3)], "equipos")).toBeNull();
+		expect(teamsProblem([seat(1, 0), seat(2, 1)], "teams")).toBe("noTeammates");
+		expect(teamsProblem([seat(1), seat(2)], "teams")).toBe("noTeammates");
+		expect(teamsProblem([seat(1, 0), seat(2, 0), seat(3)], "teams")).toBeNull();
 	});
 	it("Two-Headed Giant requires an even number from four", () => {
 		const n = (k: number) => Array.from({ length: k }, (_, i) => seat(i));
-		expect(teamsProblem(n(2), "dosCabezas")).toBe("dosCabezasPares");
-		expect(teamsProblem(n(5), "dosCabezas")).toBe("dosCabezasPares");
-		expect(teamsProblem(n(4), "dosCabezas")).toBeNull();
-		expect(teamsProblem(n(10), "dosCabezas")).toBeNull();
+		expect(teamsProblem(n(2), "twoHeaded")).toBe("twoHeadedPairs");
+		expect(teamsProblem(n(5), "twoHeaded")).toBe("twoHeadedPairs");
+		expect(teamsProblem(n(4), "twoHeaded")).toBeNull();
+		expect(teamsProblem(n(10), "twoHeaded")).toBeNull();
 	});
 });
 
@@ -98,7 +98,7 @@ describe("Archenemy and Planechase", () => {
 	it("one archenemy against everyone: the others are a team without friendly fire", () => {
 		const c = buildConfig(
 			four,
-			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archienemigo", archenemy: 2, friendlyFire: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archenemy", archenemy: 2, friendlyFire: true },
 			name,
 			"Héroes",
 		);
@@ -113,7 +113,7 @@ describe("Archenemy and Planechase", () => {
 	it("the archenemy's seat stays within the existing ones", () => {
 		const c = buildConfig(
 			[seat(1), seat(2)],
-			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archienemigo", archenemy: 7 },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archenemy", archenemy: 7 },
 			name,
 		);
 		expect(c.variants.archenemy).toBe(1);
@@ -126,7 +126,7 @@ describe("Archenemy and Planechase", () => {
 
 	it("Planechase is turned on by itself and works with any mode", () => {
 		expect(buildConfig(four, DEFAULT_LOCAL_SETTINGS, name).variants.planechase).toBe(false);
-		for (const mode of ["ninguno", "equipos", "dosCabezas", "archienemigo"] as const) {
+		for (const mode of ["none", "teams", "twoHeaded", "archenemy"] as const) {
 			const c = buildConfig(
 				four,
 				{ ...DEFAULT_LOCAL_SETTINGS, mode: mode, planechase: true },
@@ -137,7 +137,7 @@ describe("Archenemy and Planechase", () => {
 	});
 
 	it("Two-Headed Giant starts with 30 life", () => {
-		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, mode: "dosCabezas" }, name);
+		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, mode: "twoHeaded" }, name);
 		expect(c.options?.startingLife).toBe(30);
 	});
 });

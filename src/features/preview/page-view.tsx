@@ -125,7 +125,7 @@ export const PageView = memo(function PageView({
 /** A slot without a card; a click opens “Add card”. The first one labels it. */
 function EmptyCell({ cell, scale, first }: { cell: RectMm; scale: number; first: boolean }) {
 	const { t } = useLang();
-	const drop = useDroppable({ id: `vacia:${cell.x}:${cell.y}` });
+	const drop = useDroppable({ id: `empty:${cell.x}:${cell.y}` });
 	const e = scale;
 	return (
 		<div
@@ -139,7 +139,7 @@ function EmptyCell({ cell, scale, first }: { cell: RectMm; scale: number; first:
 			<button
 				type="button"
 				aria-label={t("Add card")}
-				onClick={() => useUi.getState().open({ kind: "anadir" })}
+				onClick={() => useUi.getState().open({ kind: "add" })}
 				className="flex size-full flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider text-black/40 uppercase hover:bg-black/5 hover:text-black/70"
 			>
 				<Icon icon="lucide:plus" className="size-5" />

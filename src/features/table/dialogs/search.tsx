@@ -26,7 +26,7 @@ import { useScreen } from "../screen";
 
 export type SearchFilter = {
 	text: string;
-	kind: "todo" | "tierra" | "criatura" | "noTierra" | "instantaneo" | "artefacto" | "encantamiento";
+	kind: "all" | "land" | "creature" | "nonland" | "instant" | "artifact" | "enchantment";
 	color: "" | "W" | "U" | "B" | "R" | "G" | "C";
 };
 
@@ -39,22 +39,22 @@ export function filterCards(cards: CardView[], f: SearchFilter): CardView[] {
 		const kind = (o.info.kind ?? "").toLowerCase();
 		if (text && !o.name.toLowerCase().includes(text) && !kind.includes(text)) return false;
 		switch (f.kind) {
-			case "tierra":
+			case "land":
 				if (!o.info.isLand) return false;
 				break;
-			case "noTierra":
+			case "nonland":
 				if (o.info.isLand) return false;
 				break;
-			case "criatura":
+			case "creature":
 				if (!o.info.isCreature) return false;
 				break;
-			case "instantaneo":
+			case "instant":
 				if (!kind.includes("instant") && !kind.includes("sorcery")) return false;
 				break;
-			case "artefacto":
+			case "artifact":
 				if (!kind.includes("artifact")) return false;
 				break;
-			case "encantamiento":
+			case "enchantment":
 				if (!kind.includes("enchantment")) return false;
 				break;
 		}
@@ -75,13 +75,13 @@ export function topAfterTaking(top: CardId[], id: CardId, zone: Zone): CardId[] 
 }
 
 const TYPES: { kind: SearchFilter["kind"]; name: string }[] = [
-	{ kind: "todo", name: markForTranslation("All") },
-	{ kind: "tierra", name: markForTranslation("Lands") },
-	{ kind: "noTierra", name: markForTranslation("Nonland") },
-	{ kind: "criatura", name: markForTranslation("Creatures") },
-	{ kind: "instantaneo", name: markForTranslation("Instants and sorceries") },
-	{ kind: "artefacto", name: markForTranslation("Artifacts") },
-	{ kind: "encantamiento", name: markForTranslation("Enchantments") },
+	{ kind: "all", name: markForTranslation("All") },
+	{ kind: "land", name: markForTranslation("Lands") },
+	{ kind: "nonland", name: markForTranslation("Nonland") },
+	{ kind: "creature", name: markForTranslation("Creatures") },
+	{ kind: "instant", name: markForTranslation("Instants and sorceries") },
+	{ kind: "artifact", name: markForTranslation("Artifacts") },
+	{ kind: "enchantment", name: markForTranslation("Enchantments") },
 ];
 
 const FILTER_COLORS: SearchFilter["color"][] = ["", "W", "U", "B", "R", "G", "C"];
@@ -117,7 +117,7 @@ function CardGrid({
 	const renderList = (list: CardView[]) =>
 		list.map((c) => (
 			<div key={c.id} className="flex w-32 flex-col gap-1">
-				<div className="h-[178px] overflow-hidden rounded-carta" {...enlargeHandlers(c.id)}>
+				<div className="h-[178px] overflow-hidden rounded-card" {...enlargeHandlers(c.id)}>
 					<CardImage image={visibleFace(c, true)} width={244} name={c.origin?.name} />
 				</div>
 				<div className="flex flex-wrap justify-center gap-1">{actions(c)}</div>
@@ -125,7 +125,7 @@ function CardGrid({
 		));
 	return (
 		<div className="flex min-h-0 flex-col gap-2.5">
-			<div className="flex flex-wrap items-center gap-1.5" data-filtro="">
+			<div className="flex flex-wrap items-center gap-1.5" data-filter="">
 				<div className="relative">
 					<Icon
 						icon="lucide:search"
@@ -152,7 +152,7 @@ function CardGrid({
 				))}
 				{FILTER_COLORS.map((col) => (
 					<Button
-						key={col || "todos"}
+						key={col || "all"}
 						size="sm"
 						variant={f.color === col ? "default" : "outline"}
 						className="h-7 w-7 px-0 text-[11px]"
@@ -203,7 +203,7 @@ function CardButton({
 }
 
 /** Search the library (tutor, search for a land, view the library). On close, offers to shuffle. */
-export function SearchDialog({ de: from, filter }: { de: PlayerId; filter: "todo" | "tierra" }) {
+export function SearchDialog({ from, filter }: { from: PlayerId; filter: "all" | "land" }) {
 	const { t } = useLang();
 	const library = useTable((s) => s.zones[`${from}:library`]);
 	const all = useTable((s) => s.cards);
@@ -244,7 +244,7 @@ export function SearchDialog({ de: from, filter }: { de: PlayerId; filter: "todo
 				</DialogHeader>
 				<CardGrid
 					cards={cards}
-					initialFilter={filter === "tierra" ? "tierra" : "todo"}
+					initialFilter={filter === "land" ? "land" : "all"}
 					actions={(c) => (
 						<>
 							<CardButton help={t("Hand")} onClick={() => takeOut(c.id, "hand")}>
@@ -361,7 +361,7 @@ export function ZoneDialog({ player, zone }: { player: PlayerId; zone: Zone }) {
 				)}
 				<CardGrid
 					cards={cards}
-					initialFilter="todo"
+					initialFilter="all"
 					separatorBefore={which === "graveyard" || which === "exile" ? round : undefined}
 					actions={(c) => (
 						<>
@@ -381,7 +381,7 @@ export function ZoneDialog({ player, zone }: { player: PlayerId; zone: Zone }) {
 									<Icon icon="lucide:trash-2" className="size-3" />
 								</CardButton>
 							)}
-							<CardButton help={t("Bottom")} onClick={() => a(c.id, "library", positions.abajo)}>
+							<CardButton help={t("Bottom")} onClick={() => a(c.id, "library", positions.bottom)}>
 								<Icon icon="lucide:arrow-down-to-line" className="size-3" />
 							</CardButton>
 						</>

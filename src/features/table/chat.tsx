@@ -330,7 +330,7 @@ export function useCommunicationShortcuts() {
 			if (useScreen.getState().dialog || document.querySelector('[role="dialog"]')) return;
 			const keyName = communicationKey(e);
 			if (!keyName) return;
-			const shortcut = SHORTCUTS.find((a) => a.context === "mesa" && a.keyName === keyName);
+			const shortcut = SHORTCUTS.find((a) => a.context === "table" && a.keyName === keyName);
 			if (!shortcut) return;
 			e.preventDefault();
 			shortcut.run(null);

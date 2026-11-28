@@ -6,14 +6,14 @@ import { create } from "zustand";
  * `.pbdeck` being imported.
  */
 export type TransferDialogKind =
-	| { kind: "pasar"; tab: "enviar" | "recibir"; ids: string[] }
-	| { kind: "compartir"; ids: string[] }
-	| { kind: "importar"; path: string };
+	| { kind: "transfer"; tab: "send" | "receive"; ids: string[] }
+	| { kind: "share"; ids: string[] }
+	| { kind: "import"; path: string };
 
 type Store = {
 	dialog: TransferDialogKind | null;
 	/** “Send / Receive”, with these decks already chosen (none: they are chosen inside). */
-	openTransfer: (options?: { tab?: "enviar" | "recibir"; ids?: string[] }) => void;
+	openTransfer: (options?: { tab?: "send" | "receive"; ids?: string[] }) => void;
 	/** “Share…” of one or several decks. */
 	openShare: (ids: string[]) => void;
 	/** A `.pbdeck` (a path or a `content://`) that is going to be imported. */
@@ -24,8 +24,8 @@ type Store = {
 export const useTransferUi = create<Store>((set) => ({
 	dialog: null,
 	openTransfer: (o) =>
-		set({ dialog: { kind: "pasar", tab: o?.tab ?? "enviar", ids: o?.ids ?? [] } }),
-	openShare: (ids) => set({ dialog: { kind: "compartir", ids } }),
-	openImport: (path) => set({ dialog: { kind: "importar", path: path } }),
+		set({ dialog: { kind: "transfer", tab: o?.tab ?? "send", ids: o?.ids ?? [] } }),
+	openShare: (ids) => set({ dialog: { kind: "share", ids } }),
+	openImport: (path) => set({ dialog: { kind: "import", path: path } }),
 	close: () => set({ dialog: null }),
 }));

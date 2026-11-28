@@ -20,7 +20,7 @@ import { useScreen } from "../screen";
 import { groupHand, type HandGroup, type HandGrouping, MAX_COST } from "./hand-logic";
 
 /** How the hand was grouped last time (remembered for as long as the app lasts). */
-let savedGrouping: HandGrouping = "tipo";
+let savedGrouping: HandGrouping = "type";
 
 /**
  * **The whole hand on mobile** (table plan, B5.10): all the cards full screen,
@@ -30,7 +30,7 @@ let savedGrouping: HandGrouping = "tipo";
  * the hand: what is done with it is sent to Rust as always.
  */
 export function FullHand() {
-	const isOpen = useScreen((s) => s.layer === "mano");
+	const isOpen = useScreen((s) => s.layer === "hand");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setLayer(null)}>
 			{isOpen && <HandContent />}
@@ -73,7 +73,7 @@ function HandContent() {
 		<AdaptiveDialog
 			className="flex flex-col gap-2.5 sm:max-w-3xl"
 			unsavedChanges={false}
-			data-tutorial="mesa-mano-completa"
+			data-tutorial="table-full-hand"
 		>
 			<DialogTitle className="flex items-center gap-2 pr-10 text-sm">
 				<Icon icon="lucide:hand" className="size-4" />
@@ -81,8 +81,8 @@ function HandContent() {
 				<span className="ml-auto flex gap-1" role="tablist">
 					{(
 						[
-							["tipo", t("By type")],
-							["coste", t("By cost")],
+							["type", t("By type")],
+							["cost", t("By cost")],
 						] as const
 					).map(([id, text]) => (
 						<button
@@ -141,29 +141,29 @@ function HandContent() {
 }
 
 function groupTitle(g: HandGroup, t: (s: string, v?: Record<string, string | number>) => string) {
-	if (g.by === "tipo") {
+	if (g.by === "type") {
 		switch (g.key) {
-			case "tierra":
+			case "land":
 				return t("Lands");
-			case "criatura":
+			case "creature":
 				return t("Creatures");
 			case "planeswalker":
 				return t("Planeswalkers");
-			case "instantaneo":
+			case "instant":
 				return t("Instants");
-			case "conjuro":
+			case "sorcery":
 				return t("Sorceries");
-			case "artefacto":
+			case "artifact":
 				return t("Artifacts");
-			case "encantamiento":
+			case "enchantment":
 				return t("Enchantments");
-			case "batalla":
+			case "battle":
 				return t("Battles");
 			default:
 				return t("Other##feminine");
 		}
 	}
-	if (g.key === "tierras") return t("Lands");
+	if (g.key === "lands") return t("Lands");
 	return g.key >= MAX_COST ? t("Cost {n} or more", { n: MAX_COST }) : t("Cost {n}", { n: g.key });
 }
 
@@ -175,11 +175,11 @@ function HandCardTile({ id }: { id: CardId }) {
 	return (
 		<CardMenu c={c}>
 			<div
-				data-carta-mano={id}
+				data-hand-card={id}
 				{...enlargeHandlers(id)}
 				onClick={() => useTable.getState().select([id])}
 				className={cn(
-					"relative h-40 w-28 shrink-0 overflow-hidden rounded-carta shadow-lg",
+					"relative h-40 w-28 shrink-0 overflow-hidden rounded-card shadow-lg",
 					chosen && "ring-3 ring-primary ring-offset-2 ring-offset-background",
 				)}
 			>
@@ -197,7 +197,7 @@ function SelectedCardActions({ id }: { id: CardId }) {
 	const looking = useNet((s) => s.role === "spectator");
 	if (!c || looking) return null;
 	const openMenu = () => {
-		const el = document.querySelector<HTMLElement>(`[data-carta-mano="${id}"]`);
+		const el = document.querySelector<HTMLElement>(`[data-hand-card="${id}"]`);
 		const r = el?.getBoundingClientRect();
 		el?.dispatchEvent(
 			new MouseEvent("contextmenu", {

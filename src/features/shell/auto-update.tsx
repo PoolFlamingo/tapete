@@ -62,15 +62,18 @@ export function useUpdateNotices() {
 			const { t, message } = texts.current;
 			const info = s.info;
 			if (!info) return;
-			if (s.step === "bajando" && (before.step !== "bajando" || s.progress !== before.progress)) {
+			if (
+				s.step === "downloading" &&
+				(before.step !== "downloading" || s.progress !== before.progress)
+			) {
 				toast.loading(t("Downloading Tapete {version}…", { version: info.version }), {
 					id: NOTICE_ID,
 					description: s.progress !== null ? `${s.progress} %` : undefined,
 				});
-			} else if (s.step === "lista" && before.step === "bajando" && notified !== info.version) {
+			} else if (s.step === "ready" && before.step === "downloading" && notified !== info.version) {
 				notified = info.version;
 				notify(info, s.systemInstalls, texts.current);
-			} else if (s.step === "disponible" && before.step === "bajando") {
+			} else if (s.step === "available" && before.step === "downloading") {
 				toast.error(t("The update couldn't be downloaded."), {
 					id: NOTICE_ID,
 					description: s.error ? message(s.error) : undefined,
@@ -98,7 +101,7 @@ export function useUpdateNotices() {
 	);
 }
 
-const NOTICE_ID = "actualizacion";
+const NOTICE_ID = "update";
 
 function notify(
 	info: UpdateInfo,
@@ -132,7 +135,7 @@ export function UpdateButton() {
 	const info = useUpdate((s) => s.info);
 	const waiting = useUpdate((s) => s.onLeaveTable);
 	const bySystem = useUpdate((s) => s.systemInstalls);
-	if ((step !== "lista" && step !== "instalando") || !info) return null;
+	if ((step !== "ready" && step !== "installing") || !info) return null;
 	const install = () => {
 		toast.dismiss(NOTICE_ID);
 		useUpdate
@@ -156,9 +159,9 @@ export function UpdateButton() {
 				size="sm"
 				variant="outline"
 				onClick={install}
-				disabled={step === "instalando" || waiting}
+				disabled={step === "installing" || waiting}
 			>
-				{step === "instalando" ? (
+				{step === "installing" ? (
 					<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 				) : (
 					<Icon icon="lucide:arrow-up-circle" className="size-4 text-primary" />
@@ -175,13 +178,13 @@ export function UpdateButton() {
  */
 export function UpdateDot() {
 	const step = useUpdate((s) => s.step);
-	if (step !== "bajando" && step !== "lista" && step !== "instalando") return null;
+	if (step !== "downloading" && step !== "ready" && step !== "installing") return null;
 	return (
 		<span
 			aria-hidden
 			className={cn(
 				"absolute top-1 right-1 size-2 rounded-full ring-2 ring-background",
-				step === "bajando" ? "animate-pulse bg-amber-500" : "bg-primary",
+				step === "downloading" ? "animate-pulse bg-amber-500" : "bg-primary",
 			)}
 		/>
 	);
@@ -194,8 +197,8 @@ export function useSettingsNotice(): string | null {
 	const info = useUpdate((s) => s.info);
 	const bySystem = useUpdate((s) => s.systemInstalls);
 	if (!info) return null;
-	if (step === "bajando") return t("Downloading {version}…", { version: info.version });
-	if (step === "lista" || step === "instalando")
+	if (step === "downloading") return t("Downloading {version}…", { version: info.version });
+	if (step === "ready" || step === "installing")
 		return bySystem
 			? t("{version} is ready: install it from Settings.", { version: info.version })
 			: t("{version} is ready: restart from Settings.", { version: info.version });

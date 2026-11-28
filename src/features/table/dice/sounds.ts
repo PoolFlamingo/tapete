@@ -1,5 +1,5 @@
 import type { Audio } from "../audio";
-import { audio as audioMesa, envelope, hasFreeSlot, random } from "../audio";
+import { envelope, hasFreeSlot, random, audio as tableAudio } from "../audio";
 import { playSample, SAMPLES } from "../samples";
 
 /**
@@ -15,7 +15,7 @@ import { playSample, SAMPLES } from "../samples";
  * Settings > Table, and not with the window hidden.
  */
 
-const audio = (): Audio | null => audioMesa((m) => m.diceSounds);
+const audio = (): Audio | null => tableAudio((m) => m.diceSounds);
 
 /** A die hitting the table or another die; `force` from 0 to 1. */
 export function dieHit(force: number, delay = 0) {
@@ -25,9 +25,7 @@ export function dieHit(force: number, delay = 0) {
 	const t = ctx.currentTime + Math.max(0, delay);
 	const f = Math.min(1, Math.max(0, force));
 	const peak = 0.12 + 0.75 * f;
-	if (
-		playSample(a, SAMPLES.golpeDado, { t, volume: 0.1 + 0.9 * f ** 0.7, tone: random(0.92, 1.1) })
-	) {
+	if (playSample(a, SAMPLES.dieHit, { t, volume: 0.1 + 0.9 * f ** 0.7, tone: random(0.92, 1.1) })) {
 		return;
 	}
 	// The click of the resin.
@@ -108,7 +106,7 @@ export function shakeDice(count: number, duration = 0.45) {
 	const length = Math.max(0.4, duration);
 	const t = a.ctx.currentTime;
 	// A piece of the sample of dice shaking in the hand.
-	if (playSample(a, SAMPLES.agitarDados, { t, volume: 0.55, from: random(0, 0.2), lasts: length }))
+	if (playSample(a, SAMPLES.diceShake, { t, volume: 0.55, from: random(0, 0.2), lasts: length }))
 		return;
 	const n = Math.min(10, 3 + count * 2);
 	for (let i = 0; i < n; i++) dieHit(random(0.08, 0.25), (i / n) * duration + random(0, 0.03));

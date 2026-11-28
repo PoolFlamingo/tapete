@@ -24,7 +24,7 @@ export function Roulette() {
 
 function RouletteLayer({ rotation: spin }: { rotation: Spin }) {
 	const { t } = useLang();
-	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
+	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
 	const wheel = useRef<SVGGElement>(null);
 	const { stop: stopInfo, stopped, sectors } = spin;
 
@@ -49,7 +49,7 @@ function RouletteLayer({ rotation: spin }: { rotation: Spin }) {
 	return (
 		<div
 			role="status"
-			className="pointer-events-none fixed inset-0 z-[9900] flex animate-in flex-col items-center justify-center gap-4 bg-black/85 p-4 text-white backdrop-blur-sm duration-200 fade-in-0 landscape:[[data-formato=movil]_&]:flex-row landscape:[[data-formato=movil]_&]:gap-6"
+			className="pointer-events-none fixed inset-0 z-[9900] flex animate-in flex-col items-center justify-center gap-4 bg-black/85 p-4 text-white backdrop-blur-sm duration-200 fade-in-0 landscape:[[data-form-factor=phone]_&]:flex-row landscape:[[data-form-factor=phone]_&]:gap-6"
 		>
 			<svg
 				viewBox="-110 -110 220 220"

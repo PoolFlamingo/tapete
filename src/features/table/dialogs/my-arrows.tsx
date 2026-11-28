@@ -7,7 +7,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -74,7 +74,7 @@ export function MyArrowsDialog() {
 						)}
 					</DialogDescription>
 				</DialogHeader>
-				<DialogCuerpo>
+				<DialogBody>
 					{ownNotes.length === 0 ? (
 						<p className="p-2.5 text-center text-xs text-muted-foreground">
 							{t("You have no arrows on the table.")}
@@ -129,7 +129,7 @@ export function MyArrowsDialog() {
 							})}
 						</ul>
 					)}
-				</DialogCuerpo>
+				</DialogBody>
 				<DialogFooter>
 					<Button
 						size="sm"

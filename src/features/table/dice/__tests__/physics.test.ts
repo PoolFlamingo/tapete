@@ -14,9 +14,9 @@ function lastRotation(rot: Float32Array): number[] {
 describe("dice physics (deterministic Rapier)", () => {
 	it("the same seed gives the same animation", async () => {
 		const pieces: DicePiece[] = [
-			{ shape: "dado", kind: 20 },
-			{ shape: "dado", kind: 6 },
-			{ shape: "moneda" },
+			{ shape: "die", kind: 20 },
+			{ shape: "die", kind: 6 },
+			{ shape: "coin" },
 		];
 		const a = await simulate(pieces, 1234);
 		const b = await simulate(pieces, 1234);
@@ -29,7 +29,7 @@ describe("dice physics (deterministic Rapier)", () => {
 
 	it("records the hits of each piece, in order and with a force from 0 to 1", async () => {
 		const g = await simulate(
-			[{ shape: "dado", kind: 6 }, { shape: "dado", kind: 20 }, { shape: "moneda" }],
+			[{ shape: "die", kind: 6 }, { shape: "die", kind: 20 }, { shape: "coin" }],
 			99,
 		);
 		for (const piece of [0, 1, 2]) expect(g.hits.some((x) => x.piece === piece)).toBe(true);
@@ -47,7 +47,7 @@ describe("dice physics (deterministic Rapier)", () => {
 			const count = 1 + Math.floor(r() * 4);
 			const kinds = Array.from({ length: count }, () => TYPES[Math.floor(r() * TYPES.length)]);
 			const g = await simulate(
-				kinds.map((kind) => ({ shape: "dado", kind: kind })),
+				kinds.map((kind) => ({ shape: "die", kind: kind })),
 				Math.floor(r() * 2 ** 32),
 			);
 			expect(g.frames).toBeLessThanOrEqual(4 * HZ);

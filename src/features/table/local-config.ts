@@ -13,7 +13,7 @@ import { factoryOptions } from "./factory-options";
  * by `crates/mesa`.
  */
 
-export type LocalTeamMode = "ninguno" | "equipos" | "dosCabezas" | "archienemigo";
+export type LocalTeamMode = "none" | "teams" | "twoHeaded" | "archenemy";
 
 export type LocalSeat = {
 	name: string;
@@ -31,7 +31,7 @@ export type LocalSettings = {
 	sharedLife: boolean;
 	/** With teams, teammates see each other's hand without asking (by default yes). */
 	teammateHand: boolean;
-	/** The archenemy's seat (with `modo: "archienemigo"`). */
+	/** The archenemy's seat (with `modo: "archenemy"`). */
 	archenemy: number;
 	/** Planechase: a shared deck of planes with the planar die. */
 	planechase: boolean;
@@ -51,7 +51,7 @@ export function hasSideboard(f: Format): boolean {
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
 	format: "commander",
-	mode: "ninguno",
+	mode: "none",
 	friendlyFire: false,
 	sharedLife: false,
 	teammateHand: true,
@@ -67,21 +67,21 @@ export const MAX_PLAYERS = 10;
 export const MAX_TEAMS = TEAM_COLORS.length;
 
 /** What prevents starting with these teams, if anything. */
-export type TeamsProblem = "sinCompaneros" | "dosCabezasPares";
+export type TeamsProblem = "noTeammates" | "twoHeadedPairs";
 
 export function teamsProblem(
 	seats: Pick<LocalSeat, "team">[],
 	mode: LocalTeamMode,
 ): TeamsProblem | null {
-	if (mode === "dosCabezas") {
-		return seats.length >= 4 && seats.length % 2 === 0 ? null : "dosCabezasPares";
+	if (mode === "twoHeaded") {
+		return seats.length >= 4 && seats.length % 2 === 0 ? null : "twoHeadedPairs";
 	}
-	if (mode === "equipos") {
+	if (mode === "teams") {
 		const tally = new Map<number, number>();
 		for (const a of seats) {
 			if (a.team !== null) tally.set(a.team, (tally.get(a.team) ?? 0) + 1);
 		}
-		return [...tally.values()].some((n) => n >= 2) ? null : "sinCompaneros";
+		return [...tally.values()].some((n) => n >= 2) ? null : "noTeammates";
 	}
 	return null;
 }
@@ -95,12 +95,12 @@ export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants 
 	return {
 		// Archenemy is "all against one": the others go in a team without friendly fire.
 		teams:
-			a.mode === "equipos" || a.mode === "archienemigo"
-				? { type: "teams", friendlyFire: a.mode === "equipos" && a.friendlyFire }
-				: a.mode === "dosCabezas"
+			a.mode === "teams" || a.mode === "archenemy"
+				? { type: "teams", friendlyFire: a.mode === "teams" && a.friendlyFire }
+				: a.mode === "twoHeaded"
 					? { type: "twoHeadedGiant" }
 					: { type: "none" },
-		archenemy: a.mode === "archienemigo" ? archenemySeat(a, players) : null,
+		archenemy: a.mode === "archenemy" ? archenemySeat(a, players) : null,
 		planechase: a.planechase,
 		privateHandsInTeam: !a.teammateHand,
 	};
@@ -120,10 +120,10 @@ export function teamsOf(
 	name: TeamNamer,
 	heroes = name(1),
 ): Team[] {
-	if (a.mode === "archienemigo") {
+	if (a.mode === "archenemy") {
 		return [{ id: 0, name: heroes, color: AGAINST_ARCHENEMY_COLOR, sharedLife: null }];
 	}
-	if (a.mode !== "equipos") return [];
+	if (a.mode !== "teams") return [];
 	const used = [...new Set(seats.map((x) => x.team).filter((e): e is number => e !== null))];
 	return used
 		.sort((x, y) => x - y)
@@ -144,7 +144,7 @@ export function buildConfig(
 ): TableConfig {
 	const variants = variantsFrom(a, seats.length);
 	const options = factoryOptions(a.format, seats.length, variants.teams);
-	const byTeams = a.mode === "equipos";
+	const byTeams = a.mode === "teams";
 	const archenemySide = variants.archenemy;
 	const players: TablePlayer[] = seats.map((s, i) => ({
 		deckId: s.deckId,

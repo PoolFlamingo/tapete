@@ -61,7 +61,7 @@ export function BarChart({
 	data,
 	height = "h-56",
 	/** How many divisions the grid has, not counting the baseline. */
-	divisiones: requestedDivisions = 4,
+	ticks: requestedDivisions = 4,
 	/** How a vertical axis value is written. */
 	formatValue = (v: number) => v.toFixed(2),
 	/** Highlights the last bucket: in a time series it is “now”. */
@@ -74,7 +74,7 @@ export function BarChart({
 }: {
 	data: BarDatum[];
 	height?: string;
-	divisiones?: number;
+	ticks?: number;
 	formatValue?: (v: number) => string;
 	highlightLast?: boolean;
 	onPress?: (key: string) => void;

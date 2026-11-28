@@ -18,7 +18,7 @@ import { reactInReplay, reactToEvent } from "./event-reactions";
 import { preload } from "./preload";
 import type { Sector } from "./roulette/math";
 import {
-	close as cerrarRuleta,
+	close as closeRoulette,
 	needsRoulette,
 	startSpin,
 	stop,
@@ -81,7 +81,7 @@ async function startingPickFromFirstView(v: TableView): Promise<void> {
 	const online = startsOnline;
 	startsOnline = false;
 	if (!needsRoulette(v) || (!spinning && !(online && (await wasStartingPicked())))) {
-		cerrarRuleta();
+		closeRoulette();
 		return;
 	}
 	await stop(v.general.turn.first, sectorsFrom(v), isMine(v));
@@ -91,7 +91,7 @@ async function startingPickFromFirstView(v: TableView): Promise<void> {
 async function startingPickFromNewGame(v: TableView) {
 	if (!needsRoulette(v) || !(await wasStartingPicked())) return;
 	await stop(v.general.turn.first, sectorsFrom(v), isMine(v));
-	cerrarRuleta();
+	closeRoulette();
 }
 
 function onMessage(m: TableMessage) {
@@ -106,7 +106,7 @@ function onMessage(m: TableMessage) {
 			const loadingSamples = queued ?? [];
 			queued = null;
 			apply(m);
-			cerrarRuleta();
+			closeRoulette();
 			for (const x of loadingSamples) onMessage(x);
 		});
 		return;
@@ -181,7 +181,7 @@ export async function withProgress(
 	after: () => Promise<boolean> = subscribe,
 ): Promise<boolean> {
 	const phase = standaloneTranslation(PREPARING);
-	useJob.getState().start("mesa", phase);
+	useJob.getState().start("table", phase);
 	try {
 		const job = await runJob("table://progress", "table://done", launch, (p) => {
 			// All the progress on a scale from 0 to 1000 (several decks).
@@ -215,7 +215,7 @@ export async function withRoulette(
 		startSpin(config.players.map((j, id) => ({ id, name: j.name, color: j.color })));
 	}
 	const ok = await prepare();
-	if (!ok) cerrarRuleta();
+	if (!ok) closeRoulette();
 	return ok;
 }
 

@@ -135,9 +135,9 @@ export function StackedChart({
 }
 
 export function StackedLegend({
-	elementos: items,
+	items,
 }: {
-	elementos: { key: string; label: string; className: string }[];
+	items: { key: string; label: string; className: string }[];
 }) {
 	return (
 		<div className="flex flex-wrap gap-x-3 gap-y-1">

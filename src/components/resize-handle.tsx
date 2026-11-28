@@ -11,7 +11,7 @@ export function ResizeHandle({ className, ...props }: ComponentProps<typeof Resi
 	return (
 		<ResizableHandle
 			className={cn(
-				"[[data-tactil]_&]:w-2 [[data-tactil]_&]:after:w-8 [[data-tactil]_&]:aria-[orientation=horizontal]:h-2 [[data-tactil]_&]:aria-[orientation=horizontal]:w-full [[data-tactil]_&]:aria-[orientation=horizontal]:after:h-8 [[data-tactil]_&]:aria-[orientation=horizontal]:after:w-full [[data-tactil]_&>div]:h-8 [[data-tactil]_&>div]:w-5",
+				"[[data-touch]_&]:w-2 [[data-touch]_&]:after:w-8 [[data-touch]_&]:aria-[orientation=horizontal]:h-2 [[data-touch]_&]:aria-[orientation=horizontal]:w-full [[data-touch]_&]:aria-[orientation=horizontal]:after:h-8 [[data-touch]_&]:aria-[orientation=horizontal]:after:w-full [[data-touch]_&>div]:h-8 [[data-touch]_&>div]:w-5",
 				className,
 			)}
 			{...props}

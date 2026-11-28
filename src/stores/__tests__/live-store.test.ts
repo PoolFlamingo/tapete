@@ -54,7 +54,7 @@ describe("live-store", () => {
 	});
 
 	describe("what is in flight", () => {
-		const placement = (x: number): Origin => ({ zone: "campo", x, y: 0 });
+		const placement = (x: number): Origin => ({ zone: "battlefield", x, y: 0 });
 
 		it("a card someone else is dragging (the first or the extra ones) is in flight", () => {
 			useLive.getState().ghost(1, { ...base, card: 5, mas: [6, 7] }, 0);
@@ -102,13 +102,13 @@ describe("live-store", () => {
 
 		it("what someone else drops remembers where they dropped it, to paint it there until it arrives", () => {
 			const v = useLive.getState();
-			const c = { zone: "campo", pos: { x: 1, y: 0 } };
+			const c = { zone: "battlefield", pos: { x: 1, y: 0 } };
 			v.ghost(1, { board: 2, card: 5, x: 700, y: 300 }, 0, { 5: originOf(c) });
 			v.ghost(1, { board: 2, card: null, x: 710, y: 310 }, 40);
 			const dropped = useLive.getState().dropped[5];
 			expect(dropped.where).toEqual({ board: 2, x: 700, y: 300 });
 			expect(dropStillHolds(dropped, c)).toBe(true);
-			expect(dropStillHolds(dropped, { zone: "campo", pos: { x: 9, y: 9 } })).toBe(false);
+			expect(dropStillHolds(dropped, { zone: "battlefield", pos: { x: 9, y: 9 } })).toBe(false);
 		});
 	});
 });

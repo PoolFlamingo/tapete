@@ -13,7 +13,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -159,13 +159,13 @@ function Content() {
 					</Button>
 				</div>
 			</div>
-			<DialogCuerpo className="min-h-32">
+			<DialogBody className="min-h-32">
 				{items.length === 0 ? (
 					<p className="py-10 text-center text-xs text-muted-foreground">{t("No photos yet.")}</p>
 				) : (
 					<Tray items={items} />
 				)}
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter className="items-center">
 				<span className="mr-auto truncate text-xs text-muted-foreground">
 					{running ? t("Reading…") : items.length > 0 ? t("{n} cards recognised", { n }) : ""}

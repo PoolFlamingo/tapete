@@ -35,14 +35,14 @@ export function cardPlacement(
  * On mobile the card takes the whole width and sticks to the top or bottom (over the safe areas),
  * on the opposite side from the highlighted zone. Without a zone, at the bottom.
  */
-export function mobileSide(r: Rect | null, vh: number): "arriba" | "abajo" {
-	if (!r) return "abajo";
-	return r.y + r.h / 2 > vh / 2 ? "arriba" : "abajo";
+export function mobileSide(r: Rect | null, vh: number): "top" | "bottom" {
+	if (!r) return "bottom";
+	return r.y + r.h / 2 > vh / 2 ? "top" : "bottom";
 }
 
 /**
  * A tutorial step. `tactil` is what changes when touching with a finger: the text (or the title)
- * without right click, keys or mouse hover, and/or another zone (`ancla: ""` = none, the card comes
+ * without right click, keys or mouse hover, and/or another zone (`anchor: ""` = none, the card comes
  * out in the center).
  */
 export interface BaseStep {

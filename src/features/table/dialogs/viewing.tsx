@@ -19,7 +19,7 @@ import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
 import { type TableDialog, useScreen } from "../screen";
 
-type PileKind = "arriba" | "abajo" | "cementerio" | "exilio";
+type PileKind = "top" | "bottom" | "graveyard" | "exile";
 
 /**
  * **Look, scry and surveil** (`capturas/pablo/15`): the cards being looked at
@@ -27,7 +27,7 @@ type PileKind = "arriba" | "abajo" | "cementerio" | "exilio";
  * graveyard and exile, and confirmed with `Reorder`. Closing without confirming
  * leaves them where they were (and they are forgotten).
  */
-export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }) {
+export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> }) {
 	const { t } = useLang();
 	const library = useTable((s) => s.zones[`${d.source}:library`]);
 	const cards = useTable((s) => s.cards);
@@ -44,7 +44,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }
 	const [order, setOrder] = useState<CardId[] | null>(null);
 	const list = order ?? (d.from === "bottom" ? [...lookedAt].reverse() : lookedAt);
 	const locate = (id: CardId): PileKind =>
-		assignment[id] ?? (d.from === "bottom" ? "abajo" : "arriba");
+		assignment[id] ?? (d.from === "bottom" ? "bottom" : "top");
 	const close = () => {
 		useScreen.getState().open(null);
 		void perform({ type: "stopLooking", from: d.source });
@@ -55,10 +55,10 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }
 		void perform({
 			type: "reorder",
 			from: d.source,
-			top: from("arriba"),
-			bottom: from("abajo"),
-			graveyard: from("cementerio"),
-			exile: from("exilio"),
+			top: from("top"),
+			bottom: from("bottom"),
+			graveyard: from("graveyard"),
+			exile: from("exile"),
 		});
 	};
 	const moveUp = (i: number, delta: number) => {
@@ -70,32 +70,32 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }
 	};
 	const options: { stack: PileKind; icon: React.ReactNode; name: string }[] = [
 		{
-			stack: "arriba",
+			stack: "top",
 			icon: <Icon icon="lucide:arrow-up" className="size-3.5" />,
 			name: t("Top"),
 		},
 		{
-			stack: "abajo",
+			stack: "bottom",
 			icon: <Icon icon="lucide:arrow-down" className="size-3.5" />,
 			name: t("Bottom"),
 		},
 		{
-			stack: "cementerio",
+			stack: "graveyard",
 			icon: <Icon icon="game-icons:tombstone" className="size-3.5" />,
 			name: t("Graveyard"),
 		},
 		{
-			stack: "exilio",
+			stack: "exile",
 			icon: <Icon icon="lucide:trash-2" className="size-3.5" />,
 			name: t("Exile"),
 		},
 	];
-	const title = d.mode === "escrutar" ? t("Scry") : d.mode === "vigilar" ? t("Surveil") : t("Look");
+	const title = d.mode === "scry" ? t("Scry") : d.mode === "surveil" ? t("Surveil") : t("Look");
 	const allowed =
-		d.mode === "escrutar"
-			? options.filter((o) => o.stack === "arriba" || o.stack === "abajo")
-			: d.mode === "vigilar"
-				? options.filter((o) => o.stack === "arriba" || o.stack === "cementerio")
+		d.mode === "scry"
+			? options.filter((o) => o.stack === "top" || o.stack === "bottom")
+			: d.mode === "surveil"
+				? options.filter((o) => o.stack === "top" || o.stack === "graveyard")
 				: options;
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
@@ -115,8 +115,8 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }
 								<div key={id} className="flex w-36 flex-col gap-1">
 									<div
 										className={cn(
-											"h-[200px] overflow-hidden rounded-carta",
-											locate(id) !== "arriba" && "opacity-60",
+											"h-[200px] overflow-hidden rounded-card",
+											locate(id) !== "top" && "opacity-60",
 										)}
 										{...enlargeHandlers(id)}
 									>

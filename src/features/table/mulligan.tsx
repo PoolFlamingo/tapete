@@ -149,7 +149,7 @@ export function Mulligan() {
 							onClick={() => isDue !== 0 && toggle(id)}
 							{...enlargeHandlers(id)}
 							className={cn(
-								"relative overflow-hidden rounded-carta shadow-xl transition",
+								"relative overflow-hidden rounded-card shadow-xl transition",
 								// On a phone sideways (411 dp high) the whole hand has to fit with its buttons.
 								// Outside that, only the width (in rem, which scales with the interface size) and
 								// the height by the card's ratio: a height in rem with a width in px distorted

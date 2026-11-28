@@ -20,21 +20,21 @@ describe("reading a card enlarged", () => {
 	});
 
 	it("with the mouse, entering sets it and leaving removes it (only if it is still that one)", () => {
-		expect(hoverAfter(null, 5, "entra", "mouse")).toBe(5);
-		expect(hoverAfter(5, 5, "sale", "mouse")).toBeNull();
+		expect(hoverAfter(null, 5, "enter", "mouse")).toBe(5);
+		expect(hoverAfter(5, 5, "leave", "mouse")).toBeNull();
 		// Already moved to another one: leaving the first does not remove it.
-		expect(hoverAfter(7, 5, "sale", "mouse")).toBeUndefined();
+		expect(hoverAfter(7, 5, "leave", "mouse")).toBeUndefined();
 		// A click changes nothing.
-		expect(hoverAfter(null, 5, "toque", "mouse")).toBeUndefined();
+		expect(hoverAfter(null, 5, "tap", "mouse")).toBeUndefined();
 	});
 
 	it("with a finger only the tap counts; entering and leaving (finger down and up) do not", () => {
-		expect(hoverAfter(null, 5, "entra", "touch")).toBeUndefined();
-		expect(hoverAfter(5, 5, "sale", "touch")).toBeUndefined();
-		expect(hoverAfter(null, 5, "toque", "touch")).toBe(5);
+		expect(hoverAfter(null, 5, "enter", "touch")).toBeUndefined();
+		expect(hoverAfter(5, 5, "leave", "touch")).toBeUndefined();
+		expect(hoverAfter(null, 5, "tap", "touch")).toBe(5);
 		// Tapping another one changes it; tapping the same one keeps it.
-		expect(hoverAfter(5, 8, "toque", "touch")).toBe(8);
-		expect(hoverAfter(5, 5, "toque", "touch")).toBe(5);
+		expect(hoverAfter(5, 8, "tap", "touch")).toBe(8);
+		expect(hoverAfter(5, 5, "tap", "touch")).toBe(5);
 	});
 
 	it("the handlers write to the store", () => {
@@ -54,7 +54,7 @@ describe("reading a card enlarged", () => {
 		const m = enlargeHandlers(3, false);
 		m.onPointerUp(enlargeEvent("touch"));
 		expect(useTable.getState().over).toBeNull();
-		expect(m["data-lee"]).toBe("");
+		expect(m["data-enlargeable"]).toBe("");
 	});
 });
 

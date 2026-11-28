@@ -34,7 +34,7 @@ export function attackersOf(
 
 /** A valid id for an SVG `<marker>` derived from a color (each color, its own head). */
 export function arrowheadId(color: string): string {
-	return `punta-${color.replace(/[^a-zA-Z0-9]/g, "")}`;
+	return `arrowhead-${color.replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
 type ScreenPoint = { x: number; y: number };

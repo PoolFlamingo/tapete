@@ -13,7 +13,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -143,7 +143,7 @@ export function LocalGameDialog({
 	const format = settings.format;
 	const teamName = (n: number) => t("Team {n}", { n });
 	const seatName = (i: number) => seats[i]?.name.trim() || `${t("Player")} ${i + 1}`;
-	const byTeams = settings.mode === "equipos";
+	const byTeams = settings.mode === "teams";
 
 	const [replace, setReplace] = useState(false);
 	// Why it cannot start (the button says so on hover).
@@ -181,7 +181,7 @@ export function LocalGameDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{/* Everything in between scrolls: the buttons, always in view. */}
-				<DialogCuerpo>
+				<DialogBody>
 					<div className="flex flex-col gap-2.5">
 						<Row label={t("Format")}>
 							<SelectField<Format>
@@ -212,7 +212,7 @@ export function LocalGameDialog({
 											label={t("Move {player}", {
 												player: a.name.trim() || `${t("Player")} ${i + 1}`,
 											})}
-											alMover={seatButtons(seats.length, i, reorder)}
+											onMove={seatButtons(seats.length, i, reorder)}
 										>
 											<span
 												className="size-3 shrink-0 rounded-full"
@@ -359,20 +359,20 @@ export function LocalGameDialog({
 						)}
 						<TeamsWarning seats={seats} mode={settings.mode} />
 					</div>
-				</DialogCuerpo>
+				</DialogBody>
 				<DialogFooter>
 					{/* With a finger there is no tooltip: why "Start" is disabled is read here. */}
 					{!complete && whyNot && (
-						<p className="hidden text-xs text-muted-foreground [[data-tactil]_&]:block">{whyNot}</p>
+						<p className="hidden text-xs text-muted-foreground [[data-touch]_&]:block">{whyNot}</p>
 					)}
 					<Button variant="outline" onClick={onClose}>
 						{t("Cancel")}
 					</Button>
 					<WithTooltip content={complete ? null : whyNot}>
 						{/* The `span`: a disabled button does not notify on hover. */}
-						<span className="[[data-formato=movil]_&]:flex [[data-formato=movil]_&>button]:flex-1">
+						<span className="[[data-form-factor=phone]_&]:flex [[data-form-factor=phone]_&>button]:flex-1">
 							<Button
-								className="[[data-formato=movil]_&]:flex-1"
+								className="[[data-form-factor=phone]_&]:flex-1"
 								disabled={!complete || starting}
 								onClick={() => (hasSavedGame ? setReplace(true) : void beginGame())}
 							>

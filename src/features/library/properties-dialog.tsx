@@ -7,7 +7,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -114,17 +114,17 @@ export function PropertiesDialog({
 				<DialogHeader>
 					<DialogTitle>{t("Deck properties")}</DialogTitle>
 				</DialogHeader>
-				<Tabs defaultValue="propiedades" className="flex min-h-0 flex-1 flex-col gap-3">
+				<Tabs defaultValue="properties" className="flex min-h-0 flex-1 flex-col gap-3">
 					<TabsList>
-						<TabsTrigger value="propiedades" className="text-xs">
+						<TabsTrigger value="properties" className="text-xs">
 							{t("Properties")}
 						</TabsTrigger>
-						<TabsTrigger value="partidas" className="text-xs">
+						<TabsTrigger value="games" className="text-xs">
 							{t("Games")}
 						</TabsTrigger>
 					</TabsList>
-					<TabsContent value="propiedades" className="flex min-h-0 flex-1 flex-col gap-3">
-						<DialogCuerpo>
+					<TabsContent value="properties" className="flex min-h-0 flex-1 flex-col gap-3">
+						<DialogBody>
 							<div className="grid gap-4 sm:grid-cols-[1fr_220px]">
 								<div className="flex min-w-0 flex-col gap-3">
 									<label className="flex flex-col gap-1 text-xs">
@@ -221,7 +221,7 @@ export function PropertiesDialog({
 											t("Colours"),
 											det ? (
 												<span
-													key="colores"
+													key="colors"
 													className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5"
 												>
 													<ColorIdentityPips colors={det.colorIdentity} />
@@ -242,7 +242,7 @@ export function PropertiesDialog({
 										[
 											t("Language"),
 											det || deck.langOverride ? (
-												<LanguageNames key="idioma" deck={deck} det={det} />
+												<LanguageNames key="language" deck={deck} det={det} />
 											) : (
 												"…"
 											),
@@ -262,7 +262,7 @@ export function PropertiesDialog({
 									]}
 								/>
 							</div>
-						</DialogCuerpo>
+						</DialogBody>
 						<DialogFooter>
 							<Button size="sm" variant="outline" onClick={onClose}>
 								{t("Cancel")}
@@ -272,7 +272,7 @@ export function PropertiesDialog({
 							</Button>
 						</DialogFooter>
 					</TabsContent>
-					<TabsContent value="partidas" className="flex min-h-0 flex-1 flex-col gap-3">
+					<TabsContent value="games" className="flex min-h-0 flex-1 flex-col gap-3">
 						<DeckGames
 							deckId={deck.id}
 							onWatchReplay={(game) => void viewHistoryReplay(game).then((ok) => ok && onClose())}

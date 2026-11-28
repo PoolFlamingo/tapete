@@ -127,7 +127,7 @@ export function ReportDialog({
 						<label key={id} className="flex min-h-9 items-center gap-2">
 							<input
 								type="radio"
-								name="motivo"
+								name="reason"
 								value={id}
 								checked={reason === id}
 								onChange={() => setReason(id)}

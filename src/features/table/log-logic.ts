@@ -54,7 +54,7 @@ export function turnDuration(log: readonly Event[], i: number): number | null {
 }
 
 /**
- * The card that can be sent "to the stack" from a log line: that of a `mover` of
+ * The card that can be sent "to the stack" from a log line: that of a `move` of
  * a single card to the battlefield that is still there (it was put into play
  * without going through the stack), only among the last lines.
  */

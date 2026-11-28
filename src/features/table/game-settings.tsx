@@ -40,7 +40,7 @@ export function GameSettings({
 	seatName: SeatNamer;
 }) {
 	const { t } = useLang();
-	const byTeams = settings.mode === "equipos";
+	const byTeams = settings.mode === "teams";
 	return (
 		<>
 			{hasSideboard(format) && (
@@ -62,14 +62,14 @@ export function GameSettings({
 					value={settings.mode}
 					onChange={(mode) => onChange({ mode: mode })}
 					options={[
-						{ value: "ninguno", label: t("No teams") },
-						{ value: "equipos", label: t("By teams") },
-						{ value: "dosCabezas", label: t("Two-Headed Giant") },
-						{ value: "archienemigo", label: t("An archenemy against everyone") },
+						{ value: "none", label: t("No teams") },
+						{ value: "teams", label: t("By teams") },
+						{ value: "twoHeaded", label: t("Two-Headed Giant") },
+						{ value: "archenemy", label: t("An archenemy against everyone") },
 					]}
 				/>
 			</Row>
-			{settings.mode === "archienemigo" && (
+			{settings.mode === "archenemy" && (
 				<Row label={t("Archenemy")}>
 					<SelectField<string>
 						value={String(archenemySeat(settings, seats))}
@@ -97,7 +97,7 @@ export function GameSettings({
 					/>
 				</>
 			)}
-			{settings.mode !== "ninguno" && (
+			{settings.mode !== "none" && (
 				<SwitchRow
 					label={t("Teammates see each other's hand")}
 					help={t(
@@ -115,14 +115,14 @@ export function GameSettings({
 				value={settings.planechase}
 				onChange={(planechase) => onChange({ planechase })}
 			/>
-			{settings.mode === "archienemigo" && (
+			{settings.mode === "archenemy" && (
 				<p className="text-xs text-muted-foreground">
 					{t(
 						"The archenemy starts with 40 life and sets the schemes of their deck in motion; everyone else plays together against them.",
 					)}
 				</p>
 			)}
-			{settings.mode === "dosCabezas" && (
+			{settings.mode === "twoHeaded" && (
 				<p className="text-xs text-muted-foreground">
 					{t("Teams are the pairs in order: 1 and 2, 3 and 4…")}
 				</p>
@@ -147,10 +147,10 @@ export function StartingPlayerRow({
 	return (
 		<Row label={t("Goes first")}>
 			<SelectField<string>
-				value={settings.first === null ? "azar" : String(settings.first)}
-				onChange={(v) => onChange({ first: v === "azar" ? null : Number(v) })}
+				value={settings.first === null ? "random" : String(settings.first)}
+				onChange={(v) => onChange({ first: v === "random" ? null : Number(v) })}
 				options={[
-					{ value: "azar", label: t("At random") },
+					{ value: "random", label: t("At random") },
 					...Array.from({ length: seats }, (_, i) => ({
 						value: String(i),
 						label: seatName(i),
@@ -174,7 +174,7 @@ export function TeamsWarning({
 	if (!problem) return null;
 	return (
 		<p className="text-xs text-amber-500">
-			{problem === "dosCabezasPares"
+			{problem === "twoHeadedPairs"
 				? t("Two-Headed Giant needs 4 or more players, in an even number.")
 				: t("At least one team needs two or more players.")}
 		</p>
@@ -222,12 +222,12 @@ export function SortableRow({
 	i,
 	label,
 	children,
-	alMover: onMove,
+	onMove,
 }: {
 	i: number;
 	label: string;
 	children: React.ReactNode;
-	alMover?: { upload: (() => void) | null; download: (() => void) | null };
+	onMove?: { upload: (() => void) | null; download: (() => void) | null };
 }) {
 	const { t } = useLang();
 	const origin = useDraggable({ id: i });
@@ -249,14 +249,14 @@ export function SortableRow({
 				{...origin.listeners}
 				{...origin.attributes}
 				aria-label={label}
-				className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground hover:bg-accent active:cursor-grabbing [[data-tactil]_&]:size-11"
+				className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground hover:bg-accent active:cursor-grabbing [[data-touch]_&]:size-11"
 			>
 				<Icon icon="lucide:grip-vertical" className="size-3.5" />
 			</button>
 			{/* With many things in the row (on a phone), what does not fit goes to the line below. */}
 			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{children}</div>
 			{onMove && (
-				<span className="hidden shrink-0 [[data-tactil]_&]:flex">
+				<span className="hidden shrink-0 [[data-touch]_&]:flex">
 					<Button
 						size="icon-sm"
 						variant="ghost"

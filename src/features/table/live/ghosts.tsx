@@ -160,7 +160,7 @@ function FlyingCard({
 
 /**
  * **What the others move, over the miniature** of a board: their cursors and the
- * cards they drag across it (small), the same as on the big one. `campo` is the
+ * cards they drag across it (small), the same as on the big one. `battlefield` is the
  * rectangle of the battlefield within the miniature.
  */
 export function MiniLiveGhosts({

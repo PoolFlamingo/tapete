@@ -33,8 +33,8 @@ export function pendingItems(unsavedDeck = false): PendingWork {
 	const dialogs = dialogsState();
 	const step = useUpdate.getState().step;
 	return {
-		job: useJob.getState().actual?.phase ?? null,
-		updating: step === "bajando" || step === "instalando",
+		job: useJob.getState().current?.phase ?? null,
+		updating: step === "downloading" || step === "installing",
 		dialogInProgress: dialogs.inProgress,
 		dialogUnsaved: dialogs.unsaved,
 		edition: useEditing.getState().pending !== null,

@@ -67,7 +67,7 @@ const CardTile = memo(function CardTile({
 				chosen && "bg-primary/15 ring-2 ring-primary",
 			)}
 		>
-			<div className="relative aspect-[63/88] w-full overflow-hidden rounded-carta bg-muted">
+			<div className="relative aspect-[63/88] w-full overflow-hidden rounded-card bg-muted">
 				{c.thumb && visible ? (
 					<img
 						src={searchUrl(c.thumb)}

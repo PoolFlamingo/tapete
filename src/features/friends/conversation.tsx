@@ -173,7 +173,7 @@ export function Conversation({
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-2">
 			{/* Without the dialog header (in landscape with the keyboard), the X is at this height. */}
-			<div className="flex items-center gap-1.5 landscape:[[data-formato=movil][data-teclado]_&]:pr-8">
+			<div className="flex items-center gap-1.5 landscape:[[data-form-factor=phone][data-keyboard]_&]:pr-8">
 				<WithTooltip content={t("Back to the list")}>
 					<Button
 						size="icon-sm"
@@ -399,7 +399,7 @@ type FriendAction = {
 /** A friend's secondary actions: a dropdown on desktop and a sheet that slides up on mobile. */
 function FriendMenu({ title, actions }: { title: string; actions: FriendAction[] }) {
 	const { t } = useLang();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	if (mobile) {
 		return (
 			<MenuButton label={t("More")} title={title}>

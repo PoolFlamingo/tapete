@@ -20,7 +20,7 @@ export function splitNotes(
 	notes: readonly Note[],
 	me: PlayerId | null,
 	seats: readonly PlayerId[],
-): { mias: Note[]; foreignOnes: AuthorNotes[] } {
+): { mine: Note[]; foreignOnes: AuthorNotes[] } {
 	const byId = (a: Note, b: Note) => a.id - b.id;
 	const ownNotes = notes.filter((n) => n.author === me).sort(byId);
 	const others: AuthorNotes[] = [];
@@ -29,5 +29,5 @@ export function splitNotes(
 		const byAuthor = notes.filter((n) => n.author === author).sort(byId);
 		if (byAuthor.length > 0) others.push({ author: author, notes: byAuthor });
 	}
-	return { mias: ownNotes, foreignOnes: others };
+	return { mine: ownNotes, foreignOnes: others };
 }

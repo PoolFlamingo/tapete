@@ -49,13 +49,13 @@ export function EmojiButton({
 			variant={variant}
 			disabled={disabled}
 			aria-label={label}
-			onClick={sizeClass === "movil" ? () => setIsOpen(true) : undefined}
+			onClick={sizeClass === "phone" ? () => setIsOpen(true) : undefined}
 		>
 			<Icon icon="lucide:smile-plus" className="size-4" />
 		</Button>
 	);
 
-	if (sizeClass === "movil") {
+	if (sizeClass === "phone") {
 		return (
 			<>
 				{button}
@@ -68,7 +68,7 @@ export function EmojiButton({
 					{isOpen && (
 						<Suspense fallback={<Loading />}>
 							<EmojiPicker
-								width="lleno"
+								width="full"
 								onPick={(e) => {
 									onPick(e);
 									setIsOpen(false);

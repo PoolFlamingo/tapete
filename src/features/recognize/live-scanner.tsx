@@ -4,7 +4,7 @@
  * (`recognize::live`).
  *
  * Kotlin puts the camera BEHIND the web view (`CardScanner.kt`), so while it is open
- * `html[data-escaner]` makes `html` and `body` transparent and hides the app (`#root`, without
+ * `html[data-scanner]` makes `html` and `body` transparent and hides the app (`#root`, without
  * unmounting it: `index.css`). This goes in a portal outside `#root`; dialogs (a card's details)
  * come out on top.
  */
@@ -65,7 +65,7 @@ function Content() {
 	// The camera: opened on mount and closed on unmount.
 	useEffect(() => {
 		const html = document.documentElement;
-		html.dataset.escaner = "";
+		html.dataset.scanner = "";
 		let alive = true;
 		const channel = new Channel<ScannerState>();
 		channel.onmessage = (m) => {
@@ -91,7 +91,7 @@ function Content() {
 			.catch((e) => alive && setError(e));
 		return () => {
 			alive = false;
-			delete html.dataset.escaner;
+			delete html.dataset.scanner;
 			void call("recognize_live_close", {}).catch(() => {});
 		};
 	}, []);
@@ -156,7 +156,7 @@ function Content() {
 	return (
 		<div
 			className="fixed inset-0 z-40 flex flex-col text-foreground select-none"
-			data-escaner-vista=""
+			data-scanner-view=""
 		>
 			<TopBar
 				title={t("Scan cards")}

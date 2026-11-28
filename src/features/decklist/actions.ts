@@ -35,8 +35,8 @@ export async function resolveDecklist(
 ): Promise<ResolveResult | null> {
 	const ui = useUi.getState();
 	const job = useJob.getState();
-	if (job.actual) throw { code: "Busy", params: {} };
-	job.start("resolver", t(PHASES.lookup));
+	if (job.current) throw { code: "Busy", params: {} };
+	job.start("resolve", t(PHASES.lookup));
 	try {
 		const { jobId, fin: finished } = await runJob(
 			"resolve://progress",
@@ -66,9 +66,9 @@ export async function resolveDecklist(
 }
 
 export function cancelJob() {
-	const a = useJob.getState().actual;
+	const a = useJob.getState().current;
 	if (!a?.jobId) return;
-	void call(a.kind === "exportar" ? "export_cancel" : "job_cancel", { jobId: a.jobId });
+	void call(a.kind === "export" ? "export_cancel" : "job_cancel", { jobId: a.jobId });
 }
 
 function warnUnresolved(r: ResolveResult, t: T): string | null {
@@ -87,7 +87,7 @@ function warnUnresolved(r: ResolveResult, t: T): string | null {
  */
 export async function loadList(
 	text: string,
-	mode: "reemplazar" | "anadir",
+	mode: "replace" | "add",
 	t: T,
 ): Promise<string | null> {
 	const list = await call("parse_decklist", { text: text });
@@ -101,7 +101,7 @@ export async function loadList(
 		return null;
 	}
 	const deck = useDeck.getState();
-	if (mode === "reemplazar") {
+	if (mode === "replace") {
 		deck.apply(() => ({ cards: r.cards }));
 		useUi.getState().select([], null);
 	} else {
@@ -110,7 +110,7 @@ export async function loadList(
 	useUi
 		.getState()
 		.announce(
-			mode === "reemplazar"
+			mode === "replace"
 				? t("{n} cards loaded", { n: r.cards.length })
 				: t("{n} cards added", { n: r.cards.length }),
 		);
@@ -150,7 +150,7 @@ export async function chooseImages(t: T, multiple = true) {
 	});
 	if (!paths || paths.length === 0) return null;
 	const images = await call("blob_import_files", { paths: paths });
-	return { rutas: paths, imagenes: images };
+	return { paths: paths, images: images };
 }
 
 /** Creates custom cards from disk paths (dialog or drag and drop). */
@@ -165,7 +165,7 @@ export async function addCustomImages(paths: string[], t: T, en?: number) {
 export async function uploadCustomCards(t: T) {
 	const r = await chooseImages(t);
 	if (!r) return;
-	const fresh = r.imagenes.map((img, i) => customCard(img, nameFromFile(r.rutas[i])));
+	const fresh = r.images.map((img, i) => customCard(img, nameFromFile(r.paths[i])));
 	useDeck.getState().setCards((c) => insertCards(c, fresh));
 	useUi.getState().announce(t("{n} custom images added", { n: fresh.length }));
 }
@@ -173,7 +173,7 @@ export async function uploadCustomCards(t: T) {
 /** “Upload backs”: the first one becomes the deck's default back. */
 export async function uploadCardBack(t: T) {
 	const r = await chooseImages(t, false);
-	const img = r?.imagenes[0];
+	const img = r?.images[0];
 	if (!img) return;
 	useDeck.getState().apply(() => ({ defaultBack: img }));
 	useUi.getState().announce(t("Deck back changed"));

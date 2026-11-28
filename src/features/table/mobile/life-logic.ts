@@ -12,10 +12,10 @@ import { safeDelta } from "../commander-damage";
  */
 
 export type LifeTarget =
-	| { kind: "jugador"; id: PlayerId }
-	| { kind: "fantasma" }
+	| { kind: "player"; id: PlayerId }
+	| { kind: "ghost" }
 	/** One of the other ghosts, by its place in `fantasmasExtra`. */
-	| { kind: "otroFantasma"; i: number };
+	| { kind: "otherGhost"; i: number };
 
 /**
  * A ghost's name: "Ghost" if it is the only one and, if there are several, with
@@ -32,20 +32,20 @@ export function ghostName(
 
 /** What is being counted. */
 export type StatKind =
-	| { what: "vida" }
-	| { what: "veneno" }
-	| { what: "comandante"; commander: CardId };
+	| { what: "life" }
+	| { what: "poison" }
+	| { what: "commander"; commander: CardId };
 
 export const sameTarget = (a: LifeTarget, b: LifeTarget): boolean => targetKey(a) === targetKey(b);
 
 function targetKey(o: LifeTarget): string {
-	return o.kind === "fantasma" ? "f" : o.kind === "otroFantasma" ? `f${o.i}` : `j${o.id}`;
+	return o.kind === "ghost" ? "f" : o.kind === "otherGhost" ? `f${o.i}` : `j${o.id}`;
 }
 
 /** The key of a target with a count (where taps are batched). */
 export function keyFor(o: LifeTarget, c: StatKind): string {
 	const who = targetKey(o);
-	return c.what === "comandante" ? `${who}:c${c.commander}` : `${who}:${c.what}`;
+	return c.what === "commander" ? `${who}:c${c.commander}` : `${who}:${c.what}`;
 }
 
 /**
@@ -55,28 +55,28 @@ export function keyFor(o: LifeTarget, c: StatKind): string {
  */
 export function actionFor(o: LifeTarget, c: StatKind, delta: number, current = 0): Action | null {
 	if (delta === 0) return null;
-	if (c.what === "vida") {
-		if (o.kind === "otroFantasma") return { type: "otherGhostLife", ghost: o.i, delta };
-		return o.kind === "fantasma"
+	if (c.what === "life") {
+		if (o.kind === "otherGhost") return { type: "otherGhostLife", ghost: o.i, delta };
+		return o.kind === "ghost"
 			? { type: "ghostLife", delta }
 			: { type: "life", player: o.id, delta };
 	}
-	if (c.what === "veneno") {
-		if (o.kind === "otroFantasma") return { type: "otherGhostPoison", ghost: o.i, delta };
-		return o.kind === "fantasma"
+	if (c.what === "poison") {
+		if (o.kind === "otherGhost") return { type: "otherGhostPoison", ghost: o.i, delta };
+		return o.kind === "ghost"
 			? { type: "ghostPoison", delta }
 			: { type: "poison", player: o.id, delta };
 	}
 	const d = safeDelta(current, delta);
 	if (d === 0) return null;
-	if (o.kind === "otroFantasma")
+	if (o.kind === "otherGhost")
 		return {
 			type: "otherGhostCommanderDamage",
 			ghost: o.i,
 			commander: c.commander,
 			delta: d,
 		};
-	return o.kind === "fantasma"
+	return o.kind === "ghost"
 		? { type: "ghostCommanderDamage", commander: c.commander, delta: d }
 		: { type: "commanderDamage", player: o.id, commander: c.commander, delta: d };
 }
@@ -219,13 +219,13 @@ export function countedTarget(
 	players: Readonly<Record<number, PlayerWithLife>>,
 	teams: readonly TeamWithLife[] | undefined,
 ): LifeTarget {
-	if (o.kind !== "jugador" || c.what !== "vida") return o;
+	if (o.kind !== "player" || c.what !== "life") return o;
 	const j = players[o.id];
 	if (!j || !sharedTeam(j, teams)) return o;
 	const ids = Object.values(players)
 		.filter((x) => x.team === j.team)
 		.map((x) => x.id);
-	return { kind: "jugador", id: Math.min(...ids) };
+	return { kind: "player", id: Math.min(...ids) };
 }
 
 /** The chosen targets without any real repeats (`countedTarget`). */

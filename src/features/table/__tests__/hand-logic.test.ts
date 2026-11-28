@@ -22,26 +22,26 @@ describe("the hand by type", () => {
 			card(4, { kind: "Sorcery", cmcTenths: 40 }),
 			card(5, { kind: "Basic Land — Island", isLand: true }),
 		];
-		const g = groupHand(hand, "tipo");
+		const g = groupHand(hand, "type");
 		expect(g.map((x) => [x.key, x.ids])).toEqual([
-			["tierra", [2, 5]],
-			["criatura", [3]],
-			["instantaneo", [1]],
-			["conjuro", [4]],
+			["land", [2, 5]],
+			["creature", [3]],
+			["instant", [1]],
+			["sorcery", [4]],
 		]);
 	});
 
 	it("an artifact creature is a creature; a double-faced one counts by its front face", () => {
 		expect(handCardType(card(1, { kind: "Artifact Creature — Golem", isCreature: true }))).toBe(
-			"criatura",
+			"creature",
 		);
 		expect(handCardType(card(2, { kind: "Enchantment // Land", isLand: false }))).toBe(
-			"encantamiento",
+			"enchantment",
 		);
 		expect(handCardType(card(3, { kind: "Planeswalker — Jace" }))).toBe("planeswalker");
-		expect(handCardType(card(4, { kind: "Battle — Siege" }))).toBe("batalla");
-		expect(handCardType(card(5, { kind: null }))).toBe("otro");
-		expect(handCardType({ id: 6, origin: null })).toBe("otro");
+		expect(handCardType(card(4, { kind: "Battle — Siege" }))).toBe("battle");
+		expect(handCardType(card(5, { kind: null }))).toBe("other");
+		expect(handCardType({ id: 6, origin: null })).toBe("other");
 	});
 });
 
@@ -55,9 +55,9 @@ describe("the hand by cost", () => {
 			card(5, { kind: "Sorcery", cmcTenths: 20 }),
 			card(6, { kind: "Creature", isCreature: true, cmcTenths: 70 }),
 		];
-		const g = groupHand(hand, "coste");
+		const g = groupHand(hand, "cost");
 		expect(g.map((x) => [x.key, x.ids])).toEqual([
-			["tierras", [2]],
+			["lands", [2]],
 			[0, [4]],
 			[2, [1, 5]],
 			[MAX_COST, [3, 6]],
@@ -71,8 +71,8 @@ describe("the hand by cost", () => {
 	});
 
 	it("an empty hand has no groups", () => {
-		expect(groupHand([], "tipo")).toEqual([]);
-		expect(groupHand([], "coste")).toEqual([]);
+		expect(groupHand([], "type")).toEqual([]);
+		expect(groupHand([], "cost")).toEqual([]);
 	});
 });
 

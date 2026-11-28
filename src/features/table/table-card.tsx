@@ -28,10 +28,10 @@ export type PressHandler = (e: React.PointerEvent, c: CardView) => void;
  * variables (`handVars` in `depth.ts`).
  */
 export const HAND_3D =
-	"origin-bottom [transform:perspective(var(--mano-persp,550px))_rotateX(var(--mano-giro,14deg))] [box-shadow:0_calc(var(--mano-sombra,1)*16px)_calc(var(--mano-sombra,1)*18px)_-6px_rgba(0,0,0,0.7)]";
+	"origin-bottom [transform:perspective(var(--hand-persp,550px))_rotateX(var(--hand-tilt,14deg))] [box-shadow:0_calc(var(--hand-shadow,1)*16px)_calc(var(--hand-shadow,1)*18px)_-6px_rgba(0,0,0,0.7)]";
 /** When pointed at, it straightens and rises towards the viewer; the shadow moves away. */
 const HAND_3D_HOVER =
-	"group-hover:[transform:perspective(var(--mano-persp,550px))_rotateX(0deg)_translateY(-38%)_translateZ(calc(var(--mano-sombra,1)*40px))_scale(1.12)] group-hover:[box-shadow:0_calc(var(--mano-sombra,1)*34px)_calc(var(--mano-sombra,1)*38px)_-8px_rgba(0,0,0,0.6)]";
+	"group-hover:[transform:perspective(var(--hand-persp,550px))_rotateX(0deg)_translateY(-38%)_translateZ(calc(var(--hand-shadow,1)*40px))_scale(1.12)] group-hover:[box-shadow:0_calc(var(--hand-shadow,1)*34px)_calc(var(--hand-shadow,1)*38px)_-8px_rgba(0,0,0,0.6)]";
 
 /**
  * The image width of a battlefield card measuring `w` px: the same for the card
@@ -128,7 +128,7 @@ export const TableCardView = memo(function TableCardView({
 		<CardMenu c={c}>
 			<div
 				ref={ref}
-				data-carta={id}
+				data-card={id}
 				onPointerDown={(e) => {
 					pointerKind.current = e.pointerType;
 					onPress(e, c);
@@ -164,7 +164,7 @@ export const TableCardView = memo(function TableCardView({
 				>
 					<div
 						className={cn(
-							"relative size-full rounded-carta",
+							"relative size-full rounded-card",
 							depth
 								? cn(
 										"transition-[transform,box-shadow] duration-200 ease-out",
@@ -229,7 +229,7 @@ export const TableCardView = memo(function TableCardView({
 
 /**
  * The chosen card's "⋯" button: opens its menu, like right click or holding it.
- * It is only visible with a finger (`[data-tactil]`). It is small on the card
+ * It is only visible with a finger (`[data-touch]`). It is small on the card
  * but its touch area measures 44 px.
  */
 function CardMenuButton({ card }: { card: React.RefObject<HTMLDivElement | null> }) {
@@ -251,7 +251,7 @@ function CardMenuButton({ card }: { card: React.RefObject<HTMLDivElement | null>
 					}),
 				);
 			}}
-			className="absolute -top-3 -right-3 z-10 hidden size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg before:absolute before:-inset-2 before:content-[''] [[data-tactil]_&]:flex"
+			className="absolute -top-3 -right-3 z-10 hidden size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg before:absolute before:-inset-2 before:content-[''] [[data-touch]_&]:flex"
 		>
 			<Icon icon="lucide:ellipsis" className="size-4" />
 		</button>

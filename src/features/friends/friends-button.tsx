@@ -26,7 +26,7 @@ export function FriendsButton() {
 				variant="ghost"
 				className="relative"
 				aria-label={label}
-				data-tutorial="amigos"
+				data-tutorial="friends"
 				onClick={() => useFriends.getState().open()}
 			>
 				<Icon icon="lucide:users" className="size-4" />

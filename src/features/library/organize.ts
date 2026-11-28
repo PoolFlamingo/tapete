@@ -21,7 +21,7 @@ export type SortOrder =
 export type GroupBy = "none" | "tag" | "color" | "kind" | "language";
 /** With the chosen colors: that it has all of them, that they are exactly those, or that it uses
  *  no others (it can be played with them). */
-export type ColorMatchMode = "incluye" | "exacto" | "dentro";
+export type ColorMatchMode = "includes" | "exact" | "within";
 
 export type Filters = {
 	text: string;
@@ -48,7 +48,7 @@ export const EMPTY_FILTERS: Filters = {
 	untagged: false,
 	favorites: false,
 	colors: [],
-	colorMode: "incluye",
+	colorMode: "includes",
 	kinds: [],
 	format: null,
 	language: null,
@@ -102,15 +102,15 @@ function matchesColors(id: string[], f: Filters): boolean {
 	const chosen = f.colors.filter((c) => c !== "C");
 	const colorless = f.colors.includes("C");
 	switch (f.colorMode) {
-		case "incluye":
+		case "includes":
 			return (!colorless || id.length === 0) && chosen.every((c) => id.includes(c));
-		case "exacto":
+		case "exact":
 			return (
 				id.length === chosen.length &&
 				chosen.every((c) => id.includes(c)) &&
 				(!colorless || id.length === 0)
 			);
-		case "dentro":
+		case "within":
 			return id.every((c) => chosen.includes(c));
 	}
 }
@@ -220,13 +220,13 @@ export function sortDecks(
 
 /** What a group is of (the screen supplies the title). */
 export type GroupKey =
-	| { kind: "todos" }
-	| { kind: "etiqueta"; tag: Tag }
-	| { kind: "sinEtiqueta" }
+	| { kind: "all" }
+	| { kind: "tag"; tag: Tag }
+	| { kind: "untagged" }
 	| { kind: "color"; colors: string[] }
-	| { kind: "clase"; deckKind: DeckKind }
-	| { kind: "idioma"; language: string }
-	| { kind: "sinDatos" };
+	| { kind: "kind"; deckKind: DeckKind }
+	| { kind: "language"; language: string }
+	| { kind: "noData" };
 
 export type Group = { id: string; key: GroupKey; decks: DeckSummary[] };
 
@@ -242,19 +242,19 @@ export function groupDecks(
 	tags: Tag[],
 	by: GroupBy,
 ): Group[] {
-	if (by === "none") return [{ id: "todos", key: { kind: "todos" }, decks }];
+	if (by === "none") return [{ id: "all", key: { kind: "all" }, decks }];
 	if (by === "tag") {
 		const groups: Group[] = tags
 			.map((tag) => ({
 				id: `t:${tag.id}`,
-				key: { kind: "etiqueta" as const, tag },
+				key: { kind: "tag" as const, tag },
 				decks: decks.filter((d) => d.tags.includes(tag.id)),
 			}))
 			.filter((g) => g.decks.length > 0);
 		const knownTags = new Set(tags.map((t) => t.id));
 		const without = decks.filter((d) => !d.tags.some((t) => knownTags.has(t)));
 		if (without.length > 0)
-			groups.push({ id: "sin-etiqueta", key: { kind: "sinEtiqueta" }, decks: without });
+			groups.push({ id: "untagged", key: { kind: "untagged" }, decks: without });
 		return groups;
 	}
 	const groupMap = new Map<string, Group>();
@@ -272,29 +272,29 @@ export function groupDecks(
 		const x = det[d.id];
 		// The language chosen by hand does not need the details.
 		if (by === "language" && d.langOverride) {
-			addTo(`l:${d.langOverride}`, { kind: "idioma", language: d.langOverride }, d);
+			addTo(`l:${d.langOverride}`, { kind: "language", language: d.langOverride }, d);
 			continue;
 		}
 		if (!x) {
-			addTo("sin-datos", { kind: "sinDatos" }, d);
+			addTo("no-data", { kind: "noData" }, d);
 			continue;
 		}
 		if (by === "color") {
 			addTo(`c:${colorsKey(x.colorIdentity)}`, { kind: "color", colors: x.colorIdentity }, d);
 		} else if (by === "kind") {
-			addTo(`k:${x.kind}`, { kind: "clase", deckKind: x.kind }, d);
+			addTo(`k:${x.kind}`, { kind: "kind", deckKind: x.kind }, d);
 		} else {
 			const language = deckLanguages(d, x)[0] ?? "";
-			addTo(`l:${language}`, { kind: "idioma", language: language }, d);
+			addTo(`l:${language}`, { kind: "language", language: language }, d);
 		}
 	}
 	// Groups without data or without a language, at the end.
 	const rank = (g: Group): [number, string] => {
 		const c = g.key;
-		if (c.kind === "sinDatos") return [2, ""];
+		if (c.kind === "noData") return [2, ""];
 		if (c.kind === "color") return [0, colorsKey(c.colors)];
-		if (c.kind === "clase") return [0, String(DECK_KINDS.indexOf(c.deckKind))];
-		if (c.kind === "idioma") return c.language ? [0, c.language] : [1, ""];
+		if (c.kind === "kind") return [0, String(DECK_KINDS.indexOf(c.deckKind))];
+		if (c.kind === "language") return c.language ? [0, c.language] : [1, ""];
 		return [0, ""];
 	};
 	return order
@@ -332,9 +332,9 @@ export function updateSelection(
 	visibleList: string[],
 	id: string,
 	anchor: string | null,
-	mode: "alternar" | "tramo",
+	mode: "toggle" | "range",
 ): string[] {
-	if (mode === "alternar")
+	if (mode === "toggle")
 		return current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
 	const a = anchor ? visibleList.indexOf(anchor) : -1;
 	const b = visibleList.indexOf(id);
@@ -350,10 +350,10 @@ export function updateSelection(
 export function clickIntent(
 	chosen: number,
 	keys: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean },
-): "tramo" | "alternar" | "abrir" {
-	if (keys.shiftKey) return "tramo";
-	if (keys.ctrlKey || keys.metaKey || chosen > 0) return "alternar";
-	return "abrir";
+): "range" | "toggle" | "open" {
+	if (keys.shiftKey) return "range";
+	if (keys.ctrlKey || keys.metaKey || chosen > 0) return "toggle";
+	return "open";
 }
 
 /**

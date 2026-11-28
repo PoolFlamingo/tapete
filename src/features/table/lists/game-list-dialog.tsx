@@ -114,7 +114,7 @@ export function GameListDialog({
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const side = mobile && horizontal;
-	const [tab, setTab] = useState<"comandante" | "cartas">("cartas");
+	const [tab, setTab] = useState<"commander" | "cards">("cards");
 	const [showWarnings, setShowWarnings] = useState(false);
 	const [all, setAll] = useState<ListCard[] | null>(null);
 	const [name, setName] = useState("");
@@ -146,7 +146,7 @@ export function GameListDialog({
 				setAll(c);
 				setName(list?.name ?? "");
 				setChoice(initial);
-				setTab(initial.commanders.length === 0 ? "comandante" : "cartas");
+				setTab(initial.commanders.length === 0 ? "commander" : "cards");
 			})
 			.catch((e) => {
 				toast.error(errorMessage(e));
@@ -233,7 +233,7 @@ export function GameListDialog({
 			type="button"
 			onClick={onPress}
 			className={cn(
-				"relative shrink-0 overflow-hidden rounded-carta bg-muted transition",
+				"relative shrink-0 overflow-hidden rounded-card bg-muted transition",
 				mobile ? "h-[129px] w-[92px]" : "h-[105px] w-[75px]",
 				chosen ? "ring-2 ring-primary" : "opacity-45 hover:opacity-80",
 			)}
@@ -431,7 +431,7 @@ export function GameListDialog({
 	// ── Mobile
 	if (mobile) {
 		// Sideways with the keyboard about 120 dp remain: only the fields and the cards.
-		const hiddenWithKeyboard = "landscape:[[data-teclado]_&]:hidden";
+		const hiddenWithKeyboard = "landscape:[[data-keyboard]_&]:hidden";
 		const footer = (
 			<DialogFooter className={cn("!flex-row items-center gap-1.5", hiddenWithKeyboard)}>
 				{list && (
@@ -526,14 +526,14 @@ export function GameListDialog({
 							type="single"
 							variant="outline"
 							value={tab}
-							onValueChange={(v) => (v === "comandante" || v === "cartas") && setTab(v)}
+							onValueChange={(v) => (v === "commander" || v === "cards") && setTab(v)}
 							className="min-w-0 flex-1"
 						>
-							<ToggleGroupItem value="comandante" className="min-w-0 flex-1 gap-1 px-1 text-xs">
+							<ToggleGroupItem value="commander" className="min-w-0 flex-1 gap-1 px-1 text-xs">
 								<Icon icon="game-icons:crown" className="size-3.5" />
 								<span className="truncate">{t("Commander##card")}</span>
 							</ToggleGroupItem>
-							<ToggleGroupItem value="cartas" className="min-w-0 flex-1 px-1 text-xs">
+							<ToggleGroupItem value="cards" className="min-w-0 flex-1 px-1 text-xs">
 								<span className="truncate">{t("Cards")}</span>
 							</ToggleGroupItem>
 						</ToggleGroup>
@@ -541,7 +541,7 @@ export function GameListDialog({
 					<span className={cn(!commander && "ml-auto")}>{tally}</span>
 				</div>
 				<ScrollArea className="min-h-0 flex-1 rounded-lg border">
-					{commander && tab === "comandante" ? commanderGrid : cardGrid}
+					{commander && tab === "commander" ? commanderGrid : cardGrid}
 				</ScrollArea>
 			</div>
 		) : (

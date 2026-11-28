@@ -18,7 +18,7 @@ export function Updates() {
 	const { t, message } = useLang();
 	const id = useId();
 	const automatic = useUi((s) => s.autoUpdate);
-	const { supported, actual: current, step, info, progress, error, systemInstalls } = useUpdate();
+	const { supported, current, step, info, progress, error, systemInstalls } = useUpdate();
 
 	useEffect(() => {
 		void useUpdate.getState().start();
@@ -31,14 +31,14 @@ export function Updates() {
 		if (next && useUi.getState().autoUpdate) await a.download();
 	};
 	const install = () => {
-		toast.dismiss("actualizacion");
+		toast.dismiss("update");
 		useUpdate
 			.getState()
 			.install()
 			.catch((e) => toast.error(message(e)));
 	};
 
-	const busy = step === "buscando" || step === "bajando" || step === "instalando";
+	const busy = step === "checking" || step === "downloading" || step === "installing";
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border p-2.5">
 			<div className="flex items-center justify-between gap-2.5">
@@ -48,7 +48,7 @@ export function Updates() {
 				</span>
 				{supported && (
 					<Button size="xs" variant="outline" onClick={searchRef} disabled={busy}>
-						{step === "buscando" ? (
+						{step === "checking" ? (
 							<Icon icon="lucide:loader-2" className="animate-spin" />
 						) : (
 							<Icon icon="lucide:refresh-cw" />
@@ -82,7 +82,7 @@ export function Updates() {
 						/>
 					</div>
 					<UpdateStatus />
-					{step === "disponible" && info && (
+					{step === "available" && info && (
 						<Button
 							size="xs"
 							variant="outline"
@@ -93,14 +93,14 @@ export function Updates() {
 							{t("Download {version}", { version: info.version })}
 						</Button>
 					)}
-					{(step === "lista" || step === "instalando") && info && (
+					{(step === "ready" || step === "installing") && info && (
 						<Button
 							size="xs"
 							className="self-start"
 							onClick={install}
-							disabled={step === "instalando"}
+							disabled={step === "installing"}
 						>
-							{step === "instalando" ? (
+							{step === "installing" ? (
 								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
 								<Icon icon="lucide:arrow-up-circle" />
@@ -108,7 +108,7 @@ export function Updates() {
 							{systemInstalls ? t("Install") : t("Restart and update")}
 						</Button>
 					)}
-					{progress !== null && step === "bajando" && (
+					{progress !== null && step === "downloading" && (
 						<div className="flex items-center gap-2 text-[11px] text-muted-foreground">
 							<Progress value={progress} className="h-1.5 flex-1" />
 							<span>{`${progress} %`}</span>
@@ -126,7 +126,7 @@ export function Updates() {
 							{t("Download from GitHub")}
 						</Button>
 					)}
-					{info?.notes && step !== "al-dia" && (
+					{info?.notes && step !== "up-to-date" && (
 						<ScrollArea className="rounded-md border" viewportClassName="max-h-40">
 							<p className="p-2.5 font-mono text-[11px] break-words whitespace-pre-wrap text-muted-foreground">
 								{info.notes}
@@ -135,7 +135,7 @@ export function Updates() {
 					)}
 				</>
 			)}
-			{current && step === "al-dia" && (
+			{current && step === "up-to-date" && (
 				<p className="text-[11px] text-muted-foreground">
 					{t("You have the latest version ({version}).", { version: current })}
 				</p>
@@ -158,11 +158,11 @@ function UpdateStatus() {
 	const bySystem = useUpdate((s) => s.systemInstalls);
 	if (!info) return null;
 	const text =
-		step === "disponible"
+		step === "available"
 			? t("A new version is available: {version}.", { version: info.version })
-			: step === "bajando"
+			: step === "downloading"
 				? t("Downloading {version}…", { version: info.version })
-				: step === "lista"
+				: step === "ready"
 					? bySystem
 						? t("{version} is ready. Android will ask you to confirm the installation.", {
 								version: info.version,
@@ -172,7 +172,7 @@ function UpdateStatus() {
 									version: info.version,
 								})
 							: t("{version} is ready. It installs when you restart.", { version: info.version })
-					: step === "instalando"
+					: step === "installing"
 						? t("Installing {version}…", { version: info.version })
 						: null;
 	return text && <p className="text-xs font-medium">{text}</p>;
@@ -186,20 +186,20 @@ export function RestartToUpdate() {
 	const step = useUpdate((s) => s.step);
 	const info = useUpdate((s) => s.info);
 	const bySystem = useUpdate((s) => s.systemInstalls);
-	if ((step !== "lista" && step !== "instalando") || !info) return null;
+	if ((step !== "ready" && step !== "installing") || !info) return null;
 	return (
 		<Button
 			size="xs"
 			onClick={() => {
-				toast.dismiss("actualizacion");
+				toast.dismiss("update");
 				useUpdate
 					.getState()
 					.install()
 					.catch((e) => toast.error(message(e)));
 			}}
-			disabled={step === "instalando"}
+			disabled={step === "installing"}
 		>
-			{step === "instalando" ? (
+			{step === "installing" ? (
 				<Icon icon="lucide:loader-2" className="animate-spin" />
 			) : (
 				<Icon icon="lucide:arrow-up-circle" />

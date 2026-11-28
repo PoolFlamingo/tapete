@@ -7,19 +7,19 @@ import type { CardView } from "@/bindings/CardView";
  * what can be done with them is still up to the engine.
  */
 
-export type HandGrouping = "tipo" | "coste";
+export type HandGrouping = "type" | "cost";
 
 /** The groups by type, in the order they are shown. */
 export const TYPES = [
-	"tierra",
-	"criatura",
+	"land",
+	"creature",
 	"planeswalker",
-	"instantaneo",
-	"conjuro",
-	"artefacto",
-	"encantamiento",
-	"batalla",
-	"otro",
+	"instant",
+	"sorcery",
+	"artifact",
+	"enchantment",
+	"battle",
+	"other",
 ] as const;
 export type HandCardType = (typeof TYPES)[number];
 
@@ -31,18 +31,18 @@ type HandCard = Pick<CardView, "id" | "origin">;
 /** A card's group by type: the first that fits (an artifact creature is a creature). */
 export function handCardType(c: HandCard): HandCardType {
 	const i = c.origin?.info;
-	if (!i) return "otro";
+	if (!i) return "other";
 	// Of a double-faced card the front one counts.
 	const t = (i.kind ?? "").toLowerCase().split(" // ")[0] ?? "";
-	if (i.isLand) return "tierra";
-	if (i.isCreature) return "criatura";
+	if (i.isLand) return "land";
+	if (i.isCreature) return "creature";
 	if (t.includes("planeswalker")) return "planeswalker";
-	if (t.includes("instant")) return "instantaneo";
-	if (t.includes("sorcery")) return "conjuro";
-	if (t.includes("artifact")) return "artefacto";
-	if (t.includes("enchantment")) return "encantamiento";
-	if (t.includes("battle")) return "batalla";
-	return "otro";
+	if (t.includes("instant")) return "instant";
+	if (t.includes("sorcery")) return "sorcery";
+	if (t.includes("artifact")) return "artifact";
+	if (t.includes("enchantment")) return "enchantment";
+	if (t.includes("battle")) return "battle";
+	return "other";
 }
 
 /** A card's converted mana cost, capped at `MAX_COST`; lands, apart (`null`). */
@@ -54,12 +54,12 @@ export function handCost(c: HandCard): number | null {
 }
 
 export type HandGroup =
-	| { by: "tipo"; key: HandCardType; ids: CardId[] }
-	| { by: "coste"; key: number | "tierras"; ids: CardId[] };
+	| { by: "type"; key: HandCardType; ids: CardId[] }
+	| { by: "cost"; key: number | "lands"; ids: CardId[] };
 
 /** The hand's groups (without the empty ones), in order. */
 export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
-	if (by === "tipo") {
+	if (by === "type") {
 		const groups = new Map<HandCardType, CardId[]>();
 		for (const c of cards) {
 			const t = handCardType(c);
@@ -67,7 +67,7 @@ export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 		}
 		return TYPES.flatMap((key) => {
 			const ids = groups.get(key);
-			return ids ? [{ by: "tipo" as const, key: key, ids }] : [];
+			return ids ? [{ by: "type" as const, key: key, ids }] : [];
 		});
 	}
 	const lands: CardId[] = [];
@@ -79,8 +79,8 @@ export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 	}
 	const groups: HandGroup[] = [...costs.entries()]
 		.sort((a, b) => a[0] - b[0])
-		.map(([key, ids]) => ({ by: "coste" as const, key: key, ids }));
-	return lands.length > 0 ? [{ by: "coste", key: "tierras", ids: lands }, ...groups] : groups;
+		.map(([key, ids]) => ({ by: "cost" as const, key: key, ids }));
+	return lands.length > 0 ? [{ by: "cost", key: "lands", ids: lands }, ...groups] : groups;
 }
 
 /**

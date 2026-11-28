@@ -38,7 +38,7 @@ describe("table geometry", () => {
 
 	it("the destination depends on where it is dropped", () => {
 		const d = layoutBoard(1280, 720);
-		const library = d.zones.biblioteca;
+		const library = d.zones.library;
 		expect(dropDestination(d, library.x + 5, library.y + 5)?.position).toEqual({ type: "top" });
 		// Dropping on the bottom half does not hide the card: it still goes on top.
 		expect(dropDestination(d, library.x + 5, library.y + library.h - 5)?.position).toEqual({
@@ -48,7 +48,7 @@ describe("table geometry", () => {
 		expect(dropDestination(d, library.x + 5, library.y + 5, true)?.position).toEqual({
 			type: "bottom",
 		});
-		const graveyard = d.zones.cementerio;
+		const graveyard = d.zones.graveyard;
 		expect(dropDestination(d, graveyard.x + 2, graveyard.y + 2)?.zone).toEqual({
 			type: "owned",
 			zone: "graveyard",

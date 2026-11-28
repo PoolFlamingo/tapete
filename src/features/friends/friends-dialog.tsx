@@ -43,7 +43,7 @@ export function FriendsDialog() {
 				unsavedChanges={false}
 			>
 				{/* In landscape with the keyboard only about 150 dp are left: what is left is for the chat. */}
-				<DialogHeader className="landscape:[[data-formato=movil][data-teclado]_&]:hidden">
+				<DialogHeader className="landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden">
 					<DialogTitle className="flex items-center gap-1.5">
 						<Icon icon="lucide:users" className="size-4 text-primary" />
 						{t("Friends")}

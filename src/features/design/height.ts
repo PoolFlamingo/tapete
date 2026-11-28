@@ -2,7 +2,7 @@
  * The height of a screen that is actually visible on mobile. The Android keyboard only shrinks the
  * visual viewport (`window.visualViewport`): the window keeps measuring the same and `dvh` does not
  * find out, so whatever was at the bottom gets covered. This gives the height of a container that
- * starts at `arriba` (px from the window edge) cut down to what is visible.
+ * starts at `top` (px from the window edge) cut down to what is visible.
  */
 export function visibleHeight(m: {
 	/** The container's height without the keyboard. */

@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -30,7 +30,7 @@ import { changesCard, isLinked, link, unlink } from "./link";
  */
 export function LinkDialog() {
 	const dialog = useUi((s) => s.dialog);
-	const id = dialog?.kind === "vincular" ? dialog.id : null;
+	const id = dialog?.kind === "link" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
 		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().open(null)}>
@@ -49,7 +49,7 @@ function Content({ card }: { card: DeckCard }) {
 	// The image language read from the footer with OCR (“NEO • SP” → es).
 	const [footerLanguage, setFooterLanguage] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<CardSummary | null>(null);
-	const [busy, setBusy] = useState<"buscar" | "ocr" | "vincular" | null>(null);
+	const [busy, setBusy] = useState<"search" | "ocr" | "link" | null>(null);
 	const [ocrReady, setOcrReady] = useState(true);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 
@@ -61,7 +61,7 @@ function Content({ card }: { card: DeckCard }) {
 
 	const identify = async (text: string, ocr: boolean) => {
 		if (!card.front) return;
-		setBusy(ocr ? "ocr" : "buscar");
+		setBusy(ocr ? "ocr" : "search");
 		try {
 			const r = await call("card_identify", { blob: card.front.blob, hint: text || null, ocr });
 			setResults(r.candidates);
@@ -87,7 +87,7 @@ function Content({ card }: { card: DeckCard }) {
 	/** Links with the chosen one (or with the one passed: the double click). */
 	const accept = async (c: CardSummary | null = chosen) => {
 		if (!c || busy !== null) return;
-		setBusy("vincular");
+		setBusy("link");
 		try {
 			const withoutDesign = !!card.design && changesCard(card, c);
 			const name = await link(card.id, c, footerLanguage);
@@ -123,7 +123,7 @@ function Content({ card }: { card: DeckCard }) {
 			<div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
 				{/* On mobile the custom image and the OCR go in a row at the top; from tablet up, in a column. */}
 				<div className="flex shrink-0 gap-2.5 sm:w-52 sm:flex-col sm:gap-2">
-					<div className="aspect-[63/88] w-20 shrink-0 overflow-hidden rounded-carta bg-muted sm:w-full">
+					<div className="aspect-[63/88] w-20 shrink-0 overflow-hidden rounded-card bg-muted sm:w-full">
 						{image && <img src={image} alt="" className="size-full object-cover" />}
 					</div>
 					<div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -168,7 +168,7 @@ function Content({ card }: { card: DeckCard }) {
 					</div>
 				</div>
 				<div className="flex min-w-0 flex-1 flex-col gap-2.5">
-					<div className="flex gap-1.5" data-filtro="">
+					<div className="flex gap-1.5" data-filter="">
 						<div className="relative flex-1">
 							<Icon
 								icon="lucide:search"
@@ -187,7 +187,7 @@ function Content({ card }: { card: DeckCard }) {
 							onClick={() => identify(q, false)}
 							disabled={busy !== null || q.trim().length < 3}
 						>
-							{busy === "buscar" ? (
+							{busy === "search" ? (
 								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
 								<Icon icon="lucide:search" />
@@ -195,7 +195,7 @@ function Content({ card }: { card: DeckCard }) {
 							{t("Search")}
 						</Button>
 					</div>
-					<DialogCuerpo className="min-h-64 flex-1" onViewportChange={setViewport}>
+					<DialogBody className="min-h-64 flex-1" onViewportChange={setViewport}>
 						<ScrollRootContext.Provider value={viewport}>
 							{results === null ? (
 								<p className="py-16 text-center text-xs text-muted-foreground">
@@ -218,7 +218,7 @@ function Content({ card }: { card: DeckCard }) {
 								/>
 							)}
 						</ScrollRootContext.Provider>
-					</DialogCuerpo>
+					</DialogBody>
 				</div>
 			</div>
 			<DialogFooter className="items-center sm:justify-between">
@@ -238,7 +238,7 @@ function Content({ card }: { card: DeckCard }) {
 					<span className="hidden sm:block" />
 				)}
 				<Button size="sm" onClick={() => accept()} disabled={!chosen || busy !== null}>
-					{busy === "vincular" ? (
+					{busy === "link" ? (
 						<Icon icon="lucide:loader-2" className="animate-spin" />
 					) : (
 						<Icon icon="lucide:link-2" />

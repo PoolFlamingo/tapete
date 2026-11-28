@@ -219,7 +219,7 @@ export function DesignPreview({
 		if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
 		frameRequest.current = null;
 		const m = frame.current;
-		const g = m && gestures.tomar();
+		const g = m && gestures.take();
 		if (!m || !g) return;
 		const r = m.getBoundingClientRect();
 		const zoom = liveRef.current?.zoom ?? art?.framing.zoom ?? 1;
@@ -238,17 +238,17 @@ export function DesignPreview({
 		requestLayer();
 		e.currentTarget.setPointerCapture(e.pointerId);
 		applyGestures();
-		gestures.bajar(e.pointerId, e.clientX, e.clientY);
+		gestures.press(e.pointerId, e.clientX, e.clientY);
 	};
 	const onMove = (e: React.PointerEvent) => {
 		if (gestures.amount() === 0) return;
-		gestures.mover(e.pointerId, e.clientX, e.clientY);
+		gestures.move(e.pointerId, e.clientX, e.clientY);
 		if (frameRequest.current === null) frameRequest.current = requestAnimationFrame(applyGestures);
 	};
 	const onRelease = (e: React.PointerEvent) => {
 		if (gestures.amount() === 0) return;
 		applyGestures();
-		gestures.subir(e.pointerId);
+		gestures.lift(e.pointerId);
 		if (gestures.amount() === 0) finishGesture();
 	};
 	const onWheel = (e: React.WheelEvent) => {
@@ -266,7 +266,7 @@ export function DesignPreview({
 	const faceName = (i: number) =>
 		printedFaces > 1 ? t("Face {n}", { n: i + 1 }) : t("Part {n}", { n: i + 1 });
 	return (
-		<div className="flex h-full flex-col" data-tutorial="disenar-vista">
+		<div className="flex h-full flex-col" data-tutorial="design-view">
 			{!compact && (
 				<div className="flex shrink-0 items-center gap-2.5 border-b px-3 py-2">
 					<LanguagePicker
@@ -364,7 +364,7 @@ export function DesignPreview({
 							className="size-full object-contain drop-shadow-lg"
 						/>
 					) : (
-						<div className="flex size-full items-center justify-center rounded-carta bg-muted">
+						<div className="flex size-full items-center justify-center rounded-card bg-muted">
 							{loading ? (
 								<Icon
 									icon="lucide:loader-2"
@@ -409,7 +409,7 @@ export function DesignPreview({
 				</div>
 				{/* Outside the card: inside it, the touch would start a drag. */}
 				{hasArt && shown && isTouch && (
-					<TouchHelp className="absolute right-2 bottom-2 [[data-tactil]_&]:size-10 bg-background/80">
+					<TouchHelp className="absolute right-2 bottom-2 [[data-touch]_&]:size-10 bg-background/80">
 						{t(
 							"Drag with one finger to move the illustration; with two fingers you zoom in or out.",
 						)}

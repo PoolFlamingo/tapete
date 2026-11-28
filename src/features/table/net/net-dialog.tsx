@@ -11,7 +11,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
@@ -134,7 +134,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 	const invitedFriend = useFriends((s) => s.state?.friends.find((a) => a.key === s.inviteTo));
 	const autoJoined = useRef(false);
 	const [role, setRole] = useState<RoomRole>("player");
-	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
+	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
 	const [busy, setBusy] = useState(false);
 	const noDeck = !prepare.deckId || prepare.withoutList;
 
@@ -175,7 +175,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 	});
 
 	return (
-		<DialogCuerpo>
+		<DialogBody>
 			{(fromInvite || inviteTo) && noDeck && (
 				<p className="mb-2.5 rounded-lg border border-amber-500/60 p-2 text-xs">
 					{fromInvite
@@ -251,7 +251,7 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 					</Button>
 				</section>
 			</div>
-		</DialogCuerpo>
+		</DialogBody>
 	);
 }
 
@@ -260,8 +260,8 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const netRole = useNet((s) => s.role);
 	const code = useNet((s) => s.code);
 	const room = useNet((s) => s.room);
-	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
-	const [copied, setCopied] = useState<"codigo" | "enlace" | null>(null);
+	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
+	const [copied, setCopied] = useState<"code" | "link" | null>(null);
 	const isHost = netRole === "host";
 	// The host only says which deck they are seen with (it is prepared on start); a
 	// guest prepares it and sends it to the host.
@@ -313,8 +313,8 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const canShare = useCanShare();
 	// The web link (opens the app or leads to downloading it) goes without the host's IPs.
 	const link = async () => (code ? call("deep_link_invitation", { code: code }) : null);
-	const copy = async (what: "codigo" | "enlace") => {
-		const text = what === "codigo" ? code : await link().catch(() => null);
+	const copy = async (what: "code" | "link") => {
+		const text = what === "code" ? code : await link().catch(() => null);
 		if (!text || !(await copyText(text))) return;
 		setCopied(what);
 		window.setTimeout(() => setCopied(null), 1500);
@@ -336,7 +336,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	}));
 	const seatName = (i: number) => seats[i]?.name || `${t("Player")} ${i + 1}`;
 	const problem = teamsProblem(seats, settings.mode);
-	const byTeams = settings.mode === "equipos";
+	const byTeams = settings.mode === "teams";
 
 	const start = () => {
 		const config = buildConfig(
@@ -346,7 +346,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 			t("Against the archenemy"),
 		);
 		// Without teams, the options chosen when preparing the table apply.
-		const base = settings.mode === "ninguno" ? prepare.options : config.options;
+		const base = settings.mode === "none" ? prepare.options : config.options;
 		if (base) config.options = { ...base, othersBattlefieldProtected: protectedBattlefield };
 		void startNetGame(config, ids.slice(1));
 	};
@@ -363,13 +363,13 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 						<code className="max-h-24 flex-1 overflow-hidden rounded-md border bg-muted/40 p-1.5 font-mono text-[10px] break-all select-text">
 							{code}
 						</code>
-						<Button size="sm" variant="outline" onClick={() => void copy("codigo")}>
-							{copied === "codigo" ? (
+						<Button size="sm" variant="outline" onClick={() => void copy("code")}>
+							{copied === "code" ? (
 								<Icon icon="lucide:check" className="size-3.5" />
 							) : (
 								<Icon icon="lucide:copy" className="size-3.5" />
 							)}
-							{copied === "codigo" ? t("Copied") : t("Copy")}
+							{copied === "code" ? t("Copied") : t("Copy")}
 						</Button>
 						{canShare ? (
 							// Android's app chooser: the link, to send it by messaging.
@@ -378,19 +378,19 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 								{t("Share")}
 							</Button>
 						) : (
-							<Button size="sm" variant="outline" onClick={() => void copy("enlace")}>
-								{copied === "enlace" ? (
+							<Button size="sm" variant="outline" onClick={() => void copy("link")}>
+								{copied === "link" ? (
 									<Icon icon="lucide:check" className="size-3.5" />
 								) : (
 									<Icon icon="lucide:link" className="size-3.5" />
 								)}
-								{copied === "enlace" ? t("Copied") : t("Copy link")}
+								{copied === "link" ? t("Copied") : t("Copy link")}
 							</Button>
 						)}
 					</div>
 				</div>
 			)}
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-2.5 p-1">
 					{isHost && code && <InviteFriends code={code} />}
 					<RoomChoice
@@ -440,7 +440,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 												<SortableRow
 													i={i}
 													label={t("Move {player}", { player: nameOf(id) })}
-													alMover={seatButtons(ids.length, i, reorder, 1)}
+													onMove={seatButtons(ids.length, i, reorder, 1)}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">
 														{content}
@@ -544,7 +544,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 						</>
 					)}
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			{isHost ? (
 				<p className="text-[11px] text-muted-foreground">
 					{t(

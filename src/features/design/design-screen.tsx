@@ -39,11 +39,11 @@ import { useSummary } from "./use-summary";
 import { useVisibleHeight } from "./use-visible-height";
 
 /** The “ⓘ” next to a button, as tall as the button with a finger. */
-const LARGE_HELP = "[[data-tactil]_&]:size-10";
+const LARGE_HELP = "[[data-touch]_&]:size-10";
 
 /** The panel handles: thicker with a finger (the 1 px border cannot be grabbed). */
 const TOUCH_HANDLE =
-	"[[data-tactil]_&]:w-2 [[data-tactil]_&>div]:h-8 [[data-tactil]_&>div]:w-5 [[data-tactil]_&_svg]:size-4";
+	"[[data-touch]_&]:w-2 [[data-touch]_&>div]:h-8 [[data-touch]_&>div]:w-5 [[data-touch]_&_svg]:size-4";
 
 /**
  * **Design**: the third view. On the left, the deck's cards and their status; in the middle, the
@@ -70,11 +70,11 @@ export function DesignScreen() {
 		void setDesignLanguage(l, t, message).then(() => setFontsVersion((v) => v + 1));
 	const designing = useUi((s) => s.designing);
 	const { size: sizeClass, touch: isTouch, horizontal } = useFormFactor();
-	const mobile = sizeClass === "movil";
+	const mobile = sizeClass === "phone";
 	// Three panels only fit on desktop; on a tablet the list comes up in a sheet. Tablet only with a
 	// finger (like `app-shell`): a 960–1023 px desktop window with a mouse counts as “tablet” by
 	// width and must not change.
-	const listInSheet = mobile || (sizeClass === "tableta" && isTouch);
+	const listInSheet = mobile || (sizeClass === "tablet" && isTouch);
 	const [listOpen, setListOpen] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(false);
 	const layout = useDefaultLayout({
@@ -93,7 +93,7 @@ export function DesignScreen() {
 	const [packs, setPacks] = useState<PackInfo[]>([]);
 	const [symbols, setSymbols] = useState<number | null>(null);
 	const resources = useMemo(
-		() => ({ colecciones: collections, packs, simbolos: symbols, versionLetras: fontsVersion }),
+		() => ({ collectionList: collections, packs, symbolList: symbols, fontsVersion: fontsVersion }),
 		[collections, packs, symbols, fontsVersion],
 	);
 	const byCopies = useUi((s) => s.designCopies);
@@ -161,7 +161,7 @@ export function DesignScreen() {
 	// What will be done, after saving or discarding, when leaving a card with unsaved changes.
 	const [pending, setPending] = useState<(() => void) | null>(null);
 	const jumpTo = (id: string) => {
-		if (b.cambiado) return setPending(() => () => go(id));
+		if (b.changed) return setPending(() => () => go(id));
 		go(id);
 	};
 	// The arrows (the bar and Alt+←/→) ask too.
@@ -169,10 +169,10 @@ export function DesignScreen() {
 		(dir: 1 | -1) => {
 			const id = neighbor(eligible, designing, dir, byCopies);
 			if (!id) return;
-			if (b.cambiado) setPending(() => () => go(id));
+			if (b.changed) setPending(() => () => go(id));
 			else go(id);
 		},
-		[eligible, designing, byCopies, go, b.cambiado],
+		[eligible, designing, byCopies, go, b.changed],
 	);
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
@@ -197,7 +197,7 @@ export function DesignScreen() {
 	// card through here.
 	const saveNow = useRef<() => Promise<boolean>>(async () => false);
 	saveNow.current = saveCard;
-	const hasChanges = b.cambiado;
+	const hasChanges = b.changed;
 	useEffect(() => {
 		if (!hasChanges) return;
 		useEditing.getState().set({ save: () => saveNow.current() });
@@ -223,7 +223,7 @@ export function DesignScreen() {
 		const current = group?.cards[copy];
 		if (!current) return;
 		// What has been done so far is saved first, so that the variant starts from it.
-		if (b.cambiado && !(await b.save(false))) return;
+		if (b.changed && !(await b.save(false))) return;
 		const id = newId();
 		useDeck.getState().setCards((cs) => withVariant(cs, current.id, id));
 		setOnlyThis(true);
@@ -263,7 +263,7 @@ export function DesignScreen() {
 				</>
 			)}
 			<WithHelp
-				className={cn(!mobile && "[[data-tactil]_&]:ml-auto")}
+				className={cn(!mobile && "[[data-touch]_&]:ml-auto")}
 				helpClassName={LARGE_HELP}
 				content={t(
 					"Adds another copy of this card with a copy of this design, marked as a design variant: it is printed but does not count towards the deck. What you have so far is saved first.",
@@ -277,7 +277,7 @@ export function DesignScreen() {
 						setMoreOpen(false);
 						void createVariant();
 					}}
-					disabled={b.guardando}
+					disabled={b.saving}
 				>
 					<Icon icon="lucide:copy-plus" />
 					{t("Create variant")}
@@ -327,7 +327,7 @@ export function DesignScreen() {
 				size="sm"
 				variant="ghost"
 				onClick={b.discard}
-				disabled={!b.cambiado}
+				disabled={!b.changed}
 				aria-label={t("Discard the changes")}
 			>
 				<Icon icon="lucide:undo-2" />
@@ -341,9 +341,9 @@ export function DesignScreen() {
 				variant="outline"
 				className={cn(mobile && "flex-1")}
 				onClick={() => save(false)}
-				disabled={b.guardando}
+				disabled={b.saving}
 			>
-				{b.guardando ? (
+				{b.saving ? (
 					<Icon icon="lucide:loader-2" className="animate-spin" />
 				) : (
 					<Icon icon="lucide:save" />
@@ -354,7 +354,7 @@ export function DesignScreen() {
 				size="sm"
 				className={cn(mobile && "flex-1")}
 				onClick={() => save(true)}
-				disabled={b.guardando}
+				disabled={b.saving}
 			>
 				{t("Save and next")}
 			</Button>
@@ -400,7 +400,7 @@ export function DesignScreen() {
 			<Dialog open={listOpen} onOpenChange={setListOpen}>
 				{listOpen && (
 					<Sheet
-						side={mobile ? "abajo" : "derecha"}
+						side={mobile ? "bottom" : "right"}
 						className={cn(MENU_SHEET_CLASSES, mobile && "h-[85dvh]")}
 					>
 						<SheetHeader
@@ -447,23 +447,23 @@ export function DesignScreen() {
 				<MenuRow
 					icon="lucide:wand-2"
 					text={t("Design the deck")}
-					onClick={() => useUi.getState().open({ kind: "disenarDeck" })}
+					onClick={() => useUi.getState().open({ kind: "designDeck" })}
 				/>
 				<MenuRow
 					icon="lucide:image-down"
 					text={t("Export images")}
-					onClick={() => useUi.getState().open({ kind: "exportarPng" })}
+					onClick={() => useUi.getState().open({ kind: "exportPng" })}
 					disabled={!cards?.some((c) => c.design)}
 				/>
 				<MenuRow
 					icon="lucide:library"
 					text={t("Collections")}
-					onClick={() => useUi.getState().open({ kind: "colecciones" })}
+					onClick={() => useUi.getState().open({ kind: "collections" })}
 				/>
 				<MenuRow
 					icon="lucide:sliders-horizontal"
 					text={t("Fonts, frames and symbols")}
-					onClick={() => useUi.getState().open({ kind: "recursosDiseno" })}
+					onClick={() => useUi.getState().open({ kind: "designResources" })}
 				/>
 			</MenuSheet>
 			<ConfirmDialog
@@ -495,9 +495,9 @@ export function DesignScreen() {
 				className={cn(
 					"flex shrink-0 items-center gap-0.5 border-b px-1 py-0.5",
 					// In landscape with the keyboard, every row counts: the field comes first.
-					horizontal && "col-start-2 row-start-1 [[data-teclado]_&]:hidden",
+					horizontal && "col-start-2 row-start-1 [[data-keyboard]_&]:hidden",
 				)}
-				data-tutorial="disenar-barra"
+				data-tutorial="design-bar"
 			>
 				<Button
 					size="sm"
@@ -564,10 +564,10 @@ export function DesignScreen() {
 		const footer = b.design && (
 			<div
 				className={cn(
-					"flex shrink-0 items-center gap-1.5 border-t p-1.5 [[data-teclado]_&]:hidden",
+					"flex shrink-0 items-center gap-1.5 border-t p-1.5 [[data-keyboard]_&]:hidden",
 					horizontal && "col-start-2 row-start-3",
 				)}
-				data-tutorial="disenar-pie"
+				data-tutorial="design-footer"
 			>
 				{discardButton}
 				{saveButtons}
@@ -611,8 +611,8 @@ export function DesignScreen() {
 	return (
 		<div className="flex h-full flex-col">
 			<div
-				className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 [[data-tactil]_&]:flex-wrap"
-				data-tutorial="disenar-barra"
+				className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 [[data-touch]_&]:flex-wrap"
+				data-tutorial="design-bar"
 			>
 				{listInSheet && (
 					<Button size="sm" variant="outline" onClick={() => setListOpen(true)}>
@@ -638,7 +638,7 @@ export function DesignScreen() {
 				</Button>
 				{/* The keyboard arrows do not exist with a finger. */}
 				{!isTouch && <span className="text-[11px] text-muted-foreground">Alt+← / Alt+→</span>}
-				<div className="ml-auto flex items-center gap-1.5 [[data-tactil]_&]:flex-wrap">
+				<div className="ml-auto flex items-center gap-1.5 [[data-touch]_&]:flex-wrap">
 					<WithHelp
 						helpClassName={LARGE_HELP}
 						content={t("Renumbers the cards in deck order (hand-written numbers stay).")}
@@ -656,7 +656,7 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().open({ kind: "disenarDeck" })}
+						onClick={() => useUi.getState().open({ kind: "designDeck" })}
 					>
 						<Icon icon="lucide:wand-2" />
 						{t("Design the deck")}
@@ -664,7 +664,7 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().open({ kind: "exportarPng" })}
+						onClick={() => useUi.getState().open({ kind: "exportPng" })}
 						disabled={!cards?.some((c) => c.design)}
 					>
 						<Icon icon="lucide:image-down" />
@@ -673,14 +673,14 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().open({ kind: "colecciones" })}
+						onClick={() => useUi.getState().open({ kind: "collections" })}
 					>
 						{t("Collections")}
 					</Button>
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().open({ kind: "recursosDiseno" })}
+						onClick={() => useUi.getState().open({ kind: "designResources" })}
 					>
 						<Icon icon="lucide:sliders-horizontal" />
 						{t("Fonts, frames and symbols")}
@@ -688,7 +688,7 @@ export function DesignScreen() {
 				</div>
 			</div>
 			<ResizablePanelGroup
-				key={listInSheet ? "dos" : "tres"}
+				key={listInSheet ? "two" : "three"}
 				orientation="horizontal"
 				defaultLayout={layout.defaultLayout}
 				onLayoutChanged={layout.onLayoutChanged}
@@ -730,11 +730,11 @@ export function DesignScreen() {
 							</div>
 							<div
 								className="flex shrink-0 flex-col gap-2 border-t p-2.5"
-								data-tutorial="disenar-pie"
+								data-tutorial="design-footer"
 							>
 								{copiesRow}
 								{copyOptions}
-								<div className="flex items-center gap-1.5 [[data-tactil]_&]:flex-wrap">
+								<div className="flex items-center gap-1.5 [[data-touch]_&]:flex-wrap">
 									{removeButton}
 									{discardButton}
 									<div className="ml-auto flex gap-1.5">{saveButtons}</div>

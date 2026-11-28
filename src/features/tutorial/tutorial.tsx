@@ -40,7 +40,7 @@ export function Tutorial() {
 function Tour({ view }: { view: View }) {
 	const { t } = useLang();
 	const { size, touch } = useFormFactor();
-	const mobile = size === "movil";
+	const mobile = size === "phone";
 	const steps = useMemo(() => applyFormFactor(STEPS[view], touch), [view, touch]);
 	const [i, setI] = useState(0);
 	const [rect, setRect] = useState<Rect | null>(null);
@@ -96,10 +96,10 @@ function Tour({ view }: { view: View }) {
 	if (!step) return null;
 	const placement = cardPlacement(rect, height, window.innerWidth, window.innerHeight);
 	const side = mobileSide(rect, window.innerHeight);
-	const titleId = "tutorial-titulo";
+	const titleId = "tutorial-title";
 
 	return createPortal(
-		<div className="fixed inset-0 z-[100]" data-tutorial-capa="">
+		<div className="fixed inset-0 z-[100]" data-tutorial-layer="">
 			{rect ? (
 				<div
 					aria-hidden
@@ -120,7 +120,7 @@ function Tour({ view }: { view: View }) {
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby={titleId}
-				data-slot="tutorial-tarjeta"
+				data-slot="tutorial-card"
 				className={cn(
 					"absolute flex flex-col gap-2.5 rounded-[14px] border bg-card p-3.5 text-xs text-card-foreground shadow-xl",
 					!mobile && "transition-[left,top] duration-200",
@@ -132,7 +132,7 @@ function Tour({ view }: { view: View }) {
 								// safe areas.
 								left: 16,
 								right: 16,
-								...(side === "abajo"
+								...(side === "bottom"
 									? { bottom: "calc(env(safe-area-inset-bottom) + 16px)" }
 									: { top: "calc(env(safe-area-inset-top) + 16px)" }),
 							}

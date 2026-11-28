@@ -27,7 +27,7 @@ export function PassTurnButton() {
 			aria-label={t("Pass turn")}
 			// The height of the top bar (which is compact): larger, it ate into the battlefield.
 			className="absolute top-1 right-1 z-[7200] size-11 rounded-full shadow-xl"
-			data-tutorial="mesa-pasar"
+			data-tutorial="table-pass"
 		>
 			<Icon icon="lucide:skip-forward" className="size-5" />
 		</Button>

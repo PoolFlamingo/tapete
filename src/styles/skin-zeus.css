@@ -50,7 +50,7 @@
      (1px/4px) like the original. What broke them was the GPU layer (translateZ)
      that rasterised at low resolution and then scaled; with it removed, the lines
      look sharp again. */
-  --ef-filigrana: repeating-linear-gradient(
+  --ef-filigree: repeating-linear-gradient(
     90deg,
     color-mix(in oklch, var(--foreground) 5%, transparent) 0 1px,
     transparent 1px 4px
@@ -60,11 +60,11 @@
 /* ── Frame: rail (sidebar) + content as panels with relief ──────────────── */
 [data-skin="zeus"] [data-slot="sidebar-inner"] {
   border-right: 1px solid var(--ef-edge);
-  background: var(--ef-filigrana), var(--ef-rail-surface);
+  background: var(--ef-filigree), var(--ef-rail-surface);
   box-shadow: var(--ef-panel-shadow);
 }
 [data-skin="zeus"] [data-slot="sidebar-inset"] {
-  background: var(--ef-filigrana), var(--ef-panel-surface);
+  background: var(--ef-filigree), var(--ef-panel-surface);
 }
 [data-skin="zeus"] [data-slot="topbar"] {
   border-bottom: 1px solid var(--ef-edge-soft);
@@ -84,7 +84,7 @@
   border: 1px solid var(--ef-edge);
   border-radius: var(--ef-radius-md);
   box-shadow: var(--ef-panel-shadow);
-  background: var(--ef-filigrana), var(--ef-panel-surface);
+  background: var(--ef-filigree), var(--ef-panel-surface);
 }
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
@@ -151,7 +151,7 @@
   border: 1px solid var(--ef-edge);
   border-radius: var(--ef-radius-md);
   box-shadow: var(--ef-panel-shadow);
-  background: var(--ef-filigrana), var(--ef-panel-surface);
+  background: var(--ef-filigree), var(--ef-panel-surface);
 }
 
 /* ── Badges / chips: slight relief ─────────────────────────────────────── */
@@ -172,13 +172,13 @@
   /* The active one is the primary with its text (2026-10-09), as in the other
      skins; Zeus only gives it its relief. Before, it mixed the accent with the
      surface and had a bar at the bottom. */
-  --pestana-activa: var(--primary);
-  --pestana-activa-sombra: var(--ef-button-shadow);
-  --pestana-activa-texto: var(--primary-foreground);
+  --active-tab: var(--primary);
+  --active-tab-shadow: var(--ef-button-shadow);
+  --active-tab-text: var(--primary-foreground);
 }
 [data-skin="zeus"] [data-slot="toggle-group-item"]:is([aria-checked="true"], [aria-pressed="true"]) {
-  background: var(--pestana-activa);
-  box-shadow: var(--pestana-activa-sombra);
+  background: var(--active-tab);
+  box-shadow: var(--active-tab-shadow);
   border-radius: calc(var(--ef-radius-sm) - 3px);
 }
 
@@ -188,7 +188,7 @@
   border: 1px solid var(--ef-edge);
   border-radius: var(--ef-radius-md);
   box-shadow: var(--ef-panel-shadow);
-  background: var(--ef-filigrana), var(--ef-panel-surface);
+  background: var(--ef-filigree), var(--ef-panel-surface);
 }
 [data-skin="zeus"] [data-slot="dialog-overlay"] {
   background: color-mix(in oklch, var(--background) 60%, transparent);

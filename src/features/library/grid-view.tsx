@@ -55,8 +55,8 @@ export type DeckSelection = {
 	 */
 	enterSelection?: (id: string) => void;
 	/** With checkboxes several can be selected; without them (Play) only one is selected. */
-	slots: boolean;
-	/** The double click, if it does something other than `abrir` (in the list, `abrir`). */
+	checkboxes: boolean;
+	/** The double click, if it does something other than `open` (in the list, `open`). */
 	onDoubleClick?: (id: string) => void;
 };
 
@@ -95,14 +95,14 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 	const { touch } = useFormFactor();
 	// With a finger and checkboxes: long-pressing selects (one gesture per element; the menu is the
 	// “⋯”). Without checkboxes (Play) the right-click menu stays.
-	const selectsOnHold = touch && sel.slots && !!sel.enterSelection;
+	const selectsOnHold = touch && sel.checkboxes && !!sel.enterSelection;
 	const longPress = useLongPress(() => sel.enterSelection?.(d.id));
 	return (
 		<DeckContextMenu deck={d} disabled={selectsOnHold}>
 			<div
 				ref={setRef}
 				{...(selectsOnHold ? longPress : {})}
-				data-pulsacion-larga={selectsOnHold ? "" : undefined}
+				data-long-press={selectsOnHold ? "" : undefined}
 				className={cn(
 					"group relative flex flex-col gap-2 rounded-xl border bg-card p-2.5 transition-shadow hover:shadow-md",
 					d.id === sel.isOpen && "ring-2 ring-primary",
@@ -113,7 +113,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 					type="button"
 					onClick={(e) => sel.press(d.id, e)}
 					onDoubleClick={sel.onDoubleClick && (() => sel.onDoubleClick?.(d.id))}
-					className="relative aspect-[63/88] w-full overflow-hidden rounded-carta bg-muted"
+					className="relative aspect-[63/88] w-full overflow-hidden rounded-card bg-muted"
 				>
 					{d.thumbnail && visible ? (
 						<img
@@ -130,7 +130,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 					)}
 				</button>
 				{/* On top of the cover: checkbox and favorite. */}
-				{sel.slots && (
+				{sel.checkboxes && (
 					<div
 						className={cn(
 							"absolute top-4 left-4 transition-opacity",
@@ -156,7 +156,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 							"absolute top-1.5 right-1.5 flex size-9 items-center justify-center transition-opacity",
 							d.pinned
 								? "opacity-100"
-								: "opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100",
+								: "opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100",
 						)}
 						aria-label={d.pinned ? t("Remove from favourites") : t("Add to favourites")}
 					>

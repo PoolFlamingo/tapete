@@ -18,7 +18,7 @@ export const PROMPT_MS = 12_000;
 
 /** A key that changes when the cause changes (to ask again). */
 export function causeKey(c: Cause): string {
-	return c.type === "commander" ? `comandante:${c.card}` : c.type;
+	return c.type === "commander" ? `commander:${c.card}` : c.type;
 }
 
 /**

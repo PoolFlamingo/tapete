@@ -4,12 +4,12 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
 import type { ResolveResult } from "@/bindings/ResolveResult";
 
-/** Fake Rust events: `on` subscribes and `emitir` dispatches. */
+/** Fake Rust events: `on` subscribes and `emit` dispatches. */
 const bus = vi.hoisted(() => {
 	const listeners = new Map<string, Set<(p: unknown) => void>>();
 	return {
 		oyentes: listeners,
-		emitir(ev: string, p: unknown) {
+		emit(ev: string, p: unknown) {
 			for (const f of listeners.get(ev) ?? []) f(p);
 		},
 	};
@@ -101,8 +101,8 @@ function rust(r: Responses) {
 			const finished = r.fin;
 			setTimeout(() => {
 				for (const phase of ["lookup", "images"])
-					bus.emitir("resolve://progress", { jobId: 7, progress: { phase, done: 1, total: 2 } });
-				bus.emitir("resolve://done", { jobId: 7, ...finished });
+					bus.emit("resolve://progress", { jobId: 7, progress: { phase, done: 1, total: 2 } });
+				bus.emit("resolve://done", { jobId: 7, ...finished });
 			}, 0);
 			return 7;
 		}
@@ -150,47 +150,47 @@ describe("resolve", () => {
 
 	it("tracks the running job with its phases and closes it when done", async () => {
 		const phases: (string | undefined)[] = [];
-		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.phase));
+		const unlisten = useJob.subscribe((s) => phases.push(s.current?.phase));
 		rust({ fin: { result: result([]), error: null } });
 		const r = resolveDecklist(list(1), t);
-		expect(useJob.getState().actual?.kind).toBe("resolver");
+		expect(useJob.getState().current?.kind).toBe("resolve");
 		await r;
 		unlisten();
 		expect(phases).toContain("Looking up cards…");
 		expect(phases).toContain("Downloading images…");
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("with another job running it fails with Busy and does not overwrite it", async () => {
-		useJob.getState().start("exportar", "x");
+		useJob.getState().start("export", "x");
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Busy", params: {} });
-		expect(useJob.getState().actual?.kind).toBe("exportar");
+		expect(useJob.getState().current?.kind).toBe("export");
 		expect(call).not.toHaveBeenCalled();
 	});
 
 	it("cancelled returns null", async () => {
 		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).resolves.toBeNull();
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("any other error is thrown and the job is closed anyway", async () => {
 		rust({ fin: { result: null, error: { code: "Network", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Network", params: {} });
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("if Rust never gets to start it, the job is closed", async () => {
 		rust({});
 		await expect(resolveDecklist(list(1), t)).rejects.toThrow();
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 });
 
 describe("loadList", () => {
 	it("a list with no cards says so and resolves nothing", async () => {
 		rust({ parse_decklist: () => list(0) });
-		await expect(loadList("// nada", "reemplazar", t)).resolves.toBeNull();
+		await expect(loadList("// nada", "replace", t)).resolves.toBeNull();
 		expect(latest()).toBe("The list has no cards");
 		expect(vi.mocked(call).mock.calls.map((c) => c[0])).toEqual(["parse_decklist"]);
 	});
@@ -201,7 +201,7 @@ describe("loadList", () => {
 			parse_decklist: () => list(2),
 			fin: { result: result([makeCard("a"), makeCard("b")]), error: null },
 		});
-		await expect(loadList("2 Sol Ring", "reemplazar", t)).resolves.toBeNull();
+		await expect(loadList("2 Sol Ring", "replace", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["a", "b"]);
 		expect(useUi.getState().selection).toEqual([]);
 		expect(latest()).toBe("2 cards loaded");
@@ -212,7 +212,7 @@ describe("loadList", () => {
 
 	it("“+ Add” puts them at the end", async () => {
 		rust({ parse_decklist: () => list(1), fin: { result: result([makeCard("a")]), error: null } });
-		await loadList("Sol Ring", "anadir", t);
+		await loadList("Sol Ring", "add", t);
 		expect(ids()).toEqual(["x", "y", "a"]);
 		expect(latest()).toBe("1 cards added");
 	});
@@ -220,13 +220,13 @@ describe("loadList", () => {
 	it("warns about the ones not found (five names and the rest counted)", async () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
 		rust({ parse_decklist: () => list(8), fin: { result: result([], names), error: null } });
-		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
+		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
 	});
 
 	it("with exactly five not found it does not add the “+”", async () => {
 		const names = ["A", "B", "C", "D", "E"];
 		rust({ parse_decklist: () => list(5), fin: { result: result([], names), error: null } });
-		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E");
+		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E");
 	});
 
 	it("cancelled changes nothing", async () => {
@@ -234,7 +234,7 @@ describe("loadList", () => {
 			parse_decklist: () => list(1),
 			fin: { result: null, error: { code: "Cancelled", params: {} } },
 		});
-		await expect(loadList("Sol Ring", "reemplazar", t)).resolves.toBeNull();
+		await expect(loadList("Sol Ring", "replace", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["x", "y"]);
 		expect(latest()).toBe("Cancelled: nothing was changed");
 		expect(useDeck.getState().past).toHaveLength(0);
@@ -296,17 +296,17 @@ describe("cancelJob", () => {
 
 	it("with no job, or no id yet, it does nothing", () => {
 		cancelJob();
-		useJob.getState().start("resolver", "x");
+		useJob.getState().start("resolve", "x");
 		cancelJob();
 		expect(call).not.toHaveBeenCalled();
 	});
 
 	it("cancels with the command for its kind", () => {
-		useJob.getState().start("resolver", "x");
+		useJob.getState().start("resolve", "x");
 		useJob.getState().setId(3);
 		cancelJob();
 		expect(call).toHaveBeenLastCalledWith("job_cancel", { jobId: 3 });
-		useJob.getState().start("exportar", "x");
+		useJob.getState().start("export", "x");
 		useJob.getState().setId(4);
 		cancelJob();
 		expect(call).toHaveBeenLastCalledWith("export_cancel", { jobId: 4 });
@@ -326,7 +326,7 @@ describe("custom images and backs", () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(["/a/b.png"]);
 		rust({ blob_import_files: () => [img("b")] });
 		const r = await chooseImages(t, false);
-		expect(r).toEqual({ rutas: ["/a/b.png"], imagenes: [img("b")] });
+		expect(r).toEqual({ paths: ["/a/b.png"], images: [img("b")] });
 		const options = vi.mocked(openForImport).mock.calls[0][0];
 		expect(options.multiple).toBe(false);
 		expect(options.filters?.[0].extensions).toEqual(["png", "jpg", "jpeg", "webp"]);

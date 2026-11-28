@@ -30,7 +30,7 @@ import { useMobileTable } from "./table-format";
 
 /** The life "−" and "+" with a finger (44 px) and on mobile (~39 px: two 44 px
  * counters ate into the battlefield of a phone held sideways). */
-export const PLUS_MINUS_TOUCH = "[[data-tactil]_&]:min-h-11 [[data-tactil]_&]:min-w-11";
+export const PLUS_MINUS_TOUCH = "[[data-touch]_&]:min-h-11 [[data-touch]_&]:min-w-11";
 export const PLUS_MINUS_MOBILE = "min-h-9 min-w-9";
 
 /** How long to wait for the life clicks to stop before sending them together, in ms. */
@@ -94,7 +94,7 @@ export function PlayerLife({
 	return (
 		<div
 			className="flex flex-col items-end gap-1.5"
-			data-tutorial={isOthers ? undefined : "mesa-vida"}
+			data-tutorial={isOthers ? undefined : "table-life"}
 		>
 			<PlayerMarks player={player} />
 			{visibleItems.length > 0 && (
@@ -156,7 +156,7 @@ export function PlayerLife({
 						size="sm"
 						onClick={() => void op.passTurn()}
 						className="rounded-full shadow-lg"
-						data-tutorial="mesa-pasar"
+						data-tutorial="table-pass"
 					>
 						{t("Pass turn")}
 					</Button>
@@ -164,7 +164,7 @@ export function PlayerLife({
 				<PlayerMenu player={player} foreign={isOthers}>
 					<div
 						// The arrows attacking me point there (`arrows.tsx`).
-						data-vida-de={player}
+						data-life-of={player}
 						className={cn(
 							"flex items-center gap-1 rounded-full border border-white/15 bg-black/60 text-white shadow-lg backdrop-blur-md",
 							mobile ? "px-1 py-0" : "px-2 py-1",
@@ -190,7 +190,7 @@ export function PlayerLife({
 								mobile ? "min-w-9" : "min-w-12",
 							)}
 							// On mobile, tapping the number opens the life screen (with poison and commander).
-							onClick={() => mobile && useScreen.getState().setLayer("vida")}
+							onClick={() => mobile && useScreen.getState().setLayer("life")}
 						>
 							<span className={cn("font-bold tabular-nums", mobile ? "text-xl" : "text-2xl")}>
 								{life + pending}
@@ -300,7 +300,7 @@ function PlayerMenu({
 							))}
 							<ContextMenuSeparator />
 							<ContextMenuItem
-								onSelect={() => useScreen.getState().open({ kind: "danoComandante" })}
+								onSelect={() => useScreen.getState().open({ kind: "commanderDamage" })}
 							>
 								{t("Commander damage table…")}
 							</ContextMenuItem>
@@ -384,7 +384,7 @@ function PlayerMenu({
 					{t("Original cards in my language")}
 				</ContextMenuItem>
 				{!isOthers && canManage && (
-					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "terminar" })}>
+					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "finish" })}>
 						<Icon icon="game-icons:checkered-flag" />
 						{t("End the game…")}
 					</ContextMenuItem>

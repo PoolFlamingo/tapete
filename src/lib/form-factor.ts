@@ -9,7 +9,7 @@ import { call } from "@/lib/ipc";
  * The width is the window's in CSS px (on Android, dp): under 640 is phone and under 1024,
  * tablet. A narrow desktop window may come out as “tablet” on purpose: it is the same layout.
  */
-export type DeviceSize = "escritorio" | "tableta" | "movil";
+export type DeviceSize = "desktop" | "tablet" | "phone";
 
 export interface FormFactor {
 	size: DeviceSize;
@@ -22,14 +22,14 @@ export const MOBILE_BREAKPOINT = 640;
 export const TABLET_BREAKPOINT = 1024;
 
 export function sizeForWidth(width: number): DeviceSize {
-	if (width < MOBILE_BREAKPOINT) return "movil";
-	if (width < TABLET_BREAKPOINT) return "tableta";
-	return "escritorio";
+	if (width < MOBILE_BREAKPOINT) return "phone";
+	if (width < TABLET_BREAKPOINT) return "tablet";
+	return "desktop";
 }
 
-/** Development only: forces the form factor (`VITE_PB_FORMATO=movil|tableta`). */
+/** Development only: forces the form factor (`VITE_PB_FORMATO=phone|tablet`). */
 export function forcedFormFactor(value: string | undefined): DeviceSize | null {
-	return value === "movil" || value === "tableta" ? value : null;
+	return value === "phone" || value === "tablet" ? value : null;
 }
 
 export interface Measurements {
@@ -52,7 +52,7 @@ export function formFactorFor(m: Measurements): FormFactor {
 	const realMobile = m.platform === "android" || m.platform === "ios";
 	const touch = m.coarsePointer || realMobile || m.forced !== null;
 	const phoneSized = touch && Math.min(m.width, m.height) < MOBILE_SHORT_SIDE;
-	const size = m.forced ?? (phoneSized ? "movil" : sizeForWidth(m.width));
+	const size = m.forced ?? (phoneSized ? "phone" : sizeForWidth(m.width));
 	return {
 		size: size,
 		touch: touch,
@@ -96,9 +96,9 @@ function refresh() {
 function markHtml(f: FormFactor) {
 	if (typeof document === "undefined") return;
 	const root = document.documentElement;
-	root.dataset.formato = f.size;
-	if (f.touch) root.dataset.tactil = "";
-	else delete root.dataset.tactil;
+	root.dataset.formFactor = f.size;
+	if (f.touch) root.dataset.touch = "";
+	else delete root.dataset.touch;
 }
 
 function subscribe(notify: () => void) {

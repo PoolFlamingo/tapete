@@ -21,7 +21,7 @@ import { TAG_COLOR_IDS, TAG_COLORS, TagChip } from "./parts";
 import { useLibrary } from "./store";
 
 /** Which tag is being created or edited (and which decks get it on creation). */
-export type TagEditing = { kind: "nueva"; to: string[] } | { kind: "editar"; tag: Tag };
+export type TagEditing = { kind: "new"; to: string[] } | { kind: "edit"; tag: Tag };
 
 /** The order in which colors are handed out to new tags (so they can be told apart). */
 const COLOR_ROTATION = ["blue", "green", "red", "violet", "amber", "pink", "teal", "orange", "sky"];
@@ -49,7 +49,7 @@ export function TagDialog({
 	const [icon, setIcon] = useState<string | null>(null);
 	useEffect(() => {
 		if (!editing) return;
-		if (editing.kind === "editar") {
+		if (editing.kind === "edit") {
 			setName(editing.tag.name);
 			setColor(editing.tag.color);
 			setIcon(editing.tag.icon);
@@ -63,16 +63,16 @@ export function TagDialog({
 	const duplicate = tags.find(
 		(x) =>
 			normalize(x.name) === normalize(clean) &&
-			(editing?.kind !== "editar" || x.id !== editing.tag.id),
+			(editing?.kind !== "edit" || x.id !== editing.tag.id),
 	);
 	// Creating one that already exists means giving it to the decks: that is fine. Renaming to
 	// another one is not.
-	const blocked = !clean || (editing?.kind === "editar" && !!duplicate);
+	const blocked = !clean || (editing?.kind === "edit" && !!duplicate);
 	const done = async () => {
 		if (!editing || blocked) return;
 		const b = useLibrary.getState();
 		try {
-			if (editing.kind === "editar") {
+			if (editing.kind === "edit") {
 				await b.editTag(editing.tag.id, clean, color, icon);
 			} else {
 				const tag = await b.createTag(clean, color, icon);
@@ -88,8 +88,8 @@ export function TagDialog({
 		<Dialog open={editing !== null} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
-					<DialogTitle>{editing?.kind === "editar" ? t("Edit tag") : t("New tag")}</DialogTitle>
-					{editing?.kind === "nueva" && editing.to.length > 0 && (
+					<DialogTitle>{editing?.kind === "edit" ? t("Edit tag") : t("New tag")}</DialogTitle>
+					{editing?.kind === "new" && editing.to.length > 0 && (
 						<DialogDescription>
 							{editing.to.length === 1
 								? t("It will be added to the selected deck.")
@@ -117,7 +117,7 @@ export function TagDialog({
 									type="button"
 									onClick={() => setColor(c)}
 									className={cn(
-										"flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-background [[data-tactil]_&]:size-9",
+										"flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-background [[data-touch]_&]:size-9",
 										TAG_COLORS[c].dot,
 										color === c && "ring-2 ring-foreground/60",
 									)}
@@ -135,7 +135,7 @@ export function TagDialog({
 					</div>
 					{duplicate && (
 						<p className="text-[11px] text-amber-700 dark:text-amber-400">
-							{editing?.kind === "editar"
+							{editing?.kind === "edit"
 								? t("There's already a tag “{n}”.", { n: duplicate.name })
 								: t("“{n}” already exists: that one will be used.", { n: duplicate.name })}
 						</p>
@@ -146,7 +146,7 @@ export function TagDialog({
 						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={() => void done()} disabled={blocked}>
-						{editing?.kind === "editar" ? t("Save") : t("Create")}
+						{editing?.kind === "edit" ? t("Save") : t("Create")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

@@ -83,7 +83,7 @@ type LiveStore = {
 	dropped: Record<number, DroppedCard>;
 	signals: LivePing[];
 	/**
-	 * What `jugador` does. `origins` says where each card they drag is now (only used the first
+	 * What `player` does. `origins` says where each card they drag is now (only used the first
 	 * time it is seen being dragged).
 	 */
 	ghost: (

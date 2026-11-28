@@ -13,24 +13,24 @@ describe("gripAt", () => {
 	});
 
 	it("inside and away from the corners moves; outside marks another", () => {
-		expect(gripAt(zone, { x: 0.45, y: 0.4 }, frame, 28)).toBe("mover");
-		expect(gripAt(zone, { x: 0.9, y: 0.9 }, frame, 28)).toBe("nuevo");
+		expect(gripAt(zone, { x: 0.45, y: 0.4 }, frame, 28)).toBe("move");
+		expect(gripAt(zone, { x: 0.9, y: 0.9 }, frame, 28)).toBe("new");
 	});
 
 	it("the radius rules: with a finger it grabs wider than with the mouse", () => {
 		const p = { x: 0.2 + 20 / 300, y: 0.2 };
 		expect(gripAt(zone, p, frame, 28)).toBe("nw");
-		expect(gripAt(zone, p, frame, 10)).toBe("mover");
+		expect(gripAt(zone, p, frame, 10)).toBe("move");
 	});
 
 	it("a zone with no size is always new", () => {
-		expect(gripAt({ x: 0.5, y: 0.5, w: 0, h: 0 }, { x: 0.9, y: 0.9 }, frame, 4)).toBe("nuevo");
+		expect(gripAt({ x: 0.5, y: 0.5, w: 0, h: 0 }, { x: 0.9, y: 0.9 }, frame, 4)).toBe("new");
 	});
 });
 
 describe("dragRect", () => {
 	it("new: from the starting point to the current one, in any direction", () => {
-		const r = dragRect("nuevo", zone, { x: 0.6, y: 0.7 }, { x: 0.4, y: 0.5 });
+		const r = dragRect("new", zone, { x: 0.6, y: 0.7 }, { x: 0.4, y: 0.5 });
 		expect(r.x).toBeCloseTo(0.4);
 		expect(r.y).toBeCloseTo(0.5);
 		expect(r.w).toBeCloseTo(0.2);
@@ -38,7 +38,7 @@ describe("dragRect", () => {
 	});
 
 	it("move: keeps the size and does not leave the card", () => {
-		const r = dragRect("mover", zone, { x: 0.4, y: 0.4 }, { x: 0.9, y: 0.0 });
+		const r = dragRect("move", zone, { x: 0.4, y: 0.4 }, { x: 0.9, y: 0.0 });
 		expect(r.w).toBe(zone.w);
 		expect(r.h).toBe(zone.h);
 		expect(r.x).toBeCloseTo(0.5);

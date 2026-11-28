@@ -28,11 +28,11 @@ import { useUi } from "@/stores/ui-store";
  */
 function Presets({
 	kind,
-	actual: current,
+	current,
 	apply,
 }: {
 	kind: PresetKind;
-	actual: () => string;
+	current: () => string;
 	apply: (json: string) => void;
 }) {
 	const { t, message } = useLang();
@@ -89,7 +89,7 @@ function Presets({
 			<Select value={picked} onValueChange={load}>
 				<SelectTrigger
 					size="sm"
-					className="h-7 min-w-0 flex-1 text-xs [[data-tactil]_&]:h-11"
+					className="h-7 min-w-0 flex-1 text-xs [[data-touch]_&]:h-11"
 					disabled={list.length === 0}
 				>
 					<SelectValue placeholder={list.length ? t("Load preset…") : t("No presets")} />
@@ -123,7 +123,7 @@ function Presets({
 						onChange={(e) => setName(e.target.value)}
 						onKeyDown={(e) => e.key === "Enter" && name.trim() && void save()}
 						placeholder={t("e.g. Brother HL-L2350")}
-						className="h-7 text-xs [[data-tactil]_&]:h-11"
+						className="h-7 text-xs [[data-touch]_&]:h-11"
 					/>
 					<Button size="sm" disabled={!name.trim()} onClick={save}>
 						{t("Save")}
@@ -161,7 +161,7 @@ export function OffsetPresets({ kind }: { kind: "frontOffsets" | "backOffsets" }
 	return (
 		<Presets
 			kind={kind}
-			actual={() => JSON.stringify(useDeck.getState().deck?.settings.rowOffsets[face] ?? [])}
+			current={() => JSON.stringify(useDeck.getState().deck?.settings.rowOffsets[face] ?? [])}
 			apply={(json) => {
 				const rows = JSON.parse(json) as Offset[];
 				if (!Array.isArray(rows)) throw new Error("preset");
@@ -177,7 +177,7 @@ export function PrintPresets() {
 	return (
 		<Presets
 			kind="print"
-			actual={() => JSON.stringify(useDeck.getState().deck?.settings ?? {})}
+			current={() => JSON.stringify(useDeck.getState().deck?.settings ?? {})}
 			apply={(json) => {
 				const s = JSON.parse(json) as PrintSettings;
 				if (typeof s !== "object" || !s || !("paper" in s)) throw new Error("preset");

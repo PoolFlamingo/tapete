@@ -31,7 +31,7 @@ import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { openDeck } from "@/stores/deck-store";
-import { useFriends as useAmigosStore } from "@/stores/friends-store";
+import { useFriends as useFriendsStore } from "@/stores/friends-store";
 import { useJob } from "@/stores/job-store";
 import { useNet } from "@/stores/net-store";
 import { useUi } from "@/stores/ui-store";
@@ -97,13 +97,13 @@ function Entry() {
 	const [history, setHistory] = useState(false);
 	const [moreOptions, setMoreOptions] = useState(false);
 	// An invitation from a friend (plan D5) or "Invite to a game" from Friends: "Play online".
-	const invite = useAmigosStore((s) => s.join);
-	const inviteTo = useAmigosStore((s) => s.inviteTo);
+	const invite = useFriendsStore((s) => s.join);
+	const inviteTo = useFriendsStore((s) => s.inviteTo);
 	useEffect(() => {
 		if (invite || inviteTo) setNetOpen(true);
 	}, [invite, inviteTo]);
 	const inRoom = useNet((s) => s.role !== null);
-	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
+	const job = useJob((s) => (s.current?.kind === "table" ? s.current : null));
 
 	useEffect(() => {
 		useLibrary
@@ -216,7 +216,7 @@ function Entry() {
 	// or destructive actions: here you come to play.
 	const sel: DeckSelection = {
 		selection: [],
-		slots: false,
+		checkboxes: false,
 		isOpen: chosen,
 		press: setChosen,
 		toggle: () => {},
@@ -234,7 +234,7 @@ function Entry() {
 				.catch((e) => toast.error(errorMessage(e)));
 		},
 		properties: setProperties,
-		newTag: (ids) => tagsUi.edit({ kind: "nueva", to: ids }),
+		newTag: (ids) => tagsUi.edit({ kind: "new", to: ids }),
 		selection: [],
 	};
 
@@ -364,7 +364,7 @@ function Entry() {
 						size="lg"
 						disabled={!chosen || !!job || noList}
 						onClick={askSolo}
-						data-tutorial="mesa-solitario"
+						data-tutorial="table-solo"
 						className={mobileButton}
 					>
 						{job ? (
@@ -380,7 +380,7 @@ function Entry() {
 			<MissingPacksNotice deckId={chosen} className="col-span-4" />
 			{/* With a finger there is no tooltip: why "Solitaire" is disabled is read here. */}
 			{(!chosen || noList) && (
-				<p className="col-span-4 hidden text-[11px] text-muted-foreground [[data-tactil]_&]:block">
+				<p className="col-span-4 hidden text-[11px] text-muted-foreground [[data-touch]_&]:block">
 					{!chosen
 						? t("Choose a deck.")
 						: t("This deck has more cards than are played: choose a list.")}
@@ -389,8 +389,8 @@ function Entry() {
 			<Button
 				size="lg"
 				variant="outline"
-				onClick={() => useAmigosStore.getState().open()}
-				data-tutorial="mesa-amigos"
+				onClick={() => useFriendsStore.getState().open()}
+				data-tutorial="table-friends"
 				className={mobileButton}
 			>
 				<Icon icon="lucide:users" className="size-4" />
@@ -410,7 +410,7 @@ function Entry() {
 				size="lg"
 				variant={inRoom ? "default" : "outline"}
 				onClick={() => setNetOpen(true)}
-				data-tutorial="mesa-red"
+				data-tutorial="table-net"
 				className={mobileButton}
 			>
 				<Icon icon="lucide:plug" className="size-4" />
@@ -457,7 +457,7 @@ function Entry() {
 			<PropertiesDialog
 				id={properties}
 				onClose={() => setProperties(null)}
-				onNewTag={(recipient) => tagsUi.edit({ kind: "nueva", to: recipient })}
+				onNewTag={(recipient) => tagsUi.edit({ kind: "new", to: recipient })}
 			/>
 			{tagsUi.dialogs}
 			<NetDialog isOpen={netOpen} onClose={() => setNetOpen(false)} prepare={prepare} />
@@ -492,7 +492,7 @@ function Entry() {
 				<DeckSelectionContext.Provider value={sel}>
 					<div
 						className={cn("flex h-full min-h-0 min-w-0", horizontal ? "flex-row" : "flex-col")}
-						data-tutorial="mesa-entrada"
+						data-tutorial="table-entry"
 					>
 						<section className="flex min-h-0 min-w-0 flex-1 flex-col">
 							<Toolbar
@@ -511,8 +511,8 @@ function Entry() {
 							<div className="flex min-h-0 min-w-0 flex-1">
 								{/* The mobile sidebar is a sheet (opened by "Tags"). */}
 								<Sidebar
-									onNewTag={() => tagsUi.edit({ kind: "nueva", to: [] })}
-									onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+									onNewTag={() => tagsUi.edit({ kind: "new", to: [] })}
+									onEditTag={(tag) => tagsUi.edit({ kind: "edit", tag })}
 									onRemoveTag={tagsUi.remove}
 								/>
 								<DecksArea org={organized} />
@@ -564,7 +564,7 @@ function Entry() {
 	return (
 		<DeckActionsContext.Provider value={actions}>
 			<DeckSelectionContext.Provider value={sel}>
-				<div className={"flex h-full min-h-0 gap-2.5 p-2.5"} data-tutorial="mesa-entrada">
+				<div className={"flex h-full min-h-0 gap-2.5 p-2.5"} data-tutorial="table-entry">
 					<section
 						className={cn(
 							"flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card/40",
@@ -583,8 +583,8 @@ function Entry() {
 						<div className="flex min-h-0 flex-1">
 							{prefs.sidebar && (
 								<Sidebar
-									onNewTag={() => tagsUi.edit({ kind: "nueva", to: [] })}
-									onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+									onNewTag={() => tagsUi.edit({ kind: "new", to: [] })}
+									onEditTag={(tag) => tagsUi.edit({ kind: "edit", tag })}
 									onRemoveTag={tagsUi.remove}
 								/>
 							)}
@@ -643,7 +643,7 @@ function Entry() {
 										<SelectField<Format> value={format} onChange={changeFormat} options={formats} />
 									</Row>
 									{chosen && lists && (
-										<div className="flex flex-col gap-1.5" data-tutorial="mesa-lista">
+										<div className="flex flex-col gap-1.5" data-tutorial="table-list">
 											<Row label={t("Game list")}>
 												{requiresList && lists.lists.length === 0 ? (
 													<span className="text-xs text-muted-foreground">{t("None yet")}</span>

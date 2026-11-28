@@ -6,26 +6,26 @@ function card(id: number, name: string, kind: string, colors: string[]): CardVie
 	return {
 		id,
 		origin: {
-			cartaDeck: "",
+			deckCard: "",
 			name: name,
 			faces: [],
-			back: { kind: "generica" },
+			back: { kind: "generic" },
 			scryfallId: null,
 			info: {
 				kind: kind,
-				cmcDecimas: 0,
-				coste: null,
+				cmcTenths: 0,
+				cost: null,
 				colors: colors,
 				isLand: kind.includes("Land"),
 				isCreature: kind.includes("Creature"),
-				esLegendaria: false,
+				isLegendary: false,
 				power: null,
-				resistencia: null,
-				lealtad: null,
-				palabrasClave: [],
-				funciones: [],
-				bonoFijo: null,
-				esComandante: false,
+				toughness: null,
+				loyalty: null,
+				keywords: [],
+				roles: [],
+				flatBonus: null,
+				isCommander: false,
 			},
 		},
 	} as unknown as CardView;
@@ -40,30 +40,26 @@ const cards = [
 
 describe("library search", () => {
 	it("by name or type, ignoring case", () => {
-		expect(filterCards(cards, { text: "bolt", kind: "todo", color: "" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "bolt", kind: "all", color: "" }).map((c) => c.id)).toEqual([
 			3,
 		]);
-		expect(filterCards(cards, { text: "elf", kind: "todo", color: "" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "elf", kind: "all", color: "" }).map((c) => c.id)).toEqual([
 			2,
 		]);
 	});
 	it("by type and color", () => {
-		expect(filterCards(cards, { text: "", kind: "tierra", color: "" }).map((c) => c.id)).toEqual([
-			1,
-		]);
-		expect(filterCards(cards, { text: "", kind: "noTierra", color: "" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "", kind: "land", color: "" }).map((c) => c.id)).toEqual([1]);
+		expect(filterCards(cards, { text: "", kind: "nonland", color: "" }).map((c) => c.id)).toEqual([
 			2, 3, 4,
 		]);
-		expect(filterCards(cards, { text: "", kind: "todo", color: "G" }).map((c) => c.id)).toEqual([
-			2,
-		]);
-		expect(filterCards(cards, { text: "", kind: "todo", color: "C" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "", kind: "all", color: "G" }).map((c) => c.id)).toEqual([2]);
+		expect(filterCards(cards, { text: "", kind: "all", color: "C" }).map((c) => c.id)).toEqual([
 			1, 4,
 		]);
 	});
 	it("unknown face-down cards do not show up", () => {
 		const hidden = { ...cards[0], origin: null } as unknown as CardView;
-		expect(filterCards([hidden], { text: "", kind: "todo", color: "" })).toEqual([]);
+		expect(filterCards([hidden], { text: "", kind: "all", color: "" })).toEqual([]);
 	});
 });
 

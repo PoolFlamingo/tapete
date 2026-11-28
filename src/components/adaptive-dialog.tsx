@@ -35,7 +35,7 @@ export function AdaptiveDialog({
 	const { size: sizeClass } = useFormFactor();
 	return (
 		<DialogContent
-			className={cn(className, sizeClass === "movil" && !compact && MOBILE_CLASSES)}
+			className={cn(className, sizeClass === "phone" && !compact && MOBILE_CLASSES)}
 			{...props}
 		/>
 	);

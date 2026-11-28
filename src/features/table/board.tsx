@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
-import type { Playmat as TapeteGuardado } from "@/bindings/Playmat";
+import type { Playmat as SavedPlaymat } from "@/bindings/Playmat";
 import type { Pos } from "@/bindings/Pos";
 import type { Zone } from "@/bindings/Zone";
 import { Icon } from "@/components/icon";
@@ -120,7 +120,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 		() => layoutBoard(size.w, size.h, sizePercent, hasSideboard, mobile),
 		[size.w, size.h, sizePercent, hasSideboard, mobile],
 	);
-	// With zoom, `campo` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
+	// With zoom, `battlefield` is the enlarged battlefield and `visible` what is seen (`gestures.ts`).
 	const layout = useMemo(() => withView(base, view), [base, view]);
 	const layoutRef = useRef(layout);
 	layoutRef.current = layout;
@@ -218,7 +218,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			void moveCards([c.id], destination("battlefield", positions.top, c.owner));
 		} else if (c.zone.type === "owned" && OPENABLE_ZONES.includes(c.zone.zone)) {
 			// With a finger there is no double click on the zone: two taps on its top card open it.
-			useScreen.getState().open({ kind: "zona", player: c.zone.player, zone: c.zone.zone });
+			useScreen.getState().open({ kind: "zone", player: c.zone.player, zone: c.zone.zone });
 		}
 	}, []);
 
@@ -341,10 +341,10 @@ export function Board({ deckId }: { deckId: string | null }) {
 				useScreen.getState().setDragging({
 					ids,
 					from: onBattlefield
-						? "campo"
+						? "battlefield"
 						: c.zone.type === "owned" && c.zone.zone === "hand"
-							? "mano"
-							: "zona",
+							? "hand"
+							: "zone",
 					x: p.x,
 					y: p.y,
 					x0: p0.x,
@@ -517,7 +517,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 		<div
 			ref={stage}
 			className="relative size-full touch-none overflow-hidden select-none"
-			data-tutorial="mesa-tablero"
+			data-tutorial="table-board"
 		>
 			{/* Until its size is known, there is nothing to place (nor to slide from 0×0). */}
 			{size.w > 0 && size.h > 0 && (
@@ -538,7 +538,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 								const p = point(e);
 								menuPos.current = pxToPos(layout.battlefield, p.x, p.y);
 							}}
-							data-tutorial="mesa-campo"
+							data-tutorial="table-battlefield"
 						/>
 					</BattlefieldMenu>
 					<Clipped crop={clipId} z={5000}>
@@ -593,11 +593,11 @@ export function Board({ deckId }: { deckId: string | null }) {
 					)}
 					{mode && (
 						<div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow">
-							{mode.kind === "adjuntar"
+							{mode.kind === "attach"
 								? isTouch
 									? t("Choose the card to attach to (tap an empty spot to cancel)")
 									: t("Choose the card to attach to (Esc to cancel)")
-								: mode.kind === "nota"
+								: mode.kind === "note"
 									? isTouch
 										? t(
 												"Choose the battlefield card to pin the note to (tap an empty spot to cancel)",
@@ -676,7 +676,7 @@ function drop(
  * if there is none, the one from the view (prepared at the start).
  */
 /** The saved playmat of each deck, read once per app session. */
-const LOADED_PLAYMATS: Record<string, TapeteGuardado | null> = {};
+const LOADED_PLAYMATS: Record<string, SavedPlaymat | null> = {};
 /** The playmats already painted once: on return, without a fade. */
 const PAINTED_PLAYMATS = new Set<string>();
 
@@ -693,11 +693,11 @@ function PlaymatLayer({
 	// deck's one for an instant until its own arrives. It comes from what has already
 	// been read in this session (`LOADED_PLAYMATS`): remounting the board does not
 	// make it flicker.
-	const [loadedMats, setLoadedMatsState] = useState<Record<string, TapeteGuardado | null>>(() => ({
+	const [loadedMats, setLoadedMatsState] = useState<Record<string, SavedPlaymat | null>>(() => ({
 		...LOADED_PLAYMATS,
 	}));
 	const setLoadedMats = (
-		f: (l: Record<string, TapeteGuardado | null>) => Record<string, TapeteGuardado | null>,
+		f: (l: Record<string, SavedPlaymat | null>) => Record<string, SavedPlaymat | null>,
 	) =>
 		setLoadedMatsState((l) => {
 			const n = f(l);
@@ -710,7 +710,7 @@ function PlaymatLayer({
 		if (!deckId) return;
 		let alive = true;
 		void (async () => {
-			let t: TapeteGuardado | null = null;
+			let t: SavedPlaymat | null = null;
 			try {
 				t =
 					(await call("table_playmat_get", { deck: deckId })) ??
@@ -820,7 +820,7 @@ function StackLayer({ disp: layout, onPress }: { disp: BoardLayout; onPress: Pre
 				width: w + 16,
 				height: Math.min(layout.battlefield.h - 70, 24 + top.length * (h * 0.45) + h * 0.55),
 			}}
-			data-tutorial="mesa-pila"
+			data-tutorial="table-stack"
 		>
 			<div className="mb-1 text-[10px] font-semibold tracking-wider text-white/80 uppercase">
 				{t("Stack")}
@@ -882,7 +882,7 @@ function HandLayer({
 			<div
 				className="pointer-events-none absolute text-center text-[11px] text-white/80"
 				style={{ left: layout.hand.x, width: layout.hand.w, top: layout.hand.y - 14 }}
-				data-tutorial="mesa-mano"
+				data-tutorial="table-hand"
 			>
 				{n === 1 ? t("One card in hand") : t("{n} cards in hand", { n })}
 			</div>
@@ -955,7 +955,7 @@ function HandLayer({
 							...(depth ? handVars(preset3d) : null),
 						}}
 					>
-						<div className={cn("size-full rounded-carta", depth && HAND_3D)}>
+						<div className={cn("size-full rounded-card", depth && HAND_3D)}>
 							{cardBack ? <CardImage image={cardBack} width={244} /> : <GenericCardBack />}
 						</div>
 					</div>
@@ -1042,7 +1042,7 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 						{n > 0 ? ` · ${n}` : ""}
 					</span>
 				)}
-				<div className="relative w-full flex-1 rounded-carta border border-dashed border-white/25 bg-black/20">
+				<div className="relative w-full flex-1 rounded-card border border-dashed border-white/25 bg-black/20">
 					{child}
 				</div>
 			</div>
@@ -1067,10 +1067,10 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 					// Clicking your own draws; someone else's does nothing by accident (it goes through the menu).
 					onClick={() => me === useTable.getState().me && void op.drawCards()}
 					className="cursor-pointer"
-					data-tutorial="mesa-biblioteca"
+					data-tutorial="table-library"
 				>
 					{zone(
-						z.biblioteca,
+						z.library,
 						t("Library"),
 						(library?.count ?? 0) > 0 &&
 							(libraryTopId !== null ? (
@@ -1084,8 +1084,8 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 											e.stopPropagation();
 											useTable.getState().setOver(libraryTopId);
 										}}
-										data-lee=""
-										className="absolute top-1 left-1 hidden size-6 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/40 before:absolute before:-inset-2 before:content-[''] [[data-tactil]_&]:flex"
+										data-enlargeable=""
+										className="absolute top-1 left-1 hidden size-6 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/40 before:absolute before:-inset-2 before:content-[''] [[data-touch]_&]:flex"
 									>
 										<Icon icon="lucide:zoom-in" className="size-3.5" />
 									</button>
@@ -1119,7 +1119,7 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 				disp={layout}
 				zone="graveyard"
 				name={t("Graveyard")}
-				r={z.cementerio}
+				r={z.graveyard}
 				onPress={onPress}
 				makeZone={zone}
 			/>
@@ -1127,7 +1127,7 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 				disp={layout}
 				zone="exile"
 				name={t("Exile")}
-				r={z.exilio}
+				r={z.exile}
 				onPress={onPress}
 				makeZone={zone}
 			/>
@@ -1135,16 +1135,16 @@ function Zones({ disp: layout, onPress }: { disp: BoardLayout; onPress: PressHan
 				disp={layout}
 				zone="command"
 				name={t("Command zone")}
-				r={z.mando}
+				r={z.command}
 				onPress={onPress}
 				makeZone={zone}
 			/>
-			{z.banquillo.w > 0 && (
+			{z.sideboard.w > 0 && (
 				<ZoneTop
 					disp={layout}
 					zone="sideboard"
 					name={t("Sideboard")}
-					r={z.banquillo}
+					r={z.sideboard}
 					onPress={onPress}
 					makeZone={zone}
 				/>
@@ -1185,10 +1185,10 @@ function ZoneTop({
 	const v = useTable((s) => s.zones[`${me}:${zone}`]);
 	const ids = v?.cards ?? [];
 	const top = ids[ids.length - 1];
-	const show = () => useScreen.getState().open({ kind: "zona", player: me, zone: zone });
+	const show = () => useScreen.getState().open({ kind: "zone", player: me, zone: zone });
 	return (
 		<ZoneMenu zone={zone} player={me}>
-			<div onDoubleClick={show} data-tutorial={`mesa-${zone}`}>
+			<div onDoubleClick={show} data-tutorial={`table-${zone}`}>
 				{/* With a finger there is no double click: tapping the zone name opens it. */}
 				{renderZone(
 					r,
@@ -1334,8 +1334,8 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 	if (!a) return null;
 	const dx = a.x - a.x0;
 	const dy = a.y - a.y0;
-	const { w, h } = a.from === "campo" || a.toBattlefield ? layout.card : layout.smallCard;
-	const width = a.from === "campo" || a.toBattlefield ? cardImageWidth(w, quality) : 244;
+	const { w, h } = a.from === "battlefield" || a.toBattlefield ? layout.card : layout.smallCard;
+	const width = a.from === "battlefield" || a.toBattlefield ? cardImageWidth(w, quality) : 244;
 	// What is attached to what is carried goes with it, behind, with its same battlefield geometry.
 	const { placed: spots } = battlefieldSpots(
 		a.others.length > 0 ? withOthersCards(battlefieldCards, cards) : [],
@@ -1384,7 +1384,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 					if (!s || !dropStillHolds(s, c)) return null;
 				}
 				const center =
-					a.from === "campo" && c.pos
+					a.from === "battlefield" && c.pos
 						? posToPx(layout.battlefield, c.pos)
 						: { x: a.x0 + i * 12, y: a.y0 + i * 6 };
 				return (
@@ -1415,7 +1415,7 @@ function DraggedCards({ disp: layout }: { disp: BoardLayout }) {
 function Lifted({ en3d: in3d, children }: { en3d: boolean; children: React.ReactNode }) {
 	if (!in3d) return children;
 	return (
-		<div className="size-full rounded-carta" style={LIFTED_STYLE}>
+		<div className="size-full rounded-card" style={LIFTED_STYLE}>
 			{children}
 		</div>
 	);

@@ -115,7 +115,7 @@ describe("groupCards", () => {
 			["e:cockatrice:k1", null, true, 2],
 			["e:cockatrice:k2", null, true, 1],
 		]);
-		expect(stateOf(gs[0])).toBe("sinDiseno");
+		expect(stateOf(gs[0])).toBe("undesigned");
 	});
 
 	it("a token and a card with the same Scryfall id go together", () => {
@@ -130,13 +130,13 @@ describe("groupCards", () => {
 describe("stateOf", () => {
 	it("unlinked, no design, draft and ready", () => {
 		const [loose] = groupCards([makeCard("p", null)]);
-		expect(stateOf(loose)).toBe("sinVincular");
+		expect(stateOf(loose)).toBe("unlinked");
 		const [sin] = groupCards([makeCard("a", "s1")]);
-		expect(stateOf(sin)).toBe("sinDiseno");
+		expect(stateOf(sin)).toBe("undesigned");
 		const [draftGroup] = groupCards([makeCard("a", "s1", { design: makeDesign("0001", "draft") })]);
-		expect(stateOf(draftGroup)).toBe("borrador");
+		expect(stateOf(draftGroup)).toBe("draft");
 		const [ready] = groupCards([makeCard("a", "s1", { design: makeDesign("0001", "ready") })]);
-		expect(stateOf(ready)).toBe("listo");
+		expect(stateOf(ready)).toBe("ready");
 	});
 
 	it("the first copy of the group wins", () => {
@@ -144,11 +144,11 @@ describe("stateOf", () => {
 			makeCard("a", "s1"),
 			makeCard("b", "s1", { design: makeDesign("0001", "ready") }),
 		]);
-		expect(stateOf(g)).toBe("sinDiseno");
+		expect(stateOf(g)).toBe("undesigned");
 	});
 
 	it("a group with no cards (should not happen) does not crash", () => {
-		expect(stateOf({ key: "s:x", scryfallId: "x", linked: true, cards: [] })).toBe("sinDiseno");
+		expect(stateOf({ key: "s:x", scryfallId: "x", linked: true, cards: [] })).toBe("undesigned");
 	});
 });
 

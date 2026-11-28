@@ -101,7 +101,7 @@ export function MobileStartPanel({
 			)}
 			<div
 				className={cn("flex min-w-0 items-center gap-1.5", side && "flex-wrap")}
-				data-tutorial="mesa-lista"
+				data-tutorial="table-list"
 			>
 				<div className="flex min-w-0 flex-[4] basis-0">
 					<Dropdown
@@ -129,7 +129,7 @@ export function MobileStartPanel({
 							// button beside it, the chosen list fits whole.
 							actions={[
 								{
-									value: ":nueva",
+									value: ":new",
 									label: t("New list…"),
 									icon: "lucide:plus",
 									run: onNewList,
@@ -137,7 +137,7 @@ export function MobileStartPanel({
 								...(listId
 									? [
 											{
-												value: ":editar",
+												value: ":edit",
 												label: t("Edit…"),
 												icon: "lucide:pencil",
 												run: onEditList,

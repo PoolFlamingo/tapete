@@ -5,7 +5,7 @@ import { create } from "zustand";
  * design language. It is drawn by the left panel footer and the export button, and cancelled
  * from here.
  */
-export type JobKind = "resolver" | "exportar" | "idioma" | "mesa";
+export type JobKind = "resolve" | "export" | "language" | "table";
 
 export type JobState = {
 	kind: JobKind;
@@ -17,7 +17,7 @@ export type JobState = {
 };
 
 type JobStore = {
-	actual: JobState | null;
+	current: JobState | null;
 	start: (kind: JobKind, phase: string) => void;
 	setId: (jobId: number) => void;
 	advance: (phase: string, completed: number, total: number) => void;
@@ -25,16 +25,16 @@ type JobStore = {
 };
 
 export const useJob = create<JobStore>((set, get) => ({
-	actual: null,
+	current: null,
 	start: (kind, phase) =>
-		set({ actual: { kind: kind, jobId: null, phase: phase, doneCount: 0, total: 0 } }),
+		set({ current: { kind: kind, jobId: null, phase: phase, doneCount: 0, total: 0 } }),
 	setId: (jobId) => {
-		const a = get().actual;
-		if (a) set({ actual: { ...a, jobId } });
+		const a = get().current;
+		if (a) set({ current: { ...a, jobId } });
 	},
 	advance: (phase, completed, total) => {
-		const a = get().actual;
-		if (a) set({ actual: { ...a, phase: phase, doneCount: completed, total } });
+		const a = get().current;
+		if (a) set({ current: { ...a, phase: phase, doneCount: completed, total } });
 	},
-	finish: () => set({ actual: null }),
+	finish: () => set({ current: null }),
 }));

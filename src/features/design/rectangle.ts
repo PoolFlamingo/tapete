@@ -5,7 +5,7 @@
  */
 export type Rect = { x: number; y: number; w: number; h: number };
 export type ScreenPoint = { x: number; y: number };
-export type Grip = "nuevo" | "mover" | "nw" | "ne" | "sw" | "se";
+export type Grip = "new" | "move" | "nw" | "ne" | "sw" | "se";
 
 const CORNERS = ["nw", "ne", "sw", "se"] as const;
 type Corner = (typeof CORNERS)[number];
@@ -43,7 +43,7 @@ export function gripAt(
 	}
 	if (best) return best;
 	const inside = p.x >= zone.x && p.x <= zone.x + zone.w && p.y >= zone.y && p.y <= zone.y + zone.h;
-	return inside && zone.w > 0 && zone.h > 0 ? "mover" : "nuevo";
+	return inside && zone.w > 0 && zone.h > 0 ? "move" : "new";
 }
 
 const between = (a: ScreenPoint, b: ScreenPoint): Rect => ({
@@ -59,8 +59,8 @@ const between = (a: ScreenPoint, b: ScreenPoint): Rect => ({
  * one (and it can cross to the other side).
  */
 export function dragRect(grip: Grip, base: Rect, start: ScreenPoint, p: ScreenPoint): Rect {
-	if (grip === "nuevo") return between({ x: clamp01(start.x), y: clamp01(start.y) }, p);
-	if (grip === "mover") {
+	if (grip === "new") return between({ x: clamp01(start.x), y: clamp01(start.y) }, p);
+	if (grip === "move") {
 		return {
 			...base,
 			x: Math.min(1 - base.w, Math.max(0, base.x + p.x - start.x)),

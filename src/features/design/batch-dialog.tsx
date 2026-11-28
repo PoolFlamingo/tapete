@@ -30,7 +30,7 @@ import { rememberCollection, rememberedCollection } from "./use-draft";
  * numbers them; when done they enter the deck in one go (a single “undo” removes them).
  */
 export function BatchDialog() {
-	const isOpen = useUi((s) => s.dialog?.kind === "disenarDeck");
+	const isOpen = useUi((s) => s.dialog?.kind === "designDeck");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
@@ -45,8 +45,8 @@ function Content() {
 	const cards = useDeck((s) => s.deck?.cards ?? []);
 	const lang = useDeck((s) => s.deck?.settings.designLang ?? "es");
 	const selection = useUi((s) => s.selection);
-	const [scope, setScope] = useState<"todo" | "seleccion">(
-		selection.length > 1 ? "seleccion" : "todo",
+	const [scope, setScope] = useState<"all" | "selection">(
+		selection.length > 1 ? "selection" : "all",
 	);
 	const [collections, setCollections] = useState<Collection[]>([]);
 	const [collection, setCollection] = useState<string>(rememberedCollection() ?? "");
@@ -61,7 +61,7 @@ function Content() {
 
 	const chosenCards = useMemo(() => {
 		const sel = new Set(selection);
-		return cards.filter((c) => withoutDesign(c) && (scope === "todo" || sel.has(c.id)));
+		return cards.filter((c) => withoutDesign(c) && (scope === "all" || sel.has(c.id)));
 	}, [cards, selection, scope]);
 
 	const begin = async () => {
@@ -101,7 +101,7 @@ function Content() {
 			useUi.getState().announce(t("{n} drafts made", { n: completed.length }));
 			if (failed > 0) toast.warning(t("{n} cards couldn't be prepared.", { n: failed }));
 			// It only closes if this dialog is still open.
-			if (useUi.getState().dialog?.kind === "disenarDeck") useUi.getState().open(null);
+			if (useUi.getState().dialog?.kind === "designDeck") useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setProgress(null);
@@ -114,7 +114,7 @@ function Content() {
 
 	const running = progress !== null;
 	useCloseGuardState({ inProgress: running, unsaved: false });
-	const none = "__ninguna";
+	const none = "__none";
 	return (
 		<AdaptiveDialog className="sm:max-w-md" busy={running} onInterrupt={cancel}>
 			<DialogHeader>
@@ -131,13 +131,13 @@ function Content() {
 						type="single"
 						size="sm"
 						value={scope}
-						onValueChange={(v) => (v === "todo" || v === "seleccion") && setScope(v)}
+						onValueChange={(v) => (v === "all" || v === "selection") && setScope(v)}
 						disabled={running}
 					>
-						<ToggleGroupItem value="todo" className="px-3 text-xs">
+						<ToggleGroupItem value="all" className="px-3 text-xs">
 							{t("The whole deck")}
 						</ToggleGroupItem>
-						<ToggleGroupItem value="seleccion" className="px-3 text-xs">
+						<ToggleGroupItem value="selection" className="px-3 text-xs">
 							{t("Only the selected ones")}
 						</ToggleGroupItem>
 					</ToggleGroup>

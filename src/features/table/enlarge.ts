@@ -10,7 +10,7 @@ import { useTable } from "@/stores/table-store";
  * through here, so tapping and pointing behave the same in all of them.
  */
 
-export type EnlargeEvent = "entra" | "sale" | "toque";
+export type EnlargeEvent = "enter" | "leave" | "tap";
 
 /** The pointers with which you can "hover" a card. */
 export function hasHover(pointerKind: string): boolean {
@@ -29,12 +29,12 @@ export function hoverAfter<T extends number | string>(
 	pointerKind: string,
 ): T | null | undefined {
 	if (hasHover(pointerKind)) {
-		if (enlargeEvent === "entra") return id;
-		if (enlargeEvent === "sale") return current === id ? null : undefined;
+		if (enlargeEvent === "enter") return id;
+		if (enlargeEvent === "leave") return current === id ? null : undefined;
 		return undefined;
 	}
 	// With a finger, entering and leaving are finger down and up: only the tap counts.
-	return enlargeEvent === "toque" ? id : undefined;
+	return enlargeEvent === "tap" ? id : undefined;
 }
 
 function apply(id: CardId, enlargeEvent: EnlargeEvent, kind: string) {
@@ -49,7 +49,7 @@ export type EnlargeHandlers = {
 	onPointerLeave: (e: PointerEvent) => void;
 	onPointerUp: (e: PointerEvent) => void;
 	/** Mark so that tapping outside what is being read does not close it when tapping it. */
-	"data-lee": "";
+	"data-enlargeable": "";
 };
 
 const IGNORE_TOUCH = (): void => {};
@@ -62,10 +62,10 @@ const IGNORE_TOUCH = (): void => {};
 export function enlargeHandlers(id: CardId, withTouch = true): EnlargeHandlers {
 	return {
 		// touch: a tap (`onPointerUp` with a finger); entering and leaving are for the mouse.
-		onPointerEnter: (e) => apply(id, "entra", e.pointerType),
-		onPointerLeave: (e) => apply(id, "sale", e.pointerType),
-		onPointerUp: withTouch ? (e) => apply(id, "toque", e.pointerType) : IGNORE_TOUCH,
-		"data-lee": "",
+		onPointerEnter: (e) => apply(id, "enter", e.pointerType),
+		onPointerLeave: (e) => apply(id, "leave", e.pointerType),
+		onPointerUp: withTouch ? (e) => apply(id, "tap", e.pointerType) : IGNORE_TOUCH,
+		"data-enlargeable": "",
 	};
 }
 
@@ -80,7 +80,7 @@ export function closeEnlarged() {
 }
 
 /** Is what was touched something that already knows how to be read enlarged (and must not close)? */
-export const ENLARGEABLE_SELECTOR = "[data-lee],[data-carta],[data-lee-cierra]";
+export const ENLARGEABLE_SELECTOR = "[data-enlargeable],[data-card],[data-closes-enlarged]";
 
 /**
  * The click arriving after the tap that closed the reading does nothing: the

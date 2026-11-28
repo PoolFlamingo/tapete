@@ -4,8 +4,8 @@
  * In Android's webview the keyboard only shrinks the `visualViewport`: neither `100%` nor
  * `dvh` notice. So the viewport is measured and left on `<html>`:
  *
- * - `--alto-visible`: the viewport height in px, which the shell uses for its height;
- * - `data-teclado`: present while the keyboard is open (the bottom tab bar hides so as not to
+ * - `--visible-height`: the viewport height in px, which the shell uses for its height;
+ * - `data-keyboard`: present while the keyboard is open (the bottom tab bar hides so as not to
  *   take up space).
  *
  * The calculation (`createKeyboardWatcher`) is pure and is tested without a screen.
@@ -91,9 +91,9 @@ export function hookKeyboard(): () => void {
 				document.activeElement instanceof HTMLElement &&
 				document.activeElement.matches("input, textarea, select, [contenteditable='true']"),
 		});
-		root.style.setProperty("--alto-visible", `${e.visibleHeight}px`);
-		if (e.isOpen) root.dataset.teclado = "";
-		else delete root.dataset.teclado;
+		root.style.setProperty("--visible-height", `${e.visibleHeight}px`);
+		if (e.isOpen) root.dataset.keyboard = "";
+		else delete root.dataset.keyboard;
 		// When the keyboard opens, the field being typed into is brought into view, and keeps being
 		// brought for half a second: React sets the dialogs' height (`use-visible-height.ts`) and it
 		// shrinks with a ~200 ms transition; with only the first time, a field in a landscape dialog
@@ -124,7 +124,7 @@ export function hookKeyboard(): () => void {
 		viewport.removeEventListener("scroll", fetchNow);
 		window.removeEventListener("orientationchange", fetchNow);
 		if (frame !== 0) cancelAnimationFrame(frame);
-		root.style.removeProperty("--alto-visible");
-		delete root.dataset.teclado;
+		root.style.removeProperty("--visible-height");
+		delete root.dataset.keyboard;
 	};
 }

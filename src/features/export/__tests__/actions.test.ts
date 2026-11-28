@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Deck } from "@/bindings/Deck";
 import type { ExportResult } from "@/bindings/ExportResult";
 
-/** Fake Rust events: `on` subscribes and `emitir` dispatches. */
+/** Fake Rust events: `on` subscribes and `emit` dispatches. */
 const bus = vi.hoisted(() => {
 	const listeners = new Map<string, Set<(p: unknown) => void>>();
 	return {
 		oyentes: listeners,
-		emitir(ev: string, p: unknown) {
+		emit(ev: string, p: unknown) {
 			for (const f of listeners.get(ev) ?? []) f(p);
 		},
 	};
@@ -23,8 +23,8 @@ vi.mock("@/lib/ipc", () => ({
 	}),
 }));
 vi.mock("@/lib/dialogs", () => ({ saveForExport: vi.fn() }));
-const mobilePlatform = vi.hoisted(() => ({ movil: false }));
-vi.mock("@/lib/platform", () => ({ isMobile: async () => mobilePlatform.movil }));
+const mobilePlatform = vi.hoisted(() => ({ mobile: false }));
+vi.mock("@/lib/platform", () => ({ isMobile: async () => mobilePlatform.mobile }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { toast } from "sonner";
@@ -73,8 +73,8 @@ function rust(end: { result: ExportResult | null; error: unknown } | null, other
 			if (!end) throw { code: "Io", params: {} };
 			setTimeout(() => {
 				for (const phase of ["prepare", "compose", "write"])
-					bus.emitir("export://progress", { jobId: 9, phase, done: 1, total: 3 });
-				bus.emitir("export://done", { jobId: 9, ...end });
+					bus.emit("export://progress", { jobId: 9, phase, done: 1, total: 3 });
+				bus.emit("export://done", { jobId: 9, ...end });
 			}, 0);
 			return 9;
 		}
@@ -96,7 +96,7 @@ function lastToast() {
 }
 
 beforeEach(() => {
-	mobilePlatform.movil = false;
+	mobilePlatform.mobile = false;
 	bus.oyentes.clear();
 	useJob.getState().finish();
 	load();
@@ -165,7 +165,7 @@ describe("exportTo", () => {
 		expect(call).toHaveBeenLastCalledWith("export_open", { path: "/tmp/a.pdf" });
 		(options?.cancel as { onClick: () => void }).onClick();
 		expect(call).toHaveBeenLastCalledWith("export_reveal", { path: "/tmp/a.pdf" });
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("split into several files it says so and opens the first one", async () => {
@@ -177,7 +177,7 @@ describe("exportTo", () => {
 
 	it("goes through the three phases", async () => {
 		const phases: (string | undefined)[] = [];
-		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.phase));
+		const unlisten = useJob.subscribe((s) => phases.push(s.current?.phase));
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		await exportTo("/tmp/a.pdf", t);
 		unlisten();
@@ -191,7 +191,7 @@ describe("exportTo", () => {
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
 		expect(useUi.getState().lastAction).toBe("Export cancelled");
 		expect(toast.success).not.toHaveBeenCalled();
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("a Rust error is thrown and the job is closed", async () => {
@@ -200,26 +200,26 @@ describe("exportTo", () => {
 			code: "Io",
 			params: { path: "/x" },
 		});
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("if it never gets started, it is closed too", async () => {
 		rust(null);
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({ code: "Io", params: {} });
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("with another job running it fails with Busy", async () => {
-		useJob.getState().start("resolver", "x");
+		useJob.getState().start("resolve", "x");
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({ code: "Busy", params: {} });
-		expect(useJob.getState().actual?.kind).toBe("resolver");
+		expect(useJob.getState().current?.kind).toBe("resolve");
 		expect(call).not.toHaveBeenCalled();
 	});
 
 	it("with no deck it returns null without starting anything", async () => {
 		useDeck.setState({ deck: null });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("with no result and no error (should not happen) returns null without notifying", async () => {
@@ -263,7 +263,7 @@ describe("exportCalibration", () => {
 
 describe("on Android", () => {
 	beforeEach(() => {
-		mobilePlatform.movil = true;
+		mobilePlatform.mobile = true;
 	});
 
 	const estimate = (files: number) => ({

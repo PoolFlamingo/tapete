@@ -60,7 +60,7 @@ export function MobileEnlargedCard({
 			onPointerDown={(e) => e.stopPropagation()}
 			onClick={onClose}
 			aria-label={t("Close")}
-			data-lee-cierra=""
+			data-closes-enlarged=""
 			className="pointer-events-auto shrink-0 rounded-full shadow-lg"
 		>
 			<Icon icon="lucide:x" className="size-5" />
@@ -85,13 +85,13 @@ export function MobileEnlargedCard({
 						// turn", life or the library, which would do something by accident.
 						<div
 							key={i}
-							data-lee-cierra=""
+							data-closes-enlarged=""
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={(e) => {
 								e.stopPropagation();
 								onClose();
 							}}
-							className="pointer-events-auto shrink-0 overflow-hidden rounded-carta shadow-2xl"
+							className="pointer-events-auto shrink-0 overflow-hidden rounded-card shadow-2xl"
 							style={{ width: width, height: height }}
 						>
 							{face(i, width, height)}

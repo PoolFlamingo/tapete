@@ -13,7 +13,7 @@ import { BRACKETS, COLORS, type Currency, currencyFormat, TYPES } from "./texts"
 /** What stands out: figures, the curve, the colors and the warnings. */
 export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }) {
 	const { t, lang } = useLang();
-	const [view, setView] = useState<"tipo" | "permanentes">("tipo");
+	const [view, setView] = useState<"type" | "permanents">("type");
 	const money = currencyFormat(lang, currency);
 	const total = currency === "eur" ? s.prices.totalEur : s.prices.totalUsd;
 	const unpriced = currency === "eur" ? s.prices.withoutEur : s.prices.withoutUsd;
@@ -145,10 +145,10 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 						value={view}
 						onValueChange={(v) => v && setView(v as typeof view)}
 					>
-						<ToggleGroupItem value="tipo" className="h-6 px-2 text-[11px]">
+						<ToggleGroupItem value="type" className="h-6 px-2 text-[11px]">
 							{t("By type")}
 						</ToggleGroupItem>
-						<ToggleGroupItem value="permanentes" className="h-6 px-2 text-[11px]">
+						<ToggleGroupItem value="permanents" className="h-6 px-2 text-[11px]">
 							{t("Permanents and spells")}
 						</ToggleGroupItem>
 					</ToggleGroup>
@@ -159,7 +159,7 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 					data={s.curve.map((c) => {
 						const label = c.cmc === 7 ? "7+" : String(c.cmc);
 						const parts =
-							view === "tipo"
+							view === "type"
 								? c.byType.map((b) => ({
 										key: b.key,
 										value: b.count,
@@ -181,7 +181,7 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 										.map((p) => (
 											<span key={p.key}>
 												{p.value} ·{" "}
-												{view === "tipo"
+												{view === "type"
 													? t(TYPES[p.key]?.name ?? p.key)
 													: p.key === "p"
 														? t("permanents")
@@ -194,8 +194,8 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 					})}
 				/>
 				<StackedLegend
-					elementos={
-						view === "tipo"
+					items={
+						view === "type"
 							? present.map((k) => ({
 									key: k,
 									label: t(TYPES[k]?.name ?? k),

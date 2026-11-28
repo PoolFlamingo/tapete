@@ -48,7 +48,7 @@ function DeckTile({
 	onChange: (e: Choice) => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const d = deck.deck;
 	const accepts = chosen.choice !== "no";
 	const optionName = (o: TransferChoice) =>
@@ -128,7 +128,7 @@ function ConflictChoice({
 	onCancel: () => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const c = deck.conflict;
 	if (!c) return null;
 	const formatDate = (ms: number) =>
@@ -160,7 +160,7 @@ function ConflictChoice({
 				size="sm"
 				value={resolution ?? ""}
 				onValueChange={(v) => {
-					if (v === "cancelar") onCancel();
+					if (v === "cancel") onCancel();
 					else if (v) onUpdate(v as TransferResolution);
 				}}
 				className={cn("w-full", mobile ? "flex-col" : "flex-wrap")}
@@ -179,7 +179,7 @@ function ConflictChoice({
 					{t("Keep both")}
 				</ToggleGroupItem>
 				<ToggleGroupItem
-					value="cancelar"
+					value="cancel"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
 					{t("Cancel")}

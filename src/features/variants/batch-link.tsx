@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -42,9 +42,9 @@ import { customCardsByImage, isLinked, link } from "./link";
  */
 export function BatchLinkDialog() {
 	const dialog = useUi((s) => s.dialog);
-	const isOpen = dialog?.kind === "vincularLote";
-	const ids = dialog?.kind === "vincularLote" ? dialog.ids : undefined;
-	const selectionOnly = dialog?.kind === "vincularLote" && !!dialog.selectionOnly;
+	const isOpen = dialog?.kind === "batchLink";
+	const ids = dialog?.kind === "batchLink" ? dialog.ids : undefined;
+	const selectionOnly = dialog?.kind === "batchLink" && !!dialog.selectionOnly;
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content ids={ids} selectionOnly={selectionOnly} />}
@@ -59,9 +59,9 @@ type LinkRow = {
 	marked: boolean;
 };
 
-type Phase = "elegir" | "leyendo" | "revisar" | "aplicando";
+type Phase = "choose" | "reading" | "review" | "applying";
 
-const NONE = "__ninguna";
+const NONE = "__none";
 
 const CONFIDENCE: Record<Confidence, { text: string; className: string }> = {
 	exact: { text: markForTranslation("Exact"), className: "bg-green-600/90 text-white" },
@@ -88,14 +88,14 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 	const [inSelection, setInSelection] = useState(hasSelection && selectionOnly);
 	const customCards = inSelection ? fromSelection : fromDeck;
 	const missing = useMemo(() => customCards.filter((c) => !isLinked(c)), [customCards]);
-	const [choice, setScope] = useState<"faltan" | "todas">("faltan");
+	const [choice, setScope] = useState<"missing" | "all">("missing");
 	// “Only the missing ones” with none missing makes no sense.
-	const scope = choice === "faltan" && missing.length === 0 ? "todas" : choice;
+	const scope = choice === "missing" && missing.length === 0 ? "all" : choice;
 	const [ocr, setOcr] = useState(true);
-	const [phase, setPhase] = useState<Phase>("elegir");
+	const [phase, setPhase] = useState<Phase>("choose");
 	const [rows, setRows] = useState<LinkRow[]>([]);
-	const [progress, setProgress] = useState({ hechas: 0, total: 0 });
-	const [filter, setFilter] = useState<"todas" | "revisar">("todas");
+	const [progress, setProgress] = useState({ done: 0, total: 0 });
+	const [filter, setFilter] = useState<"all" | "review">("all");
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const [enlarged, setEnlarged] = useState<{ blob: string; original: CardSummary | null } | null>(
 		null,
@@ -108,13 +108,13 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 	const jobId = useRef<number | null>(null);
 	const stop = useRef(false);
 
-	const chosenCards = scope === "faltan" ? missing : customCards;
+	const chosenCards = scope === "missing" ? missing : customCards;
 
 	const begin = async () => {
 		const byBlob = new Map(chosenCards.map((c) => [c.front?.blob ?? "", c]));
 		setRows([]);
-		setProgress({ hechas: 0, total: chosenCards.length });
-		setPhase("leyendo");
+		setProgress({ done: 0, total: chosenCards.length });
+		setPhase("reading");
 		start.current = performance.now();
 		try {
 			const { jobId: id, fin: end } = await runJob(
@@ -128,7 +128,7 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 						ocr,
 					}),
 				(p) => {
-					setProgress({ hechas: p.done, total: p.total });
+					setProgress({ done: p.done, total: p.total });
 					const card = byBlob.get(p.blob);
 					if (!card) return;
 					const r = p.result;
@@ -146,7 +146,7 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 			toast.error(message(e));
 		} finally {
 			jobId.current = null;
-			setPhase("revisar");
+			setPhase("review");
 		}
 	};
 
@@ -156,9 +156,9 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 
 	const toLink = rows.filter((f) => f.marked && f.chosen);
 	const apply = async () => {
-		setPhase("aplicando");
+		setPhase("applying");
 		stop.current = false;
-		setProgress({ hechas: 0, total: toLink.length });
+		setProgress({ done: 0, total: toLink.length });
 		let completed = 0;
 		try {
 			for (const f of toLink) {
@@ -168,13 +168,13 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 					await link(f.card.id, c ?? f.chosen, f.result?.footer?.language);
 				}
 				completed++;
-				setProgress({ hechas: completed, total: toLink.length });
+				setProgress({ done: completed, total: toLink.length });
 			}
 			useUi.getState().announce(t("{n} custom cards linked", { n: completed }));
 			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
-			setPhase("revisar");
+			setPhase("review");
 		}
 	};
 
@@ -182,14 +182,14 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 		setRows((fs) => fs.map((f) => (f.card.front?.blob === blob ? { ...f, ...patch } : f)));
 
 	const countOf = (c: Confidence) => rows.filter((f) => f.result?.confidence === c).length;
-	const visibleItems = filter === "todas" ? rows : rows.filter((f) => !f.marked);
+	const visibleItems = filter === "all" ? rows : rows.filter((f) => !f.marked);
 	const seconds =
-		progress.hechas > 0
-			? ((performance.now() - start.current) / 1000 / progress.hechas) *
-				(progress.total - progress.hechas)
+		progress.done > 0
+			? ((performance.now() - start.current) / 1000 / progress.done) *
+				(progress.total - progress.done)
 			: Number.NaN;
-	const working = phase === "leyendo" || phase === "aplicando";
-	useCloseGuardState({ inProgress: working, unsaved: phase === "revisar" && rows.length > 0 });
+	const working = phase === "reading" || phase === "applying";
+	useCloseGuardState({ inProgress: working, unsaved: phase === "review" && rows.length > 0 });
 
 	return (
 		<AdaptiveDialog
@@ -199,7 +199,7 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 				cancelReading();
 				stop.current = true;
 			}}
-			unsavedChanges={phase === "revisar" && rows.length > 0}
+			unsavedChanges={phase === "review" && rows.length > 0}
 		>
 			<DialogHeader>
 				<DialogTitle>{t("Bulk link")}</DialogTitle>
@@ -212,21 +212,21 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 				</DialogDescription>
 			</DialogHeader>
 
-			{phase === "elegir" && (
+			{phase === "choose" && (
 				<div className="flex flex-col gap-3">
 					{hasSelection && (
 						<ToggleGroup
 							type="single"
 							variant="outline"
 							size="sm"
-							value={inSelection ? "seleccion" : "deck"}
-							onValueChange={(v) => v && setInSelection(v === "seleccion")}
+							value={inSelection ? "selection" : "deck"}
+							onValueChange={(v) => v && setInSelection(v === "selection")}
 							className="self-start"
 						>
 							<ToggleGroupItem value="deck" className="h-7 px-2.5 text-[11px]">
 								{t("Whole deck ({n})", { n: fromDeck.length })}
 							</ToggleGroupItem>
-							<ToggleGroupItem value="seleccion" className="h-7 px-2.5 text-[11px]">
+							<ToggleGroupItem value="selection" className="h-7 px-2.5 text-[11px]">
 								{t("Selected only ({n})", { n: fromSelection.length })}
 							</ToggleGroupItem>
 						</ToggleGroup>
@@ -234,15 +234,15 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 					<p className="text-xs font-medium">{t("Which cards do you want to read?")}</p>
 					<div className="grid gap-2 sm:grid-cols-2">
 						<Choice
-							isActive={scope === "faltan"}
-							onClick={() => setScope("faltan")}
+							isActive={scope === "missing"}
+							onClick={() => setScope("missing")}
 							title={t("Only the missing ones")}
 							detail={t("{n} not linked", { n: missing.length })}
 							disabled={missing.length === 0}
 						/>
 						<Choice
-							isActive={scope === "todas"}
-							onClick={() => setScope("todas")}
+							isActive={scope === "all"}
+							onClick={() => setScope("all")}
 							title={t("All of them again")}
 							detail={t("{n} images, including the ones already linked", {
 								n: customCards.length,
@@ -265,29 +265,29 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 				</div>
 			)}
 
-			{(phase === "leyendo" || phase === "aplicando") && (
+			{(phase === "reading" || phase === "applying") && (
 				<div className="flex flex-col gap-1.5">
 					<div className="flex items-center gap-2 text-xs">
 						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-primary" />
 						<span className="flex-1">
-							{phase === "leyendo"
-								? t("Reading {done} of {n}", { done: progress.hechas, n: progress.total })
-								: t("Linking {done} of {n}", { done: progress.hechas, n: progress.total })}
+							{phase === "reading"
+								? t("Reading {done} of {n}", { done: progress.done, n: progress.total })
+								: t("Linking {done} of {n}", { done: progress.done, n: progress.total })}
 						</span>
-						{phase === "leyendo" && (
+						{phase === "reading" && (
 							<span className="font-mono text-[11px] text-muted-foreground">
 								{remainingTime(seconds, t)}
 							</span>
 						)}
 					</div>
 					<Progress
-						value={progress.total ? (progress.hechas / progress.total) * 100 : 0}
+						value={progress.total ? (progress.done / progress.total) * 100 : 0}
 						className="h-1.5"
 					/>
 				</div>
 			)}
 
-			{(phase === "revisar" || (phase === "leyendo" && rows.length > 0)) && (
+			{(phase === "review" || (phase === "reading" && rows.length > 0)) && (
 				<div className="flex flex-wrap items-center gap-2.5 text-[11px]">
 					<span className="rounded bg-green-600/15 px-1.5 py-0.5">
 						{t("Exact: {n}", { n: countOf("exact") })}
@@ -306,56 +306,56 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 						size="sm"
 						className="ml-auto"
 						value={filter}
-						onValueChange={(v) => (v === "todas" || v === "revisar") && setFilter(v)}
+						onValueChange={(v) => (v === "all" || v === "review") && setFilter(v)}
 					>
-						<ToggleGroupItem value="todas" className="h-6 px-2 text-[11px]">
+						<ToggleGroupItem value="all" className="h-6 px-2 text-[11px]">
 							{t("All")}
 						</ToggleGroupItem>
-						<ToggleGroupItem value="revisar" className="h-6 px-2 text-[11px]">
+						<ToggleGroupItem value="review" className="h-6 px-2 text-[11px]">
 							{t("Unchecked")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</div>
 			)}
 
-			{phase !== "elegir" && (
-				<DialogCuerpo className="min-h-48 flex-1" onViewportChange={setViewport}>
+			{phase !== "choose" && (
+				<DialogBody className="min-h-48 flex-1" onViewportChange={setViewport}>
 					<ScrollRootContext.Provider value={viewport}>
 						<div className="flex flex-col divide-y">
 							{visibleItems.map((f) => (
 								<LinkRowItem
 									key={f.card.front?.blob ?? f.card.id}
 									row={f}
-									locked={phase === "aplicando"}
+									locked={phase === "applying"}
 									onEnlarge={enlarge}
 									onChange={(c) => f.card.front && change(f.card.front.blob, c)}
 								/>
 							))}
 						</div>
 					</ScrollRootContext.Provider>
-				</DialogCuerpo>
+				</DialogBody>
 			)}
 
 			<DialogFooter className="items-center">
-				{phase === "elegir" && (
+				{phase === "choose" && (
 					<Button size="sm" onClick={begin} disabled={chosenCards.length === 0}>
 						<Icon icon="lucide:scan-text" />
 						{t("Start ({n})", { n: chosenCards.length })}
 					</Button>
 				)}
-				{phase === "leyendo" && (
+				{phase === "reading" && (
 					<Button size="sm" variant="outline" onClick={cancelReading}>
 						<Icon icon="lucide:x" />
 						{t("Stop and review what was read")}
 					</Button>
 				)}
-				{phase === "revisar" && (
+				{phase === "review" && (
 					<Button size="sm" onClick={apply} disabled={toLink.length === 0}>
 						<Icon icon="lucide:link-2" />
 						{t("Link {n}", { n: toLink.length })}
 					</Button>
 				)}
-				{phase === "aplicando" && (
+				{phase === "applying" && (
 					<Button size="sm" variant="outline" onClick={() => (stop.current = true)}>
 						<Icon icon="lucide:x" />
 						{t("Stop")}

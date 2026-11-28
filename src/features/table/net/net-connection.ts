@@ -61,30 +61,30 @@ function onNetNotice(a: NetNotice) {
 			r.set({ room: a.players });
 			break;
 		case "started":
-			r.set({ started: true, connection: "conectada", attempt: 0 });
+			r.set({ started: true, connection: "connected", attempt: 0 });
 			if (!isSubscribed()) {
 				awaitStartingPick();
 				void subscribe();
 			}
 			break;
 		case "reconnecting":
-			r.set({ connection: "reconectando", attempt: a.attempt });
+			r.set({ connection: "reconnecting", attempt: a.attempt });
 			break;
 		case "connected":
-			r.set({ connection: "conectada", attempt: 0, candidate: null });
+			r.set({ connection: "connected", attempt: 0, candidate: null });
 			break;
 		case "searchingHost":
-			r.set({ connection: "buscando", candidate: a.candidate });
+			r.set({ connection: "searching", candidate: a.candidate });
 			break;
 		case "newHost":
-			r.set({ connection: "conectada", attempt: 0, candidate: null });
+			r.set({ connection: "connected", attempt: 0, candidate: null });
 			toast(
 				a.isMe
 					? standaloneTranslation(
 							markForTranslation("You are now the host: the game goes on with your copy."),
 						)
 					: standaloneTranslation(markForTranslation("{name} is the new host."), {
-							nombre: useTable.getState().players[a.player]?.name ?? "?",
+							name: useTable.getState().players[a.player]?.name ?? "?",
 						}),
 			);
 			// The role (and the code, if it is now the host) change.
@@ -96,7 +96,7 @@ function onNetNotice(a: NetNotice) {
 			});
 			break;
 		case "lost":
-			r.set({ connection: "perdida" });
+			r.set({ connection: "lost" });
 			break;
 		case "links":
 			r.set({ offsetMs: a.offsetMs, links: a.rows });
@@ -227,7 +227,7 @@ export async function rejoinNet(): Promise<boolean> {
 	);
 	if (ok) {
 		// With the table open "started" does not arrive: the connection just comes back.
-		useNet.getState().set({ connection: "conectada", attempt: 0, candidate: null });
+		useNet.getState().set({ connection: "connected", attempt: 0, candidate: null });
 		await refreshNet();
 	}
 	return ok;

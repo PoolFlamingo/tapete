@@ -6,7 +6,7 @@ import type { PlayerLink } from "@/bindings/PlayerLink";
 import type { RoomMember } from "@/bindings/RoomMember";
 
 /** How the connection to the online game is doing (for the table notice). */
-export type ConnectionState = "conectada" | "reconectando" | "buscando" | "perdida";
+export type ConnectionState = "connected" | "reconnecting" | "searching" | "lost";
 
 /** How the direct-code host's majority is doing (Phase K). */
 export type NetMajority = { isActive: boolean; connected: number; total: number };
@@ -56,7 +56,7 @@ const EMPTY = {
 	code: null,
 	room: [],
 	started: false,
-	connection: "conectada" as const,
+	connection: "connected" as const,
 	attempt: 0,
 	offsetMs: 0,
 	links: [] as PlayerLink[],

@@ -96,7 +96,7 @@ export const SlotView = memo(function SlotView({
 		<SlotMenu id={id}>
 			<div
 				ref={setRef}
-				data-carta={id}
+				data-card={id}
 				// With a mouse, the whole slot drags. With a finger, only the handle: swiping over the slot
 				// is scrolling, and long-pressing it opens the menu.
 				{...(isTouch ? {} : drag.listeners)}
@@ -124,7 +124,7 @@ export const SlotView = memo(function SlotView({
 						openContextMenu(ev.currentTarget, ev.clientX, ev.clientY);
 					}
 				}}
-				onDoubleClick={() => card?.front && useUi.getState().open({ kind: "editar", id })}
+				onDoubleClick={() => card?.front && useUi.getState().open({ kind: "edit", id })}
 				className={cn(
 					"group absolute cursor-grab outline-none active:cursor-grabbing",
 					drag.isDragging && "opacity-40",

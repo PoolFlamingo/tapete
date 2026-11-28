@@ -19,30 +19,30 @@ export function createBack(environment: Environment) {
 	const stack: BackHandler[] = [];
 	let fallbackAction: (() => void) | null = null;
 	return {
-		registrar(m: BackHandler) {
+		register(m: BackHandler) {
 			stack.push(m);
 			return () => {
 				const i = stack.lastIndexOf(m);
 				if (i >= 0) stack.splice(i, 1);
 			};
 		},
-		fijarPorDefecto(f: (() => void) | null) {
+		setDefault(f: (() => void) | null) {
 			fallbackAction = f;
 		},
 		/** Handles a “back”. Returns who handled it. */
-		atras(): "capa" | "manejador" | "defecto" | "nadie" {
+		back(): "layer" | "handler" | "default" | "none" {
 			if (environment.openLayer()) {
 				environment.closeLayer();
-				return "capa";
+				return "layer";
 			}
 			for (let i = stack.length - 1; i >= 0; i--) {
-				if (stack[i]?.() !== false) return "manejador";
+				if (stack[i]?.() !== false) return "handler";
 			}
 			if (fallbackAction) {
 				fallbackAction();
-				return "defecto";
+				return "default";
 			}
-			return "nadie";
+			return "none";
 		},
 	};
 }
@@ -67,9 +67,9 @@ const global = createBack({
 	},
 });
 
-export const registerBack = global.registrar;
-export const setDefaultBack = global.fijarPorDefecto;
-export const goBack = global.atras;
+export const registerBack = global.register;
+export const setDefaultBack = global.setDefault;
+export const goBack = global.back;
 
 /** Hooks Android's “back” button to `goBack()`. Returns how to unhook it. */
 export async function bindBack(): Promise<() => void> {

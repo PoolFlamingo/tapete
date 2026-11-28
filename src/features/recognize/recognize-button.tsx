@@ -11,12 +11,12 @@ import { type RecognizeMode, useRecognize } from "@/stores/recognize-store";
 
 export function RecognizeButton({
 	mode,
-	antes: before,
+	before,
 	withText = false,
 }: {
 	mode: RecognizeMode;
 	/** What has to be done before opening (closing “Add card”). */
-	antes?: () => void;
+	before?: () => void;
 	/** With the text next to it (otherwise, only the icon with its help). */
 	withText?: boolean;
 }) {
@@ -32,7 +32,7 @@ export function RecognizeButton({
 				size="sm"
 				variant="outline"
 				aria-label={t("Identify from a photo")}
-				data-tutorial="identificar-foto"
+				data-tutorial="identify-photo"
 				onClick={open}
 			>
 				<Icon icon="lucide:scan-line" />

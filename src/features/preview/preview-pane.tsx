@@ -124,7 +124,7 @@ export function PreviewPane() {
 	const [deletion, setDeletion] = useState<Page | null>(null);
 	const [dragging, setDragging] = useState<string[] | null>(null);
 	const { size: sizeClass, touch: isTouch } = useFormFactor();
-	const mobile = sizeClass === "movil";
+	const mobile = sizeClass === "phone";
 	const [options, setOptions] = useState(false);
 	// Dropping files onto the preview: the hook itself does not register on mobile.
 	useFileDrop();
@@ -193,7 +193,7 @@ export function PreviewPane() {
 			setDragging(null);
 			if (!e.over) return;
 			const destination = String(e.over.id);
-			dropOnto(ids, destination.startsWith("vacia:") ? null : destination);
+			dropOnto(ids, destination.startsWith("empty:") ? null : destination);
 		},
 		[dragging],
 	);
@@ -220,7 +220,7 @@ export function PreviewPane() {
 			<Toggle
 				size="sm"
 				variant="outline"
-				className="h-6 gap-1 px-2 text-xs [[data-tactil]_&]:h-11"
+				className="h-6 gap-1 px-2 text-xs [[data-touch]_&]:h-11"
 				pressed={cardInfo}
 				onPressedChange={(v) => useUi.getState().setCardInfo(v)}
 			>
@@ -230,7 +230,7 @@ export function PreviewPane() {
 			<Toggle
 				size="sm"
 				variant="outline"
-				className="h-6 gap-1 px-2 text-xs [[data-tactil]_&]:h-11"
+				className="h-6 gap-1 px-2 text-xs [[data-touch]_&]:h-11"
 				pressed={showBacks}
 				onPressedChange={(v) => useUi.getState().setShowBacks(v)}
 			>
@@ -247,11 +247,11 @@ export function PreviewPane() {
 					useDeck.getState().setSettings((s) => ({ ...s, dfcFilter: v }))
 				}
 			>
-				<ToggleGroupItem value="all" className="h-6 px-2 text-xs [[data-tactil]_&]:h-11">
+				<ToggleGroupItem value="all" className="h-6 px-2 text-xs [[data-touch]_&]:h-11">
 					{t("All")}
 				</ToggleGroupItem>
 				<WithTooltip content={t("Removes double-faced cards from the sheets and the PDF")}>
-					<ToggleGroupItem value="hideDfc" className="h-6 px-2 text-xs [[data-tactil]_&]:h-11">
+					<ToggleGroupItem value="hideDfc" className="h-6 px-2 text-xs [[data-touch]_&]:h-11">
 						{t("Hide DFC")}
 					</ToggleGroupItem>
 				</WithTooltip>
@@ -261,7 +261,7 @@ export function PreviewPane() {
 					size="xs"
 					variant="outline"
 					disabled={deck.cards.length === 0}
-					onClick={() => useUi.getState().open({ kind: "estadisticas" })}
+					onClick={() => useUi.getState().open({ kind: "stats" })}
 				>
 					<Icon icon="lucide:bar-chart-3" />
 					{t("Stats")}
@@ -335,7 +335,7 @@ export function PreviewPane() {
 					// Mobile: the usual top bar (`TopBar`), in one row.
 					mobile ? "h-12 shrink-0 px-2" : "flex-wrap px-2.5 py-1.5",
 				)}
-				data-tutorial="vista-barra"
+				data-tutorial="preview-bar"
 			>
 				<WithTooltip content={t("The preview is approximate; the PDF is the exact result.")}>
 					<span className="mr-1 flex items-center gap-1.5 text-xs font-medium max-[639px]:hidden">
@@ -379,7 +379,7 @@ export function PreviewPane() {
 				)}
 				{mobile ? (
 					<div className="ml-auto flex items-center gap-1">
-						<Button size="sm" onClick={() => useUi.getState().open({ kind: "anadir" })}>
+						<Button size="sm" onClick={() => useUi.getState().open({ kind: "add" })}>
 							<Icon icon="lucide:plus" />
 							{t("Add card")}
 						</Button>
@@ -387,7 +387,7 @@ export function PreviewPane() {
 				) : (
 					<div className="ml-auto flex items-center gap-1">
 						{zoomControls}
-						<Button size="xs" onClick={() => useUi.getState().open({ kind: "anadir" })}>
+						<Button size="xs" onClick={() => useUi.getState().open({ kind: "add" })}>
 							<Icon icon="lucide:plus" />
 							{t("Add card")}
 						</Button>
@@ -423,7 +423,7 @@ export function PreviewPane() {
 				</div>
 			)}
 
-			<div className="relative min-h-0 flex-1" data-tutorial="vista-hojas">
+			<div className="relative min-h-0 flex-1" data-tutorial="preview-sheets">
 				<ScrollArea className="h-full" onViewportChange={setViewport}>
 					<ScrollRootContext.Provider value={viewport}>
 						<DndContext
@@ -449,7 +449,7 @@ export function PreviewPane() {
 													)}
 										</EmptyDescription>
 									</EmptyHeader>
-									<Button size="sm" onClick={() => useUi.getState().open({ kind: "anadir" })}>
+									<Button size="sm" onClick={() => useUi.getState().open({ kind: "add" })}>
 										<Icon icon="lucide:plus" />
 										{t("Add card")}
 									</Button>
@@ -582,9 +582,9 @@ function DragPreview({
 	return (
 		<div className="relative size-full rotate-2 cursor-grabbing">
 			{total > 1 && (
-				<div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-3 rounded-carta bg-muted shadow-lg ring-1 ring-black/20" />
+				<div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-3 rounded-card bg-muted shadow-lg ring-1 ring-black/20" />
 			)}
-			<div className="relative size-full overflow-hidden rounded-carta bg-muted opacity-95 shadow-2xl ring-2 ring-primary">
+			<div className="relative size-full overflow-hidden rounded-card bg-muted opacity-95 shadow-2xl ring-2 ring-primary">
 				{url ? (
 					<img src={url} alt="" draggable={false} className="size-full object-cover" />
 				) : (

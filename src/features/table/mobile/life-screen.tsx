@@ -31,7 +31,7 @@ import {
 	toggleTarget,
 } from "./life-logic";
 
-type LifeTab = "vida" | "veneno" | "comandante";
+type LifeTab = "life" | "poison" | "commander";
 
 /**
  * **The mobile life screen** (table plan, B5.10 and inventory §22): life, poison
@@ -42,7 +42,7 @@ type LifeTab = "vida" | "veneno" | "comandante";
  * and confirmed by the person.
  */
 export function LifeScreen() {
-	const isOpen = useScreen((s) => s.layer === "vida");
+	const isOpen = useScreen((s) => s.layer === "life");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setLayer(null)}>
 			{isOpen && <LifeContent />}
@@ -62,32 +62,32 @@ function LifeContent() {
 	const viewing = useTable(boardOf);
 	const commanders = useMemo(() => commandersOf(cards), [cards]);
 	const hasGhost = ghost?.visible === true && showGhost;
-	const [selected, setSelected] = useState<LifeTarget[]>([{ kind: "jugador", id: viewing }]);
-	const [tab, setTab] = useState<LifeTab>("vida");
+	const [selected, setSelected] = useState<LifeTarget[]>([{ kind: "player", id: viewing }]);
+	const [tab, setTab] = useState<LifeTab>("life");
 	const [commander, setCommander] = useState<number | null>(null);
 	const [, repaint] = useState(0);
-	const tallyRef = useRef<StatKind>({ what: "vida" });
+	const tallyRef = useRef<StatKind>({ what: "life" });
 	const targets = useRef(new Map<string, { o: LifeTarget; c: StatKind }>());
 	const currentCommander = commander ?? commanders[0]?.id ?? null;
 	const tally: StatKind =
-		tab === "comandante" && currentCommander !== null
-			? { what: "comandante", commander: currentCommander }
-			: { what: tab === "veneno" ? "veneno" : "vida" };
+		tab === "commander" && currentCommander !== null
+			? { what: "commander", commander: currentCommander }
+			: { what: tab === "poison" ? "poison" : "life" };
 	tallyRef.current = tally;
 
 	// What a target already has in a count (for commander damage, which does not go below 0).
 	const valueFor = (o: LifeTarget, c: StatKind): number => {
-		if (o.kind === "fantasma" || o.kind === "otroFantasma") {
-			const f = o.kind === "fantasma" ? ghost : others[o.i];
+		if (o.kind === "ghost" || o.kind === "otherGhost") {
+			const f = o.kind === "ghost" ? ghost : others[o.i];
 			if (!f) return 0;
-			if (c.what === "vida") return f.life;
-			if (c.what === "veneno") return f.poison ?? 0;
+			if (c.what === "life") return f.life;
+			if (c.what === "poison") return f.poison ?? 0;
 			return f.commanderDamage[c.commander] ?? 0;
 		}
 		const j = players[o.id];
 		if (!j) return 0;
-		if (c.what === "vida") return lifeOf(j, teams);
-		if (c.what === "veneno") return j.poison;
+		if (c.what === "life") return lifeOf(j, teams);
+		if (c.what === "poison") return j.poison;
 		return j.commanderDamage[c.commander] ?? 0;
 	};
 	const valueRef = useRef(valueFor);
@@ -122,18 +122,18 @@ function LifeContent() {
 
 	const solo = selected.length === 1 ? selected[0] : undefined;
 	const nameOf = (o: LifeTarget) =>
-		o.kind === "fantasma"
+		o.kind === "ghost"
 			? ghostName(t, null, others.length)
-			: o.kind === "otroFantasma"
+			: o.kind === "otherGhost"
 				? ghostName(t, o.i, others.length)
 				: (players[o.id]?.name ?? "");
-	const title = tab === "vida" ? t("Life") : tab === "veneno" ? t("Poison") : t("Commander damage");
+	const title = tab === "life" ? t("Life") : tab === "poison" ? t("Poison") : t("Commander damage");
 
 	return (
 		<AdaptiveDialog
 			className="flex flex-col gap-2.5 sm:max-w-3xl"
 			unsavedChanges={false}
-			data-tutorial="mesa-pantalla-vida"
+			data-tutorial="table-life-screen"
 		>
 			<DialogTitle className="sr-only">{title}</DialogTitle>
 			<DialogDescription className="sr-only">
@@ -142,9 +142,9 @@ function LifeContent() {
 			<div className="flex shrink-0 items-center gap-1.5 pr-10" role="tablist">
 				{(
 					[
-						["vida", t("Life")],
-						["veneno", t("Poison")],
-						["comandante", t("Commander##card")],
+						["life", t("Life")],
+						["poison", t("Poison")],
+						["commander", t("Commander##card")],
 					] as const
 				).map(([id, text]) => (
 					<button
@@ -152,7 +152,7 @@ function LifeContent() {
 						type="button"
 						role="tab"
 						aria-selected={tab === id}
-						disabled={id === "comandante" && commanders.length === 0}
+						disabled={id === "commander" && commanders.length === 0}
 						onClick={() => setTab(id)}
 						className={cn(
 							"min-h-11 flex-1 rounded-lg border px-2 text-sm font-medium disabled:opacity-40",
@@ -163,7 +163,7 @@ function LifeContent() {
 					</button>
 				))}
 			</div>
-			{tab === "comandante" && commanders.length > 0 && (
+			{tab === "commander" && commanders.length > 0 && (
 				<ScrollArea className="shrink-0" viewportClassName="max-w-full">
 					<div className="flex gap-1.5 p-1">
 						{commanders.map((c) => (
@@ -193,7 +193,7 @@ function LifeContent() {
 						{seats.map((id) => {
 							const j = players[id];
 							if (!j) return null;
-							const o: LifeTarget = { kind: "jugador", id };
+							const o: LifeTarget = { kind: "player", id };
 							const sel = selected.some((x) => sameTarget(x, o));
 							const p = pendingFor(o);
 							return (
@@ -220,11 +220,11 @@ function LifeContent() {
 						{hasGhost &&
 							[null, ...others.map((_, i) => i)].map((other) => {
 								const o: LifeTarget =
-									other === null ? { kind: "fantasma" } : { kind: "otroFantasma", i: other };
+									other === null ? { kind: "ghost" } : { kind: "otherGhost", i: other };
 								const chosen = selected.some((x) => sameTarget(x, o));
 								return (
 									<button
-										key={other ?? "primero"}
+										key={other ?? "first"}
 										type="button"
 										aria-pressed={chosen}
 										onClick={() => setSelected((e) => toggleTarget(e, o))}

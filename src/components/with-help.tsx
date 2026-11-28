@@ -33,7 +33,7 @@ export function WithHelp({
 	return (
 		<span
 			className={cn(
-				"contents [[data-tactil]_&]:inline-flex [[data-tactil]_&]:items-center [[data-tactil]_&]:gap-1",
+				"contents [[data-touch]_&]:inline-flex [[data-touch]_&]:items-center [[data-touch]_&]:gap-1",
 				className,
 			)}
 		>

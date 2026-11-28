@@ -15,7 +15,7 @@ export const ASPECT_RATIO = 63 / 88;
 /** The furthest an engine position reaches on each axis. */
 export const MAX_POS = 10_000;
 
-export type ScreenZone = "biblioteca" | "cementerio" | "exilio" | "mando" | "banquillo";
+export type ScreenZone = "library" | "graveyard" | "exile" | "command" | "sideboard";
 
 export type BoardLayout = {
 	board: Rect;
@@ -67,13 +67,13 @@ export function layoutBoard(
 	const zonesWidth = zoneCount * (cw + gap) + gap;
 	const zonesY = h - band + 8;
 	const names: ScreenZone[] = withSideboard
-		? ["mando", "banquillo", "biblioteca", "cementerio", "exilio"]
-		: ["mando", "biblioteca", "cementerio", "exilio"];
+		? ["command", "sideboard", "library", "graveyard", "exile"]
+		: ["command", "library", "graveyard", "exile"];
 	const zones = {} as Record<ScreenZone, Rect>;
 	names.forEach((n, i) => {
 		zones[n] = { x: w - zonesWidth + gap + i * (cw + gap), y: zonesY, w: cw, h: ch };
 	});
-	if (!withSideboard) zones.banquillo = { x: -1000, y: -1000, w: 0, h: 0 };
+	if (!withSideboard) zones.sideboard = { x: -1000, y: -1000, w: 0, h: 0 };
 	const hand: Rect = { x: 8, y: h - band, w: Math.max(0, w - zonesWidth - 16), h: band };
 	// On the battlefield, the card looks somewhat bigger than in the strip.
 	const fh = Math.round(Math.min(battlefield.h * 0.24, 240) * scale);
@@ -136,12 +136,12 @@ export function fan(
 
 /**
  * How the boards are arranged:
- * - `unico`: one is visible and the player chips switch boards.
- * - `dividido`: two boards, side by side or one above the other.
- * - `foco`: one big and the others as miniatures in a strip.
- * - `rejilla`: all the same size.
- * - `equipos`: a grid with teammates together.
- * - `movil`: one board at a time, that of the seat being viewed, and the others
+ * - `single`: one is visible and the player chips switch boards.
+ * - `split`: two boards, side by side or one above the other.
+ * - `focus`: one big and the others as miniatures in a strip.
+ * - `grid`: all the same size.
+ * - `teams`: a grid with teammates together.
+ * - `mobile`: one board at a time, that of the seat being viewed, and the others
  *   are not painted (not even miniatures); you switch from the seat bar. It is
  *   neither chosen nor remembered: on a phone it is forced (`useBoardLayout`).
  */
@@ -151,11 +151,11 @@ export type StripSide = "top" | "right" | "bottom";
 
 export type BoardLayoutConfig = {
 	mode: BoardLayoutMode;
-	/** Where the miniature strip goes in `foco`. */
+	/** Where the miniature strip goes in `focus`. */
 	strip: StripSide;
-	/** In `dividido`, the share the first one gets (0.2–0.8). */
+	/** In `split`, the share the first one gets (0.2–0.8). */
 	ratio: number;
-	/** In `dividido`, side by side (vertical) or one above the other. */
+	/** In `split`, side by side (vertical) or one above the other. */
 	vertical: boolean;
 };
 
@@ -234,7 +234,7 @@ function gridRects(n: number, r: Rect): Rect[] {
  * Arranges `n` boards in `r`. The result has one rectangle per board, in the
  * same order (0 is your own). `large` is the board shown big in `foco` (by
  * default, your own); `teams`, the team of each board (`null`: no team) for the
- * `equipos` mode.
+ * `teams` mode.
  *
  * It is only screen geometry: they never overlap or leave `r`.
  */

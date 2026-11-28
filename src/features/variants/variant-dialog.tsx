@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -30,7 +30,7 @@ import { languageForRust, SearchFilters } from "./filters";
  */
 export function VariantDialog() {
 	const dialog = useUi((s) => s.dialog);
-	const id = dialog?.kind === "variante" ? dialog.id : null;
+	const id = dialog?.kind === "variant" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
 		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().open(null)}>
@@ -118,11 +118,11 @@ function Content({ card }: { card: DeckCard }) {
 						: ""}
 				</DialogDescription>
 			</DialogHeader>
-			<div data-filtro="">
+			<div data-filter="">
 				<SearchFilters lang={lang} onLang={setLang} altaRes={highRes} onAltaRes={setHighRes} />
 			</div>
 			<div className="flex min-h-0 flex-1 gap-4">
-				<DialogCuerpo className="min-h-72 flex-1" onViewportChange={setViewport}>
+				<DialogBody className="min-h-72 flex-1" onViewportChange={setViewport}>
 					<ScrollRootContext.Provider value={viewport}>
 						{loading && !list ? (
 							<div className="flex justify-center py-16">
@@ -146,9 +146,9 @@ function Content({ card }: { card: DeckCard }) {
 							/>
 						)}
 					</ScrollRootContext.Provider>
-				</DialogCuerpo>
+				</DialogBody>
 				<div className="hidden w-64 shrink-0 flex-col gap-2 md:flex">
-					<div className="aspect-[63/88] w-full overflow-hidden rounded-carta bg-muted">
+					<div className="aspect-[63/88] w-full overflow-hidden rounded-card bg-muted">
 						{chosen?.thumb && (
 							<img src={searchUrl(chosen.thumb)} alt="" className="size-full object-cover" />
 						)}

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -142,7 +142,7 @@ function Content({ onClose }: { onClose: () => void }) {
 					{t("The space your library's images take up on this device.")}
 				</DialogDescription>
 			</DialogHeader>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-3 p-1">
 					<div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border p-2.5">
 						<span className="text-muted-foreground">{t("Images no deck uses any more.")}</span>
@@ -238,7 +238,7 @@ function Content({ onClose }: { onClose: () => void }) {
 						)}
 					</div>
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose} disabled={isRunning}>
 					{t("Close")}

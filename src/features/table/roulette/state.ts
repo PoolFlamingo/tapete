@@ -36,7 +36,7 @@ export type Spin = {
 
 /**
  * **The who-starts roulette.** It only shows a result that is already decided
- * (`mesa::setup::initialize`, `turno.primero`), like the dice: it spins while
+ * (`mesa::setup::initialize`, `turn.first`), like the dice: it spins while
  * the table is being prepared and, when the first view arrives, brakes on
  * whoever it should. The timers live here and not in the component: even if the
  * "Play" tab is not visible, the table opens all the same.
@@ -103,7 +103,7 @@ export function stop(winner: number, sectors: Sector[], mine: boolean): Promise<
 		timer = window.setTimeout(() => {
 			const g = useRoulette.getState().rotation;
 			if (g) useRoulette.setState({ rotation: { ...g, stopped: true } });
-			playSound(mine ? "tuTurno" : "turno");
+			playSound(mine ? "yourTurn" : "turn");
 			timer = window.setTimeout(() => {
 				timer = null;
 				onFinish = null;

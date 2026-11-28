@@ -22,7 +22,7 @@ import { DialogExitContext } from "@/components/ui/dialog-exit";
  * Radix's, and does not depend on the capture and bubble order at the target, which not all
  * engines resolve the same way.
  *
- * 🛑 Every `<form action>` is a `Form` (or a `DialogFormulario`, which uses it inside),
+ * 🛑 Every `<form action>` is a `Form` (or a `DialogForm`, which uses it inside),
  * never a plain `<form>`.
  */
 export function Form({

@@ -40,7 +40,7 @@ function edit(n: Note, changes: Partial<Pick<Note, "text" | "temporary" | "priva
 
 /** Starts choosing the battlefield card this note is attached to (the next click). */
 export function attachNote(note: number) {
-	useScreen.getState().setMode({ kind: "nota", note: note });
+	useScreen.getState().setMode({ kind: "note", note: note });
 }
 
 /** Detaches from their card all my notes attached to it. */
@@ -147,7 +147,7 @@ export function LooseNotes() {
 	const me = useTable((s) => s.me);
 	const players = useTable((s) => s.players);
 	const replaying = useReplay((s) => s.isActive !== null);
-	const attachingNote = useScreen((s) => (s.mode?.kind === "nota" ? s.mode.note : null));
+	const attachingNote = useScreen((s) => (s.mode?.kind === "note" ? s.mode.note : null));
 	// On mobile the left belongs to the player bar and the stack: they go on the right,
 	// under "Pass turn", narrower and foldable into a pill (they cover the battlefield).
 	const mobile = useMobileTable();
@@ -228,7 +228,7 @@ function NoteMenu({ note }: { note: Note }) {
 		<ContextualContent className="w-56 text-xs">
 			<ContextMenuItem
 				onSelect={() =>
-					useScreen.getState().open({ kind: "nota", card: note.card ?? null, note: note })
+					useScreen.getState().open({ kind: "note", card: note.card ?? null, note: note })
 				}
 			>
 				<Icon icon="lucide:pencil" />
@@ -284,14 +284,14 @@ export function CardMenuNotes({ card }: { card: CardId }) {
 	if (me === null || replaying) return null;
 	return (
 		<>
-			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "nota", card: card })}>
+			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "note", card: card })}>
 				<Icon icon="lucide:sticky-note" />
 				{t("Add note…")}
 			</ContextMenuItem>
 			{ownNotes.map((n) => (
 				<ContextMenuItem
 					key={n.id}
-					onSelect={() => useScreen.getState().open({ kind: "nota", card: card, note: n })}
+					onSelect={() => useScreen.getState().open({ kind: "note", card: card, note: n })}
 				>
 					<Icon icon="lucide:pencil" />
 					<span className="truncate">{t("Edit “{text}”", { text: n.text })}</span>

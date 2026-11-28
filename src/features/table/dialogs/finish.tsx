@@ -56,8 +56,8 @@ export function FinishDialog() {
 	const [note, setNote] = useState("");
 	// A phone held sideways (~390 dp high): "how" and the note in one row and the
 	// buttons too, so that "End" is visible without scrolling.
-	const { size: sizePercent, horizontal } = useFormFactor();
-	const sideways = sizePercent === "movil" && horizontal;
+	const { size, horizontal } = useFormFactor();
+	const sideways = size === "phone" && horizontal;
 	const close = () => useScreen.getState().open(null);
 	const toggle = (j: PlayerId) =>
 		setWinners((g) => (g.includes(j) ? g.filter((x) => x !== j) : [...g, j]));

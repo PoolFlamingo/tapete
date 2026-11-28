@@ -64,7 +64,7 @@ function newCollection(name: string): Collection {
  * Changing a collection changes all its cards.
  */
 export function CollectionsDialog() {
-	const isOpen = useUi((s) => s.dialog?.kind === "colecciones");
+	const isOpen = useUi((s) => s.dialog?.kind === "collections");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
@@ -75,7 +75,7 @@ export function CollectionsDialog() {
 function Content() {
 	const { t, message } = useLang();
 	// On a phone they do not fit side by side: the list and, on picking one, its editor.
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const [inEditor, setInEditor] = useState(false);
 	const [list, setList] = useState<Collection[] | null>(null);
 	const [packs, setPacks] = useState<PackInfo[]>([]);
@@ -213,7 +213,7 @@ function Content() {
 				</DialogDescription>
 			</DialogHeader>
 			{mobile && inEditor && (
-				<div className="-mt-2 pr-8 landscape:[[data-teclado]_&]:hidden">
+				<div className="-mt-2 pr-8 landscape:[[data-keyboard]_&]:hidden">
 					<SectionBar title={t("Collections")} onBack={() => setInEditor(false)} />
 				</div>
 			)}
@@ -269,7 +269,7 @@ function Content() {
 							<ScrollArea className="min-h-0 flex-1">
 								<Editor c={draft} onChange={setDraft} packs={packs} families={familiesOf(fonts)} />
 							</ScrollArea>
-							<div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t p-2.5 landscape:[[data-formato=movil][data-teclado]_&]:hidden">
+							<div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t p-2.5 landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden">
 								{original && (
 									<>
 										<Button size="sm" variant="ghost" onClick={() => setDeletion(original)}>
@@ -351,7 +351,7 @@ function CollectionRow({
 			<button
 				type="button"
 				onClick={onPick}
-				className="min-w-0 flex-1 truncate px-2 py-1.5 text-left [[data-tactil]_&]:py-3"
+				className="min-w-0 flex-1 truncate px-2 py-1.5 text-left [[data-touch]_&]:py-3"
 			>
 				{c.name}
 			</button>

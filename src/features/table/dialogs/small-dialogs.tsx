@@ -41,7 +41,7 @@ import { prettyKey, SHORTCUTS } from "../shortcuts";
 const close = () => useScreen.getState().open(null);
 
 /** Asks for a number (mill N, draw N, damage…). */
-export function NumberDialog({ d }: { d: Extract<TableDialog, { kind: "numero" }> }) {
+export function NumberDialog({ d }: { d: Extract<TableDialog, { kind: "number" }> }) {
 	const { t } = useLang();
 	const [text, setText] = useState(String(d.initial));
 	const n = Number.parseInt(text, 10);
@@ -80,7 +80,7 @@ export function NumberDialog({ d }: { d: Extract<TableDialog, { kind: "numero" }
 }
 
 /** Asks for a text (ability to the stack). */
-export function TextDialog({ d }: { d: Extract<TableDialog, { kind: "texto" }> }) {
+export function TextDialog({ d }: { d: Extract<TableDialog, { kind: "text" }> }) {
 	const { t } = useLang();
 	const [text, setText] = useState("");
 	const ok = () => {
@@ -124,7 +124,7 @@ export function CounterDialog({
 	temporal?: boolean;
 }) {
 	const { t, lang } = useLang();
-	// What is added (`tipo`) and what is typed to search (`texto`) are different
+	// What is added (`kind`) and what is typed to search (`text`) are different
 	// things: the search box starts empty and shows the whole catalog; typing there
 	// also leaves a custom kind (empty: one has to be chosen), and pressing a button
 	// chooses that kind without touching the search box.
@@ -297,8 +297,8 @@ export function EditCountersDialog({ card }: { card: CardId }) {
 		{ title: t("Permanent counters"), temporal: false },
 		{ title: t("Temporary counters"), temporal: true },
 	]
-		.map((g) => ({ ...g, filas: rows.filter((f) => isTemporary(f.kind) === g.temporal) }))
-		.filter((g) => g.filas.length > 0);
+		.map((g) => ({ ...g, rows: rows.filter((f) => isTemporary(f.kind) === g.temporal) }))
+		.filter((g) => g.rows.length > 0);
 	const add = (kind: string, delta: number) =>
 		perform({ type: "counter", cards: [card], kind: kind, delta });
 	const setCount = (kind: string, value: number) =>
@@ -332,7 +332,7 @@ export function EditCountersDialog({ card }: { card: CardId }) {
 									{g.temporal && <Icon icon="lucide:clock" className="size-3" />}
 									{g.title}
 								</span>
-								{g.filas.map((f) => (
+								{g.rows.map((f) => (
 									<div key={`${f.key}${f.kind}`} className="flex items-center gap-1.5">
 										<span className="min-w-0 flex-1 truncate text-xs">
 											{counterName(f.kind, t)}
@@ -583,7 +583,7 @@ export function InspectDialog() {
 				<div className="flex gap-2.5">
 					<div className="flex shrink-0 gap-2.5">
 						{(c.origin?.faces ?? [visibleFace(c)]).map((face, i) => (
-							<div key={i} className="h-[350px] w-[250px] overflow-hidden rounded-carta">
+							<div key={i} className="h-[350px] w-[250px] overflow-hidden rounded-card">
 								<CardImage image={face} width={488} name={c.origin?.name} />
 							</div>
 						))}
@@ -614,9 +614,9 @@ export function InspectDialog() {
 }
 
 const CONTEXTS = [
-	["carta", markForTranslation("With the mouse over a card (or selected ones)")],
-	["biblioteca", markForTranslation("With the mouse over the library")],
-	["mesa", markForTranslation("Anywhere on the table")],
+	["card", markForTranslation("With the mouse over a card (or selected ones)")],
+	["library", markForTranslation("With the mouse over the library")],
+	["table", markForTranslation("Anywhere on the table")],
 ] as const;
 
 export function ShortcutsDialog() {

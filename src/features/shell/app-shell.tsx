@@ -70,16 +70,16 @@ export function AppShell({
 	const lang = useLang();
 	const { t } = lang;
 	const { size, touch, horizontal } = useFormFactor();
-	const mobile = size === "movil";
+	const mobile = size === "phone";
 	// The tablet layout (compact header, two panels and Export in a sheet) is for the finger: a
 	// narrow desktop window, with a mouse, keeps the usual three panels.
-	const tablet = size === "tableta" && touch;
+	const tablet = size === "tablet" && touch;
 	const view = useUi((s) => s.view);
 	const setView = useUi((s) => s.setView);
 	const [settings, setSettingsOpen] = useState(false);
 	const [more, setMoreOpen] = useState(false);
 	const [exportDeck, setExportOpen] = useState(false);
-	const [subtab, setSubtab] = useState<DeckSubtab>("lista");
+	const [subtab, setSubtab] = useState<DeckSubtab>("list");
 	const settingsNotice = useSettingsNotice();
 	const layout = useDefaultLayout({ id: "proxybuilder.paneles", storage: localStorage });
 	const tabletLayout = useDefaultLayout({
@@ -115,7 +115,7 @@ export function AppShell({
 	// A .pbdeck that another app opens with this one (Android).
 	useOpenPbdeck();
 
-	// The on-screen keyboard does not cover what is being typed (`--alto-visible`).
+	// The on-screen keyboard does not cover what is being typed (`--visible-height`).
 	useEffect(() => (touch ? hookKeyboard() : undefined), [touch]);
 
 	// Android's “back” button (`lib/back.ts`). Before this, the top layer (dialog, sheet, menu) and
@@ -179,11 +179,11 @@ export function AppShell({
 	);
 
 	// Height: on desktop `svh`, as always. On touch, that of `#root` (which already subtracts the
-	// safe areas) and, with the keyboard open, as far as what is visible reaches (`--alto-visible`,
+	// safe areas) and, with the keyboard open, as far as what is visible reaches (`--visible-height`,
 	// `lib/keyboard.ts`).
 	const rootClasses = cn(
 		"flex h-svh flex-col bg-background text-foreground",
-		"[[data-tactil]_&]:h-[min(100%,calc(var(--alto-visible,100dvh)-env(safe-area-inset-top)))]",
+		"[[data-touch]_&]:h-[min(100%,calc(var(--visible-height,100dvh)-env(safe-area-inset-top)))]",
 	);
 
 	if (mobile) {
@@ -210,7 +210,7 @@ export function AppShell({
 							<div className="flex h-full min-h-0 flex-col">
 								{!horizontal && <DeckTabs value={subtab} onChange={setSubtab} />}
 								<div className="min-h-0 flex-1">
-									{subtab === "lista" ? leftPanel : subtab === "hojas" ? centered : rightPanel}
+									{subtab === "list" ? leftPanel : subtab === "sheets" ? centered : rightPanel}
 								</div>
 							</div>
 						) : view === "design" ? (
@@ -248,7 +248,7 @@ export function AppShell({
 		<div className={rootClasses}>
 			<header
 				className={cn(
-					"flex h-12 shrink-0 items-center gap-2.5 border-b px-3 [[data-tactil]_&]:h-14",
+					"flex h-12 shrink-0 items-center gap-2.5 border-b px-3 [[data-touch]_&]:h-14",
 					tablet && "gap-1.5 px-2",
 				)}
 			>
@@ -264,8 +264,8 @@ export function AppShell({
 				<ToggleGroup
 					type="single"
 					size="sm"
-					data-pestanas=""
-					data-tutorial="pestanas"
+					data-tabs=""
+					data-tutorial="tabs"
 					className={cn("ml-4 shrink-0", tablet && "ml-1")}
 					value={view}
 					onValueChange={(v) =>
@@ -326,7 +326,7 @@ export function AppShell({
 						<Button
 							size="sm"
 							variant="outline"
-							data-tutorial="exportar-boton"
+							data-tutorial="export-button"
 							onClick={() => setExportOpen(true)}
 						>
 							<Icon icon="lucide:printer" className="size-4" />
@@ -338,7 +338,7 @@ export function AppShell({
 						<Button
 							size="icon-sm"
 							variant="ghost"
-							data-tutorial="ayuda"
+							data-tutorial="help"
 							onClick={() => useUi.getState().openTutorial(view)}
 							aria-label={t("Tutorial for this screen")}
 						>
@@ -350,7 +350,7 @@ export function AppShell({
 						<Button
 							size="sm"
 							variant="ghost"
-							data-tutorial="ajustes"
+							data-tutorial="settings"
 							onClick={() => setSettingsOpen(true)}
 							aria-label={settingsNotice ? `${t("Settings")}: ${settingsNotice}` : t("Settings")}
 							className="relative"
@@ -415,7 +415,7 @@ export function AppShell({
 			{tablet && (
 				<Dialog open={exportDeck && view === "deck"} onOpenChange={setExportOpen}>
 					<Sheet
-						side="derecha"
+						side="right"
 						unsavedChanges={false}
 						aria-describedby={undefined}
 						className="gap-0 p-0 pt-[env(safe-area-inset-top)]"
@@ -466,7 +466,7 @@ function DeckName({ className }: { className?: string }) {
 				if (e.key === "Escape") setText(name);
 			}}
 			aria-label={t("Deck name")}
-			data-tutorial="nombre-deck"
+			data-tutorial="deck-name"
 			className={cn(
 				"ml-2 h-7 w-64 min-w-24 shrink border-transparent bg-transparent text-sm font-medium shadow-none hover:border-input focus-visible:border-input",
 				className,

@@ -301,7 +301,7 @@ export function DeckMenuButton({
 	children: ReactNode;
 	title?: string;
 }) {
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const deckName = useDeckName();
 	const [isOpen, setIsOpen] = useState(false);
 	if (mobile)

@@ -34,7 +34,7 @@ export function dropFiles(
 
 /** The id of the card at (x, y) of the window, if there is one. */
 function cardAtScreenPoint(x: number, y: number): string | undefined {
-	return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-carta]")?.dataset.carta;
+	return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-card]")?.dataset.card;
 }
 
 /**

@@ -35,12 +35,12 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const options = [
 		...p.roles.map((r) => ({
 			value: `r:${r.key}`,
-			texto: t("{filter} ({n} cards)", { filter: t(ROLES[r.key]?.name ?? r.key), n: r.copies }),
+			label: t("{filter} ({n} cards)", { filter: t(ROLES[r.key]?.name ?? r.key), n: r.copies }),
 			prob: r,
 		})),
 		...p.cards.map((c) => ({
 			value: `c:${c.key}`,
-			texto: c.copies > 1 ? `${c.key} (×${c.copies})` : c.key,
+			label: c.copies > 1 ? `${c.key} (×${c.copies})` : c.key,
 			prob: c,
 		})),
 	];
@@ -78,7 +78,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 										.filter((o) => o.value.startsWith("r:"))
 										.map((o) => (
 											<SelectItem key={o.value} value={o.value} className="text-xs">
-												{o.texto}
+												{o.label}
 											</SelectItem>
 										))}
 								</SelectGroup>
@@ -89,7 +89,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 									.filter((o) => o.value.startsWith("c:"))
 									.map((o) => (
 										<SelectItem key={o.value} value={o.value} className="text-xs">
-											{o.texto}
+											{o.label}
 										</SelectItem>
 									))}
 							</SelectGroup>

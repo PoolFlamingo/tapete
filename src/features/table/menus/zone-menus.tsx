@@ -24,7 +24,7 @@ import * as op from "../operations";
 import { askNumber, useScreen } from "../screen";
 import { shortcutKeyFor } from "../shortcuts";
 
-function ShortcutHint({ context, name }: { context: "biblioteca" | "mesa"; name: string }) {
+function ShortcutHint({ context, name }: { context: "library" | "table"; name: string }) {
 	const keyName = shortcutKeyFor(context, name);
 	return keyName ? <ContextMenuShortcut>{keyName}</ContextMenuShortcut> : null;
 }
@@ -53,7 +53,7 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 				<ContextMenuItem onSelect={() => op.drawCards(1, player)}>
 					<Icon icon="lucide:hand" />
 					{t("Draw")}
-					<ShortcutHint context="biblioteca" name="Draw" />
+					<ShortcutHint context="library" name="Draw" />
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => askNumber(t("Draw how many"), 2, (n) => op.drawCards(n, player))}
@@ -66,7 +66,7 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 				>
 					<Icon icon="game-icons:tombstone" />
 					{t("Mill…")}
-					<ShortcutHint context="biblioteca" name="Mill" />
+					<ShortcutHint context="library" name="Mill" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { type: "manifest", n: 1 })}>
 					<Icon icon="lucide:eye-off" />
@@ -80,11 +80,11 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 					<ContextMenuSubContent className="text-xs">
 						<ContextMenuItem onSelect={() => op.exileFromTop("normal", 1, player)}>
 							{t("Face up")}
-							<ShortcutHint context="biblioteca" name="Exile the top card" />
+							<ShortcutHint context="library" name="Exile the top card" />
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => op.exileFromTop("faceDown", 1, player)}>
 							{t("Face down (you can look at it)")}
-							<ShortcutHint context="biblioteca" name="Exile the top card face down" />
+							<ShortcutHint context="library" name="Exile the top card face down" />
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => op.exileFromTop("hidden", 1, player)}>
 							{t("Hidden (no one sees it)")}
@@ -99,50 +99,50 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 					</ContextMenuSubContent>
 				</ContextMenuSub>
 				<ContextMenuSeparator />
-				<ContextMenuItem onSelect={() => op.look("mirar", "top", player)}>
+				<ContextMenuItem onSelect={() => op.look("look", "top", player)}>
 					<Icon icon="lucide:eye" />
 					{t("Look at the top cards…")}
-					<ShortcutHint context="biblioteca" name="Look at the top card" />
+					<ShortcutHint context="library" name="Look at the top card" />
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => op.look("mirar", "bottom", player)}>
+				<ContextMenuItem onSelect={() => op.look("look", "bottom", player)}>
 					<Icon icon="lucide:arrow-down-to-line" />
 					{t("Look at the bottom cards…")}
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => op.look("escrutar", "top", player)}>
+				<ContextMenuItem onSelect={() => op.look("scry", "top", player)}>
 					<Icon icon="lucide:eye" />
 					{t("Scry…")}
-					<ShortcutHint context="biblioteca" name="Scry" />
+					<ShortcutHint context="library" name="Scry" />
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => op.look("vigilar", "top", player)}>
+				<ContextMenuItem onSelect={() => op.look("surveil", "top", player)}>
 					<Icon icon="lucide:eye" />
 					{t("Surveil…")}
-					<ShortcutHint context="biblioteca" name="Surveil" />
+					<ShortcutHint context="library" name="Surveil" />
 				</ContextMenuItem>
 				{/* Reveal and cast belongs to the caster: always on your own library. */}
 				{!isOthers && (
 					<>
 						<ContextMenuItem
-							onSelect={() => useScreen.getState().open({ kind: "revelar", preset: "cascada" })}
+							onSelect={() => useScreen.getState().open({ kind: "reveal", preset: "cascade" })}
 						>
 							<Icon icon="lucide:sparkles" />
 							{t("Cascade, several times…")}
 						</ContextMenuItem>
-						<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "revelar" })}>
+						<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "reveal" })}>
 							<Icon icon="lucide:sparkles" />
 							{t("Reveal and cast… (Cascade, Discover)")}
 						</ContextMenuItem>
 					</>
 				)}
 				<ContextMenuSeparator />
-				<ContextMenuItem onSelect={() => op.search("todo", player)}>
+				<ContextMenuItem onSelect={() => op.search("all", player)}>
 					<Icon icon="lucide:search" />
 					{t("Search for a card")}
-					<ShortcutHint context="biblioteca" name="Search for a card" />
+					<ShortcutHint context="library" name="Search for a card" />
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => op.search("tierra", player)}>
+				<ContextMenuItem onSelect={() => op.search("land", player)}>
 					<Icon icon="lucide:trees" />
 					{t("Search for a land")}
-					<ShortcutHint context="biblioteca" name="Search for a land" />
+					<ShortcutHint context="library" name="Search for a land" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { type: "revealTop", n: 1 })}>
 					<Icon icon="lucide:eye" />
@@ -172,7 +172,7 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 				<ContextMenuItem onSelect={() => op.shuffle(player)}>
 					<Icon icon="lucide:shuffle" />
 					{t("Shuffle")}
-					<ShortcutHint context="biblioteca" name="Shuffle" />
+					<ShortcutHint context="library" name="Shuffle" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { type: "wheel", draw: null })}>
 					<Icon icon="lucide:refresh-cw" />
@@ -194,7 +194,7 @@ export function ZoneMenu({
 	children: ReactNode;
 }) {
 	const { t } = useLang();
-	const show = () => useScreen.getState().open({ kind: "zona", player: player, zone: zone });
+	const show = () => useScreen.getState().open({ kind: "zone", player: player, zone: zone });
 	const bulk = zone === "graveyard" || zone === "exile";
 	const viewOnly = useNet((s) => s.role === "spectator");
 	if (viewOnly) return <>{children}</>;
@@ -303,7 +303,7 @@ export function BattlefieldMenu({
 					<ContextMenuItem onSelect={() => op.untapAll(player)}>
 						<Icon icon="lucide:rotate-ccw" />
 						{t("Untap all")}
-						<ShortcutHint context="mesa" name="Untap all" />
+						<ShortcutHint context="table" name="Untap all" />
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem
@@ -314,7 +314,7 @@ export function BattlefieldMenu({
 				>
 					<Icon icon="lucide:mouse-pointer-click" />
 					{t("Select all##everything")}
-					<ShortcutHint context="mesa" name="Select the whole battlefield" />
+					<ShortcutHint context="table" name="Select the whole battlefield" />
 				</ContextMenuItem>
 				{!closed && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { type: "arrange" })}>
@@ -322,20 +322,20 @@ export function BattlefieldMenu({
 						{t("Arrange the battlefield")}
 					</ContextMenuItem>
 				)}
-				<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "fichas", to: player })}>
+				<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "tokens", to: player })}>
 					<Icon icon="lucide:square-stack" />
 					{t("Create token…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
-						useScreen.getState().open({ kind: "zona", player: player, zone: "graveyard" })
+						useScreen.getState().open({ kind: "zone", player: player, zone: "graveyard" })
 					}
 				>
 					<Icon icon="game-icons:tombstone" />
 					{t("Graveyards and exile")}
 				</ContextMenuItem>
 				{useTable.getState().me !== null && (
-					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "flechas" })}>
+					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "arrows" })}>
 						<Icon icon="game-icons:on-target" />
 						{t("My arrows…")}
 					</ContextMenuItem>
@@ -345,7 +345,7 @@ export function BattlefieldMenu({
 					{t("Remove my arrows")}
 				</ContextMenuItem>
 				{useTable.getState().me !== null && (
-					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "nota", card: null })}>
+					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "note", card: null })}>
 						<Icon icon="lucide:sticky-note" />
 						{t("Add note…")}
 					</ContextMenuItem>

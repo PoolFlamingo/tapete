@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogCuerpo, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,7 +55,7 @@ export function MenuSheet({
 			>
 				<CloseSheetContext.Provider value={onClose}>
 					<SheetHeader title={title} />
-					<DialogCuerpo className="mr-0" viewportClassName="pr-0">
+					<DialogBody className="mr-0" viewportClassName="pr-0">
 						<div
 							className={cn(
 								"flex flex-col",
@@ -66,7 +66,7 @@ export function MenuSheet({
 						>
 							{children}
 						</div>
-					</DialogCuerpo>
+					</DialogBody>
 					{footer && (
 						<div className="flex shrink-0 flex-col gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
 							{footer}
@@ -180,7 +180,7 @@ export function MenuButton({
 }: {
 	/** The button's `aria-label` (and what it shows on long press). */
 	label: string;
-	/** The sheet's title (by default, `etiqueta`). */
+	/** The sheet's title (by default, `label`). */
 	title?: ReactNode;
 	children: ReactNode;
 	icon?: string;

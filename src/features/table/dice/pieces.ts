@@ -13,14 +13,14 @@ export const PLANAR_VALUE: Record<PlanarFace, number> = { planeswalk: 1, chaos: 
 
 /** A piece's model (the coin has none). */
 export function dieTypeOf(p: RollPiece): DieType | null {
-	if (p.shape === "dado") return p.kind;
+	if (p.shape === "die") return p.kind;
 	if (p.shape === "planar") return 6;
 	return null;
 }
 
 /** The value that has to be read on a die (or on the planar one). */
 export function pieceValue(p: RollPiece): number {
-	if (p.shape === "dado") return p.value;
+	if (p.shape === "die") return p.value;
 	if (p.shape === "planar") return PLANAR_VALUE[p.face];
 	return 0;
 }

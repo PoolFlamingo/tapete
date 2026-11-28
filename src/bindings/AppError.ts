@@ -2,7 +2,7 @@
 import type { ErrorCode } from "./ErrorCode";
 
 /**
- * The error of a command: a code and, if needed, data for the text (`{ "linea": "12" }` → "Line
+ * The error of a command: a code and, if needed, data for the text (`{ "line": "12" }` → "Line
  * {linea} is not understood").
  */
 export type AppError = { code: ErrorCode, params: { [key in string]: string }, };

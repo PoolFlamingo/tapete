@@ -5,7 +5,7 @@ import type { TableOriginal } from "@/bindings/TableOriginal";
 import type { Zone } from "@/bindings/Zone";
 import { readLanguage } from "@/components/language-provider";
 import { call } from "@/lib/ipc";
-import { languageInfo as datosDeIdioma } from "@/lib/languages";
+import { languageInfo as languageData } from "@/lib/languages";
 import { useOriginals, wantsOriginal } from "@/stores/originals-store";
 import { useTable } from "@/stores/table-store";
 import { requestView } from "./connection";
@@ -22,7 +22,7 @@ import { requestView } from "./connection";
 /** The card language Rust will use: languages without printed cards ask for English. */
 export function cardLanguage(): string {
 	const l = readLanguage();
-	return datosDeIdioma(l).printed ? l : "en";
+	return languageData(l).printed ? l : "en";
 }
 
 let listening = false;

@@ -57,7 +57,7 @@ function Content() {
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	// On mobile the two columns do not fit: first the set list and, on choosing one, its cards with a
 	// button to go back to the list.
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const showCards = !mobile || set !== null;
 	const showSets = !mobile || set === null;
 	const backToSets = () => {
@@ -126,7 +126,7 @@ function Content() {
 	const load = () => {
 		const text = asList(selection);
 		close();
-		loadList(text, "anadir", t)
+		loadList(text, "add", t)
 			.then((notice) => notice && toast.warning(notice))
 			.catch((e) => toast.error(message(e)));
 	};
@@ -151,7 +151,7 @@ function Content() {
 						"flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0",
 						!showSets && "hidden",
 					)}
-					data-filtro=""
+					data-filter=""
 				>
 					<div className="relative">
 						<Icon
@@ -199,7 +199,7 @@ function Content() {
 				</div>
 				<div className={cn("flex min-w-0 flex-1 flex-col gap-2", !showCards && "hidden")}>
 					{mobile && set && <SectionBar title={t("Sets")} onBack={backToSets} />}
-					<div className="flex flex-wrap items-center gap-2.5" data-filtro="">
+					<div className="flex flex-wrap items-center gap-2.5" data-filter="">
 						<SelectField value={kind} options={types} onChange={setKind} width="w-44" />
 						{cards && cards.length > 0 && (
 							<>

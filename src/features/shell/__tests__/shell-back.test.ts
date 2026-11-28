@@ -12,18 +12,18 @@ describe("createDoubleTapExit", () => {
 			exit: exit,
 			windowSize: windowMs,
 		});
-		return { atras: goBack, notify: notify, exit: exit, pasar: (ms: number) => (clock += ms) };
+		return { back: goBack, notify: notify, exit: exit, advance: (ms: number) => (clock += ms) };
 	};
 
 	it("the first press warns and does not exit", () => {
-		const { atras: goBack, notify, exit } = mount();
+		const { back: goBack, notify, exit } = mount();
 		goBack();
 		expect(notify).toHaveBeenCalledTimes(1);
 		expect(exit).not.toHaveBeenCalled();
 	});
 
 	it("the second one within the window exits", () => {
-		const { atras: goBack, notify, exit, pasar: advance } = mount();
+		const { back: goBack, notify, exit, advance } = mount();
 		goBack();
 		advance(1500);
 		goBack();
@@ -32,7 +32,7 @@ describe("createDoubleTapExit", () => {
 	});
 
 	it("past the window it warns again instead of exiting", () => {
-		const { atras: goBack, notify, exit, pasar: advance } = mount(2000);
+		const { back: goBack, notify, exit, advance } = mount(2000);
 		goBack();
 		advance(2500);
 		goBack();
@@ -41,7 +41,7 @@ describe("createDoubleTapExit", () => {
 	});
 
 	it("after exiting, the count starts from zero", () => {
-		const { atras: goBack, notify, exit, pasar: advance } = mount();
+		const { back: goBack, notify, exit, advance } = mount();
 		goBack();
 		advance(100);
 		goBack();

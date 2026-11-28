@@ -203,7 +203,7 @@ export function LargeView() {
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={closeEnlarged}
 							aria-label={t("Close")}
-							data-lee-cierra=""
+							data-closes-enlarged=""
 							// Without the touch minimum (2.5 rem) it covered the corner of the title.
 							className="pointer-events-auto absolute -top-2 -left-2 z-10 !min-h-8 !min-w-8 rounded-full shadow-lg"
 						>
@@ -217,7 +217,7 @@ export function LargeView() {
 							// underneath; with the mouse it catches nothing (it is read by hovering).
 							{...(isTouch
 								? {
-										"data-lee-cierra": "",
+										"data-closes-enlarged": "",
 										onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
 										onClick: (e: React.MouseEvent) => {
 											e.stopPropagation();
@@ -226,7 +226,7 @@ export function LargeView() {
 									}
 								: {})}
 							className={cn(
-								"overflow-hidden rounded-carta shadow-2xl",
+								"overflow-hidden rounded-card shadow-2xl",
 								isTouch && "pointer-events-auto",
 							)}
 							style={{ width: width, height: height }}

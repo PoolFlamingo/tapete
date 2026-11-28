@@ -33,7 +33,7 @@ export function NotesPanel() {
 	const [temporary, setTemporary] = useState(false);
 	const [isPrivate, setIsPrivate] = useState(false);
 	const canWrite = me !== null && !replaying;
-	const { mias: ownNotes, foreignOnes: others } = useMemo(
+	const { mine: ownNotes, foreignOnes: others } = useMemo(
 		() => splitNotes(notes ?? [], me, seats),
 		[notes, me, seats],
 	);

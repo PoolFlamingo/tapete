@@ -102,8 +102,8 @@ export async function exportTo(
 	const deck = useDeck.getState().deck;
 	if (!deck) return null;
 	const job = useJob.getState();
-	if (job.actual) throw { code: "Busy", params: {} };
-	job.start("exportar", t(PHASES.prepare));
+	if (job.current) throw { code: "Busy", params: {} };
+	job.start("export", t(PHASES.prepare));
 	try {
 		const { jobId, fin: end } = await runJob(
 			"export://progress",

@@ -109,7 +109,7 @@ export function Mana({ s }: { s: DeckStats }) {
 							k: c.color,
 							n: c.cards,
 							txt: t(COLORS[c.color]?.name ?? c.color),
-							clase: COLORS[c.color]?.bar,
+							className: COLORS[c.color]?.bar,
 						}))}
 					/>
 				</FilterBlock>

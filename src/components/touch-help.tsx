@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * The “ⓘ” that opens a `Popover` on tap: where a `Tooltip` carries real information (an
  * explanation, a warning), because the Radix one does not appear with a finger. Shown only
- * on touch (`[data-tactil]`).
+ * on touch (`[data-touch]`).
  */
 export function TouchHelp({ children, className }: { children: ReactNode; className?: string }) {
 	const { t } = useLang();
@@ -17,7 +17,7 @@ export function TouchHelp({ children, className }: { children: ReactNode; classN
 				type="button"
 				aria-label={t("Help")}
 				className={cn(
-					"hidden size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground [[data-tactil]_&]:inline-flex",
+					"hidden size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground [[data-touch]_&]:inline-flex",
 					className,
 				)}
 			>

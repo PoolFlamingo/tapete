@@ -36,11 +36,11 @@ type ListViewColumn = ListColumn & {
 
 /** The list columns. `orden`: what pressing its header sorts by. */
 const COLUMNS: ListViewColumn[] = [
-	{ id: "nombre", title: markForTranslation("Name"), px: 240, sort: "name", mobile: true },
-	{ id: "colores", title: markForTranslation("Colours"), px: 96, sort: "colors" },
-	{ id: "clase", title: markForTranslation("Class"), px: 104, remove: 5 },
+	{ id: "name", title: markForTranslation("Name"), px: 240, sort: "name", mobile: true },
+	{ id: "colors", title: markForTranslation("Colours"), px: 96, sort: "colors" },
+	{ id: "kind", title: markForTranslation("Class"), px: 104, remove: 5 },
 	{
-		id: "cartas",
+		id: "cards",
 		title: markForTranslation("Cards"),
 		px: 64,
 		sort: "cards",
@@ -48,7 +48,7 @@ const COLUMNS: ListViewColumn[] = [
 		mobile: true,
 	},
 	{
-		id: "coste",
+		id: "cost",
 		title: markForTranslation("Average cost"),
 		px: 96,
 		sort: "cost",
@@ -56,17 +56,17 @@ const COLUMNS: ListViewColumn[] = [
 		remove: 4,
 	},
 	{
-		id: "precio",
+		id: "price",
 		title: markForTranslation("Price"),
 		px: 80,
 		sort: "price",
 		right: true,
 		remove: 6,
 	},
-	{ id: "idioma", title: markForTranslation("Language"), px: 120, remove: 2 },
-	{ id: "propias", title: markForTranslation("Custom##own cards"), px: 64, remove: 1 },
-	{ id: "modificado", title: markForTranslation("Modified"), px: 112, sort: "modified" },
-	{ id: "abierto", title: markForTranslation("Opened"), px: 112, sort: "opened", remove: 3 },
+	{ id: "language", title: markForTranslation("Language"), px: 120, remove: 2 },
+	{ id: "custom", title: markForTranslation("Custom##own cards"), px: 64, remove: 1 },
+	{ id: "modified", title: markForTranslation("Modified"), px: 112, sort: "modified" },
+	{ id: "opened", title: markForTranslation("Opened"), px: 112, sort: "opened", remove: 3 },
 ];
 
 export function ListView({ decks }: { decks: DeckSummary[] }) {
@@ -80,11 +80,11 @@ export function ListView({ decks }: { decks: DeckSummary[] }) {
 		setWidth(el.clientWidth);
 		return () => ro.disconnect();
 	}, [el]);
-	const { slots: checkboxes } = useDeckSelection();
+	const { checkboxes } = useDeckSelection();
 	const { size, touch } = useFormFactor();
-	const mobile = size === "movil";
+	const mobile = size === "phone";
 	const o = useMemo<ListOptions>(
-		() => ({ slots: checkboxes, mobile: mobile, touch: touch }),
+		() => ({ checkboxes: checkboxes, mobile: mobile, touch: touch }),
 		[checkboxes, mobile, touch],
 	);
 	const cols = useMemo(() => columnsThatFit(COLUMNS, width, o), [width, o]);
@@ -119,7 +119,7 @@ function ListHeader({
 			className="grid items-center gap-3 rounded-t-lg border-b bg-card px-2 py-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase [&>*]:min-w-0"
 			style={{ gridTemplateColumns: listTemplate(cols, o) }}
 		>
-			{sel.slots && (
+			{sel.checkboxes && (
 				<Checkbox
 					checked={all ? true : some ? "indeterminate" : false}
 					onCheckedChange={() =>
@@ -189,11 +189,11 @@ function GameRow({
 	const visible = useVisible(ref);
 	const selected = sel.selection.includes(d.id);
 	// With a finger and checkboxes, long-pressing selects the row (the menu is the “⋯”).
-	const selectsOnHold = o.touch && sel.slots && !!sel.enterSelection;
+	const selectsOnHold = o.touch && sel.checkboxes && !!sel.enterSelection;
 	const longPress = useLongPress(() => sel.enterSelection?.(d.id));
 	const cell = (id: string) => {
 		switch (id) {
-			case "nombre":
+			case "name":
 				return (
 					<div className="flex min-w-0 flex-col gap-0.5">
 						<div className="flex min-w-0 items-center gap-1">
@@ -230,14 +230,14 @@ function GameRow({
 						</div>
 					</div>
 				);
-			case "colores":
+			case "colors":
 				if (!det) return <Loading />;
 				return det.deckSize > 0 ? (
 					<ColorIdentityPips colors={det.colorIdentity} />
 				) : (
 					<EmptyLibrary />
 				);
-			case "clase":
+			case "kind":
 				if (det?.deckSize === 0) return <EmptyLibrary />;
 				return det ? (
 					<span className="truncate">
@@ -251,7 +251,7 @@ function GameRow({
 				) : (
 					<Loading />
 				);
-			case "cartas":
+			case "cards":
 				return (
 					<div className="flex flex-col items-end font-mono tabular-nums">
 						<span>{det ? det.deckSize : d.cardCount}</span>
@@ -262,21 +262,21 @@ function GameRow({
 						)}
 					</div>
 				);
-			case "coste":
+			case "cost":
 				return det ? <Cost det={det} /> : <Loading />;
-			case "precio":
+			case "price":
 				return det ? <Price det={det} /> : <Loading />;
-			case "idioma":
+			case "language":
 				return det || d.langOverride ? <LanguageNames deck={d} det={det} /> : <Loading />;
-			case "propias":
+			case "custom":
 				return det ? <CustomCount det={det} /> : <Loading />;
-			case "modificado":
+			case "modified":
 				return (
 					<WithTooltip content={formatDate(d.updatedAt)}>
 						<span className="truncate text-muted-foreground">{timeAgo(d.updatedAt)}</span>
 					</WithTooltip>
 				);
-			case "abierto":
+			case "opened":
 				return (
 					<WithTooltip content={d.openedAt ? formatDate(d.openedAt) : null}>
 						<span className="truncate text-muted-foreground">{timeAgo(d.openedAt)}</span>
@@ -290,7 +290,7 @@ function GameRow({
 			<div
 				ref={setRef}
 				{...(selectsOnHold ? longPress : {})}
-				data-pulsacion-larga={selectsOnHold ? "" : undefined}
+				data-long-press={selectsOnHold ? "" : undefined}
 				onDoubleClick={() => (sel.onDoubleClick ?? sel.open)(d.id)}
 				className={cn(
 					"group grid items-center gap-3 px-2 py-1.5 text-xs hover:bg-accent/50 [&>*]:min-w-0",
@@ -299,7 +299,7 @@ function GameRow({
 				)}
 				style={{ gridTemplateColumns: listTemplate(cols, o) }}
 			>
-				{sel.slots && (
+				{sel.checkboxes && (
 					<Checkbox
 						checked={selected}
 						onClick={(e) => {

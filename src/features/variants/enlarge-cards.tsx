@@ -39,7 +39,7 @@ export function EnlargeCards({
 								<img
 									src={thumbnailUrl(blob, encodeParams(settings, NEUTRAL_EDITS, false, 0), 745)}
 									alt=""
-									className="max-h-full max-w-full rounded-carta object-contain"
+									className="max-h-full max-w-full rounded-card object-contain"
 								/>
 							)}
 						</SideColumn>
@@ -48,7 +48,7 @@ export function EnlargeCards({
 								<img
 									src={searchUrl(original.thumb)}
 									alt=""
-									className="max-h-full max-w-full rounded-carta object-contain"
+									className="max-h-full max-w-full rounded-card object-contain"
 								/>
 							) : (
 								<span className="text-xs text-muted-foreground">—</span>

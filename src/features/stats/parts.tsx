@@ -169,7 +169,7 @@ export function CardList({
 		<div className="flex flex-col">
 			<div className="flex items-center gap-1">
 				{help ? (
-					<WithHelp content={help} className="[[data-tactil]_&]:min-w-0 [[data-tactil]_&]:flex-1">
+					<WithHelp content={help} className="[[data-touch]_&]:min-w-0 [[data-touch]_&]:flex-1">
 						{header}
 					</WithHelp>
 				) : (

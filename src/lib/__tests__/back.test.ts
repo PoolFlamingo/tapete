@@ -10,8 +10,8 @@ describe("createBack", () => {
 	it("an open layer is closed before anything else", () => {
 		const { e, a } = mount(true);
 		const m = vi.fn();
-		a.registrar(m);
-		expect(a.atras()).toBe("capa");
+		a.register(m);
+		expect(a.back()).toBe("layer");
 		expect(e.closeLayer).toHaveBeenCalled();
 		expect(m).not.toHaveBeenCalled();
 	});
@@ -19,30 +19,30 @@ describe("createBack", () => {
 	it("the last registered goes first and removes its own when released", () => {
 		const { a } = mount();
 		const order: string[] = [];
-		a.registrar(() => {
+		a.register(() => {
 			order.push("a");
 			return true;
 		});
-		const remove = a.registrar(() => {
+		const remove = a.register(() => {
 			order.push("b");
 			return true;
 		});
-		a.atras();
+		a.back();
 		remove();
-		a.atras();
+		a.back();
 		expect(order).toEqual(["b", "a"]);
 	});
 
 	it("a handler that cannot passes to the next and then to the default one", () => {
 		const { a } = mount();
 		const fallback = vi.fn();
-		a.fijarPorDefecto(fallback);
-		a.registrar(() => false);
-		expect(a.atras()).toBe("defecto");
+		a.setDefault(fallback);
+		a.register(() => false);
+		expect(a.back()).toBe("default");
 		expect(fallback).toHaveBeenCalled();
 	});
 
 	it("with nothing, nobody", () => {
-		expect(mount().a.atras()).toBe("nadie");
+		expect(mount().a.back()).toBe("none");
 	});
 });

@@ -99,7 +99,7 @@ describe("the player list of «One board only»", () => {
 	});
 
 	it("with an arrow in progress, clicking a player marks them as the target", () => {
-		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" });
 		paint();
 		press(row("Bea"));
 		expect(perform).toHaveBeenCalledWith({
@@ -113,7 +113,7 @@ describe("the player list of «One board only»", () => {
 	});
 
 	it("the eye shows their board without finishing the arrow", () => {
-		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" });
 		paint();
 		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
 		if (!eye) throw new Error("the eye is missing");
@@ -125,7 +125,7 @@ describe("the player list of «One board only»", () => {
 	});
 
 	it("attaching only accepts cards: clicking still switches boards", () => {
-		useScreen.getState().setMode({ kind: "adjuntar", card: 3 as CardId });
+		useScreen.getState().setMode({ kind: "attach", card: 3 as CardId });
 		paint();
 		press(row("Bea"));
 		expect(viewPlayer).toHaveBeenCalledWith(2);

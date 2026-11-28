@@ -16,7 +16,7 @@
  * How it works:
  *
  * - A `MutationObserver` on the `body` watches `title` attributes and new nodes. When it
- *   sees one, it moves it to `data-titulo-nativo` —the browser no longer has anything to
+ *   sees one, it moves it to `data-native-title` —the browser no longer has anything to
  *   show— and, if the element was left without an accessible name (an icon-only button), it
  *   copies it to `aria-label` too.
  * - React neither notices nor cares: it compares against its props, not against the DOM. If
@@ -37,7 +37,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { TOOLTIP_DELAY, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const ATTRIBUTE = "data-titulo-nativo";
+const ATTRIBUTE = "data-native-title";
 const EXCEPTIONS = new Set(["IFRAME", "FRAME"]);
 
 /** Removes the `title` from ONE element and keeps it where the browser does not see it. */

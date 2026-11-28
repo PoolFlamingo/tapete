@@ -62,7 +62,7 @@ function GameRow({ item, compact }: { item: RecognizedItem; compact: boolean }) 
 		.map((c) => ({
 			value: c.id,
 			label: cardLabel(c),
-			grupo: all.indexOf(c) < printingCount ? t("Printings") : t("Other cards"),
+			group: all.indexOf(c) < printingCount ? t("Printings") : t("Other cards"),
 		}));
 
 	return (
@@ -72,7 +72,7 @@ function GameRow({ item, compact }: { item: RecognizedItem; compact: boolean }) 
 					<img src={r.thumbnail} alt={t("Photo")} className="w-12 rounded-sm object-contain" />
 				) : (
 					<div className="flex aspect-[63/88] w-12 items-center justify-center rounded-sm bg-muted">
-						{item.state === "leyendo" ? (
+						{item.state === "reading" ? (
 							<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 						) : (
 							<Icon icon="lucide:image-off" className="size-4 text-muted-foreground" />
@@ -88,12 +88,12 @@ function GameRow({ item, compact }: { item: RecognizedItem; compact: boolean }) 
 				)}
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				{item.state === "leyendo" ? (
+				{item.state === "reading" ? (
 					<p className="truncate text-xs text-muted-foreground">
 						{item.name ? `${item.name} · ` : ""}
 						{t("Reading the card…")}
 					</p>
-				) : item.state === "fallo" ? (
+				) : item.state === "failed" ? (
 					<p className="text-xs text-destructive">
 						{item.name ? `${item.name}: ` : ""}
 						{message(item.error)}
@@ -129,7 +129,7 @@ function GameRow({ item, compact }: { item: RecognizedItem; compact: boolean }) 
 						<Icon icon="lucide:x" />
 					</Button>
 				</WithTooltip>
-				{item.state === "listo" && chosen && mode.kind === "deck" && (
+				{item.state === "ready" && chosen && mode.kind === "deck" && (
 					<NumberField
 						value={item.amount}
 						onChange={(v) => useRecognize.getState().amount(item.key, v ?? 1)}
@@ -140,7 +140,7 @@ function GameRow({ item, compact }: { item: RecognizedItem; compact: boolean }) 
 						ariaLabel={t("Copies")}
 					/>
 				)}
-				{item.state === "listo" && chosen && mode.kind === "buscar" && (
+				{item.state === "ready" && chosen && mode.kind === "search" && (
 					<WithTooltip content={t("View card details")}>
 						<Button
 							size="icon-sm"

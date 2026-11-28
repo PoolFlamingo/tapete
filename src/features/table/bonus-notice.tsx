@@ -17,7 +17,7 @@ export function notifyBonus(o: {
 	team: string;
 	creature: string;
 	/** Already signed: "+2/+2". */
-	bono: string;
+	bonus: string;
 	onAdd: () => void;
 }) {
 	toast.custom(
@@ -38,13 +38,13 @@ export function notifyBonus(o: {
 function BonusNotice({
 	team,
 	creature,
-	bono: bonus,
+	bonus,
 	onAdd,
 	onClose,
 }: {
 	team: string;
 	creature: string;
-	bono: string;
+	bonus: string;
 	onAdd: () => void;
 	onClose: () => void;
 }) {

@@ -6,7 +6,7 @@ import type { TransferResult } from "@/bindings/TransferResult";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { DialogCuerpo, DialogFooter } from "@/components/ui/dialog";
+import { DialogBody, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useFormFactor } from "@/lib/form-factor";
@@ -89,9 +89,9 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 	if (failure) {
 		return (
 			<>
-				<DialogCuerpo>
+				<DialogBody>
 					<p className="p-1 text-destructive">{failure}</p>
-				</DialogCuerpo>
+				</DialogBody>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
 						{t("Close")}
@@ -105,12 +105,12 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 	}
 	if (!state) {
 		return (
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
 					<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
 					{t("Getting ready…")}
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 		);
 	}
 	switch (state.phase) {
@@ -119,9 +119,9 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 		case "expired":
 			return (
 				<>
-					<DialogCuerpo>
+					<DialogBody>
 						<p className="p-1">{t("The code has expired.")}</p>
-					</DialogCuerpo>
+					</DialogBody>
 					<DialogFooter>
 						<Button size="sm" variant="outline" onClick={onClose}>
 							{t("Close")}
@@ -137,7 +137,7 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 		case "connected":
 			return (
 				<>
-					<DialogCuerpo>
+					<DialogBody>
 						<div className="flex flex-col items-center gap-2 p-6 text-center">
 							<Icon icon="lucide:loader-2" className="size-5 animate-spin text-muted-foreground" />
 							<p>
@@ -146,7 +146,7 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 								})}
 							</p>
 						</div>
-					</DialogCuerpo>
+					</DialogBody>
 					<Footer onCancel={() => void call("transfer_receive_cancel")} />
 				</>
 			);
@@ -155,10 +155,10 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 		case "receiving":
 			return (
 				<>
-					<DialogCuerpo>
+					<DialogBody>
 						<TransferProgress state={state} />
 						<Results results={state.results} />
-					</DialogCuerpo>
+					</DialogBody>
 					<Footer onCancel={() => void call("transfer_receive_cancel")} />
 				</>
 			);
@@ -263,7 +263,7 @@ function WaitingForSender({ state, onClose }: { state: ReceiverState; onClose: (
 	};
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col items-center gap-3 p-1">
 					<DeviceName />
 					<p className="text-center text-muted-foreground">
@@ -329,7 +329,7 @@ function WaitingForSender({ state, onClose }: { state: ReceiverState; onClose: (
 						<p>{t("Keep this screen open until the other device connects.")}</p>
 					</div>
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
 					{t("Close")}
@@ -344,7 +344,7 @@ function IncomingRequest({ state }: { state: ReceiverState }) {
 	const { t } = useLang();
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col items-center gap-3 p-4 text-center">
 					<Icon icon="lucide:monitor-smartphone" className="size-8 text-muted-foreground" />
 					<p>
@@ -359,7 +359,7 @@ function IncomingRequest({ state }: { state: ReceiverState }) {
 						{t("Accept only if the other device shows this same code.")}
 					</p>
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button
 					size="sm"
@@ -405,7 +405,7 @@ function OfferStep({
 	};
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<p className="p-1 text-muted-foreground">
 					{t("“{name}” is sending you these decks. Choose what you want from each.", {
 						name: state.remote?.nickname || state.remote?.fingerprint || "",
@@ -415,7 +415,7 @@ function OfferStep({
 				<p className="p-1 text-muted-foreground">
 					{t("If you're on mobile data, what you receive counts against your plan.")}
 				</p>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={() => void call("transfer_receive_cancel")}>
 					{t("Cancel")}
@@ -502,14 +502,14 @@ function ReceiveResult({
 				: "";
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-2 p-1">
 					{title && <p className="font-medium">{title}</p>}
 					{state.error && <p className="text-destructive">{errorText(state.error, t, message)}</p>}
 					<Results results={state.results} onOpen={open} />
 					<ImagesProgressBar progress={progressValue} failed={failedCount} />
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
 					{t("Close")}

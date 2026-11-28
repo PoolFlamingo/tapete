@@ -139,7 +139,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				"absolute top-2 left-1/2 z-[7000] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-white/10 bg-black/60 px-2 py-1 text-white shadow-lg backdrop-blur-md",
 				className,
 			)}
-			data-tutorial="mesa-barra"
+			data-tutorial="table-bar"
 		>
 			{!plays && (
 				<span className="flex items-center gap-1 rounded-md bg-primary/20 px-1.5 py-0.5 text-[11px] font-medium text-primary">
@@ -195,18 +195,18 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 						<Icon icon="lucide:redo-2" className="size-4" />
 					</ControlButton>
 					<span className="mx-0.5 h-5 w-px bg-white/15" />
-					<ControlButton help={t("Dice and coins")} onClick={() => open({ kind: "azar" })}>
+					<ControlButton help={t("Dice and coins")} onClick={() => open({ kind: "random" })}>
 						<Icon icon="game-icons:rolling-dices" className="size-4" />
 					</ControlButton>
 					{commander && (
 						<ControlButton
 							help={t("Commander damage")}
-							onClick={() => open({ kind: "danoComandante" })}
+							onClick={() => open({ kind: "commanderDamage" })}
 						>
 							<Icon icon="game-icons:crown" className="size-4" />
 						</ControlButton>
 					)}
-					<ControlButton help={t("Create token")} onClick={() => open({ kind: "fichas" })}>
+					<ControlButton help={t("Create token")} onClick={() => open({ kind: "tokens" })}>
 						<Icon icon="lucide:square-stack" className="size-4" />
 					</ControlButton>
 				</>
@@ -225,22 +225,22 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 			)}
 			<ControlButton
 				help={t("Graveyards and exile")}
-				onClick={() => open({ kind: "zona", player: viewing, zone: "graveyard" })}
+				onClick={() => open({ kind: "zone", player: viewing, zone: "graveyard" })}
 			>
 				<Icon icon="game-icons:tombstone" className="size-4" />
 			</ControlButton>
 			<ControlButton
 				help={t("Game log")}
-				isActive={panel === "registro"}
-				onClick={() => setPanel(panel === "registro" ? null : "registro")}
+				isActive={panel === "log"}
+				onClick={() => setPanel(panel === "log" ? null : "log")}
 			>
 				<Icon icon="lucide:history" className="size-4" />
 			</ControlButton>
 			<ControlButton
 				help={t("Notes")}
-				isActive={panel === "notas"}
-				insignia={panel === "notas" ? 0 : noteCount}
-				onClick={() => setPanel(panel === "notas" ? null : "notas")}
+				isActive={panel === "notes"}
+				insignia={panel === "notes" ? 0 : noteCount}
+				onClick={() => setPanel(panel === "notes" ? null : "notes")}
 			>
 				<Icon icon="lucide:sticky-note" className="size-4" />
 			</ControlButton>
@@ -255,18 +255,18 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</ControlButton>
 			)}
 			{plays && (
-				<ControlButton help={t("Playmat")} onClick={() => open({ kind: "tapete" })}>
+				<ControlButton help={t("Playmat")} onClick={() => open({ kind: "playmat" })}>
 					<Icon icon="lucide:image" className="size-4" />
 				</ControlButton>
 			)}
-			<ControlButton help={t("Table settings")} onClick={() => open({ kind: "ajustes" })}>
+			<ControlButton help={t("Table settings")} onClick={() => open({ kind: "settings" })}>
 				<Icon icon="lucide:settings-2" className="size-4" />
 			</ControlButton>
 			{/* With a finger there is no keyboard: the shortcuts button is not shown. */}
 			<ControlButton
 				help={t("Keyboard shortcuts (?)")}
-				onClick={() => open({ kind: "atajos" })}
-				className="[[data-tactil]_&]:hidden"
+				onClick={() => open({ kind: "shortcuts" })}
+				className="[[data-touch]_&]:hidden"
 			>
 				<Icon icon="lucide:keyboard" className="size-4" />
 			</ControlButton>
@@ -292,7 +292,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 					<ControlButton help={t("Restart (same list, new game)")} onClick={onRestart}>
 						<Icon icon="lucide:rotate-ccw" className="size-4" />
 					</ControlButton>
-					<ControlButton help={t("End the game")} onClick={() => open({ kind: "terminar" })}>
+					<ControlButton help={t("End the game")} onClick={() => open({ kind: "finish" })}>
 						<Icon icon="game-icons:checkered-flag" className="size-4" />
 					</ControlButton>
 				</>
@@ -330,7 +330,7 @@ export function BarTab({ className }: { className?: string }) {
 				type="button"
 				aria-label={t("Show the bar")}
 				onClick={() => hideBar(false)}
-				data-tutorial="mesa-barra"
+				data-tutorial="table-bar"
 				className={cn(
 					"absolute top-0 z-[7000] flex items-center justify-center rounded-b-lg border border-t-0 border-white/10 bg-black/60 text-white shadow-lg backdrop-blur-md hover:bg-black/80",
 					mobile && !horizontal ? "left-1" : "left-1/2 -translate-x-1/2",
@@ -397,7 +397,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 					: "left-1 max-w-[calc(100%-3.5rem)] flex-nowrap",
 				className,
 			)}
-			data-tutorial="mesa-barra"
+			data-tutorial="table-bar"
 		>
 			<ControlButton className={MOBILE_BUTTON} help={t("Leave the table")} onClick={onLeave}>
 				<Icon icon="lucide:log-out" className="size-[1.125rem]" />
@@ -458,7 +458,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 						<ControlButton
 							className={MOBILE_BUTTON}
 							help={t("Hand")}
-							onClick={() => useScreen.getState().setLayer("mano")}
+							onClick={() => useScreen.getState().setLayer("hand")}
 						>
 							<Icon icon="lucide:hand" className="size-[1.125rem]" />
 						</ControlButton>
@@ -470,14 +470,14 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 					<ControlButton
 						className={MOBILE_BUTTON}
 						help={t("Life")}
-						onClick={() => useScreen.getState().setLayer("vida")}
+						onClick={() => useScreen.getState().setLayer("life")}
 					>
 						<Icon icon="game-icons:hearts" className="size-[1.125rem]" />
 					</ControlButton>
 					<ControlButton
 						className={MOBILE_BUTTON}
 						help={t("Game log")}
-						onClick={() => setPanel(panel === "registro" ? null : "registro")}
+						onClick={() => setPanel(panel === "log" ? null : "log")}
 					>
 						<Icon icon="lucide:history" className="size-[1.125rem]" />
 					</ControlButton>
@@ -510,16 +510,16 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 					{!horizontal && (
 						<>
 							{plays && (
-								<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("mano")}>
+								<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("hand")}>
 									<Icon icon="lucide:hand" />
 									{t("Hand")}
 								</DropdownMenuItem>
 							)}
-							<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("vida")}>
+							<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("life")}>
 								<Icon icon="game-icons:hearts" />
 								{t("Life")}
 							</DropdownMenuItem>
-							<DropdownMenuItem onSelect={() => setPanel("registro")}>
+							<DropdownMenuItem onSelect={() => setPanel("log")}>
 								<Icon icon="lucide:history" />
 								{t("Game log")}
 							</DropdownMenuItem>
@@ -539,40 +539,40 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 								<Icon icon={paused ? "lucide:play" : "lucide:pause"} />
 								{paused ? t("Resume") : t("Pause")}
 							</DropdownMenuItem>
-							<DropdownMenuItem onSelect={() => open({ kind: "azar" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "random" })}>
 								<Icon icon="game-icons:rolling-dices" />
 								{t("Dice and coins")}
 							</DropdownMenuItem>
 							{commander && (
-								<DropdownMenuItem onSelect={() => open({ kind: "danoComandante" })}>
+								<DropdownMenuItem onSelect={() => open({ kind: "commanderDamage" })}>
 									<Icon icon="game-icons:crown" />
 									{t("Commander damage")}
 								</DropdownMenuItem>
 							)}
-							<DropdownMenuItem onSelect={() => open({ kind: "fichas" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "tokens" })}>
 								<Icon icon="lucide:square-stack" />
 								{t("Create token")}
 							</DropdownMenuItem>
 						</>
 					)}
 					<DropdownMenuItem
-						onSelect={() => open({ kind: "zona", player: viewing, zone: "graveyard" })}
+						onSelect={() => open({ kind: "zone", player: viewing, zone: "graveyard" })}
 					>
 						<Icon icon="game-icons:tombstone" />
 						{t("Graveyards and exile")}
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setPanel("notas")}>
+					<DropdownMenuItem onSelect={() => setPanel("notes")}>
 						<Icon icon="lucide:sticky-note" />
 						{t("Notes")}
 						{noteCount > 0 && <span className="ml-auto tabular-nums">{noteCount}</span>}
 					</DropdownMenuItem>
 					{plays && (
-						<DropdownMenuItem onSelect={() => open({ kind: "tapete" })}>
+						<DropdownMenuItem onSelect={() => open({ kind: "playmat" })}>
 							<Icon icon="lucide:image" />
 							{t("Playmat")}
 						</DropdownMenuItem>
 					)}
-					<DropdownMenuItem onSelect={() => open({ kind: "ajustes" })}>
+					<DropdownMenuItem onSelect={() => open({ kind: "settings" })}>
 						<Icon icon="lucide:settings-2" />
 						{t("Table settings")}
 					</DropdownMenuItem>
@@ -594,7 +594,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 								<Icon icon="lucide:rotate-ccw" />
 								{t("Restart (same list, new game)")}
 							</DropdownMenuItem>
-							<DropdownMenuItem onSelect={() => open({ kind: "terminar" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "finish" })}>
 								<Icon icon="game-icons:checkered-flag" />
 								{t("End the game")}
 							</DropdownMenuItem>

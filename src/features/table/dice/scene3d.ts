@@ -89,7 +89,7 @@ function faceContent(p: RollPiece, values: number[], i: number): Paintable {
 	if (p.shape === "planar") {
 		return values[i] === 1 ? { symbol: PLANESWALK } : values[i] === 6 ? { symbol: CHAOS } : null;
 	}
-	if (p.shape !== "dado") return null;
+	if (p.shape !== "die") return null;
 	if (p.kind === 4) {
 		return { corners: d4Corners(geometry(4), values, i).map((v) => String(v)) };
 	}
@@ -241,7 +241,7 @@ function coinMesh(face: boolean, sideUp: boolean, e: DiceStyle): THREE.Mesh {
 		metalness: 0.6,
 	});
 	const m = new THREE.Mesh(
-		new THREE.CylinderGeometry(COIN.radio, COIN.radio, COIN.grosor * 2, 40),
+		new THREE.CylinderGeometry(COIN.radius, COIN.radius, COIN.thickness * 2, 40),
 		[edge, capFace(top), capFace(bottom)],
 	);
 	m.castShadow = true;
@@ -253,7 +253,7 @@ function coinMesh(face: boolean, sideUp: boolean, e: DiceStyle): THREE.Mesh {
  * where each roll's pieces end up (a small box: the Settings sample and the dice
  * dialog), so that they look big.
  */
-export type Framing = "mesa" | "piezas";
+export type Framing = "table" | "pieces";
 
 /** What is visible around the stopped pieces, and the minimum visible (in physics units). */
 const PIECES_MARGIN = 1.6;
@@ -286,7 +286,7 @@ export class DiceScene {
 
 	constructor(
 		private surface: HTMLCanvasElement,
-		private framing: Framing = "mesa",
+		private framing: Framing = "table",
 	) {
 		this.renderer = new THREE.WebGLRenderer({ canvas: surface, alpha: true, antialias: true });
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -311,11 +311,11 @@ export class DiceScene {
 		floor.rotation.x = -Math.PI / 2;
 		floor.receiveShadow = true;
 		this.scene.add(floor);
-		this.medir();
+		this.measure();
 	}
 
 	/** Adjusts the camera so that the physics tray fills the canvas. */
-	medir() {
+	measure() {
 		const w = this.surface.clientWidth || 1;
 		const h = this.surface.clientHeight || 1;
 		this.renderer.setSize(w, h, false);
@@ -337,7 +337,7 @@ export class DiceScene {
 		this.camera.updateProjectionMatrix();
 	}
 
-	private limpiar() {
+	private clear() {
 		for (const m of this.pieces) {
 			this.scene.remove(m);
 			m.geometry.dispose();
@@ -350,7 +350,7 @@ export class DiceScene {
 	}
 
 	/** Simulates and plays a roll; resolves when the dice stop. */
-	async tirar(
+	async roll(
 		t: DiceRoll,
 		style: DiceStyle,
 		background: HTMLCanvasElement,
@@ -359,23 +359,23 @@ export class DiceScene {
 		const requested = ++this.requested;
 		const recording: Recording = await simulate(
 			t.pieces.map((p) =>
-				p.shape === "moneda" ? { shape: "moneda" } : { shape: "dado", kind: dieTypeOf(p) ?? 6 },
+				p.shape === "coin" ? { shape: "coin" } : { shape: "die", kind: dieTypeOf(p) ?? 6 },
 			),
 			t.seed,
 		);
 		if (requested !== this.requested) return;
-		this.limpiar();
-		if (this.framing === "piezas") this.zone = piecesArea(recording);
+		this.clear();
+		if (this.framing === "pieces") this.zone = piecesArea(recording);
 		this.pieces = t.pieces.map((p, i) => {
 			const f = recording.finales[i];
 			const m =
-				p.shape === "moneda"
+				p.shape === "coin"
 					? coinMesh(p.face, f.sideA, style)
 					: dieMesh(p, f.face, style, background);
 			this.scene.add(m);
 			return m;
 		});
-		this.medir();
+		this.measure();
 		await new Promise<void>((ready) => {
 			const initial = performance.now();
 			let soundsPlayed = 0;
@@ -390,7 +390,7 @@ export class DiceScene {
 					const g = recording.hits[soundsPlayed++];
 					// A failing sound does not stop the animation (otherwise it never ends).
 					try {
-						onImpact?.(t.pieces[g.piece]?.shape === "moneda", g.power);
+						onImpact?.(t.pieces[g.piece]?.shape === "coin", g.power);
 					} catch {
 						/* without sound */
 					}
@@ -409,14 +409,14 @@ export class DiceScene {
 	}
 
 	/** Removes the pieces from the table. */
-	recoger() {
+	collect() {
 		this.requested++;
-		this.limpiar();
+		this.clear();
 		this.renderer.render(this.scene, this.camera);
 	}
 
-	destruir() {
-		this.recoger();
+	destroy() {
+		this.collect();
 		this.renderer.dispose();
 	}
 }

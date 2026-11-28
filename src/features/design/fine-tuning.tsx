@@ -45,10 +45,10 @@ const SIZES = [
 type TextSizeKey = (typeof SIZES)[number];
 
 /** The height of the rules box: the frame's, dynamic or fixed. */
-type BoxHeight = "marco" | "dinamica" | "fija";
+type BoxHeight = "frame" | "dynamic" | "fixed";
 
 const heightModeOf = (f: FineTuning): BoxHeight =>
-	f.rulesBoxDynamic === undefined ? "marco" : f.rulesBoxDynamic ? "dinamica" : "fija";
+	f.rulesBoxDynamic === undefined ? "frame" : f.rulesBoxDynamic ? "dynamic" : "fixed";
 
 type OffsetField = "title" | "cost" | "typeLine" | "emblem" | "rules" | "pt" | "footer";
 
@@ -165,11 +165,11 @@ export function FineTuningFields({
 				<SelectField
 					value={heightModeOf(value)}
 					options={[
-						{ value: "marco", label: t("By frame") },
-						{ value: "dinamica", label: t("Dynamic") },
-						{ value: "fija", label: t("Fixed") },
+						{ value: "frame", label: t("By frame") },
+						{ value: "dynamic", label: t("Dynamic") },
+						{ value: "fixed", label: t("Fixed") },
 					]}
-					onChange={(v) => put({ rulesBoxDynamic: v === "marco" ? undefined : v === "dinamica" })}
+					onChange={(v) => put({ rulesBoxDynamic: v === "frame" ? undefined : v === "dynamic" })}
 					width="w-36"
 				/>
 			</Row>

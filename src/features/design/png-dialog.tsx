@@ -34,7 +34,7 @@ import { completeLanguage, rebuildThumbnails } from "./renumber";
  * come out once. A language the cards are missing is completed first.
  */
 export function PngDialog() {
-	const isOpen = useUi((s) => s.dialog?.kind === "exportarPng");
+	const isOpen = useUi((s) => s.dialog?.kind === "exportPng");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
@@ -49,8 +49,8 @@ function Content() {
 	const cards = useDeck((s) => s.deck?.cards ?? []);
 	const deckLang = useDeck((s) => s.deck?.settings.designLang ?? "es");
 	const selection = useUi((s) => s.selection);
-	const [scope, setScope] = useState<"todo" | "seleccion">(
-		selection.length > 1 ? "seleccion" : "todo",
+	const [scope, setScope] = useState<"all" | "selection">(
+		selection.length > 1 ? "selection" : "all",
 	);
 	const [ppi, setPpi] = useState("600");
 	const [languages, setLanguages] = useState<DesignLang[]>([deckLang]);
@@ -59,7 +59,7 @@ function Content() {
 
 	const chosenCards = useMemo(() => {
 		const sel = new Set(selection);
-		return cards.filter((c) => c.design && (scope === "todo" || sel.has(c.id)));
+		return cards.filter((c) => c.design && (scope === "all" || sel.has(c.id)));
 	}, [cards, selection, scope]);
 
 	const runExport = async () => {
@@ -110,7 +110,7 @@ function Content() {
 					},
 				});
 			}
-			if (useUi.getState().dialog?.kind === "exportarPng") useUi.getState().open(null);
+			if (useUi.getState().dialog?.kind === "exportPng") useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setProgress(null);
@@ -139,13 +139,13 @@ function Content() {
 						type="single"
 						size="sm"
 						value={scope}
-						onValueChange={(v) => (v === "todo" || v === "seleccion") && setScope(v)}
+						onValueChange={(v) => (v === "all" || v === "selection") && setScope(v)}
 						disabled={running}
 					>
-						<ToggleGroupItem value="todo" className="px-3 text-xs">
+						<ToggleGroupItem value="all" className="px-3 text-xs">
 							{t("The whole deck")}
 						</ToggleGroupItem>
-						<ToggleGroupItem value="seleccion" className="px-3 text-xs">
+						<ToggleGroupItem value="selection" className="px-3 text-xs">
 							{t("Only the selected ones")}
 						</ToggleGroupItem>
 					</ToggleGroup>

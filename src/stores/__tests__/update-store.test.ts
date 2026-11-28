@@ -63,8 +63,8 @@ describe("app update", () => {
 			onLeaveTable: false,
 			systemInstalls: false,
 			supported: null,
-			actual: null,
-			step: "inactiva",
+			current: null,
+			step: "idle",
 			info: null,
 			progress: null,
 			error: null,
@@ -75,7 +75,7 @@ describe("app update", () => {
 		expect(await useUpdate.getState().start()).toBe(true);
 		expect(await useUpdate.getState().start()).toBe(true);
 		expect(orders()).toEqual(["update_status"]);
-		expect(useUpdate.getState().actual).toBe("2.3.0");
+		expect(useUpdate.getState().current).toBe("2.3.0");
 	});
 
 	it("on Android it knows the system installs it", async () => {
@@ -85,30 +85,30 @@ describe("app update", () => {
 	});
 
 	it("on Android, after opening the installer it goes back to «ready» (in case it is cancelled)", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0"), systemInstalls: true });
+		useUpdate.setState({ step: "ready", info: info("2.4.0"), systemInstalls: true });
 		await useUpdate.getState().install();
 		expect(orders()).toEqual(["guardarAhora", "update_install"]);
-		expect(useUpdate.getState().step).toBe("lista");
+		expect(useUpdate.getState().step).toBe("ready");
 	});
 
 	it("without a system in between (desktop) it stays «installing» until it restarts", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0") });
+		useUpdate.setState({ step: "ready", info: info("2.4.0") });
 		await useUpdate.getState().install();
-		expect(useUpdate.getState().step).toBe("instalando");
+		expect(useUpdate.getState().step).toBe("installing");
 	});
 
 	it("without a new version it is up to date", async () => {
 		expect(await useUpdate.getState().search()).toBeNull();
-		expect(useUpdate.getState().step).toBe("al-dia");
+		expect(useUpdate.getState().step).toBe("up-to-date");
 	});
 
 	it("checks, downloads the version found and installs after saving the deck", async () => {
 		next = info("2.4.0");
 		const a = useUpdate.getState();
 		expect(await a.search()).toEqual(next);
-		expect(useUpdate.getState().step).toBe("disponible");
+		expect(useUpdate.getState().step).toBe("available");
 		expect(await useUpdate.getState().download()).toBe(true);
-		expect(useUpdate.getState().step).toBe("lista");
+		expect(useUpdate.getState().step).toBe("ready");
 		expect(useUpdate.getState().progress).toBeNull();
 		await useUpdate.getState().install();
 		expect(orders()).toEqual(["update_check", "update_download", "guardarAhora", "update_install"]);
@@ -117,7 +117,7 @@ describe("app update", () => {
 	});
 
 	it("already downloaded, does not check again", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0") });
+		useUpdate.setState({ step: "ready", info: info("2.4.0") });
 		expect((await useUpdate.getState().search())?.version).toBe("2.4.0");
 		expect(orders()).toEqual([]);
 	});
@@ -128,43 +128,43 @@ describe("app update", () => {
 		await useUpdate.getState().search();
 		expect(await useUpdate.getState().download()).toBe(false);
 		const s = useUpdate.getState();
-		expect(s.step).toBe("disponible");
+		expect(s.step).toBe("available");
 		expect(s.error).toEqual({ code: "Network", params: {} });
 	});
 
 	it("an install failure goes back to «ready» and is thrown", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0") });
+		useUpdate.setState({ step: "ready", info: info("2.4.0") });
 		failure = "update_install";
 		await expect(useUpdate.getState().install()).rejects.toEqual({
 			code: "Network",
 			params: {},
 		});
-		expect(useUpdate.getState().step).toBe("lista");
+		expect(useUpdate.getState().step).toBe("ready");
 	});
 
 	it("without network when checking it does not invent a version", async () => {
 		failure = "update_check";
 		expect(await useUpdate.getState().search()).toBeNull();
-		expect(useUpdate.getState().step).toBe("inactiva");
+		expect(useUpdate.getState().step).toBe("idle");
 	});
 
 	it("with the table open it does not install: it waits until you leave it", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0") });
+		useUpdate.setState({ step: "ready", info: info("2.4.0") });
 		useTable.setState({ isActive: true });
 		await useUpdate.getState().install();
 		const s = useUpdate.getState();
 		expect(s.onLeaveTable).toBe(true);
-		expect(s.step).toBe("lista");
+		expect(s.step).toBe("ready");
 		expect(orders()).toEqual([]);
 	});
 
 	it("if Rust says there is an open game, it also waits and does not fail", async () => {
-		useUpdate.setState({ step: "lista", info: info("2.4.0") });
+		useUpdate.setState({ step: "ready", info: info("2.4.0") });
 		busyWithGame = true;
 		await useUpdate.getState().install();
 		const s = useUpdate.getState();
 		expect(s.onLeaveTable).toBe(true);
-		expect(s.step).toBe("lista");
+		expect(s.step).toBe("ready");
 		expect(s.error).toBeNull();
 	});
 });

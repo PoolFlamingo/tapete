@@ -40,7 +40,7 @@ function FlatPiece({
 	small?: boolean;
 }) {
 	const id = useId();
-	if (p.shape === "moneda") {
+	if (p.shape === "coin") {
 		const metal = METALS[style.coin];
 		return (
 			<div
@@ -102,7 +102,7 @@ function FlatSymbol({ d, fill, stroke }: { d: string; fill: string; stroke: stri
 
 /** What a piece shows (at the end, the result; while spinning, another at random). */
 function face(p: RollPiece, r: () => number, final: boolean, e: DiceStyle): React.ReactNode {
-	if (p.shape === "moneda") {
+	if (p.shape === "coin") {
 		const metal = METALS[e.coin];
 		return (
 			<FlatSymbol
@@ -173,7 +173,7 @@ export function FlatDice({
 		const root = stage.current;
 		if (!root) return;
 		const rr = generator(roll.seed ^ 0x9e3779b9);
-		const animations = [...root.querySelectorAll<HTMLElement>("[data-pieza]")].map((el, i) =>
+		const animations = [...root.querySelectorAll<HTMLElement>("[data-die-piece]")].map((el, i) =>
 			el.animate(
 				[
 					{ transform: `translate(${between(rr, -80, 80)}px, 220px) rotate(0deg) scale(.7)` },
@@ -188,11 +188,11 @@ export function FlatDice({
 		);
 		// While spinning, the numbers change and rattle in the hand; on stopping, each one falls.
 		const id = window.setInterval(() => setStep((n) => n + 1), 70);
-		const coins = roll.pieces.every((p) => p.shape === "moneda");
+		const coins = roll.pieces.every((p) => p.shape === "coin");
 		if (coins) tossCoin();
 		else shakeDice(roll.pieces.length, (DURATION * 0.6) / 1000);
 		animations.forEach((a, i) => {
-			a.onfinish = () => (roll.pieces[i]?.shape === "moneda" ? coinHit(0.6) : dieHit(0.55));
+			a.onfinish = () => (roll.pieces[i]?.shape === "coin" ? coinHit(0.6) : dieHit(0.55));
 		});
 		let alive = true;
 		void Promise.all(animations.map((a) => a.finished)).then(() => {
@@ -212,7 +212,7 @@ export function FlatDice({
 		<div ref={stage} className="absolute inset-0 flex items-center justify-center">
 			<div className="flex max-w-[70%] flex-wrap items-center justify-center gap-3">
 				{roll.pieces.map((p, i) => (
-					<div key={i} data-pieza={i}>
+					<div key={i} data-die-piece={i}>
 						<FlatPiece
 							p={p}
 							style={style}

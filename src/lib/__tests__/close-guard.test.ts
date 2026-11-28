@@ -11,7 +11,7 @@ import { useUpdate } from "@/stores/update-store";
 afterEach(() => {
 	useJob.getState().finish();
 	useEditing.getState().set(null);
-	useUpdate.setState({ step: "inactiva" });
+	useUpdate.setState({ step: "idle" });
 });
 
 describe("pending work when closing the app", () => {
@@ -30,11 +30,11 @@ describe("pending work when closing the app", () => {
 	});
 
 	it("a long job in progress asks, with its phase (also without text)", () => {
-		useJob.getState().start("exportar", "Preparando imágenes…");
+		useJob.getState().start("export", "Preparando imágenes…");
 		expect(pendingItems().job).toBe("Preparando imágenes…");
 		expect(hasPendingWork(pendingItems())).toBe(true);
 		useJob.getState().finish();
-		useJob.getState().start("resolver", "");
+		useJob.getState().start("resolve", "");
 		expect(hasPendingWork(pendingItems())).toBe(true);
 	});
 
@@ -47,11 +47,11 @@ describe("pending work when closing the app", () => {
 	});
 
 	it("an update downloading or installing asks; checking or having it ready, does not", () => {
-		for (const step of ["bajando", "instalando"] as const) {
+		for (const step of ["downloading", "installing"] as const) {
 			useUpdate.setState({ step: step });
 			expect(pendingItems().updating).toBe(true);
 		}
-		for (const step of ["inactiva", "buscando", "al-dia", "disponible", "lista"] as const) {
+		for (const step of ["idle", "checking", "up-to-date", "available", "ready"] as const) {
 			useUpdate.setState({ step: step });
 			expect(pendingItems().updating).toBe(false);
 		}

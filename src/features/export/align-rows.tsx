@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -151,7 +151,7 @@ function CorrectFromMeasurements({
 						)}
 					</DialogDescription>
 				</DialogHeader>
-				<DialogCuerpo>
+				<DialogBody>
 					<div className="flex flex-col gap-1.5">
 						{Array.from({ length: rows }, (_, i) => {
 							const m = rowAt(measurements, i);
@@ -184,7 +184,7 @@ function CorrectFromMeasurements({
 							);
 						})}
 					</div>
-				</DialogCuerpo>
+				</DialogBody>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
 						{t("Cancel")}

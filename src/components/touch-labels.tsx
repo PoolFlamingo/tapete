@@ -34,7 +34,7 @@ export function TouchLabels() {
 			if (e.pointerType === "mouse" || !(e.target instanceof Element)) return;
 			// Where long-pressing already does something (a menu, selecting), no other gesture is
 			// mixed in.
-			if (e.target.closest('[data-pulsacion-larga], [data-slot="context-menu-trigger"]')) return;
+			if (e.target.closest('[data-long-press], [data-slot="context-menu-trigger"]')) return;
 			const button = e.target.closest<HTMLElement>("button[aria-label], [role=button][aria-label]");
 			const name = button?.getAttribute("aria-label");
 			if (!button || !name || button.textContent?.trim()) return;

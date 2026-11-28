@@ -31,12 +31,12 @@ export function createGestures() {
 
 	return {
 		/** A finger (or the mouse) touches the card. */
-		bajar(id: number, x: number, y: number) {
+		press(id: number, x: number, y: number) {
 			fingers.set(id, { x, y });
 			previous = measure();
 		},
 		/** A finger moves. It only records where it is: the change is requested with `tomar`. */
-		mover(id: number, x: number, y: number) {
+		move(id: number, x: number, y: number) {
 			if (fingers.has(id)) fingers.set(id, { x, y });
 		},
 		/**
@@ -44,7 +44,7 @@ export function createGestures() {
 		 * on every move: with two fingers the browser sends one move per finger, and counting them
 		 * separately made the center “wobble” and the art drift during a straight pinch.
 		 */
-		tomar(): Gesture | null {
+		take(): Gesture | null {
 			const now = measure();
 			const before = previous;
 			previous = now;
@@ -57,7 +57,7 @@ export function createGestures() {
 			};
 		},
 		/** A finger is lifted (or cancelled). */
-		subir(id: number) {
+		lift(id: number) {
 			fingers.delete(id);
 			previous = measure();
 		},

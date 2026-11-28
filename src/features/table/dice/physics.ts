@@ -22,7 +22,7 @@ const MAX_FRAMES = 4 * HZ;
 /** Consecutive nearly still frames to consider it stopped. */
 const STILL_FRAMES = 12;
 
-export type DicePiece = { shape: "dado"; kind: DieType } | { shape: "moneda" };
+export type DicePiece = { shape: "die"; kind: DieType } | { shape: "coin" };
 
 export type Recording = {
 	frames: number;
@@ -57,12 +57,12 @@ export function loadRapier(): Promise<Engine> {
 }
 
 /** Radius and half thickness of the coin. */
-export const COIN = { radio: 0.5, grosor: 0.05 };
+export const COIN = { radius: 0.5, thickness: 0.05 };
 
 /** What is read from a piece with this rotation, and whether it rests properly. */
 function readPiece(p: DicePiece, rot: Rapier.Rotation) {
 	const q = [rot.x, rot.y, rot.z, rot.w];
-	if (p.shape === "moneda") {
+	if (p.shape === "coin") {
 		const y = rotate(q, [0, 1, 0])[1];
 		return { face: 0, sideA: y > 0, flat: Math.abs(y) };
 	}
@@ -110,8 +110,8 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 					.setCcdEnabled(true),
 			);
 			const shape =
-				p.shape === "moneda"
-					? R.ColliderDesc.cylinder(COIN.grosor, COIN.radio)
+				p.shape === "coin"
+					? R.ColliderDesc.cylinder(COIN.thickness, COIN.radius)
 					: R.ColliderDesc.convexHull(new Float32Array(geometry(p.kind).vertices.flat()));
 			if (!shape) throw new Error("shape");
 			world.createCollider(shape.setDensity(1).setFriction(0.5).setRestitution(0.35), body);

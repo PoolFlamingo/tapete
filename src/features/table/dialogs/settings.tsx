@@ -4,7 +4,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
@@ -34,14 +34,14 @@ export function TableSettingsDialog() {
 						{t("Changes apply right away. The other players will also see your playmat.")}
 					</DialogDescription>
 				</DialogHeader>
-				<DialogCuerpo>
+				<DialogBody>
 					<div className="flex flex-col gap-2.5 p-1">
 						{plays && (
 							<Button
 								size="sm"
 								variant="outline"
 								className="self-start"
-								onClick={() => useScreen.getState().open({ kind: "tapete" })}
+								onClick={() => useScreen.getState().open({ kind: "playmat" })}
 							>
 								<Icon icon="lucide:image" className="size-3.5" />
 								{t("Change playmat…")}
@@ -49,7 +49,7 @@ export function TableSettingsDialog() {
 						)}
 						<TableSettings fixed inGame />
 					</div>
-				</DialogCuerpo>
+				</DialogBody>
 			</AdaptiveDialog>
 		</Dialog>
 	);

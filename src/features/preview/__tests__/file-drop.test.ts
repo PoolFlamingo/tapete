@@ -2,37 +2,37 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Fake Tauri webview: it stores the drag handler. */
 const tauri = vi.hoisted(() => ({
-	manejador: null as ((ev: unknown) => void) | null,
-	dejar: vi.fn(),
+	handler: null as ((ev: unknown) => void) | null,
+	unlisten: vi.fn(),
 	/** What `onDragDropEvent` takes to resolve (resolved by hand). */
-	soltarPromesa: null as (() => void) | null,
-	fallar: false,
-	esperar: false,
+	resolvePromise: null as (() => void) | null,
+	fail: false,
+	wait: false,
 }));
 
 vi.mock("@tauri-apps/api/webview", () => ({
 	getCurrentWebview: () => ({
 		onDragDropEvent: (f: (ev: unknown) => void) => {
-			if (tauri.fallar) return Promise.reject(new Error("outside Tauri"));
-			tauri.manejador = f;
-			if (!tauri.esperar) return Promise.resolve(tauri.dejar);
+			if (tauri.fail) return Promise.reject(new Error("outside Tauri"));
+			tauri.handler = f;
+			if (!tauri.wait) return Promise.resolve(tauri.unlisten);
 			return new Promise((r) => {
-				tauri.soltarPromesa = () => r(tauri.dejar);
+				tauri.resolvePromise = () => r(tauri.unlisten);
 			});
 		},
 	}),
 }));
 
 /** Fake platform: desktop unless the test says otherwise. */
-const platform = vi.hoisted(() => ({ movil: false }));
-vi.mock("@/lib/platform", () => ({ isMobile: async () => platform.movil }));
+const platform = vi.hoisted(() => ({ mobile: false }));
+vi.mock("@/lib/platform", () => ({ isMobile: async () => platform.mobile }));
 
 /** Fake `useEffect`: runs it right away and keeps its cleanup. */
-const effect = vi.hoisted(() => ({ limpiar: null as (() => void) | null }));
+const effect = vi.hoisted(() => ({ cleanup: null as (() => void) | null }));
 vi.mock("react", async (original) => ({
 	...(await original<typeof import("react")>()),
 	useEffect: (f: () => (() => void) | undefined) => {
-		effect.limpiar = f() ?? null;
+		effect.cleanup = f() ?? null;
 	},
 }));
 
@@ -125,18 +125,18 @@ describe("dropFiles", () => {
 
 describe("useFileDrop", () => {
 	beforeEach(() => {
-		tauri.manejador = null;
-		tauri.soltarPromesa = null;
-		tauri.fallar = false;
-		tauri.esperar = false;
-		platform.movil = false;
-		effect.limpiar = null;
+		tauri.handler = null;
+		tauri.resolvePromise = null;
+		tauri.fail = false;
+		tauri.wait = false;
+		platform.mobile = false;
+		effect.cleanup = null;
 		useRecognize.setState({ isOpen: false });
 		vi.stubGlobal("window", { devicePixelRatio: 2 });
 		vi.stubGlobal("document", {
 			elementFromPoint: (x: number, y: number) =>
 				x === 50 && y === 25
-					? { closest: () => ({ dataset: { carta: "c1" } }) }
+					? { closest: () => ({ dataset: { card: "c1" } }) }
 					: { closest: () => null },
 		});
 	});
@@ -145,7 +145,7 @@ describe("useFileDrop", () => {
 	});
 
 	const drop = (paths: string[], x: number, y: number, type = "drop") =>
-		tauri.manejador?.({ payload: { type, paths, position: { x, y } } });
+		tauri.handler?.({ payload: { type, paths, position: { x, y } } });
 
 	it("dropping on a card (with the screen scale) replaces it", async () => {
 		useFileDrop();
@@ -199,39 +199,39 @@ describe("useFileDrop", () => {
 	it("on unmount it stops listening", async () => {
 		useFileDrop();
 		await nextTick();
-		effect.limpiar?.();
-		expect(tauri.dejar).toHaveBeenCalledTimes(1);
+		effect.cleanup?.();
+		expect(tauri.unlisten).toHaveBeenCalledTimes(1);
 	});
 
 	it("on mobile it listens to nothing: files are not dropped onto the app", async () => {
-		platform.movil = true;
+		platform.mobile = true;
 		useFileDrop();
 		await nextTick();
-		expect(tauri.manejador).toBeNull();
+		expect(tauri.handler).toBeNull();
 	});
 
 	it("if unmounted before knowing the platform, it never starts listening", async () => {
 		useFileDrop();
-		effect.limpiar?.();
+		effect.cleanup?.();
 		await nextTick();
-		expect(tauri.manejador).toBeNull();
+		expect(tauri.handler).toBeNull();
 	});
 
 	it("if unmounted before Tauri answers, it stops listening when it does", async () => {
-		tauri.esperar = true;
+		tauri.wait = true;
 		useFileDrop();
 		await nextTick();
-		effect.limpiar?.();
-		expect(tauri.dejar).not.toHaveBeenCalled();
-		tauri.soltarPromesa?.();
+		effect.cleanup?.();
+		expect(tauri.unlisten).not.toHaveBeenCalled();
+		tauri.resolvePromise?.();
 		await nextTick();
-		expect(tauri.dejar).toHaveBeenCalledTimes(1);
+		expect(tauri.unlisten).toHaveBeenCalledTimes(1);
 	});
 
 	it("outside Tauri it does not crash", async () => {
-		tauri.fallar = true;
+		tauri.fail = true;
 		useFileDrop();
 		await nextTick();
-		expect(() => effect.limpiar?.()).not.toThrow();
+		expect(() => effect.cleanup?.()).not.toThrow();
 	});
 });

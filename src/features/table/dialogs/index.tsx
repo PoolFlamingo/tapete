@@ -29,26 +29,26 @@ export function TableDialogs({ deckId }: { deckId: string | null }) {
 	return (
 		<>
 			<InspectDialog />
-			{d?.kind === "numero" && <NumberDialog d={d} />}
-			{d?.kind === "texto" && <TextDialog d={d} />}
-			{d?.kind === "contador" && <CounterDialog cards={d.cards} temporal={d.temporal} />}
-			{d?.kind === "editarContadores" && <EditCountersDialog card={d.card} />}
+			{d?.kind === "number" && <NumberDialog d={d} />}
+			{d?.kind === "text" && <TextDialog d={d} />}
+			{d?.kind === "counter" && <CounterDialog cards={d.cards} temporal={d.temporal} />}
+			{d?.kind === "editCounters" && <EditCountersDialog card={d.card} />}
 			{d?.kind === "pt" && <PtDialog card={d.card} />}
-			{d?.kind === "etiqueta" && <LabelDialog card={d.card} />}
-			{d?.kind === "mirar" && <LookDialog d={d} />}
-			{d?.kind === "buscar" && <SearchDialog de={d.source} filter={d.filter} />}
-			{d?.kind === "revelar" && <RevealDialog initialPreset={d.preset} />}
-			{d?.kind === "zona" && <ZoneDialog player={d.player} zone={d.zone} />}
-			{d?.kind === "fichas" && <TokensDialog to={d.to} />}
-			{d?.kind === "azar" && <RandomDialog />}
-			{d?.kind === "terminar" && !hasEnded && <FinishDialog />}
-			{d?.kind === "danoComandante" && <CommanderDamageDialog />}
-			{d?.kind === "atajos" && <ShortcutsDialog />}
-			{d?.kind === "nota" && <NoteDialog card={d.card} note={d.note} />}
-			{d?.kind === "flechas" && <MyArrowsDialog />}
-			{d?.kind === "ajustes" && <TableSettingsDialog />}
+			{d?.kind === "label" && <LabelDialog card={d.card} />}
+			{d?.kind === "look" && <LookDialog d={d} />}
+			{d?.kind === "search" && <SearchDialog from={d.source} filter={d.filter} />}
+			{d?.kind === "reveal" && <RevealDialog initialPreset={d.preset} />}
+			{d?.kind === "zone" && <ZoneDialog player={d.player} zone={d.zone} />}
+			{d?.kind === "tokens" && <TokensDialog to={d.to} />}
+			{d?.kind === "random" && <RandomDialog />}
+			{d?.kind === "finish" && !hasEnded && <FinishDialog />}
+			{d?.kind === "commanderDamage" && <CommanderDamageDialog />}
+			{d?.kind === "shortcuts" && <ShortcutsDialog />}
+			{d?.kind === "note" && <NoteDialog card={d.card} note={d.note} />}
+			{d?.kind === "arrows" && <MyArrowsDialog />}
+			{d?.kind === "settings" && <TableSettingsDialog />}
 			<PlaymatDialog
-				isOpen={d?.kind === "tapete"}
+				isOpen={d?.kind === "playmat"}
 				onClose={() => useScreen.getState().open(null)}
 				deckId={deckId}
 				inGame

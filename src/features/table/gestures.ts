@@ -128,9 +128,9 @@ export function transformBetween(from: BattlefieldView, a: BattlefieldView): str
 }
 
 /**
- * The board layout seen with `v`: `campo` becomes the enlarged and panned
+ * The board layout seen with `v`: `battlefield` becomes the enlarged and panned
  * battlefield (everything that converts engine positions to pixels and back
- * still works without knowing about the zoom), `carta` grows with it and
+ * still works without knowing about the zoom), `card` grows with it and
  * `visible` keeps the area actually seen (where something is dropped on the
  * battlefield and what gets clipped).
  */

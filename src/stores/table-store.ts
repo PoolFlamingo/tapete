@@ -133,7 +133,7 @@ type TableStore = Table & {
 	 */
 	watching: PlayerId | null;
 	/**
-	 * The whole view. With `registro` (on subscribing, undoing or restarting) the log changes too:
+	 * The whole view. With `log` (on subscribing, undoing or restarting) the log changes too:
 	 * what was undone and what came before no longer shows.
 	 */
 	receiveView: (v: TableView, log?: Event[]) => void;

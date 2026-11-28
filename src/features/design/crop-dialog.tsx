@@ -91,10 +91,10 @@ export function CropDialog({
 		const from = point(e);
 		// With the mouse, as always: pressing anywhere marks another zone. The handles and moving from
 		// the inside are for the finger (marking it again is hard to do by eye).
-		const grip = mouse ? "nuevo" : gripAt(zone, from, { w: r.width, h: r.height }, TOUCH_RADIUS);
+		const grip = mouse ? "new" : gripAt(zone, from, { w: r.width, h: r.height }, TOUCH_RADIUS);
 		tap.current = { grip: grip, from: from, base: zone, id: e.pointerId };
 		// Marking another from scratch: it starts empty at the touched point.
-		if (grip === "nuevo") setZone({ ...from, w: 0, h: 0 });
+		if (grip === "new") setZone({ ...from, w: 0, h: 0 });
 	};
 	const onMove = (e: React.PointerEvent) => {
 		const a = tap.current;
@@ -149,7 +149,7 @@ export function CropDialog({
 									)}
 									alt=""
 									draggable={false}
-									className="size-full rounded-carta object-cover"
+									className="size-full rounded-card object-cover"
 								/>
 								<div
 									className="pointer-events-none absolute border-2 border-cyan-400 bg-cyan-400/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
@@ -165,7 +165,7 @@ export function CropDialog({
 										<span
 											key={pos}
 											className={cn(
-												"absolute hidden size-5 rounded-[2px] border-2 border-cyan-400 bg-background [[data-tactil]_&]:block",
+												"absolute hidden size-5 rounded-[2px] border-2 border-cyan-400 bg-background [[data-touch]_&]:block",
 												pos,
 											)}
 										/>
@@ -182,7 +182,7 @@ export function CropDialog({
 											key={c.id}
 											type="button"
 											onClick={() => setChosen(c)}
-											className="overflow-hidden rounded-carta ring-primary hover:ring-2"
+											className="overflow-hidden rounded-card ring-primary hover:ring-2"
 										>
 											<img
 												src={thumbnailUrl(

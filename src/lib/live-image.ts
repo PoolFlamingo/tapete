@@ -35,29 +35,29 @@ export class LatestLoad {
 		private readonly onBusyChange: (busy: boolean) => void = () => {},
 	) {}
 
-	pedir(url: string) {
+	request(url: string) {
 		if (this.inProgress !== null) {
 			// The one in progress finishes; then only the last one requested goes.
 			this.next = url === this.inProgress ? null : url;
 			return;
 		}
 		this.onBusyChange(true);
-		this.empezar(url);
+		this.start(url);
 	}
 
-	private empezar(url: string) {
+	private start(url: string) {
 		this.inProgress = url;
 		this.load(url, (ok) => {
 			if (ok) this.onLoad(url);
 			this.inProgress = null;
 			const s = this.next;
 			this.next = null;
-			if (s !== null) this.empezar(s);
+			if (s !== null) this.start(s);
 			else this.onBusyChange(false);
 		});
 	}
 
-	get ocupado() {
+	get busy() {
 		return this.inProgress !== null;
 	}
 }
@@ -89,7 +89,7 @@ export function useLiveImage(
 			setShown(null);
 			return;
 		}
-		payload.current?.pedir(url);
+		payload.current?.request(url);
 	}, [url]);
 	return { shown: url === null ? null : shown, loading: loading };
 }

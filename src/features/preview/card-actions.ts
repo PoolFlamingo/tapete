@@ -33,7 +33,7 @@ export function targetIds(id: string): string[] {
 /** Opens “Add card” to fill a blank slot: the card goes into its place. */
 export function addAtBlank(id: string) {
 	const en = cards().findIndex((c) => c.id === id);
-	useUi.getState().open({ kind: "anadir", at: en < 0 ? undefined : en, slot: id });
+	useUi.getState().open({ kind: "add", at: en < 0 ? undefined : en, slot: id });
 }
 
 export function duplicateCards(ids: string[]) {
@@ -145,8 +145,8 @@ export function setFront(id: string, img: FaceImage, name?: string) {
 
 export async function replaceImage(id: string, t: T) {
 	const r = await chooseImages(t, false);
-	const img = r?.imagenes[0];
-	if (r && img) setFront(id, img, nameFromFile(r.rutas[0]));
+	const img = r?.images[0];
+	if (r && img) setFront(id, img, nameFromFile(r.paths[0]));
 }
 
 /** Replaces the front with a file dragged from the system. */
@@ -157,7 +157,7 @@ export async function replaceWithFile(id: string, path: string) {
 
 export async function changeBack(ids: string[], t: T) {
 	const r = await chooseImages(t, false);
-	const img = r?.imagenes[0];
+	const img = r?.images[0];
 	if (!img) return;
 	useDeck
 		.getState()

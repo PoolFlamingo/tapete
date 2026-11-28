@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -37,10 +37,10 @@ import { useSuggestions } from "./suggestions";
  */
 export function AddCardDialog() {
 	const dialog = useUi((s) => s.dialog);
-	const isOpen = dialog?.kind === "anadir";
-	const en = dialog?.kind === "anadir" ? dialog.at : undefined;
-	const hole = dialog?.kind === "anadir" ? dialog.slot : undefined;
-	const change = dialog?.kind === "anadir" ? dialog.change : undefined;
+	const isOpen = dialog?.kind === "add";
+	const en = dialog?.kind === "add" ? dialog.at : undefined;
+	const hole = dialog?.kind === "add" ? dialog.slot : undefined;
+	const change = dialog?.kind === "add" ? dialog.change : undefined;
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content at={en} slot={hole} change={change} />}
@@ -172,7 +172,7 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 							: t("Search by name or with Scryfall syntax (t:dragon c:r). Double-click to add.")}
 				</DialogDescription>
 			</DialogHeader>
-			<div className="flex flex-col gap-2.5" data-filtro="">
+			<div className="flex flex-col gap-2.5" data-filter="">
 				<div className="relative flex gap-1.5">
 					<div className="relative flex-1">
 						<Icon
@@ -216,13 +216,13 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 					{!previous && (
 						<RecognizeButton
 							mode={{ kind: "deck", at: en, slot: hole }}
-							antes={() => useUi.getState().open(null)}
+							before={() => useUi.getState().open(null)}
 						/>
 					)}
 				</div>
 				<SearchFilters lang={lang} onLang={setLang} altaRes={highRes} onAltaRes={setHighRes} />
 			</div>
-			<DialogCuerpo className="min-h-64" onViewportChange={setViewport}>
+			<DialogBody className="min-h-64" onViewportChange={setViewport}>
 				<ScrollRootContext.Provider value={viewport}>
 					{results === null ? (
 						<p className="py-16 text-center text-xs text-muted-foreground">
@@ -242,7 +242,7 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 						/>
 					)}
 				</ScrollRootContext.Provider>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter className="items-center">
 				<span className="mr-auto truncate text-xs text-muted-foreground">
 					{chosen

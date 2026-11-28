@@ -21,7 +21,7 @@ const COLUMNS: Record<TileSize, string> = {
  * Elsewhere, as always.
  */
 export function gridClasses(size: DeviceSize, card: TileSize): string {
-	return size === "movil"
+	return size === "phone"
 		? "grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 min-[600px]:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]"
 		: `${COLUMNS[card]} gap-4`;
 }
@@ -40,7 +40,7 @@ export interface ListColumn {
 
 export interface ListOptions {
 	/** There is a checkbox to select. */
-	slots: boolean;
+	checkboxes: boolean;
 	mobile: boolean;
 	/** With a finger, the “⋯” button takes more room. */
 	touch: boolean;
@@ -56,8 +56,8 @@ const ROW_PADDING = 16 + 2;
 const MIN_MOBILE_NAME = 120;
 
 /**
- * The columns that fit in `width`: removes the expendable ones (those with the lowest `quitar`
- * first) until they fit. On mobile, only the name and those marked `movil`, and if even those do
+ * The columns that fit in `width`: removes the expendable ones (those with the lowest `remove`
+ * first) until they fit. On mobile, only the name and those marked `mobile`, and if even those do
  * not fit, only the name.
  */
 export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o: ListOptions): C[] {
@@ -65,13 +65,13 @@ export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o:
 	const measure = (c: C[]) =>
 		COVER_WIDTH +
 		menu +
-		(o.slots ? CHECKBOX_WIDTH : 0) +
+		(o.checkboxes ? CHECKBOX_WIDTH : 0) +
 		ROW_PADDING +
-		c.reduce((a, x) => a + (o.mobile && x.id === "nombre" ? MIN_MOBILE_NAME : x.px), 0) +
+		c.reduce((a, x) => a + (o.mobile && x.id === "name" ? MIN_MOBILE_NAME : x.px), 0) +
 		GAP * (c.length + 2);
 	if (o.mobile) {
-		const few = all.filter((c) => c.mobile || c.id === "nombre");
-		return measure(few) <= width ? few : all.filter((c) => c.id === "nombre");
+		const few = all.filter((c) => c.mobile || c.id === "name");
+		return measure(few) <= width ? few : all.filter((c) => c.id === "name");
 	}
 	let cols = all;
 	const turn = all.filter((c) => c.remove).sort((a, b) => (a.remove ?? 0) - (b.remove ?? 0));
@@ -85,7 +85,7 @@ export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o:
 /** The `grid-template-columns` of the header and of each row. */
 export function listTemplate(cols: ListColumn[], o: ListOptions): string {
 	const name = (c: ListColumn) => (o.mobile ? "minmax(0,1fr)" : `minmax(${c.px}px,1fr)`);
-	return `${o.slots ? "28px " : ""}40px ${cols
-		.map((c) => (c.id === "nombre" ? name(c) : `${c.px}px`))
+	return `${o.checkboxes ? "28px " : ""}40px ${cols
+		.map((c) => (c.id === "name" ? name(c) : `${c.px}px`))
 		.join(" ")} ${o.touch ? `${TOUCH_MENU}px` : `${MENU}px`}`;
 }

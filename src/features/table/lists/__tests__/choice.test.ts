@@ -24,12 +24,12 @@ const card = (id: string, name: string, changes: Partial<ListCard> = {}): ListCa
 
 const all = [
 	card("k1", "Kruphix", { canBeCommander: true }),
-	card("k2", "Kruphix", { canBeCommander: true, mark: "variante" }),
+	card("k2", "Kruphix", { canBeCommander: true, mark: "variant" }),
 	card("o1", "Opt"),
-	card("o2", "Opt", { mark: "variante" }),
+	card("o2", "Opt", { mark: "variant" }),
 	card("f1", "Forest", { unlimited: true }),
 	card("f2", "Forest", { unlimited: true }),
-	card("x", "Brainstorm", { mark: "opcional" }),
+	card("x", "Brainstorm", { mark: "optional" }),
 ];
 
 describe("choosing a game list", () => {

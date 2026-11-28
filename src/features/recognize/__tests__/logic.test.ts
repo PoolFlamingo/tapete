@@ -98,7 +98,7 @@ describe("the identify-by-photo tray", () => {
 	it("a failed photo does not count and can be removed", () => {
 		let v = startItem([], "f1");
 		v = failItem(v, "f1", { code: "Image" });
-		expect(v[0].state).toBe("fallo");
+		expect(v[0].state).toBe("failed");
 		expect(total(v)).toBe(0);
 		expect(removeEntries(v, "f1")).toEqual([]);
 	});

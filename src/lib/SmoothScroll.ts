@@ -492,7 +492,7 @@ export class SmoothScroll {
 			overflowing &&
 			hops < 20 &&
 			Math.abs(deltaY) >= Math.abs(deltaX) &&
-			!this.puedeMoverseY(overflowing, deltaY);
+			!this.canMoveY(overflowing, deltaY);
 			hops++
 		) {
 			const parent: Element | null = overflowing.parentElement;
@@ -706,7 +706,7 @@ export class SmoothScroll {
 		return null;
 	}
 
-	private puedeMoverseY(el: Element, deltaY: number): boolean {
+	private canMoveY(el: Element, deltaY: number): boolean {
 		const e = el as HTMLElement;
 		const height = el === this.getScrollRoot() ? window.innerHeight : e.clientHeight;
 		return canScrollY(e.scrollTop, height, e.scrollHeight, deltaY);

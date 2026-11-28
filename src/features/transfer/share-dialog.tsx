@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -29,7 +29,7 @@ import { useTransferUi } from "./store";
  * as…”). With several decks chosen it can only be sent to another device.
  */
 export function ShareDialog() {
-	const d = useTransferUi((s) => (s.dialog?.kind === "compartir" ? s.dialog : null));
+	const d = useTransferUi((s) => (s.dialog?.kind === "share" ? s.dialog : null));
 	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
@@ -107,7 +107,7 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 
 	const send = () => {
 		onClose();
-		useTransferUi.getState().openTransfer({ tab: "enviar", ids });
+		useTransferUi.getState().openTransfer({ tab: "send", ids });
 	};
 
 	return (
@@ -118,7 +118,7 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 					{only ? only.name : t("{n} decks selected", { n: ids.length })}
 				</DialogDescription>
 			</DialogHeader>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-3 p-1">
 					{only && info?.proxies && (
 						<div className="flex flex-col gap-1.5">
@@ -140,7 +140,7 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 						</p>
 					)}
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
 					{t("Close")}

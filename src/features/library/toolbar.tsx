@@ -69,13 +69,13 @@ export const Toolbar = forwardRef<
 	}
 >(function Toolbar({ actions, title, menu, inOneRow = false }, searchRef) {
 	const { t } = useLang();
-	const toolbarAnchor = useAnchor("barra");
-	const actionsAnchor = useAnchor("acciones");
+	const toolbarAnchor = useAnchor("bar");
+	const actionsAnchor = useAnchor("actions");
 	const p = usePrefs();
 	const { filters: f, setFilters: updateFilters } = useFilters();
 	const { size, horizontal } = useFormFactor();
 	const [sheet, setSheet] = useState(false);
-	if (size === "movil") {
+	if (size === "phone") {
 		// Mobile: the usual top bar (title, the main action and the “⋯” with the secondary ones) and
 		// below it the search box with Tags and “Filters and order”, which open sheets.
 		const n = panelFilterCount(f);
@@ -378,20 +378,20 @@ function FiltersContent() {
 					onValueChange={(v) => v && updateFilters({ colorMode: v as ColorMatchMode })}
 					className="w-full"
 				>
-					<ToggleGroupItem value="incluye" className="flex-1 text-[11px]">
+					<ToggleGroupItem value="includes" className="flex-1 text-[11px]">
 						{t("Includes them")}
 					</ToggleGroupItem>
-					<ToggleGroupItem value="exacto" className="flex-1 text-[11px]">
+					<ToggleGroupItem value="exact" className="flex-1 text-[11px]">
 						{t("Exactly")}
 					</ToggleGroupItem>
-					<ToggleGroupItem value="dentro" className="flex-1 text-[11px]">
+					<ToggleGroupItem value="within" className="flex-1 text-[11px]">
 						{t("At most")}
 					</ToggleGroupItem>
 				</ToggleGroup>
 				<p className="text-[10px] leading-snug text-muted-foreground">
-					{f.colorMode === "incluye"
+					{f.colorMode === "includes"
 						? t("Decks that use at least those colours.")
-						: f.colorMode === "exacto"
+						: f.colorMode === "exact"
 							? t("Decks with exactly that colour identity.")
 							: t("Decks that use no other colours (they fit that identity).")}
 				</p>
@@ -605,9 +605,9 @@ export function ActiveFilters() {
 			key: "col",
 			content: (
 				<span className="inline-flex items-center gap-1">
-					{f.colorMode === "exacto"
+					{f.colorMode === "exact"
 						? t("Exactly")
-						: f.colorMode === "dentro"
+						: f.colorMode === "within"
 							? t("At most")
 							: t("Includes")}
 					{f.colors.map((c) => (
@@ -661,7 +661,7 @@ export function ActiveFilters() {
 					<button
 						type="button"
 						onClick={x.remove}
-						className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground [[data-tactil]_&]:p-2.5"
+						className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground [[data-touch]_&]:p-2.5"
 						aria-label={t("Remove")}
 					>
 						<Icon icon="lucide:x" className="size-3" />
@@ -672,7 +672,7 @@ export function ActiveFilters() {
 				<button
 					type="button"
 					onClick={() => clear()}
-					className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline [[data-tactil]_&]:min-h-11 [[data-tactil]_&]:px-2"
+					className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline [[data-touch]_&]:min-h-11 [[data-touch]_&]:px-2"
 				>
 					{t("Clear all")}
 				</button>

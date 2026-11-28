@@ -16,7 +16,7 @@ import {
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { removeDesign, designable as sePuedeDisenar } from "@/features/design/groups";
+import { designable as isDesignable, removeDesign } from "@/features/design/groups";
 import { LANGUAGES } from "@/features/library/parts";
 import { isLinked } from "@/features/variants/link";
 import { MARKS } from "@/lib/cards";
@@ -58,7 +58,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 	const several = useUi((s) => s.selection.length > 1 && s.selection.includes(id));
 	const isScryfall = card?.source.kind === "scryfall" || card?.source.kind === "token";
 	const pinned = card?.locked ?? false;
-	const designable = !!card && sePuedeDisenar(card);
+	const designable = !!card && isDesignable(card);
 	const removeDesigns = () => {
 		const remove = new Set(ids());
 		useDeck.getState().setCards((cs) => removeDesign(cs, remove));
@@ -84,21 +84,21 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !card?.front}
-					onSelect={() => useUi.getState().open({ kind: "editar", id })}
+					onSelect={() => useUi.getState().open({ kind: "edit", id })}
 				>
 					<Icon icon="lucide:sliders-horizontal" />
 					{t("Edit card")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !isScryfall}
-					onSelect={() => useUi.getState().open({ kind: "variante", id })}
+					onSelect={() => useUi.getState().open({ kind: "variant", id })}
 				>
 					<Icon icon="lucide:palette" />
 					{t("Change printing")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !isScryfall}
-					onSelect={() => useUi.getState().open({ kind: "anadir", change: id })}
+					onSelect={() => useUi.getState().open({ kind: "add", change: id })}
 				>
 					<Icon icon="lucide:repeat-2" />
 					{t("Change card…")}
@@ -119,7 +119,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				{several && (
 					<ContextMenuItem
 						onSelect={() =>
-							useUi.getState().open({ kind: "vincularLote", ids: ids(), selectionOnly: true })
+							useUi.getState().open({ kind: "batchLink", ids: ids(), selectionOnly: true })
 						}
 					>
 						<Icon icon="lucide:link-2" />
@@ -129,7 +129,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				{card?.source.kind === "custom" && !several && (
 					<ContextMenuItem
 						disabled={!card.front}
-						onSelect={() => useUi.getState().open({ kind: "vincular", id })}
+						onSelect={() => useUi.getState().open({ kind: "link", id })}
 					>
 						<Icon icon="lucide:link-2" />
 						{isLinked(card) ? t("Change the link…") : t("Link to a card…")}

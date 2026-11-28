@@ -120,11 +120,11 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 					<>
 						<DropdownMenuSeparator />
 						<DropdownMenuRadioGroup
-							value={config.vertical ? "lado" : "encima"}
-							onValueChange={(v) => change({ vertical: v === "lado" })}
+							value={config.vertical ? "side" : "stacked"}
+							onValueChange={(v) => change({ vertical: v === "side" })}
 						>
-							<DropdownMenuRadioItem value="lado">{t("Side by side")}</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="encima">
+							<DropdownMenuRadioItem value="side">{t("Side by side")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="stacked">
 								{t("One above the other")}
 							</DropdownMenuRadioItem>
 						</DropdownMenuRadioGroup>

@@ -11,42 +11,42 @@ import {
 	toggleTarget,
 } from "../mobile/life-logic";
 
-const J = (id: number): LifeTarget => ({ kind: "jugador", id });
-const F: LifeTarget = { kind: "fantasma" };
+const J = (id: number): LifeTarget => ({ kind: "player", id });
+const F: LifeTarget = { kind: "ghost" };
 
 describe("the action for each count", () => {
 	it("is the same one the board counters send today", () => {
-		expect(actionFor(J(2), { what: "vida" }, -3)).toEqual({ type: "life", player: 2, delta: -3 });
-		expect(actionFor(F, { what: "vida" }, 5)).toEqual({ type: "ghostLife", delta: 5 });
-		const other: LifeTarget = { kind: "otroFantasma", i: 2 };
-		expect(actionFor(other, { what: "vida" }, -2)).toEqual({
+		expect(actionFor(J(2), { what: "life" }, -3)).toEqual({ type: "life", player: 2, delta: -3 });
+		expect(actionFor(F, { what: "life" }, 5)).toEqual({ type: "ghostLife", delta: 5 });
+		const other: LifeTarget = { kind: "otherGhost", i: 2 };
+		expect(actionFor(other, { what: "life" }, -2)).toEqual({
 			type: "otherGhostLife",
 			ghost: 2,
 			delta: -2,
 		});
-		expect(actionFor(other, { what: "veneno" }, 1)).toEqual({
+		expect(actionFor(other, { what: "poison" }, 1)).toEqual({
 			type: "otherGhostPoison",
 			ghost: 2,
 			delta: 1,
 		});
-		expect(actionFor(other, { what: "comandante", commander: 7 }, 3)).toEqual({
+		expect(actionFor(other, { what: "commander", commander: 7 }, 3)).toEqual({
 			type: "otherGhostCommanderDamage",
 			ghost: 2,
 			commander: 7,
 			delta: 3,
 		});
-		expect(sameTarget(other, { kind: "otroFantasma", i: 2 })).toBe(true);
-		expect(sameTarget(other, { kind: "otroFantasma", i: 0 })).toBe(false);
+		expect(sameTarget(other, { kind: "otherGhost", i: 2 })).toBe(true);
+		expect(sameTarget(other, { kind: "otherGhost", i: 0 })).toBe(false);
 		expect(sameTarget(other, F)).toBe(false);
-		expect(actionFor(J(1), { what: "veneno" }, 1)).toEqual({ type: "poison", player: 1, delta: 1 });
-		expect(actionFor(F, { what: "veneno" }, -1)).toEqual({ type: "ghostPoison", delta: -1 });
-		expect(actionFor(J(0), { what: "comandante", commander: 7 }, 2, 4)).toEqual({
+		expect(actionFor(J(1), { what: "poison" }, 1)).toEqual({ type: "poison", player: 1, delta: 1 });
+		expect(actionFor(F, { what: "poison" }, -1)).toEqual({ type: "ghostPoison", delta: -1 });
+		expect(actionFor(J(0), { what: "commander", commander: 7 }, 2, 4)).toEqual({
 			type: "commanderDamage",
 			player: 0,
 			commander: 7,
 			delta: 2,
 		});
-		expect(actionFor(F, { what: "comandante", commander: 7 }, 2)).toEqual({
+		expect(actionFor(F, { what: "commander", commander: 7 }, 2)).toEqual({
 			type: "ghostCommanderDamage",
 			commander: 7,
 			delta: 2,
@@ -54,7 +54,7 @@ describe("the action for each count", () => {
 	});
 
 	it("commander damage never goes below 0 and with no change sends nothing", () => {
-		const c = { what: "comandante", commander: 7 } as const;
+		const c = { what: "commander", commander: 7 } as const;
 		expect(actionFor(J(0), c, -10, 3)).toEqual({
 			type: "commanderDamage",
 			player: 0,
@@ -62,17 +62,17 @@ describe("the action for each count", () => {
 			delta: -3,
 		});
 		expect(actionFor(J(0), c, -1, 0)).toBeNull();
-		expect(actionFor(J(0), { what: "vida" }, 0)).toBeNull();
+		expect(actionFor(J(0), { what: "life" }, 0)).toBeNull();
 	});
 
 	it("the key distinguishes target and count", () => {
 		const keyframes = [
-			keyFor(J(1), { what: "vida" }),
-			keyFor(J(2), { what: "vida" }),
-			keyFor(J(1), { what: "veneno" }),
-			keyFor(F, { what: "vida" }),
-			keyFor(J(1), { what: "comandante", commander: 4 }),
-			keyFor(J(1), { what: "comandante", commander: 5 }),
+			keyFor(J(1), { what: "life" }),
+			keyFor(J(2), { what: "life" }),
+			keyFor(J(1), { what: "poison" }),
+			keyFor(F, { what: "life" }),
+			keyFor(J(1), { what: "commander", commander: 4 }),
+			keyFor(J(1), { what: "commander", commander: 5 }),
 		];
 		expect(new Set(keyframes).size).toBe(keyframes.length);
 	});
@@ -194,11 +194,11 @@ describe("shared life (2HG)", () => {
 	});
 
 	it("the two chosen teammates are a single life target", () => {
-		const life = { what: "vida" } as const;
+		const life = { what: "life" } as const;
 		expect(countedTargets([J(1), J(0), J(3)], life, players, shared)).toEqual([J(0), J(2)]);
 		expect(countedTargets([J(1), J(0)], life, players, apart)).toEqual([J(1), J(0)]);
 		// Poison is individual even though they share life.
-		expect(countedTargets([J(1), J(0)], { what: "veneno" }, players, shared)).toEqual([J(1), J(0)]);
+		expect(countedTargets([J(1), J(0)], { what: "poison" }, players, shared)).toEqual([J(1), J(0)]);
 		expect(countedTargets([F, J(1)], life, players, shared)).toEqual([F, J(0)]);
 	});
 });

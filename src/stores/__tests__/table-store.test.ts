@@ -3,11 +3,11 @@ import type { Event } from "@/bindings/Event";
 import type { TableView } from "@/bindings/TableView";
 import type { ViewPatch } from "@/bindings/ViewPatch";
 import { fromView, useTable, withPatch } from "@/stores/table-store";
-import datos from "./fixtures/mesa-parches.json";
+import data from "./fixtures/mesa-parches.json";
 
 // A sample game played in Rust (`crates/mesa/tests/fixtures.rs`): the first view, the
 // patches of 60 actions and the final view.
-const { initial, patches, final } = datos as unknown as {
+const { initial, patches, final } = data as unknown as {
 	initial: TableView;
 	patches: ViewPatch[];
 	final: TableView;

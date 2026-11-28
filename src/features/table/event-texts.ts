@@ -329,7 +329,7 @@ export function eventText(
 			? t("{who} attacks {target} with {source}", { who: who, target: target, source: from })
 			: t("{who} targets {target} with {source}", { who: who, target: target, source: from });
 	}
-	// The first ghost is 1; `fantasma` counts from the second one.
+	// The first ghost is 1; `ghost` counts from the second one.
 	if ("ghost" in a && typeof a.ghost === "number") vars.i = a.ghost + 2;
 	if ("delta" in a && typeof a.delta === "number")
 		vars.delta = a.delta > 0 ? `+${a.delta}` : a.delta;

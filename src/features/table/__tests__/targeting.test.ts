@@ -26,7 +26,7 @@ describe("choosing a target", () => {
 	});
 
 	it("an arrow can end on a player (click their table) and finishes the mode", () => {
-		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "attack" });
 		expect(choosePlayer(1, t)).toBe(true);
 		expect(perform).toHaveBeenCalledWith({
 			type: "arrow",
@@ -38,13 +38,13 @@ describe("choosing a target", () => {
 	});
 
 	it("attaching only accepts cards: clicking a player changes nothing", () => {
-		useScreen.getState().setMode({ kind: "adjuntar", card: 3 as CardId });
+		useScreen.getState().setMode({ kind: "attach", card: 3 as CardId });
 		expect(choosePlayer(1, t)).toBe(false);
 		expect(useScreen.getState().mode).not.toBeNull();
 	});
 
 	it("an arrow to a card on another table targets it and finishes the mode", () => {
-		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "target" });
+		useScreen.getState().setMode({ kind: "arrow", source: 3 as CardId, arrow: "target" });
 		expect(chooseCard(card(9), t)).toBe(true);
 		expect(perform).toHaveBeenCalledWith({
 			type: "arrow",
@@ -57,7 +57,7 @@ describe("choosing a target", () => {
 	it("together, each chosen one puts its arrow to the same target (except the target itself)", async () => {
 		perform.mockResolvedValue(true);
 		useScreen.getState().setMode({
-			kind: "flecha",
+			kind: "arrow",
 			source: 3 as CardId,
 			arrow: "attack",
 			others: [4 as CardId, 9 as CardId],
@@ -76,7 +76,7 @@ describe("choosing a target", () => {
 	it("together, if the engine rejects an arrow the others are not sent", async () => {
 		perform.mockResolvedValue(false);
 		useScreen.getState().setMode({
-			kind: "flecha",
+			kind: "arrow",
 			source: 3 as CardId,
 			arrow: "attack",
 			others: [4 as CardId],

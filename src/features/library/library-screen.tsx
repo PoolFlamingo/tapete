@@ -38,7 +38,7 @@ import { Toolbar } from "./toolbar";
  */
 export function LibraryScreen() {
 	const { t, message } = useLang();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const current = useDeck((s) => s.deck?.id ?? null);
 	const decks = useLibrary((s) => s.decks);
 	const prefs = usePrefs();
@@ -153,21 +153,21 @@ export function LibraryScreen() {
 		duplicate: duplicate,
 		exportDeck: exportPackage,
 		remove: setToRemove,
-		newTag: (ids) => tagsUi.edit({ kind: "nueva", to: ids }),
+		newTag: (ids) => tagsUi.edit({ kind: "new", to: ids }),
 		selection: selection,
 	};
 
 	const sel: DeckSelection = {
 		selection: selection,
-		slots: true,
+		checkboxes: true,
 		isOpen: current,
 		press: (id, e) => {
 			const what = clickIntent(selection.length, e);
-			if (what === "tramo") {
-				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
-			} else if (what === "alternar") {
+			if (what === "range") {
+				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "range"));
+			} else if (what === "toggle") {
 				// With something selected, pressing keeps selecting (open: double click or the menu).
-				setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
+				setSelection((s) => updateSelection(s, onScreen, id, null, "toggle"));
 				anchor.current = id;
 			} else {
 				open(id);
@@ -175,10 +175,10 @@ export function LibraryScreen() {
 		},
 		toggle: (id, e) => {
 			if (e?.shiftKey) {
-				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
+				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "range"));
 				return;
 			}
-			setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
+			setSelection((s) => updateSelection(s, onScreen, id, null, "toggle"));
 			anchor.current = id;
 		},
 		// With a finger: long-pressing a deck enters selection mode with it selected; afterwards taps
@@ -268,8 +268,8 @@ export function LibraryScreen() {
 						{/* Mobile: the sidebar is a sheet (opened with “Tags”). */}
 						{(prefs.sidebar || mobile) && (
 							<Sidebar
-								onNewTag={() => tagsUi.edit({ kind: "nueva", to: selection })}
-								onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+								onNewTag={() => tagsUi.edit({ kind: "new", to: selection })}
+								onEditTag={(tag) => tagsUi.edit({ kind: "edit", tag })}
 								onRemoveTag={tagsUi.remove}
 							/>
 						)}
@@ -304,7 +304,7 @@ export function LibraryScreen() {
 				<PropertiesDialog
 					id={propertiesId}
 					onClose={() => setPropertiesId(null)}
-					onNewTag={(deckIds) => tagsUi.edit({ kind: "nueva", to: deckIds })}
+					onNewTag={(deckIds) => tagsUi.edit({ kind: "new", to: deckIds })}
 				/>
 				{tagsUi.dialogs}
 				<ConfirmDelete
@@ -347,7 +347,7 @@ function SelectionBar({
 	const first = chosen[0];
 	const allFavorites = chosen.length > 0 && chosen.every((d) => d.pinned);
 	const missing = visibleList.some((id) => !selection.includes(id));
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const favoriteLabel = allFavorites ? t("Remove from favourites") : t("Add to favourites");
 	return (
 		<div

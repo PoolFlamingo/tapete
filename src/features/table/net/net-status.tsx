@@ -76,7 +76,7 @@ export function BoardSelector() {
 	const { config } = useBoardLayout();
 	const arrows = useTable((s) => s.general?.arrows ?? NONE);
 	const cards = useTable((s) => s.cards);
-	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
+	const isTargeting = useScreen((s) => s.mode?.kind === "arrow");
 	const [toKick, setToKick] = useState<number | null>(null);
 	// The host kicks.
 	const canKick = netRole === "host";
@@ -224,25 +224,25 @@ export function ConnectionNotice() {
 		return () => window.clearTimeout(id);
 	}, [rejoiningUntil]);
 	const appearance = connectionLook(connection, rejoiningUntil, now);
-	if (appearance === "conectada" && !noMajority) return null;
+	if (appearance === "connected" && !noMajority) return null;
 	return (
 		<div className="absolute top-14 left-1/2 z-[7500] flex max-w-[94%] -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 rounded-xl border border-amber-500/40 bg-black/80 px-2.5 py-1.5 text-xs text-white shadow-lg backdrop-blur-md">
-			{appearance === "volviendo" ? (
+			{appearance === "rejoining" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t("Getting back to the game…")}
 				</>
-			) : appearance === "reconectando" ? (
+			) : appearance === "reconnecting" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t("Reconnecting to the host… (attempt {attempt})", { attempt: attempt })}
 				</>
-			) : appearance === "buscando" ? (
+			) : appearance === "searching" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t("The host isn't coming back: trying {name}…", { name: name ?? "?" })}
 				</>
-			) : appearance === "perdida" ? (
+			) : appearance === "lost" ? (
 				<>
 					<Icon icon="lucide:wifi-off" className="size-3.5 text-red-400" />
 					{t("The connection to the game has been lost.")}

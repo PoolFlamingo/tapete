@@ -56,14 +56,14 @@ const SIZES = {
  */
 export function ExportPanel() {
 	const { t, message } = useLang();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	const s = useDeck((st) => st.deck?.settings);
 	// With no cards there is nothing to print (empty slots do not count).
 	const empty = useDeck((st) => !st.deck?.cards.some((c) => c.source.kind !== "blank"));
 	const setSettings = useDeck((st) => st.setSettings);
 	const rows = usePlan((st) => st.plan?.grid.rows ?? 3);
 	const hasLargeCards = usePlan((st) => !!st.plan?.bigGrid);
-	const job = useJob((st) => st.actual);
+	const job = useJob((st) => st.current);
 	const [notice, setNotice] = useState<{ destination: string; estimate: ExportEstimate } | null>(
 		null,
 	);
@@ -75,7 +75,7 @@ export function ExportPanel() {
 		f().catch((e) => toast.error(message(e)));
 	};
 
-	const exporting = job?.kind === "exportar";
+	const exporting = job?.kind === "export";
 	const runExport = attempt(async () => {
 		const destination = await askDestination(t);
 		if (!destination) return;
@@ -121,7 +121,7 @@ export function ExportPanel() {
 
 	return (
 		<section className="flex h-full min-h-0 flex-col [&_[data-slot=button]]:text-xs [&_button[data-slot=tooltip-trigger]]:text-xs">
-			<div className="flex flex-col gap-2 border-b p-2.5" data-tutorial="exportar-boton">
+			<div className="flex flex-col gap-2 border-b p-2.5" data-tutorial="export-button">
 				{/* Mobile: the title is already the “Export” tab above. */}
 				{!mobile && (
 					<h2 className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
@@ -150,7 +150,7 @@ export function ExportPanel() {
 					<div className="flex">
 						<WithHelp
 							content={empty ? t("The deck is empty.") : null}
-							className="[[data-tactil]_&]:min-w-0 [[data-tactil]_&]:flex-1"
+							className="[[data-touch]_&]:min-w-0 [[data-touch]_&]:flex-1"
 						>
 							<span className="flex min-w-0 flex-1">
 								<Button
@@ -169,7 +169,7 @@ export function ExportPanel() {
 			</div>
 
 			<ScrollArea className="min-h-0 flex-1">
-				<div className="flex flex-col gap-2.5 p-2.5" data-tutorial="exportar-ajustes">
+				<div className="flex flex-col gap-2.5 p-2.5" data-tutorial="export-settings">
 					<FieldSection
 						id="exp-pdf"
 						title={t("PDF")}
@@ -187,7 +187,7 @@ export function ExportPanel() {
 									<ToggleGroupItem
 										key={q}
 										value={q}
-										className="h-7 px-2 text-[11px] [[data-tactil]_&]:h-11"
+										className="h-7 px-2 text-[11px] [[data-touch]_&]:h-11"
 									>
 										{q.slice(3)}
 									</ToggleGroupItem>
@@ -206,14 +206,11 @@ export function ExportPanel() {
 							>
 								<ToggleGroupItem
 									value="jpeg"
-									className="h-7 px-2 text-[11px] [[data-tactil]_&]:h-11"
+									className="h-7 px-2 text-[11px] [[data-touch]_&]:h-11"
 								>
 									JPEG
 								</ToggleGroupItem>
-								<ToggleGroupItem
-									value="png"
-									className="h-7 px-2 text-[11px] [[data-tactil]_&]:h-11"
-								>
+								<ToggleGroupItem value="png" className="h-7 px-2 text-[11px] [[data-touch]_&]:h-11">
 									PNG
 								</ToggleGroupItem>
 							</ToggleGroup>
@@ -404,7 +401,7 @@ export function ExportPanel() {
 										value={guides.color}
 										onChange={(e) => put("cutGuides", { ...guides, color: e.target.value })}
 										aria-label={t("Colour")}
-										className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5 [[data-tactil]_&]:h-11"
+										className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5 [[data-touch]_&]:h-11"
 									/>
 								</Row>
 								<Row label={t("Thickness")}>

@@ -11,7 +11,7 @@ export function useTableFullscreen(): boolean {
 	const { size } = useFormFactor();
 	const view = useUi((s) => s.view);
 	const active = useTable((s) => s.isActive);
-	return size === "movil" && view === "table" && active;
+	return size === "phone" && view === "table" && active;
 }
 
 let previous: View = "deck";

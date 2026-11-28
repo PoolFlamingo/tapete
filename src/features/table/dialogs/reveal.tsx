@@ -24,7 +24,7 @@ import { CardImage, visibleFace } from "../card-image";
 import { enlargeHandlers } from "../enlarge";
 import { useScreen } from "../screen";
 
-type Preset = "descubrir" | "cascada" | "hasta" | "revelarN" | "jodah" | "sunbird" | "medida";
+type Preset = "discover" | "cascade" | "until" | "revealN" | "jodah" | "sunbird" | "custom";
 
 const EMPTY_FILTER: Filter = {
 	nonLand: false,
@@ -48,28 +48,28 @@ export function digPlan(
 	custom: { nonLand: boolean; legendary: boolean },
 ): { mode: DigMode; filter: Filter; stopAfter: number; rest: DigRest } {
 	switch (preset) {
-		case "descubrir":
+		case "discover":
 			return {
 				mode: { type: "untilMatch" },
 				filter: { ...EMPTY_FILTER, nonLand: true, cmc: ["lessOrEqual", n] },
 				stopAfter: 1,
 				rest: "bottomRandom",
 			};
-		case "cascada":
+		case "cascade":
 			return {
 				mode: { type: "untilMatch" },
 				filter: { ...EMPTY_FILTER, nonLand: true, cmc: ["less", n] },
 				stopAfter: 1,
 				rest: "bottomRandom",
 			};
-		case "hasta":
+		case "until":
 			return {
 				mode: { type: "untilMatch" },
 				filter: { ...EMPTY_FILTER, kind: kind.trim() || null },
 				stopAfter: stopAfter,
 				rest: rest,
 			};
-		case "revelarN":
+		case "revealN":
 			return { mode: { type: "revealN", n }, filter: EMPTY_FILTER, stopAfter: 1, rest: rest };
 		case "jodah":
 			return {
@@ -85,7 +85,7 @@ export function digPlan(
 				stopAfter: 1,
 				rest: "bottomRandom",
 			};
-		case "medida":
+		case "custom":
 			return {
 				mode: { type: "untilMatch" },
 				filter: {
@@ -101,7 +101,7 @@ export function digPlan(
 	}
 }
 
-type RevealDestination = "resto" | "lanzar" | "mano" | "campo";
+type RevealDestination = "rest" | "cast" | "hand" | "battlefield";
 
 /**
  * **Reveal and cast**: a single dialog with the presets (discover, cascade,
@@ -114,7 +114,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const me = useTable((s) => s.me ?? 0);
 	const library = useTable((s) => s.zones[`${me}:library`]);
 	const cards = useTable((s) => s.cards);
-	const [preset, setPreset] = useState<Preset>(initialPreset ?? "descubrir");
+	const [preset, setPreset] = useState<Preset>(initialPreset ?? "discover");
 	const [n, setN] = useState(3);
 	const [kind, setKind] = useState("Creature");
 	const [stopAfter, setStopAfter] = useState(1);
@@ -126,7 +126,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const [revealedCards, setRevealedCards] = useState<CardId[] | null>(null);
 	const [destinations, setDestinations] = useState<Record<CardId, RevealDestination>>({});
 	const plan = digPlan(preset, n, kind, stopAfter, rest, custom);
-	const repeatable = preset === "descubrir" || preset === "cascada" || preset === "jodah";
+	const repeatable = preset === "discover" || preset === "cascade" || preset === "jodah";
 	const total = repeatable ? times : 1;
 
 	// What was revealed: the top of the library that everyone sees.
@@ -155,19 +155,19 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	// The matching one (the last revealed in "until"), chosen to cast.
 	const defaultChosen = plan.mode.type === "untilMatch" ? list[list.length - 1] : undefined;
 	const destinationOf = (id: CardId): RevealDestination =>
-		destinations[id] ?? (id === defaultChosen ? "lanzar" : "resto");
+		destinations[id] ?? (id === defaultChosen ? "cast" : "rest");
 	const finish = async () => {
 		const picked: [CardId, Destination][] = [];
 		const remaining: CardId[] = [];
 		for (const id of list) {
 			const d = destinationOf(id);
-			if (d === "resto") remaining.push(id);
+			if (d === "rest") remaining.push(id);
 			else
 				picked.push([
 					id,
-					d === "lanzar"
+					d === "cast"
 						? sharedDestination("stack")
-						: d === "mano"
+						: d === "hand"
 							? destination("hand")
 							: destination("battlefield", { type: "top" }, me),
 				]);
@@ -190,13 +190,13 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	};
 
 	const PRESETS: { value: Preset; label: string }[] = [
-		{ value: "descubrir", label: t("Discover N") },
-		{ value: "cascada", label: t("Cascade (cost less than N)") },
-		{ value: "hasta", label: t("Reveal until a type") },
-		{ value: "revelarN", label: t("Reveal N") },
+		{ value: "discover", label: t("Discover N") },
+		{ value: "cascade", label: t("Cascade (cost less than N)") },
+		{ value: "until", label: t("Reveal until a type") },
+		{ value: "revealN", label: t("Reveal N") },
 		{ value: "jodah", label: t("Jodah (legendary, cost less than N)") },
 		{ value: "sunbird", label: t("Sunbird's Invocation (reveal N)") },
-		{ value: "medida", label: t("Custom##size") },
+		{ value: "custom", label: t("Custom##size") },
 	];
 
 	return (
@@ -228,10 +228,10 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 								width="w-72"
 							/>
 						</Row>
-						{preset !== "hasta" && (
+						{preset !== "until" && (
 							<Row
 								label={
-									preset === "cascada" || preset === "jodah" ? t("Mana value of the card (N)") : "N"
+									preset === "cascade" || preset === "jodah" ? t("Mana value of the card (N)") : "N"
 								}
 							>
 								<NumberField value={n} onChange={(v) => setN(v ?? 1)} min={0} max={30} step={1} />
@@ -248,7 +248,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 								/>
 							</Row>
 						)}
-						{(preset === "hasta" || preset === "medida") && (
+						{(preset === "until" || preset === "custom") && (
 							<>
 								<Row label={t("Type or subtype (in English)")}>
 									<Input
@@ -268,7 +268,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 								</Row>
 							</>
 						)}
-						{preset === "medida" && (
+						{preset === "custom" && (
 							<>
 								<Row label={t("Nonland")}>
 									<Switch
@@ -284,7 +284,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 								</Row>
 							</>
 						)}
-						{(preset === "hasta" || preset === "revelarN" || preset === "medida") && (
+						{(preset === "until" || preset === "revealN" || preset === "custom") && (
 							<Row label={t("The rest goes")}>
 								<SelectField<DigRest>
 									value={rest}
@@ -309,7 +309,7 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 								return (
 									<div key={id} className="flex w-32 flex-col gap-1">
 										<div
-											className="h-[178px] overflow-hidden rounded-carta"
+											className="h-[178px] overflow-hidden rounded-card"
 											{...enlargeHandlers(id)}
 										>
 											<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
@@ -317,10 +317,10 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 										<div className="grid grid-cols-2 gap-0.5">
 											{(
 												[
-													["lanzar", t("Flip")],
-													["mano", t("Hand")],
-													["campo", t("Battlefield")],
-													["resto", t("Decline")],
+													["cast", t("Flip")],
+													["hand", t("Hand")],
+													["battlefield", t("Battlefield")],
+													["rest", t("Decline")],
 												] as [RevealDestination, string][]
 											).map(([d, name]) => (
 												<Button

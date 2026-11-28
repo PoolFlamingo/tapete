@@ -270,21 +270,21 @@
   border: none;
 }
 /* The active one's background goes through the variable read by the
-   `[data-pestanas]` rule in index.css: that way Hera's gradient applies without
+   `[data-tabs]` rule in index.css: that way Hera's gradient applies without
    depending on which wins by order of appearance in the sheet. */
 [data-skin="hera"] [data-slot="toggle-group"] {
   /* The active one is the primary with its text (2026-10-09): the pair that
      guarantees contrast in every palette. No gradient, no text shadow and no bar
      at the bottom. Just a touch of coloured shadow so it «floats». */
-  --pestana-activa: var(--primary);
-  --pestana-activa-sombra: 0 6px 16px -6px
+  --active-tab: var(--primary);
+  --active-tab-shadow: 0 6px 16px -6px
     color-mix(in oklch, var(--primary) 60%, transparent);
-  --pestana-activa-texto: var(--primary-foreground);
+  --active-tab-text: var(--primary-foreground);
 }
 [data-skin="hera"] [data-slot="toggle-group-item"]:is([aria-checked="true"], [aria-pressed="true"]) {
-  background: var(--pestana-activa);
-  color: var(--pestana-activa-texto);
-  box-shadow: var(--pestana-activa-sombra);
+  background: var(--active-tab);
+  color: var(--active-tab-text);
+  box-shadow: var(--active-tab-shadow);
 }
 
 /* ── Pill badges with shine ────────────────────────────────────────────── */

@@ -7,5 +7,5 @@ import { useFormFactor } from "@/lib/form-factor";
  * hand and life full screen, and dialogs full screen too.
  */
 export function useMobileTable(): boolean {
-	return useFormFactor().size === "movil";
+	return useFormFactor().size === "phone";
 }

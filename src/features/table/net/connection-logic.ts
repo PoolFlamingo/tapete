@@ -5,12 +5,12 @@ import type { ConnectionState } from "@/stores/net-store";
  * coming back from the background (`rejoiningUntil`) is not yet an error: the app
  * is reconnecting, so it is shown as "coming back".
  */
-export type ConnectionLook = ConnectionState | "volviendo";
+export type ConnectionLook = ConnectionState | "rejoining";
 
 export function connectionLook(
 	connection: ConnectionState,
 	rejoiningUntil: number,
 	now: number,
 ): ConnectionLook {
-	return connection === "perdida" && now < rejoiningUntil ? "volviendo" : connection;
+	return connection === "lost" && now < rejoiningUntil ? "rejoining" : connection;
 }

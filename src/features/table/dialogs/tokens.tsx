@@ -54,7 +54,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 	const [results, setResults] = useState<CardSummary[]>([]);
 	const [noResults, setNoResults] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const [free, setFree] = useState({ nombre: "", fuerza: "1", resistencia: "1" });
+	const [free, setFree] = useState({ name: "", power: "1", toughness: "1" });
 	const close = () => useScreen.getState().open(null);
 
 	const create = async (from: TokenSource) => {
@@ -155,7 +155,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 											key={`${f.name}-${i}`}
 											type="button"
 											onClick={() => void create({ type: "fromDeck", index: i })}
-											className="h-[140px] w-[100px] overflow-hidden rounded-carta hover:ring-2 hover:ring-primary"
+											className="h-[140px] w-[100px] overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
 										>
 											<CardImage image={f.faces[0] ?? f.back} width={244} name={f.name} />
 										</button>
@@ -192,7 +192,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 								))}
 							</div>
 						</section>
-						<section className="flex flex-col gap-1.5" data-filtro="">
+						<section className="flex flex-col gap-1.5" data-filter="">
 							<h4 className="text-xs font-semibold">{t("Search Scryfall")}</h4>
 							<div className="flex items-center gap-2.5">
 								<Input
@@ -227,7 +227,7 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 											type="button"
 											disabled={busy}
 											onClick={() => void fromScryfall(r.id)}
-											className="w-[100px] overflow-hidden rounded-carta hover:ring-2 hover:ring-primary"
+											className="w-[100px] overflow-hidden rounded-card hover:ring-2 hover:ring-primary"
 										>
 											{r.thumb ? (
 												<img src={searchUrl(r.thumb)} alt={r.name} loading="lazy" />
@@ -243,32 +243,32 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 							<h4 className="text-xs font-semibold">{t("A custom one")}</h4>
 							<div className="flex items-center gap-2.5">
 								<Input
-									value={free.nombre}
-									onChange={(e) => setFree({ ...free, nombre: e.target.value })}
+									value={free.name}
+									onChange={(e) => setFree({ ...free, name: e.target.value })}
 									placeholder={t("Name")}
 									maxLength={60}
 									className="h-7 text-xs"
 								/>
 								<Input
-									value={free.fuerza}
-									onChange={(e) => setFree({ ...free, fuerza: e.target.value })}
+									value={free.power}
+									onChange={(e) => setFree({ ...free, power: e.target.value })}
 									className="h-7 w-14 text-center text-xs"
 								/>
 								<span>/</span>
 								<Input
-									value={free.resistencia}
-									onChange={(e) => setFree({ ...free, resistencia: e.target.value })}
+									value={free.toughness}
+									onChange={(e) => setFree({ ...free, toughness: e.target.value })}
 									className="h-7 w-14 text-center text-xs"
 								/>
 								<Button
 									size="sm"
-									disabled={!free.nombre.trim()}
+									disabled={!free.name.trim()}
 									onClick={() =>
 										void create({
 											type: "free",
-											name: free.nombre.trim(),
-											power: free.fuerza.trim() || null,
-											toughness: free.resistencia.trim() || null,
+											name: free.name.trim(),
+											power: free.power.trim() || null,
+											toughness: free.toughness.trim() || null,
 											colors: [],
 										})
 									}

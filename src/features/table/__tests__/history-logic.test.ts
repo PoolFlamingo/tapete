@@ -75,10 +75,10 @@ describe("filterGames", () => {
 	});
 
 	it("won and lost; without a deck of your own it is neither", () => {
-		const r = (result: "ganadas" | "perdidas") =>
+		const r = (result: "won" | "lost") =>
 			filterGames(all, { ...EMPTY_FILTER, result: result }).map((x) => x.id);
-		expect(r("ganadas")).toEqual(["a"]);
-		expect(r("perdidas")).toEqual(["b"]);
+		expect(r("won")).toEqual(["a"]);
+		expect(r("lost")).toEqual(["b"]);
 	});
 
 	it("by format", () => {

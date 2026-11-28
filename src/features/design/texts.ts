@@ -108,11 +108,11 @@ export function isSevere(a: DesignWarning): boolean {
  * How important a warning is: error (severe), warning (the frame or the text are degraded) or just
  * information.
  */
-export type WarningLevel = "error" | "aviso" | "info";
+export type WarningLevel = "error" | "warning" | "info";
 
 export function warningLevel(a: DesignWarning): WarningLevel {
 	if (isSevere(a)) return "error";
-	return a.kind === "noOfficialText" || a.kind === "rulesEdited" ? "info" : "aviso";
+	return a.kind === "noOfficialText" || a.kind === "rulesEdited" ? "info" : "warning";
 }
 
 /** What each layout is called in the editor. */

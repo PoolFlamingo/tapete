@@ -29,7 +29,7 @@ export function controlsOwner(m: Pick<Table, "me"> & { watching: PlayerId | null
 }
 
 /** Attribute of the playing player's life counter (`player-life.tsx`): the arrows aimed at them point there. */
-const LIFE_ATTRIBUTE = "data-vida-de";
+const LIFE_ATTRIBUTE = "data-life-of";
 
 /**
  * **The attack and target arrows** between cards (and towards players), in an
@@ -91,7 +91,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 	);
 	if (arrows.length === 0) return null;
 	// What comes from outside, through the edge of the visible battlefield (with zoom,
-	// `campo` is the enlarged one and its edges are off screen). Without zoom it is `campo`.
+	// `battlefield` is the enlarged one and its edges are off screen). Without zoom it is `battlefield`.
 	const frame = layout.visible ?? layout.battlefield;
 	const start = (j: PlayerId) => {
 		const p = entryFrom(frame.w, frame.h, surrounding[j]);

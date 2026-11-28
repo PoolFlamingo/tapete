@@ -71,7 +71,7 @@ export function SidePanel() {
 		<aside
 			className="absolute top-14 right-2 bottom-2 z-[7500] flex flex-col gap-2 rounded-xl border border-white/10 bg-card p-2 shadow-2xl"
 			style={{ width: PANEL_WIDTH }}
-			data-tutorial="mesa-panel"
+			data-tutorial="table-panel"
 		>
 			<PanelTabs panel={panel} withClose />
 		</aside>
@@ -86,7 +86,7 @@ function FullPanel({ panel }: { panel: TablePanel }) {
 			<AdaptiveDialog
 				className="flex flex-col gap-2 sm:max-w-3xl"
 				unsavedChanges={false}
-				data-tutorial="mesa-panel"
+				data-tutorial="table-panel"
 			>
 				<DialogTitle className="sr-only">{t("Game log")}</DialogTitle>
 				<DialogDescription className="sr-only">
@@ -110,8 +110,8 @@ function PanelTabs({ panel, withClose }: { panel: TablePanel; withClose: boolean
 		<Tabs value={panel} onValueChange={change} className="flex min-h-0 flex-1 flex-col gap-2">
 			<div className={cn("flex items-center gap-1.5", !withClose && "pr-10")}>
 				<TabsList className="flex-1">
-					<TabsTrigger value="registro">{t("Log")}</TabsTrigger>
-					<TabsTrigger value="notas">{t("Notes")}</TabsTrigger>
+					<TabsTrigger value="log">{t("Log")}</TabsTrigger>
+					<TabsTrigger value="notes">{t("Notes")}</TabsTrigger>
 					<TabsTrigger value="chat">
 						{t("Chat")}
 						{unread > 0 && panel !== "chat" && (
@@ -134,10 +134,10 @@ function PanelTabs({ panel, withClose }: { panel: TablePanel; withClose: boolean
 					</WithTooltip>
 				)}
 			</div>
-			<TabsContent value="registro" className="flex min-h-0 flex-1 flex-col">
+			<TabsContent value="log" className="flex min-h-0 flex-1 flex-col">
 				<LogList />
 			</TabsContent>
-			<TabsContent value="notas" className="flex min-h-0 flex-1 flex-col">
+			<TabsContent value="notes" className="flex min-h-0 flex-1 flex-col">
 				<NotesPanel />
 			</TabsContent>
 			<TabsContent value="chat" className="flex min-h-0 flex-1 flex-col">
@@ -178,7 +178,7 @@ function LogList() {
 					{
 						ev,
 						i,
-						texto: eventText(
+						text: eventText(
 							ev,
 							{ cards: cards, players: players },
 							t,
@@ -193,7 +193,7 @@ function LogList() {
 	return (
 		<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 			<div className="flex flex-col gap-0.5 p-1 text-xs">
-				{[...lines].reverse().map(({ ev, i, texto: text }) => {
+				{[...lines].reverse().map(({ ev, i, text }) => {
 					const category = eventCategory(ev);
 					const icon = ICONS[category];
 					const stackedCard = replaying ? null : cardToStack(log, i, cards);
@@ -224,7 +224,7 @@ function LogList() {
 									<Button
 										size="xs"
 										variant="outline"
-										className="opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100"
+										className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
 										onClick={() => void perform({ type: "stackAfter", card: stackedCard })}
 									>
 										<Icon icon="lucide:layers" className="size-3" />
@@ -236,7 +236,7 @@ function LogList() {
 										<Button
 											size="icon-sm"
 											variant="ghost"
-											className="opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100"
+											className="opacity-0 group-hover:opacity-100 [[data-touch]_&]:opacity-100"
 											onClick={() => void perform({ type: "undo", until: Number(ev.seq) })}
 											aria-label={t("Undo to here")}
 										>

@@ -27,7 +27,7 @@ export const DialogExitContext = React.createContext<DialogExit | null>(null);
  * A job in progress INSIDE a dialog that does not go through a form's action (a search, a
  * wait): while `active`, leaving the dialog asks first, and if the person says yes,
  * `interrupt` is called. Outside a dialog it does nothing. If the job is in the same
- * component that renders the `DialogContent`, it is declared with its `ocupado` prop.
+ * component that renders the `DialogContent`, it is declared with its `busy` prop.
  */
 export function useDialogJob(active: boolean, interrupt?: () => void) {
 	const dialogExit = React.useContext(DialogExitContext);

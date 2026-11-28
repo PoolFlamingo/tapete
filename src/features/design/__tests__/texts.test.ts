@@ -93,7 +93,7 @@ describe("warningLevel", () => {
 		const level = (n: string) => ALL.filter((a) => warningLevel(a) === n).map((a) => a.kind);
 		expect(level("error")).toEqual(["textDoesNotFit", "missingSymbols", "missingFonts"]);
 		expect(level("info")).toEqual(["noOfficialText", "rulesEdited"]);
-		expect(level("aviso")).toHaveLength(ALL.length - 5);
+		expect(level("warning")).toHaveLength(ALL.length - 5);
 	});
 });
 

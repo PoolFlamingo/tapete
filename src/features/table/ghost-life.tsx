@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { Action } from "@/bindings/Action";
-import type { GhostLife as VidaFantasmaBinding } from "@/bindings/GhostLife";
+import type { GhostLife as GhostLifeData } from "@/bindings/GhostLife";
 import { ContextualContent } from "@/components/contextual-content";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -30,7 +30,7 @@ import { chooseGhost } from "./targeting";
 const BATCH_MS = 700;
 
 /** Attribute of the ghost's counter: the arrows aimed at it arrive there (`arrows.tsx`). */
-export const GHOST_ATTRIBUTE = "data-vida-fantasma";
+export const GHOST_ATTRIBUTE = "data-ghost-life";
 
 /** How many imagined opponents there can be (`MAX_GHOSTS` of `mesa::model`). */
 const MAX_GHOSTS = 9;
@@ -85,12 +85,12 @@ function StatTracker({
 	other,
 	others,
 }: {
-	f: VidaFantasmaBinding;
+	f: GhostLifeData;
 	other: number | null;
 	others: number;
 }) {
 	const { t } = useLang();
-	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
+	const isTargeting = useScreen((s) => s.mode?.kind === "arrow");
 	const poisonLimit = useTable((s) => s.options?.poisonLimit ?? 10);
 	const commanderLimit = useTable((s) => s.options?.commanderDamageLimit ?? 21);
 	const arrows = useTable((s) => s.general?.arrows ?? NONE);
@@ -146,9 +146,9 @@ function StatTracker({
 						e.stopPropagation();
 					}
 				}}
-				onClick={compact ? () => useScreen.getState().setLayer("vida") : undefined}
+				onClick={compact ? () => useScreen.getState().setLayer("life") : undefined}
 				onWheel={(e) => add(e.deltaY < 0 ? 1 : -1)}
-				data-tutorial={other === null ? "mesa-fantasma" : undefined}
+				data-tutorial={other === null ? "table-ghost" : undefined}
 			>
 				<Icon icon="game-icons:ghost" className="size-4 opacity-80" />
 				{compact ? (
@@ -251,7 +251,7 @@ function GhostMenu({
 	others,
 	children,
 }: {
-	f: VidaFantasmaBinding;
+	f: GhostLifeData;
 	other: number | null;
 	others: number;
 	children: React.ReactNode;

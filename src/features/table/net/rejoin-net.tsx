@@ -19,7 +19,7 @@ export function RejoinNet() {
 	const { t, lang } = useLang();
 	const [rejoin, setRejoin] = useState<RejoinInfo | null>(null);
 	const online = useNet((s) => s.role !== null);
-	const job = useJob((s) => s.actual !== null);
+	const job = useJob((s) => s.current !== null);
 	useEffect(() => {
 		if (online) return;
 		call("net_rejoin_info")

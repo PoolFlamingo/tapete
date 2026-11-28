@@ -18,16 +18,16 @@ const handleMove = (zone: "battlefield" | "hand"): Action => ({
 
 describe("sound of each event", () => {
 	it("cards: draw, shuffle, tap and play", () => {
-		expect(eventSound(action({ type: "draw", n: 1 }), 0, 0)).toBe("robar");
-		expect(eventSound(action({ type: "shuffle" }), 0, 0)).toBe("barajar");
-		expect(eventSound(action({ type: "tap", cards: [1], tapped: true }), 0, 0)).toBe("girar");
-		expect(eventSound(action(handleMove("battlefield")), 0, 0)).toBe("jugar");
-		expect(eventSound(action(handleMove("hand")), 0, 0)).toBe("mover");
+		expect(eventSound(action({ type: "draw", n: 1 }), 0, 0)).toBe("draw");
+		expect(eventSound(action({ type: "shuffle" }), 0, 0)).toBe("shuffle");
+		expect(eventSound(action({ type: "tap", cards: [1], tapped: true }), 0, 0)).toBe("tap");
+		expect(eventSound(action(handleMove("battlefield")), 0, 0)).toBe("play");
+		expect(eventSound(action(handleMove("hand")), 0, 0)).toBe("move");
 	});
 	it("passing the turn sounds different if it comes to me", () => {
-		expect(eventSound(action({ type: "passTurn" }), 0, 0)).toBe("tuTurno");
-		expect(eventSound(action({ type: "passTurn" }), 0, 1)).toBe("turno");
-		expect(eventSound(action({ type: "passTurn" }), null, 1)).toBe("turno");
+		expect(eventSound(action({ type: "passTurn" }), 0, 0)).toBe("yourTurn");
+		expect(eventSound(action({ type: "passTurn" }), 0, 1)).toBe("turn");
+		expect(eventSound(action({ type: "passTurn" }), null, 1)).toBe("turn");
 	});
 	it("my messages make no sound for me, other people's do", () => {
 		const chat: Action = { type: "chat", text: "hola" };
@@ -41,13 +41,13 @@ describe("sound of each event", () => {
 			...action({ type: "draw", n: 1 }),
 			change: { type: "restore", undone: null },
 		};
-		expect(eventSound(other, 0, 0)).toBe("barajar");
+		expect(eventSound(other, 0, 0)).toBe("shuffle");
 		const undo: Event = { ...other, change: { type: "restore", undone: 3 } };
 		expect(eventSound(undo, 0, 0)).toBeNull();
 	});
 	it("every sound belongs to a switch", () => {
 		for (const g of Object.values(SOUND_GROUP)) {
-			expect(["cartas", "turno", "chat"]).toContain(g);
+			expect(["cards", "turn", "chat"]).toContain(g);
 		}
 	});
 });

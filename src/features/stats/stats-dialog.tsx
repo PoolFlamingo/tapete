@@ -8,7 +8,7 @@ import { SectionBar, SectionList } from "@/components/section-list";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
@@ -37,14 +37,14 @@ import { RolesTab } from "./roles";
 import { type Currency, DECK_KIND_NAMES } from "./texts";
 import { TypesTab } from "./types";
 
-type Tab = "resumen" | "mana" | "tipos" | "funciones" | "probabilidades" | "precios" | "legalidad";
+type Tab = "summary" | "mana" | "types" | "roles" | "odds" | "prices" | "legality";
 
 /**
  * Deck statistics: Rust computes them with the Scryfall data (from the cache; it requests what is
  * missing and refreshes prices older than a day). Here they are only painted, split into tabs.
  */
 export function StatsDialog() {
-	const isOpen = useUi((s) => s.dialog?.kind === "estadisticas");
+	const isOpen = useUi((s) => s.dialog?.kind === "stats");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
@@ -74,10 +74,10 @@ function Content() {
 	const [s, setS] = useState<DeckStats | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<unknown>(null);
-	const [tab, setTab] = useState<Tab>("resumen");
+	const [tab, setTab] = useState<Tab>("summary");
 	// On mobile the tabs are a list that goes into each section (`null` = the list).
 	const { size, horizontal } = useFormFactor();
-	const mobile = size === "movil";
+	const mobile = size === "phone";
 	const [entered, setEntered] = useState<Tab | null>(null);
 	const inSection = mobile && entered !== null;
 	// In landscape, the section bar shares a row with the selector: every row counts.
@@ -100,13 +100,13 @@ function Content() {
 	}, [cards, kind, attempt]);
 
 	const tabs: { value: Tab; text: string; icon: string }[] = [
-		{ value: "resumen", text: t("Overview"), icon: "lucide:layout-dashboard" },
+		{ value: "summary", text: t("Overview"), icon: "lucide:layout-dashboard" },
 		{ value: "mana", text: t("Mana"), icon: "lucide:droplet" },
-		{ value: "tipos", text: t("Types"), icon: "lucide:shapes" },
-		{ value: "funciones", text: t("Roles"), icon: "lucide:wrench" },
-		{ value: "probabilidades", text: t("Probabilities"), icon: "lucide:dices" },
-		{ value: "precios", text: t("Prices"), icon: "lucide:coins" },
-		{ value: "legalidad", text: t("Legality"), icon: "lucide:scale" },
+		{ value: "types", text: t("Types"), icon: "lucide:shapes" },
+		{ value: "roles", text: t("Roles"), icon: "lucide:wrench" },
+		{ value: "odds", text: t("Probabilities"), icon: "lucide:dices" },
+		{ value: "prices", text: t("Prices"), icon: "lucide:coins" },
+		{ value: "legality", text: t("Legality"), icon: "lucide:scale" },
 	];
 
 	return (
@@ -201,7 +201,7 @@ function Content() {
 							</ToggleGroup>
 						</div>
 					</div>
-					<DialogCuerpo>
+					<DialogBody>
 						{mobile && entered === null && (
 							<SectionList
 								sections={tabs.map((p) => ({ id: p.value, title: p.text, icon: p.icon }))}
@@ -221,30 +221,30 @@ function Content() {
 						)}
 						{!(mobile && entered === null) && (
 							<>
-								<TabsContent value="resumen">
+								<TabsContent value="summary">
 									<Overview s={s} coin={currency} />
 								</TabsContent>
 								<TabsContent value="mana">
 									<Mana s={s} />
 								</TabsContent>
-								<TabsContent value="tipos">
+								<TabsContent value="types">
 									<TypesTab s={s} />
 								</TabsContent>
-								<TabsContent value="funciones">
+								<TabsContent value="roles">
 									<RolesTab s={s} />
 								</TabsContent>
-								<TabsContent value="probabilidades">
+								<TabsContent value="odds">
 									<ProbabilitiesTab s={s} />
 								</TabsContent>
-								<TabsContent value="precios">
+								<TabsContent value="prices">
 									<PriceList s={s} coin={currency} />
 								</TabsContent>
-								<TabsContent value="legalidad">
+								<TabsContent value="legality">
 									<LegalityTab s={s} />
 								</TabsContent>
 							</>
 						)}
-					</DialogCuerpo>
+					</DialogBody>
 				</Tabs>
 			)}
 		</AdaptiveDialog>

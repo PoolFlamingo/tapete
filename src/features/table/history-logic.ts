@@ -7,16 +7,16 @@ import type { GameRow } from "@/bindings/GameRow";
  * are shown with what the user has typed or chosen.
  */
 
-export type OutcomeFilter = "todas" | "ganadas" | "perdidas";
+export type OutcomeFilter = "all" | "won" | "lost";
 
 export type HistoryFilter = {
 	/** Searches in player names, decks, lists and the note. */
 	text: string;
 	result: OutcomeFilter;
-	format: Format | "todos";
+	format: Format | "all";
 };
 
-export const EMPTY_FILTER: HistoryFilter = { text: "", result: "todas", format: "todos" };
+export const EMPTY_FILTER: HistoryFilter = { text: "", result: "all", format: "all" };
 
 /** How many seats are shown in each row before "and N more". */
 export const MAX_ROW_SEATS = 4;
@@ -53,9 +53,9 @@ export function matchesText(f: GameRow, text: string): boolean {
  */
 export function filterGames(rows: readonly GameRow[], f: HistoryFilter): GameRow[] {
 	return rows.filter((p) => {
-		if (f.format !== "todos" && p.format !== f.format) return false;
-		if (f.result === "ganadas" && !p.won) return false;
-		if (f.result === "perdidas" && (p.won || p.placing === 0)) return false;
+		if (f.format !== "all" && p.format !== f.format) return false;
+		if (f.result === "won" && !p.won) return false;
+		if (f.result === "lost" && (p.won || p.placing === 0)) return false;
 		return matchesText(p, f.text);
 	});
 }
@@ -67,5 +67,5 @@ export function winsOf(rows: readonly GameRow[]): number {
 
 /** Is any filter set? */
 export function hasFilter(f: HistoryFilter): boolean {
-	return f.text.trim() !== "" || f.result !== "todas" || f.format !== "todos";
+	return f.text.trim() !== "" || f.result !== "all" || f.format !== "all";
 }

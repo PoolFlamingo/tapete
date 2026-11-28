@@ -87,10 +87,10 @@ export function FriendList({
 	// Someone else's QR: their friend link (or the bare code); Rust extracts the code.
 	const scan = async () => {
 		const r = await scanQr();
-		if (r.kind === "leido") {
+		if (r.kind === "read") {
 			setCode(r.text);
 			await fetchNow(r.text);
-		} else if (r.kind === "sin-permiso") {
+		} else if (r.kind === "no-permission") {
 			toast.error(t("No permission to use the camera."), {
 				action: { label: t("Settings"), onClick: () => void openCameraSettings() },
 			});
@@ -183,12 +183,12 @@ export function FriendList({
 				</section>
 
 				<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
-					<label htmlFor="codigo-amigo" className="font-medium">
+					<label htmlFor="friend-code" className="font-medium">
 						{t("Add with a code")}
 					</label>
 					<div className="flex gap-1.5">
 						<Input
-							id="codigo-amigo"
+							id="friend-code"
 							value={code}
 							placeholder="TAP-XXXX-XXXX"
 							autoComplete="off"

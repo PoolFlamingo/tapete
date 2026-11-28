@@ -8,7 +8,7 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DialogCuerpo, DialogFooter } from "@/components/ui/dialog";
+import { DialogBody, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -136,10 +136,10 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 		setScanning(true);
 		try {
 			const r = await scanQr();
-			if (r.kind === "leido") {
+			if (r.kind === "read") {
 				setCode(r.text);
 				if (ids.length > 0) await sendCode(r.text);
-			} else if (r.kind === "sin-permiso") {
+			} else if (r.kind === "no-permission") {
 				toast.error(t("No permission to use the camera."), {
 					action: { label: t("Settings"), onClick: () => void openCameraSettings() },
 				});
@@ -168,7 +168,7 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 	const allowed = ids.length > 0 && !sending;
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-3 p-1">
 					<FilterBlock title={t("Which decks")}>
 						{decks === null ? (
@@ -292,7 +292,7 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 						)}
 					</FilterBlock>
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
 					{t("Close")}
@@ -330,7 +330,7 @@ function SenderView({
 	const p = state.progress;
 	return (
 		<>
-			<DialogCuerpo>
+			<DialogBody>
 				<div className="flex flex-col gap-2 p-1">
 					{state.phase === "connecting" && (
 						<>
@@ -409,7 +409,7 @@ function SenderView({
 					{state.error && <p className="text-destructive">{errorText(state.error, t, message)}</p>}
 					<Results results={state.results} />
 				</div>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				{en ? (
 					<Button size="sm" variant="outline" onClick={() => void call("transfer_send_cancel")}>

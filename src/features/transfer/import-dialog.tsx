@@ -7,7 +7,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -38,7 +38,7 @@ import { useTransferUi } from "./store";
  * (`package_read`) and imports it with what was chosen (`package_import`).
  */
 export function ImportDialog() {
-	const d = useTransferUi((s) => (s.dialog?.kind === "importar" ? s.dialog : null));
+	const d = useTransferUi((s) => (s.dialog?.kind === "import" ? s.dialog : null));
 	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
@@ -123,7 +123,7 @@ function Content({ path, onClose }: { path: string; onClose: () => void }) {
 					{t("Choose what you want to keep from this file.")}
 				</DialogDescription>
 			</DialogHeader>
-			<DialogCuerpo>
+			<DialogBody>
 				{failure ? (
 					<p className="p-1 text-destructive">{failure}</p>
 				) : !loadedPackage ? (
@@ -143,7 +143,7 @@ function Content({ path, onClose }: { path: string; onClose: () => void }) {
 						onChange={(i, e) => setChosen((v) => v.map((x, j) => (j === i ? e : x)))}
 					/>
 				)}
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
 					{done || failure ? t("Close") : t("Cancel")}

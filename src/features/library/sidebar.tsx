@@ -40,8 +40,8 @@ type Actions = {
  */
 export function Sidebar(actions: Actions) {
 	const { size } = useFormFactor();
-	const anchor = useAnchor("lateral");
-	if (size === "movil") return <SidebarSheet {...actions} />;
+	const anchor = useAnchor("sidebar");
+	if (size === "phone") return <SidebarSheet {...actions} />;
 	return (
 		<aside
 			className="flex h-full w-56 shrink-0 flex-col border-r bg-sidebar/40"
@@ -173,14 +173,14 @@ function SidebarContent({
 						type="single"
 						size="sm"
 						variant="outline"
-						value={f.allTags ? "todas" : "alguna"}
-						onValueChange={(v) => v && updateFilters({ allTags: v === "todas" })}
+						value={f.allTags ? "all" : "any"}
+						onValueChange={(v) => v && updateFilters({ allTags: v === "all" })}
 						className="w-full"
 					>
-						<ToggleGroupItem value="alguna" className="flex-1 text-[11px]">
+						<ToggleGroupItem value="any" className="flex-1 text-[11px]">
 							{t("Any")}
 						</ToggleGroupItem>
-						<ToggleGroupItem value="todas" className="flex-1 text-[11px]">
+						<ToggleGroupItem value="all" className="flex-1 text-[11px]">
 							{t("All")}
 						</ToggleGroupItem>
 					</ToggleGroup>
@@ -215,7 +215,7 @@ function SidebarEntry({
 			type="button"
 			onClick={onClick}
 			className={cn(
-				"flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent [[data-tactil]_&]:min-h-11",
+				"flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent [[data-touch]_&]:min-h-11",
 				active && "bg-accent font-medium text-accent-foreground",
 			)}
 		>
@@ -254,14 +254,14 @@ function TagRow({
 			<button
 				type="button"
 				onClick={onClick}
-				className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left [[data-tactil]_&]:min-h-11"
+				className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left [[data-touch]_&]:min-h-11"
 			>
 				<TagDot color={tag.color} icon={tag.icon} className="mx-[3px]" />
 				<span className="min-w-0 flex-1 truncate">{tag.name}</span>
 			</button>
 			<span
 				className={cn(
-					"px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-hover:hidden [[data-tactil]_&]:block",
+					"px-1 font-mono text-[10px] text-muted-foreground tabular-nums group-hover:hidden [[data-touch]_&]:block",
 					menu && "hidden",
 				)}
 			>
@@ -272,7 +272,7 @@ function TagRow({
 					<Button
 						size="icon-xs"
 						variant="ghost"
-						className="mr-0.5 hidden group-hover:inline-flex data-[state=open]:inline-flex [[data-tactil]_&]:inline-flex"
+						className="mr-0.5 hidden group-hover:inline-flex data-[state=open]:inline-flex [[data-touch]_&]:inline-flex"
 						aria-label={t("More actions")}
 					>
 						<Icon icon="lucide:more-horizontal" />

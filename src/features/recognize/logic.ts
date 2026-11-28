@@ -8,8 +8,8 @@ import type { RecognizedCard } from "@/bindings/RecognizedCard";
 /** A photo in the tray. */
 export interface RecognizedItem {
 	key: string;
-	/** `leyendo`: still in Rust; `fallo`: the image could not be read. */
-	state: "leyendo" | "listo" | "fallo";
+	/** `reading`: still in Rust; `failed`: the image could not be read. */
+	state: "reading" | "ready" | "failed";
 	/** The file name (gallery and desktop). */
 	name?: string;
 	recognized?: RecognizedCard;
@@ -42,7 +42,7 @@ export function chosenCard(item: RecognizedItem): CardSummary | undefined {
 
 /** Puts into the tray a photo that is starting to be read. */
 export function startItem(items: RecognizedItem[], key: string, name?: string): RecognizedItem[] {
-	return [...items, { key: key, state: "leyendo", name: name, amount: 1 }];
+	return [...items, { key: key, state: "reading", name: name, amount: 1 }];
 }
 
 /**
@@ -56,7 +56,7 @@ export function resolveItem(
 ): RecognizedItem[] {
 	const chosen = r.best ?? undefined;
 	const other = chosen
-		? items.find((i) => i.key !== key && i.state === "listo" && i.chosen === chosen)
+		? items.find((i) => i.key !== key && i.state === "ready" && i.chosen === chosen)
 		: undefined;
 	if (other) {
 		return items
@@ -65,7 +65,7 @@ export function resolveItem(
 	}
 	const next: RecognizedItem = {
 		key: key,
-		state: "listo",
+		state: "ready",
 		recognized: r,
 		chosen: chosen,
 		amount: 1,
@@ -77,7 +77,7 @@ export function resolveItem(
 
 /** The photo could not be read. */
 export function failItem(items: RecognizedItem[], key: string, error: unknown): RecognizedItem[] {
-	return items.map((i) => (i.key === key ? { ...i, state: "fallo", error } : i));
+	return items.map((i) => (i.key === key ? { ...i, state: "failed", error } : i));
 }
 
 export function chooseCard(items: RecognizedItem[], key: string, id: string): RecognizedItem[] {
@@ -100,7 +100,7 @@ export function removeEntries(items: RecognizedItem[], key: string): RecognizedI
 /** What can be added: each chosen card with its quantity, in order. */
 export function itemsToAdd(items: RecognizedItem[]): { card: CardSummary; amount: number }[] {
 	return items.flatMap((i) => {
-		if (i.state !== "listo") return [];
+		if (i.state !== "ready") return [];
 		const card = chosenCard(i);
 		return card ? [{ card: card, amount: i.amount }] : [];
 	});
@@ -113,5 +113,5 @@ export function total(items: RecognizedItem[]): number {
 
 /** Is any photo still being read? */
 export function isReading(items: RecognizedItem[]): boolean {
-	return items.some((i) => i.state === "leyendo");
+	return items.some((i) => i.state === "reading");
 }

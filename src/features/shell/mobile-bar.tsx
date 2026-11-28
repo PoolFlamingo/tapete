@@ -18,10 +18,10 @@ export const MOBILE_TABS: { view: View; icon: string; text: string }[] = [
 /**
  * **The bottom tab bar (mobile).** Deck, Design, Library, Search, Play and “More”. It respects the
  * bottom safe area with `env(safe-area-inset-bottom)` (`#root` already has it as padding on touch;
- * that is why it is not repeated here) and hides while the keyboard is open (`data-teclado` on
+ * that is why it is not repeated here) and hides while the keyboard is open (`data-keyboard` on
  * `<html>`, `lib/keyboard.ts`): it takes up room just when it is most needed.
  *
- * `lado` (the phone in landscape): a rail on the left instead of a bottom bar. In landscape there
+ * `side` (the phone in landscape): a rail on the left instead of a bottom bar. In landscape there
  * are only about 360 dp of height and every stacked row counts.
  */
 export function MobileBottomBar({
@@ -42,9 +42,9 @@ export function MobileBottomBar({
 	return (
 		<nav
 			aria-label={t("Screens")}
-			data-tutorial="pestanas"
+			data-tutorial="tabs"
 			className={cn(
-				"flex shrink-0 bg-background [[data-teclado]_&]:hidden",
+				"flex shrink-0 bg-background [[data-keyboard]_&]:hidden",
 				side ? "order-first w-16 flex-col border-r" : "border-t",
 			)}
 		>
@@ -72,7 +72,7 @@ export function MobileBottomBar({
 				aria-haspopup="dialog"
 				aria-expanded={moreOpen}
 				onClick={onMore}
-				data-tutorial="ajustes"
+				data-tutorial="settings"
 				className={cn(
 					"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium",
 					side ? "min-h-0" : "min-h-14",
@@ -131,12 +131,12 @@ export function MoreSheet({
 }
 
 /** The three tabs inside Deck on mobile. */
-export type DeckSubtab = "lista" | "hojas" | "exportar";
+export type DeckSubtab = "list" | "sheets" | "export";
 
 const SUBTABS: { id: DeckSubtab; text: string; icon: string }[] = [
-	{ id: "lista", text: markForTranslation("List"), icon: "lucide:list" },
-	{ id: "hojas", text: markForTranslation("Sheets"), icon: "lucide:files" },
-	{ id: "exportar", text: markForTranslation("Export"), icon: "lucide:printer" },
+	{ id: "list", text: markForTranslation("List"), icon: "lucide:list" },
+	{ id: "sheets", text: markForTranslation("Sheets"), icon: "lucide:files" },
+	{ id: "export", text: markForTranslation("Export"), icon: "lucide:printer" },
 ];
 
 /** List, Sheets and Export, under the top bar, on the mobile Deck screen. */

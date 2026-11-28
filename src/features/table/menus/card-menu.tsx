@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
 import type { ResolveMode } from "@/bindings/ResolveMode";
 import { ContextualContent } from "@/components/contextual-content";
@@ -34,7 +33,7 @@ import { prettyKey, shortcutKeyFor } from "../shortcuts";
 import { CardMenuNotes } from "../table-notes";
 
 function ShortcutHint({ name }: { name: string }) {
-	const keyName = shortcutKeyFor("carta", name);
+	const keyName = shortcutKeyFor("card", name);
 	return keyName ? <ContextMenuShortcut>{keyName}</ContextMenuShortcut> : null;
 }
 
@@ -124,7 +123,7 @@ function BattlefieldItems({ c }: { c: CardView }) {
 				{t("Power and toughness…")}
 				<ShortcutHint name="Power and toughness" />
 			</ContextMenuItem>
-			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "etiqueta", card: c.id })}>
+			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "label", card: c.id })}>
 				<Icon icon="lucide:tag" />
 				{t("Label…")}
 			</ContextMenuItem>
@@ -263,7 +262,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
-						useScreen.getState().open({ kind: "contador", cards: actionTargets(c.id) })
+						useScreen.getState().open({ kind: "counter", cards: actionTargets(c.id) })
 					}
 				>
 					<Icon icon="lucide:hash" />
@@ -274,14 +273,14 @@ function CountersSubmenu({ c }: { c: CardView }) {
 					onSelect={() =>
 						useScreen
 							.getState()
-							.open({ kind: "contador", cards: actionTargets(c.id), temporal: true })
+							.open({ kind: "counter", cards: actionTargets(c.id), temporal: true })
 					}
 				>
 					<Icon icon="lucide:clock" />
 					{t("Add temporary counter…")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={() => useScreen.getState().open({ kind: "editarContadores", card: c.id })}
+					onSelect={() => useScreen.getState().open({ kind: "editCounters", card: c.id })}
 					disabled={Object.keys(c.counters).length + c.keywords.length === 0}
 				>
 					<Icon icon="lucide:pencil" />
@@ -601,7 +600,7 @@ function OtherZoneItems({ c }: { c: CardView }) {
 			</ContextMenuItem>
 			{zone !== null && player !== null && (
 				<ContextMenuItem
-					onSelect={() => useScreen.getState().open({ kind: "zona", player: player, zone: zone })}
+					onSelect={() => useScreen.getState().open({ kind: "zone", player: player, zone: zone })}
 				>
 					<Icon icon="lucide:grid-3x3" />
 					{t("See all cards ({zone})", { zone: name })}
@@ -663,7 +662,7 @@ function MoveToSubmenu({ c }: { c: CardView }) {
 						<Icon icon="lucide:arrow-up-to-line" />
 						{t("Top of library")}
 					</ContextMenuItem>
-					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "library", positions.abajo)}>
+					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "library", positions.bottom)}>
 						<Icon icon="lucide:arrow-down-to-line" />
 						{t("Bottom of library")}
 						<ShortcutHint name="Bottom of library" />
@@ -690,5 +689,3 @@ function MoveToSubmenu({ c }: { c: CardView }) {
 		</>
 	);
 }
-
-export type { CardId as IdCarta };

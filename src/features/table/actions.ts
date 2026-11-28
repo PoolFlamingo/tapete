@@ -61,11 +61,11 @@ function isNotPermitted(e: unknown): boolean {
 
 export const positions = {
 	top: { type: "top" } as Position,
-	abajo: { type: "bottom" } as Position,
-	alAzar: { type: "random" } as Position,
-	barajar: { type: "shuffleIn" } as Position,
+	bottom: { type: "bottom" } as Position,
+	random: { type: "random" } as Position,
+	shuffleIn: { type: "shuffleIn" } as Position,
 	index: (n: number): Position => ({ type: "index", value: n }),
-	xDesdeArriba: (n: number): Position => ({ type: "xFromTop", value: n }),
+	xFromTop: (n: number): Position => ({ type: "xFromTop", value: n }),
 	battlefield: (p: Pos): Position => ({ type: "onBattlefield", value: p }),
 };
 

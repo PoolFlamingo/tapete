@@ -43,7 +43,7 @@ export function useStyleFor(actor: number | null): {
 function diceFor(faces: number, value: number): RollPiece[] {
 	const hasModel = [4, 6, 8, 10, 12, 20, 100].includes(faces);
 	return diceForRoll(faces, value).map((d) => ({
-		shape: "dado" as const,
+		shape: "die" as const,
 		...d,
 		value: hasModel ? d.value : value,
 	}));
@@ -106,7 +106,7 @@ export function RandomResult({
 				{change.castCount.map((l, i) => (
 					<Pieces
 						key={i}
-						pieces={l.slice(0, MAX_PIECES).map((face) => ({ shape: "moneda" as const, face }))}
+						pieces={l.slice(0, MAX_PIECES).map((face) => ({ shape: "coin" as const, face }))}
 						style={style}
 						background={background}
 					/>

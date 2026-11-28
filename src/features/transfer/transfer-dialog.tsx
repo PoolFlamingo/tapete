@@ -13,7 +13,7 @@ import { useTransferUi } from "./store";
  */
 export function TransferDialog() {
 	const { t } = useLang();
-	const d = useTransferUi((s) => (s.dialog?.kind === "pasar" ? s.dialog : null));
+	const d = useTransferUi((s) => (s.dialog?.kind === "transfer" ? s.dialog : null));
 	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
@@ -29,17 +29,17 @@ export function TransferDialog() {
 					</DialogHeader>
 					<Tabs defaultValue={d.tab} className="flex min-h-0 flex-1 flex-col gap-3">
 						<TabsList className="w-full">
-							<TabsTrigger value="enviar" className="text-xs">
+							<TabsTrigger value="send" className="text-xs">
 								{t("Send")}
 							</TabsTrigger>
-							<TabsTrigger value="recibir" className="text-xs">
+							<TabsTrigger value="receive" className="text-xs">
 								{t("Receive")}
 							</TabsTrigger>
 						</TabsList>
-						<TabsContent value="enviar" className="flex min-h-0 flex-1 flex-col gap-3">
+						<TabsContent value="send" className="flex min-h-0 flex-1 flex-col gap-3">
 							<SendPanel initialIds={d.ids} onClose={close} />
 						</TabsContent>
-						<TabsContent value="recibir" className="flex min-h-0 flex-1 flex-col gap-3">
+						<TabsContent value="receive" className="flex min-h-0 flex-1 flex-col gap-3">
 							<ReceivePanel onClose={close} />
 						</TabsContent>
 					</Tabs>

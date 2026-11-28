@@ -39,7 +39,7 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 	const intensity = useTable((s) => s.general?.sparring.intensity ?? "off");
 	const reactions = useTable((s) => s.general?.sparring.reactions ?? NONE);
 	const cards = useTable((s) => s.cards);
-	const [howItWorks, setHowItWorks] = useState<"no" | "ver" | "primera">("no");
+	const [howItWorks, setHowItWorks] = useState<"no" | "view" | "first">("no");
 	if (!solo) return null;
 
 	const choose = (i: Intensity) => {
@@ -47,7 +47,7 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 		const ui = useUi.getState();
 		if (i !== "off" && !ui.table.sparringSeen) {
 			ui.setTableSettings({ sparringSeen: true });
-			setHowItWorks("primera");
+			setHowItWorks("first");
 		}
 	};
 	const isOn = intensity !== "off";
@@ -63,12 +63,12 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 						aria-label={compact ? `${t("Sparring")}: ${intensityName(intensity, t)}` : undefined}
 						className={cn(
 							"flex items-center rounded-lg border text-left uppercase",
-							compact ? "size-9 justify-center" : "h-7 gap-1.5 px-2 [[data-tactil]_&]:h-11",
+							compact ? "size-9 justify-center" : "h-7 gap-1.5 px-2 [[data-touch]_&]:h-11",
 							isOn
 								? "border-primary/60 bg-primary/15 text-primary"
 								: "border-white/15 text-white/80 hover:bg-white/10",
 						)}
-						data-tutorial="mesa-sparring"
+						data-tutorial="table-sparring"
 					>
 						<Icon
 							icon="game-icons:ghost"
@@ -155,7 +155,7 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 					)}
 					<button
 						type="button"
-						onClick={() => setHowItWorks("ver")}
+						onClick={() => setHowItWorks("view")}
 						className="self-start font-semibold text-primary uppercase underline-offset-2 hover:underline"
 					>
 						{t("How it works")}
@@ -164,7 +164,7 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 			</Popover>
 			<HowItWorks
 				isOpen={howItWorks !== "no"}
-				firstTime={howItWorks === "primera"}
+				firstTime={howItWorks === "first"}
 				onClose={() => setHowItWorks("no")}
 			/>
 		</>

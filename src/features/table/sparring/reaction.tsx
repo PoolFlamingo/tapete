@@ -71,8 +71,8 @@ export function PendingReaction() {
 		if (pending?.reaction.kind === "sacrifice") setChoosing(true);
 		else decide("accept");
 	};
-	const keys = useRef({ resolver: resolve, decidir: decide, eligiendo: choosing });
-	keys.current = { resolver: resolve, decidir: decide, eligiendo: choosing };
+	const keys = useRef({ resolver: resolve, decide: decide, choosing: choosing });
+	keys.current = { resolver: resolve, decide: decide, choosing: choosing };
 
 	useEffect(() => {
 		if (id === null) return;
@@ -85,11 +85,11 @@ export function PendingReaction() {
 			if (document.querySelectorAll('[role="dialog"]').length > 1) return;
 			const k = keys.current;
 			const keyName = e.key.toLowerCase();
-			if (keyName === "enter" && !k.eligiendo) k.resolver();
-			else if (keyName === "a" && !k.eligiendo) k.decidir("hadAnswer");
+			if (keyName === "enter" && !k.choosing) k.resolver();
+			else if (keyName === "a" && !k.choosing) k.decide("hadAnswer");
 			else if (keyName === "escape") {
-				if (k.eligiendo) setChoosing(false);
-				else k.decidir("notApplicable");
+				if (k.choosing) setChoosing(false);
+				else k.decide("notApplicable");
 			} else return;
 			e.preventDefault();
 			e.stopImmediatePropagation();

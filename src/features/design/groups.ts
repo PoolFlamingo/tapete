@@ -77,13 +77,13 @@ export function neighbor(
 }
 
 /** The design state of a group (that of its first copy). */
-export type DesignState = "sinVincular" | "sinDiseno" | "borrador" | "listo";
+export type DesignState = "unlinked" | "undesigned" | "draft" | "ready";
 
 export function stateOf(g: CardGroup): DesignState {
-	if (!g.linked) return "sinVincular";
+	if (!g.linked) return "unlinked";
 	const d = g.cards[0]?.design;
-	if (!d) return "sinDiseno";
-	return d.status === "ready" ? "listo" : "borrador";
+	if (!d) return "undesigned";
+	return d.status === "ready" ? "ready" : "draft";
 }
 
 /** How a card was before being designed (for “Remove design”). */

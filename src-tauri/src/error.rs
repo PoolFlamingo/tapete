@@ -48,7 +48,7 @@ pub enum ErrorCode {
     Server,
 }
 
-/// The error of a command: a code and, if needed, data for the text (`{ "linea": "12" }` → "Line
+/// The error of a command: a code and, if needed, data for the text (`{ "line": "12" }` → "Line
 /// {linea} is not understood").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS, thiserror::Error)]
 #[ts(export)]

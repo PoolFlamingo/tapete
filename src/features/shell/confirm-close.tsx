@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm";
 import { useLang } from "@/components/language-provider";
 import { cancelJob } from "@/features/decklist/actions";
-import { save as guardarPartida } from "@/features/table/connection";
+import { save as saveGame } from "@/features/table/connection";
 import { leaveNet } from "@/features/table/net/net-connection";
 import { hasPendingWork, type PendingWork, pendingItems } from "@/lib/close-guard";
 import { saveNow } from "@/stores/deck-store";
@@ -49,7 +49,7 @@ export function ConfirmClose() {
 						return;
 					}
 					const saved = await saveOpenDeck();
-					await guardarPartida();
+					await saveGame();
 					const p = pendingItems(!saved);
 					if (!hasPendingWork(p)) return;
 					e.preventDefault();
@@ -78,7 +78,7 @@ export function ConfirmClose() {
 	const close = async () => {
 		if (pending?.job != null) cancelJob();
 		await saveOpenDeck();
-		await guardarPartida();
+		await saveGame();
 		// Over the network, leaving with the notice: the host hands the game over to another player
 		// instead of disappearing (and the others having to wait to notice).
 		if (useNet.getState().role) await leaveNet();

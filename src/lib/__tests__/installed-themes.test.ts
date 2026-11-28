@@ -43,7 +43,7 @@ async function loadModules() {
 	return { ...themes, THEMES };
 }
 
-const css = () => styles.get("temas-tweakcn")?.textContent ?? "";
+const css = () => styles.get("tweakcn-themes")?.textContent ?? "";
 
 describe("installed tweakcn themes", () => {
 	beforeEach(() => {

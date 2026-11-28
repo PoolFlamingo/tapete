@@ -11,7 +11,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -141,7 +141,7 @@ function Content({ id }: { id: string }) {
 						: " "}
 				</DialogDescription>
 			</DialogHeader>
-			<DialogCuerpo onViewportChange={setViewport}>
+			<DialogBody onViewportChange={setViewport}>
 				<ScrollRootContext.Provider value={viewport}>
 					{!details ? (
 						<div className="flex justify-center py-16 text-muted-foreground">
@@ -154,7 +154,7 @@ function Content({ id }: { id: string }) {
 					) : (
 						<div className="grid gap-4 p-1 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
 							<div className="mx-auto flex w-full max-w-64 flex-col gap-2.5 sm:max-w-none">
-								<div className="relative aspect-[63/88] overflow-hidden rounded-carta bg-muted">
+								<div className="relative aspect-[63/88] overflow-hidden rounded-card bg-muted">
 									{shownFace?.image ? (
 										<img
 											src={searchUrl(shownFace.image)}
@@ -239,7 +239,7 @@ function Content({ id }: { id: string }) {
 						</div>
 					)}
 				</ScrollRootContext.Provider>
-			</DialogCuerpo>
+			</DialogBody>
 			<DialogFooter className="items-center">
 				<div className="flex items-center justify-between gap-2 sm:contents">
 					<span className="text-xs">{t("Copies")}</span>

@@ -48,7 +48,7 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 	return (
 		<div
 			className="flex w-48 flex-col gap-1.5 rounded-lg border border-white/10 bg-black/60 p-2 text-white shadow-lg backdrop-blur-md"
-			data-tutorial="mesa-planes"
+			data-tutorial="table-schemes"
 		>
 			<PanelHeader
 				title={t("Schemes in motion")}

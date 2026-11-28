@@ -46,7 +46,7 @@ export function SeatBar() {
 	const online = useNet((s) => s.role !== null);
 	const arrows = useTable((s) => s.general?.arrows ?? NONE);
 	const cards = useTable((s) => s.cards);
-	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
+	const isTargeting = useScreen((s) => s.mode?.kind === "arrow");
 	const [collapsed, setCollapsed] = useState(savedCollapsed);
 	const isOpen = !collapsed || isTargeting;
 	// When folding, the bar shrinks towards its corner and leaves to the left while the
@@ -77,7 +77,7 @@ export function SeatBar() {
 				button.animate && !button.exiting && "animate-in fade-in zoom-in-50",
 				button.exiting && "pointer-events-none animate-out fade-out zoom-out-50 fill-mode-forwards",
 			)}
-			data-tutorial={isOpen ? undefined : "mesa-asientos"}
+			data-tutorial={isOpen ? undefined : "table-seats"}
 		>
 			<Icon icon="lucide:users" className="size-5" />
 			<span
@@ -101,7 +101,7 @@ export function SeatBar() {
 					panel.exiting &&
 						"pointer-events-none animate-out fade-out zoom-out-50 slide-out-to-left-8 fill-mode-forwards",
 				)}
-				data-tutorial={isOpen ? "mesa-asientos" : undefined}
+				data-tutorial={isOpen ? "table-seats" : undefined}
 			>
 				<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 					<div className="flex flex-col gap-1 p-0.5">
@@ -188,11 +188,11 @@ export function SeatBar() {
 								const other = i === 0 ? null : i - 1;
 								return (
 									<button
-										key={other ?? "primero"}
+										key={other ?? "first"}
 										type="button"
 										aria-label={ghostName(t, other, others.length)}
 										onClick={() => {
-											if (!chooseGhost(t, other)) useScreen.getState().setLayer("vida");
+											if (!chooseGhost(t, other)) useScreen.getState().setLayer("life");
 										}}
 										className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs"
 									>

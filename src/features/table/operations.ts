@@ -68,12 +68,12 @@ export function exileFaceDown(id: CardId) {
 }
 
 export function shuffleIn(id: CardId) {
-	return moveCards(actionTargets(id), destination("library", positions.barajar));
+	return moveCards(actionTargets(id), destination("library", positions.shuffleIn));
 }
 
 export function moveToPosition(id: CardId) {
 	askNumber(t("At what position from the top?"), 3, (n) =>
-		moveCards(actionTargets(id), destination("library", positions.xDesdeArriba(n))),
+		moveCards(actionTargets(id), destination("library", positions.xFromTop(n))),
 	);
 }
 
@@ -106,7 +106,7 @@ export function detach(id: CardId) {
 }
 
 export function startAttaching(id: CardId) {
-	useScreen.getState().setMode({ kind: "adjuntar", card: id });
+	useScreen.getState().setMode({ kind: "attach", card: id });
 }
 
 /** Attaches `id` to `a` and, if due, offers its bonus (`offerBonus`). */
@@ -131,7 +131,7 @@ export function offerBonus(attachment: CardId, a: CardId) {
 	notifyBonus({
 		team: card(attachment)?.origin?.name ?? "",
 		creature: creature.name,
-		bono: `${signed(x)}/${signed(y)}`,
+		bonus: `${signed(x)}/${signed(y)}`,
 		onAdd: () => void perform({ type: "plusXPlusY", cards: [a], x, y, row: "others" }),
 	});
 }
@@ -175,7 +175,7 @@ export function arrow(
 ) {
 	const together = asGroup ? actionTargets(id).filter((x) => x !== id) : [];
 	useScreen.getState().setMode({
-		kind: "flecha",
+		kind: "arrow",
 		source: id,
 		arrow: kind,
 		...(together.length > 0 && { others: together }),
@@ -188,7 +188,7 @@ export function inspect(id: CardId) {
 
 export function abilityOnStack(id: CardId) {
 	useScreen.getState().open({
-		kind: "texto",
+		kind: "text",
 		title: t("Ability on the stack"),
 		max: 200,
 		run: (text) => perform({ type: "abilityOnStack", card: id, text: text }),
@@ -233,30 +233,29 @@ export function exileFromTop(mode: ExileMode, n = 1, from?: PlayerId) {
 
 /** Looks at `from`'s library (by default, your own; someone else's, Gonti, Lantern…). */
 export function look(
-	mode: "mirar" | "escrutar" | "vigilar",
+	mode: "look" | "scry" | "surveil",
 	start: Side = "top",
 	from: PlayerId = me(),
 ) {
 	const title =
-		mode === "escrutar"
+		mode === "scry"
 			? t("Scry how many")
-			: mode === "vigilar"
+			: mode === "surveil"
 				? t("Surveil how many")
 				: start === "top"
 					? t("Look at how many from the top")
 					: t("Look at how many from the bottom");
 	askNumber(title, 1, (n) => {
 		void perform({ type: "look", from: from, n, fromSide: start }).then((ok) => {
-			if (ok)
-				useScreen.getState().open({ kind: "mirar", source: from, n, from: start, mode: mode });
+			if (ok) useScreen.getState().open({ kind: "look", source: from, n, from: start, mode: mode });
 		});
 	});
 }
 
 /** Searches `from`'s library (someone else's: Bribery, Praetor's Grasp…). */
-export function search(filter: "todo" | "tierra" = "todo", from: PlayerId = me()) {
+export function search(filter: "all" | "land" = "all", from: PlayerId = me()) {
 	void perform({ type: "search", from: from }).then((ok) => {
-		if (ok) useScreen.getState().open({ kind: "buscar", source: from, filter: filter });
+		if (ok) useScreen.getState().open({ kind: "search", source: from, filter: filter });
 	});
 }
 

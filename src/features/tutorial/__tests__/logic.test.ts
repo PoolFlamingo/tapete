@@ -22,11 +22,11 @@ describe("cardPlacement", () => {
 
 describe("mobileSide", () => {
 	it("the card goes on the opposite side from the zone", () => {
-		expect(mobileSide({ x: 0, y: 700, w: 100, h: 50 }, 900)).toBe("arriba");
-		expect(mobileSide({ x: 0, y: 20, w: 100, h: 50 }, 900)).toBe("abajo");
+		expect(mobileSide({ x: 0, y: 700, w: 100, h: 50 }, 900)).toBe("top");
+		expect(mobileSide({ x: 0, y: 20, w: 100, h: 50 }, 900)).toBe("bottom");
 	});
 	it("without a zone, at the bottom", () => {
-		expect(mobileSide(null, 900)).toBe("abajo");
+		expect(mobileSide(null, 900)).toBe("bottom");
 	});
 });
 

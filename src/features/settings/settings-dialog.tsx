@@ -7,7 +7,7 @@ import { useLang } from "@/components/language-provider";
 import { SectionBar, type SectionEntry, SectionList } from "@/components/section-list";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
@@ -31,7 +31,7 @@ export function SettingsDialog({
 }) {
 	const { t, lang, setLang } = useLang();
 	const version = useVersion();
-	const mobile = useFormFactor().size === "movil";
+	const mobile = useFormFactor().size === "phone";
 	// On mobile, a list that goes into each section (`null` = the list).
 	const [section, setSection] = useState<string | null>(null);
 	useEffect(() => {
@@ -40,7 +40,7 @@ export function SettingsDialog({
 
 	const sections: (SectionEntry & { body: ReactNode })[] = [
 		{
-			id: "idioma",
+			id: "language",
 			title: t("Language"),
 			icon: "lucide:languages",
 			body: (
@@ -54,37 +54,37 @@ export function SettingsDialog({
 			),
 		},
 		{
-			id: "actualizaciones",
+			id: "updates",
 			title: t("Updates"),
 			icon: "lucide:refresh-cw",
 			body: <Updates />,
 		},
 		{
-			id: "nombres",
+			id: "names",
 			title: t("Names in other languages"),
 			icon: "lucide:globe",
 			body: <LanguageNames />,
 		},
 		{
-			id: "aspecto",
+			id: "appearance",
 			title: t("Appearance"),
 			icon: "lucide:palette",
 			body: <Appearance />,
 		},
 		{
-			id: "mesa",
+			id: "table",
 			title: t("Game table"),
 			icon: "lucide:swords",
 			body: <TableSettings fixed={mobile} />,
 		},
 		{
-			id: "marcos",
+			id: "frames",
 			title: t("Frame packs"),
 			icon: "lucide:frame",
 			body: <FramePackSettings />,
 		},
 		{
-			id: "almacenamiento",
+			id: "storage",
 			title: t("Storage"),
 			icon: "lucide:hard-drive",
 			body: <StorageSettings />,
@@ -119,7 +119,7 @@ export function SettingsDialog({
 						</span>
 					</DialogDescription>
 				</DialogHeader>
-				<DialogCuerpo>
+				<DialogBody>
 					{!mobile ? (
 						<div className="flex flex-col gap-4">
 							{sections.map((s) => (
@@ -134,7 +134,7 @@ export function SettingsDialog({
 					) : (
 						<SectionList sections={sections} onPick={setSection} />
 					)}
-				</DialogCuerpo>
+				</DialogBody>
 			</AdaptiveDialog>
 		</Dialog>
 	);

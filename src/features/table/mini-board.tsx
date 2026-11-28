@@ -248,7 +248,7 @@ export const MiniBoard = memo(function MiniBoard({
 						d.isActive && "ring-2 ring-primary",
 						eliminated && "opacity-50",
 						pinged && "animate-pulse ring-2 ring-primary",
-						mode?.kind === "flecha" && "cursor-crosshair ring-2 ring-primary",
+						mode?.kind === "arrow" && "cursor-crosshair ring-2 ring-primary",
 					)}
 					style={{ borderColor: color }}
 				>
@@ -340,7 +340,7 @@ export const MiniBoard = memo(function MiniBoard({
 									key={c.id}
 									card={c.id}
 									scope="mini"
-									spot={`campo|${p.x}|${p.y}|${c.tapped}`}
+									spot={`battlefield|${p.x}|${p.y}|${c.tapped}`}
 									className="absolute block"
 									style={{
 										left: p.x - width / 2,
@@ -423,7 +423,7 @@ function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 	const pos = fan({ x: 0, y: 0, w: w - 8, h: ch }, n, { w: cw, h: ch }).map((p) => ({
 		x: p.x + 4,
 		y: ch / 2 + (p.y - ch / 2) * scale,
-		giro: p.rotation,
+		turn: p.rotation,
 	}));
 	const cardBack = d.j?.back ?? null;
 	const areOpen = d.handView.length > 0;
@@ -432,7 +432,7 @@ function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 		<span
 			className="pointer-events-none absolute inset-x-0 bottom-0 z-[9000] block bg-black/55"
 			style={{ height: band + 4 }}
-			data-mano={areOpen ? "abierta" : "oculta"}
+			data-hand={areOpen ? "open" : "hidden"}
 		>
 			{Array.from({ length: n }, (_, i) => {
 				// Of the open hand, the visible ones; if any are missing, backs.
@@ -442,7 +442,7 @@ function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 					top: (pos[i]?.y ?? ch / 2) - ch / 2 + 2,
 					width: cw,
 					height: ch,
-					transform: `rotate(${pos[i]?.giro ?? 0}deg)`,
+					transform: `rotate(${pos[i]?.turn ?? 0}deg)`,
 				};
 				const classes = "absolute block overflow-hidden rounded-[2px]";
 				// The visible ones carry their id and slide from where they were; the backs only
@@ -452,7 +452,7 @@ function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
 						key={c.id}
 						card={c.id}
 						scope="mini"
-						spot={`mano|${style.left}|${style.top}`}
+						spot={`hand|${style.left}|${style.top}`}
 						className={classes}
 						style={style}
 					>
@@ -490,16 +490,16 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 		n: number;
 		back?: boolean;
 	}[] = [];
-	if (d.command.n > 0) zones.push({ key: "mando", name: t("Command zone"), ...d.command });
+	if (d.command.n > 0) zones.push({ key: "command", name: t("Command zone"), ...d.command });
 	zones.push({
-		key: "biblioteca",
+		key: "library",
 		name: t("Library"),
 		card: d.libraryTop,
 		n: d.library,
 		back: d.libraryTop === null,
 	});
-	zones.push({ key: "cementerio", name: t("Graveyard"), ...d.graveyard });
-	zones.push({ key: "exilio", name: t("Exile"), ...d.exile });
+	zones.push({ key: "graveyard", name: t("Graveyard"), ...d.graveyard });
+	zones.push({ key: "exile", name: t("Exile"), ...d.exile });
 	const inRow = w >= ZONES_ROW;
 	const maxHeight = (Math.max(14, Math.min(width * 1.1, 40)) * 88) / 63;
 	let th: number;
@@ -537,7 +537,7 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 						)}
 						style={{ width: tw, height: th }}
 						aria-label={`${z.name}: ${z.n}`}
-						data-zona={z.key}
+						data-zone={z.key}
 						{...(z.card ? enlargeHandlers(z.card.id, false) : {})}
 					>
 						{z.back && z.n > 0 ? (
@@ -551,7 +551,7 @@ function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; widt
 								key={z.card.id}
 								card={z.card.id}
 								scope="mini"
-								spot={`zona|${z.key}`}
+								spot={`zone|${z.key}`}
 								className="block size-full"
 							>
 								<CardImage image={visibleFace(z.card)} width={146} />
@@ -611,16 +611,16 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 		n: number;
 		back?: boolean;
 	}[] = [];
-	if (d.command.n > 0) zones.push({ key: "mando", name: t("Command zone"), ...d.command });
+	if (d.command.n > 0) zones.push({ key: "command", name: t("Command zone"), ...d.command });
 	zones.push({
-		key: "biblioteca",
+		key: "library",
 		name: t("Library"),
 		card: d.libraryTop,
 		n: d.library,
 		back: d.libraryTop === null,
 	});
-	zones.push({ key: "cementerio", name: t("Graveyard"), ...d.graveyard });
-	zones.push({ key: "exilio", name: t("Exile"), ...d.exile });
+	zones.push({ key: "graveyard", name: t("Graveyard"), ...d.graveyard });
+	zones.push({ key: "exile", name: t("Exile"), ...d.exile });
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: HEADER }}>
 			{d.battlefield.map((c) => {
@@ -632,8 +632,8 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 					<Sliding
 						key={c.id}
 						card={c.id}
-						scope="lectura"
-						spot={`campo|${p.x}|${p.y}`}
+						scope="enlarge"
+						spot={`battlefield|${p.x}|${p.y}`}
 						className="pointer-events-auto absolute block"
 						style={{
 							left: p.x - cw / 2,
@@ -652,7 +652,7 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 					>
 						<span
 							className={cn(
-								"absolute inset-0 block overflow-hidden rounded-carta shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
+								"absolute inset-0 block overflow-hidden rounded-card shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
 								!reduceMotion && "transition-[transform] duration-150 ease-out",
 							)}
 							style={{ transform: c.tapped ? "rotate(90deg)" : undefined }}
@@ -676,13 +676,13 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 					zIndex: 1000 + i,
 				};
 				const classes =
-					"absolute block overflow-hidden rounded-carta shadow-[0_3px_10px_rgba(0,0,0,0.55)]";
+					"absolute block overflow-hidden rounded-card shadow-[0_3px_10px_rgba(0,0,0,0.55)]";
 				return visible ? (
 					<Sliding
 						key={visible.id}
 						card={visible.id}
-						scope="lectura"
-						spot={`mano|${style.left}|${style.top}`}
+						scope="enlarge"
+						spot={`hand|${style.left}|${style.top}`}
 						className={classes}
 						style={style}
 					>
@@ -714,7 +714,7 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 						</span>
 						<span
 							className={cn(
-								"relative block w-full flex-1 rounded-carta border border-dashed border-white/25 bg-black/20",
+								"relative block w-full flex-1 rounded-card border border-dashed border-white/25 bg-black/20",
 								ms === 0 && "overflow-hidden",
 							)}
 						>
@@ -724,8 +724,8 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 								<Sliding
 									key={z.card.id}
 									card={z.card.id}
-									scope="lectura"
-									spot={`zona|${z.key}`}
+									scope="enlarge"
+									spot={`zone|${z.key}`}
 									className="block size-full"
 								>
 									<CardImage image={visibleFace(z.card)} width={244} />

@@ -58,7 +58,7 @@ function showWindow() {
 		.catch(() => {});
 }
 
-// The form factor on <html> (`data-formato`, `data-tactil`) before the first paint, and
+// The form factor on <html> (`data-form-factor`, `data-touch`) before the first paint, and
 // Android's “back” button, which only exists there.
 currentFormFactor();
 call("app_platform")

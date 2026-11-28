@@ -13,7 +13,7 @@ import { THEMES } from "@/lib/themes";
  * without that an installed theme would start with the stock colours until Rust answered.
  */
 const CACHE_KEY = "proxybuilder.temasInstalados";
-const STYLE_ID = "temas-tweakcn";
+const STYLE_ID = "tweakcn-themes";
 /** What Rust puts in the font URLs instead of the protocol root. */
 const BASE = "{{PBIMG}}";
 

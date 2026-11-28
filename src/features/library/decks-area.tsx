@@ -158,7 +158,7 @@ export function DecksArea({ org: organized, floating }: { org: Organized; floati
 										<button
 											type="button"
 											onClick={() => organized.collapse(g.id)}
-											className="flex items-center gap-2 self-start rounded-md px-1 py-0.5 text-xs font-semibold hover:bg-accent [[data-tactil]_&]:min-h-11"
+											className="flex items-center gap-2 self-start rounded-md px-1 py-0.5 text-xs font-semibold hover:bg-accent [[data-touch]_&]:min-h-11"
 										>
 											<Icon
 												icon="lucide:chevron-right"
@@ -191,11 +191,11 @@ export function DecksArea({ org: organized, floating }: { org: Organized; floati
 function GroupTitle({ group: c, counting }: { group: GroupKey; counting: boolean }) {
 	const { t } = useLang();
 	switch (c.kind) {
-		case "todos":
+		case "all":
 			return <span>{t("All decks")}</span>;
-		case "etiqueta":
+		case "tag":
 			return <TagChip tag={c.tag} className="text-[11px]" />;
-		case "sinEtiqueta":
+		case "untagged":
 			return <span className="text-muted-foreground">{t("Untagged")}</span>;
 		case "color":
 			return (
@@ -204,15 +204,15 @@ function GroupTitle({ group: c, counting }: { group: GroupKey; counting: boolean
 					{t(colorsName(c.colors))}
 				</span>
 			);
-		case "clase":
+		case "kind":
 			return <span>{t(DECK_KINDS[c.deckKind])}</span>;
-		case "idioma":
+		case "language":
 			return c.language ? (
 				<span>{t(LANGUAGES[c.language] ?? c.language.toUpperCase())}</span>
 			) : (
 				<span className="text-muted-foreground">{t("No language")}</span>
 			);
-		case "sinDatos":
+		case "noData":
 			return (
 				<span className="text-muted-foreground">{counting ? t("Calculating…") : t("No data")}</span>
 			);
@@ -246,9 +246,9 @@ function Footer({ visibles: visibleList, total }: { visibles: DeckSummary[]; tot
 				? t("{n} decks", { n: total })
 				: t("Showing {a} of {b} decks", { a: visibleList.length, b: total }),
 		],
-		["cartas", t("{n} cards", { n: cards })],
+		["cards", t("{n} cards", { n: cards })],
 	];
-	if (price) parts.push(["precio", `≈ ${price}`]);
+	if (price) parts.push(["price", `≈ ${price}`]);
 	return (
 		<footer className="flex items-center gap-2 border-t px-3 py-1 text-[10px] text-muted-foreground">
 			{parts.map(([k, p], i) => (

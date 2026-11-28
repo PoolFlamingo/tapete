@@ -88,7 +88,7 @@ export function GeneralHistoryDialog({
 
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog className="max-w-3xl" data-tutorial="mesa-historial">
+			<AdaptiveDialog className="max-w-3xl" data-tutorial="table-history">
 				<DialogHeader>
 					<DialogTitle>{t("Game history")}</DialogTitle>
 					<DialogDescription>
@@ -115,18 +115,18 @@ export function GeneralHistoryDialog({
 						width="w-48"
 						ariaLabel={t("Result")}
 						options={[
-							{ value: "todas", label: t("All results") },
-							{ value: "ganadas", label: t("Wins") },
-							{ value: "perdidas", label: t("Losses") },
+							{ value: "all", label: t("All results") },
+							{ value: "won", label: t("Wins") },
+							{ value: "lost", label: t("Losses") },
 						]}
 					/>
-					<SelectField<Format | "todos">
+					<SelectField<Format | "all">
 						value={filter.format}
 						onChange={(format) => setFilter({ ...filter, format: format })}
 						width="w-44"
 						ariaLabel={t("Format")}
 						options={[
-							{ value: "todos", label: t("All formats") },
+							{ value: "all", label: t("All formats") },
 							{ value: "commander", label: "Commander" },
 							{ value: "constructed", label: t("60 cards") },
 							{ value: "limited", label: t("Limited") },

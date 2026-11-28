@@ -21,14 +21,14 @@ export function dropDestination(
 	toBottom = false,
 ): Destination | null {
 	const zones: [ScreenZone, Destination][] = [
-		["cementerio", destination("graveyard")],
-		["exilio", destination("exile")],
-		["mando", destination("command")],
-		["banquillo", destination("sideboard")],
+		["graveyard", destination("graveyard")],
+		["exile", destination("exile")],
+		["command", destination("command")],
+		["sideboard", destination("sideboard")],
 	];
-	const library = d.zones.biblioteca;
+	const library = d.zones.library;
 	if (isInside(library, x, y)) {
-		return destination("library", toBottom ? positions.abajo : positions.top);
+		return destination("library", toBottom ? positions.bottom : positions.top);
 	}
 	for (const [n, destinationOf] of zones) if (isInside(d.zones[n], x, y)) return destinationOf;
 	if (isInside(d.hand, x, y)) return destination("hand");

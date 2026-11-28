@@ -28,8 +28,8 @@ describe("arrows with several players", () => {
 		expect(attackersOf(fs, cards, 0)).toBe(0);
 	});
 	it("each color has an arrowhead id that is valid for SVG", () => {
-		expect(arrowheadId("#e11d48")).toBe("punta-e11d48");
-		expect(arrowheadId("rgb(1, 2, 3)")).toBe("punta-rgb123");
+		expect(arrowheadId("#e11d48")).toBe("arrowhead-e11d48");
+		expect(arrowheadId("rgb(1, 2, 3)")).toBe("arrowhead-rgb123");
 	});
 });
 

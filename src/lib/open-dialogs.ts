@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 
 /**
  * The open dialogs and what each knows about itself: whether it has a process in progress or
- * something typed and unsaved (the same it tells `DialogContent` with `ocupado` and
- * `cambiosSinGuardar`). Closing the app asks on behalf of all of them
+ * something typed and unsaved (the same it tells `DialogContent` with `busy` and
+ * `unsavedChanges`). Closing the app asks on behalf of all of them
  * (`lib/close-guard.ts`).
  *
  * Each dialog that needs it declares it —with `useCloseGuardState`, in the component that

@@ -38,13 +38,13 @@ describe("propagating the edit of a card", () => {
 	});
 
 	it("this card only: the rest stays untouched (same object)", () => {
-		const r = applyEdits(deck, a1, edits, "carta");
+		const r = applyEdits(deck, a1, edits, "card");
 		expect(r[0].edits).toBe(edits);
 		for (const i of [1, 2, 3, 4]) expect(r[i]).toBe(deck[i]);
 	});
 
 	it("to its copies: rotation, framing and adjustments, and nothing to the others", () => {
-		const r = applyEdits(deck, a1, edits, "copias");
+		const r = applyEdits(deck, a1, edits, "copies");
 		expect(r[0].edits).toEqual(edits);
 		expect(r[2].edits).toEqual(edits);
 		expect(r[4].edits).toEqual(edits);
@@ -55,7 +55,7 @@ describe("propagating the edit of a card", () => {
 	it("to all: the whole card, and only the color on the others", () => {
 		const another = { ...deck[1], edits: { ...NEUTRAL_EDITS, rotation: "r180" as const } };
 		const d = [a1, another, deck[2], deck[3]];
-		const r = applyEdits(d, a1, edits, "todas");
+		const r = applyEdits(d, a1, edits, "all");
 		expect(r[0].edits).toEqual(edits);
 		expect(r[1].edits.rotation).toBe("r180");
 		expect(r[1].edits.crop).toEqual(NEUTRAL_EDITS.crop);
@@ -68,7 +68,7 @@ describe("propagating the edit of a card", () => {
 	});
 
 	it("does not change the order or the number of cards", () => {
-		for (const scope of ["carta", "copias", "todas"] as const) {
+		for (const scope of ["card", "copies", "all"] as const) {
 			const r = applyEdits(deck, a1, edits, scope);
 			expect(r.map((c) => c.id)).toEqual(deck.map((c) => c.id));
 		}

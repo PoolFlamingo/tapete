@@ -62,7 +62,7 @@ export async function completeLanguage(
 	ids?: Set<string>,
 ) {
 	const deck = useDeck.getState().deck;
-	if (!deck || useJob.getState().actual) return;
+	if (!deck || useJob.getState().current) return;
 	const before = deck.cards;
 	const designedCards = before.filter((c) => c.design && (!ids || ids.has(c.id)));
 	const name = languageInfo(lang).native;
@@ -70,7 +70,7 @@ export async function completeLanguage(
 	const notice = toast.loading(phase);
 	const completed: DeckCard[] = [];
 	const job = useJob.getState();
-	job.start("idioma", phase);
+	job.start("language", phase);
 	try {
 		const { jobId, fin: end } = await runJob(
 			"designlang://progress",

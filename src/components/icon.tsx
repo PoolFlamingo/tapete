@@ -31,7 +31,7 @@ export function Icon({ icon, size, width, height, ...rest }: IconProps) {
 			height={height ?? size ?? ICON_SIZE}
 			viewBox={data?.vb ?? "0 0 24 24"}
 			aria-hidden="true"
-			data-icono={id}
+			data-icon={id}
 			// Data from @iconify/json or from the Iconify API passed through Rust: never text from
 			// the person.
 			dangerouslySetInnerHTML={data ? { __html: data.body } : undefined}

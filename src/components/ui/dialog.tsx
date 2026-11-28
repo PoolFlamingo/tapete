@@ -54,8 +54,8 @@ function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPr
 // filled in, the same […] in all the app's modals”).
 //
 // There are four ways out and they all go through here: `Esc`, a click on the backdrop, the
-// X and the exit buttons (`DialogCancelar`, `DialogClose`). If the form's action is working
-// (any `Form` inside), or there is a declared job (`ocupado`, `useDialogJob`), it asks
+// X and the exit buttons (`DialogCancel`, `DialogClose`). If the form's action is working
+// (any `Form` inside), or there is a declared job (`busy`, `useDialogJob`), it asks
 // whether to interrupt it; if something has been typed, whether to leave without saving.
 // On “yes”, the action receives the stop signal (`AbortSignal`, its second argument) and
 // the dialog closes the way it was going to close.
@@ -74,7 +74,7 @@ function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>
 		<Button
 			type="button"
 			variant="outline"
-			data-salida-dialogo=""
+			data-dialog-exit=""
 			onClick={(e) => {
 				if (!dialogExit) {
 					onClick?.(e);
@@ -106,7 +106,7 @@ function ConfirmExit({
 				<DialogOverlay />
 				<DialogPrimitive.Content
 					data-slot="dialog-content"
-					data-confirmar-salida=""
+					data-confirm-exit=""
 					className="fixed top-[50%] left-[50%] z-50 flex w-[calc(100%-2rem)] max-w-md translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 				>
 					<DialogHeader>
@@ -183,7 +183,7 @@ function DialogContent({
 	onInterrupt?: () => void;
 	/** Whether there is something unsaved. If not stated, the dialog works it out: what is
 	 *  typed into its fields and the boxes that are checked count as typed, except inside
-	 *  something with `data-filtro` (a search box). A dialog that stays open after saving says
+	 *  something with `data-filter` (a search box). A dialog that stays open after saving says
 	 *  so with `false`. */
 	unsavedChanges?: boolean;
 }) {
@@ -205,17 +205,17 @@ function DialogContent({
 		exit: () => void;
 		inProgress: boolean;
 	} | null>(null);
-	const state = React.useRef({ ocupado: busy, cambiosSinGuardar: unsavedChanges });
-	state.current = { ocupado: busy, cambiosSinGuardar: unsavedChanges };
+	const state = React.useRef({ busy: busy, unsavedChanges: unsavedChanges });
+	state.current = { busy: busy, unsavedChanges: unsavedChanges };
 	const hasUnsavedNow = () =>
-		state.current.cambiosSinGuardar ?? [...touchedElements.current].some((el) => el.isConnected);
-	const isInProgress = () => state.current.ocupado || processes.current.size > 0;
+		state.current.unsavedChanges ?? [...touchedElements.current].some((el) => el.isConnected);
+	const isInProgress = () => state.current.busy || processes.current.size > 0;
 	const closeRef = React.useRef<HTMLButtonElement>(null);
 
 	// What has been typed: what is typed into the fields of THIS dialog (not of a nested one)
 	// and the boxes that are clicked. Only what the person does (`isTrusted`): a value set by
 	// code is not “something typed”. And what searches or moves instead of saving does not
-	// count: what is inside `data-filtro` (`CampoBuscar` already has it) and the sliders.
+	// count: what is inside `data-filter` (`CampoBuscar` already has it) and the sliders.
 	React.useEffect(() => {
 		if (!node) return;
 		const isOwn = (t: EventTarget | null) => {
@@ -223,7 +223,7 @@ function DialogContent({
 			return (
 				!!el &&
 				el.closest('[data-slot="dialog-content"]') === node &&
-				!el.closest('[data-filtro], [role="slider"], input[type="range"], input[type="search"]')
+				!el.closest('[data-filter], [role="slider"], input[type="range"], input[type="search"]')
 			);
 		};
 		const record = (el: Element) => touchedElements.current.add(el.closest("form") ?? el);
@@ -336,7 +336,7 @@ function DialogContent({
 					// is a dialog.
 					//
 					// 🛑 The cap only CLIPS. For the content to remain reachable, a dialog that may grow puts its
-					// body in [`DialogCuerpo`] and leaves header and buttons fixed. A short dialog —a three-line
+					// body in [`DialogBody`] and leaves header and buttons fixed. A short dialog —a three-line
 					// confirmation— needs nothing: with the cap it can no longer overflow.
 					"fixed top-[50%] left-[50%] z-50 flex flex-col w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none [&>*]:min-w-0 data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
 					className,
@@ -404,7 +404,7 @@ function DialogContent({
  * ```tsx
  * <DialogContent className="flex max-w-2xl flex-col">
  *   <DialogHeader className="pr-6">…</DialogHeader>
- *   <DialogCuerpo>…</DialogCuerpo>
+ *   <DialogBody>…</DialogBody>
  *   <DialogFooter>…</DialogFooter>
  * </DialogContent>
  * ```
@@ -424,7 +424,7 @@ function DialogBody({
 }: React.ComponentProps<typeof ScrollArea>) {
 	return (
 		<ScrollArea
-			data-slot="dialog-cuerpo"
+			data-slot="dialog-body"
 			className={cn("-mr-1 grid min-h-0 flex-1 overflow-hidden", className)}
 			viewportClassName={cn("pr-1", viewportClassName)}
 			{...props}
@@ -445,25 +445,25 @@ function DialogBody({
  * ```tsx
  * <DialogContent>
  *   <DialogHeader>…</DialogHeader>
- *   <DialogFormulario action={save}>
- *     <DialogCuerpo>…</DialogCuerpo>
+ *   <DialogForm action={save}>
+ *     <DialogBody>…</DialogBody>
  *     <DialogFooter>
- *       <DialogCancelar onClick={close}>Cancel</DialogCancelar>
+ *       <DialogCancel onClick={close}>Cancel</DialogCancel>
  *       <BotonEnviar>Save</BotonEnviar>
  *     </DialogFooter>
- *   </DialogFormulario>
+ *   </DialogForm>
  * </DialogContent>
  * ```
  *
  * 🛑 **It is a flex column with `min-h-0 flex-1`, and it is not decoration.** It sits between
- * `DialogContent` and `DialogCuerpo`, and if it were a plain block the body would lose the
+ * `DialogContent` and `DialogBody`, and if it were a plain block the body would lose the
  * height the dialog gives it: it would stop scrolling and the buttons would leave the window
- * again (the `DialogCuerpo` rules, above). The `gap-4` and `min-w-0` repeat the dialog's own.
+ * again (the `DialogBody` rules, above). The `gap-4` and `min-w-0` repeat the dialog's own.
  */
 function DialogForm({ className, ...props }: React.ComponentProps<typeof Form>) {
 	return (
 		<Form
-			data-slot="dialog-formulario"
+			data-slot="dialog-form"
 			className={cn("flex min-h-0 flex-1 flex-col gap-4 [&>*]:min-w-0", className)}
 			{...props}
 		/>
@@ -538,13 +538,13 @@ function DialogDescription({
 
 export {
 	Dialog,
-	DialogBody as DialogCuerpo,
-	DialogCancel as DialogCancelar,
+	DialogBody,
+	DialogCancel,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
-	DialogForm as DialogFormulario,
+	DialogForm,
 	DialogHeader,
 	DialogOverlay,
 	DialogPortal,

@@ -124,8 +124,8 @@ describe("filter", () => {
 
 	it("colors: includes them, exactly them or within them; without details it does not pass", () => {
 		expect(ids({ colors: ["U"] })).toEqual(["milim", "rimuru"]);
-		expect(ids({ colors: ["U", "R"], colorMode: "exacto" })).toEqual(["rimuru"]);
-		expect(ids({ colors: ["U", "R"], colorMode: "dentro" })).toEqual(["rimuru", "shion"]);
+		expect(ids({ colors: ["U", "R"], colorMode: "exact" })).toEqual(["rimuru"]);
+		expect(ids({ colors: ["U", "R"], colorMode: "within" })).toEqual(["rimuru", "shion"]);
 		expect(ids({ colors: ["C"] })).toEqual([]);
 	});
 
@@ -176,13 +176,13 @@ describe("group", () => {
 		expect(g.map((x) => [x.id, x.decks.map((y) => y.id)])).toEqual([
 			["t:es", ["milim", "shion"]],
 			["t:tor", ["milim", "rimuru"]],
-			["sin-etiqueta", ["coliseo"]],
+			["untagged", ["coliseo"]],
 		]);
 	});
 
 	it("by color, from fewer to more colors, and the ones without data at the end", () => {
 		const g = groupDecks(decks, d, tags, "color");
-		expect(g.map((x) => x.id)).toEqual(["c:13", "c:201", "c:213", "sin-datos"]);
+		expect(g.map((x) => x.id)).toEqual(["c:13", "c:201", "c:213", "no-data"]);
 	});
 
 	it("by language: the one chosen by hand, even if the details are missing", () => {
@@ -196,7 +196,7 @@ describe("group", () => {
 
 	it("by kind", () => {
 		const g = groupDecks(decks, d, tags, "kind");
-		expect(g.map((x) => x.id)).toEqual(["k:commander", "k:limited", "sin-datos"]);
+		expect(g.map((x) => x.id)).toEqual(["k:commander", "k:limited", "no-data"]);
 	});
 });
 
@@ -214,10 +214,10 @@ describe("helpers", () => {
 
 	it("selecting with Ctrl and with Shift", () => {
 		const v = ["a", "b", "c", "d"];
-		expect(updateSelection([], v, "b", null, "alternar")).toEqual(["b"]);
-		expect(updateSelection(["b"], v, "b", "b", "alternar")).toEqual([]);
-		expect(updateSelection(["b"], v, "d", "b", "tramo")).toEqual(["b", "c", "d"]);
-		expect(updateSelection([], v, "a", "c", "tramo")).toEqual(["a", "b", "c"]);
+		expect(updateSelection([], v, "b", null, "toggle")).toEqual(["b"]);
+		expect(updateSelection(["b"], v, "b", "b", "toggle")).toEqual([]);
+		expect(updateSelection(["b"], v, "d", "b", "range")).toEqual(["b", "c", "d"]);
+		expect(updateSelection([], v, "a", "c", "range")).toEqual(["a", "b", "c"]);
 	});
 });
 
@@ -225,18 +225,18 @@ describe("the finger selection mode", () => {
 	const without = { shiftKey: false, ctrlKey: false, metaKey: false };
 
 	it("tapping a deck with nothing selected opens it", () => {
-		expect(clickIntent(0, without)).toBe("abrir");
+		expect(clickIntent(0, without)).toBe("open");
 	});
 
 	it("with something selected, taps add or remove instead of opening", () => {
-		expect(clickIntent(1, without)).toBe("alternar");
-		expect(clickIntent(5, without)).toBe("alternar");
+		expect(clickIntent(1, without)).toBe("toggle");
+		expect(clickIntent(5, without)).toBe("toggle");
 	});
 
 	it("Ctrl and Cmd add even if nothing is selected; Shift picks the range", () => {
-		expect(clickIntent(0, { ...without, ctrlKey: true })).toBe("alternar");
-		expect(clickIntent(0, { ...without, metaKey: true })).toBe("alternar");
-		expect(clickIntent(3, { ...without, shiftKey: true })).toBe("tramo");
+		expect(clickIntent(0, { ...without, ctrlKey: true })).toBe("toggle");
+		expect(clickIntent(0, { ...without, metaKey: true })).toBe("toggle");
+		expect(clickIntent(3, { ...without, shiftKey: true })).toBe("range");
 	});
 
 	it("long-pressing selects the deck and enters selection mode", () => {
@@ -251,9 +251,9 @@ describe("the finger selection mode", () => {
 	it("tapping the only selected one removes it and leaves selection mode", () => {
 		const v = ["a", "b", "c"];
 		const before = enterSelection([], "b");
-		expect(clickIntent(before.length, noKeys())).toBe("alternar");
-		expect(updateSelection(before, v, "b", null, "alternar")).toEqual([]);
-		expect(clickIntent(0, noKeys())).toBe("abrir");
+		expect(clickIntent(before.length, noKeys())).toBe("toggle");
+		expect(updateSelection(before, v, "b", null, "toggle")).toEqual([]);
+		expect(clickIntent(0, noKeys())).toBe("open");
 	});
 });
 

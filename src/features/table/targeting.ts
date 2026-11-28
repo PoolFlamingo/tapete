@@ -30,7 +30,7 @@ function warnFriendlyFire(
  * ones (except any that is the target itself). The engine only knows single
  * arrows: they go one after another, in order.
  */
-async function addArrows(mode: Extract<TargetingMode, { kind: "flecha" }>, a: Endpoint) {
+async function addArrows(mode: Extract<TargetingMode, { kind: "arrow" }>, a: Endpoint) {
 	for (const from of [mode.source, ...(mode.others ?? [])]) {
 		if (a.type === "card" && a.id === from) continue;
 		if (
@@ -51,15 +51,15 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 	const mode = screen.mode;
 	if (!mode) return false;
 	screen.setMode(null);
-	if (mode.kind === "nota") {
+	if (mode.kind === "note") {
 		if (c.zone.type === "owned" && c.zone.zone === "battlefield") {
 			void perform({ type: "attachNote", id: mode.note, card: c.id });
 		} else {
 			toast.warning(t("Notes can only be pinned to battlefield cards."));
 		}
-	} else if (mode.kind === "adjuntar" && mode.card !== c.id) {
+	} else if (mode.kind === "attach" && mode.card !== c.id) {
 		void op.attach(mode.card, c.id);
-	} else if (mode.kind === "flecha" && mode.source !== c.id) {
+	} else if (mode.kind === "arrow" && mode.source !== c.id) {
 		warnFriendlyFire(useTable.getState().cards[mode.source], c.controller, t, mode);
 		void addArrows(mode, { type: "card", id: c.id });
 	}
@@ -73,7 +73,7 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 export function chooseGhost(_t: Translate, other: number | null = null): boolean {
 	const screen = useScreen.getState();
 	const mode = screen.mode;
-	if (mode?.kind !== "flecha") return false;
+	if (mode?.kind !== "arrow") return false;
 	screen.setMode(null);
 	void addArrows(mode, other === null ? { type: "ghost" } : { type: "otherGhost", id: other });
 	return true;
@@ -86,7 +86,7 @@ export function chooseGhost(_t: Translate, other: number | null = null): boolean
 export function choosePlayer(player: PlayerId, t: Translate): boolean {
 	const screen = useScreen.getState();
 	const mode = screen.mode;
-	if (mode?.kind !== "flecha") return false;
+	if (mode?.kind !== "arrow") return false;
 	screen.setMode(null);
 	warnFriendlyFire(useTable.getState().cards[mode.source], player, t, mode);
 	void addArrows(mode, { type: "player", id: player });

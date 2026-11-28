@@ -29,7 +29,7 @@ describe("splitNotes", () => {
 	it("separates mine from the others', by seat and by creation order", () => {
 		const notes = [note(4, 2), note(1, 0), note(3, 1), note(2, 0), note(5, 1)];
 		const r = splitNotes(notes, 0, [0, 1, 2]);
-		expect(r.mias.map((n) => n.id)).toEqual([1, 2]);
+		expect(r.mine.map((n) => n.id)).toEqual([1, 2]);
 		expect(r.foreignOnes.map((a) => [a.author, a.notes.map((n) => n.id)])).toEqual([
 			[1, [3, 5]],
 			[2, [4]],
@@ -38,7 +38,7 @@ describe("splitNotes", () => {
 
 	it("a spectator has no notes of their own and seats without notes do not show up", () => {
 		const r = splitNotes([note(1, 1)], null, [0, 1, 2]);
-		expect(r.mias).toEqual([]);
+		expect(r.mine).toEqual([]);
 		expect(r.foreignOnes.map((a) => a.author)).toEqual([1]);
 	});
 });

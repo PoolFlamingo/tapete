@@ -10,7 +10,7 @@ import { markForTranslation, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -47,7 +47,7 @@ const ROTATIONS: Rotation[] = ["r0", "r90", "r180", "r270"];
  */
 export function CardEditorDialog() {
 	const dialog = useUi((s) => s.dialog);
-	const id = dialog?.kind === "editar" ? dialog.id : null;
+	const id = dialog?.kind === "edit" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
 		<Dialog open={!!card?.front} onOpenChange={(o) => !o && useUi.getState().open(null)}>
@@ -111,9 +111,9 @@ function Content({ card }: { card: DeckCard }) {
 		useUi
 			.getState()
 			.announce(
-				scope === "todas"
+				scope === "all"
 					? t("Edits applied to all cards")
-					: scope === "copias"
+					: scope === "copies"
 						? t("Card and its {n} copies edited", { n: copies })
 						: t("Card edited"),
 			);
@@ -162,7 +162,7 @@ function Content({ card }: { card: DeckCard }) {
 				<div className="flex shrink-0 flex-col items-center gap-2 sm:w-[46%]">
 					<div
 						ref={frame}
-						className="relative aspect-[63/88] w-full max-w-[12rem] touch-none sm:max-w-sm overflow-hidden rounded-carta bg-muted shadow-md"
+						className="relative aspect-[63/88] w-full max-w-[12rem] touch-none sm:max-w-sm overflow-hidden rounded-card bg-muted shadow-md"
 						style={{ cursor: draft.crop.zoom > 1 ? "grab" : "default" }}
 						onPointerDown={onDown}
 						onPointerMove={onMove}
@@ -192,7 +192,7 @@ function Content({ card }: { card: DeckCard }) {
 						</p>
 					)}
 				</div>
-				<DialogCuerpo className="flex-1">
+				<DialogBody className="flex-1">
 					<div className="flex flex-col gap-3 pr-1">
 						<div className="flex items-center gap-1.5">
 							<span className="flex-1 text-xs font-medium">{t("Rotation")}</span>
@@ -253,7 +253,7 @@ function Content({ card }: { card: DeckCard }) {
 							/>
 						))}
 					</div>
-				</DialogCuerpo>
+				</DialogBody>
 			</div>
 			<DialogFooter className="sm:justify-between">
 				<Button
@@ -267,26 +267,26 @@ function Content({ card }: { card: DeckCard }) {
 				</Button>
 				<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
 					<WithHelp
-						className="[[data-tactil]_&]:flex [[data-tactil]_&]:[&>button:first-child]:flex-1"
+						className="[[data-touch]_&]:flex [[data-touch]_&]:[&>button:first-child]:flex-1"
 						content={t("Only the colour adjustments; rotation and framing stay on this card.")}
 					>
-						<Button size="sm" variant="outline" onClick={() => save("todas")}>
+						<Button size="sm" variant="outline" onClick={() => save("all")}>
 							{t("Apply to all cards")}
 						</Button>
 					</WithHelp>
 					{copies > 0 && (
 						<WithHelp
-							className="[[data-tactil]_&]:flex [[data-tactil]_&]:[&>button:first-child]:flex-1"
+							className="[[data-touch]_&]:flex [[data-touch]_&]:[&>button:first-child]:flex-1"
 							content={t(
 								"The ones with the same image: rotation, framing and adjustments, all the same.",
 							)}
 						>
-							<Button size="sm" variant="outline" onClick={() => save("copias")}>
+							<Button size="sm" variant="outline" onClick={() => save("copies")}>
 								{t("Also apply to its copies ({n})", { n: copies })}
 							</Button>
 						</WithHelp>
 					)}
-					<Button size="sm" onClick={() => save("carta")} disabled={!changed}>
+					<Button size="sm" onClick={() => save("card")} disabled={!changed}>
 						{t("Apply")}
 					</Button>
 				</div>

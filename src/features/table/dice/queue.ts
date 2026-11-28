@@ -14,8 +14,8 @@ import { type DieType, diceForRoll } from "./geometry";
 export const MAX_PIECES = 20;
 
 export type RollPiece =
-	| { shape: "dado"; kind: DieType; value: number; tens?: boolean }
-	| { shape: "moneda"; face: boolean }
+	| { shape: "die"; kind: DieType; value: number; tens?: boolean }
+	| { shape: "coin"; face: boolean }
 	| { shape: "planar"; face: PlanarFace };
 
 export type DiceRoll = {
@@ -46,7 +46,7 @@ export function rollFrom(ev: Event): DiceRoll | null {
 				seed: c.animationSeed,
 				pieces: c.rolls
 					.flatMap((t) =>
-						diceForRoll(t.faces, t.value).map((d) => ({ shape: "dado" as const, ...d })),
+						diceForRoll(t.faces, t.value).map((d) => ({ shape: "die" as const, ...d })),
 					)
 					.slice(0, MAX_PIECES),
 				change: c,
@@ -59,7 +59,7 @@ export function rollFrom(ev: Event): DiceRoll | null {
 				// The last batch is painted (with "until you lose", the one that lost).
 				pieces: (c.castCount.at(-1) ?? [])
 					.slice(0, MAX_PIECES)
-					.map((face) => ({ shape: "moneda" as const, face })),
+					.map((face) => ({ shape: "coin" as const, face })),
 				change: c,
 			};
 		case "planarDie":

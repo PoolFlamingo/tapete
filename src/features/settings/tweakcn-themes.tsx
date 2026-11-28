@@ -8,7 +8,7 @@ import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -113,7 +113,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 	const [link, setLink] = useState("");
 	const [viewing, setViewing] = useState<CatalogTheme | null>(null);
 	const [catalog, setCatalog] = useState<CatalogTheme[] | null>(null);
-	const [busy, setBusy] = useState<"ver" | "instalar" | null>(null);
+	const [busy, setBusy] = useState<"preview" | "install" | null>(null);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -126,7 +126,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
 	const showTheme = async (text: string = link) => {
 		if (!text.trim()) return;
-		setBusy("ver");
+		setBusy("preview");
 		try {
 			setViewing(await call("theme_fetch", { id: text }));
 		} catch (e) {
@@ -161,7 +161,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 	}, [isOpen]);
 
 	const installAndUse = async (themeEntry: CatalogTheme) => {
-		setBusy("instalar");
+		setBusy("install");
 		try {
 			const i = await install(themeEntry.id);
 			setTheme(i.id as ThemeName);
@@ -204,7 +204,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 						referrerPolicy="no-referrer"
 						className="h-[40dvh] w-full shrink-0 rounded-lg border bg-background lg:h-auto lg:min-h-0 lg:flex-1"
 					/>
-					<DialogCuerpo className="min-h-64 lg:w-[26rem] lg:flex-none">
+					<DialogBody className="min-h-64 lg:w-[26rem] lg:flex-none">
 						<div className="flex flex-col gap-2.5 p-1">
 							<div className="flex flex-col gap-2 sm:flex-row">
 								<Input
@@ -227,7 +227,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 										onClick={() => void showTheme()}
 										disabled={!link.trim() || busy !== null}
 									>
-										{busy === "ver" ? (
+										{busy === "preview" ? (
 											<Icon icon="lucide:loader-2" className="animate-spin" />
 										) : (
 											<Icon icon="lucide:eye" />
@@ -256,7 +256,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 											onClick={() => installAndUse(viewing)}
 											disabled={busy !== null}
 										>
-											{busy === "instalar" ? (
+											{busy === "install" ? (
 												<Icon icon="lucide:loader-2" className="animate-spin" />
 											) : (
 												<Icon icon="lucide:download" />
@@ -343,7 +343,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 								)}
 							</section>
 						</div>
-					</DialogCuerpo>
+					</DialogBody>
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose} disabled={busy !== null}>

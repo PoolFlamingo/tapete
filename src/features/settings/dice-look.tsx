@@ -22,9 +22,9 @@ function sampleRoll(seed: number): DiceRoll {
 		actor: null,
 		seed: seed,
 		pieces: [
-			{ shape: "dado", kind: 20, value: 20 },
-			{ shape: "dado", kind: 6, value: 6 },
-			{ shape: "moneda", face: true },
+			{ shape: "die", kind: 20, value: 20 },
+			{ shape: "die", kind: 6, value: 6 },
+			{ shape: "coin", face: true },
 		],
 		change: { type: "coins", castCount: [[true]], untilLost: false, animationSeed: 0 },
 	};

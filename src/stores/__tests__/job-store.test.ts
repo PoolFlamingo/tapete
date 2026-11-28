@@ -5,9 +5,9 @@ describe("running job store", () => {
 	beforeEach(() => useJob.getState().finish());
 
 	it("starts without an id and at zero", () => {
-		useJob.getState().start("resolver", "Buscando cartas…");
-		expect(useJob.getState().actual).toEqual({
-			kind: "resolver",
+		useJob.getState().start("resolve", "Buscando cartas…");
+		expect(useJob.getState().current).toEqual({
+			kind: "resolve",
 			jobId: null,
 			phase: "Buscando cartas…",
 			doneCount: 0,
@@ -17,32 +17,32 @@ describe("running job store", () => {
 
 	it("stores the id and progress without losing the rest", () => {
 		const s = useJob.getState;
-		s().start("exportar", "Preparando");
+		s().start("export", "Preparando");
 		s().setId(42);
 		s().advance("Pintando", 3, 10);
-		expect(s().actual).toEqual({
-			kind: "exportar",
+		expect(s().current).toEqual({
+			kind: "export",
 			jobId: 42,
 			phase: "Pintando",
 			doneCount: 3,
 			total: 10,
 		});
 		s().finish();
-		expect(s().actual).toBeNull();
+		expect(s().current).toBeNull();
 	});
 
 	it("without a job, the id and progress do not create one", () => {
 		useJob.getState().setId(1);
 		useJob.getState().advance("x", 1, 2);
-		expect(useJob.getState().actual).toBeNull();
+		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("starting another job replaces the previous one", () => {
 		const s = useJob.getState;
-		s().start("resolver", "a");
+		s().start("resolve", "a");
 		s().setId(5);
-		s().start("exportar", "b");
-		expect(s().actual?.jobId).toBeNull();
-		expect(s().actual?.kind).toBe("exportar");
+		s().start("export", "b");
+		expect(s().current?.jobId).toBeNull();
+		expect(s().current?.kind).toBe("export");
 	});
 });

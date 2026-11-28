@@ -83,8 +83,8 @@ export default function EmojiPicker({
 	width,
 }: {
 	onPick: (emoji: string) => void;
-	/** `"lleno"`: the container's width (the phone sheet); otherwise, its own. */
-	width?: "lleno";
+	/** `"full"`: the container's width (the phone sheet); otherwise, its own. */
+	width?: "full";
 }) {
 	const { lang } = useLang();
 	const bounds = useRef<HTMLDivElement>(null);
@@ -109,13 +109,13 @@ export default function EmojiPicker({
 				skinTonePosition: "search",
 				navPosition: "top",
 				autoFocus: false,
-				dynamicWidth: width === "lleno",
+				dynamicWidth: width === "full",
 				onEmojiSelect: (e: { native?: string }) => {
 					if (e.native) choose.current(e.native);
 				},
 			}) as unknown as HTMLElement;
 			for (const [k, v] of Object.entries(variables)) el.style.setProperty(k, v);
-			if (width === "lleno") {
+			if (width === "full") {
 				el.style.width = "100%";
 				// In the phone sheet, whatever the sheet leaves (`Sheet`: at most 85 dvh) minus its
 				// header (3 rem) and the padding: in landscape there are only ~411 dp and with 435 px
@@ -133,7 +133,7 @@ export default function EmojiPicker({
 	return (
 		<div
 			ref={bounds}
-			className={cn("flex w-full justify-center", width !== "lleno" && "min-h-[435px]")}
+			className={cn("flex w-full justify-center", width !== "full" && "min-h-[435px]")}
 		/>
 	);
 }

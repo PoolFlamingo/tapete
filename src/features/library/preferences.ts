@@ -90,14 +90,14 @@ export const usePlayFilters = createFilters();
 export type Organizer = {
 	prefs: UseBoundStore<StoreApi<Store>>;
 	filters: UseBoundStore<StoreApi<FiltersStore>>;
-	/** Prefix of the tutorial anchors (`<x>-barra`…); without it, there are no anchors. */
+	/** Prefix of the tutorial anchors (`<x>-bar`…); without it, there are no anchors. */
 	anchor: string | null;
 };
 
 export const LIBRARY_ORGANIZER: Organizer = {
 	prefs: useLibraryPrefs,
 	filters: useLibraryFilters,
-	anchor: "biblioteca",
+	anchor: "library",
 };
 
 export const PLAY_ORGANIZER: Organizer = {

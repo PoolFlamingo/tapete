@@ -9,7 +9,7 @@ import * as op from "./operations";
 /** How long the start-of-turn buttons last, in ms. */
 const VISIBLE_MS = 10_000;
 
-type TurnButton = "enderezar" | "robar" | "rad";
+type TurnButton = "untap" | "draw" | "rad";
 
 /**
  * **The on-screen table assists** (they are not rules):
@@ -38,8 +38,8 @@ export function TurnAssists() {
 		if (!active || turnNumber === 0 || seenTurn.current === turnNumber || !assists) return;
 		seenTurn.current = turnNumber;
 		const list: TurnButton[] = [];
-		if (!assists.untapAtStart) list.push("enderezar");
-		if (!assists.drawAtStart) list.push("robar");
+		if (!assists.untapAtStart) list.push("untap");
+		if (!assists.drawAtStart) list.push("draw");
 		if (rad > 0) list.push("rad");
 		setButtons(list);
 	}, [active, turnNumber, assists, rad]);
@@ -62,17 +62,17 @@ export function TurnAssists() {
 					className="animate-in rounded-full shadow-lg fade-in slide-in-from-right-4"
 					onClick={() => {
 						remove(b);
-						if (b === "enderezar") void op.untapAll();
-						else if (b === "robar") void op.drawCards();
+						if (b === "untap") void op.untapAll();
+						else if (b === "draw") void op.drawCards();
 						else void op.mill(rad);
 					}}
 				>
-					{b === "enderezar" ? (
+					{b === "untap" ? (
 						<>
 							<Icon icon="lucide:rotate-ccw" className="size-3.5" />
 							{t("Untap all")}
 						</>
-					) : b === "robar" ? (
+					) : b === "draw" ? (
 						<>
 							<Icon icon="lucide:hand" className="size-3.5" />
 							{t("Draw")}

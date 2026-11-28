@@ -1,6 +1,6 @@
 import type { Event } from "@/bindings/Event";
 import type { PlayerId } from "@/bindings/PlayerId";
-import { type Audio, audio as audioMesa, envelope, hasFreeSlot, random } from "./audio";
+import { type Audio, envelope, hasFreeSlot, random, audio as tableAudio } from "./audio";
 import { playSample, SAMPLES } from "./samples";
 
 /**
@@ -12,25 +12,25 @@ import { playSample, SAMPLES } from "./samples";
  * Table. The dice sounds, in `dice/`.
  */
 export type TableSound =
-	| "barajar"
-	| "robar"
-	| "girar"
-	| "jugar"
-	| "mover"
-	| "turno"
-	| "tuTurno"
+	| "shuffle"
+	| "draw"
+	| "tap"
+	| "play"
+	| "move"
+	| "turn"
+	| "yourTurn"
 	| "chat"
 	| "sparring";
 
 /** Which Settings > Table switch each sound belongs to. */
-export const SOUND_GROUP: Record<TableSound, "cartas" | "turno" | "chat"> = {
-	barajar: "cartas",
-	robar: "cartas",
-	girar: "cartas",
-	jugar: "cartas",
-	mover: "cartas",
-	turno: "turno",
-	tuTurno: "turno",
+export const SOUND_GROUP: Record<TableSound, "cards" | "turn" | "chat"> = {
+	shuffle: "cards",
+	draw: "cards",
+	tap: "cards",
+	play: "cards",
+	move: "cards",
+	turn: "turn",
+	yourTurn: "turn",
 	chat: "chat",
 	sparring: "chat",
 };
@@ -47,30 +47,30 @@ export function eventSound(
 ): TableSound | null {
 	const c = ev.change;
 	if (c.type === "sparring") return "sparring";
-	if (c.type === "restore") return c.undone === null ? "barajar" : null;
+	if (c.type === "restore") return c.undone === null ? "shuffle" : null;
 	if (c.type !== "action") return null;
 	// What was done by another player sounds like what was done.
 	const a = c.action.type === "perPlayer" ? c.action.action : c.action;
 	switch (a.type) {
 		case "draw":
-			return "robar";
+			return "draw";
 		case "shuffle":
 		case "mulligan":
 		case "shuffleAllIn":
 		case "allToBottomRandom":
-			return "barajar";
+			return "shuffle";
 		case "tap":
 		case "untapAll":
-			return "girar";
+			return "tap";
 		case "move":
-			return a.to.zone.type === "owned" && a.to.zone.zone === "battlefield" ? "jugar" : "mover";
+			return a.to.zone.type === "owned" && a.to.zone.zone === "battlefield" ? "play" : "move";
 		case "createToken":
 		case "tokenCopy":
 		case "playFaceDown":
-			return "jugar";
+			return "play";
 		case "passTurn":
 		case "skipTurn":
-			return me !== null && active === me ? "tuTurno" : "turno";
+			return me !== null && active === me ? "yourTurn" : "turn";
 		case "chat":
 		case "quickNotice":
 			// What I write does not notify me.
@@ -80,9 +80,9 @@ export function eventSound(
 	}
 }
 
-const audio = (group: "cartas" | "turno" | "chat"): Audio | null =>
-	audioMesa((m) =>
-		group === "cartas" ? m.cardSounds : group === "turno" ? m.turnSounds : m.chatSounds,
+const audio = (group: "cards" | "turn" | "chat"): Audio | null =>
+	tableAudio((m) =>
+		group === "cards" ? m.cardSounds : group === "turn" ? m.turnSounds : m.chatSounds,
 	);
 
 /** A note with a bell envelope: rises quickly and fades. */
@@ -143,38 +143,38 @@ function playWithoutNet(s: TableSound) {
 	if (!a || !hasFreeSlot(a.ctx)) return;
 	const t = a.ctx.currentTime;
 	// The card ones, with real samples; if they are not ready yet, the synthesized one plays.
-	if (s === "barajar" && playSample(a, SAMPLES.barajar, { t, volume: 0.8 })) return;
-	if (s === "robar" && playSample(a, SAMPLES.robar, { t, volume: 0.7 })) return;
-	if (s === "girar" && playSample(a, SAMPLES.girar, { t, volume: 0.6 })) return;
-	if (s === "jugar" && playSample(a, SAMPLES.jugar, { t, volume: 0.9 })) return;
-	if (s === "mover" && playSample(a, SAMPLES.mover, { t, volume: 0.45 })) return;
+	if (s === "shuffle" && playSample(a, SAMPLES.shuffle, { t, volume: 0.8 })) return;
+	if (s === "draw" && playSample(a, SAMPLES.draw, { t, volume: 0.7 })) return;
+	if (s === "tap" && playSample(a, SAMPLES.tap, { t, volume: 0.6 })) return;
+	if (s === "play" && playSample(a, SAMPLES.play, { t, volume: 0.9 })) return;
+	if (s === "move" && playSample(a, SAMPLES.move, { t, volume: 0.45 })) return;
 	switch (s) {
-		case "barajar":
+		case "shuffle":
 			// A fan of accelerating clicks, like cards coming together.
 			for (let i = 0; i < 14; i++) {
 				paperSound(a, t + (i / 14) ** 0.8 * 0.5, random(2600, 4200), 1.4, random(0.12, 0.22), 0.04);
 			}
 			break;
-		case "robar":
+		case "draw":
 			paperSound(a, t, 2200, 0.8, 0.28, 0.1);
 			paperSound(a, t + 0.05, 4200, 1.5, 0.12, 0.05);
 			break;
-		case "girar":
+		case "tap":
 			paperSound(a, t, 1500, 1.1, 0.2, 0.05);
 			hit(a, t + 0.03, 240, 0.12);
 			break;
-		case "jugar":
+		case "play":
 			paperSound(a, t, 3000, 1.2, 0.3, 0.04);
 			hit(a, t, 170, 0.4);
 			break;
-		case "mover":
+		case "move":
 			paperSound(a, t, 2800, 1.2, 0.16, 0.035);
 			break;
-		case "turno":
+		case "turn":
 			tone(a, t, 523.25, 0.16, 0.35, "sine");
 			tone(a, t + 0.09, 392, 0.12, 0.4, "sine");
 			break;
-		case "tuTurno":
+		case "yourTurn":
 			tone(a, t, 659.25, 0.2, 0.4, "triangle");
 			tone(a, t + 0.11, 880, 0.2, 0.45, "triangle");
 			tone(a, t + 0.22, 1318.5, 0.16, 0.6, "sine");

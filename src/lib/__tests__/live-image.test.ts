@@ -5,9 +5,9 @@ import { LatestLoad } from "@/lib/live-image";
 function manualLoader() {
 	const pending: { url: string; ready: (ok: boolean) => void }[] = [];
 	return {
-		pendientes: pending,
+		pending: pending,
 		load: (url: string, ready: (ok: boolean) => void) => pending.push({ url, ready: ready }),
-		acabar(ok = true) {
+		finish(ok = true) {
 			const p = pending.shift();
 			p?.ready(ok);
 			return p?.url;
@@ -20,38 +20,38 @@ describe("LatestLoad", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
 		const payload = new LatestLoad(c.load, (u) => seenIds.push(u));
-		payload.pedir("a");
-		payload.pedir("b");
-		payload.pedir("c");
-		payload.pedir("d");
-		expect(c.pendientes.map((p) => p.url)).toEqual(["a"]);
-		c.acabar();
+		payload.request("a");
+		payload.request("b");
+		payload.request("c");
+		payload.request("d");
+		expect(c.pending.map((p) => p.url)).toEqual(["a"]);
+		c.finish();
 		// «b» and «c» are skipped: after «a» it goes straight to «d».
-		expect(c.pendientes.map((p) => p.url)).toEqual(["d"]);
-		c.acabar();
+		expect(c.pending.map((p) => p.url)).toEqual(["d"]);
+		c.finish();
 		expect(seenIds).toEqual(["a", "d"]);
-		expect(payload.ocupado).toBe(false);
+		expect(payload.busy).toBe(false);
 	});
 
 	it("an image that fails is not shown, but it goes on with the next one", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
 		const payload = new LatestLoad(c.load, (u) => seenIds.push(u));
-		payload.pedir("mala");
-		payload.pedir("buena");
-		c.acabar(false);
-		c.acabar(true);
+		payload.request("mala");
+		payload.request("buena");
+		c.finish(false);
+		c.finish(true);
 		expect(seenIds).toEqual(["buena"]);
 	});
 
 	it("requesting the one already loading does not repeat it", () => {
 		const c = manualLoader();
 		const payload = new LatestLoad(c.load, () => {});
-		payload.pedir("a");
-		payload.pedir("b");
-		payload.pedir("a");
-		c.acabar();
-		expect(c.pendientes).toHaveLength(0);
+		payload.request("a");
+		payload.request("b");
+		payload.request("a");
+		c.finish();
+		expect(c.pending).toHaveLength(0);
 	});
 
 	it("reports when it is busy", () => {
@@ -62,10 +62,10 @@ describe("LatestLoad", () => {
 			() => {},
 			(o) => states.push(o),
 		);
-		payload.pedir("a");
-		payload.pedir("b");
-		c.acabar();
-		c.acabar();
+		payload.request("a");
+		payload.request("b");
+		c.finish();
+		c.finish();
 		// Busy from «a» to «b» without going idle in between.
 		expect(states).toEqual([true, false]);
 	});
@@ -76,9 +76,9 @@ describe("LatestLoad", () => {
 			(_u, ready) => ready(true),
 			(u) => seenIds.push(u),
 		);
-		payload.pedir("a");
-		payload.pedir("b");
+		payload.request("a");
+		payload.request("b");
 		expect(seenIds).toEqual(["a", "b"]);
-		expect(payload.ocupado).toBe(false);
+		expect(payload.busy).toBe(false);
 	});
 });

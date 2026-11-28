@@ -149,13 +149,13 @@ function perFaces({
 			{c}
 		</div>
 	);
-	return { view: view, cambiarVista: changeView, porCara: perFace, content: content };
+	return { view: view, changeView: changeView, perFace: perFace, content: content };
 }
 
 /** The form on the right, in tabs. */
 /** On a phone the six do not fit in equal parts: each one is as wide as its text. */
 const TAB_CLASSES =
-	"[[data-formato=movil]_&]:flex-auto [[data-formato=movil]_&]:px-1 [[data-formato=movil]_&]:leading-tight [[data-formato=movil]_&]:whitespace-normal";
+	"[[data-form-factor=phone]_&]:flex-auto [[data-form-factor=phone]_&]:px-1 [[data-form-factor=phone]_&]:leading-tight [[data-form-factor=phone]_&]:whitespace-normal";
 
 export function Form({
 	design,
@@ -179,12 +179,7 @@ export function Form({
 	onCollection?: (c: Collection) => void;
 }) {
 	const { t } = useLang();
-	const {
-		view,
-		cambiarVista: changeView,
-		porCara: perFace,
-		content,
-	} = perFaces({
+	const { view, changeView, perFace, content } = perFaces({
 		design,
 		change: change,
 		face: face,
@@ -193,36 +188,36 @@ export function Form({
 	});
 	return (
 		<Tabs
-			defaultValue="carta"
+			defaultValue="card"
 			className="flex h-full min-h-0 flex-col gap-0"
-			data-tutorial="disenar-formulario"
+			data-tutorial="design-form"
 		>
 			{/* A phone in landscape with the keyboard: only about 120 dp are left, for the field. */}
-			<div className="shrink-0 border-b px-2.5 py-2 landscape:[[data-formato=movil][data-teclado]_&]:hidden">
-				<TabsList className="w-full [[data-formato=movil]_&]:h-11">
-					<TabsTrigger className={TAB_CLASSES} value="carta">
+			<div className="shrink-0 border-b px-2.5 py-2 landscape:[[data-form-factor=phone][data-keyboard]_&]:hidden">
+				<TabsList className="w-full [[data-form-factor=phone]_&]:h-11">
+					<TabsTrigger className={TAB_CLASSES} value="card">
 						{t("Card")}
 					</TabsTrigger>
-					<TabsTrigger className={TAB_CLASSES} value="textos">
+					<TabsTrigger className={TAB_CLASSES} value="texts">
 						{t("Texts")}
 					</TabsTrigger>
-					<TabsTrigger className={TAB_CLASSES} value="arte">
+					<TabsTrigger className={TAB_CLASSES} value="art">
 						{t("Art")}
 					</TabsTrigger>
-					<TabsTrigger className={TAB_CLASSES} value="marco">
+					<TabsTrigger className={TAB_CLASSES} value="frame">
 						{t("Frame")}
 					</TabsTrigger>
-					<TabsTrigger className={TAB_CLASSES} value="pie">
+					<TabsTrigger className={TAB_CLASSES} value="footer">
 						{t("Footer")}
 					</TabsTrigger>
-					<TabsTrigger className={TAB_CLASSES} value="ajustes">
+					<TabsTrigger className={TAB_CLASSES} value="settings">
 						{t("Fine tuning")}
 					</TabsTrigger>
 				</TabsList>
 			</div>
 			<ScrollArea className="min-h-0 flex-1">
 				<div className="p-2.5">
-					<TabsContent value="carta" className="flex flex-col gap-3">
+					<TabsContent value="card" className="flex flex-col gap-3">
 						{perFace}
 						{content(
 							<CardTab
@@ -235,11 +230,11 @@ export function Form({
 							/>,
 						)}
 					</TabsContent>
-					<TabsContent value="textos" className="flex flex-col gap-3">
+					<TabsContent value="texts" className="flex flex-col gap-3">
 						<PartSelector design={design} face={face} setFace={setFace} summary={summary} />
 						<TextsTab design={design} change={change} face={face} />
 					</TabsContent>
-					<TabsContent value="arte" className="flex flex-col gap-3">
+					<TabsContent value="art" className="flex flex-col gap-3">
 						<PartSelector design={design} face={face} setFace={setFace} summary={summary} />
 						{summary?.ownArt === false ? (
 							<div className="flex flex-col items-start gap-2 text-xs text-muted-foreground">
@@ -254,7 +249,7 @@ export function Form({
 							<ArtTab design={design} change={change} face={face} />
 						)}
 					</TabsContent>
-					<TabsContent value="marco" className="flex flex-col gap-3">
+					<TabsContent value="frame" className="flex flex-col gap-3">
 						{perFace}
 						{content(
 							<FrameTab
@@ -265,10 +260,10 @@ export function Form({
 							/>,
 						)}
 					</TabsContent>
-					<TabsContent value="pie">
+					<TabsContent value="footer">
 						<FooterTab design={design} change={change} collections={collections} />
 					</TabsContent>
-					<TabsContent value="ajustes" className="flex flex-col gap-3">
+					<TabsContent value="settings" className="flex flex-col gap-3">
 						{perFace}
 						{content(
 							<SettingsTab
@@ -489,7 +484,7 @@ function CardTab({
 		f?.power != null && f.toughness != null
 			? `${f.power}/${f.toughness}`
 			: (f?.loyalty ?? f?.defense);
-	const none = "__ninguna";
+	const none = "__none";
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-2.5">
@@ -537,7 +532,7 @@ function CardTab({
 				size="sm"
 				variant="outline"
 				className="self-end"
-				onClick={() => useUi.getState().open({ kind: "colecciones" })}
+				onClick={() => useUi.getState().open({ kind: "collections" })}
 			>
 				{t("Manage collections…")}
 			</Button>
@@ -572,10 +567,10 @@ function TextsTab({
 	// The deck's design language and, below it, English (the original); with English, Spanish. The
 	// texts of the other languages are kept all the same.
 	const langs: DesignLang[] = designLang === "en" ? ["en", "es"] : [designLang, "en"];
-	const languages = langs.map((lang) => ({ lang, nombre: languageInfo(lang).native }));
+	const languages = langs.map((lang) => ({ lang, name: languageInfo(lang).native }));
 	return (
 		<div className="flex flex-col gap-3">
-			{languages.map(({ lang, nombre: name }) => {
+			{languages.map(({ lang, name }) => {
 				const tx = textsFor(texts, lang);
 				const byHand = tx.rulesOverride !== undefined;
 				return (
@@ -732,7 +727,7 @@ function ArtTab({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="grid grid-cols-2 gap-1.5 [[data-tactil]_&_button]:h-auto [[data-tactil]_&_button]:py-2 [[data-tactil]_&_button]:whitespace-normal">
+			<div className="grid grid-cols-2 gap-1.5 [[data-touch]_&_button]:h-auto [[data-touch]_&_button]:py-2 [[data-touch]_&_button]:whitespace-normal">
 				<Button size="sm" variant="outline" onClick={upload} disabled={busy}>
 					<Icon icon="lucide:upload" />
 					{t("Upload image…")}
@@ -1015,7 +1010,7 @@ export function FrameEditor({
 						value={color.hex}
 						onChange={(e) => onChange({ ...frame, color: { kind: "custom", hex: e.target.value } })}
 						aria-label={t("Colour")}
-						className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-tactil]_&]:h-11 [[data-tactil]_&]:w-16"
+						className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-touch]_&]:h-11 [[data-touch]_&]:w-16"
 					/>
 				</Row>
 			)}
@@ -1070,7 +1065,7 @@ export function FrameEditor({
 								})
 							}
 							aria-label={t("Tint")}
-							className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-tactil]_&]:h-11 [[data-tactil]_&]:w-16"
+							className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-touch]_&]:h-11 [[data-touch]_&]:w-16"
 						/>
 					</Row>
 					<SliderRow
@@ -1099,7 +1094,7 @@ export function FrameEditor({
  */
 function frameOf(design: CardDesign, collections: Collection[]) {
 	const col = collections.find((c) => c.id === design.collection);
-	return { col, propio: design.frame !== undefined, frame: design.frame ?? col?.frame ?? FACTORY };
+	return { col, own: design.frame !== undefined, frame: design.frame ?? col?.frame ?? FACTORY };
 }
 
 /**
@@ -1118,7 +1113,7 @@ function EditableFrame({
 	packs: PackInfo[];
 }) {
 	const { t } = useLang();
-	const { propio: own, frame } = frameOf(design, collections);
+	const { own, frame } = frameOf(design, collections);
 	return (
 		<>
 			<SwitchRow

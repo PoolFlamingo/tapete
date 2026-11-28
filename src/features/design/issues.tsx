@@ -25,7 +25,7 @@ const LEVELS: {
 		empty: markForTranslation("There are no errors to show."),
 	},
 	{
-		level: "aviso",
+		level: "warning",
 		icon: "lucide:triangle-alert",
 		color: "text-amber-700 dark:text-amber-400",
 		title: markForTranslation("Warnings"),
@@ -66,7 +66,7 @@ export function Issues({
 }) {
 	if (compact)
 		return (
-			<div className="flex flex-col items-end" data-tutorial="disenar-incidencias">
+			<div className="flex flex-col items-end" data-tutorial="design-issues">
 				{LEVELS.map((n) => {
 					const ofThisLevel = notices.filter((a) => warningLevel(a) === n.level);
 					if (ofThisLevel.length === 0) return null;
@@ -84,8 +84,8 @@ export function Issues({
 		);
 	return (
 		<div
-			className="flex h-8 shrink-0 items-center gap-1 border-t px-2 [[data-tactil]_&]:h-11"
-			data-tutorial="disenar-incidencias"
+			className="flex h-8 shrink-0 items-center gap-1 border-t px-2 [[data-touch]_&]:h-11"
+			data-tutorial="design-issues"
 		>
 			{LEVELS.map((n) => (
 				<CountBadge
@@ -136,7 +136,7 @@ function CountBadge({
 					ref={button}
 					type="button"
 					className={cn(
-						"flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium tabular-nums outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [[data-tactil]_&]:h-11 [[data-tactil]_&]:min-w-11 [[data-tactil]_&]:justify-center",
+						"flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium tabular-nums outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [[data-touch]_&]:h-11 [[data-touch]_&]:min-w-11 [[data-touch]_&]:justify-center",
 						notices.length > 0 ? color : "text-muted-foreground/60",
 					)}
 					aria-label={`${t(title)}: ${notices.length}`}

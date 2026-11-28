@@ -181,7 +181,7 @@ type PaintedFace = {
 
 /**
  * Applies rotation `m` to the faces of a die already mounted in the SVG
- * (`data-cara`): hides those not looking at the player and gives the others
+ * (`data-face`): hides those not looking at the player and gives the others
  * their affine transformation and shade.
  */
 function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
@@ -190,7 +190,7 @@ function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
 		m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
 		m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
 	];
-	const groups = svg.querySelectorAll<SVGGElement>("[data-cara]");
+	const groups = svg.querySelectorAll<SVGGElement>("[data-face]");
 	faces.forEach((face, i) => {
 		const el = groups[i];
 		if (!el) return;
@@ -210,7 +210,7 @@ function paintDie(svg: SVGSVGElement, faces: PaintedFace[], m: M3) {
 		);
 		el.removeAttribute("display");
 		const luminance = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
-		el.querySelector("[data-luz]")?.setAttribute("fill-opacity", String(0.5 * (1 - luminance)));
+		el.querySelector("[data-light]")?.setAttribute("fill-opacity", String(0.5 * (1 - luminance)));
 	});
 }
 
@@ -219,8 +219,8 @@ function paintCoin(svg: SVGSVGElement, fi: number) {
 	const cos = Math.cos(fi);
 	const dy = (Math.sin(fi) * THICKNESS) / 2;
 	const front = cos >= 0;
-	const [face, tails, edge, backFace] = ["cara", "cruz", "canto", "trasera"].map((k) =>
-		svg.querySelector<SVGElement>(`[data-moneda="${k}"]`),
+	const [face, tails, edge, backFace] = ["heads", "tails", "edge", "back-face"].map((k) =>
+		svg.querySelector<SVGElement>(`[data-coin="${k}"]`),
 	);
 	// The visible face, with its center moved forward half the thickness; behind, the edge.
 	const visible = front ? face : tails;
@@ -239,7 +239,7 @@ function paintCoin(svg: SVGSVGElement, fi: number) {
 	edge?.setAttribute("height", String(Math.abs(dy) * 2));
 	// A bit darker the more edge-on it is.
 	visible
-		?.querySelector("[data-luz]")
+		?.querySelector("[data-light]")
 		?.setAttribute("fill-opacity", String(0.3 * (1 - Math.abs(cos))));
 }
 
@@ -282,7 +282,7 @@ function CssDie({ p, style, background }: { p: RollPiece; style: DiceStyle; back
 								{...ink}
 							/>
 						);
-				} else if (p.shape === "dado" && t === 4) {
+				} else if (p.shape === "die" && t === 4) {
 					const corners = d4Corners(g, g.values, i);
 					const size = d * 0.17;
 					inner = pl.dots.map(([x, y], k) => (
@@ -301,7 +301,7 @@ function CssDie({ p, style, background }: { p: RollPiece; style: DiceStyle; back
 							{corners[k]}
 						</text>
 					));
-				} else if (p.shape === "dado") {
+				} else if (p.shape === "die") {
 					const text = faceText(t, g.values[i], p.tens);
 					const size =
 						d * (t === 10 ? 0.2 : t >= 12 || t === 8 ? 0.26 : 0.34) * (text.length > 2 ? 0.78 : 1);
@@ -321,7 +321,7 @@ function CssDie({ p, style, background }: { p: RollPiece; style: DiceStyle; back
 					);
 				}
 				return (
-					<g key={i} data-cara={i} display="none">
+					<g key={i} data-face={i} display="none">
 						<clipPath id={clipId}>
 							<polygon points={points} />
 						</clipPath>
@@ -343,7 +343,7 @@ function CssDie({ p, style, background }: { p: RollPiece; style: DiceStyle; back
 							clipPath={`url(#${CSS.escape(clipId)})`}
 						/>
 						<polygon
-							data-luz
+							data-light
 							points={points}
 							fill="#000"
 							fillOpacity={0}
@@ -368,8 +368,8 @@ function CssCoin({ style }: { style: DiceStyle }) {
 	const metal = METALS[style.coin];
 	const r = COIN / 2;
 	const shine = `${id}-brillo`;
-	const face = (k: "cara" | "cruz", symbol: string) => (
-		<g data-moneda={k} display="none">
+	const face = (k: "heads" | "tails", symbol: string) => (
+		<g data-coin={k} display="none">
 			<circle r={r} fill={`url(#${CSS.escape(shine)})`} stroke={metal.border} strokeWidth={3} />
 			<circle r={r - 8} fill="none" stroke={metal.border} strokeOpacity={0.35} strokeWidth={1.5} />
 			<path
@@ -380,7 +380,7 @@ function CssCoin({ style }: { style: DiceStyle }) {
 				strokeWidth={5}
 				paintOrder="stroke"
 			/>
-			<circle data-luz r={r} fill="#000" fillOpacity={0} />
+			<circle data-light r={r} fill="#000" fillOpacity={0} />
 		</g>
 	);
 	return (
@@ -396,10 +396,10 @@ function CssCoin({ style }: { style: DiceStyle }) {
 					<stop offset="1" stopColor={metal.dark} />
 				</radialGradient>
 			</defs>
-			<ellipse data-moneda="trasera" rx={r} ry={r} fill={metal.dark} />
-			<rect data-moneda="canto" width={COIN} fill={metal.edge} />
-			{face("cara", HEADS)}
-			{face("cruz", TAILS)}
+			<ellipse data-coin="back-face" rx={r} ry={r} fill={metal.dark} />
+			<rect data-coin="edge" width={COIN} fill={metal.edge} />
+			{face("heads", HEADS)}
+			{face("tails", TAILS)}
 		</svg>
 	);
 }
@@ -434,16 +434,16 @@ export function CssDice({
 			const t = dieTypeOf(p);
 			return {
 				p,
-				fin: {
+				end: {
 					x: (col - (perRow - 1) / 2) * 108 + between(r, -12, 12),
 					y: row * 108 - 40 + between(r, -12, 12),
 				},
-				inicio: { x: between(r, -120, 120), y: 340 },
-				giros: [randomRotation(r), randomRotation(r), randomRotation(r)] as Q[],
-				vueltas: 3 + Math.floor(r() * 3),
-				azarSonido: r(),
-				final: p.shape === "moneda" ? null : finalRotation(p, between(r, -0.25, 0.25)),
-				caras:
+				start: { x: between(r, -120, 120), y: 340 },
+				spins: [randomRotation(r), randomRotation(r), randomRotation(r)] as Q[],
+				turns: 3 + Math.floor(r() * 3),
+				soundRandom: r(),
+				final: p.shape === "coin" ? null : finalRotation(p, between(r, -0.25, 0.25)),
+				faces:
 					t === null
 						? []
 						: geometry(t).faces.map((_, k) => {
@@ -458,9 +458,9 @@ export function CssDice({
 		const root = stage.current;
 		if (!root) return;
 		const nodes = pieces.map((_, i) => ({
-			lugar: root.querySelector<HTMLElement>(`[data-lugar="${i}"]`),
-			sombra: root.querySelector<HTMLElement>(`[data-sombra="${i}"]`),
-			svg: root.querySelector<SVGSVGElement>(`[data-lugar="${i}"] svg`),
+			spot: root.querySelector<HTMLElement>(`[data-die-spot="${i}"]`),
+			shadow: root.querySelector<HTMLElement>(`[data-die-shadow="${i}"]`),
+			svg: root.querySelector<SVGSVGElement>(`[data-die-spot="${i}"] svg`),
 		}));
 		const delay = (i: number) => i * 45;
 		const total = DURATION + delay(pieces.length - 1);
@@ -468,12 +468,12 @@ export function CssDice({
 		/** Paints each piece at `ms` from the start of the roll. */
 		const paint = (ms: number) => {
 			pieces.forEach((x, i) => {
-				const { lugar: place, sombra: shadow, svg } = nodes[i];
+				const { spot: place, shadow, svg } = nodes[i];
 				if (!place || !shadow || !svg) return;
 				const time = Math.min(1, Math.max(0, (ms - delay(i)) / DURATION));
 				const [k, f] = segmentAt(progressAt(time));
-				const px = x.inicio.x + (x.fin.x - x.inicio.x) * mix(KEYFRAME_PATH, k, f);
-				const py = x.inicio.y + (x.fin.y - x.inicio.y) * mix(KEYFRAME_PATH, k, f);
+				const px = x.start.x + (x.end.x - x.start.x) * mix(KEYFRAME_PATH, k, f);
+				const py = x.start.y + (x.end.y - x.start.y) * mix(KEYFRAME_PATH, k, f);
 				const height = mix(HEIGHTS, k, f);
 				place.style.transform = `translate(${px}px,${py - height}px) scale(${1 + height / 260})`;
 				shadow.style.transform = `translate(${px + 8}px,${py + 10}px) scale(${1 + height / 120})`;
@@ -481,12 +481,12 @@ export function CssDice({
 				if (x.final === null) {
 					// The coin spins on its axis and ends up heads or tails.
 					const turns =
-						(x.vueltas * 360 + (x.p.shape === "moneda" && x.p.face ? 0 : 180)) *
+						(x.turns * 360 + (x.p.shape === "coin" && x.p.face ? 0 : 180)) *
 						mix([0, 0.62, 0.86, 1, 1], k, f);
 					paintCoin(svg, (turns * Math.PI) / 180 + TILT_ANGLE);
 				} else {
-					const keyframes = [...x.giros, x.final, x.final];
-					paintDie(svg, x.caras, fromQuaternion(slerp(keyframes[k], keyframes[k + 1], f)));
+					const keyframes = [...x.spins, x.final, x.final];
+					paintDie(svg, x.faces, fromQuaternion(slerp(keyframes[k], keyframes[k + 1], f)));
 				}
 			});
 		};
@@ -494,12 +494,12 @@ export function CssDice({
 		paint(0);
 		pieces.forEach((x, i) => {
 			if (!sound) return;
-			const coin = x.p.shape === "moneda";
+			const coin = x.p.shape === "coin";
 			if (coin && i === 0) tossCoin();
 			for (const [m, force] of BOUNCES) {
 				const s = (delay(i) + timeFor(KEYFRAME_TIMES[m]) * DURATION) / 1000;
 				if (coin) coinHit(force, s);
-				else dieHit(force * (0.8 + 0.4 * x.azarSonido), s);
+				else dieHit(force * (0.8 + 0.4 * x.soundRandom), s);
 			}
 		});
 		let alive = true;
@@ -522,13 +522,13 @@ export function CssDice({
 	return (
 		<div ref={stage} className="absolute inset-0 flex items-center justify-center">
 			{pieces.map((_, i) => (
-				<div key={`s${i}`} data-sombra={i} className="absolute size-0 opacity-0">
+				<div key={`s${i}`} data-die-shadow={i} className="absolute size-0 opacity-0">
 					<div className="absolute -top-8 -left-10 h-16 w-20 rounded-full bg-black/60 blur-md" />
 				</div>
 			))}
 			{pieces.map((x, i) => (
-				<div key={i} data-lugar={i} className="absolute size-0">
-					{x.p.shape === "moneda" ? (
+				<div key={i} data-die-spot={i} className="absolute size-0">
+					{x.p.shape === "coin" ? (
 						<CssCoin style={style} />
 					) : (
 						<CssDie p={x.p} style={style} background={background} />

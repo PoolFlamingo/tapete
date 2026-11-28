@@ -60,7 +60,7 @@ describe("quick message and ping keys", () => {
 		expect(communicationKey(e("KeyA", { altKey: true }))).toBeNull();
 	});
 	it("each quick message and each ping has its shortcut in the table, without repeats", () => {
-		const keys = SHORTCUTS.filter((a) => a.context === "mesa").map((a) => a.keyName);
+		const keys = SHORTCUTS.filter((a) => a.context === "table").map((a) => a.keyName);
 		for (const a of QUICK_MESSAGES) expect(keys).toContain(a.keyName);
 		for (const s of PINGS) expect(keys).toContain(s.keyName);
 		expect(new Set(keys).size).toBe(keys.length);

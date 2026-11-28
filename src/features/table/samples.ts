@@ -1,4 +1,4 @@
-import { type Audio, audio as audioMesa, random } from "./audio";
+import { type Audio, random, audio as tableAudio } from "./audio";
 
 /**
  * **The table's sound samples**: cards (`card-*`) and dice (`die-*`, `dice-*`)
@@ -20,13 +20,13 @@ const SLIDES = [
 ] as const;
 
 export const SAMPLES = {
-	barajar: ["card-shuffle", "card-fan-1", "card-fan-2"],
-	robar: SLIDES,
-	girar: ["card-shove-1", "card-shove-4"],
-	jugar: ["card-place-1", "card-place-2", "card-place-4"],
-	mover: SLIDES,
-	golpeDado: ["die-throw-1", "die-throw-3", "die-throw-4", "dice-throw-2"],
-	agitarDados: ["dice-shake-1", "dice-shake-2", "dice-shake-3"],
+	shuffle: ["card-shuffle", "card-fan-1", "card-fan-2"],
+	draw: SLIDES,
+	tap: ["card-shove-1", "card-shove-4"],
+	play: ["card-place-1", "card-place-2", "card-place-4"],
+	move: SLIDES,
+	dieHit: ["die-throw-1", "die-throw-3", "die-throw-4", "dice-throw-2"],
+	diceShake: ["dice-shake-1", "dice-shake-2", "dice-shake-3"],
 } as const;
 
 const LOADERS = import.meta.glob<string>("./samples/*.wav", {
@@ -64,16 +64,16 @@ export function preload(ctx: AudioContext, names: readonly string[]) {
 
 /** Loads the samples of the sounds that are on when opening the table. */
 export function preloadSamples() {
-	const cards = audioMesa((m) => m.cardSounds);
+	const cards = tableAudio((m) => m.cardSounds);
 	if (cards) {
-		for (const g of ["barajar", "robar", "girar", "jugar", "mover"] as const) {
+		for (const g of ["shuffle", "draw", "tap", "play", "move"] as const) {
 			preload(cards.ctx, SAMPLES[g]);
 		}
 	}
-	const dice = audioMesa((m) => m.diceSounds);
+	const dice = tableAudio((m) => m.diceSounds);
 	if (dice) {
-		preload(dice.ctx, SAMPLES.golpeDado);
-		preload(dice.ctx, SAMPLES.agitarDados);
+		preload(dice.ctx, SAMPLES.dieHit);
+		preload(dice.ctx, SAMPLES.diceShake);
 	}
 }
 

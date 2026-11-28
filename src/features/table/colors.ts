@@ -97,7 +97,7 @@ export const PT_COUNTERS = [
 
 /**
  * The rest of the counter kinds from real cards (taken from Scryfall's rules
- * text, without the player or ability ones). `tipo` is the rules name in English
+ * text, without the player or ability ones). `kind` is the rules name in English
  * (what the game stores, the same for all players) and `nombre`, the English
  * name that each language translates with that of the printed cards; one that
  * was never printed in a language shows the English name. The dialog lets you

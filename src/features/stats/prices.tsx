@@ -60,7 +60,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 								k: p.key,
 								n: currency === "eur" ? p.eur : p.usd,
 								txt: t(TYPES[p.key]?.name ?? p.key),
-								clase: TYPES[p.key]?.className,
+								className: TYPES[p.key]?.className,
 							}))
 							.sort((a, b) => b.n - a.n)}
 					/>
@@ -115,7 +115,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 												aria-label={t("Select in the deck")}
 												// touch: without a mouse there is no row “hover”; the button is always
 												// visible.
-												className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-tactil]_&]:opacity-100"
+												className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-touch]_&]:opacity-100"
 												onClick={() =>
 													selectInDeck(
 														c.ids,

@@ -36,7 +36,7 @@ import { STYLES } from "./texts";
  * there) and the state of the mana symbols.
  */
 export function ResourcesDialog() {
-	const isOpen = useUi((s) => s.dialog?.kind === "recursosDiseno");
+	const isOpen = useUi((s) => s.dialog?.kind === "designResources");
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
@@ -92,7 +92,7 @@ function Content() {
 	};
 
 	const importFonts = () =>
-		runBusy("letra", async () => {
+		runBusy("font", async () => {
 			const filePaths = await openForImport({
 				multiple: true,
 				filters: [{ name: t("Fonts"), extensions: ["ttf", "otf"] }],
@@ -118,7 +118,7 @@ function Content() {
 		});
 
 	const refreshSymbols = async () => {
-		setBusy("simbolos");
+		setBusy("symbols");
 		try {
 			setSymbols(await call("symbols_status", { refresh: true }));
 			touched.current = true;
@@ -142,26 +142,26 @@ function Content() {
 			<DialogHeader>
 				<DialogTitle>{t("Fonts, frames and symbols")}</DialogTitle>
 				{/* In landscape, the height is for the lists. */}
-				<DialogDescription className="text-xs landscape:[[data-formato=movil]_&]:sr-only">
+				<DialogDescription className="text-xs landscape:[[data-form-factor=phone]_&]:sr-only">
 					{t(
 						"What the editor uses to draw cards. The built-in ones are always there; add your own here.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
-			<Tabs defaultValue="letras" className="flex min-h-0 flex-1 flex-col">
+			<Tabs defaultValue="fonts" className="flex min-h-0 flex-1 flex-col">
 				<TabsList>
-					<TabsTrigger value="letras" className="text-xs">
+					<TabsTrigger value="fonts" className="text-xs">
 						{t("Fonts")}
 					</TabsTrigger>
 					<TabsTrigger value="packs" className="text-xs">
 						{t("Frame packs")}
 					</TabsTrigger>
-					<TabsTrigger value="simbolos" className="text-xs">
+					<TabsTrigger value="symbols" className="text-xs">
 						{t("Symbols")}
 					</TabsTrigger>
 				</TabsList>
 
-				<TabsContent value="letras" className="flex min-h-0 flex-1 flex-col gap-2.5">
+				<TabsContent value="fonts" className="flex min-h-0 flex-1 flex-col gap-2.5">
 					<div className="flex flex-wrap items-center gap-2.5">
 						<p className="min-w-48 flex-1 text-xs text-muted-foreground">
 							{t(
@@ -169,7 +169,7 @@ function Content() {
 							)}
 						</p>
 						<Button size="sm" variant="outline" onClick={importFonts} disabled={busy !== null}>
-							{busy === "letra" ? (
+							{busy === "font" ? (
 								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
 								<Icon icon="lucide:type" />
@@ -181,7 +181,7 @@ function Content() {
 						<FreeFonts
 							busy={busy}
 							download={(id) =>
-								runBusy(`libre-${id}`, () =>
+								runBusy(`free-${id}`, () =>
 									call("font_free_download", { id }).then((l) => {
 										useUi.getState().announce(t("Font “{n}” downloaded", { n: l.family }));
 									}),
@@ -321,7 +321,7 @@ function Content() {
 					</ScrollArea>
 				</TabsContent>
 
-				<TabsContent value="simbolos" className="flex flex-col gap-2.5">
+				<TabsContent value="symbols" className="flex flex-col gap-2.5">
 					<p className="text-xs text-muted-foreground">
 						{t(
 							"Mana and rules symbols come from Scryfall: they're downloaded the first time and refreshed every month.",
@@ -348,7 +348,7 @@ function Content() {
 							)}
 						</div>
 						<Button size="sm" variant="outline" onClick={refreshSymbols} disabled={busy !== null}>
-							{busy === "simbolos" ? (
+							{busy === "symbols" ? (
 								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
 								<Icon icon="lucide:refresh-cw" />
@@ -481,14 +481,14 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 	const [picked, setPicked] = useState<number | null>(null);
 	const hasDeck = useDeck((s) => s.deck !== null);
 	const extras = pack.extras
-		.map((e, i) => ({ ...e, indice: i }))
+		.map((e, i) => ({ ...e, index: i }))
 		.filter((e) => e.kind === typeValue);
 	const current = picked !== null ? pack.extras[picked] : null;
-	const applyExtra = async (usage: "reverso" | "carta") => {
+	const applyExtra = async (usage: "back" | "card") => {
 		if (!current) return;
 		try {
 			const img = await call("pack_extra_use", { id: pack.id, path: current.path });
-			if (usage === "reverso") {
+			if (usage === "back") {
 				useDeck.getState().apply(() => ({ defaultBack: img }));
 				useUi.getState().announce(t("Deck back changed"));
 			} else {
@@ -518,17 +518,17 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			</div>
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5 p-1">
 				{extras.map((e) => (
-					<WithTooltip key={e.indice} content={e.name}>
+					<WithTooltip key={e.index} content={e.name}>
 						<button
 							type="button"
-							onClick={() => setPicked(e.indice)}
+							onClick={() => setPicked(e.index)}
 							className={cn(
 								"overflow-hidden rounded-[6%] ring-offset-1 transition-shadow",
-								picked === e.indice ? "ring-2 ring-primary" : "hover:ring-1 hover:ring-border",
+								picked === e.index ? "ring-2 ring-primary" : "hover:ring-1 hover:ring-border",
 							)}
 						>
 							<img
-								src={extraUrl(pack.id, e.indice)}
+								src={extraUrl(pack.id, e.index)}
 								alt=""
 								loading="lazy"
 								decoding="async"
@@ -541,7 +541,7 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			{/* The image name goes in a tooltip, which does not show with a finger: the chosen one
 			    says it here. */}
 			{current && (
-				<p className="hidden truncate text-[11px] text-muted-foreground [[data-tactil]_&]:block">
+				<p className="hidden truncate text-[11px] text-muted-foreground [[data-touch]_&]:block">
 					{current.name}
 				</p>
 			)}
@@ -555,12 +555,12 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 					size="sm"
 					variant="outline"
 					disabled={!current || !hasDeck}
-					onClick={() => applyExtra("reverso")}
+					onClick={() => applyExtra("back")}
 				>
 					<Icon icon="lucide:square-stack" />
 					{t("Use as the deck's back")}
 				</Button>
-				<Button size="sm" disabled={!current || !hasDeck} onClick={() => applyExtra("carta")}>
+				<Button size="sm" disabled={!current || !hasDeck} onClick={() => applyExtra("card")}>
 					<Icon icon="lucide:plus" />
 					{t("Add to the deck")}
 				</Button>
@@ -655,7 +655,7 @@ function FreeFonts({
 											disabled={busy !== null}
 											onClick={() => download(l.id)}
 										>
-											{busy === `libre-${l.id}` ? (
+											{busy === `free-${l.id}` ? (
 												<Icon icon="lucide:loader-2" className="animate-spin" />
 											) : (
 												<Icon icon="lucide:download" />

@@ -8,12 +8,19 @@ import { useTable } from "@/stores/table-store";
  * **The app update**: which step it is at. Rust does the work (`src-tauri/src/updater.rs`);
  * this only remembers it for Settings, the startup notice and the top bar button.
  */
-type Step = "inactiva" | "buscando" | "al-dia" | "disponible" | "bajando" | "lista" | "instalando";
+type Step =
+	| "idle"
+	| "checking"
+	| "up-to-date"
+	| "available"
+	| "downloading"
+	| "ready"
+	| "installing";
 
 type UpdateStore = {
 	/** `null` until Rust is asked; `false` in development. */
 	supported: boolean | null;
-	actual: string | null;
+	current: string | null;
 	/**
 	 * Android: the system installer installs it, which asks for confirmation and relaunches the
 	 * app (there is no «restart»): the texts change.
@@ -45,13 +52,13 @@ type UpdateStore = {
 	install: () => Promise<void>;
 };
 
-const BUSY_STEPS: Step[] = ["buscando", "bajando", "instalando"];
+const BUSY_STEPS: Step[] = ["checking", "downloading", "installing"];
 
 export const useUpdate = create<UpdateStore>((set, get) => ({
 	supported: null,
-	actual: null,
+	current: null,
 	systemInstalls: false,
-	step: "inactiva",
+	step: "idle",
 	info: null,
 	progress: null,
 	error: null,
@@ -64,7 +71,7 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 			const e = await call("update_status", {});
 			set({
 				supported: e.supported,
-				actual: e.current,
+				current: e.current,
 				systemInstalls: e.systemInstalls,
 			});
 			return e.supported;
@@ -78,31 +85,31 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 		const { step, info } = get();
 		if (BUSY_STEPS.includes(step)) return null;
 		// Already downloaded: it is not downloaded again until restarting.
-		if (step === "lista") return info;
-		set({ step: "buscando", error: null });
+		if (step === "ready") return info;
+		set({ step: "checking", error: null });
 		try {
 			const next = await call("update_check", {});
-			set({ step: next ? "disponible" : "al-dia", info: next });
+			set({ step: next ? "available" : "up-to-date", info: next });
 			return next;
 		} catch (e) {
-			set({ step: info ? "disponible" : "inactiva", error: e });
+			set({ step: info ? "available" : "idle", error: e });
 			return null;
 		}
 	},
 
 	download: async () => {
 		const { step, info } = get();
-		if (step !== "disponible" || !info) return step === "lista";
-		set({ step: "bajando", progress: null, error: null });
+		if (step !== "available" || !info) return step === "ready";
+		set({ step: "downloading", progress: null, error: null });
 		const unlisten = await on("update://progress", (p) => {
 			if (p.total > 0) set({ progress: Math.min(100, Math.round((p.done / p.total) * 100)) });
 		});
 		try {
 			await call("update_download", { version: info.version });
-			set({ step: "lista" });
+			set({ step: "ready" });
 			return true;
 		} catch (e) {
-			set({ step: "disponible", error: e });
+			set({ step: "available", error: e });
 			return false;
 		} finally {
 			unlisten();
@@ -112,25 +119,25 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 
 	install: async () => {
 		const { step, info } = get();
-		if (step !== "lista" || !info) return;
+		if (step !== "ready" || !info) return;
 		if (useTable.getState().isActive) {
 			set({ onLeaveTable: true });
 			return;
 		}
-		set({ step: "instalando", error: null, onLeaveTable: false });
+		set({ step: "installing", error: null, onLeaveTable: false });
 		try {
 			await saveNow();
 			// If it goes well, the app restarts and this does not return.
 			await call("update_install", { version: info.version });
 			// Android: the system installer is open; if the person cancels it, it can be pressed again.
-			if (get().systemInstalls) set({ step: "lista" });
+			if (get().systemInstalls) set({ step: "ready" });
 		} catch (e) {
 			// Rust watches for it too: a game the screen did not know about.
 			if (waitsForGame(e)) {
-				set({ step: "lista", onLeaveTable: true });
+				set({ step: "ready", onLeaveTable: true });
 				return;
 			}
-			set({ step: "lista", error: e });
+			set({ step: "ready", error: e });
 			throw e;
 		}
 	},

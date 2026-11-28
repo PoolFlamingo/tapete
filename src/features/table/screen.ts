@@ -13,63 +13,63 @@ import type { Zone } from "@/bindings/Zone";
  */
 
 export type TableDialog =
-	| { kind: "numero"; title: string; initial: number; run: (n: number) => void }
-	| { kind: "texto"; title: string; max: number; run: (text: string) => void }
-	| { kind: "contador"; cards: CardId[]; temporal?: boolean }
-	| { kind: "editarContadores"; card: CardId }
+	| { kind: "number"; title: string; initial: number; run: (n: number) => void }
+	| { kind: "text"; title: string; max: number; run: (text: string) => void }
+	| { kind: "counter"; cards: CardId[]; temporal?: boolean }
+	| { kind: "editCounters"; card: CardId }
 	| { kind: "pt"; card: CardId }
-	| { kind: "etiqueta"; card: CardId }
+	| { kind: "label"; card: CardId }
 	| {
-			kind: "mirar";
+			kind: "look";
 			source: PlayerId;
 			n: number;
 			from: Side;
-			mode: "mirar" | "escrutar" | "vigilar";
+			mode: "look" | "scry" | "surveil";
 	  }
-	| { kind: "buscar"; source: PlayerId; filter: "todo" | "tierra" }
-	| { kind: "revelar"; preset?: "descubrir" | "cascada" }
-	| { kind: "zona"; player: PlayerId; zone: Zone }
-	| { kind: "fichas"; to?: PlayerId }
-	| { kind: "azar" }
-	| { kind: "terminar" }
-	| { kind: "danoComandante" }
-	| { kind: "atajos" }
-	/** Write a note (loose or attached to `carta`) or change `nota`. */
-	| { kind: "nota"; card: CardId | null; note?: Note }
-	| { kind: "tapete" }
+	| { kind: "search"; source: PlayerId; filter: "all" | "land" }
+	| { kind: "reveal"; preset?: "discover" | "cascade" }
+	| { kind: "zone"; player: PlayerId; zone: Zone }
+	| { kind: "tokens"; to?: PlayerId }
+	| { kind: "random" }
+	| { kind: "finish" }
+	| { kind: "commanderDamage" }
+	| { kind: "shortcuts" }
+	/** Write a note (loose or attached to `card`) or change `note`. */
+	| { kind: "note"; card: CardId | null; note?: Note }
+	| { kind: "playmat" }
 	/** The table settings without leaving the game. */
-	| { kind: "ajustes" }
+	| { kind: "settings" }
 	/** My arrows, to remove just one (right click on the empty battlefield). */
-	| { kind: "flechas" };
+	| { kind: "arrows" };
 
 /** The side panel's width, in px (the large view moves out of its way). */
 export const PANEL_WIDTH = 320;
 
 /** The panel beside the table: the log, chat or notes (`null`: closed). */
-export type TablePanel = "registro" | "chat" | "notas";
+export type TablePanel = "log" | "chat" | "notes";
 
 /** The mobile full screens: the whole hand and life (`null`: none). */
-export type MobileLayer = "mano" | "vida";
+export type MobileLayer = "hand" | "life";
 
 /** Choose with the next click the card (or player) to attach or point to. */
 export type TargetingMode =
-	| { kind: "adjuntar"; card: CardId }
+	| { kind: "attach"; card: CardId }
 	| {
-			kind: "flecha";
+			kind: "arrow";
 			source: CardId;
 			arrow: ArrowKind;
 			/** "Together": the other chosen ones, each with its arrow to the same target. */
 			others?: CardId[];
 	  }
 	/** Attach this note to the battlefield card that gets clicked. */
-	| { kind: "nota"; note: number };
+	| { kind: "note"; note: number };
 
 export type Drag = {
 	ids: CardId[];
 	/** What goes with them without the pointer carrying it: their attached and stacked cards. */
 	others: CardId[];
 	/** Where they come from (to return them to their place if not dropped anywhere). */
-	from: "campo" | "mano" | "zona";
+	from: "battlefield" | "hand" | "zone";
 	/** The pointer now, relative to the board. */
 	x: number;
 	y: number;
@@ -153,5 +153,5 @@ export const useScreen = create<ScreenState>((set) => ({
 
 /** Asks for a number with a small dialog and does something with it. */
 export function askNumber(title: string, initial: number, perform: (n: number) => void) {
-	useScreen.getState().open({ kind: "numero", title: title, initial: initial, run: perform });
+	useScreen.getState().open({ kind: "number", title: title, initial: initial, run: perform });
 }

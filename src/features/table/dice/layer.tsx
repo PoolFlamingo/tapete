@@ -94,7 +94,7 @@ export function DiceLayer() {
 		if (!roll || stopInfo === roll.id) return;
 		const id = window.setTimeout(() => {
 			if (level === "3d") {
-				scene.current?.recoger();
+				scene.current?.collect();
 				hung3d.current = true;
 			}
 			setStopInfo(roll.id);
@@ -106,7 +106,7 @@ export function DiceLayer() {
 	useEffect(() => {
 		if (!roll || stopInfo !== roll.id) return;
 		const id = window.setTimeout(() => {
-			scene.current?.recoger();
+			scene.current?.collect();
 			if (hung3d.current) setFailed3d(true);
 			useDice.getState().next();
 		}, RESULT_MS);
@@ -124,8 +124,8 @@ export function DiceLayer() {
 					const { DiceScene } = await import("./scene3d");
 					scene.current = new DiceScene(canvas);
 				}
-				if (roll.pieces.some((p) => p.shape === "moneda")) tossCoin();
-				await scene.current.tirar(roll, style, readyBackground.canvas, (coin, force) =>
+				if (roll.pieces.some((p) => p.shape === "coin")) tossCoin();
+				await scene.current.roll(roll, style, readyBackground.canvas, (coin, force) =>
 					coin ? coinHit(force) : dieHit(force),
 				);
 				if (alive) setStopInfo(roll.id);
@@ -141,11 +141,11 @@ export function DiceLayer() {
 	}, [level, roll, style, readyBackground]);
 
 	useEffect(() => {
-		const measure = () => scene.current?.medir();
+		const measure = () => scene.current?.measure();
 		window.addEventListener("resize", measure);
 		return () => {
 			window.removeEventListener("resize", measure);
-			scene.current?.destruir();
+			scene.current?.destroy();
 			scene.current = null;
 		};
 	}, []);
@@ -180,7 +180,7 @@ export function DiceLayer() {
 				<button
 					type="button"
 					onClick={() => {
-						scene.current?.recoger();
+						scene.current?.collect();
 						if (hung3d.current) setFailed3d(true);
 						useDice.getState().next();
 					}}

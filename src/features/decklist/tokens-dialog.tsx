@@ -8,7 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
-	DialogCuerpo,
+	DialogBody,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -29,7 +29,7 @@ import { useUi } from "@/stores/ui-store";
  */
 export function TokensDialog() {
 	const { t, message } = useLang();
-	const isOpen = useUi((s) => s.dialog?.kind === "fichas");
+	const isOpen = useUi((s) => s.dialog?.kind === "tokens");
 	const [proposals, setProposals] = useState<SuggestedToken[] | null>(null);
 	const [chosen, setChosen] = useState<Set<string>>(new Set());
 	const [adding, setAdding] = useState(false);
@@ -87,7 +87,7 @@ export function TokensDialog() {
 						)}
 					</DialogDescription>
 				</DialogHeader>
-				<DialogCuerpo className="min-h-64" onViewportChange={setViewport}>
+				<DialogBody className="min-h-64" onViewportChange={setViewport}>
 					<ScrollRootContext.Provider value={viewport}>
 						{proposals === null ? (
 							<p className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground">
@@ -118,7 +118,7 @@ export function TokensDialog() {
 							</div>
 						)}
 					</ScrollRootContext.Provider>
-				</DialogCuerpo>
+				</DialogBody>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close} disabled={adding}>
 						{t("Cancel")}

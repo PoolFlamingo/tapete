@@ -23,7 +23,7 @@ import { causeKey, defaultEliminator, LOG_WAIT_MS } from "./death-logic";
 import { standingWinners } from "./game-end-logic";
 import { useScreen } from "./screen";
 
-const NOBODY = "nadie";
+const NOBODY = "nobody";
 
 /** The cause, with the figure behind it (the one the player's table sees). */
 function useReason() {
@@ -198,7 +198,7 @@ function OthersNotices() {
 			if (key === null || !c || !j) {
 				if (notifiedPlayers.current.has(id)) {
 					notifiedPlayers.current.delete(id);
-					toast.dismiss(`muerte-${id}`);
+					toast.dismiss(`death-${id}`);
 					const r = timers.current.get(id);
 					if (r !== undefined) window.clearTimeout(r);
 					timers.current.delete(id);
@@ -212,7 +212,7 @@ function OthersNotices() {
 					who: j.name,
 					reason: reasonFor(id, c),
 				}),
-				{ id: `muerte-${id}`, duration: LOG_WAIT_MS },
+				{ id: `death-${id}`, duration: LOG_WAIT_MS },
 			);
 			const oldIndex = timers.current.get(id);
 			if (oldIndex !== undefined) window.clearTimeout(oldIndex);
@@ -230,7 +230,7 @@ function OthersNotices() {
 					toast.warning(
 						t("{who} hasn't confirmed whether they're out. Mark them out?", { who: j.name }),
 						{
-							id: `muerte-${id}`,
+							id: `death-${id}`,
 							duration: Number.POSITIVE_INFINITY,
 							action: {
 								label: t("Mark as out"),
@@ -275,7 +275,7 @@ function LastStanding() {
 		if (key === notified.current) return;
 		notified.current = key;
 		if (wins.length === 0) {
-			toast.dismiss("solo-queda");
+			toast.dismiss("last-standing");
 			return;
 		}
 		toast(
@@ -283,16 +283,16 @@ function LastStanding() {
 				who: wins.map((id) => players[id]?.name ?? "?").join(", "),
 			}),
 			{
-				id: "solo-queda",
+				id: "last-standing",
 				duration: Number.POSITIVE_INFINITY,
 				action: {
 					label: t("End the game"),
-					onClick: () => useScreen.getState().open({ kind: "terminar" }),
+					onClick: () => useScreen.getState().open({ kind: "finish" }),
 				},
 				cancel: { label: t("Keep playing"), onClick: () => {} },
 			},
 		);
 	}, [seats, players, t, canManage]);
-	useEffect(() => () => void toast.dismiss("solo-queda"), []);
+	useEffect(() => () => void toast.dismiss("last-standing"), []);
 	return null;
 }

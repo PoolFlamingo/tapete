@@ -4,7 +4,7 @@ import type { Event } from "@/bindings/Event";
 
 /**
  * **Which category each log event belongs to**: it gives each line's icon and
- * color. A `Record` over `Action["que"]` and `Change["tipo"]` forces every new
+ * color. A `Record` over `Action["type"]` and `Change["type"]` forces every new
  * variant to be classified (the compiler warns) and a test checks that it also
  * has a phrase.
  */

@@ -166,8 +166,8 @@ describe("screen store", () => {
 
 	it("opening and announcing store the dialog and the last action", async () => {
 		const { useUi } = await store();
-		useUi.getState().open({ kind: "editar", id: "x" });
-		expect(useUi.getState().dialog).toEqual({ kind: "editar", id: "x" });
+		useUi.getState().open({ kind: "edit", id: "x" });
+		expect(useUi.getState().dialog).toEqual({ kind: "edit", id: "x" });
 		useUi.getState().open(null);
 		expect(useUi.getState().dialog).toBeNull();
 		useUi.getState().announce("PDF guardado");

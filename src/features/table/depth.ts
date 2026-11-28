@@ -7,7 +7,7 @@ import { type RefObject, useEffect, useRef } from "react";
  * the engine know nothing about it.
  *
  * The tilt is written into CSS variables of the container (`--rx`, `--ry`,
- * `--alto`) on each frame, without going through React: dragging already
+ * `--lift`) on each frame, without going through React: dragging already
  * repaints its own things with each pointer move and this must not add more.
  */
 
@@ -147,8 +147,8 @@ export function useTilt(
 		const el0 = ref.current;
 		if (el0) {
 			el0.style.setProperty("--p3d-persp", `${preset.perspective}px`);
-			el0.style.setProperty("--p3d-escala", String(preset.scale));
-			el0.style.setProperty("--p3d-sombra", String(preset.shadow));
+			el0.style.setProperty("--p3d-scale", String(preset.scale));
+			el0.style.setProperty("--p3d-shadow", String(preset.shadow));
 		}
 		const step = () => {
 			// Standing still, the speed fades out and the card straightens.
@@ -162,7 +162,7 @@ export function useTilt(
 			if (el) {
 				el.style.setProperty("--rx", s.rx.toFixed(2));
 				el.style.setProperty("--ry", s.ry.toFixed(2));
-				el.style.setProperty("--alto", s.height.toFixed(3));
+				el.style.setProperty("--lift", s.height.toFixed(3));
 			}
 			const still =
 				Math.abs(s.vx) < 1 &&
@@ -184,16 +184,16 @@ export function useTilt(
 }
 
 /**
- * The style (with `rounded-carta`) of a card dragged with the effect: perspective, the
+ * The style (with `rounded-card`) of a card dragged with the effect: perspective, the
  * container's tilt and scale (`useTilt`, with the preset's `--p3d-*` variables)
  * and a shadow that moves away and blurs the higher it goes, shifted to the
  * opposite side of the tilt (the light comes from above).
  */
 export const LIFTED_STYLE: React.CSSProperties = {
 	transform:
-		"perspective(var(--p3d-persp, 900px)) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale(calc(1 + var(--alto, 0) * var(--p3d-escala, 0.07)))",
+		"perspective(var(--p3d-persp, 900px)) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale(calc(1 + var(--lift, 0) * var(--p3d-scale, 0.07)))",
 	boxShadow:
-		"calc((var(--ry, 0) * -0.8px + var(--alto, 0) * 10px) * var(--p3d-sombra, 1)) calc((var(--rx, 0) * 0.8px + var(--alto, 0) * 22px) * var(--p3d-sombra, 1)) calc((8px + var(--alto, 0) * 26px) * var(--p3d-sombra, 1)) rgba(0, 0, 0, calc(0.35 + var(--alto, 0) * 0.2)), 0 2px 6px rgba(0, 0, 0, 0.4)",
+		"calc((var(--ry, 0) * -0.8px + var(--lift, 0) * 10px) * var(--p3d-shadow, 1)) calc((var(--rx, 0) * 0.8px + var(--lift, 0) * 22px) * var(--p3d-shadow, 1)) calc((8px + var(--lift, 0) * 26px) * var(--p3d-shadow, 1)) rgba(0, 0, 0, calc(0.35 + var(--lift, 0) * 0.2)), 0 2px 6px rgba(0, 0, 0, 0.4)",
 	transformStyle: "preserve-3d",
 };
 
@@ -203,8 +203,8 @@ export const LIFTED_STYLE: React.CSSProperties = {
  */
 export function handVars(p: Preset3d): React.CSSProperties {
 	return {
-		"--mano-persp": `${Math.round(p.perspective * 0.78)}px`,
-		"--mano-giro": `${p.hand}deg`,
-		"--mano-sombra": String(p.shadow),
+		"--hand-persp": `${Math.round(p.perspective * 0.78)}px`,
+		"--hand-tilt": `${p.hand}deg`,
+		"--hand-shadow": String(p.shadow),
 	} as React.CSSProperties;
 }

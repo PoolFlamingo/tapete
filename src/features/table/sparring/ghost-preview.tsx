@@ -15,7 +15,7 @@ import { GhostCardView } from "./ghost-card";
 /**
  * **The ghost's card, large.** The ghost's cards are not on the table (they have
  * no `CardId`), so they do not go through `LargeView`: they are pointed at by
- * their name (`useScreen`, `fantasma`) from the reaction notice, the log and the
+ * their name (`useScreen`, `ghost`) from the reaction notice, the log and the
  * ghost button's list, and this view shows them at the size of the large view
  * from Settings, on the same side as that one and above the notice.
  */
@@ -55,7 +55,7 @@ export function GhostPreview() {
 					// With a finger, tapping it closes it without the tap passing to what is underneath.
 					{...(isTouch
 						? {
-								"data-lee-cierra": "",
+								"data-closes-enlarged": "",
 								onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
 								onClick: (e: React.MouseEvent) => {
 									e.stopPropagation();
@@ -64,7 +64,7 @@ export function GhostPreview() {
 							}
 						: {})}
 					className={cn(
-						"size-full overflow-hidden rounded-carta shadow-2xl",
+						"size-full overflow-hidden rounded-card shadow-2xl",
 						isTouch && "pointer-events-auto",
 					)}
 				>
@@ -77,7 +77,7 @@ export function GhostPreview() {
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={closeGhost}
 						aria-label={t("Close")}
-						data-lee-cierra=""
+						data-closes-enlarged=""
 						className="pointer-events-auto absolute -top-2 -left-2 !min-h-8 !min-w-8 rounded-full shadow-lg"
 					>
 						<Icon icon="lucide:x" className="size-4" />
@@ -106,10 +106,10 @@ export function useGhostCardHover(name: string) {
 	);
 	return {
 		// touch: a tap (`onPointerUp` with a finger); entering and leaving are for the mouse.
-		onPointerEnter: (e: PointerEvent) => applyEnlarge(name, "entra", e.pointerType),
-		onPointerLeave: (e: PointerEvent) => applyEnlarge(name, "sale", e.pointerType),
-		onPointerUp: (e: PointerEvent) => applyEnlarge(name, "toque", e.pointerType),
-		"data-lee": "" as const,
+		onPointerEnter: (e: PointerEvent) => applyEnlarge(name, "enter", e.pointerType),
+		onPointerLeave: (e: PointerEvent) => applyEnlarge(name, "leave", e.pointerType),
+		onPointerUp: (e: PointerEvent) => applyEnlarge(name, "tap", e.pointerType),
+		"data-enlargeable": "" as const,
 	};
 }
 

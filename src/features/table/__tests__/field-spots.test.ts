@@ -13,8 +13,8 @@ function card(id: number, extra: Partial<CardView> = {}): CardView {
 		id,
 		pos: { x: 5000, y: 5000 },
 		z: 5,
-		adjuntaA: null,
-		agrupadaBajo: null,
+		attachedTo: null,
+		groupedUnder: null,
 		...extra,
 	} as unknown as CardView;
 }

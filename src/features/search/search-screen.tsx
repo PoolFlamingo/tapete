@@ -32,7 +32,7 @@ const NONE = new Set<string>();
 export function SearchScreen() {
 	const { t, message } = useLang();
 	const { size } = useFormFactor();
-	const withSidebar = size === "escritorio";
+	const withSidebar = size === "desktop";
 	const filters = useSearch((s) => s.filters);
 	const results = useSearch((s) => s.results);
 	const total = useSearch((s) => s.total);
@@ -79,7 +79,7 @@ export function SearchScreen() {
 	return (
 		<div className="flex h-full min-h-0">
 			{withSidebar && (
-				<aside className="w-64 shrink-0 border-r" data-tutorial="buscar-filtros">
+				<aside className="w-64 shrink-0 border-r" data-tutorial="search-filters">
 					<ScrollArea className="h-full">
 						<div className="p-2.5">
 							<FiltersPanel />
@@ -89,7 +89,7 @@ export function SearchScreen() {
 			)}
 			<div className="flex min-w-0 flex-1 flex-col">
 				<div className="flex shrink-0 items-center gap-1.5 border-b p-2.5">
-					<div className="relative min-w-0 flex-1" data-tutorial="buscar-campo">
+					<div className="relative min-w-0 flex-1" data-tutorial="search-field">
 						<Icon
 							icon="lucide:search"
 							className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -141,13 +141,13 @@ export function SearchScreen() {
 						)}
 						<span className="max-sm:sr-only">{t("Search")}</span>
 					</Button>
-					<RecognizeButton mode={{ kind: "buscar" }} withText />
+					<RecognizeButton mode={{ kind: "search" }} withText />
 					{!withSidebar && (
 						<Button
 							size="sm"
 							variant="outline"
 							aria-label={t("Filters")}
-							data-tutorial="buscar-filtros"
+							data-tutorial="search-filters"
 							onClick={() => setFiltersSheet(true)}
 						>
 							<Icon icon="lucide:sliders-horizontal" />
@@ -193,7 +193,7 @@ export function SearchScreen() {
 				<ScrollArea
 					className="min-h-0 flex-1"
 					onViewportChange={setViewport}
-					data-tutorial="buscar-resultados"
+					data-tutorial="search-results"
 				>
 					<ScrollRootContext.Provider value={viewport}>
 						{results === null ? (

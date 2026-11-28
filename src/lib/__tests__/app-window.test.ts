@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The fake window: it stores whether it is full screen and records each command.
-const state = { complete: false, ordenes: [] as boolean[], falla: false };
+const state = { complete: false, commands: [] as boolean[], fails: false };
 vi.mock("@tauri-apps/api/window", () => ({
 	getCurrentWindow: () => ({
 		isFullscreen: async () => state.complete,
 		setFullscreen: async (enabled: boolean) => {
-			if (state.falla) throw new Error("sin permiso");
+			if (state.fails) throw new Error("sin permiso");
 			// It takes a moment, like the system: whatever arrives meanwhile has to wait.
 			await new Promise((r) => setTimeout(r, 5));
-			state.ordenes.push(enabled);
+			state.commands.push(enabled);
 			state.complete = enabled;
 		},
 	}),
@@ -45,21 +45,21 @@ describe("isFullscreenKey", () => {
 describe("toggleFullscreen", () => {
 	beforeEach(() => {
 		state.complete = false;
-		state.ordenes = [];
-		state.falla = false;
+		state.commands = [];
+		state.fails = false;
 		useAppWindow.setState({ complete: false });
 	});
 
 	it("enters and records the state the window reports", async () => {
 		await toggleFullscreen();
-		expect(state.ordenes).toEqual([true]);
+		expect(state.commands).toEqual([true]);
 		expect(useAppWindow.getState().complete).toBe(true);
 	});
 
 	it("leaves again", async () => {
 		await toggleFullscreen();
 		await toggleFullscreen();
-		expect(state.ordenes).toEqual([true, false]);
+		expect(state.commands).toEqual([true, false]);
 		expect(useAppWindow.getState().complete).toBe(false);
 	});
 
@@ -68,16 +68,16 @@ describe("toggleFullscreen", () => {
 		const b = toggleFullscreen();
 		await Promise.all([a, b]);
 		// Without the queue, both would read «no» and ask to enter twice.
-		expect(state.ordenes).toEqual([true, false]);
+		expect(state.commands).toEqual([true, false]);
 		expect(useAppWindow.getState().complete).toBe(false);
 	});
 
 	it("if the window refuses, nothing breaks and the state stays the real one", async () => {
-		state.falla = true;
+		state.fails = true;
 		await expect(toggleFullscreen()).resolves.toBeUndefined();
 		expect(useAppWindow.getState().complete).toBe(false);
 		// And the queue is not left broken for the next one.
-		state.falla = false;
+		state.fails = false;
 		await toggleFullscreen();
 		expect(useAppWindow.getState().complete).toBe(true);
 	});
