@@ -57,11 +57,11 @@ pub struct DeckDetails {
 
 /// Lo ya calculado: deck → (fecha de modificación, detalles).
 #[derive(Default)]
-pub struct CacheDetalles {
+pub struct DetailsCache {
     m: Mutex<HashMap<String, (i64, DeckDetails)>>,
 }
 
-fn candado<T>(m: &Mutex<T>) -> AppResult<std::sync::MutexGuard<'_, T>> {
+fn lock<T>(m: &Mutex<T>) -> AppResult<std::sync::MutexGuard<'_, T>> {
     m.lock().map_err(|_| AppError::new(ErrorCode::Internal))
 }
 
@@ -70,7 +70,7 @@ const WUBRG: [&str; 5] = ["W", "U", "B", "R", "G"];
 /// El idioma con el que cuenta una carta. Las propias, el de su imagen: el
 /// de la carta vinculada suele ser el inglés aunque la imagen esté en
 /// español, y haría «inglés» un deck que no lo es.
-fn idioma_de_la_carta(c: &DeckCard) -> Option<&str> {
+fn deck_card_language(c: &DeckCard) -> Option<&str> {
     let l = match c.source {
         CardSource::Custom { .. } => c.meta.image_lang.as_deref(),
         _ => c.meta.lang.as_deref(),
@@ -79,12 +79,12 @@ fn idioma_de_la_carta(c: &DeckCard) -> Option<&str> {
 }
 
 /// Los detalles de un deck ya abierto.
-pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
+pub async fn details_of(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
     let s = crate::commands::stats::calcular_sin_red(db, &deck.cards).await?;
     let mut color_identity: Vec<String> = s.color_identity.clone();
     color_identity.sort_by_key(|c| WUBRG.iter().position(|w| w == c).unwrap_or(9));
-    let mut idiomas: BTreeMap<String, u32> = BTreeMap::new();
-    let mut nombres: Vec<String> = Vec::new();
+    let mut languages: BTreeMap<String, u32> = BTreeMap::new();
+    let mut names: Vec<String> = Vec::new();
     let (mut designed, mut ready, mut custom, mut linked, mut dfc) = (0, 0, 0, 0, 0);
     for c in &deck.cards {
         if matches!(c.source, CardSource::Blank) {
@@ -95,11 +95,11 @@ pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
             if d.status == proxy_core::design::model::DesignStatus::Ready {
                 ready += 1;
             }
-            *idiomas
+            *languages
                 .entry(format!("{:?}", deck.settings.design_lang).to_lowercase())
                 .or_default() += 1;
-        } else if let Some(l) = idioma_de_la_carta(c) {
-            *idiomas.entry(l.to_lowercase()).or_default() += 1;
+        } else if let Some(l) = deck_card_language(c) {
+            *languages.entry(l.to_lowercase()).or_default() += 1;
         }
         if let CardSource::Custom { scryfall_id, .. } = &c.source {
             custom += 1;
@@ -111,14 +111,14 @@ pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
             dfc += 1;
         }
         let n = c.meta.name.trim();
-        if !n.is_empty() && !nombres.iter().any(|x| x == n) {
-            nombres.push(n.to_string());
+        if !n.is_empty() && !names.iter().any(|x| x == n) {
+            names.push(n.to_string());
         }
     }
-    let mut langs: Vec<(String, u32)> = idiomas.into_iter().collect();
+    let mut langs: Vec<(String, u32)> = languages.into_iter().collect();
     langs.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-    let con_eur = s.prices.cards.iter().any(|c| c.eur.is_some());
-    let con_usd = s.prices.cards.iter().any(|c| c.usd.is_some());
+    let has_eur = s.prices.cards.iter().any(|c| c.eur.is_some());
+    let has_usd = s.prices.cards.iter().any(|c| c.usd.is_some());
     Ok(DeckDetails {
         id: deck.id.clone(),
         kind: s.detected_kind,
@@ -128,8 +128,8 @@ pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
         tokens: s.tokens,
         unknown: s.unknown,
         average_cmc: s.average_cmc,
-        price_eur: con_eur.then_some(s.prices.total_eur),
-        price_usd: con_usd.then_some(s.prices.total_usd),
+        price_eur: has_eur.then_some(s.prices.total_eur),
+        price_usd: has_usd.then_some(s.prices.total_usd),
         designed,
         designed_ready: ready,
         custom,
@@ -143,33 +143,29 @@ pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
             .map(|l| l.format.clone())
             .collect(),
         bracket: s.bracket.as_ref().map(|b| b.level),
-        card_names: nombres,
+        card_names: names,
     })
 }
 
 /// Los detalles de los decks pedidos (todos si `ids` está vacío), de la
 /// memoria si el deck no ha cambiado.
-pub async fn detalles(
-    db: &Db,
-    cache: &CacheDetalles,
-    ids: &[String],
-) -> AppResult<Vec<DeckDetails>> {
-    let lista = decks::list(db)?;
+pub async fn details(db: &Db, cache: &DetailsCache, ids: &[String]) -> AppResult<Vec<DeckDetails>> {
+    let list = decks::list(db)?;
     let mut out = Vec::new();
-    for d in lista
+    for d in list
         .iter()
         .filter(|d| ids.is_empty() || ids.contains(&d.id))
     {
-        let ya = candado(&cache.m)?
+        let cached_entry = lock(&cache.m)?
             .get(&d.id)
             .filter(|(t, _)| *t == d.updated_at)
             .map(|(_, x)| x.clone());
-        let det = match ya {
+        let det = match cached_entry {
             Some(x) => x,
             None => {
                 let deck = decks::open(db, &d.id)?;
-                let x = detalles_de(db, &deck).await?;
-                candado(&cache.m)?.insert(d.id.clone(), (d.updated_at, x.clone()));
+                let x = details_of(db, &deck).await?;
+                lock(&cache.m)?.insert(d.id.clone(), (d.updated_at, x.clone()));
                 x
             }
         };
@@ -188,7 +184,7 @@ mod tests {
     use crate::store::blobs::{tests::png, BlobStore};
     use proxy_core::model::*;
 
-    fn carta(id: &str, source: CardSource, lang: &str, img: &FaceImage) -> DeckCard {
+    fn card(id: &str, source: CardSource, lang: &str, img: &FaceImage) -> DeckCard {
         DeckCard {
             id: id.into(),
             source,
@@ -207,7 +203,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cuenta_idiomas_propias_y_guarda_en_memoria() {
+    async fn counts_custom_languages_and_caches() {
         let dir = tempfile::tempdir().unwrap();
         let db = Db::in_memory().unwrap();
         let s = BlobStore::new(dir.path().join("blobs"));
@@ -215,7 +211,7 @@ mod tests {
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let mut deck = decks::create(&db, "Mezcla", None).unwrap();
-        let mut propia_es = carta(
+        let mut custom_es = card(
             "a",
             CardSource::Custom {
                 scryfall_id: None,
@@ -224,9 +220,9 @@ mod tests {
             "",
             &img,
         );
-        propia_es.meta.image_lang = Some("es".into());
+        custom_es.meta.image_lang = Some("es".into());
         // Vinculada a la impresión inglesa, con la imagen en español.
-        let mut vinculada = carta(
+        let mut linked_card = card(
             "b",
             CardSource::Custom {
                 scryfall_id: Some("x".into()),
@@ -235,9 +231,9 @@ mod tests {
             "en",
             &img,
         );
-        vinculada.meta.image_lang = Some("es".into());
+        linked_card.meta.image_lang = Some("es".into());
         // Vinculada en inglés sin saber el idioma de la imagen: no cuenta.
-        let sin_idioma = carta(
+        let no_language = card(
             "e",
             CardSource::Custom {
                 scryfall_id: Some("z".into()),
@@ -247,9 +243,9 @@ mod tests {
             &img,
         );
         deck.cards = vec![
-            propia_es,
-            vinculada,
-            carta(
+            custom_es,
+            linked_card,
+            card(
                 "c",
                 CardSource::Scryfall {
                     scryfall_id: "y".into(),
@@ -257,12 +253,12 @@ mod tests {
                 "en",
                 &img,
             ),
-            carta("d", CardSource::Blank, "", &img),
-            sin_idioma,
+            card("d", CardSource::Blank, "", &img),
+            no_language,
         ];
         decks::save(&db, &deck).unwrap();
-        let cache = CacheDetalles::default();
-        let v = detalles(&db, &cache, &[]).await.unwrap();
+        let cache = DetailsCache::default();
+        let v = details(&db, &cache, &[]).await.unwrap();
         assert_eq!(v.len(), 1);
         let d = &v[0];
         assert_eq!(d.langs, vec!["es", "en"]);
@@ -278,19 +274,19 @@ mod tests {
         assert!(cache.m.lock().unwrap().contains_key(&deck.id));
         // El formato elegido a mano manda sobre el deducido, aunque esté en la
         // caché (no cambia `updated_at`), y quitarlo vuelve al deducido.
-        let deducido = d.kind;
-        let otro = if deducido == DeckKind::Commander {
+        let deduced = d.kind;
+        let other = if deduced == DeckKind::Commander {
             DeckKind::Constructed
         } else {
             DeckKind::Commander
         };
-        crate::store::etiquetas::clase(&db, std::slice::from_ref(&deck.id), Some(otro)).unwrap();
-        assert_eq!(detalles(&db, &cache, &[]).await.unwrap()[0].kind, otro);
-        assert_eq!(decks::clase_de(&db, &deck.id).unwrap(), Some(otro));
+        crate::store::etiquetas::clase(&db, std::slice::from_ref(&deck.id), Some(other)).unwrap();
+        assert_eq!(details(&db, &cache, &[]).await.unwrap()[0].kind, other);
+        assert_eq!(decks::clase_de(&db, &deck.id).unwrap(), Some(other));
         crate::store::etiquetas::clase(&db, std::slice::from_ref(&deck.id), None).unwrap();
-        assert_eq!(detalles(&db, &cache, &[]).await.unwrap()[0].kind, deducido);
+        assert_eq!(details(&db, &cache, &[]).await.unwrap()[0].kind, deduced);
         // Solo los pedidos.
-        assert!(detalles(&db, &cache, &["otro".into()])
+        assert!(details(&db, &cache, &["otro".into()])
             .await
             .unwrap()
             .is_empty());

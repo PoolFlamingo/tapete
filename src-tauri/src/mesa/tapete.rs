@@ -129,7 +129,7 @@ pub async fn importar<A: CardApi>(
                 .blob)
         }
         OrigenTapete::Blob { blob } => {
-            state.leer_blob(blob)?;
+            state.read_blob(blob)?;
             Ok(blob.clone())
         }
     }
@@ -141,7 +141,7 @@ pub fn para_mesa(state: &AppState, blob: &str) -> AppResult<ImageRef> {
     if let Some(r) = imagenes::de_indice(state, &clave) {
         return Ok(r);
     }
-    let (bytes, _) = state.leer_blob(blob)?;
+    let (bytes, _) = state.read_blob(blob)?;
     let img = proxy_core::imaging::decode::decode(&bytes)?;
     let img = if img.width() > ANCHO_TAPETE {
         let alto =

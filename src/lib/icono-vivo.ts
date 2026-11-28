@@ -1,4 +1,4 @@
-import type { ColoresIconoHex } from "@/bindings/ColoresIconoHex";
+import type { IconColorsHex } from "@/bindings/IconColorsHex";
 import { call } from "@/lib/ipc";
 
 /**
@@ -11,7 +11,7 @@ import { call } from "@/lib/ipc";
  */
 
 /** Las mismas mezclas que el degradado y la carta del `<Logo>`. */
-const MEZCLAS: Record<keyof ColoresIconoHex, string> = {
+const MEZCLAS: Record<keyof IconColorsHex, string> = {
 	claro: "color-mix(in oklab, var(--primary) 80%, black)",
 	medio: "color-mix(in oklab, var(--primary) 55%, black)",
 	oscuro: "color-mix(in oklab, var(--primary) 35%, black)",
@@ -35,7 +35,7 @@ function aHex(css: string, ctx: CanvasRenderingContext2D): string | null {
 }
 
 /** Los colores del logo con el tema de ahora, o `null` si no se pueden leer. */
-export function coloresDelTema(): ColoresIconoHex | null {
+export function coloresDelTema(): IconColorsHex | null {
 	const lienzo = document.createElement("canvas");
 	lienzo.width = 1;
 	lienzo.height = 1;
@@ -45,15 +45,15 @@ export function coloresDelTema(): ColoresIconoHex | null {
 	muestra.style.display = "none";
 	document.body.append(muestra);
 	try {
-		const salida: Partial<ColoresIconoHex> = {};
-		for (const [k, mezcla] of Object.entries(MEZCLAS) as [keyof ColoresIconoHex, string][]) {
+		const salida: Partial<IconColorsHex> = {};
+		for (const [k, mezcla] of Object.entries(MEZCLAS) as [keyof IconColorsHex, string][]) {
 			muestra.style.color = "";
 			muestra.style.color = mezcla;
 			const hex = aHex(getComputedStyle(muestra).color, ctx);
 			if (!hex) return null;
 			salida[k] = hex;
 		}
-		return salida as ColoresIconoHex;
+		return salida as IconColorsHex;
 	} finally {
 		muestra.remove();
 	}

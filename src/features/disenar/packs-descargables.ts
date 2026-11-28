@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DescargableInfo } from "@/bindings/DescargableInfo";
+import type { DownloadablePackInfo } from "@/bindings/DownloadablePackInfo";
 import { call, on } from "@/lib/ipc";
 
 /**
@@ -8,7 +8,7 @@ import { call, on } from "@/lib/ipc";
  * para que quien lista los packs los vuelva a pedir.
  */
 type Estado = {
-	lista: DescargableInfo[] | null;
+	lista: DownloadablePackInfo[] | null;
 	progreso: { id: string; hechas: number; total: number } | null;
 	version: number;
 	cargar: () => Promise<void>;

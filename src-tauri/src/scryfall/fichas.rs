@@ -107,7 +107,7 @@ pub fn candidatas<'a>(lineas: impl IntoIterator<Item = &'a String>) -> Vec<Strin
             .collect();
         let probar = if palabras.len() == 1 {
             palabras.first().copied()
-        } else if crate::ocr::es_de_ficha(l) {
+        } else if crate::ocr::mentions_token(l) {
             palabras.last().copied()
         } else {
             None

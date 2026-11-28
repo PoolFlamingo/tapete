@@ -43,8 +43,8 @@ pub async fn reconocer_vivo_abrir(
         return Err(AppError::new(ErrorCode::Unsupported).with("motivo", "camara"));
     }
     let datos = state.paths.data.clone();
-    if !crate::ocr::modelos_listos(&datos) {
-        crate::ocr::descargar_modelos(&datos).await?;
+    if !crate::ocr::models_ready(&datos) {
+        crate::ocr::download_models(&datos).await?;
     }
     reconocer::vivo::empezar(&app, canal)?;
     let a = app.clone();

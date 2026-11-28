@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { DeckOptimizable } from "@/bindings/DeckOptimizable";
+import type { OptimizableDeck } from "@/bindings/OptimizableDeck";
 import { Confirmar } from "@/components/confirmar";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -41,7 +41,7 @@ export function DialogoLiberar({ abierto, onCerrar }: { abierto: boolean; onCerr
 function Contenido({ onCerrar }: { onCerrar: () => void }) {
 	const { t, mensaje } = useLang();
 	const enDisenar = useUi((s) => s.vista === "disenar");
-	const [decks, setDecks] = useState<DeckOptimizable[] | null>(null);
+	const [decks, setDecks] = useState<OptimizableDeck[] | null>(null);
 	const [ids, setIds] = useState<string[]>([]);
 	const [libera, setLibera] = useState(0);
 	const [borrando, setBorrando] = useState(false);

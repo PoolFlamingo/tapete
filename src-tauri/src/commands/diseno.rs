@@ -7,10 +7,10 @@ use proxy_core::design::model::{
 use proxy_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::diseno::borrador;
-use crate::diseno::letras_libres::{self, LetraLibre};
+use crate::diseno::draft;
+use crate::diseno::free_fonts::{self, FreeFont};
 use crate::diseno::original::{self, OriginalInfo, OriginalProgressEvent};
-use crate::diseno::recursos::{LetraInfo, PackInfo, SimbolosInfo};
+use crate::diseno::resources::{FontInfo, PackInfo, SymbolsInfo};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::colecciones;
@@ -23,16 +23,16 @@ use crate::store::colecciones;
 pub async fn design_draft(
     state: State<'_, AppState>,
     card: DeckCard,
-    usados: Vec<String>,
+    used: Vec<String>,
     collection: Option<String>,
     lang: Option<DesignLang>,
 ) -> AppResult<DesignDraft> {
     let lang = lang.unwrap_or_default();
-    let datos = if let Some(id) = borrador::id_scryfall(&card) {
+    let data = if let Some(id) = draft::linked_scryfall_id(&card) {
         let api = state.scryfall.clone();
-        let en = borrador::carta_completa(&state.db, api.as_ref(), id).await?;
-        borrador::datos_de(&state.db, api.as_ref(), &en, lang).await?
-    } else if let Some(r) = borrador::ref_externa(&card) {
+        let en = draft::full_card(&state.db, api.as_ref(), id).await?;
+        draft::full_data(&state.db, api.as_ref(), &en, lang).await?
+    } else if let Some(r) = draft::external_ref(&card) {
         // Una ficha que Scryfall no tiene: los datos, de su fuente.
         match r.source {
             proxy_core::model::CardSourceKind::Cockatrice => {
@@ -41,18 +41,18 @@ pub async fn design_draft(
                 let f = c
                     .por_id(&r.id)
                     .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("ficha", &r.id))?;
-                borrador::datos_cockatrice(f, lang, crate::store::ahora_ms())
+                draft::cockatrice_data(f, lang, crate::store::ahora_ms())
             }
         }
     } else {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "sin_vincular"));
     };
-    let coleccion = match &collection {
+    let collection_data = match &collection {
         Some(c) => colecciones::get(&state.db, c)?,
         None => None,
     };
-    let mut b = borrador::montar(&card, datos, coleccion.as_ref(), &usados);
-    borrador::poner_textos(&mut b.design, lang);
+    let mut b = draft::assemble_draft(&card, data, collection_data.as_ref(), &used);
+    draft::fill_texts(&mut b.design, lang);
     Ok(b)
 }
 
@@ -77,8 +77,8 @@ pub fn collection_delete(state: State<'_, AppState>, id: String) -> AppResult<()
 // ── Letras, packs y símbolos ───────────────────────────────────────────────
 
 #[tauri::command]
-pub fn fonts_list(state: State<'_, AppState>) -> AppResult<Vec<LetraInfo>> {
-    state.diseno.letras()
+pub fn fonts_list(state: State<'_, AppState>) -> AppResult<Vec<FontInfo>> {
+    state.diseno.fonts()
 }
 
 /// Importa una letra `.ttf`/`.otf`. En Android `path` es un `content://`: se
@@ -89,14 +89,14 @@ pub fn font_import(
     app: AppHandle,
     state: State<'_, AppState>,
     path: String,
-) -> AppResult<LetraInfo> {
-    let copia = crate::fichero::leer(&app, &path, None)?;
-    state.diseno.importar_letra(&copia)
+) -> AppResult<FontInfo> {
+    let copy = crate::fichero::leer(&app, &path, None)?;
+    state.diseno.import_font(&copy)
 }
 
 #[tauri::command]
 pub fn font_remove(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    state.diseno.quitar_letra(&id)
+    state.diseno.remove_font(&id)
 }
 
 #[tauri::command]
@@ -112,25 +112,25 @@ pub fn pack_import(
     state: State<'_, AppState>,
     path: String,
 ) -> AppResult<PackInfo> {
-    let copia = crate::fichero::leer(&app, &path, None)?;
-    state.diseno.importar_pack(&copia)
+    let copy = crate::fichero::leer(&app, &path, None)?;
+    state.diseno.import_pack(&copy)
 }
 
 #[tauri::command]
 pub fn pack_remove(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    state.diseno.quitar_pack(&id)
+    state.diseno.remove_pack(&id)
 }
 
 /// Las letras libres que se pueden descargar y si ya están.
 #[tauri::command]
-pub fn fonts_free_list(state: State<'_, AppState>) -> AppResult<Vec<LetraLibre>> {
-    letras_libres::lista(&state)
+pub fn fonts_free_list(state: State<'_, AppState>) -> AppResult<Vec<FreeFont>> {
+    free_fonts::list(&state)
 }
 
 /// Descarga e importa una letra libre del catálogo.
 #[tauri::command]
-pub async fn font_free_download(state: State<'_, AppState>, id: String) -> AppResult<LetraLibre> {
-    letras_libres::descargar(&state, &id).await
+pub async fn font_free_download(state: State<'_, AppState>, id: String) -> AppResult<FreeFont> {
+    free_fonts::download(&state, &id).await
 }
 
 /// Cómo están los marcos «Original» (descargados o no).
@@ -142,7 +142,7 @@ pub fn original_info(state: State<'_, AppState>) -> AppResult<OriginalInfo> {
 /// Descarga los marcos «Original» que falten; avisa por `original://progress`.
 #[tauri::command]
 pub async fn original_download(app: AppHandle, state: State<'_, AppState>) -> AppResult<PackInfo> {
-    original::descargar(&state, &|done, total| {
+    original::download(&state, &|done, total| {
         let _ = app.emit("original://progress", OriginalProgressEvent { done, total });
     })
     .await
@@ -152,8 +152,8 @@ pub async fn original_download(app: AppHandle, state: State<'_, AppState>) -> Ap
 #[tauri::command]
 pub fn packs_downloadable_list(
     state: State<'_, AppState>,
-) -> AppResult<Vec<crate::diseno::descargables::DescargableInfo>> {
-    crate::diseno::descargables::lista(&state)
+) -> AppResult<Vec<crate::diseno::downloadable_packs::DownloadablePackInfo>> {
+    crate::diseno::downloadable_packs::list(&state)
 }
 
 /// Los marcos que pide el deck guardado (con las colecciones de ahora), no están y se
@@ -162,11 +162,11 @@ pub fn packs_downloadable_list(
 pub fn packs_missing(
     state: State<'_, AppState>,
     deck_id: String,
-) -> AppResult<Vec<crate::diseno::descargables::PackFaltante>> {
-    use crate::diseno::descargables as d;
+) -> AppResult<Vec<crate::diseno::downloadable_packs::MissingPack>> {
+    use crate::diseno::downloadable_packs as d;
     let deck = crate::store::decks::open(&state.db, &deck_id)?;
-    let cols = crate::diseno::pintar::colecciones_por_id(&state)?;
-    d::faltan(&state, d::packs_del_deck(&deck, &cols))
+    let cols = crate::diseno::paint::collections_by_id(&state)?;
+    d::missing(&state, d::deck_packs(&deck, &cols))
 }
 
 /// Descarga un pack de marcos del repositorio de packs; avisa por
@@ -178,10 +178,10 @@ pub async fn pack_downloadable_download(
     id: String,
 ) -> AppResult<PackInfo> {
     let id2 = id.clone();
-    crate::diseno::descargables::descargar(&state, &id, &move |done, total| {
+    crate::diseno::downloadable_packs::download(&state, &id, &move |done, total| {
         let _ = app.emit(
             "packs://progress",
-            crate::diseno::descargables::DescargaProgressEvent {
+            crate::diseno::downloadable_packs::PackDownloadProgressEvent {
                 id: id2.clone(),
                 done,
                 total,
@@ -197,25 +197,25 @@ pub async fn pack_downloadable_download(
 pub fn pack_extra_use(
     state: State<'_, AppState>,
     id: String,
-    ruta: String,
+    path: String,
 ) -> AppResult<proxy_core::model::FaceImage> {
-    crate::diseno::descargables::usar_extra(&state, &id, &ruta)
+    crate::diseno::downloadable_packs::use_extra(&state, &id, &path)
 }
 
 /// Cómo están los símbolos; si faltan o son viejos, los descarga antes.
 #[tauri::command]
-pub async fn symbols_status(state: State<'_, AppState>, refresh: bool) -> AppResult<SimbolosInfo> {
+pub async fn symbols_status(state: State<'_, AppState>, refresh: bool) -> AppResult<SymbolsInfo> {
     state
         .diseno
-        .asegurar_simbolos(state.scryfall.as_ref(), refresh)
+        .ensure_symbols(state.scryfall.as_ref(), refresh)
         .await?;
-    state.diseno.simbolos_info()
+    state.diseno.symbols_info()
 }
 
 // ── Vista previa, guardar y quitar ─────────────────────────────────────────
 
 /// Corre `f` en un hilo aparte con el estado de la app (los renders pesan).
-async fn en_hilo<T: Send + 'static>(
+async fn on_thread<T: Send + 'static>(
     app: AppHandle,
     f: impl FnOnce(&AppState) -> AppResult<T> + Send + 'static,
 ) -> AppResult<T> {
@@ -229,11 +229,11 @@ async fn en_hilo<T: Send + 'static>(
 pub async fn design_register(
     app: AppHandle,
     design: CardDesign,
-    cara: u32,
+    face: u32,
     lang: DesignLang,
 ) -> AppResult<String> {
-    en_hilo(app, move |s| {
-        crate::diseno::vista::registrar(s, &design, cara, lang)
+    on_thread(app, move |s| {
+        crate::diseno::preview::register(s, &design, face, lang)
     })
     .await
 }
@@ -246,15 +246,15 @@ pub async fn design_register(
 pub async fn design_overlay(
     app: AppHandle,
     design: CardDesign,
-    cara: u32,
+    face: u32,
     lang: DesignLang,
-    ancho: u32,
-) -> AppResult<Option<crate::diseno::vista::CapaInfo>> {
-    if !crate::protocol::ANCHOS.contains(&ancho) {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("ancho", ancho));
+    width: u32,
+) -> AppResult<Option<crate::diseno::preview::LayerInfo>> {
+    if !crate::protocol::WIDTHS.contains(&width) {
+        return Err(AppError::new(ErrorCode::InvalidInput).with("ancho", width));
     }
-    en_hilo(app, move |s| {
-        crate::diseno::vista::capa(s, &design, cara, lang, ancho)
+    on_thread(app, move |s| {
+        crate::diseno::preview::layer(s, &design, face, lang, width)
     })
     .await
 }
@@ -267,7 +267,10 @@ pub async fn design_fit_report(
     design: CardDesign,
     lang: DesignLang,
 ) -> AppResult<Vec<DesignWarning>> {
-    en_hilo(app, move |s| crate::diseno::vista::avisos(s, &design, lang)).await
+    on_thread(app, move |s| {
+        crate::diseno::preview::notices(s, &design, lang)
+    })
+    .await
 }
 
 /// «Diseñar el deck»: borradores de las cartas sin diseño, en orden. Cada
@@ -278,27 +281,33 @@ pub fn design_drafts_for_deck(
     app: AppHandle,
     state: State<'_, AppState>,
     cards: Vec<DeckCard>,
-    usados: Vec<String>,
+    used: Vec<String>,
     collection: Option<String>,
     lang: DesignLang,
 ) -> AppResult<u32> {
-    let coleccion = match &collection {
+    let collection_data = match &collection {
         Some(c) => colecciones::get(&state.db, c)?,
         None => None,
     };
-    let (job_id, cancelado) = state.jobs.alta();
+    let (job_id, cancelled) = state.jobs.alta();
     tauri::async_runtime::spawn(async move {
-        let estado = app.state::<AppState>();
-        let _marca = estado.trabajo();
-        let r = crate::diseno::lote::borradores(
-            &app, job_id, cards, usados, coleccion, lang, &cancelado,
+        let st = app.state::<AppState>();
+        let _job_guard = st.trabajo();
+        let r = crate::diseno::batch::make_drafts(
+            &app,
+            job_id,
+            cards,
+            used,
+            collection_data,
+            lang,
+            &cancelled,
         )
         .await;
-        estado.jobs.baja(job_id);
+        st.jobs.baja(job_id);
         let _ = tauri::Emitter::emit(
             &app,
             "design://done",
-            crate::diseno::lote::DesignDoneEvent {
+            crate::diseno::batch::DesignDoneEvent {
                 job_id,
                 error: r.err(),
             },
@@ -318,16 +327,16 @@ pub fn design_complete_lang(
     cards: Vec<DeckCard>,
     lang: DesignLang,
 ) -> AppResult<u32> {
-    let (job_id, cancelado) = state.jobs.alta();
+    let (job_id, cancelled) = state.jobs.alta();
     tauri::async_runtime::spawn(async move {
-        let estado = app.state::<AppState>();
-        let _marca = estado.trabajo();
-        let r = crate::diseno::idioma::completar_deck(&app, job_id, cards, lang, &cancelado).await;
-        estado.jobs.baja(job_id);
+        let st = app.state::<AppState>();
+        let _job_guard = st.trabajo();
+        let r = crate::diseno::language::complete_deck(&app, job_id, cards, lang, &cancelled).await;
+        st.jobs.baja(job_id);
         let _ = tauri::Emitter::emit(
             &app,
             "designlang://done",
-            crate::diseno::lote::DesignDoneEvent {
+            crate::diseno::batch::DesignDoneEvent {
                 job_id,
                 error: r.err(),
             },
@@ -352,11 +361,11 @@ pub fn design_export_png(
     if !matches!(dpi, 300 | 600 | 900) || langs.is_empty() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "png"));
     }
-    let (job_id, cancelado) = state.jobs.alta();
+    let (job_id, cancelled) = state.jobs.alta();
     tauri::async_runtime::spawn_blocking(move || {
-        let estado = app.state::<AppState>();
-        let _marca = estado.trabajo();
-        let progreso = |done, total| {
+        let st = app.state::<AppState>();
+        let _job_guard = st.trabajo();
+        let on_progress = |done, total| {
             let _ = tauri::Emitter::emit(
                 &app,
                 "designpng://progress",
@@ -370,22 +379,30 @@ pub fn design_export_png(
         let r = if crate::fichero::es_uri(&folder) {
             // Android: no hay selector de carpetas. `folder` es el `content://`
             // de un ZIP con las mismas carpetas por idioma.
-            png_en_zip(
-                &app, &estado, &cards, &folder, card_size, dpi, &langs, &cancelado, &progreso,
+            png_to_zip(
+                &app,
+                &st,
+                &cards,
+                &folder,
+                card_size,
+                dpi,
+                &langs,
+                &cancelled,
+                &on_progress,
             )
         } else {
-            crate::diseno::png::exportar(
-                &estado,
+            crate::diseno::png::export_png(
+                &st,
                 &cards,
                 std::path::Path::new(&folder),
                 card_size,
                 dpi,
                 &langs,
-                &cancelado,
-                &progreso,
+                &cancelled,
+                &on_progress,
             )
         };
-        estado.jobs.baja(job_id);
+        st.jobs.baja(job_id);
         let (files, error) = match r {
             Ok(n) => (n, None),
             Err(e) => (0, Some(e)),
@@ -406,24 +423,31 @@ pub fn design_export_png(
 /// Los PNG de las cartas en una carpeta temporal, empaquetados en el ZIP que
 /// la persona eligió (`destino`: un `content://` de Android).
 #[allow(clippy::too_many_arguments)]
-fn png_en_zip(
+fn png_to_zip(
     app: &AppHandle,
-    estado: &AppState,
-    cartas: &[DeckCard],
-    destino: &str,
+    st: &AppState,
+    cards: &[DeckCard],
+    destination: &str,
     card: proxy_core::model::CardSize,
-    ppp: u32,
+    dpi: u32,
     langs: &[DesignLang],
-    cancelado: &std::sync::atomic::AtomicBool,
-    progreso: &dyn Fn(u32, u32),
+    cancelled: &std::sync::atomic::AtomicBool,
+    on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
-    let trabajo = crate::fichero::temporal(app, "png.zip")?;
-    let carpeta = trabajo.ruta().with_file_name("png");
-    let n = crate::diseno::png::exportar(
-        estado, cartas, &carpeta, card, ppp, langs, cancelado, progreso,
+    let temp_zip = crate::fichero::temporal(app, "png.zip")?;
+    let folder = temp_zip.ruta().with_file_name("png");
+    let n = crate::diseno::png::export_png(
+        st,
+        cards,
+        &folder,
+        card,
+        dpi,
+        langs,
+        cancelled,
+        on_progress,
     )?;
-    crate::fichero::zip_de_carpeta(&carpeta, trabajo.ruta())?;
-    crate::fichero::copiar_a(app, destino, trabajo.ruta())?;
+    crate::fichero::zip_de_carpeta(&folder, temp_zip.ruta())?;
+    crate::fichero::copiar_a(app, destination, temp_zip.ruta())?;
     Ok(n)
 }
 
@@ -435,18 +459,18 @@ fn png_en_zip(
 pub async fn design_suggest_translation(
     state: State<'_, AppState>,
     design: CardDesign,
-    cara: u32,
+    face: u32,
     lang: DesignLang,
-) -> AppResult<crate::diseno::traduccion::Sugerencia> {
+) -> AppResult<crate::diseno::translation::Suggestion> {
     if lang == DesignLang::En || !lang.has_printed_cards() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "idioma"));
     }
     let f = design
         .card
         .faces
-        .get(cara as usize)
+        .get(face as usize)
         .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "cara"))?;
-    crate::diseno::traduccion::sugerir(
+    crate::diseno::translation::suggest(
         state.scryfall.as_ref(),
         &f.name,
         &f.type_line.en,
@@ -460,10 +484,10 @@ pub async fn design_suggest_translation(
 #[tauri::command]
 pub fn design_structure(
     design: CardDesign,
-    cara: u32,
+    face: u32,
     lang: DesignLang,
 ) -> proxy_core::design::layout_engine::LayoutSummary {
-    proxy_core::design::layout_engine::layout_summary(&design, cara as usize, lang)
+    proxy_core::design::layout_engine::layout_summary(&design, face as usize, lang)
 }
 
 /// Aplica el diseño a la carta (miniatura en el almacén) y la devuelve; la
@@ -475,8 +499,8 @@ pub async fn design_save(
     design: CardDesign,
     lang: DesignLang,
 ) -> AppResult<DeckCard> {
-    en_hilo(app, move |s| {
-        crate::diseno::vista::aplicar(s, &card, &design, lang)
+    on_thread(app, move |s| {
+        crate::diseno::preview::apply(s, &card, &design, lang)
     })
     .await
 }
@@ -484,7 +508,7 @@ pub async fn design_save(
 /// Deja la carta como estaba antes del diseño.
 #[tauri::command]
 pub fn design_remove(card: DeckCard) -> DeckCard {
-    crate::diseno::vista::quitar(&card)
+    crate::diseno::preview::remove(&card)
 }
 
 /// Vuelve a numerar los diseños por el orden del deck; devuelve las cartas
@@ -495,8 +519,8 @@ pub async fn design_renumber(
     cards: Vec<DeckCard>,
     lang: DesignLang,
 ) -> AppResult<Vec<DeckCard>> {
-    en_hilo(app, move |s| {
-        crate::diseno::vista::renumerar(s, &cards, lang)
+    on_thread(app, move |s| {
+        crate::diseno::preview::renumber(s, &cards, lang)
     })
     .await
 }
@@ -509,7 +533,10 @@ pub async fn design_rerender(
     cards: Vec<DeckCard>,
     lang: DesignLang,
 ) -> AppResult<Vec<DeckCard>> {
-    en_hilo(app, move |s| crate::diseno::vista::rehacer(s, &cards, lang)).await
+    on_thread(app, move |s| {
+        crate::diseno::preview::rerender(s, &cards, lang)
+    })
+    .await
 }
 
 // ── Ilustración ────────────────────────────────────────────────────────────
@@ -517,11 +544,11 @@ pub async fn design_rerender(
 /// La imagen del portapapeles del sistema; `None` si no hay ninguna.
 #[tauri::command]
 pub async fn art_from_clipboard(app: AppHandle) -> AppResult<Option<ArtRef>> {
-    let Some(img) = crate::diseno::portapapeles::imagen(&app).await? else {
+    let Some(img) = crate::diseno::clipboard::image(&app).await? else {
         return Ok(None);
     };
-    en_hilo(app, move |s| {
-        crate::diseno::arte::desde_imagen(s, &img).map(Some)
+    on_thread(app, move |s| {
+        crate::diseno::art::from_image(s, &img).map(Some)
     })
     .await
 }
@@ -529,7 +556,7 @@ pub async fn art_from_clipboard(app: AppHandle) -> AppResult<Option<ArtRef>> {
 /// Un fichero ya importado al almacén (`blob_import_files`).
 #[tauri::command]
 pub fn art_from_blob(state: State<'_, AppState>, blob: String) -> AppResult<ArtRef> {
-    crate::diseno::arte::desde_blob(&state, &blob)
+    crate::diseno::art::from_blob(&state, &blob)
 }
 
 /// El `art_crop` de Scryfall.
@@ -537,9 +564,9 @@ pub fn art_from_blob(state: State<'_, AppState>, blob: String) -> AppResult<ArtR
 pub async fn art_from_scryfall(
     state: State<'_, AppState>,
     scryfall_id: String,
-    cara: Option<u32>,
+    face: Option<u32>,
 ) -> AppResult<ArtRef> {
-    crate::diseno::arte::desde_scryfall(&state, &scryfall_id, cara.unwrap_or(0) as usize).await
+    crate::diseno::art::from_scryfall(&state, &scryfall_id, face.unwrap_or(0) as usize).await
 }
 
 /// Recorta la ilustración de una carta ya hecha (fracciones de 0 a 1).
@@ -552,8 +579,8 @@ pub async fn art_from_card(
     w: f64,
     h: f64,
 ) -> AppResult<ArtRef> {
-    en_hilo(app, move |s| {
-        crate::diseno::arte::desde_carta(s, &blob, x, y, w, h)
+    on_thread(app, move |s| {
+        crate::diseno::art::from_card(s, &blob, x, y, w, h)
     })
     .await
 }

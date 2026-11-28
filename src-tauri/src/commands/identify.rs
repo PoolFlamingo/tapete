@@ -14,7 +14,7 @@ use ts_rs::TS;
 use super::cards::{resumir, CardSummary};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::ocr;
-use crate::originales::{self, PieLeido};
+use crate::originales::{self, FooterReading};
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::ScryCard;
@@ -60,7 +60,7 @@ pub struct CardIdentify {
     pub confidence: Confidence,
     /// La colección, el número y el idioma leídos en el pie (con OCR). El
     /// idioma es el de la imagen: se guarda al vincular.
-    pub pie: Option<PieLeido>,
+    pub pie: Option<FooterReading>,
 }
 
 /// Para comparar nombres: minúsculas, sin tildes ni signos.
@@ -158,7 +158,7 @@ pub fn puntuar(candidatas: &[CardSummary], textos: &[String]) -> (Option<String>
 /// ¿Están descargados los modelos del OCR? (Para avisar de la primera vez.)
 #[tauri::command]
 pub fn ocr_ready(state: State<'_, AppState>) -> bool {
-    ocr::modelos_listos(&state.paths.data)
+    ocr::models_ready(&state.paths.data)
 }
 
 /// Busca un texto como nombre en inglés y, si no, como nombre impreso en
@@ -235,28 +235,28 @@ async fn identificar(
     escrito: bool,
 ) -> AppResult<CardIdentify> {
     let pista: Vec<String> = hint
-        .map(ocr::limpiar)
+        .map(ocr::clean_text)
         .filter(|h| h.len() >= 3)
         .into_iter()
         .collect();
     let leido = if ocr {
-        let (bytes, _) = state.leer_blob(blob)?;
+        let (bytes, _) = state.read_blob(blob)?;
         let img = proxy_core::imaging::decode::decode(&bytes)?;
         leer_imagen(state, img).await?
     } else {
-        ocr::Lectura::default()
+        ocr::OcrReading::default()
     };
     proponer(state, leido, &pista, escrito).await
 }
 
 /// Lee con el OCR una carta entera (baja los modelos la primera vez). Pesado:
 /// va en un hilo aparte.
-pub async fn leer_imagen(state: &AppState, img: image::RgbaImage) -> AppResult<ocr::Lectura> {
+pub async fn leer_imagen(state: &AppState, img: image::RgbaImage) -> AppResult<ocr::OcrReading> {
     let datos = state.paths.data.clone();
-    if !ocr::modelos_listos(&datos) {
-        ocr::descargar_modelos(&datos).await?;
+    if !ocr::models_ready(&datos) {
+        ocr::download_models(&datos).await?;
     }
-    tauri::async_runtime::spawn_blocking(move || ocr::leer_carta(&datos, &img))
+    tauri::async_runtime::spawn_blocking(move || ocr::read_card(&datos, &img))
         .await
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
 }
@@ -266,7 +266,7 @@ pub async fn leer_imagen(state: &AppState, img: image::RgbaImage) -> AppResult<o
 /// busca, así que además se buscan todas las cartas que la llevan en el nombre.
 pub async fn proponer(
     state: &AppState,
-    leido: ocr::Lectura,
+    leido: ocr::OcrReading,
     pista: &[String],
     escrito: bool,
 ) -> AppResult<CardIdentify> {
@@ -275,8 +275,8 @@ pub async fn proponer(
     // título de una carta propia suele ser inventado).
     let principales: Vec<String> = pista
         .iter()
-        .chain(&leido.pie)
-        .chain(&leido.titulo)
+        .chain(&leido.footer)
+        .chain(&leido.title)
         .cloned()
         .collect();
 
@@ -291,11 +291,11 @@ pub async fn proponer(
             for t in &pista {
                 seguros.extend(indice.exacto(t).or_else(|| indice.al_principio(t)));
             }
-            for a in originales::buscar(&leido.lineas, &indice) {
-                if a.aproximado {
-                    aproximados.push(a.nombre);
+            for a in originales::search(&leido.lines, &indice) {
+                if a.fuzzy {
+                    aproximados.push(a.name);
                 } else {
-                    seguros.push(a.nombre);
+                    seguros.push(a.name);
                 }
             }
             if seguros.is_empty() && aproximados.is_empty() {
@@ -311,11 +311,11 @@ pub async fn proponer(
     }
 
     // La colección y el número del pie dan la carta exacta.
-    let pie = if leido.lineas.is_empty() {
+    let pie = if leido.lines.is_empty() {
         None
     } else {
         match nombres::codigos_de_sets(&state.scryfall, &state.paths.cache).await {
-            Ok(sets) => originales::pie_leido(&leido.lineas, &sets),
+            Ok(sets) => originales::read_footer(&leido.lines, &sets),
             Err(e) => {
                 tracing::warn!(codigo = ?e.code, "sin la lista de sets");
                 None
@@ -329,7 +329,7 @@ pub async fn proponer(
 
     let mut del_pie: Option<String> = None;
     if let Some(p) = &pie {
-        if let Ok(Some(c)) = state.scryfall.card_lang(&p.set, &p.numero, "en").await {
+        if let Ok(Some(c)) = state.scryfall.card_lang(&p.set, &p.number, "en").await {
             del_pie = Some(c.id.clone());
             vistas.insert(c.id.clone());
             cartas.push(c);
@@ -339,8 +339,8 @@ pub async fn proponer(
     // Las fichas: Scryfall no las devuelve sin `include:extras` y casi no las
     // tiene en otros idiomas, así que se buscan por su tipo en inglés
     // («Ficha de criatura — Guerrero» → `Warrior`).
-    let fichas = if leido.ficha {
-        fichas::candidatas(leido.titulo.iter().chain(&leido.resto))
+    let fichas = if leido.token {
+        fichas::candidatas(leido.title.iter().chain(&leido.rest))
     } else {
         Vec::new()
     };
@@ -383,9 +383,9 @@ pub async fn proponer(
     if cartas.is_empty() {
         let idioma = pie
             .as_ref()
-            .and_then(|p| p.idioma.clone())
+            .and_then(|p| p.language.clone())
             .unwrap_or_else(|| "es".into());
-        let textos: Vec<String> = pista.iter().chain(&leido.titulo).cloned().collect();
+        let textos: Vec<String> = pista.iter().chain(&leido.title).cloned().collect();
         for t in textos.iter().take(2) {
             for en in crate::fuentes::nombres_ingleses(state, t, &idioma).await {
                 for c in buscar(state, &en).await? {
@@ -417,7 +417,7 @@ pub async fn proponer(
     let leidos: Vec<String> = seguros
         .iter()
         .chain(&pista)
-        .chain(&leido.titulo)
+        .chain(&leido.title)
         .cloned()
         .collect();
     let mut externas = crate::fuentes::buscar_cockatrice(state, &leidos, true).await;
@@ -459,7 +459,7 @@ pub async fn proponer(
         candidates.insert(0, c);
     }
     Ok(CardIdentify {
-        lines: leido.pie.into_iter().chain(leido.titulo).collect(),
+        lines: leido.footer.into_iter().chain(leido.title).collect(),
         candidates,
         best,
         confidence,
@@ -532,8 +532,8 @@ async fn lote(
     cancelado: &AtomicBool,
 ) -> AppResult<()> {
     // Los modelos, antes de empezar (y una sola vez).
-    if ocr && !ocr::modelos_listos(&estado.paths.data) {
-        ocr::descargar_modelos(&estado.paths.data).await?;
+    if ocr && !ocr::models_ready(&estado.paths.data) {
+        ocr::download_models(&estado.paths.data).await?;
     }
     let total = items.len() as u32;
     for (i, it) in items.iter().enumerate() {

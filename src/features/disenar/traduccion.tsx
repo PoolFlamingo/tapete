@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CardDesign } from "@/bindings/CardDesign";
-import type { Sugerencia } from "@/bindings/Sugerencia";
+import type { Suggestion } from "@/bindings/Suggestion";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export function TraduccionSugerida({
 }) {
 	const { t, mensaje } = useLang();
 	const lang = useDeck((st) => st.deck?.settings.designLang ?? "es");
-	const [s, setS] = useState<Sugerencia | null>(null);
+	const [s, setS] = useState<Suggestion | null>(null);
 	const [buscando, setBuscando] = useState(false);
 	const clave = `${design.card.scryfallId || design.card.externa?.id}:${cara}:${lang}`;
 	const claveActual = useRef(clave);

@@ -34,13 +34,13 @@ pub struct AppState {
     /// las búsquedas y lo lee el protocolo de imágenes (ruta `/t/`).
     pub miniaturas: Mutex<HashMap<String, String>>,
     /// Letras, packs y símbolos del editor de cartas.
-    pub diseno: crate::diseno::recursos::Recursos,
+    pub diseno: crate::diseno::resources::DesignResources,
     /// Diseños registrados para la vista previa (`/d/`).
-    pub vistas: Mutex<crate::diseno::vista::Vistas>,
+    pub vistas: Mutex<crate::diseno::preview::PreviewRegistry>,
     /// Ilustraciones decodificadas para el render de diseños.
-    pub imagenes: crate::diseno::recursos::CacheImagenes,
+    pub imagenes: crate::diseno::resources::ImageCache,
     /// Detalles de cada deck para la biblioteca, mientras no cambie.
-    pub detalles: crate::biblioteca::CacheDetalles,
+    pub detalles: crate::biblioteca::DetailsCache,
     /// Cuántas miniaturas se procesan a la vez (una por núcleo).
     pub renders: tokio::sync::Semaphore,
     /// La partida de la mesa de juego, si hay una abierta.
@@ -74,7 +74,7 @@ impl AppState {
         // Una vez: apuntar las imágenes de los diseños que ya hubiera.
         crate::store::decks::rellenar_refs(&db)?;
         let blobs = BlobStore::new(paths.data.join("blobs"));
-        let diseno = crate::diseno::recursos::Recursos::abrir(&paths.data);
+        let diseno = crate::diseno::resources::DesignResources::open(&paths.data);
         let red =
             crate::red::Red::nueva(crate::red::identidad::cargar_o_crear(&paths.data, cofre)?);
         Ok(AppState {

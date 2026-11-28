@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-use super::recursos::PackInfo;
+use super::resources::PackInfo;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::escribir_atomico;
@@ -26,13 +26,14 @@ pub const ID: &str = "original";
 const REPO: &str = "https://raw.githubusercontent.com/Investigamer/cardconjurer";
 
 #[derive(Debug, Deserialize)]
-struct Lista {
+struct ImageList {
     commit: String,
     base: String,
-    imagenes: BTreeMap<String, String>,
+    #[serde(rename = "imagenes")]
+    images: BTreeMap<String, String>,
 }
 
-fn lista() -> AppResult<Lista> {
+fn list() -> AppResult<ImageList> {
     serde_json::from_str(ORIGINAL_IMAGES)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
@@ -43,8 +44,10 @@ fn lista() -> AppResult<Lista> {
 #[ts(export)]
 pub struct OriginalInfo {
     /// Están todos y el pack se ha cargado.
-    pub listo: bool,
-    pub faltan: u32,
+    #[serde(rename = "listo")]
+    pub ready: bool,
+    #[serde(rename = "faltan")]
+    pub missing: u32,
     pub total: u32,
 }
 
@@ -56,16 +59,16 @@ pub struct OriginalProgressEvent {
     pub total: u32,
 }
 
-fn carpeta(datos: &Path) -> PathBuf {
-    datos.join("marcos").join(ID)
+fn folder(data: &Path) -> PathBuf {
+    data.join("marcos").join(ID)
 }
 
 /// ¿El fichero está y es el que tiene que ser?
-fn bueno(ruta: &Path, sha: &str) -> bool {
-    std::fs::read(ruta).is_ok_and(|b| huella(&b) == sha)
+fn matches_hash(path: &Path, sha: &str) -> bool {
+    std::fs::read(path).is_ok_and(|b| fingerprint(&b) == sha)
 }
 
-fn huella(b: &[u8]) -> String {
+fn fingerprint(b: &[u8]) -> String {
     Sha256::digest(b)
         .iter()
         .map(|x| format!("{x:02x}"))
@@ -73,33 +76,33 @@ fn huella(b: &[u8]) -> String {
 }
 
 /// Las imágenes que aún no están bien en disco.
-fn pendientes(datos: &Path) -> AppResult<Vec<(String, String)>> {
-    let dir = carpeta(datos);
-    Ok(lista()?
-        .imagenes
+fn pending(data: &Path) -> AppResult<Vec<(String, String)>> {
+    let dir = folder(data);
+    Ok(list()?
+        .images
         .into_iter()
-        .filter(|(ruta, sha)| !bueno(&dir.join(ruta), sha))
+        .filter(|(path, sha)| !matches_hash(&dir.join(path), sha))
         .collect())
 }
 
 pub fn info(state: &AppState) -> AppResult<OriginalInfo> {
-    let total = lista()?.imagenes.len() as u32;
-    let faltan = pendientes(state.diseno.dir())?.len() as u32;
-    let cargado = state.diseno.packs()?.iter().any(|p| p.id == ID);
+    let total = list()?.images.len() as u32;
+    let missing = pending(state.diseno.dir())?.len() as u32;
+    let loaded = state.diseno.packs()?.iter().any(|p| p.id == ID);
     Ok(OriginalInfo {
-        listo: faltan == 0 && cargado,
-        faltan,
+        ready: missing == 0 && loaded,
+        missing,
         total,
     })
 }
 
 /// Reescribe la definición del pack (`pack.json` y sus SVG) en `dir` si la
 /// de disco no es la de esta versión de la app. Las imágenes no se tocan.
-pub fn definicion_al_dia(dir: &Path) {
-    for (rel, texto) in ORIGINAL {
-        let ruta = dir.join(rel);
-        if std::fs::read(&ruta).ok().as_deref() != Some(texto.as_bytes()) {
-            let _ = escribir_atomico(&ruta, texto.as_bytes());
+pub fn refresh_definition(dir: &Path) {
+    for (rel, text) in ORIGINAL {
+        let path = dir.join(rel);
+        if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+            let _ = escribir_atomico(&path, text.as_bytes());
         }
     }
 }
@@ -108,87 +111,87 @@ pub fn definicion_al_dia(dir: &Path) {
 /// una versión nueva de la app y aún no se han bajado), sin los estilos que
 /// las piden: esos caen a los de la casa mientras `completar` las baja. Sin
 /// ningún estilo completo, el error del pack entero.
-pub fn cargar(
-    textos: BTreeMap<String, String>,
-    imagenes: BTreeMap<String, Arc<Vec<u8>>>,
+pub fn load(
+    texts: BTreeMap<String, String>,
+    images: BTreeMap<String, Arc<Vec<u8>>>,
 ) -> Result<Pack, PackError> {
-    let entero = Pack::load_with_images(textos.clone(), imagenes.clone());
-    if entero.is_ok() {
-        return entero;
+    let whole = Pack::load_with_images(texts.clone(), images.clone());
+    if whole.is_ok() {
+        return whole;
     }
-    let Some(def) = textos
+    let Some(def) = texts
         .get("pack.json")
         .and_then(|j| serde_json::from_str::<Value>(j).ok())
     else {
-        return entero;
+        return whole;
     };
-    let Some(estilos) = def.get("estilos").and_then(Value::as_object) else {
-        return entero;
+    let Some(styles) = def.get("estilos").and_then(Value::as_object) else {
+        return whole;
     };
-    let con = |quedan: Map<String, Value>| {
+    let with_given = |remaining: Map<String, Value>| {
         let mut d = def.clone();
-        d["estilos"] = Value::Object(quedan);
-        let mut t = textos.clone();
+        d["estilos"] = Value::Object(remaining);
+        let mut t = texts.clone();
         t.insert("pack.json".into(), d.to_string());
-        Pack::load_with_images(t, imagenes.clone())
+        Pack::load_with_images(t, images.clone())
     };
-    let completos: Map<String, Value> = estilos
+    let complete_styles: Map<String, Value> = styles
         .iter()
-        .filter(|(k, v)| con(Map::from_iter([((*k).clone(), (*v).clone())])).is_ok())
+        .filter(|(k, v)| with_given(Map::from_iter([((*k).clone(), (*v).clone())])).is_ok())
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
-    if completos.is_empty() {
-        return entero;
+    if complete_styles.is_empty() {
+        return whole;
     }
-    con(completos)
+    with_given(complete_styles)
 }
 
 /// Al arrancar: si los marcos ya se bajaron (con esta versión de la app o con
 /// otra que pedía menos imágenes) y falta alguna, se baja sola. Sin red se
 /// queda como está; se vuelve a intentar en el siguiente arranque o al
 /// elegirlos.
-pub async fn completar(state: &AppState) {
-    let dir = carpeta(state.diseno.dir());
+pub async fn complete(state: &AppState) {
+    let dir = folder(state.diseno.dir());
     // Basta con ver si falta alguna (sin leerlas): la descarga ya comprueba
     // las huellas.
-    let Ok(l) = lista() else {
+    let Ok(l) = list() else {
         return;
     };
-    if !dir.join("pack.json").exists() || l.imagenes.keys().all(|r| dir.join(r).exists()) {
+    if !dir.join("pack.json").exists() || l.images.keys().all(|r| dir.join(r).exists()) {
         return;
     }
-    if let Err(e) = descargar(state, &|_, _| {}).await {
+    if let Err(e) = download(state, &|_, _| {}).await {
         tracing::warn!(codigo = ?e.code, "marcos originales sin completar");
     }
 }
 
 /// Escribe la definición del pack y descarga lo que falte. `progreso(hechas,
 /// total)` tras cada imagen. Al terminar, el pack queda cargado.
-pub async fn descargar(
+pub async fn download(
     state: &AppState,
-    progreso: &(dyn Fn(u32, u32) + Sync),
+    on_progress: &(dyn Fn(u32, u32) + Sync),
 ) -> AppResult<PackInfo> {
-    let datos = state.diseno.dir().to_path_buf();
-    let dir = carpeta(&datos);
+    let data = state.diseno.dir().to_path_buf();
+    let dir = folder(&data);
     // La definición: siempre la de esta versión de la app.
-    for (rel, texto) in ORIGINAL {
-        escribir_atomico(&dir.join(rel), texto.as_bytes())?;
+    for (rel, text) in ORIGINAL {
+        escribir_atomico(&dir.join(rel), text.as_bytes())?;
     }
-    let l = lista()?;
-    let total = l.imagenes.len() as u32;
-    let faltan = pendientes(&datos)?;
-    let mut hechas = total - faltan.len() as u32;
-    progreso(hechas, total);
+    let l = list()?;
+    let total = l.images.len() as u32;
+    let missing = pending(&data)?;
+    let mut completed = total - missing.len() as u32;
+    on_progress(completed, total);
     let http = crate::tls::reqwest(reqwest::Client::builder())
         .user_agent(crate::tls::AGENTE)
         .build()
         .map_err(crate::error::red)?;
-    for (ruta, sha) in faltan {
-        let url = format!("{REPO}/{}/{}{ruta}", l.commit, l.base);
+    for (path, sha) in missing {
+        let url = format!("{REPO}/{}/{}{path}", l.commit, l.base);
         let r = http.get(&url).send().await.map_err(crate::error::red)?;
         tracing::info!(
             host = "raw.githubusercontent.com",
-            fichero = ruta.as_str(),
+            fichero = path.as_str(),
             estado = r.status().as_u16(),
             "red"
         );
@@ -197,14 +200,14 @@ pub async fn descargar(
         }
         let b = r.bytes().await.map_err(crate::error::red)?;
         // Lo que llega tiene que ser justo lo esperado.
-        if huella(&b) != sha {
-            return Err(AppError::new(ErrorCode::Network).with("fichero", ruta));
+        if fingerprint(&b) != sha {
+            return Err(AppError::new(ErrorCode::Network).with("fichero", path));
         }
-        escribir_atomico(&dir.join(&ruta), &b)?;
-        hechas += 1;
-        progreso(hechas, total);
+        escribir_atomico(&dir.join(&path), &b)?;
+        completed += 1;
+        on_progress(completed, total);
     }
-    state.diseno.recargar_pack(ID)
+    state.diseno.reload_pack(ID)
 }
 
 #[cfg(test)]
@@ -212,41 +215,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn la_lista_esta_bien_escrita() {
-        let l = lista().unwrap();
+    fn list_is_well_formed() {
+        let l = list().unwrap();
         assert_eq!(l.commit.len(), 40);
         assert!(l.base.ends_with('/'));
-        assert!(l.imagenes.len() > 40);
-        for (ruta, sha) in &l.imagenes {
-            assert!(ruta.ends_with(".png") && !ruta.contains(".."), "{ruta}");
-            assert_eq!(sha.len(), 64, "{ruta}");
+        assert!(l.images.len() > 40);
+        for (path, sha) in &l.images {
+            assert!(path.ends_with(".png") && !path.contains(".."), "{path}");
+            assert_eq!(sha.len(), 64, "{path}");
         }
     }
 
     #[test]
-    fn un_fichero_con_otra_huella_no_vale() {
+    fn file_with_another_hash_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let f = dir.path().join("a.png");
         std::fs::write(&f, b"hola").unwrap();
-        assert!(bueno(&f, &huella(b"hola")));
-        assert!(!bueno(&f, &huella(b"adios")));
-        assert!(!bueno(&dir.path().join("no.png"), &huella(b"hola")));
+        assert!(matches_hash(&f, &fingerprint(b"hola")));
+        assert!(!matches_hash(&f, &fingerprint(b"adios")));
+        assert!(!matches_hash(
+            &dir.path().join("no.png"),
+            &fingerprint(b"hola")
+        ));
     }
 
     #[test]
-    fn una_definicion_vieja_se_pone_al_dia() {
+    fn old_definition_is_updated() {
         let dir = tempfile::tempdir().unwrap();
-        let (rel, texto) = ORIGINAL[0];
+        let (rel, text) = ORIGINAL[0];
         std::fs::write(dir.path().join(rel), b"{\"viejo\": true}").unwrap();
-        definicion_al_dia(dir.path());
-        assert_eq!(
-            std::fs::read_to_string(dir.path().join(rel)).unwrap(),
-            texto
-        );
-        for (rel, texto) in ORIGINAL {
+        refresh_definition(dir.path());
+        assert_eq!(std::fs::read_to_string(dir.path().join(rel)).unwrap(), text);
+        for (rel, text) in ORIGINAL {
             assert_eq!(
                 std::fs::read_to_string(dir.path().join(rel)).unwrap(),
-                *texto
+                *text
             );
         }
     }
@@ -261,43 +264,43 @@ mod tests {
     }
 
     #[test]
-    fn sin_las_imagenes_nuevas_carga_sin_ese_estilo() {
-        let textos: BTreeMap<String, String> = ORIGINAL
+    fn without_new_images_loads_without_that_style() {
+        let texts: BTreeMap<String, String> = ORIGINAL
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
             .collect();
-        let todas: BTreeMap<String, Arc<Vec<u8>>> = lista()
+        let all: BTreeMap<String, Arc<Vec<u8>>> = list()
             .unwrap()
-            .imagenes
+            .images
             .into_keys()
             .map(|r| (r, png()))
             .collect();
-        let p = cargar(textos.clone(), todas.clone()).unwrap();
+        let p = load(texts.clone(), all.clone()).unwrap();
         assert!(p.style("extended").is_ok());
         // Las de una versión anterior: sin el extendido ni su máscara.
-        let viejas = todas
+        let old_ones = all
             .into_iter()
             .filter(|(r, _)| !r.starts_with("m15/new/extended/") && !r.ends_with("MaskType.png"))
             .collect();
-        let p = cargar(textos.clone(), viejas).unwrap();
+        let p = load(texts.clone(), old_ones).unwrap();
         assert!(p.style("extended").is_err());
         assert!(p.style("classic").is_ok());
         // Sin ninguna, el error de siempre.
-        assert!(cargar(textos, BTreeMap::new()).is_err());
+        assert!(load(texts, BTreeMap::new()).is_err());
     }
 
     #[test]
-    fn sin_descargar_faltan_todas() {
+    fn before_download_all_are_missing() {
         let dir = tempfile::tempdir().unwrap();
-        let n = lista().unwrap().imagenes.len();
-        assert_eq!(pendientes(dir.path()).unwrap().len(), n);
+        let n = list().unwrap().images.len();
+        assert_eq!(pending(dir.path()).unwrap().len(), n);
     }
 
     /// Descarga de verdad y carga el pack: `cargo test --lib original::en_vivo
     /// -- --ignored`.
     #[tokio::test]
     #[ignore]
-    async fn en_vivo() {
+    async fn downloads_live() {
         use crate::state::Paths;
         let dir = tempfile::tempdir().unwrap();
         let s = AppState::open(Paths {
@@ -305,8 +308,8 @@ mod tests {
             cache: dir.path().join("cache"),
         })
         .unwrap();
-        let info = descargar(&s, &|h, t| println!("{h}/{t}")).await.unwrap();
+        let info = download(&s, &|h, t| println!("{h}/{t}")).await.unwrap();
         assert_eq!(info.id, ID);
-        assert!(super::info(&s).unwrap().listo);
+        assert!(super::info(&s).unwrap().ready);
     }
 }

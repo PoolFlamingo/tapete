@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { TemaCatalogo } from "@/bindings/TemaCatalogo";
+import type { CatalogTheme } from "@/bindings/CatalogTheme";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -52,7 +52,7 @@ export function SincronizarTemas() {
 }
 
 /** Una muestra del tema con sus propias variables (sin aplicarlo a la app). */
-function Muestra({ tema }: { tema: TemaCatalogo }) {
+function Muestra({ tema }: { tema: CatalogTheme }) {
 	const { t } = useLang();
 	const { resolvedMode } = useTheme();
 	return (
@@ -112,8 +112,8 @@ export function TemasTweakcn({ abierto, onCerrar }: { abierto: boolean; onCerrar
 	const instalar = useTemasInstalados((s) => s.instalar);
 	const quitar = useTemasInstalados((s) => s.quitar);
 	const [enlace, setEnlace] = useState("");
-	const [viendo, setViendo] = useState<TemaCatalogo | null>(null);
-	const [catalogo, setCatalogo] = useState<TemaCatalogo[] | null>(null);
+	const [viendo, setViendo] = useState<CatalogTheme | null>(null);
+	const [catalogo, setCatalogo] = useState<CatalogTheme[] | null>(null);
 	const [ocupado, setOcupado] = useState<"ver" | "instalar" | null>(null);
 
 	useEffect(() => {
@@ -161,7 +161,7 @@ export function TemasTweakcn({ abierto, onCerrar }: { abierto: boolean; onCerrar
 		return () => document.removeEventListener("paste", alPegar);
 	}, [abierto]);
 
-	const instalarYUsar = async (tema: TemaCatalogo) => {
+	const instalarYUsar = async (tema: CatalogTheme) => {
 		setOcupado("instalar");
 		try {
 			const i = await instalar(tema.id);
@@ -183,7 +183,7 @@ export function TemasTweakcn({ abierto, onCerrar }: { abierto: boolean; onCerrar
 		}
 	};
 
-	const yaInstalado = (tema: TemaCatalogo) => instalados.some((i) => i.id === `tw-${tema.id}`);
+	const yaInstalado = (tema: CatalogTheme) => instalados.some((i) => i.id === `tw-${tema.id}`);
 
 	return (
 		<Dialog open={abierto} onOpenChange={(o) => !o && !ocupado && onCerrar()}>

@@ -12,7 +12,7 @@ use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarge
 use proxy_core::model::{BackSpec, DeckCard, FaceImage, ImageFormat, PrintSettings};
 use tauri::{AppHandle, Manager};
 
-use crate::diseno::pintar::{colecciones_por_id, efectivo_de, pintar};
+use crate::diseno::paint::{collections_by_id, effective_of, paint};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::escribir_atomico;
@@ -78,10 +78,10 @@ fn generar(
     let diseno = matches!((&card.design, cara_diseno(card, dorso)), (Some(_), Some(_)));
     let mut imagen = match (&card.design, cara_diseno(card, dorso)) {
         (Some(d), Some(cara)) => {
-            let e = efectivo_de(d, &colecciones_por_id(state)?);
+            let e = effective_of(d, &collections_by_id(state)?);
             let (ancho_mm, _) = size_mm(&e, s.card_size);
             let ancho = (ancho_mm / 25.4 * ppp).round() as u32;
-            pintar(
+            paint(
                 state,
                 &e,
                 cara,
@@ -116,7 +116,7 @@ fn generar(
                 design: None,
                 seal: None,
             };
-            let (bytes, _) = state.leer_blob(&img.blob)?;
+            let (bytes, _) = state.read_blob(&img.blob)?;
             render_rgba(&bytes, &spec)?
         }
     };

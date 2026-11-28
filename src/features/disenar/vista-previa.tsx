@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ArtFraming } from "@/bindings/ArtFraming";
-import type { CapaInfo } from "@/bindings/CapaInfo";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
 import type { DesignWarning } from "@/bindings/DesignWarning";
+import type { LayerInfo } from "@/bindings/LayerInfo";
 import { AyudaTactil } from "@/components/ayuda-tactil";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -113,7 +113,7 @@ export function VistaPrevia({
 		() => (design ? claveCapa(design, caraArte, lang) : null),
 		[design, caraArte, lang],
 	);
-	const [capa, setCapa] = useState<(CapaInfo & { clave: string; ancho: AnchoMiniatura }) | null>(
+	const [capa, setCapa] = useState<(LayerInfo & { clave: string; ancho: AnchoMiniatura }) | null>(
 		null,
 	);
 	const pedida = useRef<string | null>(null);

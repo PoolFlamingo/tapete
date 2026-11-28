@@ -4,17 +4,17 @@
 //! - `borrador`: de la carta de Scryfall (inglés + impresión española) a un
 //!   `CardDesign` con su instantánea mecánica.
 
-pub mod arte;
-pub mod borrador;
-pub mod descargables;
-pub mod idioma;
-pub mod letras_cjk;
-pub mod letras_libres;
-pub mod lote;
+pub mod art;
+pub mod batch;
+pub mod cjk_fonts;
+pub mod clipboard;
+pub mod downloadable_packs;
+pub mod draft;
+pub mod free_fonts;
+pub mod language;
 pub mod original;
-pub mod pintar;
+pub mod paint;
 pub mod png;
-pub mod portapapeles;
-pub mod recursos;
-pub mod traduccion;
-pub mod vista;
+pub mod preview;
+pub mod resources;
+pub mod translation;

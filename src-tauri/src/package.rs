@@ -1404,7 +1404,7 @@ mod tests {
             faces: vec![FaceData::default()],
             ..CardData::default()
         };
-        let mut diseno = crate::diseno::borrador::montar(&c, datos, Some(&col), &[]).design;
+        let mut diseno = crate::diseno::draft::assemble_draft(&c, datos, Some(&col), &[]).design;
         diseno.faces[0].art = Some(ArtRef {
             image: arte.clone(),
             source: ArtSource::Upload,

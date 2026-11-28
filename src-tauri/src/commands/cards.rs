@@ -497,7 +497,7 @@ pub struct ArchidektImport {
 /// Importa un deck público de Archidekt por su URL.
 #[tauri::command]
 pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult<ArchidektImport> {
-    let id = archidekt::id_de_url(&url)
+    let id = archidekt::id_from_url(&url)
         .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "bad_url"))?;
     let api = format!("https://archidekt.com/api/decks/{id}/");
     let r = crate::tls::reqwest(reqwest::Client::builder())
@@ -517,10 +517,10 @@ pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult
         return Err(crate::error::estado_http(r.status()));
     }
     let texto = r.text().await.map_err(crate::error::red)?;
-    let i = archidekt::desde_json(&texto, include_sideboard)?;
+    let i = archidekt::from_json(&texto, include_sideboard)?;
     Ok(ArchidektImport {
-        text: i.texto,
-        list: i.lista,
+        text: i.text,
+        list: i.list,
     })
 }
 

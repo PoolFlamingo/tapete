@@ -111,8 +111,8 @@ pub fn run() {
     });
 
     // El protocolo de imágenes: la vista previa pide aquí cada miniatura.
-    let constructor = constructor
-        .register_asynchronous_uri_scheme_protocol(protocol::ESQUEMA, protocol::manejador);
+    let constructor =
+        constructor.register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handler);
 
     let resultado = constructor
         .on_window_event(ciclo::evento)
@@ -151,7 +151,7 @@ pub fn run() {
             let estado =
                 state::AppState::open_con(paths, cofre.as_deref()).map_err(|e| e.to_string())?;
             // El icono de la ventana con el color del tema que había al cerrar.
-            icono::al_arrancar(app.handle(), &estado);
+            icono::apply_at_startup(app.handle(), &estado);
             app.manage(estado);
             // Amigos y mensajes: solo si la persona aceptó usar el servidor (D0).
             amigos::sincronizar::arrancar(app.handle().clone());
@@ -175,9 +175,9 @@ pub fn run() {
             // Los marcos «Original» que pida esta versión y aún no estén.
             let app1 = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                diseno::original::completar(&app1.state::<state::AppState>()).await;
+                diseno::original::complete(&app1.state::<state::AppState>()).await;
                 // Y los packs descargables ya bajados, a la versión de esta app.
-                diseno::descargables::completar(&app1.state::<state::AppState>()).await;
+                diseno::downloadable_packs::complete(&app1.state::<state::AppState>()).await;
             });
             // Por si la página no llega a cargar: a los 3 segundos, se enseña
             // igual.

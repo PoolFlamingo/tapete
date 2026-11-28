@@ -20,8 +20,8 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::blobs::escribir_atomico;
 
 /// Un modelo del OCR: el fichero, de dónde se baja y su SHA-256.
-struct Modelo {
-    nombre: &'static str,
+struct ModelFile {
+    name: &'static str,
     url: &'static str,
     sha256: &'static str,
 }
@@ -30,14 +30,14 @@ struct Modelo {
 /// `.rten` (desde noviembre de 2026 dan 403) y ahora publica los mismos en
 /// ONNX, que `rten` lee con la feature `onnx` de `ocrs`. Con su SHA-256: si
 /// el fichero cambia, no se usa.
-const MODELOS: [Modelo; 2] = [
-    Modelo {
-        nombre: "text-detection.onnx",
+const MODELS: [ModelFile; 2] = [
+    ModelFile {
+        name: "text-detection.onnx",
         url: "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx",
         sha256: "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
     },
-    Modelo {
-        nombre: "text-recognition.onnx",
+    ModelFile {
+        name: "text-recognition.onnx",
         url: "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx",
         sha256: "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
     },
@@ -45,31 +45,31 @@ const MODELOS: [Modelo; 2] = [
 
 /// Los `.rten` que bajaba la app antes: si ya están, siguen valiendo (son
 /// los mismos modelos) y no se baja nada.
-const MODELOS_RTEN: [&str; 2] = ["text-detection.rten", "text-recognition.rten"];
+const RTEN_MODELS: [&str; 2] = ["text-detection.rten", "text-recognition.rten"];
 
 /// Lo más que puede pesar un modelo (los dos andan por 2,5 y 9,7 MB).
-const TOPE_MODELO: usize = 32 * 1024 * 1024;
+const MAX_MODEL_BYTES: usize = 32 * 1024 * 1024;
 
 /// Proporción de la altura que se lee: el nombre y, en muchas cartas propias,
 /// el nombre original en pequeño justo debajo.
-pub const FRANJA_TITULO: f32 = 0.16;
+pub const TITLE_BAND: f32 = 0.16;
 
 /// Desde qué altura (del centro de la línea) empieza el pie: número, rareza
 /// y, en las propias, el nombre original.
-pub const FRANJA_PIE: f32 = 0.94;
+pub const FOOTER_BAND: f32 = 0.94;
 
-static MOTOR: OnceLock<OcrEngine> = OnceLock::new();
+static ENGINE: OnceLock<OcrEngine> = OnceLock::new();
 
-fn fallo(e: impl std::fmt::Display) -> AppError {
+fn failure(e: impl std::fmt::Display) -> AppError {
     AppError::new(ErrorCode::Internal).with("ocr", e.to_string())
 }
 
-pub fn carpeta_modelos(datos: &Path) -> PathBuf {
-    datos.join("modelos")
+pub fn models_dir(data: &Path) -> PathBuf {
+    data.join("modelos")
 }
 
-fn completo(dir: &Path, nombres: &[&str]) -> bool {
-    nombres.iter().all(|n| {
+fn is_complete(dir: &Path, names: &[&str]) -> bool {
+    names.iter().all(|n| {
         std::fs::metadata(dir.join(n))
             .map(|m| m.len() > 0)
             .unwrap_or(false)
@@ -78,21 +78,21 @@ fn completo(dir: &Path, nombres: &[&str]) -> bool {
 
 /// Los dos ficheros que se cargan: los `.rten` de antes si están; si no, los
 /// `.onnx`. `None` si no hay un juego entero.
-fn ficheros(datos: &Path) -> Option<[PathBuf; 2]> {
-    let dir = carpeta_modelos(datos);
-    let onnx = MODELOS.map(|m| m.nombre);
-    [MODELOS_RTEN, onnx]
+fn files(data: &Path) -> Option<[PathBuf; 2]> {
+    let dir = models_dir(data);
+    let onnx = MODELS.map(|m| m.name);
+    [RTEN_MODELS, onnx]
         .into_iter()
-        .find(|nombres| completo(&dir, nombres))
-        .map(|nombres| nombres.map(|n| dir.join(n)))
+        .find(|names| is_complete(&dir, names))
+        .map(|names| names.map(|n| dir.join(n)))
 }
 
 /// ¿Están ya los modelos en disco?
-pub fn modelos_listos(datos: &Path) -> bool {
-    ficheros(datos).is_some()
+pub fn models_ready(data: &Path) -> bool {
+    files(data).is_some()
 }
 
-fn huella(bytes: &[u8]) -> String {
+fn fingerprint(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(bytes)
         .iter()
@@ -101,24 +101,24 @@ fn huella(bytes: &[u8]) -> String {
 }
 
 /// Descarga los modelos que falten (comprobando su SHA-256).
-pub async fn descargar_modelos(datos: &Path) -> AppResult<()> {
-    if modelos_listos(datos) {
+pub async fn download_models(data: &Path) -> AppResult<()> {
+    if models_ready(data) {
         return Ok(());
     }
-    let dir = carpeta_modelos(datos);
+    let dir = models_dir(data);
     let http = crate::tls::reqwest(reqwest::Client::builder())
         .user_agent(crate::tls::AGENTE)
         .build()
         .map_err(crate::error::red)?;
-    for m in &MODELOS {
-        let destino = dir.join(m.nombre);
-        if destino.exists() {
+    for m in &MODELS {
+        let destination = dir.join(m.name);
+        if destination.exists() {
             continue;
         }
         let mut r = http.get(m.url).send().await.map_err(crate::error::red)?;
         tracing::info!(
             host = "ocrs-models",
-            modelo = m.nombre,
+            modelo = m.name,
             estado = r.status().as_u16(),
             "red"
         );
@@ -126,107 +126,107 @@ pub async fn descargar_modelos(datos: &Path) -> AppResult<()> {
             return Err(crate::error::estado_http(r.status()));
         }
         let mut bytes = Vec::new();
-        while let Some(trozo) = r.chunk().await.map_err(crate::error::red)? {
-            bytes.extend_from_slice(&trozo);
-            if bytes.len() > TOPE_MODELO {
+        while let Some(chunk) = r.chunk().await.map_err(crate::error::red)? {
+            bytes.extend_from_slice(&chunk);
+            if bytes.len() > MAX_MODEL_BYTES {
                 return Err(AppError::new(ErrorCode::Network).with("motivo", "tamano"));
             }
         }
         // Justo el modelo esperado: otro (o uno a medias) no se guarda.
-        if huella(&bytes) != m.sha256 {
+        if fingerprint(&bytes) != m.sha256 {
             return Err(AppError::new(ErrorCode::Network).with("motivo", "huella"));
         }
-        escribir_atomico(&destino, &bytes)?;
+        escribir_atomico(&destination, &bytes)?;
     }
     Ok(())
 }
 
-fn motor(datos: &Path) -> AppResult<&'static OcrEngine> {
-    if let Some(m) = MOTOR.get() {
+fn engine(data: &Path) -> AppResult<&'static OcrEngine> {
+    if let Some(m) = ENGINE.get() {
         return Ok(m);
     }
-    let [deteccion, reconocimiento] = ficheros(datos).ok_or_else(|| fallo("sin modelos"))?;
-    let deteccion = Model::load_file(deteccion).map_err(fallo)?;
-    let reconocimiento = Model::load_file(reconocimiento).map_err(fallo)?;
+    let [detection, recognition] = files(data).ok_or_else(|| failure("sin modelos"))?;
+    let detection = Model::load_file(detection).map_err(failure)?;
+    let recognition = Model::load_file(recognition).map_err(failure)?;
     let m = OcrEngine::new(OcrEngineParams {
-        detection_model: Some(deteccion),
-        recognition_model: Some(reconocimiento),
+        detection_model: Some(detection),
+        recognition_model: Some(recognition),
         ..Default::default()
     })
-    .map_err(fallo)?;
+    .map_err(failure)?;
     // Si dos hilos llegan a la vez, se queda el primero; el otro se tira.
-    let _ = MOTOR.set(m);
-    MOTOR.get().ok_or_else(|| fallo("motor"))
+    let _ = ENGINE.set(m);
+    ENGINE.get().ok_or_else(|| failure("motor"))
 }
 
 /// Una línea leída, con dónde está: `y` es la altura de su centro y `alto` la
 /// de sus letras, las dos en proporción a la altura de la carta (0 = arriba).
 #[derive(Debug, Clone, PartialEq)]
-pub struct LineaLeida {
-    pub texto: String,
+pub struct OcrLine {
+    pub text: String,
     pub y: f32,
-    pub alto: f32,
+    pub height: f32,
 }
 
 /// Lo que se ha leído en una imagen: las líneas del título y los nombres de
 /// la línea de abajo.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Lectura {
-    pub titulo: Vec<String>,
-    pub pie: Vec<String>,
-    pub resto: Vec<String>,
+pub struct OcrReading {
+    pub title: Vec<String>,
+    pub footer: Vec<String>,
+    pub rest: Vec<String>,
     /// La línea de tipo, si se reconoce (`linea_de_tipo`).
-    pub tipo: Option<String>,
+    pub kind: Option<String>,
     /// Pone «Token» o «Ficha» en el pie o en la línea de tipo.
-    pub ficha: bool,
+    pub token: bool,
     /// Todas las líneas, sin filtrar, de arriba abajo: para buscar el nombre
     /// original esté donde esté (`originales`) y la colección del pie.
-    pub lineas: Vec<LineaLeida>,
+    pub lines: Vec<OcrLine>,
 }
 
 /// Lee la carta entera, a la resolución original de la imagen, y reparte las
 /// líneas: las de arriba son el título; las de abajo, el pie; el resto (el
 /// texto de reglas, la línea de tipo…) va en `resto`, por si el nombre está en
 /// otro sitio. Síncrono y pesado: se llama desde un hilo aparte.
-pub fn leer_carta(datos: &Path, img: &RgbaImage) -> AppResult<Lectura> {
-    let motor = motor(datos)?;
-    Ok(repartir(lineas(motor, img.clone())?))
+pub fn read_card(data: &Path, img: &RgbaImage) -> AppResult<OcrReading> {
+    let engine = engine(data)?;
+    Ok(distribute(read_lines(engine, img.clone())?))
 }
 
 /// Reparte las líneas leídas (aparte para poder probarlo sin el OCR).
-pub fn repartir(lineas: Vec<LineaLeida>) -> Lectura {
-    let mut l = Lectura {
-        tipo: linea_de_tipo(&lineas),
-        ..Lectura::default()
+pub fn distribute(lines: Vec<OcrLine>) -> OcrReading {
+    let mut l = OcrReading {
+        kind: find_type_line(&lines),
+        ..OcrReading::default()
     };
     // «Ficha» en el texto de reglas («que no sea ficha») no dice nada: solo
     // en el pie, en la línea de tipo o al principio de una línea.
-    l.ficha = l.tipo.as_deref().is_some_and(es_de_ficha)
-        || lineas.iter().any(|x| {
-            let pie = x.y > FRANJA_PIE || parece_pie(&x.texto);
-            (pie && es_de_ficha(&x.texto)) || empieza_por_ficha(&x.texto)
+    l.token = l.kind.as_deref().is_some_and(mentions_token)
+        || lines.iter().any(|x| {
+            let footer = x.y > FOOTER_BAND || looks_like_footer(&x.text);
+            (footer && mentions_token(&x.text)) || starts_with_token(&x.text)
         });
-    for LineaLeida { texto, y, .. } in lineas.iter().cloned() {
-        if y < FRANJA_TITULO {
-            let t = limpiar(&texto);
-            if parece_un_nombre(&t) {
-                l.titulo.push(t);
+    for OcrLine { text, y, .. } in lines.iter().cloned() {
+        if y < TITLE_BAND {
+            let t = clean_text(&text);
+            if looks_like_name(&t) {
+                l.title.push(t);
             }
-        } else if y > FRANJA_PIE || parece_pie(&texto) {
-            l.pie.extend(nombre_del_pie(&texto));
+        } else if y > FOOTER_BAND || looks_like_footer(&text) {
+            l.footer.extend(footer_name(&text));
         } else {
-            let t = limpiar(&texto);
-            if parece_un_nombre(&t) {
-                l.resto.push(t);
+            let t = clean_text(&text);
+            if looks_like_name(&t) {
+                l.rest.push(t);
             }
         }
     }
-    l.lineas = lineas;
+    l.lines = lines;
     l
 }
 
 /// Las palabras de las líneas de tipo, en español y en inglés (sin tildes).
-const PALABRAS_DE_TIPO: &[&str] = &[
+const TYPE_WORDS: &[&str] = &[
     "criatura",
     "creature",
     "artefacto",
@@ -267,8 +267,8 @@ const PALABRAS_DE_TIPO: &[&str] = &[
     "case",
 ];
 
-fn palabras_normalizadas(texto: &str) -> Vec<String> {
-    crate::commands::identify::normalizar(texto)
+fn normalized_words(text: &str) -> Vec<String> {
+    crate::commands::identify::normalizar(text)
         .split(' ')
         .filter(|p| !p.is_empty())
         .map(str::to_string)
@@ -277,54 +277,54 @@ fn palabras_normalizadas(texto: &str) -> Vec<String> {
 
 /// ¿Es una línea de tipo? «Criatura legendaria — Dragón», «Token Creature -
 /// Goblin», o solo palabras de tipo («Artefacto»).
-pub fn es_linea_de_tipo(texto: &str) -> bool {
-    let es_de_tipo = |p: &String| PALABRAS_DE_TIPO.contains(&p.as_str());
-    if let Some(i) = texto.find(['—', '–', '-']) {
-        let izquierda = palabras_normalizadas(&texto[..i]);
-        return !izquierda.is_empty() && izquierda.len() <= 4 && izquierda.iter().all(es_de_tipo);
+pub fn is_type_line(text: &str) -> bool {
+    let is_type_word = |p: &String| TYPE_WORDS.contains(&p.as_str());
+    if let Some(i) = text.find(['—', '–', '-']) {
+        let left = normalized_words(&text[..i]);
+        return !left.is_empty() && left.len() <= 4 && left.iter().all(is_type_word);
     }
-    let p = palabras_normalizadas(texto);
-    !p.is_empty() && p.len() <= 4 && p.iter().all(es_de_tipo)
+    let p = normalized_words(text);
+    !p.is_empty() && p.len() <= 4 && p.iter().all(is_type_word)
 }
 
 /// La línea de tipo entre el título y el pie: si hay varias candidatas, la
 /// más cercana a la mitad de la carta (donde va casi siempre).
-pub fn linea_de_tipo(lineas: &[LineaLeida]) -> Option<String> {
-    lineas
+pub fn find_type_line(lines: &[OcrLine]) -> Option<String> {
+    lines
         .iter()
-        .filter(|l| l.y >= FRANJA_TITULO && l.y <= FRANJA_PIE && es_linea_de_tipo(&l.texto))
+        .filter(|l| l.y >= TITLE_BAND && l.y <= FOOTER_BAND && is_type_line(&l.text))
         .min_by(|a, b| (a.y - 0.55).abs().total_cmp(&(b.y - 0.55).abs()))
-        .map(|l| l.texto.clone())
+        .map(|l| l.text.clone())
 }
 
 /// ¿Empieza por «Ficha» o «Token»? («Ficha de criatura — Guerrero»).
-fn empieza_por_ficha(linea: &str) -> bool {
-    palabras_normalizadas(linea)
+fn starts_with_token(line: &str) -> bool {
+    normalized_words(line)
         .first()
         .is_some_and(|p| p == "ficha" || p == "token")
 }
 
 /// Las líneas de texto de una imagen, de arriba abajo, con su posición.
-fn lineas(motor: &OcrEngine, img: RgbaImage) -> AppResult<Vec<LineaLeida>> {
-    let alto = img.height().max(1) as f32;
+fn read_lines(engine: &OcrEngine, img: RgbaImage) -> AppResult<Vec<OcrLine>> {
+    let height = img.height().max(1) as f32;
     let rgb = image::DynamicImage::ImageRgba8(img).into_rgb8();
-    let fuente = ImageSource::from_bytes(rgb.as_raw(), rgb.dimensions()).map_err(fallo)?;
-    let entrada = motor.prepare_input(fuente).map_err(fallo)?;
-    let palabras = motor.detect_words(&entrada).map_err(fallo)?;
-    let lineas = motor.find_text_lines(&entrada, &palabras);
-    let textos = motor.recognize_text(&entrada, &lineas).map_err(fallo)?;
-    Ok(lineas
+    let source = ImageSource::from_bytes(rgb.as_raw(), rgb.dimensions()).map_err(failure)?;
+    let input = engine.prepare_input(source).map_err(failure)?;
+    let words = engine.detect_words(&input).map_err(failure)?;
+    let lines = engine.find_text_lines(&input, &words);
+    let texts = engine.recognize_text(&input, &lines).map_err(failure)?;
+    Ok(lines
         .iter()
-        .zip(textos)
-        .filter_map(|(rects, texto)| {
-            let texto = texto?.to_string();
+        .zip(texts)
+        .filter_map(|(rects, text)| {
+            let text = text?.to_string();
             let n = rects.len().max(1) as f32;
             let y = rects.iter().map(|r| r.center().y).sum::<f32>() / n;
-            let letra = rects.iter().map(|r| r.height()).sum::<f32>() / n;
-            Some(LineaLeida {
-                texto,
-                y: y / alto,
-                alto: letra / alto,
+            let font = rects.iter().map(|r| r.height()).sum::<f32>() / n;
+            Some(OcrLine {
+                text,
+                y: y / height,
+                height: font / height,
             })
         })
         .collect())
@@ -333,22 +333,21 @@ fn lineas(motor: &OcrEngine, img: RgbaImage) -> AppResult<Vec<LineaLeida>> {
 /// ¿Empieza como la línea del pie? Número de colección (o `T002` en las
 /// fichas) y la letra de rareza: «0057 S Menmarch». Hay cartas con el pie más
 /// arriba de lo normal, así que no basta con la altura.
-pub fn parece_pie(linea: &str) -> bool {
-    let mut p = linea.split_whitespace();
-    let numero = p.next().is_some_and(|n| {
-        let digitos = n.chars().filter(char::is_ascii_digit).count();
-        digitos >= 2 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '/')
+pub fn looks_like_footer(line: &str) -> bool {
+    let mut p = line.split_whitespace();
+    let number = p.next().is_some_and(|n| {
+        let digit_count = n.chars().filter(char::is_ascii_digit).count();
+        digit_count >= 2 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '/')
     });
-    let rareza = p
+    let rarity = p
         .next()
         .is_some_and(|r| r.chars().count() == 1 && r.chars().all(|c| c.is_ascii_uppercase()));
-    numero && rareza
+    number && rarity
 }
 
 /// ¿Dice que es una ficha? («T Token», «Ficha de criatura — Guerrero»).
-pub fn es_de_ficha(linea: &str) -> bool {
-    linea
-        .split(|c: char| !c.is_alphanumeric())
+pub fn mentions_token(line: &str) -> bool {
+    line.split(|c: char| !c.is_alphanumeric())
         .any(|w| w.eq_ignore_ascii_case("token") || w.eq_ignore_ascii_case("ficha"))
 }
 
@@ -356,46 +355,46 @@ pub fn es_de_ficha(linea: &str) -> bool {
 /// colección y la letra de rareza del principio («0001 S Jodah, Archmage
 /// Eternal» → «Jodah, Archmage Eternal»). Las líneas sin minúsculas son el
 /// código del set y el idioma («RTS ES»), y las del copyright, ruido.
-pub fn nombre_del_pie(linea: &str) -> Option<String> {
-    let limpia = limpiar(linea);
-    let palabras: Vec<&str> = limpia.split_whitespace().collect();
-    let inicio = palabras
+pub fn footer_name(line: &str) -> Option<String> {
+    let cleaned = clean_text(line);
+    let words: Vec<&str> = cleaned.split_whitespace().collect();
+    let start = words
         .iter()
         .position(|p| {
             !(p.chars().any(|c| c.is_ascii_digit())
                 || p.chars().count() <= 1
                 || p.eq_ignore_ascii_case("illus"))
         })
-        .unwrap_or(palabras.len());
-    let nombre = palabras[inicio..].join(" ");
-    let minusculas = nombre.chars().any(char::is_lowercase);
-    let copyright = nombre.to_lowercase().contains("wizards");
+        .unwrap_or(words.len());
+    let name = words[start..].join(" ");
+    let has_lowercase = name.chars().any(char::is_lowercase);
+    let copyright = name.to_lowercase().contains("wizards");
     // En las fichas, en el hueco del nombre pone «Token».
-    let ficha = es_de_ficha(&nombre) && nombre.split_whitespace().count() == 1;
-    (minusculas && !copyright && !ficha && parece_un_nombre(&nombre)).then_some(nombre)
+    let token = mentions_token(&name) && name.split_whitespace().count() == 1;
+    (has_lowercase && !copyright && !token && looks_like_name(&name)).then_some(name)
 }
 
 /// Descarta el ruido típico de la franja del título: los símbolos de maná y
 /// del set se leen como ristras cortas en mayúsculas («CER», «BOOO»).
-pub fn parece_un_nombre(l: &str) -> bool {
-    let letras: Vec<char> = l.chars().filter(|c| c.is_alphabetic()).collect();
-    if letras.len() < 3 {
+pub fn looks_like_name(l: &str) -> bool {
+    let fonts: Vec<char> = l.chars().filter(|c| c.is_alphabetic()).collect();
+    if fonts.len() < 3 {
         return false;
     }
-    let mayusculas = letras.iter().all(|c| c.is_uppercase());
-    let vocal = letras
+    let all_caps = fonts.iter().all(|c| c.is_uppercase());
+    let has_vowel = fonts
         .iter()
         .any(|c| "aeiouáéíóúàèìòùâêîôûäëïöüAEIOUÁÉÍÓÚ".contains(*c));
     // Una sola palabra corta con mayúsculas por dentro («OOofC») tampoco.
-    let una_palabra = !l.contains(' ');
-    let mayus_dentro = letras.iter().skip(1).any(|c| c.is_uppercase());
-    vocal && !(mayusculas && letras.len() < 6) && !(una_palabra && mayus_dentro && letras.len() < 8)
+    let single_word = !l.contains(' ');
+    let inner_caps = fonts.iter().skip(1).any(|c| c.is_uppercase());
+    has_vowel && !(all_caps && fonts.len() < 6) && !(single_word && inner_caps && fonts.len() < 8)
 }
 
 /// Quita lo que no puede ser parte de un nombre (símbolos de maná leídos
 /// como letras sueltas, comillas, cifras al final…).
-pub fn limpiar(s: &str) -> String {
-    let solo: String = s
+pub fn clean_text(s: &str) -> String {
+    let only: String = s
         .chars()
         .map(|c| {
             if c.is_alphanumeric() || " ,'-".contains(c) {
@@ -405,15 +404,15 @@ pub fn limpiar(s: &str) -> String {
             }
         })
         .collect();
-    let palabras: Vec<&str> = solo
+    let words: Vec<&str> = only
         .split_whitespace()
         // Una letra suelta al final suele ser un símbolo de maná.
         .collect();
-    let mut fin = palabras.len();
-    while fin > 0 && palabras[fin - 1].chars().count() <= 1 {
-        fin -= 1;
+    let mut end = words.len();
+    while end > 0 && words[end - 1].chars().count() <= 1 {
+        end -= 1;
     }
-    palabras[..fin]
+    words[..end]
         .join(" ")
         .trim_matches(|c| c == ',' || c == '-')
         .trim()
@@ -425,148 +424,148 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sirven_los_rten_de_antes_o_los_onnx_y_nunca_un_juego_a_medias() {
+    fn old_rten_or_onnx_models_work_but_never_a_partial_set() {
         let dir = tempfile::tempdir().expect("tmp");
-        let modelos = carpeta_modelos(dir.path());
-        std::fs::create_dir_all(&modelos).expect("carpeta");
-        let poner = |n: &str| std::fs::write(modelos.join(n), b"x").expect("escribir");
-        assert!(!modelos_listos(dir.path()));
+        let models = models_dir(dir.path());
+        std::fs::create_dir_all(&models).expect("carpeta");
+        let put = |n: &str| std::fs::write(models.join(n), b"x").expect("escribir");
+        assert!(!models_ready(dir.path()));
         // Uno solo de cada juego no basta.
-        poner("text-detection.onnx");
-        poner("text-recognition.rten");
-        assert!(!modelos_listos(dir.path()));
-        poner("text-recognition.onnx");
-        let [d, r] = ficheros(dir.path()).expect("onnx");
+        put("text-detection.onnx");
+        put("text-recognition.rten");
+        assert!(!models_ready(dir.path()));
+        put("text-recognition.onnx");
+        let [d, r] = files(dir.path()).expect("onnx");
         assert!(d.ends_with("text-detection.onnx") && r.ends_with("text-recognition.onnx"));
         // Con los dos `.rten` de antes, se usan esos (no se baja nada).
-        poner("text-detection.rten");
-        let [d, _] = ficheros(dir.path()).expect("rten");
+        put("text-detection.rten");
+        let [d, _] = files(dir.path()).expect("rten");
         assert!(d.ends_with("text-detection.rten"));
     }
 
     #[test]
-    fn la_huella_es_el_sha256_en_hexadecimal() {
+    fn fingerprint_is_hex_sha256() {
         assert_eq!(
-            huella(b"abc"),
+            fingerprint(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
 
     #[test]
-    fn el_ruido_no_parece_un_nombre() {
-        for ruido in ["CER", "BOOO", "OOofC", "xx", "123"] {
-            assert!(!parece_un_nombre(&limpiar(ruido)), "{ruido}");
+    fn noise_does_not_look_like_a_name() {
+        for noise in ["CER", "BOOO", "OOofC", "xx", "123"] {
+            assert!(!looks_like_name(&clean_text(noise)), "{noise}");
         }
-        for nombre in [
+        for name in [
             "Swords to Plowshares",
             "Atraxa, Praetors' Voice",
             "Orca",
             "City of Brass",
         ] {
-            assert!(parece_un_nombre(nombre), "{nombre}");
+            assert!(looks_like_name(name), "{name}");
         }
     }
 
     #[test]
-    fn el_nombre_del_pie() {
+    fn finds_the_name_in_the_footer() {
         assert_eq!(
-            nombre_del_pie("0001   S  Jodah, Archmage Eternal").as_deref(),
+            footer_name("0001   S  Jodah, Archmage Eternal").as_deref(),
             Some("Jodah, Archmage Eternal")
         );
         assert_eq!(
-            nombre_del_pie("0123/0280 R Illus. John Avon").as_deref(),
+            footer_name("0123/0280 R Illus. John Avon").as_deref(),
             Some("John Avon")
         );
-        assert_eq!(nombre_del_pie("RTS★ES  S.J."), None);
-        assert_eq!(nombre_del_pie("0001 S"), None);
-        assert_eq!(nombre_del_pie("T002 T Token"), None);
-        assert!(parece_pie("0057 S Menmarch"));
-        assert!(parece_pie("T002 T Token"));
-        assert!(!parece_pie("Criatura artefacto legendaria"));
-        assert!(!parece_pie("200 Fl permanente objetivo se"));
-        assert!(es_de_ficha("Ficha de artefacto -Tesoro"));
-        assert!(!es_de_ficha("Fichaje"));
-        assert_eq!(nombre_del_pie("TM & © 2024 Wizards of the Coast"), None);
+        assert_eq!(footer_name("RTS★ES  S.J."), None);
+        assert_eq!(footer_name("0001 S"), None);
+        assert_eq!(footer_name("T002 T Token"), None);
+        assert!(looks_like_footer("0057 S Menmarch"));
+        assert!(looks_like_footer("T002 T Token"));
+        assert!(!looks_like_footer("Criatura artefacto legendaria"));
+        assert!(!looks_like_footer("200 Fl permanente objetivo se"));
+        assert!(mentions_token("Ficha de artefacto -Tesoro"));
+        assert!(!mentions_token("Fichaje"));
+        assert_eq!(footer_name("TM & © 2024 Wizards of the Coast"), None);
     }
 
-    fn linea(texto: &str, y: f32) -> LineaLeida {
-        LineaLeida {
-            texto: texto.into(),
+    fn line(text: &str, y: f32) -> OcrLine {
+        OcrLine {
+            text: text.into(),
             y,
-            alto: 0.02,
+            height: 0.02,
         }
     }
 
     #[test]
-    fn ficha_solo_en_el_tipo_o_el_pie() {
+    fn token_only_from_type_line_or_footer() {
         // «que no sea ficha» en las reglas no la hace ficha (Mirror Box).
-        let l = repartir(vec![
-            linea("Espejos de Izis", 0.05),
-            linea("Artefacto", 0.585),
-            linea("Cada criatura que nO sea ficha que controlas", 0.8),
+        let l = distribute(vec![
+            line("Espejos de Izis", 0.05),
+            line("Artefacto", 0.585),
+            line("Cada criatura que nO sea ficha que controlas", 0.8),
         ]);
-        assert!(!l.ficha);
-        assert_eq!(l.tipo.as_deref(), Some("Artefacto"));
-        assert_eq!(l.lineas.len(), 3);
+        assert!(!l.token);
+        assert_eq!(l.kind.as_deref(), Some("Artefacto"));
+        assert_eq!(l.lines.len(), 3);
         // En la línea de tipo, sí.
-        let l = repartir(vec![
-            linea("Hombre-Lagarto (Kelp)", 0.05),
-            linea("Criatura ficha — Planta Muro", 0.45),
-            linea("Defensor.", 0.55),
+        let l = distribute(vec![
+            line("Hombre-Lagarto (Kelp)", 0.05),
+            line("Criatura ficha — Planta Muro", 0.45),
+            line("Defensor.", 0.55),
         ]);
-        assert!(l.ficha);
-        assert_eq!(l.tipo.as_deref(), Some("Criatura ficha — Planta Muro"));
-        assert!(!repartir(vec![linea("T 0008 Ooze", 0.96)]).ficha);
-        assert!(repartir(vec![linea("T0008 T Token", 0.96)]).ficha);
+        assert!(l.token);
+        assert_eq!(l.kind.as_deref(), Some("Criatura ficha — Planta Muro"));
+        assert!(!distribute(vec![line("T 0008 Ooze", 0.96)]).token);
+        assert!(distribute(vec![line("T0008 T Token", 0.96)]).token);
     }
 
     #[test]
-    fn lineas_de_tipo() {
-        for si in [
+    fn recognizes_type_lines() {
+        for yes_case in [
             "Criatura legendaria — Dragón",
             "Token Creature - Goblin",
             "Artefacto",
             "Legendary Artifact Creature — Golem",
             "Encantamiento — Aura",
         ] {
-            assert!(es_linea_de_tipo(si), "{si}");
+            assert!(is_type_line(yes_case), "{yes_case}");
         }
-        for no in [
+        for excluded in [
             "Cada criatura legendaria que controlas",
             "Will-o'-the-Wisp",
             "La criatura equipada obtiene +2/+2.",
         ] {
-            assert!(!es_linea_de_tipo(no), "{no}");
+            assert!(!is_type_line(excluded), "{excluded}");
         }
     }
 
     #[test]
-    fn limpiar_quita_ruido() {
+    fn cleaning_removes_noise() {
         assert_eq!(
-            limpiar("Castillo Real de Herbaria  ®"),
+            clean_text("Castillo Real de Herbaria  ®"),
             "Castillo Real de Herbaria"
         );
         assert_eq!(
-            limpiar("Orca, Colmillo del Cielo Azul 1 U"),
+            clean_text("Orca, Colmillo del Cielo Azul 1 U"),
             "Orca, Colmillo del Cielo Azul"
         );
-        assert_eq!(limpiar("“City of Brass”"), "City of Brass");
+        assert_eq!(clean_text("“City of Brass”"), "City of Brass");
     }
 }
 
 /// Prueba en vivo: `PB_OCR_DATOS=<carpeta con modelos/> PB_OCR_IMG=<imagen>
 /// cargo test --lib ocr::en_vivo -- --ignored --nocapture`.
 #[cfg(test)]
-mod en_vivo {
+mod live_tests {
     #[test]
     #[ignore]
-    fn lee_el_titulo_de_una_imagen() {
-        let datos = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
+    fn reads_an_image_title() {
+        let data = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
         let bytes = std::fs::read(std::env::var("PB_OCR_IMG").unwrap()).unwrap();
         let img = proxy_core::imaging::decode::decode(&bytes).unwrap();
         let t = std::time::Instant::now();
-        let l = super::leer_carta(&datos, &img).unwrap();
+        let l = super::read_card(&data, &img).unwrap();
         println!("{l:?} en {:?}", t.elapsed());
-        assert!(!l.titulo.is_empty() || !l.pie.is_empty());
+        assert!(!l.title.is_empty() || !l.footer.is_empty());
     }
 }

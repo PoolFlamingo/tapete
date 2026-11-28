@@ -21,9 +21,9 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
-use crate::diseno::pintar::{pintar, DisenosDelDeck};
+use crate::diseno::paint::{paint, DeckDesigns};
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::render::{render_para_pdf, spec_de_casilla};
+use crate::render::{render_for_pdf, slot_spec};
 use crate::state::AppState;
 use crate::store::blobs::escribir_atomico;
 use proxy_core::design::effective::EffectiveDesign;
@@ -94,7 +94,7 @@ struct Encargo {
 fn encargo(
     deck: &Deck,
     p: &PagePlan,
-    disenos: Option<(&AppState, &DisenosDelDeck)>,
+    disenos: Option<(&AppState, &DeckDesigns)>,
 ) -> AppResult<Encargo> {
     let cartas: HashMap<&str, &DeckCard> = deck.cards.iter().map(|c| (c.id.as_str(), c)).collect();
     let mut especificaciones = HashMap::new();
@@ -107,13 +107,13 @@ fn encargo(
             let Some(img) = &slot.image else { continue };
             let carta = cartas.get(slot.card_id.as_str()).copied();
             let ed = carta.map_or(&ninguna, |c| &c.edits);
-            let mut spec = spec_de_casilla(slot, img, ed, &deck.settings);
+            let mut spec = slot_spec(slot, img, ed, &deck.settings);
             if let (Some((state, d)), Some(c)) = (disenos, carta) {
-                if let Some(r) = d.referencia(state, c, slot)? {
+                if let Some(r) = d.reference(state, c, slot)? {
                     // La carta diseñada sale del motor: sin retoques ni oscurecido.
                     spec.edits = CardEdits::default();
                     spec.edge = None;
-                    if let Some(e) = d.efectivos.get(&c.id) {
+                    if let Some(e) = d.effective.get(&c.id) {
                         efectivos.insert(r.fingerprint.clone(), e.clone());
                     }
                     spec.design = Some(r);
@@ -184,7 +184,7 @@ fn render_diseno_para_pdf(
     spec: &RenderSpec,
 ) -> AppResult<Rendered> {
     let (tw, _) = trim_px(spec.card, spec.target.into());
-    let r = pintar(state, e, d.face, d.lang, spec.card, tw, RenderTarget::Print)?;
+    let r = paint(state, e, d.face, d.lang, spec.card, tw, RenderTarget::Print)?;
     Ok(render_from_image(&r.image, spec)?)
 }
 
@@ -199,7 +199,7 @@ pub fn exportar(
     progreso: &(dyn Fn(ExportPhase, u32, u32) + Sync),
 ) -> AppResult<ExportResult> {
     let p = plan(deck)?;
-    let disenos = DisenosDelDeck::de(state, deck)?;
+    let disenos = DeckDesigns::load(state, deck)?;
     let enc = encargo(deck, &p, Some((state, &disenos)))?;
     let total = enc.especificaciones.len() as u32;
     let hechas = AtomicU32::new(0);
@@ -230,7 +230,7 @@ pub fn exportar(
                         })?;
                         render_diseno_para_pdf(state, e, d, spec)?
                     }
-                    None => render_para_pdf(state, spec)?,
+                    None => render_for_pdf(state, spec)?,
                 };
                 // Dónde va el sello: mirando la carta ya preparada (sin su sangrado).
                 let langs: Vec<DesignLang> = enc
@@ -843,7 +843,7 @@ mod tests {
                     }],
                     ..CardData::default()
                 };
-                c.design = Some(crate::diseno::borrador::montar(c, datos, None, &[]).design);
+                c.design = Some(crate::diseno::draft::assemble_draft(c, datos, None, &[]).design);
             }
             let destino = dir.path().join(format!("disenadas-{ppp}.pdf"));
             let n = std::sync::Mutex::new(0);
@@ -910,11 +910,11 @@ mod tests {
         ))
         .unwrap();
         let c = d.cards[0].clone();
-        let diseno = crate::diseno::borrador::montar(&c, datos, None, &[]).design;
-        d.cards[0] = crate::diseno::vista::aplicar(&s, &c, &diseno, DesignLang::Es).unwrap();
+        let diseno = crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design;
+        d.cards[0] = crate::diseno::preview::apply(&s, &c, &diseno, DesignLang::Es).unwrap();
         assert!(matches!(d.cards[0].back, BackSpec::Dfc { .. }));
         let p = plan(&d).unwrap();
-        let disenos = DisenosDelDeck::de(&s, &d).unwrap();
+        let disenos = DeckDesigns::load(&s, &d).unwrap();
         let enc = encargo(&d, &p, Some((&s, &disenos))).unwrap();
         let mut caras = Vec::new();
         for (i, pagina) in p.pages.iter().enumerate() {
@@ -965,8 +965,8 @@ mod tests {
         ))
         .unwrap();
         let c = d.cards[0].clone();
-        let diseno = crate::diseno::borrador::montar(&c, datos, None, &[]).design;
-        d.cards[0] = crate::diseno::vista::aplicar(&s, &c, &diseno, DesignLang::Es).unwrap();
+        let diseno = crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design;
+        d.cards[0] = crate::diseno::preview::apply(&s, &c, &diseno, DesignLang::Es).unwrap();
         let p = plan(&d).unwrap();
         assert_eq!(p.pages.len(), 2, "una hoja normal y una de planos");
         assert!(p.pages[1].big && p.pages[1].slots[0].card_id == d.cards[0].id);

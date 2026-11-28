@@ -1,8 +1,8 @@
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { Collection } from "@/bindings/Collection";
 import type { DesignStyle } from "@/bindings/DesignStyle";
-import type { EstiloPropio } from "@/bindings/EstiloPropio";
 import type { PackInfo } from "@/bindings/PackInfo";
+import type { PackStyle } from "@/bindings/PackStyle";
 import { ESTILOS } from "./textos";
 
 /**
@@ -22,7 +22,7 @@ export function packEfectivo(d: CardDesign, colecciones: Collection[]): string {
 }
 
 /** Los estilos propios de un pack. */
-export function propiosDe(packs: PackInfo[], pack: string): EstiloPropio[] {
+export function propiosDe(packs: PackInfo[], pack: string): PackStyle[] {
 	return packs.find((p) => p.id === pack)?.estilosPropios ?? [];
 }
 
@@ -38,7 +38,7 @@ export function nombreEnIdioma(
 	return nombres[lang] ?? nombres.en ?? id;
 }
 
-export function opcionesEstilo(t: T, lang: string, propios: EstiloPropio[], actual?: string) {
+export function opcionesEstilo(t: T, lang: string, propios: PackStyle[], actual?: string) {
 	const opciones = [
 		...ESTILOS.map((e) => ({ valor: e.valor as string, etiqueta: t(e.etiqueta) })),
 		...propios.map((e) => ({
@@ -71,7 +71,7 @@ export function valorEstilo(
 /** Lo elegido en el selector como `style` + `estiloPack`. */
 export function elegirEstilo(
 	valor: string,
-	propios: EstiloPropio[],
+	propios: PackStyle[],
 	actual: DesignStyle,
 ): { style: DesignStyle; estiloPack: string | undefined } {
 	if (!valor.startsWith(PREFIJO)) return { style: valor as DesignStyle, estiloPack: undefined };

@@ -24,107 +24,110 @@ use crate::scryfall::client::CardApi;
 use crate::state::AppState;
 use crate::store::blobs::es_huella;
 
-pub const ESQUEMA: &str = "pbimg";
+pub const SCHEME: &str = "pbimg";
 /// Anchos de miniatura que se aceptan (el del trim, sin sangrado).
-pub const ANCHOS: [u32; 6] = [146, 244, 488, 672, 745, 1000];
+pub const WIDTHS: [u32; 6] = [146, 244, 488, 672, 745, 1000];
 const MAX_PARAMS: usize = 2048;
 /// Anchos de las imágenes de la mesa: los de siempre y el del tapete.
-pub const ANCHOS_MESA: [u32; 7] = [146, 244, 488, 672, 745, 1000, 1920];
+pub const TABLE_WIDTHS: [u32; 7] = [146, 244, 488, 672, 745, 1000, 1920];
 
 #[derive(Debug, PartialEq)]
-pub enum Ruta {
+pub enum Route {
     Render {
         blob: String,
         params: PreviewParams,
-        ancho: u32,
+        width: u32,
     },
-    Miniatura {
-        huella: String,
+    Thumbnail {
+        fingerprint: String,
     },
-    Diseno {
-        huella: String,
-        ancho: u32,
+    Design {
+        fingerprint: String,
+        width: u32,
     },
-    Capa {
-        huella: String,
-        ancho: u32,
+    Layer {
+        fingerprint: String,
+        width: u32,
     },
-    Arte {
+    Art {
         blob: String,
-        lado: u32,
+        side: u32,
     },
     /// Una imagen extra de un pack descargable (`/x/<pack>/<n>`).
     Extra {
         pack: String,
-        indice: usize,
+        index: usize,
     },
     /// Una letra de un tema de tweakcn instalado (`/f/<huella>.woff2`).
-    Letra {
-        huella: String,
+    Font {
+        fingerprint: String,
     },
     /// Una imagen de la mesa de juego.
-    Mesa {
-        imagen: crate::mesa::imagenes::ImagenMesa,
-        ancho: u32,
+    Table {
+        image: crate::mesa::imagenes::ImagenMesa,
+        width: u32,
     },
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Fallo {
-    Mala,
-    NoEsta,
+pub enum RouteError {
+    Malformed,
+    NotFound,
 }
 
-pub fn leer_ruta(ruta: &str) -> Result<Ruta, Fallo> {
-    let partes: Vec<&str> = ruta.trim_start_matches('/').split('/').collect();
-    match partes.as_slice() {
-        ["r", blob, params, ancho] => {
+pub fn parse_route(path: &str) -> Result<Route, RouteError> {
+    let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    match parts.as_slice() {
+        ["r", blob, params, width] => {
             if !es_huella(blob) || params.len() > MAX_PARAMS {
-                return Err(Fallo::Mala);
+                return Err(RouteError::Malformed);
             }
-            let ancho: u32 = ancho.parse().map_err(|_| Fallo::Mala)?;
-            if !ANCHOS.contains(&ancho) {
-                return Err(Fallo::Mala);
+            let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
+            if !WIDTHS.contains(&width) {
+                return Err(RouteError::Malformed);
             }
-            let json = URL_SAFE_NO_PAD.decode(params).map_err(|_| Fallo::Mala)?;
-            let params: PreviewParams = serde_json::from_slice(&json).map_err(|_| Fallo::Mala)?;
-            Ok(Ruta::Render {
+            let json = URL_SAFE_NO_PAD
+                .decode(params)
+                .map_err(|_| RouteError::Malformed)?;
+            let params: PreviewParams =
+                serde_json::from_slice(&json).map_err(|_| RouteError::Malformed)?;
+            Ok(Route::Render {
                 blob: (*blob).to_string(),
                 params,
-                ancho,
+                width,
             })
         }
-        ["t", huella] if es_huella(huella) => Ok(Ruta::Miniatura {
-            huella: (*huella).to_string(),
+        ["t", fingerprint] if es_huella(fingerprint) => Ok(Route::Thumbnail {
+            fingerprint: (*fingerprint).to_string(),
         }),
-        ["d", huella, ancho] if es_huella(huella) => {
-            let ancho: u32 = ancho.parse().map_err(|_| Fallo::Mala)?;
-            if !ANCHOS.contains(&ancho) {
-                return Err(Fallo::Mala);
+        ["d", fingerprint, width] if es_huella(fingerprint) => {
+            let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
+            if !WIDTHS.contains(&width) {
+                return Err(RouteError::Malformed);
             }
-            Ok(Ruta::Diseno {
-                huella: (*huella).to_string(),
-                ancho,
+            Ok(Route::Design {
+                fingerprint: (*fingerprint).to_string(),
+                width,
             })
         }
-        ["c", huella, ancho] if es_huella(huella) => {
-            let ancho: u32 = ancho.parse().map_err(|_| Fallo::Mala)?;
-            if !ANCHOS.contains(&ancho) {
-                return Err(Fallo::Mala);
+        ["c", fingerprint, width] if es_huella(fingerprint) => {
+            let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
+            if !WIDTHS.contains(&width) {
+                return Err(RouteError::Malformed);
             }
-            Ok(Ruta::Capa {
-                huella: (*huella).to_string(),
-                ancho,
+            Ok(Route::Layer {
+                fingerprint: (*fingerprint).to_string(),
+                width,
             })
         }
-        ["b", blob, lado] if es_huella(blob) => {
-            let lado: u32 = lado.parse().map_err(|_| Fallo::Mala)?;
-            if !crate::diseno::vista::LADOS_ARTE.contains(&lado) {
-                return Err(Fallo::Mala);
+        ["b", blob, side] if es_huella(blob) => {
+            let side: u32 = side.parse().map_err(|_| RouteError::Malformed)?;
+            if !crate::diseno::preview::ART_SIDES.contains(&side) {
+                return Err(RouteError::Malformed);
             }
-            Ok(Ruta::Arte {
+            Ok(Route::Art {
                 blob: (*blob).to_string(),
-                lado,
+                side,
             })
         }
         ["x", pack, n]
@@ -134,217 +137,217 @@ pub fn leer_ruta(ruta: &str) -> Result<Ruta, Fallo> {
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') =>
         {
-            Ok(Ruta::Extra {
+            Ok(Route::Extra {
                 pack: (*pack).to_string(),
-                indice: n.parse().map_err(|_| Fallo::Mala)?,
+                index: n.parse().map_err(|_| RouteError::Malformed)?,
             })
         }
-        ["m", "s", id, cara, ancho] if crate::mesa::imagenes::es_id_scryfall(id) => {
-            let ancho: u32 = ancho.parse().map_err(|_| Fallo::Mala)?;
-            let cara: u8 = cara.parse().map_err(|_| Fallo::Mala)?;
-            if !ANCHOS_MESA.contains(&ancho) || cara > 1 {
-                return Err(Fallo::Mala);
+        ["m", "s", id, face, width] if crate::mesa::imagenes::es_id_scryfall(id) => {
+            let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
+            let face: u8 = face.parse().map_err(|_| RouteError::Malformed)?;
+            if !TABLE_WIDTHS.contains(&width) || face > 1 {
+                return Err(RouteError::Malformed);
             }
-            Ok(Ruta::Mesa {
-                imagen: crate::mesa::imagenes::ImagenMesa::Scryfall((*id).to_string(), cara),
-                ancho,
+            Ok(Route::Table {
+                image: crate::mesa::imagenes::ImagenMesa::Scryfall((*id).to_string(), face),
+                width,
             })
         }
-        ["m", sha, ancho] if es_huella(sha) => {
-            let ancho: u32 = ancho.parse().map_err(|_| Fallo::Mala)?;
-            if !ANCHOS_MESA.contains(&ancho) {
-                return Err(Fallo::Mala);
+        ["m", sha, width] if es_huella(sha) => {
+            let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
+            if !TABLE_WIDTHS.contains(&width) {
+                return Err(RouteError::Malformed);
             }
-            Ok(Ruta::Mesa {
-                imagen: crate::mesa::imagenes::ImagenMesa::Propia((*sha).to_string()),
-                ancho,
+            Ok(Route::Table {
+                image: crate::mesa::imagenes::ImagenMesa::Propia((*sha).to_string()),
+                width,
             })
         }
-        ["f", fichero] => match fichero.strip_suffix(".woff2") {
-            Some(h) if es_huella(h) => Ok(Ruta::Letra {
-                huella: h.to_string(),
+        ["f", file] => match file.strip_suffix(".woff2") {
+            Some(h) if es_huella(h) => Ok(Route::Font {
+                fingerprint: h.to_string(),
             }),
-            _ => Err(Fallo::Mala),
+            _ => Err(RouteError::Malformed),
         },
-        _ => Err(Fallo::NoEsta),
+        _ => Err(RouteError::NotFound),
     }
 }
 
-fn respuesta(estado: StatusCode, tipo: &str, cuerpo: Vec<u8>) -> Response<Vec<u8>> {
+fn response(st: StatusCode, kind: &str, body: Vec<u8>) -> Response<Vec<u8>> {
     let mut r = Response::builder()
-        .status(estado)
-        .header(header::CONTENT_TYPE, tipo)
+        .status(st)
+        .header(header::CONTENT_TYPE, kind)
         .header("X-Content-Type-Options", "nosniff")
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*");
-    if estado == StatusCode::OK {
+    if st == StatusCode::OK {
         // La URL lleva todo lo que cambia la imagen: puede quedarse en caché siempre.
         r = r.header(header::CACHE_CONTROL, "max-age=31536000, immutable");
     }
-    r.body(cuerpo).unwrap_or_else(|_| Response::new(Vec::new()))
+    r.body(body).unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-fn vacia(estado: StatusCode) -> Response<Vec<u8>> {
-    respuesta(estado, "text/plain", Vec::new())
+fn empty_response(st: StatusCode) -> Response<Vec<u8>> {
+    response(st, "text/plain", Vec::new())
 }
 
-async fn atender<R: tauri::Runtime>(app: tauri::AppHandle<R>, ruta: String) -> Response<Vec<u8>> {
-    let estado = app.state::<AppState>();
-    match leer_ruta(&ruta) {
-        Err(Fallo::Mala) => vacia(StatusCode::BAD_REQUEST),
-        Err(Fallo::NoEsta) => vacia(StatusCode::NOT_FOUND),
-        Ok(Ruta::Render {
+async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Response<Vec<u8>> {
+    let st = app.state::<AppState>();
+    match parse_route(&path) {
+        Err(RouteError::Malformed) => empty_response(StatusCode::BAD_REQUEST),
+        Err(RouteError::NotFound) => empty_response(StatusCode::NOT_FOUND),
+        Ok(Route::Render {
             blob,
             params,
-            ancho,
+            width,
         }) => {
-            let _permiso = estado.renders.acquire().await;
+            let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                app2.state::<AppState>().miniatura(&blob, &params, ancho)
+                app2.state::<AppState>().thumbnail(&blob, &params, width)
             })
             .await;
             match r {
-                Ok(Ok(bytes)) => respuesta(StatusCode::OK, "image/jpeg", bytes),
+                Ok(Ok(bytes)) => response(StatusCode::OK, "image/jpeg", bytes),
                 Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound => {
-                    vacia(StatusCode::NOT_FOUND)
+                    empty_response(StatusCode::NOT_FOUND)
                 }
-                _ => vacia(StatusCode::INTERNAL_SERVER_ERROR),
+                _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Ruta::Diseno { huella, ancho }) => {
-            let _permiso = estado.renders.acquire().await;
+        Ok(Route::Design { fingerprint, width }) => {
+            let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::vista::imagen(&app2.state::<AppState>(), &huella, ancho)
+                crate::diseno::preview::image(&app2.state::<AppState>(), &fingerprint, width)
             })
             .await;
             match r {
-                Ok(Ok(bytes)) => respuesta(StatusCode::OK, "image/png", bytes),
+                Ok(Ok(bytes)) => response(StatusCode::OK, "image/png", bytes),
                 Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound => {
-                    vacia(StatusCode::NOT_FOUND)
+                    empty_response(StatusCode::NOT_FOUND)
                 }
-                _ => vacia(StatusCode::INTERNAL_SERVER_ERROR),
+                _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Ruta::Capa { huella, ancho }) => {
-            let _permiso = estado.renders.acquire().await;
+        Ok(Route::Layer { fingerprint, width }) => {
+            let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::vista::imagen_capa(&app2.state::<AppState>(), &huella, ancho)
+                crate::diseno::preview::layer_image(&app2.state::<AppState>(), &fingerprint, width)
             })
             .await;
             match r {
-                Ok(Ok(bytes)) => respuesta(StatusCode::OK, "image/png", bytes),
+                Ok(Ok(bytes)) => response(StatusCode::OK, "image/png", bytes),
                 Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound => {
-                    vacia(StatusCode::NOT_FOUND)
+                    empty_response(StatusCode::NOT_FOUND)
                 }
-                _ => vacia(StatusCode::INTERNAL_SERVER_ERROR),
+                _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Ruta::Extra { pack, indice }) => {
-            match crate::diseno::descargables::extra_por_indice(&estado, &pack, indice) {
-                Ok(b) => respuesta(StatusCode::OK, "image/png", b),
-                Err(_) => vacia(StatusCode::NOT_FOUND),
+        Ok(Route::Extra { pack, index }) => {
+            match crate::diseno::downloadable_packs::extra_by_index(&st, &pack, index) {
+                Ok(b) => response(StatusCode::OK, "image/png", b),
+                Err(_) => empty_response(StatusCode::NOT_FOUND),
             }
         }
-        Ok(Ruta::Mesa { imagen, ancho }) => {
-            let servir = |imagen: crate::mesa::imagenes::ImagenMesa| {
+        Ok(Route::Table { image, width }) => {
+            let serve = |image: crate::mesa::imagenes::ImagenMesa| {
                 let app2 = app.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    crate::mesa::imagenes::servir(&app2.state::<AppState>(), &imagen, ancho)
+                    crate::mesa::imagenes::servir(&app2.state::<AppState>(), &image, width)
                 })
             };
-            let mut r = servir(imagen.clone()).await;
+            let mut r = serve(image.clone()).await;
             // En red, la de otro jugador se trae ahora (primero lo que se ve).
             if matches!(&r, Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound)
-                && crate::red::imagenes::asegurar(&app, &imagen).await.is_ok()
+                && crate::red::imagenes::asegurar(&app, &image).await.is_ok()
             {
-                r = servir(imagen).await;
+                r = serve(image).await;
             }
             match r {
-                Ok(Ok(bytes)) => respuesta(StatusCode::OK, "image/jpeg", bytes),
+                Ok(Ok(bytes)) => response(StatusCode::OK, "image/jpeg", bytes),
                 Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound => {
-                    vacia(StatusCode::NOT_FOUND)
+                    empty_response(StatusCode::NOT_FOUND)
                 }
-                _ => vacia(StatusCode::INTERNAL_SERVER_ERROR),
+                _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Ruta::Letra { huella }) => match crate::temas::letra(&estado.paths.data, &huella) {
-            Ok(b) => respuesta(StatusCode::OK, "font/woff2", b),
-            Err(_) => vacia(StatusCode::NOT_FOUND),
+        Ok(Route::Font { fingerprint }) => match crate::temas::font(&st.paths.data, &fingerprint) {
+            Ok(b) => response(StatusCode::OK, "font/woff2", b),
+            Err(_) => empty_response(StatusCode::NOT_FOUND),
         },
-        Ok(Ruta::Arte { blob, lado }) => {
-            let _permiso = estado.renders.acquire().await;
+        Ok(Route::Art { blob, side }) => {
+            let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::vista::arte_reducido(&app2.state::<AppState>(), &blob, lado)
+                crate::diseno::preview::reduced_art(&app2.state::<AppState>(), &blob, side)
             })
             .await;
             match r {
-                Ok(Ok((bytes, tipo))) => respuesta(StatusCode::OK, tipo, bytes),
+                Ok(Ok((bytes, kind))) => response(StatusCode::OK, kind, bytes),
                 Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound => {
-                    vacia(StatusCode::NOT_FOUND)
+                    empty_response(StatusCode::NOT_FOUND)
                 }
-                _ => vacia(StatusCode::INTERNAL_SERVER_ERROR),
+                _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Ruta::Miniatura { huella }) => {
-            let ruta = estado
-                .carpeta_renders()
+        Ok(Route::Thumbnail { fingerprint }) => {
+            let path = st
+                .renders_dir()
                 .join("t")
-                .join(format!("{huella}.jpg"));
-            if let Ok(b) = std::fs::read(&ruta) {
-                let tipo = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
+                .join(format!("{fingerprint}.jpg"));
+            if let Ok(b) = std::fs::read(&path) {
+                let kind = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
                     "image/png"
                 } else {
                     "image/jpeg"
                 };
-                return respuesta(StatusCode::OK, tipo, b);
+                return response(StatusCode::OK, kind, b);
             }
-            let url = estado
+            let url = st
                 .miniaturas
                 .lock()
                 .ok()
-                .and_then(|m| m.get(&huella).cloned());
+                .and_then(|m| m.get(&fingerprint).cloned());
             let Some(url) = url else {
-                return vacia(StatusCode::NOT_FOUND);
+                return empty_response(StatusCode::NOT_FOUND);
             };
             // Las de Scryfall, por su cliente; las de otras fuentes, solo por
             // el de la lista cerrada, y vueltas a codificar.
-            let bajada = if url.starts_with("https://cards.scryfall.io/") {
-                estado.scryfall.download(&url).await
+            let fetched = if url.starts_with("https://cards.scryfall.io/") {
+                st.scryfall.download(&url).await
             } else {
-                match estado.externo.bajar(&url, crate::fuentes::MAX_IMAGEN).await {
+                match st.externo.bajar(&url, crate::fuentes::MAX_IMAGEN).await {
                     Ok(b) => crate::fuentes::limpiar_imagen(&b),
                     Err(e) => Err(e),
                 }
             };
-            match bajada {
+            match fetched {
                 Ok(b) => {
-                    let _ = crate::store::blobs::escribir_atomico(&ruta, &b);
-                    let tipo = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
+                    let _ = crate::store::blobs::escribir_atomico(&path, &b);
+                    let kind = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
                         "image/png"
                     } else {
                         "image/jpeg"
                     };
-                    respuesta(StatusCode::OK, tipo, b)
+                    response(StatusCode::OK, kind, b)
                 }
-                Err(_) => vacia(StatusCode::BAD_GATEWAY),
+                Err(_) => empty_response(StatusCode::BAD_GATEWAY),
             }
         }
     }
 }
 
 /// Lo que se registra en el `Builder`.
-pub fn manejador<R: tauri::Runtime>(
+pub fn handler<R: tauri::Runtime>(
     ctx: tauri::UriSchemeContext<'_, R>,
-    peticion: Request<Vec<u8>>,
-    respuesta: tauri::UriSchemeResponder,
+    request: Request<Vec<u8>>,
+    responder: tauri::UriSchemeResponder,
 ) {
     let app = ctx.app_handle().clone();
-    let ruta = peticion.uri().path().to_string();
+    let path = request.uri().path().to_string();
     tauri::async_runtime::spawn(async move {
-        respuesta.respond(atender(app, ruta).await);
+        responder.respond(handle(app, path).await);
     });
 }
 
@@ -362,73 +365,79 @@ mod tests {
             bleed_mode: BleedMode::Clamp,
             fill_corners: false,
             card: CardSize::MTG,
-            sello: None,
+            seal: None,
         };
         URL_SAFE_NO_PAD.encode(serde_json::to_vec(&p).unwrap())
     }
 
     #[test]
-    fn la_ruta_buena_se_entiende() {
+    fn good_route_parses() {
         let h = "a".repeat(64);
-        let r = leer_ruta(&format!("/r/{h}/{}/488", params_b64())).unwrap();
-        assert!(matches!(r, Ruta::Render { ancho: 488, .. }));
+        let r = parse_route(&format!("/r/{h}/{}/488", params_b64())).unwrap();
+        assert!(matches!(r, Route::Render { width: 488, .. }));
         assert!(matches!(
-            leer_ruta(&format!("/t/{h}")),
-            Ok(Ruta::Miniatura { .. })
+            parse_route(&format!("/t/{h}")),
+            Ok(Route::Thumbnail { .. })
         ));
         assert_eq!(
-            leer_ruta(&format!("/d/{h}/745")),
-            Ok(Ruta::Diseno {
-                huella: h.clone(),
-                ancho: 745
+            parse_route(&format!("/d/{h}/745")),
+            Ok(Route::Design {
+                fingerprint: h.clone(),
+                width: 745
             })
         );
         assert_eq!(
-            leer_ruta(&format!("/c/{h}/488")),
-            Ok(Ruta::Capa {
-                huella: h.clone(),
-                ancho: 488
+            parse_route(&format!("/c/{h}/488")),
+            Ok(Route::Layer {
+                fingerprint: h.clone(),
+                width: 488
             })
         );
         assert_eq!(
-            leer_ruta(&format!("/b/{h}/2000")),
-            Ok(Ruta::Arte {
+            parse_route(&format!("/b/{h}/2000")),
+            Ok(Route::Art {
                 blob: h.clone(),
-                lado: 2000
+                side: 2000
             })
         );
-        assert_eq!(leer_ruta(&format!("/b/{h}/1234")), Err(Fallo::Mala));
-        assert_eq!(leer_ruta(&format!("/c/{h}/7")), Err(Fallo::Mala));
-    }
-
-    #[test]
-    fn la_ruta_de_un_extra() {
         assert_eq!(
-            leer_ruta("/x/balatro/12"),
-            Ok(Ruta::Extra {
+            parse_route(&format!("/b/{h}/1234")),
+            Err(RouteError::Malformed)
+        );
+        assert_eq!(
+            parse_route(&format!("/c/{h}/7")),
+            Err(RouteError::Malformed)
+        );
+    }
+
+    #[test]
+    fn extra_route_parses() {
+        assert_eq!(
+            parse_route("/x/balatro/12"),
+            Ok(Route::Extra {
                 pack: "balatro".into(),
-                indice: 12
+                index: 12
             })
         );
     }
 
     #[test]
-    fn las_rutas_de_la_mesa() {
+    fn table_routes_parse() {
         let h = "a".repeat(64);
         let id = "0000579f-7b35-4ed3-b44c-db2a538066fe";
         assert!(matches!(
-            leer_ruta(&format!("/m/{h}/488")),
-            Ok(Ruta::Mesa { ancho: 488, .. })
+            parse_route(&format!("/m/{h}/488")),
+            Ok(Route::Table { width: 488, .. })
         ));
         assert!(matches!(
-            leer_ruta(&format!("/m/{h}/1920")),
-            Ok(Ruta::Mesa { ancho: 1920, .. })
+            parse_route(&format!("/m/{h}/1920")),
+            Ok(Route::Table { width: 1920, .. })
         ));
         assert!(matches!(
-            leer_ruta(&format!("/m/s/{id}/1/244")),
-            Ok(Ruta::Mesa { ancho: 244, .. })
+            parse_route(&format!("/m/s/{id}/1/244")),
+            Ok(Route::Table { width: 244, .. })
         ));
-        for mala in [
+        for bad_route in [
             format!("/m/{h}/500"),
             format!("/m/{h}"),
             format!("/m/s/{id}/2/244"),
@@ -436,24 +445,26 @@ mod tests {
             format!("/m/s/{}/0/244", "z".repeat(36)),
             "/m/../../x/488".to_string(),
         ] {
-            assert!(leer_ruta(&mala).is_err(), "{mala}");
+            assert!(parse_route(&bad_route).is_err(), "{bad_route}");
         }
     }
 
     #[test]
-    fn la_ruta_de_una_letra() {
+    fn font_route_parses() {
         let h = "a".repeat(64);
         assert_eq!(
-            leer_ruta(&format!("/f/{h}.woff2")),
-            Ok(Ruta::Letra { huella: h.clone() })
+            parse_route(&format!("/f/{h}.woff2")),
+            Ok(Route::Font {
+                fingerprint: h.clone()
+            })
         );
     }
 
     #[test]
-    fn las_rutas_raras_se_rechazan() {
+    fn odd_routes_are_rejected() {
         let h = "a".repeat(64);
         let p = params_b64();
-        for mala in [
+        for bad_route in [
             format!("/r/{h}/{p}/500"),
             format!("/r/{}/{p}/488", "a".repeat(63)),
             format!("/r/{}/{p}/488", "A".repeat(64)),
@@ -475,11 +486,11 @@ mod tests {
             format!("/f/{h}.ttf"),
             "/f/../fuentes.woff2".to_string(),
         ] {
-            assert!(leer_ruta(&mala).is_err(), "{mala}");
+            assert!(parse_route(&bad_route).is_err(), "{bad_route}");
         }
         assert_eq!(
-            leer_ruta(&format!("/r/{h}/{}/488", "A".repeat(3000))),
-            Err(Fallo::Mala)
+            parse_route(&format!("/r/{h}/{}/488", "A".repeat(3000))),
+            Err(RouteError::Malformed)
         );
     }
 }

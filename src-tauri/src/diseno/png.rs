@@ -15,7 +15,7 @@ use proxy_core::model::{CardSize, DeckCard};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::pintar::{colecciones_por_id, efectivo_de, pintar};
+use super::paint::{collections_by_id, effective_of, paint};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 
@@ -39,8 +39,8 @@ pub struct DesignPngDoneEvent {
 }
 
 /// Un nombre de fichero sin lo que los sistemas no admiten.
-pub fn nombre_de_fichero(s: &str) -> String {
-    let limpio: String = s
+pub fn file_name_for(s: &str) -> String {
+    let clean: String = s
         .replace(" // ", " - ")
         .chars()
         .map(|c| match c {
@@ -49,47 +49,47 @@ pub fn nombre_de_fichero(s: &str) -> String {
             c => c,
         })
         .collect();
-    limpio.trim().trim_end_matches('.').to_string()
+    clean.trim().trim_end_matches('.').to_string()
 }
 
 /// Cada idioma en su carpeta, con su código (`es/`, `en/`, `fr/`…).
-fn carpeta(lang: DesignLang) -> &'static str {
+fn folder(lang: DesignLang) -> &'static str {
     lang.code()
 }
 
 /// Lo que hay que escribir: una entrada por diseño distinto, cara e idioma
 /// (las copias de una carta salen una vez).
-struct Tarea {
+struct PngTask {
     card: DeckCard,
-    cara: u32,
+    face: u32,
     lang: DesignLang,
 }
 
-fn tareas(cartas: &[DeckCard], langs: &[DesignLang]) -> Vec<Tarea> {
-    let mut vistos = HashSet::new();
+fn tasks(cards: &[DeckCard], langs: &[DesignLang]) -> Vec<PngTask> {
+    let mut seen = HashSet::new();
     let mut out = Vec::new();
-    for c in cartas {
+    for c in cards {
         let Some(d) = &c.design else { continue };
         // Lo que no cambia la imagen no cuenta: dos copias iguales salen una vez.
-        let mut solo = d.clone();
-        solo.thumb_key = None;
-        solo.status = proxy_core::design::model::DesignStatus::Draft;
-        solo.before = proxy_core::design::model::BeforeDesign {
+        let mut only = d.clone();
+        only.thumb_key = None;
+        only.status = proxy_core::design::model::DesignStatus::Draft;
+        only.before = proxy_core::design::model::BeforeDesign {
             source: proxy_core::model::CardSource::Blank,
             front: None,
             back: proxy_core::model::BackSpec::DeckDefault,
             edits: proxy_core::model::CardEdits::default(),
         };
-        let clave = serde_json::to_string(&solo).unwrap_or_default();
-        if !vistos.insert(clave) {
+        let key = serde_json::to_string(&only).unwrap_or_default();
+        if !seen.insert(key) {
             continue;
         }
-        let caras = printed_faces(&d.card) as u32;
+        let faces = printed_faces(&d.card) as u32;
         for &lang in langs {
-            for cara in 0..caras {
-                out.push(Tarea {
+            for face in 0..faces {
+                out.push(PngTask {
                     card: c.clone(),
-                    cara,
+                    face,
                     lang,
                 });
             }
@@ -100,58 +100,58 @@ fn tareas(cartas: &[DeckCard], langs: &[DesignLang]) -> Vec<Tarea> {
 
 /// Escribe los PNG. `progreso(hechos, total)` tras cada fichero.
 #[allow(clippy::too_many_arguments)]
-pub fn exportar(
+pub fn export_png(
     state: &AppState,
-    cartas: &[DeckCard],
-    destino: &Path,
+    cards: &[DeckCard],
+    destination: &Path,
     card: CardSize,
-    ppp: u32,
+    dpi: u32,
     langs: &[DesignLang],
-    cancelado: &AtomicBool,
-    progreso: &dyn Fn(u32, u32),
+    cancelled: &AtomicBool,
+    on_progress: &dyn Fn(u32, u32),
 ) -> AppResult<u32> {
-    let cols = colecciones_por_id(state)?;
-    let lista = tareas(cartas, langs);
-    let total = lista.len() as u32;
+    let cols = collections_by_id(state)?;
+    let list = tasks(cards, langs);
+    let total = list.len() as u32;
     let io = |e: std::io::Error| AppError::new(ErrorCode::Io).with("detalle", e);
     for lang in langs {
-        std::fs::create_dir_all(destino.join(carpeta(*lang))).map_err(io)?;
+        std::fs::create_dir_all(destination.join(folder(*lang))).map_err(io)?;
     }
-    let mut escritos = 0;
-    let mut usados: HashSet<String> = HashSet::new();
-    for (i, t) in lista.iter().enumerate() {
-        if cancelado.load(Ordering::SeqCst) {
+    let mut written = 0;
+    let mut used: HashSet<String> = HashSet::new();
+    for (i, t) in list.iter().enumerate() {
+        if cancelled.load(Ordering::SeqCst) {
             return Err(AppError::new(ErrorCode::Cancelled));
         }
         let Some(d) = &t.card.design else { continue };
-        let e = efectivo_de(d, &cols);
+        let e = effective_of(d, &cols);
         let (w_mm, _) = size_mm(&e, card);
-        let ancho = (w_mm / 25.4 * f64::from(ppp)).round() as u32;
-        let r = pintar(state, &e, t.cara, t.lang, card, ancho, RenderTarget::Print)?;
-        let nombre = proxy_core::design::draft::effective_name(d, t.cara as usize, t.lang);
-        let base = nombre_de_fichero(&format!("{} - {}", d.footer.number, nombre));
+        let width = (w_mm / 25.4 * f64::from(dpi)).round() as u32;
+        let r = paint(state, &e, t.face, t.lang, card, width, RenderTarget::Print)?;
+        let name = proxy_core::design::draft::effective_name(d, t.face as usize, t.lang);
+        let base = file_name_for(&format!("{} - {}", d.footer.number, name));
         let base = if printed_faces(&d.card) > 1 {
-            format!("{base} ({})", t.cara + 1)
+            format!("{base} ({})", t.face + 1)
         } else {
             base
         };
         // Dos diseños distintos con el mismo número y nombre no se pisan.
-        let mut fichero = format!("{base}.png");
+        let mut file = format!("{base}.png");
         let mut n = 2;
-        while !usados.insert(format!("{}/{fichero}", carpeta(t.lang))) {
-            fichero = format!("{base} ~{n}.png");
+        while !used.insert(format!("{}/{file}", folder(t.lang))) {
+            file = format!("{base} ~{n}.png");
             n += 1;
         }
         // El sello de Tapete va siempre en lo que se exporta, en el idioma de la carta.
-        let mut imagen = r.image;
-        proxy_core::seal::paint_as(&mut imagen, t.lang, proxy_core::seal::Origin::Design);
-        let bytes = proxy_core::imaging::encode::png(&imagen)
+        let mut image = r.image;
+        proxy_core::seal::paint_as(&mut image, t.lang, proxy_core::seal::Origin::Design);
+        let bytes = proxy_core::imaging::encode::png(&image)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-        std::fs::write(destino.join(carpeta(t.lang)).join(fichero), bytes).map_err(io)?;
-        escritos += 1;
-        progreso(i as u32 + 1, total);
+        std::fs::write(destination.join(folder(t.lang)).join(file), bytes).map_err(io)?;
+        written += 1;
+        on_progress(i as u32 + 1, total);
     }
-    Ok(escritos)
+    Ok(written)
 }
 
 #[cfg(test)]
@@ -162,18 +162,18 @@ mod tests {
     use proxy_core::model::{BackSpec, CardEdits, CardMeta, CardSource};
 
     #[test]
-    fn nombres_validos() {
+    fn valid_names() {
         assert_eq!(
-            nombre_de_fichero("0001 - Fuego // Hielo"),
+            file_name_for("0001 - Fuego // Hielo"),
             "0001 - Fuego - Hielo"
         );
-        assert_eq!(nombre_de_fichero("¿Qué? <x>."), "¿Qué- -x-");
+        assert_eq!(file_name_for("¿Qué? <x>."), "¿Qué- -x-");
     }
 
     /// Medida exacta del corte a los PPP pedidos, carpetas por idioma y
     /// mismos bytes al repetir.
     #[test]
-    fn png_a_su_medida_y_siempre_iguales() {
+    fn png_has_exact_size_and_is_deterministic() {
         let dir = tempfile::tempdir().unwrap();
         let s = AppState::open(Paths {
             data: dir.path().join("data"),
@@ -193,7 +193,7 @@ mod tests {
             design: None,
             mark: None,
         };
-        let datos = CardData {
+        let data = CardData {
             scryfall_id: "x".into(),
             layout: "normal".into(),
             rarity: "common".into(),
@@ -211,13 +211,13 @@ mod tests {
             ..CardData::default()
         };
         let mut c2 = c.clone();
-        c2.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
-        let cartas = vec![c2.clone(), c2];
-        let destino = dir.path().join("png");
-        let n = exportar(
+        c2.design = Some(crate::diseno::draft::assemble_draft(&c, data, None, &[]).design);
+        let cards = vec![c2.clone(), c2];
+        let destination = dir.path().join("png");
+        let n = export_png(
             &s,
-            &cartas,
-            &destino,
+            &cards,
+            &destination,
             CardSize::MTG,
             300,
             &[DesignLang::Es, DesignLang::En],
@@ -226,16 +226,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(n, 2, "las copias salen una vez, en los dos idiomas");
-        let es = destino.join("es/0001 - Sol Ring.png");
+        let es = destination.join("es/0001 - Sol Ring.png");
         let img = image::open(&es).unwrap();
         // 63 × 88 mm a 300 PPP.
         assert_eq!((img.width(), img.height()), (744, 1039));
-        assert!(destino.join("en/0001 - Sol Ring.png").exists());
-        let antes = std::fs::read(&es).unwrap();
-        exportar(
+        assert!(destination.join("en/0001 - Sol Ring.png").exists());
+        let before = std::fs::read(&es).unwrap();
+        export_png(
             &s,
-            &cartas,
-            &destino,
+            &cards,
+            &destination,
             CardSize::MTG,
             300,
             &[DesignLang::Es],
@@ -243,12 +243,12 @@ mod tests {
             &|_, _| {},
         )
         .unwrap();
-        assert_eq!(std::fs::read(&es).unwrap(), antes);
+        assert_eq!(std::fs::read(&es).unwrap(), before);
         // Otro idioma, en su carpeta.
-        let n = exportar(
+        let n = export_png(
             &s,
-            &cartas,
-            &destino,
+            &cards,
+            &destination,
             CardSize::MTG,
             300,
             &[DesignLang::Fr],
@@ -257,6 +257,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(n, 1);
-        assert!(destino.join("fr/0001 - Sol Ring.png").exists());
+        assert!(destination.join("fr/0001 - Sol Ring.png").exists());
     }
 }

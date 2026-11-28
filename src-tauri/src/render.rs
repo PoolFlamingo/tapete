@@ -19,7 +19,7 @@ impl From<ImagingError> for AppError {
         match e {
             ImagingError::Unsupported => AppError::new(ErrorCode::Unsupported),
             ImagingError::TooLarge => AppError::new(ErrorCode::Image).with("motivo", "too_large"),
-            otro => AppError::new(ErrorCode::Image).with("detalle", otro),
+            other => AppError::new(ErrorCode::Image).with("detalle", other),
         }
     }
 }
@@ -43,17 +43,13 @@ pub struct PreviewParams {
     /// (con el idioma de la casilla, `Slot.sello`); el editor, las listas y la mesa no.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub sello: Option<proxy_core::design::model::DesignLang>,
+    #[serde(rename = "sello")]
+    pub seal: Option<proxy_core::design::model::DesignLang>,
 }
 
 /// La especificación de render de una casilla del plan, para imprimir.
-pub fn spec_de_casilla(
-    slot: &Slot,
-    img: &FaceImage,
-    edits: &CardEdits,
-    s: &PrintSettings,
-) -> RenderSpec {
-    let es_dorso = slot.face == SlotFace::Back;
+pub fn slot_spec(slot: &Slot, img: &FaceImage, edits: &CardEdits, s: &PrintSettings) -> RenderSpec {
+    let is_back = slot.face == SlotFace::Back;
     RenderSpec {
         blob: img.blob.clone(),
         origin: img.origin,
@@ -62,7 +58,7 @@ pub fn spec_de_casilla(
         } else {
             CardEdits::default()
         },
-        edge: edge_for(&s.edge_darkening, img.origin, es_dorso),
+        edge: edge_for(&s.edge_darkening, img.origin, is_back),
         // La medida de la casilla: la de la carta, o la de una carta grande.
         card: CardSize {
             width_mm: slot.trim.w,
@@ -80,7 +76,7 @@ pub fn spec_de_casilla(
     }
 }
 
-pub fn spec_de_miniatura(blob: &str, img: &FaceImage, p: &PreviewParams, ancho: u32) -> RenderSpec {
+pub fn thumbnail_spec(blob: &str, img: &FaceImage, p: &PreviewParams, width: u32) -> RenderSpec {
     RenderSpec {
         blob: blob.to_string(),
         origin: img.origin,
@@ -90,34 +86,34 @@ pub fn spec_de_miniatura(blob: &str, img: &FaceImage, p: &PreviewParams, ancho: 
         bleed_mm: p.bleed_mm,
         bleed_mode: p.bleed_mode,
         fill_corners: p.fill_corners,
-        target: SpecTarget::Width(ancho),
+        target: SpecTarget::Width(width),
         format: ImageFormat::Jpeg,
         jpeg_quality: 85,
         design: None,
-        seal: p.sello,
+        seal: p.seal,
     }
 }
 
 impl AppState {
-    pub fn carpeta_renders(&self) -> PathBuf {
+    pub fn renders_dir(&self) -> PathBuf {
         self.paths.cache.join("renders")
     }
 
     /// Bytes de un blob del almacén.
-    pub fn leer_blob(&self, hash: &str) -> AppResult<(Vec<u8>, FaceImage)> {
-        let (ruta, _) = self
+    pub fn read_blob(&self, hash: &str) -> AppResult<(Vec<u8>, FaceImage)> {
+        let (path, _) = self
             .blobs
             .locate(&self.db, hash)?
             .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", hash))?;
-        let bytes = std::fs::read(&ruta)?;
+        let bytes = std::fs::read(&path)?;
         let probe = proxy_core::imaging::probe::probe(&bytes)?;
-        let origen: String =
+        let origin_text: String =
             self.db
                 .conn()?
                 .query_row("SELECT origin FROM blobs WHERE hash = ?1", [hash], |r| {
                     r.get(0)
                 })?;
-        let origin = serde_json::from_value(serde_json::Value::String(origen))
+        let origin = serde_json::from_value(serde_json::Value::String(origin_text))
             .unwrap_or(proxy_core::model::ImageOrigin::Upload);
         Ok((
             bytes,
@@ -131,23 +127,23 @@ impl AppState {
     }
 
     /// Render de una miniatura, de la caché si ya existe.
-    pub fn miniatura(&self, blob: &str, p: &PreviewParams, ancho: u32) -> AppResult<Vec<u8>> {
-        let (bytes, img) = self.leer_blob(blob)?;
-        let spec = spec_de_miniatura(blob, &img, p, ancho);
-        let ruta = self.carpeta_renders().join(format!("{}.jpg", spec.key()));
-        if let Ok(b) = std::fs::read(&ruta) {
+    pub fn thumbnail(&self, blob: &str, p: &PreviewParams, width: u32) -> AppResult<Vec<u8>> {
+        let (bytes, img) = self.read_blob(blob)?;
+        let spec = thumbnail_spec(blob, &img, p, width);
+        let path = self.renders_dir().join(format!("{}.jpg", spec.key()));
+        if let Ok(b) = std::fs::read(&path) {
             return Ok(b);
         }
         let r = render(&bytes, &spec)?;
         let out = r.bytes().to_vec();
-        let _ = crate::store::blobs::escribir_atomico(&ruta, &out);
+        let _ = crate::store::blobs::escribir_atomico(&path, &out);
         Ok(out)
     }
 }
 
 /// Render para imprimir (sin caché en disco: pesa demasiado).
-pub fn render_para_pdf(state: &AppState, spec: &RenderSpec) -> AppResult<Rendered> {
-    let (bytes, _) = state.leer_blob(&spec.blob)?;
+pub fn render_for_pdf(state: &AppState, spec: &RenderSpec) -> AppResult<Rendered> {
+    let (bytes, _) = state.read_blob(&spec.blob)?;
     Ok(render(&bytes, spec)?)
 }
 
@@ -159,7 +155,7 @@ mod tests {
     use proxy_core::layout::RectMm;
     use proxy_core::model::{ImageOrigin, Quality, Rotation};
 
-    fn estado() -> (tempfile::TempDir, AppState) {
+    fn test_state() -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();
         let s = AppState::open(Paths {
             data: dir.path().join("data"),
@@ -169,7 +165,7 @@ mod tests {
         (dir, s)
     }
 
-    fn imagen(origin: ImageOrigin) -> FaceImage {
+    fn image(origin: ImageOrigin) -> FaceImage {
         FaceImage {
             blob: "a".repeat(64),
             width: 10,
@@ -178,7 +174,7 @@ mod tests {
         }
     }
 
-    fn casilla(face: SlotFace, apply_edits: bool) -> Slot {
+    fn slot(face: SlotFace, apply_edits: bool) -> Slot {
         Slot {
             index: 0,
             row: 0,
@@ -204,14 +200,14 @@ mod tests {
         }
     }
 
-    fn girada() -> CardEdits {
+    fn rotated() -> CardEdits {
         CardEdits {
             rotation: Rotation::R90,
             ..CardEdits::default()
         }
     }
 
-    fn oscurecer() -> EdgeDarkening {
+    fn darkening() -> EdgeDarkening {
         EdgeDarkening {
             enabled: true,
             apply_scryfall: true,
@@ -224,7 +220,7 @@ mod tests {
     // ── Errores ──
 
     #[test]
-    fn los_errores_de_imagen_llegan_con_su_codigo() {
+    fn image_errors_arrive_with_their_code() {
         assert_eq!(
             AppError::from(ImagingError::Unsupported).code,
             ErrorCode::Unsupported
@@ -243,17 +239,17 @@ mod tests {
     // ── Especificaciones ──
 
     #[test]
-    fn la_casilla_manda_la_medida_el_sangrado_y_los_ppp() {
+    fn slot_sets_size_bleed_and_dpi() {
         let s = PrintSettings {
             quality: Quality::Dpi300,
             fill_corners: true,
             ..PrintSettings::default()
         };
-        let img = imagen(ImageOrigin::ScryfallPng);
-        let spec = spec_de_casilla(&casilla(SlotFace::Front, true), &img, &girada(), &s);
+        let img = image(ImageOrigin::ScryfallPng);
+        let spec = slot_spec(&slot(SlotFace::Front, true), &img, &rotated(), &s);
         assert_eq!(spec.blob, img.blob);
         assert_eq!(spec.origin, ImageOrigin::ScryfallPng);
-        assert_eq!(spec.edits, girada());
+        assert_eq!(spec.edits, rotated());
         // Una carta grande: la medida de su casilla, no la del deck.
         assert_eq!((spec.card.width_mm, spec.card.height_mm), (88.9, 127.0));
         assert_eq!(spec.bleed_mm, 1.5);
@@ -267,73 +263,73 @@ mod tests {
     /// El sello: en la miniatura de la hoja, pintado (si la pantalla lo pide con el idioma de
     /// la casilla); en el PDF, nunca en la imagen (va encima como texto).
     #[test]
-    fn el_sello_va_en_la_miniatura_y_nunca_pintado_en_la_imagen_del_pdf() {
+    fn seal_goes_on_thumbnail_and_never_into_pdf_image() {
         use proxy_core::design::model::DesignLang;
-        let img = imagen(ImageOrigin::ScryfallPng);
+        let img = image(ImageOrigin::ScryfallPng);
         let mut p = params();
-        assert!(spec_de_miniatura("b", &img, &p, 244).seal.is_none());
-        p.sello = Some(DesignLang::Ja);
+        assert!(thumbnail_spec("b", &img, &p, 244).seal.is_none());
+        p.seal = Some(DesignLang::Ja);
         assert_eq!(
-            spec_de_miniatura("b", &img, &p, 244).seal,
+            thumbnail_spec("b", &img, &p, 244).seal,
             Some(DesignLang::Ja)
         );
-        let casilla = casilla(SlotFace::Front, true);
+        let print_slot = slot(SlotFace::Front, true);
         let s = PrintSettings::default();
-        assert!(spec_de_casilla(&casilla, &img, &CardEdits::default(), &s)
+        assert!(slot_spec(&print_slot, &img, &CardEdits::default(), &s)
             .seal
             .is_none());
     }
 
     #[test]
-    fn sin_retoques_en_la_casilla_van_los_de_fabrica() {
+    fn slot_without_edits_uses_factory_edits() {
         let s = PrintSettings::default();
-        let img = imagen(ImageOrigin::Upload);
-        let spec = spec_de_casilla(&casilla(SlotFace::Back, false), &img, &girada(), &s);
+        let img = image(ImageOrigin::Upload);
+        let spec = slot_spec(&slot(SlotFace::Back, false), &img, &rotated(), &s);
         assert_eq!(spec.edits, CardEdits::default());
     }
 
     #[test]
-    fn el_oscurecido_depende_del_origen_y_de_si_es_dorso() {
+    fn darkening_depends_on_origin_and_being_a_back() {
         let s = PrintSettings {
-            edge_darkening: oscurecer(),
+            edge_darkening: darkening(),
             ..PrintSettings::default()
         };
-        let png = imagen(ImageOrigin::ScryfallPng);
-        let subida = imagen(ImageOrigin::Upload);
+        let png = image(ImageOrigin::ScryfallPng);
+        let uploaded = image(ImageOrigin::Upload);
         let e = CardEdits::default();
-        let frente = casilla(SlotFace::Front, true);
-        let dorso = casilla(SlotFace::Back, false);
-        assert!(spec_de_casilla(&frente, &png, &e, &s).edge.is_some());
-        assert!(spec_de_casilla(&frente, &subida, &e, &s).edge.is_none());
+        let front_side = slot(SlotFace::Front, true);
+        let back = slot(SlotFace::Back, false);
+        assert!(slot_spec(&front_side, &png, &e, &s).edge.is_some());
+        assert!(slot_spec(&front_side, &uploaded, &e, &s).edge.is_none());
         // De dorso solo si se pide para los dorsos.
-        assert!(spec_de_casilla(&dorso, &png, &e, &s).edge.is_none());
+        assert!(slot_spec(&back, &png, &e, &s).edge.is_none());
         // La otra cara de una DFC como carta aparte no es un dorso.
-        let cara = casilla(SlotFace::DfcFace, false);
-        assert!(spec_de_casilla(&cara, &png, &e, &s).edge.is_some());
+        let face = slot(SlotFace::DfcFace, false);
+        assert!(slot_spec(&face, &png, &e, &s).edge.is_some());
     }
 
     fn params() -> PreviewParams {
         PreviewParams {
-            edits: girada(),
-            edge: oscurecer(),
+            edits: rotated(),
+            edge: darkening(),
             back: false,
             bleed_mm: 2.0,
             bleed_mode: BleedMode::default(),
             fill_corners: false,
             card: CardSize::MTG,
-            sello: None,
+            seal: None,
         }
     }
 
     #[test]
-    fn la_miniatura_va_en_jpeg_al_ancho_pedido() {
-        let img = imagen(ImageOrigin::ScryfallLarge);
-        let spec = spec_de_miniatura("b", &img, &params(), 240);
+    fn thumbnail_is_jpeg_at_requested_width() {
+        let img = image(ImageOrigin::ScryfallLarge);
+        let spec = thumbnail_spec("b", &img, &params(), 240);
         assert_eq!(spec.blob, "b");
         assert_eq!(spec.target, SpecTarget::Width(240));
         assert_eq!(spec.format, ImageFormat::Jpeg);
         assert_eq!(spec.jpeg_quality, 85);
-        assert_eq!(spec.edits, girada());
+        assert_eq!(spec.edits, rotated());
         assert_eq!(spec.bleed_mm, 2.0);
         assert!(spec.edge.is_some());
         // El dorso no se oscurece si no se pide.
@@ -341,16 +337,16 @@ mod tests {
             back: true,
             ..params()
         };
-        assert!(spec_de_miniatura("b", &img, &p, 240).edge.is_none());
+        assert!(thumbnail_spec("b", &img, &p, 240).edge.is_none());
         // Otro ancho es otra clave de caché.
         assert_ne!(
-            spec_de_miniatura("b", &img, &params(), 240).key(),
-            spec_de_miniatura("b", &img, &params(), 241).key()
+            thumbnail_spec("b", &img, &params(), 240).key(),
+            thumbnail_spec("b", &img, &params(), 241).key()
         );
     }
 
     #[test]
-    fn los_parametros_de_la_url_aceptan_que_falte_rellenar_esquinas() {
+    fn url_params_allow_missing_fill_corners() {
         let mut v = serde_json::to_value(params()).unwrap();
         v.as_object_mut().unwrap().remove("fillCorners");
         let p: PreviewParams = serde_json::from_value(v).unwrap();
@@ -360,32 +356,32 @@ mod tests {
     // ── Almacén y caché ──
 
     #[test]
-    fn leer_un_blob_da_sus_bytes_medidas_y_origen() {
-        let (_dir, s) = estado();
+    fn reading_a_blob_gives_bytes_size_and_origin() {
+        let (_dir, s) = test_state();
         let bytes = png(5, 7, 3);
         let img = s
             .blobs
             .put_bytes(&s.db, &bytes, ImageOrigin::ScryfallPng)
             .unwrap();
-        let (leidos, info) = s.leer_blob(&img.blob).unwrap();
-        assert_eq!(leidos, bytes);
+        let (contents, info) = s.read_blob(&img.blob).unwrap();
+        assert_eq!(contents, bytes);
         assert_eq!(info, img);
         assert_eq!((info.width, info.height), (5, 7));
         assert_eq!(info.origin, ImageOrigin::ScryfallPng);
     }
 
     #[test]
-    fn un_blob_que_no_esta_es_no_encontrado() {
-        let (_dir, s) = estado();
-        let e = s.leer_blob(&"f".repeat(64)).unwrap_err();
+    fn missing_blob_is_not_found() {
+        let (_dir, s) = test_state();
+        let e = s.read_blob(&"f".repeat(64)).unwrap_err();
         assert_eq!(e.code, ErrorCode::NotFound);
         // Algo que ni siquiera es una huella tampoco.
-        assert_eq!(s.leer_blob("../etc").unwrap_err().code, ErrorCode::NotFound);
+        assert_eq!(s.read_blob("../etc").unwrap_err().code, ErrorCode::NotFound);
     }
 
     #[test]
-    fn la_miniatura_se_guarda_en_la_cache_y_se_sirve_de_ella() {
-        let (_dir, s) = estado();
+    fn thumbnail_is_cached_and_served_from_cache() {
+        let (_dir, s) = test_state();
         let img = s
             .blobs
             .put_bytes(&s.db, &png(63, 88, 5), ImageOrigin::Upload)
@@ -395,46 +391,46 @@ mod tests {
             edge: EdgeDarkening::default(),
             ..params()
         };
-        let a = s.miniatura(&img.blob, &p, 50).unwrap();
+        let a = s.thumbnail(&img.blob, &p, 50).unwrap();
         assert_eq!(&a[..2], &[0xFF, 0xD8], "es un JPEG");
-        let spec = spec_de_miniatura(&img.blob, &img, &p, 50);
-        let ruta = s.carpeta_renders().join(format!("{}.jpg", spec.key()));
-        assert_eq!(std::fs::read(&ruta).unwrap(), a);
+        let spec = thumbnail_spec(&img.blob, &img, &p, 50);
+        let path = s.renders_dir().join(format!("{}.jpg", spec.key()));
+        assert_eq!(std::fs::read(&path).unwrap(), a);
         // La segunda vez sale del disco: si se cambia el fichero, se sirve el cambiado.
-        std::fs::write(&ruta, b"de la cache").unwrap();
-        assert_eq!(s.miniatura(&img.blob, &p, 50).unwrap(), b"de la cache");
+        std::fs::write(&path, b"de la cache").unwrap();
+        assert_eq!(s.thumbnail(&img.blob, &p, 50).unwrap(), b"de la cache");
         // Borrar la caché no rompe nada: se vuelve a hacer igual.
-        std::fs::remove_dir_all(s.carpeta_renders()).unwrap();
-        assert_eq!(s.miniatura(&img.blob, &p, 50).unwrap(), a);
+        std::fs::remove_dir_all(s.renders_dir()).unwrap();
+        assert_eq!(s.thumbnail(&img.blob, &p, 50).unwrap(), a);
     }
 
     #[test]
-    fn el_render_para_imprimir_no_deja_nada_en_la_cache() {
-        let (_dir, s) = estado();
+    fn print_render_leaves_nothing_in_cache() {
+        let (_dir, s) = test_state();
         let img = s
             .blobs
             .put_bytes(&s.db, &png(63, 88, 5), ImageOrigin::Upload)
             .unwrap();
-        let ajustes = PrintSettings {
+        let settings = PrintSettings {
             quality: Quality::Dpi300,
             ..PrintSettings::default()
         };
-        let spec = spec_de_casilla(
-            &casilla(SlotFace::Front, true),
+        let spec = slot_spec(
+            &slot(SlotFace::Front, true),
             &img,
             &CardEdits::default(),
-            &ajustes,
+            &settings,
         );
-        let r = render_para_pdf(&s, &spec).unwrap();
+        let r = render_for_pdf(&s, &spec).unwrap();
         assert!(!r.bytes().is_empty());
-        assert!(!s.carpeta_renders().exists());
+        assert!(!s.renders_dir().exists());
         // Un blob que no existe es un error, no un pánico.
-        let otra = RenderSpec {
+        let another = RenderSpec {
             blob: "e".repeat(64),
             ..spec
         };
         assert_eq!(
-            render_para_pdf(&s, &otra).unwrap_err().code,
+            render_for_pdf(&s, &another).unwrap_err().code,
             ErrorCode::NotFound
         );
     }

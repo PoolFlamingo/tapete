@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { PackFaltante } from "@/bindings/PackFaltante";
+import type { MissingPack } from "@/bindings/MissingPack";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export function AvisoPacksFaltan({
 	className?: string;
 }) {
 	const { t, mensaje } = useLang();
-	const [faltan, setFaltan] = useState<PackFaltante[]>([]);
+	const [faltan, setFaltan] = useState<MissingPack[]>([]);
 	const [bajando, setBajando] = useState(false);
 	const versionOriginales = useMarcosOriginales((s) => s.version);
 	const versionDescargables = usePacksDescargables((s) => s.version);

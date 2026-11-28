@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { EstiloPropio } from "@/bindings/EstiloPropio";
+import type { PackStyle } from "@/bindings/PackStyle";
 import { elegirEstilo, opcionesEstilo, propiosDe, valorEstilo } from "../estilos";
 
-const propios: EstiloPropio[] = [
+const propios: PackStyle[] = [
 	{ id: "tarot", nombres: { es: "Tarot", en: "Tarot card" }, base: "classic", variantes: [] },
 	{ id: "planeta", nombres: { es: "Planeta", fr: "Planète" }, base: "borderless", variantes: [] },
 ];

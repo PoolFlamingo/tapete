@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ArtFraming } from "@/bindings/ArtFraming";
-import type { CapaInfo } from "@/bindings/CapaInfo";
+import type { LayerInfo } from "@/bindings/LayerInfo";
 import { cn } from "@/lib/utils";
 import { CARTA_MM, cubreElHueco, deLado, geometriaArte, huecoSinGirar } from "./encuadre";
 
@@ -21,7 +21,7 @@ export function ArteEnVivo({
 	visible,
 	onLista,
 }: {
-	capa: CapaInfo;
+	capa: LayerInfo;
 	urlCapa: string;
 	urlArte: string;
 	framing: ArtFraming;

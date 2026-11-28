@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TemaInstalado } from "@/bindings/TemaInstalado";
+import type { InstalledTheme } from "@/bindings/InstalledTheme";
 
-let instalados: TemaInstalado[] = [];
+let instalados: InstalledTheme[] = [];
 vi.mock("@/lib/ipc", () => ({
 	call: vi.fn(async (cmd: string, args: { id?: string }) => {
 		if (cmd === "themes_installed") return instalados;
@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 	convertFileSrc: (_r: string, esquema: string) => `${esquema}://localhost/`,
 }));
 
-function tema(id: string): TemaInstalado {
+function tema(id: string): InstalledTheme {
 	return {
 		id: `tw-${id}`,
 		nombre: id.toUpperCase(),

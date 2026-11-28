@@ -262,17 +262,17 @@ mod tests {
         for _ in 0..20 {
             for (nombre, v) in &mut veces {
                 let img = match *nombre {
-                    "título" => franja(0.0, crate::ocr::FRANJA_TITULO),
+                    "título" => franja(0.0, crate::ocr::TITLE_BAND),
                     "pie" => franja(0.88, 1.0),
                     _ => carta.clone(),
                 };
                 let t = std::time::Instant::now();
-                let l = crate::ocr::leer_carta(&datos, &img).expect("ocr");
+                let l = crate::ocr::read_card(&datos, &img).expect("ocr");
                 v.push(t.elapsed());
                 if v.len() == 1 {
                     println!(
                         "{nombre}: {:?}",
-                        l.lineas.iter().map(|x| &x.texto).collect::<Vec<_>>()
+                        l.lines.iter().map(|x| &x.text).collect::<Vec<_>>()
                     );
                 }
             }

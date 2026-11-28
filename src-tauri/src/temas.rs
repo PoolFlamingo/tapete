@@ -21,19 +21,19 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fuentes::Externo;
 use crate::store::blobs::escribir_atomico;
 
-const REGISTRO: &str = "https://tweakcn.com/r/themes/registry.json";
-const TEMA: &str = "https://tweakcn.com/r/themes/";
+const REGISTRY: &str = "https://tweakcn.com/r/themes/registry.json";
+const THEME_URL: &str = "https://tweakcn.com/r/themes/";
 /// La galería de la comunidad (sin API pública: se abre en el navegador).
-pub const COMUNIDAD: &str = "https://tweakcn.com/community";
+pub const COMMUNITY: &str = "https://tweakcn.com/community";
 const MAX_JSON: usize = 4 * 1024 * 1024;
-const MAX_LETRA: usize = 2 * 1024 * 1024;
+const MAX_FONT_BYTES: usize = 2 * 1024 * 1024;
 /// Lo que se pone en el CSS en lugar de la raíz del protocolo, que cambia
 /// según la plataforma: la pantalla lo cambia por la suya.
 pub const BASE: &str = "{{PBIMG}}";
 
 /// Las familias que ya van en la app (`src/fonts.css`) o son del sistema: no
 /// se bajan.
-const YA_ESTAN: &[&str] = &[
+const ALREADY_BUNDLED: &[&str] = &[
     "antic",
     "architects daughter",
     "dm sans",
@@ -80,12 +80,12 @@ const YA_ESTAN: &[&str] = &[
 ];
 
 #[derive(Debug, Clone, Deserialize)]
-struct Registro {
-    items: Vec<ItemRegistro>,
+struct Registry {
+    items: Vec<RegistryItem>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct ItemRegistro {
+struct RegistryItem {
     name: String,
     #[serde(default)]
     title: Option<String>,
@@ -107,14 +107,18 @@ struct CssVars {
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct TemaCatalogo {
+pub struct CatalogTheme {
     pub id: String,
-    pub nombre: String,
+    #[serde(rename = "nombre")]
+    pub name: String,
     /// Fondo, primario, acento y texto en claro y en oscuro.
-    pub claro: Vec<String>,
-    pub oscuro: Vec<String>,
+    #[serde(rename = "claro")]
+    pub light: Vec<String>,
+    #[serde(rename = "oscuro")]
+    pub dark: Vec<String>,
     /// La letra principal (`font-sans`), por su nombre.
-    pub letra: Option<String>,
+    #[serde(rename = "letra")]
+    pub font: Option<String>,
     /// El CSS para probarlo sin instalarlo (sin sus letras).
     pub css: String,
 }
@@ -123,30 +127,32 @@ pub struct TemaCatalogo {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct TemaInstalado {
+pub struct InstalledTheme {
     /// El de `data-theme` (`tw-<id>`).
     pub id: String,
-    pub nombre: String,
+    #[serde(rename = "nombre")]
+    pub name: String,
     /// Las variables del tema y sus `@font-face` (con `{{PBIMG}}` en las URL).
     pub css: String,
     /// El color de la muestra del selector (el primario en oscuro).
-    pub muestra: String,
+    #[serde(rename = "muestra")]
+    pub swatch: String,
 }
 
-fn malo(motivo: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", motivo)
+fn invalid(reason: &str) -> AppError {
+    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
 }
 
 /// El id de un tema a partir de lo que pegue el usuario: el id tal cual o un
 /// enlace de tweakcn (`/themes/<id>`, `/r/themes/<id>.json`,
 /// `/editor/theme?theme=<id>`).
-pub fn id_de(texto: &str) -> Option<String> {
-    let t = texto.trim();
+pub fn id_from(text: &str) -> Option<String> {
+    let t = text.trim();
     // Un enlace solo vale si es de tweakcn.
     if (t.contains('/') || t.contains('=')) && !t.contains("tweakcn.com/") {
         return None;
     }
-    let candidato = if let Some(i) = t.find("theme=") {
+    let candidate = if let Some(i) = t.find("theme=") {
         t[i + 6..].split(['&', '#']).next().unwrap_or("")
     } else if t.contains('/') {
         t.trim_end_matches('/')
@@ -159,16 +165,16 @@ pub fn id_de(texto: &str) -> Option<String> {
     } else {
         t
     };
-    let id = candidato.trim_end_matches(".json");
-    let valido = (2..=64).contains(&id.len())
+    let id = candidate.trim_end_matches(".json");
+    let is_valid = (2..=64).contains(&id.len())
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    valido.then(|| id.to_string())
+    is_valid.then(|| id.to_string())
 }
 
 /// ¿Es aceptable como nombre de variable CSS?
-fn nombre_ok(n: &str) -> bool {
+fn is_valid_name(n: &str) -> bool {
     !n.is_empty()
         && n.len() <= 40
         && n.chars()
@@ -177,17 +183,17 @@ fn nombre_ok(n: &str) -> bool {
 
 /// ¿Es aceptable como valor? Nada que cierre la declaración o el bloque, ni
 /// `url(`, ni `@`.
-fn valor_ok(v: &str) -> bool {
+fn is_valid_value(v: &str) -> bool {
     v.len() <= 400
         && !v.contains([';', '{', '}', '<', '>', '\\', '@'])
         && !v.to_lowercase().contains("url(")
 }
 
-fn bloque(selector: &str, vars: &[(&String, &String)]) -> AppResult<String> {
+fn block(selector: &str, vars: &[(&String, &String)]) -> AppResult<String> {
     let mut s = format!("{selector} {{\n");
     for (k, v) in vars {
-        if !nombre_ok(k) || !valor_ok(v) {
-            return Err(malo("tema").with("variable", k.as_str()));
+        if !is_valid_name(k) || !is_valid_value(v) {
+            return Err(invalid("tema").with("variable", k.as_str()));
         }
         s.push_str(&format!("  --{k}: {v};\n"));
     }
@@ -196,21 +202,21 @@ fn bloque(selector: &str, vars: &[(&String, &String)]) -> AppResult<String> {
 }
 
 /// El CSS de un tema con el formato de `src/themes.css`.
-fn a_css(id: &str, v: &CssVars) -> AppResult<String> {
+fn to_css(id: &str, v: &CssVars) -> AppResult<String> {
     let sel = format!("[data-theme=\"{id}\"]");
-    let claro: Vec<_> = v.theme.iter().chain(v.light.iter()).collect();
-    let oscuro: Vec<_> = v.theme.iter().chain(v.dark.iter()).collect();
+    let light: Vec<_> = v.theme.iter().chain(v.light.iter()).collect();
+    let dark: Vec<_> = v.theme.iter().chain(v.dark.iter()).collect();
     Ok(format!(
         "{}{}",
-        bloque(&sel, &claro)?,
-        bloque(&format!("{sel}.dark"), &oscuro)?
+        block(&sel, &light)?,
+        block(&format!("{sel}.dark"), &dark)?
     ))
 }
 
 /// La primera familia de una pila de letras (`"Fira Code", monospace` →
 /// `Fira Code`), si no va ya en la app.
-fn familia_a_bajar(pila: &str) -> Option<String> {
-    let f = pila
+fn family_to_download(stack: &str) -> Option<String> {
+    let f = stack
         .split(',')
         .next()?
         .trim()
@@ -220,22 +226,22 @@ fn familia_a_bajar(pila: &str) -> Option<String> {
         && f.len() <= 60
         && f.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == ' ' || c == '-');
-    (ok && !YA_ESTAN.contains(&f.to_lowercase().as_str())).then(|| f.to_string())
+    (ok && !ALREADY_BUNDLED.contains(&f.to_lowercase().as_str())).then(|| f.to_string())
 }
 
-fn muestras(v: &BTreeMap<String, String>) -> Vec<String> {
+fn swatches(v: &BTreeMap<String, String>) -> Vec<String> {
     ["background", "primary", "accent", "foreground"]
         .iter()
         .filter_map(|k| v.get(*k).cloned())
-        .filter(|c| valor_ok(c))
+        .filter(|c| is_valid_value(c))
         .collect()
 }
 
-fn carpeta(datos: &Path) -> PathBuf {
-    datos.join("temas")
+fn folder(data: &Path) -> PathBuf {
+    data.join("temas")
 }
 
-fn huella(b: &[u8]) -> String {
+fn fingerprint(b: &[u8]) -> String {
     Sha256::digest(b)
         .iter()
         .map(|x| format!("{x:02x}"))
@@ -243,19 +249,19 @@ fn huella(b: &[u8]) -> String {
 }
 
 /// El catálogo del registro oficial de tweakcn.
-pub async fn catalogo(externo: &Externo) -> AppResult<Vec<TemaCatalogo>> {
-    let b = externo.bajar(REGISTRO, MAX_JSON).await?;
-    let r: Registro = serde_json::from_slice(&b).map_err(|_| malo("tema"))?;
+pub async fn catalog(external: &Externo) -> AppResult<Vec<CatalogTheme>> {
+    let b = external.bajar(REGISTRY, MAX_JSON).await?;
+    let r: Registry = serde_json::from_slice(&b).map_err(|_| invalid("tema"))?;
     Ok(r.items
         .into_iter()
         .filter_map(|i| {
-            let id = id_de(&i.name)?;
-            let css = a_css(&format!("tw-{id}"), &i.css_vars).ok()?;
-            Some(TemaCatalogo {
-                nombre: i.title.unwrap_or_else(|| i.name.clone()),
-                claro: muestras(&i.css_vars.light),
-                oscuro: muestras(&i.css_vars.dark),
-                letra: i.css_vars.theme.get("font-sans").and_then(|p| {
+            let id = id_from(&i.name)?;
+            let css = to_css(&format!("tw-{id}"), &i.css_vars).ok()?;
+            Some(CatalogTheme {
+                name: i.title.unwrap_or_else(|| i.name.clone()),
+                light: swatches(&i.css_vars.light),
+                dark: swatches(&i.css_vars.dark),
+                font: i.css_vars.theme.get("font-sans").and_then(|p| {
                     p.split(',')
                         .next()
                         .map(|f| f.trim().trim_matches(['"', '\'']).to_string())
@@ -269,85 +275,92 @@ pub async fn catalogo(externo: &Externo) -> AppResult<Vec<TemaCatalogo>> {
 
 /// Un tema cualquiera de tweakcn por su id o su enlace, para verlo antes de
 /// instalarlo.
-pub async fn traer(externo: &Externo, texto: &str) -> AppResult<TemaCatalogo> {
-    let id = id_de(texto).ok_or_else(|| malo("tema_enlace"))?;
-    let item = item(externo, &id).await?;
-    Ok(TemaCatalogo {
-        nombre: item.title.clone().unwrap_or_else(|| item.name.clone()),
-        claro: muestras(&item.css_vars.light),
-        oscuro: muestras(&item.css_vars.dark),
-        letra: item.css_vars.theme.get("font-sans").cloned(),
-        css: a_css(&format!("tw-{id}"), &item.css_vars)?,
+pub async fn fetch_remote(external: &Externo, text: &str) -> AppResult<CatalogTheme> {
+    let id = id_from(text).ok_or_else(|| invalid("tema_enlace"))?;
+    let item = item(external, &id).await?;
+    Ok(CatalogTheme {
+        name: item.title.clone().unwrap_or_else(|| item.name.clone()),
+        light: swatches(&item.css_vars.light),
+        dark: swatches(&item.css_vars.dark),
+        font: item.css_vars.theme.get("font-sans").cloned(),
+        css: to_css(&format!("tw-{id}"), &item.css_vars)?,
         id,
     })
 }
 
-async fn item(externo: &Externo, id: &str) -> AppResult<ItemRegistro> {
-    let b = externo.bajar(&format!("{TEMA}{id}"), MAX_JSON).await?;
-    serde_json::from_slice(&b).map_err(|_| malo("tema"))
+async fn item(external: &Externo, id: &str) -> AppResult<RegistryItem> {
+    let b = external
+        .bajar(&format!("{THEME_URL}{id}"), MAX_JSON)
+        .await?;
+    serde_json::from_slice(&b).map_err(|_| invalid("tema"))
 }
 
 /// Las `@font-face` (latín) de una familia de Google Fonts, con sus woff2
 /// bajados a `fuentes/` y la URL cambiada por la del protocolo.
-async fn letras_de(externo: &Externo, dir: &Path, familia: &str) -> AppResult<String> {
+async fn fonts_for(external: &Externo, dir: &Path, family: &str) -> AppResult<String> {
     // La API v1 da los pesos que haya (la v2 falla si se pide uno que no está).
     let url = format!(
         "https://fonts.googleapis.com/css?family={}:300,400,500,600,700&subset=latin,latin-ext&display=swap",
-        familia.replace(' ', "+")
+        family.replace(' ', "+")
     );
-    let css = String::from_utf8(externo.bajar_como_navegador(&url, MAX_JSON).await?)
-        .map_err(|_| malo("letra"))?;
+    let css = String::from_utf8(external.bajar_como_navegador(&url, MAX_JSON).await?)
+        .map_err(|_| invalid("letra"))?;
     let mut out = String::new();
-    let mut bajadas: BTreeMap<String, String> = BTreeMap::new();
-    for trozo in css.split("/* ").skip(1) {
-        let subconjunto = trozo.split(" */").next().unwrap_or("");
-        if subconjunto != "latin" && subconjunto != "latin-ext" {
+    let mut downloaded: BTreeMap<String, String> = BTreeMap::new();
+    for chunk in css.split("/* ").skip(1) {
+        let subset = chunk.split(" */").next().unwrap_or("");
+        if subset != "latin" && subset != "latin-ext" {
             continue;
         }
-        let Some(cara) = trozo.split(" */").nth(1) else {
+        let Some(face) = chunk.split(" */").nth(1) else {
             continue;
         };
-        let Some(ini) = cara.find("url(") else {
+        let Some(start) = face.find("url(") else {
             continue;
         };
-        let resto = &cara[ini + 4..];
-        let Some(fin) = resto.find(')') else {
+        let rest = &face[start + 4..];
+        let Some(end) = rest.find(')') else {
             continue;
         };
-        let woff = &resto[..fin];
-        let local = match bajadas.get(woff) {
+        let woff = &rest[..end];
+        let local = match downloaded.get(woff) {
             Some(l) => l.clone(),
             None => {
-                let b = externo.bajar(woff, MAX_LETRA).await?;
+                let b = external.bajar(woff, MAX_FONT_BYTES).await?;
                 // Solo woff2 de verdad (la cabecera), nada que no sea una letra.
                 if !b.starts_with(b"wOF2") {
-                    return Err(malo("letra"));
+                    return Err(invalid("letra"));
                 }
-                let h = huella(&b);
+                let h = fingerprint(&b);
                 escribir_atomico(&dir.join(format!("{h}.woff2")), &b)?;
-                bajadas.insert(woff.to_string(), h.clone());
+                downloaded.insert(woff.to_string(), h.clone());
                 h
             }
         };
-        out.push_str(&cara.replace(woff, &format!("{BASE}f/{local}.woff2")));
+        out.push_str(&face.replace(woff, &format!("{BASE}f/{local}.woff2")));
     }
     Ok(out)
 }
 
 /// Instala un tema (lo baja con sus letras y lo guarda).
-pub async fn instalar(externo: &Externo, datos: &Path, texto: &str) -> AppResult<TemaInstalado> {
-    let id = id_de(texto).ok_or_else(|| malo("tema_enlace"))?;
-    let item = item(externo, &id).await?;
+pub async fn install(external: &Externo, data: &Path, text: &str) -> AppResult<InstalledTheme> {
+    let id = id_from(text).ok_or_else(|| invalid("tema_enlace"))?;
+    let item = item(external, &id).await?;
     let data_theme = format!("tw-{id}");
-    let mut css = a_css(&data_theme, &item.css_vars)?;
-    let dir = carpeta(datos);
-    let fuentes = dir.join("fuentes");
-    let mut vistas = HashSet::new();
+    let mut css = to_css(&data_theme, &item.css_vars)?;
+    let dir = folder(data);
+    let fonts_dir = dir.join("fuentes");
+    let mut seen_families = HashSet::new();
     for k in ["font-sans", "font-serif", "font-mono"] {
-        if let Some(f) = item.css_vars.theme.get(k).and_then(|p| familia_a_bajar(p)) {
-            if vistas.insert(f.clone()) {
-                match letras_de(externo, &fuentes, &f).await {
-                    Ok(caras) => css.push_str(&caras),
+        if let Some(f) = item
+            .css_vars
+            .theme
+            .get(k)
+            .and_then(|p| family_to_download(p))
+        {
+            if seen_families.insert(f.clone()) {
+                match fonts_for(external, &fonts_dir, &f).await {
+                    Ok(faces) => css.push_str(&faces),
                     // Una letra que no está en Google Fonts: se queda la de reserva.
                     Err(e) => {
                         tracing::warn!(codigo = ?e.code, familia = %f, "letra del tema sin bajar")
@@ -356,14 +369,14 @@ pub async fn instalar(externo: &Externo, datos: &Path, texto: &str) -> AppResult
             }
         }
     }
-    let t = TemaInstalado {
-        nombre: item.title.clone().unwrap_or_else(|| item.name.clone()),
-        muestra: item
+    let t = InstalledTheme {
+        name: item.title.clone().unwrap_or_else(|| item.name.clone()),
+        swatch: item
             .css_vars
             .dark
             .get("primary")
             .or_else(|| item.css_vars.light.get("primary"))
-            .filter(|c| valor_ok(c))
+            .filter(|c| is_valid_value(c))
             .cloned()
             .unwrap_or_else(|| "#888".into()),
         id: data_theme,
@@ -376,24 +389,24 @@ pub async fn instalar(externo: &Externo, datos: &Path, texto: &str) -> AppResult
 }
 
 /// Los temas instalados.
-pub fn instalados(datos: &Path) -> Vec<TemaInstalado> {
-    let Ok(entradas) = std::fs::read_dir(carpeta(datos)) else {
+pub fn installed(data: &Path) -> Vec<InstalledTheme> {
+    let Ok(entries) = std::fs::read_dir(folder(data)) else {
         return Vec::new();
     };
-    let mut v: Vec<TemaInstalado> = entradas
+    let mut v: Vec<InstalledTheme> = entries
         .flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
         .filter_map(|e| serde_json::from_slice(&std::fs::read(e.path()).ok()?).ok())
         .collect();
-    v.sort_by(|a, b| a.nombre.cmp(&b.nombre));
+    v.sort_by(|a, b| a.name.cmp(&b.name));
     v
 }
 
 /// Quita un tema instalado (sus letras se quedan: pueden ser de otro).
-pub fn quitar(datos: &Path, id: &str) -> AppResult<()> {
+pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     let id = id.trim_start_matches("tw-");
-    let id = id_de(id).ok_or_else(|| malo("tema_enlace"))?;
-    let f = carpeta(datos).join(format!("{id}.json"));
+    let id = id_from(id).ok_or_else(|| invalid("tema_enlace"))?;
+    let f = folder(data).join(format!("{id}.json"));
     if f.exists() {
         std::fs::remove_file(f)?;
     }
@@ -401,13 +414,13 @@ pub fn quitar(datos: &Path, id: &str) -> AppResult<()> {
 }
 
 /// Los bytes de una letra bajada (para el protocolo).
-pub fn letra(datos: &Path, nombre: &str) -> AppResult<Vec<u8>> {
-    let h = nombre.trim_end_matches(".woff2");
+pub fn font(data: &Path, name: &str) -> AppResult<Vec<u8>> {
+    let h = name.trim_end_matches(".woff2");
     if !crate::store::blobs::es_huella(h) {
         return Err(AppError::new(ErrorCode::NotFound));
     }
     Ok(std::fs::read(
-        carpeta(datos).join("fuentes").join(format!("{h}.woff2")),
+        folder(data).join("fuentes").join(format!("{h}.woff2")),
     )?)
 }
 
@@ -418,7 +431,7 @@ mod tests {
     const JSON: &str = include_str!("fixtures/tweakcn-amethyst-haze.json");
 
     #[test]
-    fn el_id_de_lo_que_se_pegue() {
+    fn id_from_whatever_is_pasted() {
         for (t, id) in [
             ("amethyst-haze", "amethyst-haze"),
             ("https://tweakcn.com/themes/cmlq1abc23def", "cmlq1abc23def"),
@@ -432,9 +445,9 @@ mod tests {
             ),
             ("https://tweakcn.com/themes/cmlq1abc23def/", "cmlq1abc23def"),
         ] {
-            assert_eq!(id_de(t).as_deref(), Some(id), "{t}");
+            assert_eq!(id_from(t).as_deref(), Some(id), "{t}");
         }
-        for malo in [
+        for bad in [
             "",
             "a",
             "../etc/passwd",
@@ -442,14 +455,14 @@ mod tests {
             "x;y",
             "https://malo.com/themes/x1",
         ] {
-            assert_eq!(id_de(malo), None, "{malo}");
+            assert_eq!(id_from(bad), None, "{bad}");
         }
     }
 
     #[test]
-    fn el_css_con_el_formato_de_la_app() {
-        let item: ItemRegistro = serde_json::from_str(JSON).unwrap();
-        let css = a_css("tw-amethyst-haze", &item.css_vars).unwrap();
+    fn css_uses_the_app_format() {
+        let item: RegistryItem = serde_json::from_str(JSON).unwrap();
+        let css = to_css("tw-amethyst-haze", &item.css_vars).unwrap();
         assert!(css.starts_with("[data-theme=\"tw-amethyst-haze\"] {\n"));
         assert!(css.contains("[data-theme=\"tw-amethyst-haze\"].dark {\n"));
         assert!(css.contains("  --background: oklch(0.9777 0.0041 301.4256);\n"));
@@ -457,57 +470,57 @@ mod tests {
     }
 
     #[test]
-    fn nada_de_css_libre() {
+    fn rejects_free_form_css() {
         let mut v = CssVars::default();
         v.light
             .insert("background".into(), "red; } body { display: none".into());
-        assert!(a_css("tw-x", &v).is_err());
+        assert!(to_css("tw-x", &v).is_err());
         let mut v = CssVars::default();
         v.light
             .insert("background".into(), "url(https://malo.com/x.png)".into());
-        assert!(a_css("tw-x", &v).is_err());
+        assert!(to_css("tw-x", &v).is_err());
         let mut v = CssVars::default();
         v.light.insert("Background{".into(), "red".into());
-        assert!(a_css("tw-x", &v).is_err());
+        assert!(to_css("tw-x", &v).is_err());
     }
 
     #[test]
-    fn solo_se_bajan_las_letras_que_faltan() {
-        assert_eq!(familia_a_bajar("\"Fira Code\", monospace"), None);
-        assert_eq!(familia_a_bajar("Geist, sans-serif"), None);
-        assert_eq!(familia_a_bajar("ui-sans-serif, system-ui"), None);
+    fn only_missing_fonts_are_downloaded() {
+        assert_eq!(family_to_download("\"Fira Code\", monospace"), None);
+        assert_eq!(family_to_download("Geist, sans-serif"), None);
+        assert_eq!(family_to_download("ui-sans-serif, system-ui"), None);
         assert_eq!(
-            familia_a_bajar("Outfit, sans-serif").as_deref(),
+            family_to_download("Outfit, sans-serif").as_deref(),
             Some("Outfit")
         );
         assert_eq!(
-            familia_a_bajar("'Space Grotesk', sans-serif").as_deref(),
+            family_to_download("'Space Grotesk', sans-serif").as_deref(),
             Some("Space Grotesk")
         );
-        assert_eq!(familia_a_bajar("x\"; } body {"), None);
+        assert_eq!(family_to_download("x\"; } body {"), None);
     }
 }
 
 /// Prueba en vivo: `cargo test --lib temas::en_vivo -- --ignored --nocapture`.
 #[cfg(test)]
-mod en_vivo {
+mod live_tests {
     use super::*;
 
     #[tokio::test]
     #[ignore]
-    async fn catalogo_e_instalar() {
+    async fn catalog_and_install() {
         let e = Externo::nuevo().unwrap();
-        let c = catalogo(&e).await.unwrap();
+        let c = catalog(&e).await.unwrap();
         println!("{} temas en el catálogo", c.len());
         let dir = tempfile::tempdir().unwrap();
-        let t = instalar(&e, dir.path(), "https://tweakcn.com/themes/soft-pop")
+        let t = install(&e, dir.path(), "https://tweakcn.com/themes/soft-pop")
             .await
             .unwrap();
-        println!("{} ({}): {} bytes de CSS", t.nombre, t.id, t.css.len());
+        println!("{} ({}): {} bytes de CSS", t.name, t.id, t.css.len());
         assert!(t.css.contains("@font-face"));
         println!(
             "{:?}",
-            instalados(dir.path())
+            installed(dir.path())
                 .iter()
                 .map(|t| &t.id)
                 .collect::<Vec<_>>()

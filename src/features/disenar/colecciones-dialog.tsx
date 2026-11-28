@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { Collection } from "@/bindings/Collection";
-import type { LetraInfo } from "@/bindings/LetraInfo";
+import type { FontInfo } from "@/bindings/FontInfo";
 import type { PackInfo } from "@/bindings/PackInfo";
 import { Fila, FilaDeslizador, Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
@@ -79,7 +79,7 @@ function Contenido() {
 	const [enEditor, setEnEditor] = useState(false);
 	const [lista, setLista] = useState<Collection[] | null>(null);
 	const [packs, setPacks] = useState<PackInfo[]>([]);
-	const [letras, setLetras] = useState<LetraInfo[]>([]);
+	const [letras, setLetras] = useState<FontInfo[]>([]);
 	const [elegida, setElegida] = useState<string | null>(null);
 	const [borrador, setBorrador] = useState<Collection | null>(null);
 	const [guardando, setGuardando] = useState(false);
@@ -391,7 +391,7 @@ function FilaColeccion({
 	);
 }
 
-function familiasDe(letras: LetraInfo[]): string[] {
+function familiasDe(letras: FontInfo[]): string[] {
 	const todas = new Set(LETRAS_DE_CASA);
 	for (const l of letras) for (const f of l.familias) todas.add(f);
 	return [...todas].sort((a, b) => a.localeCompare(b));

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { ColeccionIconos } from "@/bindings/ColeccionIconos";
+import type { IconCollection } from "@/bindings/IconCollection";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ const PAGINA = 240;
 const DE_FABRICA = "game-icons";
 
 // Lo que ya trajo Rust en esta sesión (Rust además lo guarda en disco).
-let colecciones: ColeccionIconos[] | null = null;
+let colecciones: IconCollection[] | null = null;
 const nombres = new Map<string, string[]>();
 const busquedas = new Map<string, string[]>();
 
@@ -46,7 +46,7 @@ export function SelectorIcono({
 }) {
 	const { t, mensaje } = useLang();
 	const [abierto, setAbierto] = useState(false);
-	const [lista, setLista] = useState<ColeccionIconos[]>(colecciones ?? []);
+	const [lista, setLista] = useState<IconCollection[]>(colecciones ?? []);
 	const [coleccion, setColeccion] = useState(valor?.split(":")[0] ?? DE_FABRICA);
 	const [eligiendoColeccion, setEligiendoColeccion] = useState(false);
 	const [filtroColeccion, setFiltroColeccion] = useState("");

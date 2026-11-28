@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fichero;
-use crate::optimizar::{DeckOptimizable, EstimacionOptimizar, OptimizarFin, OptimizarProgreso};
+use crate::optimizar::{OptimizableDeck, OptimizeDone, OptimizeEstimate, OptimizeProgress};
 use crate::state::AppState;
 use crate::store::blobs::GcReport;
 use crate::store::db::Db;
@@ -55,7 +55,7 @@ pub async fn deck_details(
     state: State<'_, AppState>,
     ids: Vec<String>,
 ) -> AppResult<Vec<crate::biblioteca::DeckDetails>> {
-    crate::biblioteca::detalles(&state.db, &state.detalles, &ids).await
+    crate::biblioteca::details(&state.db, &state.detalles, &ids).await
 }
 
 #[tauri::command]
@@ -219,8 +219,8 @@ pub fn blob_gc(state: State<'_, AppState>) -> AppResult<GcReport> {
 
 /// Los decks con imágenes que se pueden optimizar («Liberar espacio»).
 #[tauri::command]
-pub fn optimizar_decks(state: State<'_, AppState>) -> AppResult<Vec<DeckOptimizable>> {
-    crate::optimizar::optimizables(&state)
+pub fn optimizar_decks(state: State<'_, AppState>) -> AppResult<Vec<OptimizableDeck>> {
+    crate::optimizar::optimizable_decks(&state)
 }
 
 /// Lo que liberaría optimizar estos decks.
@@ -228,8 +228,8 @@ pub fn optimizar_decks(state: State<'_, AppState>) -> AppResult<Vec<DeckOptimiza
 pub fn optimizar_estimar(
     state: State<'_, AppState>,
     ids: Vec<String>,
-) -> AppResult<EstimacionOptimizar> {
-    crate::optimizar::estimar(&state, &ids)
+) -> AppResult<OptimizeEstimate> {
+    crate::optimizar::estimate(&state, &ids)
 }
 
 /// Optimiza estos decks, en segundo plano: el avance llega por
@@ -250,32 +250,32 @@ pub fn optimizar_lanzar(
         let estado = app.state::<AppState>();
         let _marca = estado.trabajo();
         let emisor = app.clone();
-        let r = crate::optimizar::optimizar(&estado, &ids, &cancelado, |hechas, total| {
+        let r = crate::optimizar::optimize(&estado, &ids, &cancelado, |hechas, total| {
             let _ = emisor.emit(
                 "optimizar://progress",
-                OptimizarProgreso {
+                OptimizeProgress {
                     job_id,
-                    hechas,
+                    done: hechas,
                     total,
                 },
             );
         });
         estado.jobs.baja(job_id);
         let fin = match r {
-            Ok(h) => OptimizarFin {
+            Ok(h) => OptimizeDone {
                 job_id,
-                imagenes: h.imagenes,
-                libera: h.libera,
-                cancelado: h.cancelado,
+                images: h.images,
+                freed: h.freed,
+                cancelled: h.cancelled,
                 error: None,
             },
             Err(e) => {
                 tracing::warn!(codigo = ?e.code, "no se pudieron optimizar las imágenes");
-                OptimizarFin {
+                OptimizeDone {
                     job_id,
-                    imagenes: 0,
-                    libera: 0,
-                    cancelado: false,
+                    images: 0,
+                    freed: 0,
+                    cancelled: false,
                     error: Some(e),
                 }
             }
@@ -337,13 +337,13 @@ fn vaciar(dir: &std::path::Path) -> AppResult<CacheStats> {
 /// Lo que ocupa la caché de miniaturas (se puede borrar sin perder nada).
 #[tauri::command]
 pub fn cache_stats(state: State<'_, AppState>) -> CacheStats {
-    medir(&state.carpeta_renders())
+    medir(&state.renders_dir())
 }
 
 /// Borra la caché de miniaturas. 🛑 Nunca toca el almacén de imágenes de los decks.
 #[tauri::command]
 pub fn cache_clear(state: State<'_, AppState>) -> AppResult<CacheStats> {
-    vaciar(&state.carpeta_renders())
+    vaciar(&state.renders_dir())
 }
 
 /// Guarda el deck con todas sus imágenes en un `.pbdeck`. En Android `path` es
@@ -462,7 +462,7 @@ mod tests {
             .blobs
             .put_bytes(&s.db, &png(4, 4, 1), ImageOrigin::Upload)
             .unwrap();
-        let renders = s.carpeta_renders();
+        let renders = s.renders_dir();
         // La caché vive en la carpeta de caché, lejos del almacén.
         assert!(renders.starts_with(&s.paths.cache));
         assert!(!renders.starts_with(&s.paths.data));
@@ -475,7 +475,7 @@ mod tests {
         // La imagen del almacén sigue ahí y se puede leer.
         let (ruta, _) = s.blobs.locate(&s.db, &img.blob).unwrap().unwrap();
         assert!(ruta.exists());
-        assert!(s.leer_blob(&img.blob).is_ok());
+        assert!(s.read_blob(&img.blob).is_ok());
         // Vaciar otra vez no falla y ya no hay nada.
         let otra = vaciar(&renders).unwrap();
         assert_eq!((otra.files, otra.bytes), (0, 0));

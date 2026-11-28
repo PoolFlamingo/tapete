@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DatosIcono } from "@/bindings/DatosIcono";
+import type { IconData } from "@/bindings/IconData";
 import { call } from "@/lib/ipc";
 
 /** Lo que se espera a juntar las peticiones de un mismo pintado, en ms. */
@@ -7,11 +7,11 @@ const JUNTAR_MS = 16;
 
 type IconosStore = {
 	/** Los iconos que no van dentro de la app y ya trajo Rust (`iconos_datos`). */
-	datos: Record<string, DatosIcono>;
+	datos: Record<string, IconData>;
 	/** Pide uno que falta. Se puede llamar al pintar: no cambia el estado al momento. */
 	pedir: (id: string) => void;
 	/** Mete los que llegaron por otro camino (el selector ya los tiene). */
-	recibir: (datos: Record<string, DatosIcono>) => void;
+	recibir: (datos: Record<string, IconData>) => void;
 };
 
 const pedidos = new Set<string>();

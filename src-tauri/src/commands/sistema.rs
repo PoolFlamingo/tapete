@@ -104,11 +104,11 @@ mod tests {
 #[tauri::command]
 pub async fn app_icono(
     app: tauri::AppHandle,
-    colores: crate::icono::ColoresIconoHex,
+    colores: crate::icono::IconColorsHex,
 ) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || {
         use tauri::Manager;
-        crate::icono::aplicar(&app, &app.state::<crate::state::AppState>(), &colores)
+        crate::icono::apply(&app, &app.state::<crate::state::AppState>(), &colores)
     })
     .await
     .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?

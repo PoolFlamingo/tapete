@@ -25,7 +25,7 @@ use rayon::prelude::*;
 use regex::Regex;
 
 use super::imagenes::{self, ANCHO_MESA};
-use crate::diseno::pintar::{colecciones_por_id, efectivo_de, huella_de, pintar};
+use crate::diseno::paint::{collections_by_id, effective_of, fingerprint_of, paint};
 use crate::error::AppResult;
 use crate::scryfall::cache;
 use crate::scryfall::client::CardApi;
@@ -340,7 +340,7 @@ impl Contexto<'_> {
         if let Some(r) = imagenes::de_indice(self.state, &clave) {
             return Ok(r);
         }
-        let (bytes, _) = self.state.leer_blob(&img.blob)?;
+        let (bytes, _) = self.state.read_blob(&img.blob)?;
         let rgba = render_rgba(&bytes, &sp)?;
         PINTADAS.fetch_add(1, Ordering::Relaxed);
         let r = imagenes::guardar_propia(self.state, &rgba)?;
@@ -352,12 +352,12 @@ impl Contexto<'_> {
     fn de_diseno(&self, c: &DeckCard, cara: u32) -> AppResult<Option<ImageRef>> {
         let Some(d) = &c.design else { return Ok(None) };
         let s = &self.deck.settings;
-        let e = efectivo_de(d, &self.colecciones);
-        let clave = format!("d-{}", huella_de(self.state, &e, cara, s.design_lang)?);
+        let e = effective_of(d, &self.colecciones);
+        let clave = format!("d-{}", fingerprint_of(self.state, &e, cara, s.design_lang)?);
         if let Some(r) = imagenes::de_indice(self.state, &clave) {
             return Ok(Some(r));
         }
-        let pintada = pintar(
+        let pintada = paint(
             self.state,
             &e,
             cara,
@@ -399,7 +399,7 @@ impl Contexto<'_> {
         };
         if !imagenes::ruta_scryfall(self.state, scryfall_id, cara).exists() {
             let sp = spec(img, CardEdits::default(), self.deck, false);
-            let (bytes, _) = self.state.leer_blob(&img.blob)?;
+            let (bytes, _) = self.state.read_blob(&img.blob)?;
             let rgba = render_rgba(&bytes, &sp)?;
             PINTADAS.fetch_add(1, Ordering::Relaxed);
             imagenes::guardar_scryfall(self.state, scryfall_id, cara, &rgba)?;
@@ -473,7 +473,7 @@ pub async fn deck_de_mesa<A: CardApi>(
         state,
         deck,
         datos: &datos,
-        colecciones: colecciones_por_id(state)?,
+        colecciones: collections_by_id(state)?,
     };
     // Sin reverso propio, el de la app (el mismo que sale en las hojas), no
     // uno dibujado por la pantalla.
@@ -632,7 +632,8 @@ pub(crate) mod tests {
             }],
             ..CardData::default()
         };
-        disenada.design = Some(crate::diseno::borrador::montar(&disenada, datos, None, &[]).design);
+        disenada.design =
+            Some(crate::diseno::draft::assemble_draft(&disenada, datos, None, &[]).design);
         let deck = Deck {
             id: "d".into(),
             name: "Prueba".into(),
@@ -715,7 +716,7 @@ pub(crate) mod tests {
             }],
             ..CardData::default()
         };
-        c.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
+        c.design = Some(crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design);
         let i = info_de(&c, None);
         assert_eq!(i.power.as_deref(), Some("2"));
         assert_eq!(i.toughness.as_deref(), Some("2"));
@@ -752,7 +753,7 @@ pub(crate) mod tests {
             }],
             ..CardData::default()
         };
-        c.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
+        c.design = Some(crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design);
         let l = carta_de_lista(&c, None);
         assert!(l.can_be_commander && !l.with_partner && !l.unlimited);
         assert_eq!(l.color_identity, vec!['G', 'U']);

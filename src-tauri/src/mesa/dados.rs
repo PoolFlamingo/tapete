@@ -107,7 +107,7 @@ pub fn vista(state: &AppState) -> AppResult<VistaAspectoDados> {
     let imagen = aspecto
         .imagen
         .as_deref()
-        .and_then(|h| state.leer_blob(h).ok())
+        .and_then(|h| state.read_blob(h).ok())
         .map(|(bytes, _)| {
             format!(
                 "data:image/jpeg;base64,{}",
@@ -129,7 +129,7 @@ pub fn guardar(state: &AppState, a: &AspectoDados) -> AppResult<()> {
         return Err(color_malo());
     }
     if let Some(h) = &a.imagen {
-        state.leer_blob(h)?;
+        state.read_blob(h)?;
     }
     {
         // La conexión se suelta antes de `settings::set`, que la vuelve a pedir.
@@ -257,7 +257,7 @@ mod tests {
             .save(&ruta)
             .unwrap();
         let h = importar_imagen(&s, &ruta).unwrap();
-        let (bytes, _) = s.leer_blob(&h).unwrap();
+        let (bytes, _) = s.read_blob(&h).unwrap();
         let img = proxy_core::imaging::decode::decode(&bytes).unwrap();
         assert_eq!((img.width(), img.height()), (LADO_IMAGEN, LADO_IMAGEN));
 

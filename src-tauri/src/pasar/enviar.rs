@@ -342,7 +342,7 @@ fn portada_de(estado: &crate::state::AppState, deck: &proxy_core::model::Deck) -
         .and_then(|id| deck.cards.iter().find(|c| c.id == id && c.front.is_some()))
         .or_else(|| deck.cards.iter().find(|c| c.front.is_some()))?;
     let f = carta.front.as_ref()?;
-    let (bytes, _) = estado.leer_blob(&f.blob).ok()?;
+    let (bytes, _) = estado.read_blob(&f.blob).ok()?;
     let jpeg = package::miniatura(&bytes)?;
     Some(base64::engine::general_purpose::STANDARD.encode(jpeg))
 }

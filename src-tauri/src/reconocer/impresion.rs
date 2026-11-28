@@ -73,8 +73,8 @@ pub async fn elegir(
     // puede dar otra).
     let mut del_pie: Option<ScryCard> = None;
     if let Some(p) = &ident.pie {
-        let idioma = p.idioma.as_deref().unwrap_or("en");
-        if let Ok(Some(c)) = api.card_lang(&p.set, &p.numero, idioma).await {
+        let idioma = p.language.as_deref().unwrap_or("en");
+        if let Ok(Some(c)) = api.card_lang(&p.set, &p.number, idioma).await {
             if mismo_nombre(&c, elegida) {
                 del_pie = Some(c);
             }

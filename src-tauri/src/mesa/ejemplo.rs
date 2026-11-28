@@ -68,7 +68,7 @@ mod tests {
             }],
             ..CardData::default()
         };
-        c.design = Some(crate::diseno::borrador::montar(&c, datos, None, &[]).design);
+        c.design = Some(crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design);
         c
     }
 

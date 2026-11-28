@@ -212,7 +212,7 @@ pub fn servir(state: &AppState, img: &ImagenMesa, ancho: u32) -> AppResult<Vec<u
             .map_err(|_| AppError::new(ErrorCode::NotFound).with("imagen", nombre));
     }
     let reducida = state
-        .carpeta_renders()
+        .renders_dir()
         .join("m")
         .join(format!("{nombre}-{ancho}.jpg"));
     if let Ok(b) = std::fs::read(&reducida) {

@@ -130,7 +130,7 @@ pub fn update(db: &Db, id: &str, nombre: &str, color: &str) -> AppResult<Tag> {
 
 /// Pone o quita el icono (un id de Iconify).
 pub fn icono(db: &Db, id: &str, icono: Option<&str>) -> AppResult<()> {
-    if icono.is_some_and(|i| !crate::iconos::id_valido(i)) {
+    if icono.is_some_and(|i| !crate::iconos::valid_id(i)) {
         return Err(mal("icono"));
     }
     let n = db

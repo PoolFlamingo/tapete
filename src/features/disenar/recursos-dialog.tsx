@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { DescargableInfo } from "@/bindings/DescargableInfo";
-import type { LetraInfo } from "@/bindings/LetraInfo";
-import type { LetraLibre } from "@/bindings/LetraLibre";
+import type { DownloadablePackInfo } from "@/bindings/DownloadablePackInfo";
+import type { ExtraKind } from "@/bindings/ExtraKind";
+import type { FontInfo } from "@/bindings/FontInfo";
+import type { FreeFont } from "@/bindings/FreeFont";
 import type { PackInfo } from "@/bindings/PackInfo";
-import type { SimbolosInfo } from "@/bindings/SimbolosInfo";
-import type { TipoExtra } from "@/bindings/TipoExtra";
+import type { SymbolsInfo } from "@/bindings/SymbolsInfo";
 import { AyudaTactil } from "@/components/ayuda-tactil";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -51,9 +51,9 @@ function kb(bytes: bigint | number): string {
 function Contenido() {
 	const movil = useEsMovil();
 	const { t, lang, mensaje } = useLang();
-	const [letras, setLetras] = useState<LetraInfo[] | null>(null);
+	const [letras, setLetras] = useState<FontInfo[] | null>(null);
 	const [packs, setPacks] = useState<PackInfo[] | null>(null);
-	const [simbolos, setSimbolos] = useState<SimbolosInfo | null>(null);
+	const [simbolos, setSimbolos] = useState<SymbolsInfo | null>(null);
 	const [ocupado, setOcupado] = useState<string | null>(null);
 	const tocado = useRef(false);
 
@@ -482,7 +482,7 @@ export function FilasDescargables({ alTerminar }: { alTerminar: () => void }) {
 	);
 }
 
-const TIPOS_EXTRA: { valor: TipoExtra; etiqueta: string }[] = [
+const TIPOS_EXTRA: { valor: ExtraKind; etiqueta: string }[] = [
 	{ valor: "reverso", etiqueta: paraTraducir("Reversos") },
 	{ valor: "ficha", etiqueta: paraTraducir("Fichas") },
 	{ valor: "tierra", etiqueta: paraTraducir("Tierras básicas") },
@@ -490,9 +490,9 @@ const TIPOS_EXTRA: { valor: TipoExtra; etiqueta: string }[] = [
 ];
 
 /** Las imágenes extra de un pack, para ponerlas de reverso o añadirlas al deck. */
-function ContenidoPack({ pack }: { pack: DescargableInfo }) {
+function ContenidoPack({ pack }: { pack: DownloadablePackInfo }) {
 	const { t, mensaje } = useLang();
-	const [tipo, setTipo] = useState<TipoExtra>("reverso");
+	const [tipo, setTipo] = useState<ExtraKind>("reverso");
 	const [elegido, setElegido] = useState<number | null>(null);
 	const hayDeck = useDeck((s) => s.deck !== null);
 	const extras = pack.extras.map((e, i) => ({ ...e, indice: i })).filter((e) => e.tipo === tipo);
@@ -607,7 +607,7 @@ function LetrasLibres({
 	version: unknown;
 }) {
 	const { t } = useLang();
-	const [lista, setLista] = useState<LetraLibre[] | null>(null);
+	const [lista, setLista] = useState<FreeFont[] | null>(null);
 	useEffect(() => {
 		void version;
 		call("fonts_free_list", {})
@@ -615,7 +615,7 @@ function LetrasLibres({
 			.catch(() => setLista([]));
 	}, [version]);
 	if (!lista || lista.length === 0) return null;
-	const grupos: { titulo: string; letras: LetraLibre[] }[] = [
+	const grupos: { titulo: string; letras: FreeFont[] }[] = [
 		{ titulo: t("Para el título"), letras: lista.filter((l) => l.uso !== "reglas") },
 		{ titulo: t("Para las reglas"), letras: lista.filter((l) => l.uso === "reglas") },
 	];

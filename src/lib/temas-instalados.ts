@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { TemaInstalado } from "@/bindings/TemaInstalado";
+import type { InstalledTheme } from "@/bindings/InstalledTheme";
 import { raizProtocolo } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
 import { THEMES } from "@/lib/themes";
@@ -31,7 +31,7 @@ function ponerCss(css: string) {
 	estilo.textContent = css;
 }
 
-function ponerEnLaLista(temas: TemaInstalado[]) {
+function ponerEnLaLista(temas: InstalledTheme[]) {
 	for (let i = THEMES.length - 1; i >= 0; i--) {
 		if (esTemaInstalado(THEMES[i].name)) THEMES.splice(i, 1);
 	}
@@ -39,13 +39,13 @@ function ponerEnLaLista(temas: TemaInstalado[]) {
 		THEMES.push({ name: t.id as `tw-${string}`, label: t.nombre, swatch: t.muestra });
 }
 
-function aplicar(temas: TemaInstalado[]) {
+function aplicar(temas: InstalledTheme[]) {
 	const raiz = raizProtocolo();
 	ponerCss(temas.map((t) => t.css.split(BASE).join(raiz)).join("\n"));
 	ponerEnLaLista(temas);
 }
 
-function recordar(temas: TemaInstalado[]) {
+function recordar(temas: InstalledTheme[]) {
 	try {
 		if (temas.length) localStorage.setItem(RECUERDO_KEY, JSON.stringify(temas));
 		else localStorage.removeItem(RECUERDO_KEY);
@@ -58,7 +58,7 @@ function recordar(temas: TemaInstalado[]) {
 export function prepararTemasInstalados() {
 	try {
 		const crudo = localStorage.getItem(RECUERDO_KEY);
-		if (crudo) aplicar(JSON.parse(crudo) as TemaInstalado[]);
+		if (crudo) aplicar(JSON.parse(crudo) as InstalledTheme[]);
 	} catch {
 		// Recuerdo roto: se queda sin ellos hasta que conteste Rust.
 	}
@@ -66,15 +66,15 @@ export function prepararTemasInstalados() {
 
 type Estado = {
 	/** `null` hasta la primera respuesta de Rust. */
-	temas: TemaInstalado[] | null;
+	temas: InstalledTheme[] | null;
 	cargar: () => Promise<void>;
 	/** Rechaza con el error de Rust. */
-	instalar: (id: string) => Promise<TemaInstalado>;
+	instalar: (id: string) => Promise<InstalledTheme>;
 	quitar: (id: string) => Promise<void>;
 };
 
 export const useTemasInstalados = create<Estado>((set, get) => {
-	const poner = (temas: TemaInstalado[]) => {
+	const poner = (temas: InstalledTheme[]) => {
 		aplicar(temas);
 		recordar(temas);
 		set({ temas });

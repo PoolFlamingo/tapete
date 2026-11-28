@@ -15,7 +15,7 @@ use proxy_core::model::DeckCard;
 
 use super::client::CardApi;
 use super::models::{Identifier, ScryCard};
-use crate::diseno::borrador::id_scryfall;
+use crate::diseno::draft::linked_scryfall_id;
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const LOTE: usize = 75;
@@ -152,7 +152,7 @@ pub async fn faltan_en_el_deck<A: CardApi>(
 ) -> AppResult<Vec<FichaHallada>> {
     let mut ids: Vec<String> = Vec::new();
     for c in deck {
-        if let Some(id) = id_scryfall(c) {
+        if let Some(id) = linked_scryfall_id(c) {
             if !ids.iter().any(|x| x == id) {
                 ids.push(id.to_string());
             }
