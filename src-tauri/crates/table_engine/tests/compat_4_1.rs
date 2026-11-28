@@ -31,12 +31,23 @@ fn read<T: DeserializeOwned>(name: &str) -> T {
     serde_json::from_str(&text(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
+// Members renamed after the expected files were written: shown under the recorded name.
+const RECORDED: [(&str, &str); 4] = [
+    ("player_deck: ", "library_zone: "),
+    ("coin_flips: ", "cast_count: "),
+    ("non_targeting: ", "not_logged: "),
+    ("being_viewed: ", "gaze: "),
+];
+
 fn check<T: Debug>(name: &str, value: &T) {
     // One member per line, without the indentation (it would be most of the file).
     let got: String = format!("{value:#?}")
         .lines()
         .map(|l| format!("{}\n", l.trim_start()))
         .collect();
+    let got = RECORDED
+        .iter()
+        .fold(got, |text, (now, then)| text.replace(now, then));
     let path = folder().join("expected").join(format!("{name}.txt"));
     let want = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
     if got != want {

@@ -177,9 +177,9 @@ pub struct CardView {
     #[serde(alias = "habilidad")]
     pub ability: Option<String>,
     /// The viewer is looking at it (scry, search): so the screen knows what to show in the
-    /// dialog. (An odd name: `compat-4.1/expected` records it, so it is not renamed.)
+    /// dialog.
     #[serde(alias = "mirada")]
-    pub gaze: bool,
+    pub being_viewed: bool,
     /// Revealed to everyone (in a hidden zone).
     #[serde(alias = "revelada")]
     pub revealed: bool,
@@ -298,7 +298,7 @@ fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer) -> CardView {
         grouped_under: c.grouped_under,
         entered_round: c.entered_round,
         ability: c.ability.clone(),
-        gaze: me.is_some()
+        being_viewed: me.is_some()
             && !zone.is_public()
             && match &c.view_for {
                 crate::model::Visibility::Players(v) => me.is_some_and(|y| v.contains(&y)),

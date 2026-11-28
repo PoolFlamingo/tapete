@@ -154,8 +154,8 @@ fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
             }
             Ok(())
         }
-        Change::Coins { cast_count, .. } => {
-            if cast_count.is_empty() || cast_count.len() > 200 {
+        Change::Coins { coin_flips, .. } => {
+            if coin_flips.is_empty() || coin_flips.len() > 200 {
                 return Err(Rejection::Limit);
             }
             Ok(())

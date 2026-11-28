@@ -210,10 +210,9 @@ pub enum Change {
     /// chosen); `true` = heads.
     #[serde(alias = "monedas")]
     Coins {
-        /// The coin flips: one list per series (a misnomer: `compat-4.1/expected` records the
-        /// name, so it is not renamed).
+        /// One list per series of coins.
         #[serde(alias = "lanzamientos")]
-        cast_count: Vec<Vec<bool>>,
+        coin_flips: Vec<Vec<bool>>,
         #[serde(alias = "hastaPerder")]
         until_lost: bool,
         #[serde(alias = "semillaAnimacion")]

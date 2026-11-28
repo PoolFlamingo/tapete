@@ -52,7 +52,7 @@ function card(power: string | null, changes: Partial<CardView> = {}): CardView {
 		groupedUnder: null,
 		enteredRound: 0,
 		ability: null,
-		gaze: false,
+		beingViewed: false,
 		revealed: false,
 		...changes,
 	};

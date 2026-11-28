@@ -295,7 +295,7 @@ impl Context<'_> {
         self.payable(kind)
             .into_iter()
             .filter(|f| f.valid_for(info))
-            .filter(|f| !prot || f.not_logged)
+            .filter(|f| !prot || f.non_targeting)
             .filter(|f| !(indestructible_flag && kind == ReactionKind::Eliminate && !f.exiles))
             .collect()
     }

@@ -36,12 +36,23 @@ fn read<T: DeserializeOwned>(name: &str) -> T {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
+/// Members renamed after the expected files were written: shown under the recorded name.
+const RECORDED: [(&str, &str); 4] = [
+    ("player_deck: ", "library_zone: "),
+    ("coin_flips: ", "cast_count: "),
+    ("non_targeting: ", "not_logged: "),
+    ("being_viewed: ", "gaze: "),
+];
+
 /// One member per line, without the indentation (it would be most of the file).
 fn flat(value: &impl Debug) -> String {
-    format!("{value:#?}")
+    let text: String = format!("{value:#?}")
         .lines()
         .map(|l| format!("{}\n", l.trim_start()))
-        .collect()
+        .collect();
+    RECORDED
+        .iter()
+        .fold(text, |text, (now, then)| text.replace(now, then))
 }
 
 fn check(name: &str, got: &str) {

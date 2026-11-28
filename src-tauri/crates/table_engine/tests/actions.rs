@@ -910,7 +910,7 @@ fn every_catalog_action() {
         let mut o = origin(name_text, "Plane — X", 0);
         o.deck_card = format!("pl{i}");
         cfg.players[0]
-            .library_zone
+            .player_deck
             .cards
             .push(table_engine::setup::TableCard {
                 deck_card: o.deck_card.clone(),
@@ -920,7 +920,7 @@ fn every_catalog_action() {
     }
     let plan = origin("Plan", "Scheme", 0);
     cfg.players[0]
-        .library_zone
+        .player_deck
         .cards
         .push(table_engine::setup::TableCard {
             deck_card: "plan".into(),

@@ -374,7 +374,7 @@
 		"kind": "eliminate",
 		"responds": ["permanent"],
 		"exiles": true,
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Wear // Tear",
@@ -512,7 +512,7 @@
 		"manaValue": 3,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Fleshbag Marauder",
@@ -520,7 +520,7 @@
 		"manaValue": 3,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Diabolic Edict",
@@ -528,7 +528,7 @@
 		"manaValue": 2,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Liliana's Triumph",
@@ -536,7 +536,7 @@
 		"manaValue": 2,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Sheoldred's Edict",
@@ -544,7 +544,7 @@
 		"manaValue": 2,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Chainer's Edict",
@@ -552,7 +552,7 @@
 		"manaValue": 2,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Innocent Blood",
@@ -560,7 +560,7 @@
 		"manaValue": 1,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Merciless Executioner",
@@ -568,7 +568,7 @@
 		"manaValue": 3,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Annihilating Glare",
@@ -576,7 +576,7 @@
 		"manaValue": 1,
 		"kind": "sacrifice",
 		"responds": ["creature"],
-		"notLogged": true
+		"nonTargeting": true
 	},
 	{
 		"name": "Counterspell",

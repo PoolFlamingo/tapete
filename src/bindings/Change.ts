@@ -6,10 +6,9 @@ import type { SparringReaction } from "./SparringReaction";
 
 export type Change = { "type": "action", action: Action, random?: number, } | { "type": "dice", rolls: Array<Roll>, animationSeed: number, } | { "type": "coins", 
 /**
- * The coin flips: one list per series (a misnomer: `compat-4.1/expected` records the
- * name, so it is not renamed).
+ * One list per series of coins.
  */
-castCount: Array<Array<boolean>>, untilLost: boolean, animationSeed: number, } | { "type": "planarDie", face: PlanarFace, 
+coinFlips: Array<Array<boolean>>, untilLost: boolean, animationSeed: number, } | { "type": "planarDie", face: PlanarFace, 
 /**
  * What this roll cost (the previous ones this turn).
  */

@@ -12,7 +12,7 @@ use table_engine::{Action, CardId, Log, PlayerId, Rejection, Rng, TeamId, UndoMo
 fn plane(config: &mut Config, player: usize, name: &str, kind: &str, section: TableSection) {
     let mut o = origin(name, kind, 0);
     o.deck_card = format!("x-{name}");
-    config.players[player].library_zone.cards.push(TableCard {
+    config.players[player].player_deck.cards.push(TableCard {
         deck_card: o.deck_card.clone(),
         section,
         origin: o,

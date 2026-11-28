@@ -132,7 +132,7 @@ fn game(seed: u64) -> Game {
             name: "Yo".into(),
             color: "#e11d48".into(),
             team: None,
-            library_zone: deck(),
+            player_deck: deck(),
         }],
         teams: Vec::new(),
         first: Some(J),
@@ -325,7 +325,7 @@ fn check(p: &Game, re: &SparringReaction) {
         }
         if matches!(re.kind, ReactionKind::Eliminate | ReactionKind::Bounce) {
             assert!(
-                !protected(info, Some(c)) || f.not_logged,
+                !protected(info, Some(c)) || f.non_targeting,
                 "respects hexproof"
             );
             assert!(f.valid_for(info));

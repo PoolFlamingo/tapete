@@ -697,7 +697,7 @@ mod tests {
                                     name: format!("J{i}"),
                                     color: "#fff".into(),
                                     team: None,
-                                    library_zone: deck(40),
+                                    player_deck: deck(40),
                                 })
                                 .collect(),
                             teams: vec![],

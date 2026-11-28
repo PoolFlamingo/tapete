@@ -103,7 +103,7 @@ export function RandomResult({
 		// With "until you lose", one row per batch.
 		return (
 			<div className="flex flex-col items-center gap-1.5 rounded-lg bg-muted/50 p-2.5">
-				{change.castCount.map((l, i) => (
+				{change.coinFlips.map((l, i) => (
 					<Pieces
 						key={i}
 						pieces={l.slice(0, MAX_PIECES).map((face) => ({ shape: "coin" as const, face }))}

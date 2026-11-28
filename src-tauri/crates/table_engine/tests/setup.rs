@@ -298,8 +298,8 @@ fn designed_tokens_and_variants_go_to_tokens() {
 #[test]
 fn token_variants_appear_and_identical_copies_once() {
     let mut config = config(1);
-    let library_zone = &mut config.players[0].library_zone;
-    library_zone
+    let player_deck = &mut config.players[0].player_deck;
+    player_deck
         .cards
         .retain(|c| c.section != TableSection::Token);
     let token = |id: &str, image: &str| {
@@ -317,7 +317,7 @@ fn token_variants_appear_and_identical_copies_once() {
         }
     };
     // Two identical copies and two variants with another image.
-    library_zone.cards.extend([
+    player_deck.cards.extend([
         token("a", "1"),
         token("b", "1"),
         token("c", "2"),

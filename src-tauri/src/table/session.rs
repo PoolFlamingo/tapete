@@ -206,7 +206,7 @@ pub(super) fn game(
                 name: j.name.clone(),
                 color: j.color.clone(),
                 team: j.team,
-                library_zone: m.clone(),
+                player_deck: m.clone(),
             })
             .collect(),
         teams: config.teams.clone(),

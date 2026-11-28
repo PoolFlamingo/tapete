@@ -117,7 +117,7 @@ pub fn config(players: usize) -> Config {
                 name: format!("J{i}"),
                 color: "#e11d48".into(),
                 team: None,
-                library_zone: deck(&format!("D{i}")),
+                player_deck: deck(&format!("D{i}")),
             })
             .collect(),
         teams: Vec::new(),

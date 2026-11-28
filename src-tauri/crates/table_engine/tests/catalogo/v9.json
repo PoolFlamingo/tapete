@@ -773,7 +773,7 @@
     "tMs": 48,
     "change": {
       "type": "coins",
-      "castCount": [
+      "coinFlips": [
         [
           true
         ],
@@ -884,7 +884,7 @@
     "tMs": 53,
     "change": {
       "type": "coins",
-      "castCount": [
+      "coinFlips": [
         [
           true,
           false
@@ -1707,7 +1707,7 @@
     "tMs": 102,
     "change": {
       "type": "coins",
-      "castCount": [
+      "coinFlips": [
         [
           true
         ],
@@ -1878,7 +1878,7 @@
     "tMs": 111,
     "change": {
       "type": "coins",
-      "castCount": [
+      "coinFlips": [
         [
           true
         ],

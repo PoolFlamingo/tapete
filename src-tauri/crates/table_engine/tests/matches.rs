@@ -131,7 +131,7 @@ fn swapping_two_cards_leaves_them_in_next_game_library() {
 
     let mut cfg = config(2);
     cfg.format = table_engine::format::Format::Constructed;
-    cfg.players[0].library_zone = d;
+    cfg.players[0].player_deck = d;
     let p = initialize("p".into(), cfg, 7, 0).unwrap();
     let cards = in_game(&p, A);
     for id in &enters {

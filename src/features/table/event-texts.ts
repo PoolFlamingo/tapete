@@ -235,7 +235,7 @@ export function eventText(
 		case "coins":
 			return t("{who} flips coins: {result}", {
 				who: who,
-				result: c.castCount
+				result: c.coinFlips
 					.map((l) => l.map((x) => (x ? t("heads") : t("tails"))).join("/"))
 					.join(", "),
 			});

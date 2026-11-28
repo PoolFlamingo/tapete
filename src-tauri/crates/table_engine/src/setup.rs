@@ -201,10 +201,9 @@ pub struct NewPlayer {
     pub color: String,
     #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
-    /// The player's whole deck, not just the library zone (a misnomer:
-    /// `compat-4.1/expected` records the name, so it is not renamed).
+    /// The player's whole deck: every zone starts from it.
     #[serde(alias = "mazo")]
-    pub library_zone: TableDeck,
+    pub player_deck: TableDeck,
 }
 
 /// Everything needed to start a game.
@@ -332,7 +331,7 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             p.zones.insert(ZoneRef::from(me, z), Vec::new());
         }
         let mut tokens: Vec<CardOrigin> = Vec::new();
-        for c in &j.library_zone.cards {
+        for c in &j.player_deck.cards {
             if c.section == TableSection::Token {
                 // Identical copies come out once; variants (another image with the same name) each
                 // come out.
@@ -386,14 +385,14 @@ pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<
             commander_damage: BTreeMap::new(),
             cast_count: BTreeMap::new(),
             no_extra_cost: Default::default(),
-            playmat: j.library_zone.playmat.clone(),
+            playmat: j.player_deck.playmat.clone(),
             mulligans: 0,
             eliminated: None,
             hand_revealed: false,
             top_revealed: false,
             signal: None,
             tokens,
-            back: j.library_zone.back.clone(),
+            back: j.player_deck.back.clone(),
         });
     }
     // Planechase: everyone's planes in a shared deck and the first one, face up.

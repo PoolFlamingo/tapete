@@ -65,18 +65,18 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
             }
             // With N Krark's Thumbs, 2^N are flipped and one is chosen.
             let at_once = 1usize << thumbs;
-            let mut cast_count = Vec::new();
+            let mut coin_flips = Vec::new();
             let times = if *until_lost { 100 } else { *count as usize };
             for _ in 0..times {
                 let l: Vec<bool> = (0..at_once).map(|_| random.coin()).collect();
                 let wins = l.iter().any(|x| *x);
-                cast_count.push(l);
+                coin_flips.push(l);
                 if *until_lost && !wins {
                     break;
                 }
             }
             Change::Coins {
-                cast_count,
+                coin_flips,
                 until_lost: *until_lost,
                 animation_seed: random.next_u64() as u32,
             }

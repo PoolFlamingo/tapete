@@ -35,7 +35,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "look" }> })
 	const lookedAt = useMemo(
 		() =>
 			(library?.visible ?? [])
-				.filter(([, id]) => cards[id]?.gaze)
+				.filter(([, id]) => cards[id]?.beingViewed)
 				.sort(([a], [b]) => a - b)
 				.map(([, id]) => id),
 		[library, cards],

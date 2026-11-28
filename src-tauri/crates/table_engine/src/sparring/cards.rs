@@ -86,11 +86,10 @@ pub struct GhostCard {
     #[serde(default)]
     #[serde(alias = "gratis")]
     pub free: bool,
-    /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it. (A misnomer:
-    /// `compat-4.1/expected` records the name, so it is not renamed.)
+    /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it.
     #[serde(default)]
     #[serde(alias = "noApunta")]
-    pub not_logged: bool,
+    pub non_targeting: bool,
     /// Only cards of one color (Vanishing Verse).
     #[serde(default)]
     #[serde(alias = "monocolor")]
@@ -169,6 +168,6 @@ mod tests {
         assert!(v
             .iter()
             .filter(|c| c.kind == ReactionKind::Sacrifice)
-            .all(|c| c.not_logged));
+            .all(|c| c.non_targeting));
     }
 }

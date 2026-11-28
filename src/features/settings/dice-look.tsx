@@ -26,7 +26,7 @@ function sampleRoll(seed: number): DiceRoll {
 			{ shape: "die", kind: 6, value: 6 },
 			{ shape: "coin", face: true },
 		],
-		change: { type: "coins", castCount: [[true]], untilLost: false, animationSeed: 0 },
+		change: { type: "coins", coinFlips: [[true]], untilLost: false, animationSeed: 0 },
 	};
 }
 
