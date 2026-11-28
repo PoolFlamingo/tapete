@@ -37,28 +37,28 @@ import javax.crypto.spec.GCMParameterSpec
 
 @InvokeArg
 class ShareArgs {
-    lateinit var ruta: String
-    var tipo: String = "*/*"
+    lateinit var path: String
+    var kind: String = "*/*"
 }
 
 @InvokeArg
 class DataArgs {
-    lateinit var datos: String
+    lateinit var data: String
 }
 
 @InvokeArg
 class TextArgs {
-    lateinit var texto: String
+    lateinit var text: String
 }
 
 @InvokeArg
 class ToggleArgs {
-    var si: Boolean = false
+    var on: Boolean = false
 }
 
 @InvokeArg
 class PathArgs {
-    lateinit var ruta: String
+    lateinit var path: String
 }
 
 @InvokeArg
@@ -69,14 +69,14 @@ class UriArgs {
 @InvokeArg
 class FriendChecksArgs {
     /** The app data folder; without it, they are cancelled. */
-    var datos: String? = null
+    var data: String? = null
 }
 
 @InvokeArg
 class FriendNoticeArgs {
-    lateinit var amigo: String
-    lateinit var titulo: String
-    lateinit var cuerpo: String
+    lateinit var friend: String
+    lateinit var title: String
+    lateinit var body: String
 }
 
 @InvokeArg
@@ -86,7 +86,7 @@ class ListenArgs {
 
 /**
  * The identity vault: AES-GCM with an Android Keystore key that never leaves it. It is used by the
- * plugin (`cofreSellar`, `cofreAbrir`) and by the notifications with the app closed
+ * plugin (`vaultSeal`, `vaultOpen`) and by the notifications with the app closed
  * (`AvisosAmigos`).
  * 🛑 `ALIAS_COFRE` is never changed: with another alias the sealed identity would not open.
  */
@@ -154,14 +154,14 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     // ── Sharing ─────────────────────────────────────────────────────────
 
     @Command
-    fun compartir(invoke: Invoke) {
+    fun share(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(ShareArgs::class.java)
-            val uri = uriFor(args.ruta)
+            val uri = uriFor(args.path)
             val send = Intent(Intent.ACTION_SEND).apply {
-                type = args.tipo
+                type = args.kind
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri(File(args.ruta).name, uri)
+                clipData = ClipData.newRawUri(File(args.path).name, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             val chooser = Intent.createChooser(send, null).apply {
@@ -175,12 +175,12 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun compartirTexto(invoke: Invoke) {
+    fun shareText(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(TextArgs::class.java)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, args.texto)
+                putExtra(Intent.EXTRA_TEXT, args.text)
             }
             val chooser = Intent.createChooser(send, null).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -195,25 +195,25 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     // ── The vault ───────────────────────────────────────────────────────
 
     private fun resolveData(invoke: Invoke, bytes: ByteArray) {
-        invoke.resolve(JSObject().apply { put("datos", Base64.encodeToString(bytes, Base64.NO_WRAP)) })
+        invoke.resolve(JSObject().apply { put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)) })
     }
 
     /** Returns the IV (12 bytes) followed by the ciphertext. */
     @Command
-    fun cofreSellar(invoke: Invoke) {
+    fun vaultSeal(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(DataArgs::class.java)
-            resolveData(invoke, Vault.seal(Base64.decode(args.datos, Base64.NO_WRAP)))
+            resolveData(invoke, Vault.seal(Base64.decode(args.data, Base64.NO_WRAP)))
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not seal")
         }
     }
 
     @Command
-    fun cofreAbrir(invoke: Invoke) {
+    fun vaultOpen(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(DataArgs::class.java)
-            resolveData(invoke, Vault.open(Base64.decode(args.datos, Base64.NO_WRAP)))
+            resolveData(invoke, Vault.open(Base64.decode(args.data, Base64.NO_WRAP)))
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not open")
         }
@@ -222,11 +222,11 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     // ── The window ──────────────────────────────────────────────────────
 
     @Command
-    fun pantallaEncendida(invoke: Invoke) {
+    fun keepScreenOn(invoke: Invoke) {
         val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
             val window = activity.window
-            if (args.si) {
+            if (args.on) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -236,13 +236,13 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun pantallaCompleta(invoke: Invoke) {
+    fun fullscreen(invoke: Invoke) {
         val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
             try {
                 val window = activity.window
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
-                if (args.si) {
+                if (args.on) {
                     // A swipe from the edge shows them for a moment; "back" or that swipe
                     // brings them back for good.
                     controller.systemBarsBehavior =
@@ -265,7 +265,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val args = invoke.parseArgs(ToggleArgs::class.java)
             synchronized(this) {
-                if (args.si) {
+                if (args.on) {
                     if (multicastLock == null) {
                         val wifi = activity.applicationContext
                             .getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -296,7 +296,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     // ── The "Identify from a photo" camera (`EscanerCartas`) ────────────
 
     @Command
-    fun escanerAbrir(invoke: Invoke) {
+    fun scannerOpen(invoke: Invoke) {
         if (getPermissionState("camera") != PermissionState.GRANTED) {
             requestPermissionForAlias("camera", invoke, "onCameraPermission")
             return
@@ -309,7 +309,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         if (getPermissionState("camera") == PermissionState.GRANTED) {
             openCamera(invoke)
         } else {
-            invoke.reject("sin-permiso")
+            invoke.reject("no-permission")
         }
     }
 
@@ -317,18 +317,18 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread {
             try {
                 val s = scanner ?: EscanerCartas(activity, appWebView ?: run {
-                    invoke.reject("sin-vista")
+                    invoke.reject("no-view")
                     return@runOnUiThread
                 }).also { scanner = it }
                 s.open({ invoke.resolve() }, { reason -> invoke.reject(reason) })
             } catch (ex: Exception) {
-                invoke.reject(ex.message ?: "camara")
+                invoke.reject(ex.message ?: "camera")
             }
         }
     }
 
     @Command
-    fun escanerCerrar(invoke: Invoke) {
+    fun scannerClose(invoke: Invoke) {
         activity.runOnUiThread {
             scanner?.close()
             invoke.resolve()
@@ -336,18 +336,18 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun escanerLinterna(invoke: Invoke) {
+    fun scannerTorch(invoke: Invoke) {
         val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
-            val torchOn = scanner?.torch(args.si) ?: false
-            invoke.resolve(JSObject().put("encendida", torchOn))
+            val torchOn = scanner?.torch(args.on) ?: false
+            invoke.resolve(JSObject().put("torchOn", torchOn))
         }
     }
 
     // ── Installing an APK ───────────────────────────────────────────────
 
     @Command
-    fun instalarApk(invoke: Invoke) {
+    fun installApk(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(PathArgs::class.java)
             val reply = JSObject()
@@ -359,17 +359,17 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
                     Uri.parse("package:${activity.packageName}"),
                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 activity.startActivity(settings)
-                reply.put("lanzado", false)
+                reply.put("launched", false)
                 invoke.resolve(reply)
                 return
             }
-            val uri = uriFor(args.ruta)
+            val uri = uriFor(args.path)
             val install = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             activity.startActivity(install)
-            reply.put("lanzado", true)
+            reply.put("launched", true)
             invoke.resolve(reply)
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not open the installer")
@@ -379,7 +379,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     // ── The name of a content:// ────────────────────────────────────────
 
     @Command
-    fun nombreDeUri(invoke: Invoke) {
+    fun uriName(invoke: Invoke) {
         val reply = JSObject()
         try {
             val args = invoke.parseArgs(UriArgs::class.java)
@@ -389,7 +389,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
             )?.use { c ->
                 if (c.moveToFirst()) {
                     val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (i >= 0) reply.put("nombre", c.getString(i))
+                    if (i >= 0) reply.put("name", c.getString(i))
                 }
             }
         } catch (ex: Exception) {
@@ -400,7 +400,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
 
     /** The name the person gave the device or, failing that, its brand and model. */
     @Command
-    fun nombreEquipo(invoke: Invoke) {
+    fun deviceName(invoke: Invoke) {
         val reply = JSObject()
         val custom = try {
             Settings.Global.getString(activity.contentResolver, "device_name")
@@ -413,17 +413,17 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         } else {
             "$brand ${Build.MODEL}"
         }
-        reply.put("nombre", custom?.takeIf { it.isNotBlank() } ?: model)
+        reply.put("name", custom?.takeIf { it.isNotBlank() } ?: model)
         invoke.resolve(reply)
     }
 
     // ── Message notifications with the app closed ───────────────────────
 
     @Command
-    fun avisosAmigos(invoke: Invoke) {
+    fun friendChecks(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(FriendChecksArgs::class.java)
-            AvisosAmigos.schedule(activity.applicationContext, args.datos)
+            AvisosAmigos.schedule(activity.applicationContext, args.data)
             invoke.resolve()
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not schedule the notifications")
@@ -432,10 +432,10 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
 
     /** A friends notification with the app open (but unfocused): the same as the `Worker`'s. */
     @Command
-    fun avisoAmigo(invoke: Invoke) {
+    fun friendNotification(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(FriendNoticeArgs::class.java)
-            AvisosAmigos.notifyFriend(activity.applicationContext, args.amigo, args.titulo, args.cuerpo)
+            AvisosAmigos.notifyFriend(activity.applicationContext, args.friend, args.title, args.body)
             invoke.resolve()
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not notify")
@@ -459,7 +459,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun escucharAbiertos(invoke: Invoke) {
+    fun listenOpened(invoke: Invoke) {
         val args = invoke.parseArgs(ListenArgs::class.java)
         channel = args.handler
         val saved = pending

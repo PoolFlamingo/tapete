@@ -6,7 +6,7 @@ package com.estigio.proxybuilder.extra
  * they are not changed (`consumer-rules.pro` keeps them in the release).
  */
 object Nativo {
-    /** The notifications to show, as JSON (`[{ amigo, titulo, cuerpo }]`), or `null` (`friends/background.rs`). */
+    /** The notifications to show, as JSON (`[{ friend, title, body }]`), or `null` (`friends/background.rs`). */
     @JvmStatic
     external fun comprobar(dataDir: String, key: ByteArray): String?
 

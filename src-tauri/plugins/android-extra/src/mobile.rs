@@ -18,27 +18,22 @@ pub struct AndroidExtra<R: Runtime>(PluginHandle<R>);
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShareArgs<'to> {
-    #[serde(rename = "ruta")]
     path: &'to str,
-    #[serde(rename = "tipo")]
     kind: &'to str,
 }
 
 #[derive(Serialize)]
 struct ToggleArgs {
-    #[serde(rename = "si")]
     on: bool,
 }
 
 #[derive(Serialize)]
 struct TextArgs<'to> {
-    #[serde(rename = "texto")]
     text: &'to str,
 }
 
 #[derive(Serialize)]
 struct PathArgs<'to> {
-    #[serde(rename = "ruta")]
     path: &'to str,
 }
 
@@ -54,37 +49,31 @@ struct ListenArgs {
 
 #[derive(Serialize, Deserialize)]
 struct DataArgs {
-    #[serde(rename = "datos")]
     data: String,
 }
 
 /// The app data folder, or `None` to cancel.
 #[derive(Serialize)]
 struct FriendChecksArgs<'to> {
-    #[serde(rename = "datos")]
     data: Option<&'to str>,
 }
 
 #[derive(Serialize)]
 struct FriendNoticeArgs<'to> {
-    #[serde(rename = "amigo")]
     friend: &'to str,
-    #[serde(rename = "titulo")]
     title: &'to str,
-    #[serde(rename = "cuerpo")]
     body: &'to str,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct TorchReply {
     /// `false`: the camera has no flash.
-    #[serde(rename = "encendida")]
     torch_on: bool,
 }
 
 #[derive(Deserialize)]
 struct NameReply {
-    #[serde(rename = "nombre")]
     name: Option<String>,
 }
 
@@ -92,7 +81,6 @@ struct NameReply {
 struct InstallReply {
     /// `false`: Android does not allow installing from this app (yet); its
     /// setting has been opened.
-    #[serde(rename = "lanzado")]
     launched: bool,
 }
 
@@ -110,19 +98,18 @@ impl<R: Runtime> AndroidExtra<R> {
     pub fn share(&self, path: &Path, kind: &str) -> OpResult<()> {
         let path = path.to_string_lossy();
         self.0
-            .run_mobile_plugin("compartir", ShareArgs { path: &path, kind })
+            .run_mobile_plugin("share", ShareArgs { path: &path, kind })
     }
 
     /// Shares a text with another app.
     pub fn share_text(&self, text: &str) -> OpResult<()> {
-        self.0
-            .run_mobile_plugin("compartirTexto", TextArgs { text })
+        self.0.run_mobile_plugin("shareText", TextArgs { text })
     }
 
     /// Seals this data (in base64) with the Android Keystore key.
     pub fn vault_seal(&self, data: &str) -> OpResult<String> {
         let r: DataArgs = self.0.run_mobile_plugin(
-            "cofreSellar",
+            "vaultSeal",
             DataArgs {
                 data: data.to_string(),
             },
@@ -133,7 +120,7 @@ impl<R: Runtime> AndroidExtra<R> {
     /// Opens what `vault_seal` sealed.
     pub fn vault_open(&self, data: &str) -> OpResult<String> {
         let r: DataArgs = self.0.run_mobile_plugin(
-            "cofreAbrir",
+            "vaultOpen",
             DataArgs {
                 data: data.to_string(),
             },
@@ -142,13 +129,11 @@ impl<R: Runtime> AndroidExtra<R> {
     }
 
     pub fn keep_screen_on(&self, on: bool) -> OpResult<()> {
-        self.0
-            .run_mobile_plugin("pantallaEncendida", ToggleArgs { on })
+        self.0.run_mobile_plugin("keepScreenOn", ToggleArgs { on })
     }
 
     pub fn fullscreen(&self, on: bool) -> OpResult<()> {
-        self.0
-            .run_mobile_plugin("pantallaCompleta", ToggleArgs { on })
+        self.0.run_mobile_plugin("fullscreen", ToggleArgs { on })
     }
 
     pub fn multicast(&self, on: bool) -> OpResult<()> {
@@ -161,19 +146,19 @@ impl<R: Runtime> AndroidExtra<R> {
         let path = path.to_string_lossy();
         let r: InstallReply = self
             .0
-            .run_mobile_plugin("instalarApk", PathArgs { path: &path })?;
+            .run_mobile_plugin("installApk", PathArgs { path: &path })?;
         Ok(r.launched)
     }
 
     /// The name Android gives a `content://` (`DISPLAY_NAME`).
     pub fn uri_name(&self, uri: &str) -> OpResult<Option<String>> {
-        let r: NameReply = self.0.run_mobile_plugin("nombreDeUri", Uri { uri })?;
+        let r: NameReply = self.0.run_mobile_plugin("uriName", Uri { uri })?;
         Ok(r.name.filter(|n| !n.is_empty()))
     }
 
     /// The device name: the one the person gave it, or its brand and model.
     pub fn device_name(&self) -> OpResult<Option<String>> {
-        let r: NameReply = self.0.run_mobile_plugin("nombreEquipo", ())?;
+        let r: NameReply = self.0.run_mobile_plugin("deviceName", ())?;
         Ok(r.name.filter(|n| !n.is_empty()))
     }
 
@@ -182,7 +167,7 @@ impl<R: Runtime> AndroidExtra<R> {
     pub fn friend_checks(&self, data: Option<&Path>) -> OpResult<()> {
         let data = data.map(|d| d.to_string_lossy());
         self.0.run_mobile_plugin(
-            "avisosAmigos",
+            "friendChecks",
             FriendChecksArgs {
                 data: data.as_deref(),
             },
@@ -192,7 +177,7 @@ impl<R: Runtime> AndroidExtra<R> {
     /// A friends notification (Tapete icon, full text; one per friend).
     pub fn friend_notification(&self, friend: &str, title: &str, body: &str) -> OpResult<()> {
         self.0.run_mobile_plugin(
-            "avisoAmigo",
+            "friendNotification",
             FriendNoticeArgs {
                 friend,
                 title,
@@ -203,21 +188,21 @@ impl<R: Runtime> AndroidExtra<R> {
 
     /// Opens the camera behind the web view (which becomes transparent) and
     /// starts sending frames to Rust through JNI (`Nativo.fotograma`). It asks
-    /// for the permission if needed: without it, it fails with «sin-permiso».
+    /// for the permission if needed: without it, it fails with «no-permission».
     pub fn scanner_open(&self) -> OpResult<()> {
-        self.0.run_mobile_plugin("escanerAbrir", ())
+        self.0.run_mobile_plugin("scannerOpen", ())
     }
 
     /// Closes the camera and gives the web view its background back.
     pub fn scanner_close(&self) -> OpResult<()> {
-        self.0.run_mobile_plugin("escanerCerrar", ())
+        self.0.run_mobile_plugin("scannerClose", ())
     }
 
     /// Turns the torch on or off; `false` if it could not (no flash).
     pub fn scanner_torch(&self, on: bool) -> OpResult<bool> {
         let r: TorchReply = self
             .0
-            .run_mobile_plugin("escanerLinterna", ToggleArgs { on })?;
+            .run_mobile_plugin("scannerTorch", ToggleArgs { on })?;
         Ok(r.torch_on)
     }
 
@@ -233,6 +218,6 @@ impl<R: Runtime> AndroidExtra<R> {
             Ok(())
         });
         self.0
-            .run_mobile_plugin("escucharAbiertos", ListenArgs { handler })
+            .run_mobile_plugin("listenOpened", ListenArgs { handler })
     }
 }

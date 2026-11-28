@@ -48,11 +48,8 @@ fn file(data: &Path, name: &str) -> std::path::PathBuf {
 #[serde(rename_all = "camelCase")]
 pub struct SystemNotification {
     /// The friend's identity: one notification per friend (the next one replaces the previous one).
-    #[serde(rename = "amigo")]
     pub friend: String,
-    #[serde(rename = "titulo")]
     pub title: String,
-    #[serde(rename = "cuerpo")]
     pub body: String,
 }
 
@@ -161,7 +158,7 @@ pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotifica
     Ok(notices)
 }
 
-/// The entry point from Kotlin: `Nativo.comprobar(datos, clave)` → JSON with the notifications, or
+/// The entry point from Kotlin: `Nativo.comprobar(dataDir, key)` → JSON with the notifications, or
 /// `null` if something failed (it is tried again in the next round).
 #[cfg(target_os = "android")]
 #[no_mangle]

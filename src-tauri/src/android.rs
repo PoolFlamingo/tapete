@@ -45,9 +45,9 @@ pub fn share(_app: &AppHandle, _path: &Path, _kind: &str) -> AppResult<()> {
 #[cfg(target_os = "android")]
 fn from_camera(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
     let text = e.to_string();
-    if text.contains("sin-permiso") {
+    if text.contains("no-permission") {
         AppError::new(ErrorCode::Unsupported).with("motivo", "permiso_camara")
-    } else if text.contains("sin-camara") {
+    } else if text.contains("no-camera") {
         AppError::new(ErrorCode::Unsupported).with("motivo", "camara")
     } else {
         from_plugin(e)

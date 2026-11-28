@@ -36,9 +36,14 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
     Worker(context, params) {
 
     companion object {
-        private const val WORK_NAME = "tapete-avisos-amigos"
-        private const val PREFERENCES = "tapete-avisos-amigos"
-        private const val DATA_KEY = "datos"
+        private const val WORK_NAME = "tapete-friend-notifications"
+        private const val PREFERENCES = "tapete-friend-notifications"
+        private const val DATA_KEY = "data"
+
+        /** Those of 4.1: its queued job is cancelled and its preferences cleared on scheduling. */
+        private const val OLD_WORK_NAME = "tapete-avisos-amigos"
+        private const val OLD_PREFERENCES = "tapete-avisos-amigos"
+        private const val OLD_DATA_KEY = "datos"
 
         /** The channel of Tauri's notification plugin: the notifications of the open app and
          * these ones share the system settings. */
@@ -49,7 +54,7 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
 
         /**
          * Shows a friends notification: the `Worker`'s and also the open app's
-         * (`friends/notifications.rs` via `avisoAmigo`), so that both carry the Tapete icon and the
+         * (`friends/notifications.rs` via `friendNotification`), so that both carry the Tapete icon and the
          * full text. One per friend: their next one replaces the previous one.
          */
         fun notifyFriend(context: Context, friend: String, title: String, body: String) {
@@ -91,6 +96,9 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
         fun schedule(context: Context, dataDir: String?) {
             val workManager = WorkManager.getInstance(context)
             val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            workManager.cancelUniqueWork(OLD_WORK_NAME)
+            context.getSharedPreferences(OLD_PREFERENCES, Context.MODE_PRIVATE)
+                .edit().remove(OLD_DATA_KEY).apply()
             if (dataDir == null) {
                 workManager.cancelUniqueWork(WORK_NAME)
                 preferences.edit().remove(DATA_KEY).apply()
@@ -112,9 +120,10 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
 
     override fun doWork(): Result {
         if (isInForeground() || !canNotify()) return Result.success()
-        val dataDir = applicationContext
-            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getString(DATA_KEY, null) ?: return Result.success()
+        // Until the updated app is opened, only what 4.1 saved is there (and its job is the one
+        // running).
+        val dataDir = saved(PREFERENCES, DATA_KEY) ?: saved(OLD_PREFERENCES, OLD_DATA_KEY)
+            ?: return Result.success()
         val key = readKey(File(dataDir)) ?: return Result.success()
         val json = try {
             System.loadLibrary("proxy_builder_lib")
@@ -130,13 +139,17 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
             val notices = JSONArray(json)
             for (i in 0 until notices.length()) {
                 val n = notices.getJSONObject(i)
-                notifyFriend(applicationContext, n.getString("amigo"), n.getString("titulo"), n.getString("cuerpo"))
+                notifyFriend(applicationContext, n.getString("friend"), n.getString("title"), n.getString("body"))
             }
         } catch (ex: Exception) {
             // Broken JSON: nothing to show.
         }
         return Result.success()
     }
+
+    private fun saved(preferences: String, key: String): String? =
+        applicationContext.getSharedPreferences(preferences, Context.MODE_PRIVATE)
+            .getString(key, null)
 
     private fun isInForeground(): Boolean {
         val state = ActivityManager.RunningAppProcessInfo()

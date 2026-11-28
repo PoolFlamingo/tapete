@@ -59,7 +59,7 @@ class EscanerCartas(private val activity: Activity, private val webView: WebView
         }
         val parent = webView.parent as? ViewGroup
         if (parent == null) {
-            onFail("sin-vista")
+            onFail("no-view")
             return
         }
         parent.addView(view, 0)
@@ -79,14 +79,14 @@ class EscanerCartas(private val activity: Activity, private val webView: WebView
                 onOpen()
             } catch (ex: Exception) {
                 close()
-                onFail(ex.message ?: "camara")
+                onFail(ex.message ?: "camera")
             }
         }, ContextCompat.getMainExecutor(activity))
     }
 
     private fun bind(p: ProcessCameraProvider, view: PreviewView) {
         val selector = CameraSelector.DEFAULT_BACK_CAMERA
-        if (!p.hasCamera(selector)) throw IllegalStateException("sin-camara")
+        if (!p.hasCamera(selector)) throw IllegalStateException("no-camera")
         val preview = Preview.Builder().build().also {
             it.setSurfaceProvider(view.surfaceProvider)
         }
