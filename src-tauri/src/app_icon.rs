@@ -31,13 +31,13 @@ pub(crate) const KEY: &str = "app.icono";
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct IconColorsHex {
-    #[serde(rename = "claro")]
+    #[serde(alias = "claro")]
     pub light: String,
-    #[serde(rename = "medio")]
+    #[serde(alias = "medio")]
     pub middle: String,
-    #[serde(rename = "oscuro")]
+    #[serde(alias = "oscuro")]
     pub dark: String,
-    #[serde(rename = "figura")]
+    #[serde(alias = "figura")]
     pub shape: String,
 }
 

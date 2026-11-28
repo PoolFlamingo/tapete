@@ -40,7 +40,14 @@ use crate::table::matches::SideboardView;
 /// 7: catalogue v6 (more imagined rivals in solo play).
 /// 8: catalogue v7 (removing a single arrow).
 /// 9: catalogue v8 (changing the playmat mid-game).
-pub const PROTOCOL: u32 = 9;
+/// 10: English names in every message (catalogue v9).
+pub const PROTOCOL: u32 = 10;
+/// The last protocol whose messages had the 4.1 names: a guest of that or an earlier one only
+/// understands a rejection written with them.
+pub const LAST_OLD_NAMES_PROTOCOL: u32 = 9;
+/// `Rejection { reason: "version" }` as those versions read it, so that they say the versions do
+/// not match instead of failing in a confusing way.
+pub const OLD_VERSION_REJECTION: &[u8] = br#"{"tipo":"rechazo","id":null,"motivo":"version"}"#;
 pub const GENERAL_CAP: usize = 64 * 1024;
 pub const PREPARATION_CAP: usize = 2 * 1024 * 1024;
 pub const GAME_CAP: usize = 4 * 1024 * 1024;
@@ -57,16 +64,17 @@ pub fn app_version() -> String {
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "RolEnSala")]
 pub enum RoomRole {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     Player,
-    #[serde(rename = "espectador")]
+    #[serde(alias = "espectador")]
     Spectator,
 }
 
 /// What a player (or a spectator) sends to the host.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
-    tag = "tipo",
+    remote = "Self",
+    tag = "type",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
@@ -75,76 +83,77 @@ pub enum ToHost {
     /// First of all, always. If the app version or the action catalogue
     /// version is not the host's, it is rejected: a new action would break
     /// whoever does not know it.
-    #[serde(rename = "hola")]
+    #[serde(alias = "hola")]
     Hello {
-        #[serde(rename = "protocolo")]
+        #[serde(alias = "protocolo")]
         protocol: u32,
-        #[serde(rename = "versionApp")]
+        #[serde(alias = "versionApp")]
         app_version: String,
-        #[serde(rename = "versionCatalogo")]
+        #[serde(alias = "versionCatalogo")]
         catalog_version: u32,
-        #[serde(rename = "rol")]
+        #[serde(alias = "rol")]
         role: RoomRole,
-        #[serde(rename = "apodo")]
+        #[serde(alias = "apodo")]
         nickname: String,
         /// The direct code secret (in hexadecimal), if entering with one.
-        #[serde(rename = "secreto")]
+        #[serde(alias = "secreto")]
         secret: Option<String>,
         /// On returning: the last event held and the epoch.
-        #[serde(rename = "ultimoSeq")]
+        #[serde(alias = "ultimoSeq")]
         last_seq: Option<u64>,
         epoch: u32,
         /// Its `EndpointAddr` in JSON, so that the others can reach it
         /// if it becomes host (Phase K). The host checks it against the
         /// connection's node.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[serde(rename = "direccion")]
+        #[serde(alias = "direccion")]
         address: Option<String>,
         /// Enters only if this host already has the majority (whoever was
         /// host and joins the new one, Phase K): if not, `no_activo`.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        #[serde(rename = "soloSiActivo")]
+        #[serde(alias = "soloSiActivo")]
         only_if_active: bool,
     },
     /// The deck it enters with (in the waiting room). Sending it again
     /// replaces it with the new one.
-    #[serde(rename = "preparacion")]
+    #[serde(alias = "preparacion")]
     Preparation { deck: TableDeck },
     /// What it is called in the waiting room: changed by hand. The host
     /// cleans it (`clean_player_nickname`) and tells everyone.
-    #[serde(rename = "apodo")]
+    #[serde(alias = "apodo")]
     Nickname {
-        #[serde(rename = "apodo")]
+        #[serde(alias = "apodo")]
         nickname: String,
     },
     /// An intent: the host sets the actor according to the connection.
-    #[serde(rename = "intencion")]
+    #[serde(alias = "intencion")]
     Intent {
         id: u64,
-        #[serde(rename = "accion")]
+        #[serde(alias = "accion")]
         action: Action,
     },
     /// Events are missing (a gap): send them from `seq`.
-    #[serde(rename = "pide")]
+    #[serde(alias = "pide")]
     Ask {
-        #[serde(rename = "desdeSeq")]
+        #[serde(alias = "desdeSeq")]
         from_seq: u64,
     },
     /// Between two games of a match: their deck and sideboard.
-    #[serde(rename = "pideBanquillo")]
+    #[serde(alias = "pideBanquillo")]
     AskSideboard,
     /// Between two games of a match: swaps cards of their deck for
     /// cards of their sideboard (as many go out as come in). Only touches their own.
-    #[serde(rename = "cambiaBanquillo")]
+    #[serde(alias = "cambiaBanquillo")]
     SwapSideboard {
-        #[serde(rename = "sale")]
+        #[serde(alias = "sale")]
         leaves: Vec<String>,
-        #[serde(rename = "entra")]
+        #[serde(alias = "entra")]
         enters: Vec<String>,
     },
-    #[serde(rename = "adios")]
+    #[serde(alias = "adios")]
     Goodbye,
 }
+mesa::legacy_tags!(ToHost, [("tipo", "type")]);
 
 /// Whoever is in the waiting room.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -156,9 +165,9 @@ pub struct RoomMember {
     #[serde(default)]
     #[ts(type = "number")]
     pub id: u64,
-    #[serde(rename = "apodo")]
+    #[serde(alias = "apodo")]
     pub nickname: String,
-    #[serde(rename = "rol")]
+    #[serde(alias = "rol")]
     pub role: RoomRole,
     /// The deck they bring (its name), if already sent.
     pub deck: Option<String>,
@@ -169,119 +178,121 @@ pub struct RoomMember {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerNode {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: PlayerId,
-    #[serde(rename = "nodo")]
+    #[serde(alias = "nodo")]
     pub node: String,
     /// Its `EndpointAddr` in JSON, if known (Phase K: to look for it without a
     /// server if the host leaves).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "direccion")]
+    #[serde(alias = "direccion")]
     pub address: Option<String>,
 }
 
 /// What the host sends.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
-    tag = "tipo",
+    remote = "Self",
+    tag = "type",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
 #[allow(clippy::large_enum_variant)]
 pub enum FromHost {
     /// Who is in the waiting room (before starting).
-    #[serde(rename = "sala")]
+    #[serde(alias = "sala")]
     Room {
-        #[serde(rename = "jugadores")]
+        #[serde(alias = "jugadores")]
         players: Vec<RoomMember>,
     },
     /// To a player: the whole game (starting or returning) and who they are in it.
-    #[serde(rename = "bienvenida")]
+    #[serde(alias = "bienvenida")]
     Welcome {
         epoch: u32,
-        #[serde(rename = "yo")]
+        #[serde(alias = "yo")]
         me: PlayerId,
-        #[serde(rename = "partida")]
+        #[serde(alias = "partida")]
         game: Box<Game>,
-        #[serde(rename = "nodos")]
+        #[serde(alias = "nodos")]
         nodes: Vec<PlayerNode>,
     },
     /// An event, in `seq` order. `confirms` is the `id` of the intent of
     /// whoever receives it that brought it about; `fingerprint`, every 50 events, that of the
     /// host's game after applying it.
-    #[serde(rename = "evento")]
+    #[serde(alias = "evento")]
     Event {
         epoch: u32,
-        #[serde(rename = "evento")]
+        #[serde(alias = "evento")]
         event: Box<Event>,
-        #[serde(rename = "confirma")]
+        #[serde(alias = "confirma")]
         confirms: Option<u64>,
-        #[serde(rename = "huella")]
+        #[serde(alias = "huella")]
         fingerprint: Option<String>,
     },
     /// Intent `id` could not be done (or the `Hello`, without `id`).
-    #[serde(rename = "rechazo")]
+    #[serde(alias = "rechazo")]
     Rejection {
         id: Option<u64>,
-        #[serde(rename = "motivo")]
+        #[serde(alias = "motivo")]
         reason: String,
     },
     /// To a spectator: their view (never the game: hidden things do not travel).
-    #[serde(rename = "vistaEspectador")]
+    #[serde(alias = "vistaEspectador")]
     SpectatorView {
         epoch: u32,
-        #[serde(rename = "vista")]
+        #[serde(alias = "vista")]
         view: Box<TableView>,
         /// The players, to go on watching if the host leaves (Phase K).
         #[serde(default)]
-        #[serde(rename = "nodos")]
+        #[serde(alias = "nodos")]
         nodes: Vec<PlayerNode>,
     },
     /// To a spectator: what changed and, if it can be told, the event.
-    #[serde(rename = "parcheEspectador")]
+    #[serde(alias = "parcheEspectador")]
     SpectatorPatch {
         epoch: u32,
-        #[serde(rename = "parche")]
+        #[serde(alias = "parche")]
         patch: Box<ViewPatch>,
-        #[serde(rename = "evento")]
+        #[serde(alias = "evento")]
         event: Option<Box<Event>>,
     },
     /// The host closes the game.
-    #[serde(rename = "cerrada")]
+    #[serde(alias = "cerrada")]
     Closed,
     /// To a player: their deck and sideboard (they asked for it, or just changed it).
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     Sideboard {
-        #[serde(rename = "vista")]
+        #[serde(alias = "vista")]
         view: SideboardView,
     },
     /// To a player: the sideboard thing could not be done (`motivo`, the engine's).
-    #[serde(rename = "banquilloNo")]
+    #[serde(alias = "banquilloNo")]
     SideboardRefused {
-        #[serde(rename = "motivo")]
+        #[serde(alias = "motivo")]
         reason: String,
     },
     /// To a player: how the match (best of several) is going. Each one keeps
     /// the score on their own with this and the result of their game.
-    #[serde(rename = "encuentro")]
+    #[serde(alias = "encuentro")]
     Match {
-        #[serde(rename = "encuentro")]
+        #[serde(alias = "encuentro")]
         current_match: Option<Match>,
         /// Who was chosen to start the first game, if someone was chosen.
-        #[serde(rename = "primero")]
+        #[serde(alias = "primero")]
         first: Option<PlayerId>,
     },
     /// The host leaves on purpose and the game goes on: `player` is its seat
     /// and `successor` who carries on as host (the first of those connected,
     /// by seat). No need to wait for the absence to be noticed.
-    #[serde(rename = "traspaso")]
+    #[serde(alias = "traspaso")]
     Handover {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "sucesor")]
+        #[serde(alias = "sucesor")]
         successor: PlayerId,
     },
 }
+mesa::legacy_tags!(FromHost, [("tipo", "type")]);
 
 impl FromHost {
     /// The limit of this frame when writing it (and what it is allowed when reading it).
@@ -310,12 +321,12 @@ impl ToHost {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PlayerLink {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: PlayerId,
     /// Round trip, in milliseconds (0 on the host itself).
     pub rtt_ms: u32,
     /// Direct path (`true`) or through the relay (`false`).
-    #[serde(rename = "directo")]
+    #[serde(alias = "directo")]
     pub direct: bool,
 }
 
@@ -324,10 +335,10 @@ pub struct PlayerLink {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct AbsentPlayer {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: PlayerId,
     /// For how long, in milliseconds (on the host's clock).
-    #[serde(rename = "haceMs")]
+    #[serde(alias = "haceMs")]
     pub ago_ms: u32,
 }
 
@@ -341,61 +352,63 @@ pub const COORD_MAX: u16 = 10_000;
 /// clock: compared only with the previous ones from the same player).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
-    tag = "tipo",
+    remote = "Self",
+    tag = "type",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
 pub enum Datagram {
     /// Player → host, every 2 s.
-    #[serde(rename = "latido")]
+    #[serde(alias = "latido")]
     Heartbeat { t: u64 },
     /// Host → player: the heartbeat back, with the host's time.
-    #[serde(rename = "eco")]
+    #[serde(alias = "eco")]
     Echo { t: u64, t_host: u64 },
     /// Where a dragged card (or the cursor, without a card) is going, in
     /// coordinates of the `board` it is over (0–10,000). `player` is
     /// who drags: the host sets it according to the connection, it never trusts
     /// what the sender says.
-    #[serde(rename = "fantasma")]
+    #[serde(alias = "fantasma")]
     Ghost {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "tablero")]
+        #[serde(alias = "tablero")]
         board: PlayerId,
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: Option<CardId>,
         /// The other cards dragged with `card` (up to `MAX_MORE`): they come out
         /// stacked next to it.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        #[serde(rename = "mas")]
+        #[serde(alias = "mas")]
         more: Vec<CardId>,
         x: u16,
         y: u16,
         t: u64,
     },
     /// A ring over a card or a player.
-    #[serde(rename = "senal")]
+    #[serde(alias = "senal")]
     Signal {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: Option<CardId>,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Option<PlayerId>,
         t: u64,
     },
     /// Host → player, every 2 s: how each one's link with it is going and
     /// who is missing (`absent_players`, to skip their turn if needed).
-    #[serde(rename = "enlaces")]
+    #[serde(alias = "enlaces")]
     Links {
-        #[serde(rename = "filas")]
+        #[serde(alias = "filas")]
         rows: Vec<PlayerLink>,
         #[serde(default)]
-        #[serde(rename = "ausentes")]
+        #[serde(alias = "ausentes")]
         absent_players: Vec<AbsentPlayer>,
         t: u64,
     },
 }
+mesa::legacy_tags!(Datagram, [("tipo", "type")]);
 
 #[derive(Debug, thiserror::Error)]
 pub enum FrameError {

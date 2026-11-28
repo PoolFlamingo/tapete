@@ -100,10 +100,10 @@ pub fn image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LayerInfo {
-    #[serde(rename = "huella")]
+    #[serde(alias = "huella")]
     pub fingerprint: String,
     /// The art window in fractions of the card: x, y, width, height.
-    #[serde(rename = "arte")]
+    #[serde(alias = "arte")]
     pub art: [f32; 4],
     /// How far the art goes on below the window (extension of the fade), in fractions of the card
     /// height.
@@ -112,18 +112,18 @@ pub struct LayerInfo {
     /// The color of the art border (RGB): the background of the window if the image does not cover
     /// it (zoom below 1).
     #[serde(default)]
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: [u8; 3],
     /// The corner radius in fractions of the width and of the height.
-    #[serde(rename = "radio")]
+    #[serde(alias = "radio")]
     pub radius: [f32; 2],
     /// The design face whose art goes in the window.
-    #[serde(rename = "cara")]
+    #[serde(alias = "cara")]
     pub face: u32,
     /// How the art looks rotated in the window (degrees, positive to the right): 90 in the bottom
     /// half of an Aftermath card, -90 in split cards.
     #[serde(default)]
-    #[serde(rename = "giro")]
+    #[serde(alias = "giro")]
     pub rotation: f32,
 }
 

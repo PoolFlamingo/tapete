@@ -37,12 +37,9 @@ use crate::table::setup::{list_cards, table_deck};
 pub struct TableProgressEvent {
     pub job_id: u32,
     /// Which deck is being prepared (of `decks`).
-    #[serde(rename = "mazo")]
     pub deck: u32,
-    #[serde(rename = "mazos")]
     pub decks: u32,
     /// Cards prepared from that deck.
-    #[serde(rename = "hechas")]
     pub done_count: u32,
     pub total: u32,
 }
@@ -60,11 +57,9 @@ pub struct TableDoneEvent {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableState {
-    #[serde(rename = "abierta")]
     pub open: bool,
     /// The decks of the open game (for "Edit this deck").
     pub deck_ids: Vec<String>,
-    #[serde(rename = "guardada")]
     pub saved_game: Option<SavedGameSummary>,
 }
 
@@ -73,9 +68,7 @@ pub struct TableState {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardRules {
-    #[serde(rename = "nombre")]
     pub name: String,
-    #[serde(rename = "caras")]
     pub faces: Vec<FaceRules>,
 }
 
@@ -83,19 +76,12 @@ pub struct CardRules {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FaceRules {
-    #[serde(rename = "nombre")]
     pub name: String,
-    #[serde(rename = "coste")]
     pub cost: Option<String>,
-    #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    #[serde(rename = "texto")]
     pub text: Option<String>,
-    #[serde(rename = "fuerza")]
     pub power: Option<String>,
-    #[serde(rename = "resistencia")]
     pub toughness: Option<String>,
-    #[serde(rename = "lealtad")]
     pub loyalty: Option<String>,
 }
 
@@ -1095,9 +1081,7 @@ pub fn table_dice_image(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct DeckGameLists {
-    #[serde(rename = "listas")]
     pub lists: Vec<GameList>,
-    #[serde(rename = "cuentan")]
     pub counted: u32,
 }
 

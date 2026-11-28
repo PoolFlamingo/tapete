@@ -39,11 +39,8 @@ pub struct Replay {
 pub struct Milestone {
     /// Position (events applied) right after the turn starts.
     pub pos: u32,
-    #[serde(rename = "turno")]
     pub turn: u32,
-    #[serde(rename = "ronda")]
     pub round: u32,
-    #[serde(rename = "activo")]
     pub active: PlayerId,
     #[ts(type = "number")]
     pub t_ms: u64,
@@ -57,14 +54,11 @@ pub struct ReplayView {
     /// Events that count.
     pub total: u32,
     pub pos: u32,
-    #[serde(rename = "como")]
     pub as_player: Option<PlayerId>,
-    #[serde(rename = "hitos")]
     pub milestones: Vec<Milestone>,
     /// The time (the host's) of each event, for the playback pace.
     #[ts(type = "Array<number>")]
     pub t_ms: Vec<u64>,
-    #[serde(rename = "desdeHistorial")]
     pub from_history: bool,
 }
 

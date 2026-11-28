@@ -32,16 +32,12 @@ const THUMBNAIL_WIDTH: u32 = 300;
 #[ts(export)]
 pub enum MatchedBy {
     /// The footer: set and number read.
-    #[serde(rename = "pie")]
     Footer,
     /// The most similar art among the printings of the name.
-    #[serde(rename = "imagen")]
     Artwork,
     /// Only the name (no network to compare, or no images).
-    #[serde(rename = "nombre")]
     Name,
     /// No card was recognized.
-    #[serde(rename = "nada")]
     Nothing,
 }
 
@@ -51,9 +47,7 @@ pub enum MatchedBy {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ScoredPrinting {
-    #[serde(rename = "carta")]
     pub card: CardSummary,
-    #[serde(rename = "distancia")]
     pub distance: Option<f32>,
 }
 
@@ -64,26 +58,18 @@ pub struct ScoredPrinting {
 pub struct RecognizedCard {
     /// Where the card was in the photo, in fractions of its width and height (`null`: it was not
     /// seen and the whole photo was used).
-    #[serde(rename = "esquinas")]
     pub corners: Option<[Point; 4]>,
     /// The rectified card, small (`data:image/jpeg;base64,…`).
-    #[serde(rename = "miniatura")]
     pub thumbnail: String,
     /// What was read: the footer names and then the title.
-    #[serde(rename = "lectura")]
     pub read_lines: Vec<String>,
     /// Proposed cards (names), the most likely first.
-    #[serde(rename = "candidatas")]
     pub candidates: Vec<CardSummary>,
     /// The proposed printing (Scryfall id).
-    #[serde(rename = "mejor")]
     pub best: Option<String>,
-    #[serde(rename = "confianza")]
     pub confidence: Confidence,
     /// The printings of the proposed name, the most likely first.
-    #[serde(rename = "impresiones")]
     pub printings: Vec<ScoredPrinting>,
-    #[serde(rename = "por")]
     pub matched_by: MatchedBy,
 }
 

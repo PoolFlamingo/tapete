@@ -228,7 +228,6 @@ pub struct Problem {
     pub code: String,
     pub cards: Vec<CardCount>,
     pub expected: Option<u32>,
-    #[serde(rename = "actual")]
     pub current: Option<u32>,
 }
 

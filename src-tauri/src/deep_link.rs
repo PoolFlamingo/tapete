@@ -40,14 +40,12 @@ const MAX_GAME_CODE: usize = 4_096;
 
 /// What a link carries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "tipo", content = "codigo", rename_all = "camelCase")]
+#[serde(tag = "type", content = "code", rename_all = "camelCase")]
 #[ts(export)]
 pub enum IncomingLink {
     /// A direct game code (`PB1-…`).
-    #[serde(rename = "unirse")]
     Join(String),
     /// A friend code, already normalized (`TAP-XXXX-XXXX`).
-    #[serde(rename = "amigo")]
     Friend(String),
 }
 
@@ -290,7 +288,7 @@ mod tests {
         let j = serde_json::to_value(IncomingLink::Friend("TAP-AAAA-BBBB".into())).unwrap();
         assert_eq!(
             j,
-            serde_json::json!({"tipo": "amigo", "codigo": "TAP-AAAA-BBBB"})
+            serde_json::json!({"type": "friend", "code": "TAP-AAAA-BBBB"})
         );
     }
 }

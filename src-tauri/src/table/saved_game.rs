@@ -28,20 +28,20 @@ pub const EVERY_MS: u64 = 20_000;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedGame {
-    #[serde(rename = "versionCatalogo")]
+    #[serde(alias = "versionCatalogo")]
     pub catalog_version: u32,
     pub config: TableConfig,
-    #[serde(rename = "mazos")]
+    #[serde(alias = "mazos")]
     pub decks: Vec<TableDeck>,
-    #[serde(rename = "inicial")]
+    #[serde(alias = "inicial")]
     pub initial: Game,
-    #[serde(rename = "eventos")]
+    #[serde(alias = "eventos")]
     pub events: Vec<Event>,
-    #[serde(rename = "guardadaMs")]
+    #[serde(alias = "guardadaMs")]
     pub saved_ms: u64,
     /// The score, if playing best of several.
     #[serde(default)]
-    #[serde(rename = "encuentro")]
+    #[serde(alias = "encuentro")]
     pub current_match: Option<Match>,
 }
 
@@ -50,15 +50,11 @@ pub struct SavedGame {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SavedGameSummary {
-    #[serde(rename = "mazos")]
     pub decks: Vec<String>,
     pub deck_ids: Vec<String>,
-    #[serde(rename = "turno")]
     pub turn: u32,
-    #[serde(rename = "ronda")]
     pub round: u32,
     #[ts(type = "number")]
-    #[serde(rename = "guardadaMs")]
     pub saved_ms: u64,
 }
 

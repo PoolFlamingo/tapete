@@ -32,11 +32,9 @@ pub struct TableOriginal {
     /// The table card (its Scryfall printing).
     pub scryfall_id: String,
     /// The requested language (Scryfall code).
-    #[serde(rename = "idioma")]
     pub language: String,
     /// Its faces in the requested language or, if it does not exist, in English. Empty: there is
     /// no other printing and the card stays as it is.
-    #[serde(rename = "caras")]
     pub faces: Vec<ImageRef>,
 }
 

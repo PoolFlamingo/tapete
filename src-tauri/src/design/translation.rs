@@ -25,7 +25,6 @@ use crate::scryfall::models::ScryCard;
 pub struct SuggestedSentence {
     pub en: String,
     /// The sentence in the requested language, if it was found.
-    #[serde(rename = "traducida")]
     pub translated: Option<String>,
 }
 
@@ -35,14 +34,10 @@ pub struct SuggestedSentence {
 #[ts(export)]
 pub struct Suggestion {
     /// The type line in the requested language, if some card has it identical.
-    #[serde(rename = "tipo")]
     pub kind: Option<String>,
     /// The rules with what was found in that language and the rest in English.
-    #[serde(rename = "reglas")]
     pub rules: String,
-    #[serde(rename = "frases")]
     pub sentences: Vec<SuggestedSentence>,
-    #[serde(rename = "traducidas")]
     pub translated: u32,
     pub total: u32,
 }

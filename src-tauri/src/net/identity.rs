@@ -156,17 +156,19 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
 /// play as this installation: it is saved with permission for the user only.
 #[derive(Serialize, Deserialize)]
 struct IdentityFile {
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     kind: String,
     version: u32,
     /// The secret key, in hexadecimal (64 characters).
-    #[serde(rename = "clave")]
+    #[serde(alias = "clave")]
     key: String,
     /// The public key, to check it is the intended one.
     id: String,
 }
 
 const FILE_KIND: &str = "proxy-builder-identidad";
+/// 2: English names (4.2).
+const FILE_VERSION: u32 = 2;
 /// A real identity file measures about 200 bytes.
 const MAX_FILE: u64 = 4096;
 
@@ -189,7 +191,7 @@ fn from_hex(s: &str) -> Option<[u8; 32]> {
 pub fn export_identity(key: &SecretKey, path: &Path) -> AppResult<()> {
     let f = IdentityFile {
         kind: FILE_KIND.into(),
-        version: 1,
+        version: FILE_VERSION,
         key: to_hex(&key.to_bytes()),
         id: key.public().to_string(),
     };
@@ -206,7 +208,8 @@ pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
         return Err(bad());
     }
     let f: IdentityFile = serde_json::from_slice(&std::fs::read(path)?).map_err(|_| bad())?;
-    if f.kind != FILE_KIND || f.version != 1 {
+    // Version 1 had the 4.1 names (read through aliases).
+    if f.kind != FILE_KIND || !(1..=FILE_VERSION).contains(&f.version) {
         return Err(bad());
     }
     let key = SecretKey::from_bytes(&from_hex(&f.key).ok_or_else(bad)?);
@@ -261,7 +264,7 @@ fn write_private(path: &Path, bytes: &[u8]) -> AppResult<()> {
 pub struct Identity {
     /// The public key (the `EndpointId`), as text.
     pub id: String,
-    #[serde(rename = "apodo")]
+    #[serde(alias = "apodo")]
     pub nickname: String,
     /// A blob fingerprint (the chosen image), if any.
     pub avatar: Option<String>,

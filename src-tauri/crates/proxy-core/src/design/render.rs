@@ -3733,12 +3733,12 @@ mod tests {
         let d = test_design();
         assert!(d.pack_style.is_none());
         let json = serde_json::to_string(&d).unwrap();
-        assert!(!json.contains("estiloPack"));
+        assert!(!json.contains("packStyle"));
         let mut given = d.clone();
         given.pack_style = Some("tarot".into());
         assert!(serde_json::to_string(&given)
             .unwrap()
-            .contains("\"estiloPack\":\"tarot\""));
+            .contains("\"packStyle\":\"tarot\""));
     }
 
     #[test]

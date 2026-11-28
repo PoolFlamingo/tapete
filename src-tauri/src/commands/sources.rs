@@ -13,10 +13,8 @@ use crate::state::AppState;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NamesProgressEvent {
-    #[serde(rename = "fase")]
     pub phase: NamesPhase,
     #[ts(type = "number")]
-    #[serde(rename = "hecho")]
     pub done: u64,
     #[ts(type = "number")]
     pub total: u64,

@@ -155,7 +155,7 @@ pub struct CardSummary {
     /// Which source it comes from, if not Scryfall (`id` is then the one there).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "fuente")]
+    #[serde(alias = "fuente")]
     pub source: Option<proxy_core::model::CardSourceKind>,
 }
 
@@ -349,9 +349,7 @@ pub async fn card_fetch_external(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SuggestedToken {
-    #[serde(rename = "carta")]
     pub card: CardSummary,
-    #[serde(rename = "creadaPor")]
     pub created_by: String,
 }
 

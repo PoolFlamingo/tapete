@@ -18,105 +18,73 @@ use crate::table::session::Session;
 
 /// What the network tells the screen (`red://aviso`).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum NetNotice {
     /// Who is in the waiting room.
-    #[serde(rename = "sala")]
     Room {
-        #[serde(rename = "jugadores")]
         players: Vec<RoomMember>,
     },
     /// The game started (or they returned): the screen subscribes to the table.
-    #[serde(rename = "empezada")]
     Started,
     /// The connection with the host was cut and a return is being attempted.
-    #[serde(rename = "reconectando")]
     Reconnecting {
-        #[serde(rename = "intento")]
         attempt: u32,
     },
-    #[serde(rename = "conectada")]
     Connected,
     /// Could not return.
-    #[serde(rename = "perdida")]
     Lost,
     /// The host closed the game.
-    #[serde(rename = "cerrada")]
     Closed,
     /// The host did not let them in (different version, bad code, full…).
-    #[serde(rename = "rechazada")]
     Refused {
-        #[serde(rename = "motivo")]
         reason: String,
     },
     /// How each player's link with the host is going and how far the clock
     /// here is behind its own (`offset_ms`: it is added to `Date.now()` for
     /// the turn timer).
     #[serde(rename_all = "camelCase")]
-    #[serde(rename = "enlaces")]
     Links {
-        #[serde(rename = "desfaseMs")]
         offset_ms: i32,
-        #[serde(rename = "filas")]
         rows: Vec<PlayerLink>,
     },
     /// Who is missing from the game (those not connected with the
     /// host) and for how long: it replaces the previous list.
-    #[serde(rename = "ausentes")]
     AbsentPlayers {
-        #[serde(rename = "filas")]
         rows: Vec<AbsentPlayer>,
     },
     /// Someone drags a card (or moves their cursor, without a card) over a
     /// board, in 0–10,000 coordinates. None of this is saved.
     #[serde(rename_all = "camelCase")]
-    #[serde(rename = "fantasma")]
     Ghost {
-        #[serde(rename = "jugador")]
         player: PlayerId,
-        #[serde(rename = "tablero")]
         board: PlayerId,
-        #[serde(rename = "carta")]
         card: Option<CardId>,
         /// The other cards dragged with it.
-        #[serde(rename = "mas")]
         more: Vec<CardId>,
         x: u16,
         y: u16,
     },
     /// Someone pings a card or a player (a 2 s ring).
-    #[serde(rename = "senal")]
     Signal {
-        #[serde(rename = "jugador")]
         player: PlayerId,
-        #[serde(rename = "carta")]
         card: Option<CardId>,
-        #[serde(rename = "a")]
         to: Option<PlayerId>,
     },
     /// The host does not come back: the next one is tried (Phase K).
-    #[serde(rename = "buscandoAnfitrion")]
     SearchingHost {
-        #[serde(rename = "candidato")]
         candidate: PlayerId,
     },
     /// There is a new host (`is_me`: this app).
     #[serde(rename_all = "camelCase")]
-    #[serde(rename = "nuevoAnfitrion")]
     NewHost {
-        #[serde(rename = "jugador")]
         player: PlayerId,
-        #[serde(rename = "soyYo")]
         is_me: bool,
     },
     /// This app is the host: how many players are connected (with
     /// it) out of how many there are, and whether it allows playing (with more than half).
-    #[serde(rename = "mayoria")]
     Majority {
-        #[serde(rename = "activa")]
         active: bool,
-        #[serde(rename = "conectados")]
         connected: u32,
         total: u32,
     },

@@ -33,8 +33,11 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use super::types::{Choice, OfferedDeck};
 use crate::net::protocol::{read_frame, write_frame, FrameError};
 
-/// The protocol version (that of the ALPN).
-pub const VERSION: u32 = 1;
+/// The protocol version. 2: English names in every message (4.2); the ALPN is the same.
+pub const VERSION: u32 = 2;
+/// `Rejection { reason: "version" }` as a version 1 sender reads it, so that it says the
+/// versions do not match instead of failing in a confusing way.
+pub const OLD_VERSION_REJECTION: &[u8] = br#"{"t":"rechazo","motivo":"version"}"#;
 /// The biggest a control frame can be, the offer included.
 pub const FRAME_CAP: usize = 64 * 1024;
 pub const MAX_DECKS: usize = 32;
@@ -46,76 +49,78 @@ const CHUNK: usize = 64 * 1024;
 
 /// From sender to receiver.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "t", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 pub enum ToReceiver {
-    #[serde(rename = "hola")]
+    #[serde(alias = "hola")]
     Hello {
         version: u32,
         /// That of the text code or the QR; without it, the meeting has to be
         /// accepted by hand (the 8-digit code).
         #[serde(default)]
-        #[serde(rename = "secreto")]
+        #[serde(alias = "secreto")]
         secret: Option<String>,
         /// The pass of the local network announcement (`discover::Announcement`): it says that
         /// whoever is calling has seen this device in the "nearby" list. With it
         /// the meeting still has to be accepted by hand.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[serde(rename = "pase")]
+        #[serde(alias = "pase")]
         pass: Option<String>,
-        #[serde(rename = "apodo")]
+        #[serde(alias = "apodo")]
         nickname: String,
     },
-    #[serde(rename = "oferta")]
+    #[serde(alias = "oferta")]
     Offer { decks: Vec<OfferedDeck> },
     /// It is followed by `size` unframed bytes.
-    #[serde(rename = "paquete")]
+    #[serde(alias = "paquete")]
     Package {
-        #[serde(rename = "indice")]
+        #[serde(alias = "indice")]
         index: u32,
-        #[serde(rename = "tamano")]
+        #[serde(alias = "tamano")]
         size: u64,
         /// SHA-256 of the whole package, in hexadecimal.
-        #[serde(rename = "huella")]
+        #[serde(alias = "huella")]
         fingerprint: String,
     },
-    #[serde(rename = "fin")]
+    #[serde(alias = "fin")]
     Finished,
 }
+mesa::legacy_tags!(ToReceiver, [("t", "type")]);
 
 /// From receiver to sender.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "t", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 pub enum ToSender {
-    #[serde(rename = "listo")]
+    #[serde(alias = "listo")]
     Ready {
-        #[serde(rename = "apodo")]
+        #[serde(alias = "apodo")]
         nickname: String,
     },
     /// Not accepted (`motivo`: `version`, `codigo`, `no_admite`, `ocupado`,
     /// `rechazado`, `caducado`).
-    #[serde(rename = "rechazo")]
+    #[serde(alias = "rechazo")]
     Rejection {
-        #[serde(rename = "motivo")]
+        #[serde(alias = "motivo")]
         reason: String,
     },
     /// One choice for each deck of the offer, in the same order.
-    #[serde(rename = "respuesta")]
+    #[serde(alias = "respuesta")]
     Reply {
-        #[serde(rename = "decisiones")]
+        #[serde(alias = "decisiones")]
         decisions: Vec<Choice>,
     },
-    #[serde(rename = "hecho")]
+    #[serde(alias = "hecho")]
     Done {
-        #[serde(rename = "indice")]
+        #[serde(alias = "indice")]
         index: u32,
         ok: bool,
         #[serde(default)]
-        #[serde(rename = "motivo")]
+        #[serde(alias = "motivo")]
         reason: Option<String>,
     },
-    #[serde(rename = "adios")]
+    #[serde(alias = "adios")]
     Goodbye,
 }
+mesa::legacy_tags!(ToSender, [("t", "type")]);
 
 pub async fn write<W: AsyncWrite + Unpin, T: Serialize>(
     w: &mut W,
@@ -393,7 +398,7 @@ mod tests {
             nickname: "Ana".into(),
         })
         .unwrap();
-        assert!(!without.contains("pase"));
+        assert!(!without.contains("pass"));
     }
 
     #[test]

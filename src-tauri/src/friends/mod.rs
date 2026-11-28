@@ -49,35 +49,25 @@ pub(crate) const CODE: &str = "amigos.codigo";
 #[ts(export)]
 pub struct FriendView {
     /// Their identity (ed25519 key in hex).
-    #[serde(rename = "clave")]
     pub key: String,
     /// The name they introduce themselves with (theirs, the same for everyone).
-    #[serde(rename = "apodo")]
     pub nickname: String,
     /// The one I gave them, only for me (`amigos_alias`). The screen shows it before `apodo`.
     pub alias: Option<String>,
     /// A note of mine about them (as in LoL), only for me.
-    #[serde(rename = "nota")]
     pub note: Option<String>,
     /// Seen less than 2.5 minutes ago, or with the app open right now.
-    #[serde(rename = "enLinea")]
     pub online: bool,
     /// When they were last seen (ISO), if known.
-    #[serde(rename = "visto")]
     pub seen: Option<String>,
     /// Their encryption key comes signed by their identity: they can be written to.
-    #[serde(rename = "claveValida")]
     pub key_valid: bool,
     /// The safety number was checked.
-    #[serde(rename = "verificado")]
     pub verified: bool,
     /// Their key changed since last time: a warning is shown until it is looked at (plan D3).
-    #[serde(rename = "claveCambio")]
     pub key_changed: bool,
     /// 12 digits, the same on both devices («1234 5678 9012»).
-    #[serde(rename = "numeroSeguridad")]
     pub safety_number: String,
-    #[serde(rename = "sinLeer")]
     pub unread: u32,
 }
 
@@ -86,11 +76,8 @@ pub struct FriendView {
 #[ts(export)]
 pub struct RequestView {
     pub id: String,
-    #[serde(rename = "clave")]
     pub key: String,
-    #[serde(rename = "apodo")]
     pub nickname: String,
-    #[serde(rename = "creada")]
     pub created: Option<String>,
 }
 
@@ -101,10 +88,8 @@ pub struct RequestView {
 pub struct NoticeView {
     pub id: String,
     /// `info` · `warning` · `critical`.
-    #[serde(rename = "nivel")]
     pub level: String,
     /// Per language (`es`, `en`): the screen chooses.
-    #[serde(rename = "textos")]
     pub texts: BTreeMap<String, String>,
 }
 
@@ -114,29 +99,20 @@ pub struct NoticeView {
 #[ts(export)]
 pub struct FriendsState {
     /// The person accepted using the server (D0).
-    #[serde(rename = "activo")]
     pub active: bool,
     /// My friend code (`TAP-XXXX-XXXX`), if already registered.
-    #[serde(rename = "codigo")]
     pub code: Option<String>,
     /// My identity (for the QR and the safety number).
-    #[serde(rename = "clave")]
     pub key: String,
-    #[serde(rename = "amigos")]
     pub friends: Vec<FriendView>,
-    #[serde(rename = "recibidas")]
     pub incoming: Vec<RequestView>,
-    #[serde(rename = "enviadas")]
     pub outgoing: Vec<RequestView>,
-    #[serde(rename = "bloqueados")]
     pub blocked: Vec<String>,
-    #[serde(rename = "avisos")]
     pub notices: Vec<NoticeView>,
     /// The last failure talking to the server (cleared by the next one that goes well).
     pub error: Option<AppError>,
     /// When the last good sync was (ms).
     #[ts(type = "number | null")]
-    #[serde(rename = "sincronizado")]
     pub synced_at: Option<i64>,
 }
 

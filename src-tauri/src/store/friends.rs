@@ -18,23 +18,16 @@ use crate::friends::encryption::{Content, Letter};
 pub struct Message {
     #[ts(type = "number")]
     pub id: i64,
-    #[serde(rename = "amigo")]
     pub friend: String,
-    #[serde(rename = "mio")]
     pub mine: bool,
     /// `texto` or `invitacion` (then `texto` is the direct code of the game).
-    #[serde(rename = "tipo")]
     pub kind: String,
-    #[serde(rename = "texto")]
     pub text: String,
     #[ts(type = "number")]
-    #[serde(rename = "enviado")]
     pub sent: i64,
     #[ts(type = "number")]
-    #[serde(rename = "orden")]
     pub order: i64,
     /// `pendiente` · `enviado` · `entregado` · `fallido` (mine) · `recibido`.
-    #[serde(rename = "estado")]
     pub status: String,
 }
 

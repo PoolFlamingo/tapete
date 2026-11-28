@@ -67,7 +67,9 @@ use crate::model::{
 use crate::sparring::{Decision, Intensity, SparringReaction};
 
 /// Bumped with each new or changed variant of `Action` or `Change`.
-pub const CATALOG_VERSION: u32 = 8;
+/// 9: the same catalogue as 8 under English names (4.2). Events written by earlier
+/// versions are still read through aliases (`tests/catalogo/v1.json` to `v8.json`).
+pub const CATALOG_VERSION: u32 = 9;
 
 impl Action {
     /// What can be done for another player (`PerPlayer`): what affects their zones as if
@@ -103,21 +105,27 @@ impl Action {
 #[ts(export)]
 pub struct Intent {
     pub actor: PlayerId,
-    #[serde(rename = "accion")]
+    #[serde(alias = "accion")]
     pub action: Action,
 }
 
 /// Who generates an event: a player or the table itself (the sparring reaction, the
 /// turn helpers).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "id", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "id",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum Actor {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     Player(PlayerId),
-    #[serde(rename = "mesa")]
+    #[serde(alias = "mesa")]
     Table,
 }
+crate::legacy_tags!(Actor, [("tipo", "type")]);
 
 impl Actor {
     pub fn player(&self) -> Option<PlayerId> {
@@ -139,7 +147,7 @@ pub struct Event {
     /// The host's time.
     #[ts(type = "number")]
     pub t_ms: u64,
-    #[serde(rename = "cambio")]
+    #[serde(alias = "cambio")]
     pub change: Change,
 }
 
@@ -147,9 +155,9 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Roll {
-    #[serde(rename = "caras")]
+    #[serde(alias = "caras")]
     pub faces: u8,
-    #[serde(rename = "valor")]
+    #[serde(alias = "valor")]
     pub value: u8,
 }
 
@@ -159,9 +167,9 @@ pub struct Roll {
 #[ts(export)]
 pub enum PlanarFace {
     Planeswalk,
-    #[serde(rename = "caos")]
+    #[serde(alias = "caos")]
     Chaos,
-    #[serde(rename = "nada")]
+    #[serde(alias = "nada")]
     Blank,
 }
 
@@ -170,7 +178,8 @@ pub enum PlanarFace {
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
-    tag = "tipo",
+    remote = "Self",
+    tag = "type",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
@@ -181,105 +190,118 @@ pub enum Change {
     /// If the action needs randomness (shuffling, at random…), the host puts a new seed in
     /// `random` and `apply` draws from it everything it needs, in order: the same event gives
     /// the same result on any machine.
-    #[serde(rename = "accion")]
+    #[serde(alias = "accion")]
     Action {
-        #[serde(rename = "accion")]
+        #[serde(alias = "accion")]
         action: Action,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional, type = "number")]
-        #[serde(rename = "azar")]
+        #[serde(alias = "azar")]
         random: Option<u64>,
     },
-    #[serde(rename = "dados")]
+    #[serde(alias = "dados")]
     Dice {
-        #[serde(rename = "tiradas")]
+        #[serde(alias = "tiradas")]
         rolls: Vec<Roll>,
-        #[serde(rename = "semillaAnimacion")]
+        #[serde(alias = "semillaAnimacion")]
         animation_seed: u32,
     },
     /// Each flip is the coins flipped at once (with Krark's Thumbs, several and one is
     /// chosen); `true` = heads.
-    #[serde(rename = "monedas")]
+    #[serde(alias = "monedas")]
     Coins {
-        #[serde(rename = "lanzamientos")]
+        #[serde(alias = "lanzamientos")]
         cast_count: Vec<Vec<bool>>,
-        #[serde(rename = "hastaPerder")]
+        #[serde(alias = "hastaPerder")]
         until_lost: bool,
-        #[serde(rename = "semillaAnimacion")]
+        #[serde(alias = "semillaAnimacion")]
         animation_seed: u32,
     },
-    #[serde(rename = "dadoPlanar")]
+    #[serde(alias = "dadoPlanar")]
     PlanarDie {
-        #[serde(rename = "cara")]
+        #[serde(alias = "cara")]
         face: PlanarFace,
         /// What this roll cost (the previous ones this turn).
-        #[serde(rename = "coste")]
+        #[serde(alias = "coste")]
         cost: u32,
-        #[serde(rename = "semillaAnimacion")]
+        #[serde(alias = "semillaAnimacion")]
         animation_seed: u32,
     },
     /// Undo: the whole game as it was before `undone`.
-    #[serde(rename = "restaurar")]
+    #[serde(alias = "restaurar")]
     Restore {
         #[ts(type = "number | null")]
-        #[serde(rename = "deshecho")]
+        #[serde(alias = "deshecho")]
         undone: Option<u64>,
         #[ts(skip)]
-        #[serde(rename = "partida")]
+        #[serde(alias = "partida")]
         game: Box<Game>,
     },
     /// The ghost's reaction (Phase D).
     Sparring {
-        #[serde(rename = "reaccion")]
+        #[serde(alias = "reaccion")]
         reaction: SparringReaction,
     },
 }
+crate::legacy_tags!(Change, [("tipo", "type")]);
 
 /// Where a card goes when moved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Destination {
-    #[serde(rename = "zona")]
+    #[serde(alias = "zona")]
     pub zone: DestinationZone,
     /// Whose zone it is. It only matters on the battlefield (the new controller); the other
     /// zones are always the owner's.
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: Option<PlayerId>,
-    #[serde(rename = "sitio")]
+    #[serde(alias = "sitio")]
     pub position: Position,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "zona", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "zone",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum DestinationZone {
-    #[serde(rename = "de")]
+    #[serde(alias = "de")]
     Owned(Zone),
-    #[serde(rename = "comun")]
+    #[serde(alias = "comun")]
     Common(SharedZone),
 }
+crate::legacy_tags!(DestinationZone, [("tipo", "type"), ("zona", "zone")]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "valor", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "value",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum Position {
-    #[serde(rename = "arriba")]
+    #[serde(alias = "arriba")]
     Top,
-    #[serde(rename = "abajo")]
+    #[serde(alias = "abajo")]
     Bottom,
-    #[serde(rename = "indice")]
+    #[serde(alias = "indice")]
     Index(u32),
     /// The Nth from the top (1 = top).
-    #[serde(rename = "xDesdeArriba")]
+    #[serde(alias = "xDesdeArriba")]
     XFromTop(u32),
-    #[serde(rename = "enCampo")]
+    #[serde(alias = "enCampo")]
     OnBattlefield(Pos),
-    #[serde(rename = "alAzar")]
+    #[serde(alias = "alAzar")]
     Random,
-    #[serde(rename = "barajarDentro")]
+    #[serde(alias = "barajarDentro")]
     ShuffleIn,
 }
+crate::legacy_tags!(Position, [("tipo", "type"), ("valor", "value")]);
 
 /// How the commander leaves the command zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -287,10 +309,10 @@ pub enum Position {
 #[ts(export)]
 pub enum MoveStyle {
     /// Counts towards the tax.
-    #[serde(rename = "lanzar")]
+    #[serde(alias = "lanzar")]
     Cast,
     /// Does not count.
-    #[serde(rename = "poner")]
+    #[serde(alias = "poner")]
     Put,
 }
 
@@ -299,10 +321,10 @@ pub enum MoveStyle {
 #[ts(export)]
 pub enum ExileMode {
     Normal,
-    #[serde(rename = "bocaAbajo")]
+    #[serde(alias = "bocaAbajo")]
     FaceDown,
     /// Face down and without even the one exiling it looking at it.
-    #[serde(rename = "oculta")]
+    #[serde(alias = "oculta")]
     Hidden,
 }
 
@@ -310,9 +332,9 @@ pub enum ExileMode {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Side {
-    #[serde(rename = "arriba")]
+    #[serde(alias = "arriba")]
     Top,
-    #[serde(rename = "abajo")]
+    #[serde(alias = "abajo")]
     Bottom,
 }
 
@@ -320,11 +342,11 @@ pub enum Side {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum PtRow {
-    #[serde(rename = "otros")]
+    #[serde(alias = "otros")]
     Others,
-    #[serde(rename = "hastaFinDeTurno")]
+    #[serde(alias = "hastaFinDeTurno")]
     UntilEndOfTurn,
-    #[serde(rename = "fijo")]
+    #[serde(alias = "fijo")]
     Fixed,
 }
 
@@ -332,15 +354,15 @@ pub enum PtRow {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Comparison {
-    #[serde(rename = "menor")]
+    #[serde(alias = "menor")]
     Less,
-    #[serde(rename = "menorOIgual")]
+    #[serde(alias = "menorOIgual")]
     LessOrEqual,
-    #[serde(rename = "igual")]
+    #[serde(alias = "igual")]
     Equal,
-    #[serde(rename = "mayorOIgual")]
+    #[serde(alias = "mayorOIgual")]
     GreaterOrEqual,
-    #[serde(rename = "mayor")]
+    #[serde(alias = "mayor")]
     Greater,
 }
 
@@ -361,20 +383,20 @@ impl Comparison {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Filter {
-    #[serde(rename = "noTierra")]
+    #[serde(alias = "noTierra")]
     pub non_land: bool,
     /// `Legendary`, `Basic`, `Snow`…
-    #[serde(rename = "supertipo")]
+    #[serde(alias = "supertipo")]
     pub supertype: Option<String>,
     /// Type or subtype (`Creature`, `Forest`, `Equipment`…).
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: Option<String>,
     pub cmc: Option<(Comparison, u8)>,
     /// Any of these colors (`W`, `U`, `B`, `R`, `G`; `C` = colorless).
-    #[serde(rename = "colores")]
+    #[serde(alias = "colores")]
     pub colors: Vec<char>,
     /// That the name contains this.
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: Option<String>,
 }
 
@@ -418,29 +440,30 @@ impl Filter {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "n", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", content = "n", rename_all = "camelCase")]
 #[ts(export)]
 pub enum DigMode {
-    #[serde(rename = "hastaQueCoincida")]
+    #[serde(alias = "hastaQueCoincida")]
     UntilMatch,
-    #[serde(rename = "revelarN")]
+    #[serde(alias = "revelarN")]
     RevealN(u8),
 }
+crate::legacy_tags!(DigMode, [("tipo", "type")]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum DigRest {
-    #[serde(rename = "abajo")]
+    #[serde(alias = "abajo")]
     Bottom,
-    #[serde(rename = "abajoAlAzar")]
+    #[serde(alias = "abajoAlAzar")]
     BottomRandom,
-    #[serde(rename = "cementerio")]
+    #[serde(alias = "cementerio")]
     Graveyard,
-    #[serde(rename = "exilio")]
+    #[serde(alias = "exilio")]
     Exile,
     /// They stay on top (just reveal N).
-    #[serde(rename = "arriba")]
+    #[serde(alias = "arriba")]
     Top,
 }
 
@@ -451,29 +474,35 @@ pub enum ResolveMode {
     /// Permanents to the battlefield; instants and sorceries to the graveyard; abilities,
     /// gone.
     Auto,
-    #[serde(rename = "permanente")]
+    #[serde(alias = "permanente")]
     Permanent,
-    #[serde(rename = "hechizo")]
+    #[serde(alias = "hechizo")]
     Spell,
     /// The adventure half: to exile.
-    #[serde(rename = "mitadAventura")]
+    #[serde(alias = "mitadAventura")]
     AdventureHalf,
     /// The omen half: shuffled into the library.
-    #[serde(rename = "mitadOmen")]
+    #[serde(alias = "mitadOmen")]
     OmenHalf,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "valor", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "value",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum DiscardMode {
-    #[serde(rename = "todas")]
+    #[serde(alias = "todas")]
     All,
-    #[serde(rename = "alAzar")]
+    #[serde(alias = "alAzar")]
     Random(u32),
-    #[serde(rename = "elegidas")]
+    #[serde(alias = "elegidas")]
     Chosen(Vec<CardId>),
 }
+crate::legacy_tags!(DiscardMode, [("tipo", "type"), ("valor", "value")]);
 
 /// Where a new token comes from.
 // These are messages that are created, sent and applied once: it is not worth boxing
@@ -481,46 +510,48 @@ pub enum DiscardMode {
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
-    tag = "tipo",
+    remote = "Self",
+    tag = "type",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
 #[ts(export)]
 pub enum TokenSource {
     /// One of the tokens of the actor's deck (by its position in the list).
-    #[serde(rename = "delDeck")]
+    #[serde(alias = "delDeck")]
     FromDeck {
-        #[serde(rename = "indice")]
+        #[serde(alias = "indice")]
         index: u32,
     },
     /// A Scryfall card or token that the app has already prepared.
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     Card {
-        #[serde(rename = "origen")]
+        #[serde(alias = "origen")]
         origin: CardOrigin,
     },
-    #[serde(rename = "libre")]
+    #[serde(alias = "libre")]
     Free {
-        #[serde(rename = "nombre")]
+        #[serde(alias = "nombre")]
         name: String,
-        #[serde(rename = "fuerza")]
+        #[serde(alias = "fuerza")]
         power: Option<String>,
-        #[serde(rename = "resistencia")]
+        #[serde(alias = "resistencia")]
         toughness: Option<String>,
-        #[serde(rename = "colores")]
+        #[serde(alias = "colores")]
         colors: Vec<char>,
     },
 }
+crate::legacy_tags!(TokenSource, [("tipo", "type")]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Designation {
-    #[serde(rename = "monarca")]
+    #[serde(alias = "monarca")]
     Monarch,
-    #[serde(rename = "iniciativa")]
+    #[serde(alias = "iniciativa")]
     Initiative,
-    #[serde(rename = "bendicion")]
+    #[serde(alias = "bendicion")]
     Blessing,
 }
 
@@ -528,45 +559,45 @@ pub enum Designation {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum QuickMessage {
-    #[serde(rename = "espera")]
+    #[serde(alias = "espera")]
     Wait,
-    #[serde(rename = "respondo")]
+    #[serde(alias = "respondo")]
     Responding,
     Ok,
-    #[serde(rename = "paso")]
+    #[serde(alias = "paso")]
     Pass,
-    #[serde(rename = "tuTurno")]
+    #[serde(alias = "tuTurno")]
     YourTurn,
-    #[serde(rename = "pienso")]
+    #[serde(alias = "pienso")]
     LetMeThink,
     // ── Friendly phrases (v5): each screen writes them in its own language. ──
-    #[serde(rename = "holaATodos")]
+    #[serde(alias = "holaATodos")]
     HelloEveryone,
-    #[serde(rename = "buenaPartida")]
+    #[serde(alias = "buenaPartida")]
     GoodGame,
-    #[serde(rename = "buenaJugada")]
+    #[serde(alias = "buenaJugada")]
     NicePlay,
-    #[serde(rename = "jugadon")]
+    #[serde(alias = "jugadon")]
     GreatPlay,
-    #[serde(rename = "quePasada")]
+    #[serde(alias = "quePasada")]
     Awesome,
-    #[serde(rename = "gracias")]
+    #[serde(alias = "gracias")]
     Thanks,
-    #[serde(rename = "suerte")]
+    #[serde(alias = "suerte")]
     GoodLuck,
-    #[serde(rename = "animo")]
+    #[serde(alias = "animo")]
     CheerUp,
-    #[serde(rename = "buenMazo")]
+    #[serde(alias = "buenMazo")]
     NiceDeck,
-    #[serde(rename = "malaSuerte")]
+    #[serde(alias = "malaSuerte")]
     BadLuck,
-    #[serde(rename = "meHasPillado")]
+    #[serde(alias = "meHasPillado")]
     YouGotMe,
-    #[serde(rename = "perdon")]
+    #[serde(alias = "perdon")]
     Sorry,
-    #[serde(rename = "vuelvoEnseguida")]
+    #[serde(alias = "vuelvoEnseguida")]
     BeRightBack,
-    #[serde(rename = "otraMas")]
+    #[serde(alias = "otraMas")]
     OneMore,
 }
 
@@ -574,729 +605,735 @@ pub enum QuickMessage {
 // the large variants.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(tag = "que", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[ts(export)]
 pub enum Action {
     // ── Move ──
-    #[serde(rename = "mover")]
+    #[serde(alias = "mover")]
     Move {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Destination,
-        #[serde(rename = "como")]
+        #[serde(alias = "como")]
         how: Option<MoveStyle>,
     },
     // ── Card ──
-    #[serde(rename = "girar")]
+    #[serde(alias = "girar")]
     Tap {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "girada")]
+        #[serde(alias = "girada")]
         tapped: bool,
     },
-    #[serde(rename = "bocaAbajo")]
+    #[serde(alias = "bocaAbajo")]
     FaceDown {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "cambiarCara")]
+    #[serde(alias = "cambiarCara")]
     SwitchFace {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
     },
-    #[serde(rename = "contador")]
+    #[serde(alias = "contador")]
     Counter {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: String,
         delta: i32,
     },
-    #[serde(rename = "fijarContador")]
+    #[serde(alias = "fijarContador")]
     SetCounter {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: String,
-        #[serde(rename = "valor")]
+        #[serde(alias = "valor")]
         value: i32,
     },
-    #[serde(rename = "multiplicarContadores")]
+    #[serde(alias = "multiplicarContadores")]
     MultiplyCounters {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "por")]
+        #[serde(alias = "por")]
         by: u8,
     },
-    #[serde(rename = "contadorClave")]
+    #[serde(alias = "contadorClave")]
     KeywordCounter {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "palabra")]
+        #[serde(alias = "palabra")]
         keyword: String,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
     Pt {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "fila")]
+        #[serde(alias = "fila")]
         row: PtRow,
-        #[serde(rename = "valor")]
+        #[serde(alias = "valor")]
         value: Option<(i32, i32)>,
     },
-    #[serde(rename = "masXMasY")]
+    #[serde(alias = "masXMasY")]
     PlusXPlusY {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
         x: i32,
         y: i32,
-        #[serde(rename = "fila")]
+        #[serde(alias = "fila")]
         row: PtRow,
     },
-    #[serde(rename = "etiqueta")]
+    #[serde(alias = "etiqueta")]
     Label {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "etiqueta")]
+        #[serde(alias = "etiqueta")]
         label: Label,
-        #[serde(rename = "poner")]
+        #[serde(alias = "poner")]
         add: bool,
     },
-    #[serde(rename = "ponerBolita")]
+    #[serde(alias = "ponerBolita")]
     PutMarker {
-        #[serde(rename = "campoDe")]
+        #[serde(alias = "campoDe")]
         battlefield_of: PlayerId,
         pos: Pos,
         color: u8,
-        #[serde(rename = "tamano")]
+        #[serde(alias = "tamano")]
         size: Size,
     },
-    #[serde(rename = "moverBolita")]
+    #[serde(alias = "moverBolita")]
     MoveMarker {
         id: u32,
         pos: Pos,
     },
-    #[serde(rename = "quitarBolita")]
+    #[serde(alias = "quitarBolita")]
     RemoveMarker {
         id: u32,
     },
-    #[serde(rename = "adjuntar")]
+    #[serde(alias = "adjuntar")]
     Attach {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Option<CardId>,
     },
-    #[serde(rename = "faseFuera")]
+    #[serde(alias = "faseFuera")]
     PhaseOut {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "noEndereza")]
+    #[serde(alias = "noEndereza")]
     DoesNotUntap {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "resaltar")]
+    #[serde(alias = "resaltar")]
     Highlight {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
         color: Option<u8>,
     },
-    #[serde(rename = "copiaFicha")]
+    #[serde(alias = "copiaFicha")]
     TokenCopy {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
     },
-    #[serde(rename = "darControl")]
+    #[serde(alias = "darControl")]
     GiveControl {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: PlayerId,
     },
     /// Takes control of permanents another player controls (Control Magic, Threaten,
     /// Treachery…), along with whatever of theirs they carry. With `until_end_of_turn`
     /// they go back to whoever controlled them when the turn passes.
     /// Catalogue v2.
-    #[serde(rename = "tomarControl")]
+    #[serde(alias = "tomarControl")]
     TakeControl {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "hastaFinDeTurno")]
+        #[serde(alias = "hastaFinDeTurno")]
         until_end_of_turn: bool,
     },
     /// Does something **for another player**, as if they did it: make them draw, mill,
     /// discard (at random or the ones that have been seen), shuffle, exile their graveyard,
     /// show their hand, create a token for them… Only the actions accepted by `done_on_behalf`.
     /// Catalogue v2.
-    #[serde(rename = "porJugador")]
+    #[serde(alias = "porJugador")]
     PerPlayer {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "accion")]
+        #[serde(alias = "accion")]
         action: Box<Action>,
     },
     /// Looks (or stops looking) at another player's hand (Peek, Thoughtseize, Telepathy):
     /// whoever looks knows their cards, and since they see them, they can move them
     /// (discard the chosen one). Catalogue v2.
-    #[serde(rename = "mirarMano")]
+    #[serde(alias = "mirarMano")]
     LookAtHand {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "habilidadEnPila")]
+    #[serde(alias = "habilidadEnPila")]
     AbilityOnStack {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
     },
-    #[serde(rename = "flecha")]
+    #[serde(alias = "flecha")]
     Arrow {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: Endpoint,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Endpoint,
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: ArrowKind,
     },
     /// Removes my arrows (or only the ones starting at `from`).
-    #[serde(rename = "quitarFlechas")]
+    #[serde(alias = "quitarFlechas")]
     RemoveArrows {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: Option<Endpoint>,
     },
     /// Removes one specific arrow of mine (v7): the first one going from `from` to `to` with that `kind`.
-    #[serde(rename = "quitarFlecha")]
+    #[serde(alias = "quitarFlecha")]
     RemoveArrow {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: Endpoint,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Endpoint,
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: ArrowKind,
     },
     // ── Library ──
-    #[serde(rename = "robar")]
+    #[serde(alias = "robar")]
     Draw {
         n: u32,
     },
-    #[serde(rename = "moler")]
+    #[serde(alias = "moler")]
     Mill {
         n: u32,
     },
-    #[serde(rename = "manifestar")]
+    #[serde(alias = "manifestar")]
     Manifest {
         n: u32,
     },
-    #[serde(rename = "exiliarDeArriba")]
+    #[serde(alias = "exiliarDeArriba")]
     ExileFromTop {
         n: u32,
-        #[serde(rename = "modo")]
+        #[serde(alias = "modo")]
         mode: ExileMode,
     },
-    #[serde(rename = "mirar")]
+    #[serde(alias = "mirar")]
     Look {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
         n: u32,
-        #[serde(rename = "desde")]
+        #[serde(alias = "desde")]
         from_side: Side,
     },
     /// After `Look`: what was looked at, to its place (top in this order, bottom,
     /// graveyard or exile).
-    #[serde(rename = "ordenar")]
+    #[serde(alias = "ordenar")]
     Reorder {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
-        #[serde(rename = "arriba")]
+        #[serde(alias = "arriba")]
         top: Vec<CardId>,
-        #[serde(rename = "abajo")]
+        #[serde(alias = "abajo")]
         bottom: Vec<CardId>,
-        #[serde(rename = "cementerio")]
+        #[serde(alias = "cementerio")]
         graveyard: Vec<CardId>,
-        #[serde(rename = "exilio")]
+        #[serde(alias = "exilio")]
         exile: Vec<CardId>,
     },
-    #[serde(rename = "revelarArriba")]
+    #[serde(alias = "revelarArriba")]
     RevealTop {
         n: u32,
     },
     /// What is on top of the library stops being revealed (the opposite of `RevealTop`):
     /// only what had been seen by everyone; what someone looks at on their own does not
     /// change. Catalogue v2.
-    #[serde(rename = "ocultarArriba")]
+    #[serde(alias = "ocultarArriba")]
     HideTop {
         n: u32,
     },
-    #[serde(rename = "excavar")]
+    #[serde(alias = "excavar")]
     Dig {
-        #[serde(rename = "forma")]
+        #[serde(alias = "forma")]
         mode: DigMode,
-        #[serde(rename = "filtro")]
+        #[serde(alias = "filtro")]
         filter: Filter,
-        #[serde(rename = "pararTras")]
+        #[serde(alias = "pararTras")]
         stop_after: u8,
     },
     /// After `Dig`: the chosen ones to their place and the rest, all together.
-    #[serde(rename = "resolverExcavacion")]
+    #[serde(alias = "resolverExcavacion")]
     ResolveDig {
-        #[serde(rename = "elegidas")]
+        #[serde(alias = "elegidas")]
         chosen: Vec<(CardId, Destination)>,
-        #[serde(rename = "resto")]
+        #[serde(alias = "resto")]
         rest: Vec<CardId>,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: DigRest,
     },
     /// Shows the actor the whole library (`from`).
-    #[serde(rename = "buscar")]
+    #[serde(alias = "buscar")]
     Search {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
     },
     /// Forgets what was looked at in a library without shuffling it.
-    #[serde(rename = "dejarDeMirar")]
+    #[serde(alias = "dejarDeMirar")]
     StopLooking {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
     },
-    #[serde(rename = "deArribaRevelada")]
+    #[serde(alias = "deArribaRevelada")]
     PlayWithTopRevealed {
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "barajar")]
+    #[serde(alias = "barajar")]
     Shuffle,
     /// The hand to the bottom, shuffle and draw as many (or `draw`).
-    #[serde(rename = "rueda")]
+    #[serde(alias = "rueda")]
     Wheel {
-        #[serde(rename = "robar")]
+        #[serde(alias = "robar")]
         draw: Option<u32>,
     },
     // ── Whole battlefield ──
-    #[serde(rename = "enderezarTodo")]
+    #[serde(alias = "enderezarTodo")]
     UntapAll,
-    #[serde(rename = "organizar")]
+    #[serde(alias = "organizar")]
     Arrange,
-    #[serde(rename = "crearFicha")]
+    #[serde(alias = "crearFicha")]
     CreateToken {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: TokenSource,
-        #[serde(rename = "cantidad")]
+        #[serde(alias = "cantidad")]
         amount: u32,
         /// As a pile (a single card with `amount`).
-        #[serde(rename = "monton")]
+        #[serde(alias = "monton")]
         pile: bool,
         pos: Option<Pos>,
     },
     // ── Mulligan ──
     Mulligan,
-    #[serde(rename = "quedarseCon")]
+    #[serde(alias = "quedarseCon")]
     KeepHand {
-        #[serde(rename = "alFondo")]
+        #[serde(alias = "alFondo")]
         to_bottom: Vec<CardId>,
     },
     // ── Players ──
-    #[serde(rename = "vida")]
+    #[serde(alias = "vida")]
     Life {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
         delta: i32,
     },
-    #[serde(rename = "vidaATodos")]
+    #[serde(alias = "vidaATodos")]
     LifeToAll {
         delta: i32,
-        #[serde(rename = "soloOponentes")]
+        #[serde(alias = "soloOponentes")]
         opponents_only: bool,
     },
-    #[serde(rename = "drenar")]
+    #[serde(alias = "drenar")]
     Drain {
         n: i32,
     },
-    #[serde(rename = "extorsion")]
+    #[serde(alias = "extorsion")]
     Extort {
         n: i32,
     },
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     Poison {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
         delta: i32,
     },
-    #[serde(rename = "danoComandante")]
+    #[serde(alias = "danoComandante")]
     CommanderDamage {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "comandante")]
+        #[serde(alias = "comandante")]
         commander: CardId,
         delta: i32,
     },
-    #[serde(rename = "contadorJugador")]
+    #[serde(alias = "contadorJugador")]
     PlayerCounter {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: String,
         delta: i32,
     },
-    #[serde(rename = "designar")]
+    #[serde(alias = "designar")]
     Designate {
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: Designation,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Option<PlayerId>,
     },
-    #[serde(rename = "diaNoche")]
+    #[serde(alias = "diaNoche")]
     DayNight {
-        #[serde(rename = "valor")]
+        #[serde(alias = "valor")]
         value: Option<DayNight>,
     },
-    #[serde(rename = "lanzamientos")]
+    #[serde(alias = "lanzamientos")]
     CastCount {
-        #[serde(rename = "comandante")]
+        #[serde(alias = "comandante")]
         commander: CardId,
         delta: i32,
     },
-    #[serde(rename = "sinCosteExtra")]
+    #[serde(alias = "sinCosteExtra")]
     NoExtraCost {
-        #[serde(rename = "comandante")]
+        #[serde(alias = "comandante")]
         commander: CardId,
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "revelarMano")]
+    #[serde(alias = "revelarMano")]
     RevealHand {
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
     /// Shows these cards to everyone, including those only watching (a card from the hand:
     /// Duress, Reveal; or because someone asks to see it). Catalogue v2.
-    #[serde(rename = "mostrarATodos")]
+    #[serde(alias = "mostrarATodos")]
     ShowEveryone {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
     },
     /// Covers them again: no one sees them anymore other than those who see them because of
     /// their zone. Catalogue v2.
-    #[serde(rename = "dejarDeMostrar")]
+    #[serde(alias = "dejarDeMostrar")]
     StopShowing {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
     },
-    #[serde(rename = "revelarA")]
+    #[serde(alias = "revelarA")]
     RevealTo {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Vec<PlayerId>,
     },
-    #[serde(rename = "jugarBocaAbajo")]
+    #[serde(alias = "jugarBocaAbajo")]
     PlayFaceDown {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
         pos: Option<Pos>,
     },
-    #[serde(rename = "descartar")]
+    #[serde(alias = "descartar")]
     Discard {
-        #[serde(rename = "modo")]
+        #[serde(alias = "modo")]
         mode: DiscardMode,
     },
-    #[serde(rename = "eliminar")]
+    #[serde(alias = "eliminar")]
     Eliminate {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "por")]
+        #[serde(alias = "por")]
         by: Option<PlayerId>,
     },
-    #[serde(rename = "conceder")]
+    #[serde(alias = "conceder")]
     Concede,
-    #[serde(rename = "vidaFantasma")]
+    #[serde(alias = "vidaFantasma")]
     GhostLife {
         delta: i32,
     },
-    #[serde(rename = "danoComandanteFantasma")]
+    #[serde(alias = "danoComandanteFantasma")]
     GhostCommanderDamage {
-        #[serde(rename = "comandante")]
+        #[serde(alias = "comandante")]
         commander: CardId,
         delta: i32,
     },
-    #[serde(rename = "verFantasma")]
+    #[serde(alias = "verFantasma")]
     ShowGhost {
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
     /// Catalogue v4.
-    #[serde(rename = "venenoFantasma")]
+    #[serde(alias = "venenoFantasma")]
     GhostPoison {
         delta: i32,
     },
     /// Catalogue v6: another imagined opponent, with the game's starting life.
-    #[serde(rename = "anadirFantasma")]
+    #[serde(alias = "anadirFantasma")]
     AddGhost,
     /// Catalogue v6. `ghost` is its position in `extra_ghosts`; the first one is not removed.
-    #[serde(rename = "quitarFantasma")]
+    #[serde(alias = "quitarFantasma")]
     RemoveGhost {
-        #[serde(rename = "fantasma")]
+        #[serde(alias = "fantasma")]
         ghost: u8,
     },
     /// Catalogue v6.
-    #[serde(rename = "vidaOtroFantasma")]
+    #[serde(alias = "vidaOtroFantasma")]
     OtherGhostLife {
-        #[serde(rename = "fantasma")]
+        #[serde(alias = "fantasma")]
         ghost: u8,
         delta: i32,
     },
     /// Catalogue v6.
-    #[serde(rename = "danoComandanteOtroFantasma")]
+    #[serde(alias = "danoComandanteOtroFantasma")]
     OtherGhostCommanderDamage {
-        #[serde(rename = "fantasma")]
+        #[serde(alias = "fantasma")]
         ghost: u8,
-        #[serde(rename = "comandante")]
+        #[serde(alias = "comandante")]
         commander: CardId,
         delta: i32,
     },
     /// Catalogue v6.
-    #[serde(rename = "venenoOtroFantasma")]
+    #[serde(alias = "venenoOtroFantasma")]
     OtherGhostPoison {
-        #[serde(rename = "fantasma")]
+        #[serde(alias = "fantasma")]
         ghost: u8,
         delta: i32,
     },
-    #[serde(rename = "senal")]
+    #[serde(alias = "senal")]
     Signal {
-        #[serde(rename = "senal")]
+        #[serde(alias = "senal")]
         signal: Option<Signal>,
     },
     // ── Turn ──
-    #[serde(rename = "pasarTurno")]
+    #[serde(alias = "pasarTurno")]
     PassTurn,
-    #[serde(rename = "turnoExtra")]
+    #[serde(alias = "turnoExtra")]
     ExtraTurn {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
     },
-    #[serde(rename = "pausar")]
+    #[serde(alias = "pausar")]
     Pause {
-        #[serde(rename = "si")]
+        #[serde(alias = "si")]
         value: bool,
     },
-    #[serde(rename = "saltarTurno")]
+    #[serde(alias = "saltarTurno")]
     SkipTurn {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
     },
-    #[serde(rename = "reiniciar")]
+    #[serde(alias = "reiniciar")]
     Restart,
     // ── Randomness ──
-    #[serde(rename = "tirarDados")]
+    #[serde(alias = "tirarDados")]
     RollDice {
         /// (faces, count)
-        #[serde(rename = "dados")]
+        #[serde(alias = "dados")]
         dice: Vec<(u8, u8)>,
     },
-    #[serde(rename = "moneda")]
+    #[serde(alias = "moneda")]
     Coin {
-        #[serde(rename = "cuantas")]
+        #[serde(alias = "cuantas")]
         count: u8,
-        #[serde(rename = "hastaPerder")]
+        #[serde(alias = "hastaPerder")]
         until_lost: bool,
-        #[serde(rename = "pulgares")]
+        #[serde(alias = "pulgares")]
         thumbs: u8,
     },
-    #[serde(rename = "dadoPlanar")]
+    #[serde(alias = "dadoPlanar")]
     PlanarDie,
     // ── Planechase / Archenemy ──
     Planeswalk,
-    #[serde(rename = "ponerEnMarcha")]
+    #[serde(alias = "ponerEnMarcha")]
     SetInMotion,
-    #[serde(rename = "abandonarPlan")]
+    #[serde(alias = "abandonarPlan")]
     AbandonScheme {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
     },
     // ── Stack ──
-    #[serde(rename = "resolver")]
+    #[serde(alias = "resolver")]
     Resolve {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
-        #[serde(rename = "como")]
+        #[serde(alias = "como")]
         how: ResolveMode,
     },
-    #[serde(rename = "apilarDespues")]
+    #[serde(alias = "apilarDespues")]
     StackAfter {
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
     },
     // ── Piles ──
-    #[serde(rename = "amontonar")]
+    #[serde(alias = "amontonar")]
     Pile {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
     },
-    #[serde(rename = "sacarDelMonton")]
+    #[serde(alias = "sacarDelMonton")]
     TakeFromPile {
-        #[serde(rename = "monton")]
+        #[serde(alias = "monton")]
         pile: CardId,
         n: u32,
     },
-    #[serde(rename = "cambiarMonton")]
+    #[serde(alias = "cambiarMonton")]
     SwapPile {
-        #[serde(rename = "monton")]
+        #[serde(alias = "monton")]
         pile: CardId,
         delta: i32,
     },
-    #[serde(rename = "separar")]
+    #[serde(alias = "separar")]
     Detach {
-        #[serde(rename = "monton")]
+        #[serde(alias = "monton")]
         pile: CardId,
     },
     // ── Exile, graveyard ──
-    #[serde(rename = "agrupar")]
+    #[serde(alias = "agrupar")]
     Group {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<CardId>,
-        #[serde(rename = "bajo")]
+        #[serde(alias = "bajo")]
         under: Option<CardId>,
     },
-    #[serde(rename = "alAzarDe")]
+    #[serde(alias = "alAzarDe")]
     RandomFrom {
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: Zone,
-        #[serde(rename = "filtro")]
+        #[serde(alias = "filtro")]
         filter: Filter,
-        #[serde(rename = "a")]
+        #[serde(alias = "a")]
         to: Zone,
     },
-    #[serde(rename = "todoAlFondoAlAzar")]
+    #[serde(alias = "todoAlFondoAlAzar")]
     AllToBottomRandom {
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: Zone,
     },
-    #[serde(rename = "barajarTodoDentro")]
+    #[serde(alias = "barajarTodoDentro")]
     ShuffleAllIn {
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: Zone,
     },
-    #[serde(rename = "exiliarTodo")]
+    #[serde(alias = "exiliarTodo")]
     ExileAll {
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: Zone,
     },
     // ── Sparring ──
-    #[serde(rename = "intensidadSparring")]
+    #[serde(alias = "intensidadSparring")]
     SparringIntensity {
-        #[serde(rename = "intensidad")]
+        #[serde(alias = "intensidad")]
         intensity: Intensity,
     },
-    #[serde(rename = "decidirSparring")]
+    #[serde(alias = "decidirSparring")]
     DecideSparring {
         #[ts(type = "number")]
-        #[serde(rename = "reaccion")]
+        #[serde(alias = "reaccion")]
         reaction: u64,
         decision: Decision,
         /// In a sacrifice, the one the player chooses.
-        #[serde(rename = "eleccion")]
+        #[serde(alias = "eleccion")]
         choice: Option<CardId>,
     },
     // ── Communication ──
     Chat {
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
     },
-    #[serde(rename = "aviso")]
+    #[serde(alias = "aviso")]
     QuickNotice {
-        #[serde(rename = "tipo")]
+        #[serde(alias = "tipo")]
         kind: QuickMessage,
     },
     // ── Notes (v3) ──
     /// Writes down a note by whoever asks.
-    #[serde(rename = "ponerNota")]
+    #[serde(alias = "ponerNota")]
     AddNote {
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
-        #[serde(rename = "temporal")]
+        #[serde(alias = "temporal")]
         temporary: bool,
-        #[serde(rename = "privada")]
+        #[serde(alias = "privada")]
         private: bool,
     },
     /// Changes one of your own notes (the text, whether it is temporary or private).
-    #[serde(rename = "editarNota")]
+    #[serde(alias = "editarNota")]
     EditNote {
         id: u32,
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
-        #[serde(rename = "temporal")]
+        #[serde(alias = "temporal")]
         temporary: bool,
-        #[serde(rename = "privada")]
+        #[serde(alias = "privada")]
         private: bool,
     },
-    #[serde(rename = "quitarNota")]
+    #[serde(alias = "quitarNota")]
     RemoveNote {
         id: u32,
     },
     /// Several cards to the battlefield of `player` (the actor's otherwise), each at its
     /// point: what is dropped after dragging several. Like one `Move` per card, but in a
     /// single event (they arrive together and are undone together). v4.
-    #[serde(rename = "colocar")]
+    #[serde(alias = "colocar")]
     Place {
-        #[serde(rename = "cartas")]
+        #[serde(alias = "cartas")]
         cards: Vec<(CardId, Pos)>,
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: Option<PlayerId>,
     },
     /// Like `AddNote`, already attached to a battlefield card (catalogue v4).
-    #[serde(rename = "notaEnCarta")]
+    #[serde(alias = "notaEnCarta")]
     NoteOnCard {
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
-        #[serde(rename = "temporal")]
+        #[serde(alias = "temporal")]
         temporary: bool,
-        #[serde(rename = "privada")]
+        #[serde(alias = "privada")]
         private: bool,
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: Option<CardId>,
     },
     /// Attaches one of your own notes to a battlefield card, or detaches it (`None`). v4.
-    #[serde(rename = "atarNota")]
+    #[serde(alias = "atarNota")]
     AttachNote {
         id: u32,
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: Option<CardId>,
     },
     /// Changes the playmat of whoever asks (or removes it with `None`) mid-game: that way
     /// the others see it. Only an own image (catalogue v8).
-    #[serde(rename = "cambiarTapete")]
+    #[serde(alias = "cambiarTapete")]
     ChangePlaymat {
-        #[serde(rename = "tapete")]
+        #[serde(alias = "tapete")]
         playmat: Option<ImageRef>,
     },
     // ── End ──
-    #[serde(rename = "terminar")]
+    #[serde(alias = "terminar")]
     Finish {
-        #[serde(rename = "resultado")]
+        #[serde(alias = "resultado")]
         outcome: Outcome,
     },
     // ── Undo ──
-    #[serde(rename = "deshacer")]
+    #[serde(alias = "deshacer")]
     Undo {
         #[ts(type = "number | null")]
-        #[serde(rename = "hasta")]
+        #[serde(alias = "hasta")]
         until: Option<u64>,
     },
-    #[serde(rename = "rehacer")]
+    #[serde(alias = "rehacer")]
     Redo,
 }
+crate::legacy_tags!(Action, [("que", "type")]);
 
 impl Action {
     /// What does not change the game and is not undone (it goes into the log all the same).

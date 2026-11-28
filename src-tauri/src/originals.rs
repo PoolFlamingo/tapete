@@ -174,10 +174,8 @@ pub struct FooterReading {
     /// Set code, in lowercase ("neo").
     pub set: String,
     /// Collector number without leading zeros ("250").
-    #[serde(rename = "numero")]
     pub number: String,
     /// Language with the Scryfall code ("es"), if present.
-    #[serde(rename = "idioma")]
     pub language: Option<String>,
 }
 

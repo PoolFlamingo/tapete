@@ -17,51 +17,51 @@ use super::model::{CardData, FaceData};
 #[ts(export)]
 pub enum CardLayout {
     Normal,
-    #[serde(rename = "ficha")]
+    #[serde(alias = "ficha")]
     Token,
     Planeswalker,
     Saga,
-    #[serde(rename = "clase")]
+    #[serde(alias = "clase")]
     Class,
-    #[serde(rename = "caso")]
+    #[serde(alias = "caso")]
     Case,
-    #[serde(rename = "partida")]
+    #[serde(alias = "partida")]
     Split,
-    #[serde(rename = "fusionar")]
+    #[serde(alias = "fusionar")]
     Fuse,
-    #[serde(rename = "secuela")]
+    #[serde(alias = "secuela")]
     Aftermath,
-    #[serde(rename = "habitacion")]
+    #[serde(alias = "habitacion")]
     Room,
-    #[serde(rename = "aventura")]
+    #[serde(alias = "aventura")]
     Adventure,
     /// Prepare: like adventure, with the spell on the right.
-    #[serde(rename = "preparar")]
+    #[serde(alias = "preparar")]
     Prepare,
     Flip,
-    #[serde(rename = "transformable")]
+    #[serde(alias = "transformable")]
     Transform,
     Mdfc,
-    #[serde(rename = "batalla")]
+    #[serde(alias = "batalla")]
     Battle,
     Meld,
     Reversible,
-    #[serde(rename = "fichaDosCaras")]
+    #[serde(alias = "fichaDosCaras")]
     DoubleFacedToken,
     Leveler,
-    #[serde(rename = "prototipo")]
+    #[serde(alias = "prototipo")]
     Prototype,
-    #[serde(rename = "mutar")]
+    #[serde(alias = "mutar")]
     Mutate,
-    #[serde(rename = "estacion")]
+    #[serde(alias = "estacion")]
     Station,
-    #[serde(rename = "emblema")]
+    #[serde(alias = "emblema")]
     Emblem,
-    #[serde(rename = "mazmorra")]
+    #[serde(alias = "mazmorra")]
     Dungeon,
-    #[serde(rename = "plano")]
+    #[serde(alias = "plano")]
     Plane,
-    #[serde(rename = "plan")]
+    #[serde(alias = "plan")]
     Scheme,
     Vanguard,
 }
@@ -249,18 +249,14 @@ pub struct LayoutPart {
     /// The mark on the left (`+1`, `I, II`, `2-6`, `8+`…).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "marca")]
     pub mark: Option<String>,
     /// The header (`{1}{U}: Nivel 2`, `Resolver`…).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "cabecera")]
     pub header: Option<String>,
-    #[serde(rename = "texto")]
     pub text: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "fr")]
     pub pt: Option<String>,
 }
 
@@ -269,17 +265,13 @@ pub struct LayoutPart {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LayoutSummary {
-    #[serde(rename = "maquetacion")]
     pub card_layout: CardLayout,
-    #[serde(rename = "carasImpresas")]
     pub printed_faces: u32,
     /// The text split into abilities, chapters, levels… (empty if it is
     /// normal text or does not follow the pattern).
-    #[serde(rename = "partes")]
     pub parts: Vec<LayoutPart>,
     /// Whether this face (or part) has its own art; if not, it shows that of
     /// the first one (the second part of an adventure or a flip).
-    #[serde(rename = "artePropio")]
     pub own_art: bool,
 }
 

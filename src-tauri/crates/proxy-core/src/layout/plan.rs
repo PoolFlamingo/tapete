@@ -82,7 +82,7 @@ pub struct Slot {
     pub bleed_full_mm: f64,
     /// The language of this slot's Tapete seal (`seal::card_language`): used by the
     /// thumbnail and the PDF, so the screen decides nothing.
-    #[serde(rename = "sello")]
+    #[serde(alias = "sello")]
     pub seal: crate::design::model::DesignLang,
 }
 

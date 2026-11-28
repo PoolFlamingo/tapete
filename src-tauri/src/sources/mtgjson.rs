@@ -156,17 +156,13 @@ pub fn english_names(cache: &Path, name: &str, language: &str) -> Option<Vec<Str
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LanguageNamesInfo {
-    #[serde(rename = "descargado")]
     pub downloaded: bool,
     /// When it was downloaded (ms since 1970).
     #[ts(type = "number | null")]
-    #[serde(rename = "fecha")]
     pub date: Option<i64>,
-    #[serde(rename = "nombres")]
     pub names: u32,
     /// What is downloaded (the zip), in approximate bytes.
     #[ts(type = "number")]
-    #[serde(rename = "tamano")]
     pub size: u64,
 }
 
@@ -196,9 +192,7 @@ pub fn info(cache: &Path) -> LanguageNamesInfo {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum NamesPhase {
-    #[serde(rename = "bajando")]
     Downloading,
-    #[serde(rename = "leyendo")]
     Reading,
 }
 

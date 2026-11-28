@@ -30,21 +30,21 @@ pub struct TableView {
     #[ts(type = "number")]
     pub version: u64,
     /// Who is looking (`None` = spectator or replay).
-    #[serde(rename = "yo")]
+    #[serde(alias = "yo")]
     pub me: Option<PlayerId>,
-    #[serde(rename = "formato")]
+    #[serde(alias = "formato")]
     pub format: Format,
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: Variants,
-    #[serde(rename = "opciones")]
+    #[serde(alias = "opciones")]
     pub options: Options,
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<PlayerView>,
     /// Sorted by id.
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: Vec<CardView>,
     /// Sorted by zone.
-    #[serde(rename = "zonas")]
+    #[serde(alias = "zonas")]
     pub zones: Vec<ZoneView>,
     pub general: GeneralView,
 }
@@ -53,28 +53,28 @@ pub struct TableView {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GeneralView {
-    #[serde(rename = "turno")]
+    #[serde(alias = "turno")]
     pub turn: Turn,
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     pub teams: Vec<Team>,
-    #[serde(rename = "flechas")]
+    #[serde(alias = "flechas")]
     pub arrows: Vec<Arrow>,
-    #[serde(rename = "bolitas")]
+    #[serde(alias = "bolitas")]
     pub markers: Vec<Marker>,
     /// The notes this viewer can read (private ones, only their author).
-    #[serde(rename = "notas")]
+    #[serde(alias = "notas")]
     pub notes: Vec<Note>,
-    #[serde(rename = "designaciones")]
+    #[serde(alias = "designaciones")]
     pub designations: Designations,
-    #[serde(rename = "pausada")]
+    #[serde(alias = "pausada")]
     pub paused: bool,
-    #[serde(rename = "fantasma")]
+    #[serde(alias = "fantasma")]
     pub ghost: Option<GhostLife>,
-    #[serde(rename = "fantasmasExtra")]
+    #[serde(alias = "fantasmasExtra")]
     pub extra_ghosts: Vec<GhostLife>,
     pub sparring: SparringState,
     pub mulligan: Option<MulliganState>,
-    #[serde(rename = "fin")]
+    #[serde(alias = "fin")]
     pub end: Option<Outcome>,
 }
 
@@ -83,42 +83,42 @@ pub struct GeneralView {
 #[ts(export)]
 pub struct PlayerView {
     pub id: PlayerId,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub color: String,
-    #[serde(rename = "equipo")]
+    #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
-    #[serde(rename = "vida")]
+    #[serde(alias = "vida")]
     pub life: i32,
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     pub poison: i32,
-    #[serde(rename = "contadores")]
+    #[serde(alias = "contadores")]
     pub counters: BTreeMap<String, i32>,
-    #[serde(rename = "danoComandante")]
+    #[serde(alias = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
-    #[serde(rename = "lanzamientos")]
+    #[serde(alias = "lanzamientos")]
     pub cast_count: BTreeMap<CardId, u32>,
-    #[serde(rename = "sinCosteExtra")]
+    #[serde(alias = "sinCosteExtra")]
     pub no_extra_cost: Vec<CardId>,
-    #[serde(rename = "tapete")]
+    #[serde(alias = "tapete")]
     pub playmat: Option<ImageRef>,
     pub mulligans: u8,
-    #[serde(rename = "eliminado")]
+    #[serde(alias = "eliminado")]
     pub eliminated: Option<Elimination>,
     /// Has reached a limit (life, poison, commander) and has not been eliminated: the table
     /// warns and the person confirms it (G8).
-    #[serde(rename = "fueraDeJuego")]
+    #[serde(alias = "fueraDeJuego")]
     pub out_of_game: Option<Cause>,
-    #[serde(rename = "manoRevelada")]
+    #[serde(alias = "manoRevelada")]
     pub hand_revealed: bool,
-    #[serde(rename = "deArribaRevelada")]
+    #[serde(alias = "deArribaRevelada")]
     pub top_revealed: bool,
-    #[serde(rename = "senal")]
+    #[serde(alias = "senal")]
     pub signal: Option<Signal>,
     /// The tokens of their deck (only the viewer's).
-    #[serde(rename = "fichas")]
+    #[serde(alias = "fichas")]
     pub tokens: Vec<CardOrigin>,
-    #[serde(rename = "dorso")]
+    #[serde(alias = "dorso")]
     pub back: ImageRef,
 }
 
@@ -127,61 +127,61 @@ pub struct PlayerView {
 #[ts(export)]
 pub struct CardView {
     pub id: CardId,
-    #[serde(rename = "zona")]
+    #[serde(alias = "zona")]
     pub zone: ZoneRef,
-    #[serde(rename = "dueno")]
+    #[serde(alias = "dueno")]
     pub owner: PlayerId,
-    #[serde(rename = "controlador")]
+    #[serde(alias = "controlador")]
     pub controller: PlayerId,
     /// `None`: face down and not known to them.
-    #[serde(rename = "origen")]
+    #[serde(alias = "origen")]
     pub origin: Option<CardOrigin>,
-    #[serde(rename = "dorso")]
+    #[serde(alias = "dorso")]
     pub back: ImageRef,
-    #[serde(rename = "cara")]
+    #[serde(alias = "cara")]
     pub face: u8,
-    #[serde(rename = "girada")]
+    #[serde(alias = "girada")]
     pub tapped: bool,
-    #[serde(rename = "bocaAbajo")]
+    #[serde(alias = "bocaAbajo")]
     pub face_down: bool,
-    #[serde(rename = "faseFuera")]
+    #[serde(alias = "faseFuera")]
     pub phased_out: bool,
-    #[serde(rename = "noEndereza")]
+    #[serde(alias = "noEndereza")]
     pub does_not_untap: bool,
-    #[serde(rename = "contadores")]
+    #[serde(alias = "contadores")]
     pub counters: BTreeMap<String, i32>,
-    #[serde(rename = "palabrasClave")]
+    #[serde(alias = "palabrasClave")]
     pub keywords: Vec<String>,
-    #[serde(rename = "etiquetas")]
+    #[serde(alias = "etiquetas")]
     pub labels: Vec<Label>,
     pub pt: Pt,
-    #[serde(rename = "adjuntaA")]
+    #[serde(alias = "adjuntaA")]
     pub attached_to: Option<CardId>,
     /// With control stolen until end of turn: whom it goes back to.
-    #[serde(rename = "devolverA")]
+    #[serde(alias = "devolverA")]
     pub return_to: Option<PlayerId>,
     pub pos: Option<Pos>,
     pub z: u32,
-    #[serde(rename = "resaltada")]
+    #[serde(alias = "resaltada")]
     pub highlighted: Option<u8>,
-    #[serde(rename = "esFicha")]
+    #[serde(alias = "esFicha")]
     pub is_token: bool,
-    #[serde(rename = "copiaDe")]
+    #[serde(alias = "copiaDe")]
     pub copy_of: Option<CardId>,
-    #[serde(rename = "cantidad")]
+    #[serde(alias = "cantidad")]
     pub amount: u32,
-    #[serde(rename = "agrupadaBajo")]
+    #[serde(alias = "agrupadaBajo")]
     pub grouped_under: Option<CardId>,
-    #[serde(rename = "llegoEnRonda")]
+    #[serde(alias = "llegoEnRonda")]
     pub entered_round: u32,
-    #[serde(rename = "habilidad")]
+    #[serde(alias = "habilidad")]
     pub ability: Option<String>,
     /// The viewer is looking at it (scry, search): so the screen knows what to show in the
     /// dialog.
-    #[serde(rename = "mirada")]
+    #[serde(alias = "mirada")]
     pub gaze: bool,
     /// Revealed to everyone (in a hidden zone).
-    #[serde(rename = "revelada")]
+    #[serde(alias = "revelada")]
     pub revealed: bool,
 }
 
@@ -189,15 +189,15 @@ pub struct CardView {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ZoneView {
-    #[serde(rename = "zona")]
+    #[serde(alias = "zona")]
     pub zone: ZoneRef,
-    #[serde(rename = "cuantas")]
+    #[serde(alias = "cuantas")]
     pub count: u32,
     /// The cards in order, if the viewer sees the zone.
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: Option<Vec<CardId>>,
     /// In a hidden zone, the ones they know and their place.
-    #[serde(rename = "visibles")]
+    #[serde(alias = "visibles")]
     pub visible: Vec<(u32, CardId)>,
 }
 
@@ -208,13 +208,13 @@ pub struct ZoneView {
 pub struct ViewPatch {
     #[ts(type = "number")]
     pub version: u64,
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: Vec<CardView>,
-    #[serde(rename = "quitadas")]
+    #[serde(alias = "quitadas")]
     pub removed: Vec<CardId>,
-    #[serde(rename = "zonas")]
+    #[serde(alias = "zonas")]
     pub zones: Vec<ZoneView>,
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<PlayerView>,
     pub general: Option<GeneralView>,
 }

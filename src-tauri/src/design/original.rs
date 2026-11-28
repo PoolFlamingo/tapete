@@ -28,7 +28,7 @@ const REPO: &str = "https://raw.githubusercontent.com/Investigamer/cardconjurer"
 pub(crate) struct ImageList {
     commit: String,
     base: String,
-    #[serde(rename = "imagenes")]
+    #[serde(alias = "imagenes")]
     images: BTreeMap<String, String>,
 }
 
@@ -43,9 +43,7 @@ pub(crate) fn list() -> AppResult<ImageList> {
 #[ts(export)]
 pub struct OriginalInfo {
     /// They are all there and the pack has loaded.
-    #[serde(rename = "listo")]
     pub ready: bool,
-    #[serde(rename = "faltan")]
     pub missing: u32,
     pub total: u32,
 }
@@ -124,12 +122,18 @@ pub fn load(
     else {
         return whole;
     };
-    let Some(styles) = def.get("estilos").and_then(Value::as_object) else {
+    // `estilos` in a definition written by 4.1.
+    let key = if def.get("styles").is_some() {
+        "styles"
+    } else {
+        "estilos"
+    };
+    let Some(styles) = def.get(key).and_then(Value::as_object) else {
         return whole;
     };
     let with_given = |remaining: Map<String, Value>| {
         let mut d = def.clone();
-        d["estilos"] = Value::Object(remaining);
+        d[key] = Value::Object(remaining);
         let mut t = texts.clone();
         t.insert("pack.json".into(), d.to_string());
         Pack::load_with_images(t, images.clone())

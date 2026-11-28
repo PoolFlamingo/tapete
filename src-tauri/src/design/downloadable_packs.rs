@@ -34,17 +34,17 @@ pub(crate) struct Manifest {
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct DownloadablePack {
     id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     name: String,
     commit: String,
     /// The pack folder inside the repository (`balatro/`).
-    #[serde(rename = "carpeta")]
+    #[serde(alias = "carpeta")]
     folder: String,
     /// The pack files (path inside the folder → SHA-256).
-    #[serde(rename = "ficheros")]
+    #[serde(alias = "ficheros")]
     files: std::collections::BTreeMap<String, String>,
     #[serde(default)]
-    #[serde(rename = "letras")]
+    #[serde(alias = "letras")]
     fonts: Vec<DownloadableFont>,
     #[serde(default)]
     extras: Vec<Extra>,
@@ -52,12 +52,12 @@ pub(crate) struct DownloadablePack {
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct DownloadableFont {
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     path: String,
     sha256: String,
-    #[serde(rename = "licencia")]
+    #[serde(alias = "licencia")]
     license: String,
-    #[serde(rename = "licencia_sha256")]
+    #[serde(alias = "licencia_sha256")]
     license_sha256: String,
 }
 
@@ -66,14 +66,14 @@ pub(crate) struct DownloadableFont {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Extra {
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     pub path: String,
     #[serde(skip_serializing)]
     #[ts(skip)]
     pub sha256: String,
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: ExtraKind,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
 }
 
@@ -81,13 +81,13 @@ pub struct Extra {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ExtraKind {
-    #[serde(rename = "reverso")]
+    #[serde(alias = "reverso")]
     Back,
-    #[serde(rename = "ficha")]
+    #[serde(alias = "ficha")]
     Token,
-    #[serde(rename = "tierra")]
+    #[serde(alias = "tierra")]
     Land,
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     Card,
 }
 
@@ -97,12 +97,9 @@ pub enum ExtraKind {
 #[ts(export)]
 pub struct DownloadablePackInfo {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
     /// Fully downloaded and loaded.
-    #[serde(rename = "listo")]
     pub ready: bool,
-    #[serde(rename = "faltan")]
     pub missing: u32,
     pub total: u32,
     /// What everything weighs (bytes, approximate).
@@ -368,7 +365,6 @@ pub fn deck_packs(
 #[ts(export)]
 pub struct MissingPack {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
     /// The "Original" frames (downloaded with `original_download`); otherwise, one of the packs
     /// repository (`pack_downloadable_download`).

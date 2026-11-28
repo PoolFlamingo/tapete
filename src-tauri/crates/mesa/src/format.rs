@@ -13,7 +13,7 @@ pub enum Format {
     /// 60 cards.
     Constructed,
     Limited,
-    #[serde(rename = "libre")]
+    #[serde(alias = "libre")]
     Free,
 }
 
@@ -21,7 +21,7 @@ pub enum Format {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Variants {
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     pub teams: TeamMode,
     pub archenemy: Option<PlayerId>,
     pub planechase: bool,
@@ -29,7 +29,7 @@ pub struct Variants {
     /// hand is as private as an opponent's). Off by default: being a new field, games saved
     /// before stay as they were for teams (they see each other).
     #[serde(default)]
-    #[serde(rename = "manoPrivadaEnEquipo")]
+    #[serde(alias = "manoPrivadaEnEquipo")]
     pub private_hands_in_team: bool,
 }
 
@@ -45,36 +45,37 @@ impl Variants {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum TeamMode {
     #[default]
-    #[serde(rename = "ninguno")]
+    #[serde(alias = "ninguno")]
     None,
     #[serde(rename_all = "camelCase")]
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     Teams {
-        #[serde(rename = "fuegoAmigo")]
+        #[serde(alias = "fuegoAmigo")]
         friendly_fire: bool,
     },
     /// Two-Headed Giant: teams of two with shared life.
-    #[serde(rename = "dosCabezas")]
+    #[serde(alias = "dosCabezas")]
     TwoHeadedGiant,
 }
+crate::legacy_tags!(TeamMode, [("tipo", "type")]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum MulliganMode {
-    #[serde(rename = "londres")]
+    #[serde(alias = "londres")]
     London,
-    #[serde(rename = "londresPrimeroGratis")]
+    #[serde(alias = "londresPrimeroGratis")]
     LondonFirstFree,
     /// Keeping without putting anything on the bottom, with no mulligan limit.
-    #[serde(rename = "amistoso")]
+    #[serde(alias = "amistoso")]
     Friendly,
     /// Put on the bottom whichever you want.
-    #[serde(rename = "libre")]
+    #[serde(alias = "libre")]
     Free,
 }
 
@@ -83,15 +84,15 @@ pub enum MulliganMode {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Assists {
-    #[serde(rename = "robarAlEmpezar")]
+    #[serde(alias = "robarAlEmpezar")]
     pub draw_at_start: bool,
-    #[serde(rename = "enderezarAlEmpezar")]
+    #[serde(alias = "enderezarAlEmpezar")]
     pub untap_at_start: bool,
-    #[serde(rename = "impuestoAutomatico")]
+    #[serde(alias = "impuestoAutomatico")]
     pub automatic_tax: bool,
-    #[serde(rename = "contadoresAlEntrar")]
+    #[serde(alias = "contadoresAlEntrar")]
     pub counters_on_enter: bool,
-    #[serde(rename = "avisarVidaCero")]
+    #[serde(alias = "avisarVidaCero")]
     pub warn_zero_life: bool,
 }
 
@@ -111,23 +112,23 @@ impl Default for Assists {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Options {
-    #[serde(rename = "vidaInicial")]
+    #[serde(alias = "vidaInicial")]
     pub starting_life: i32,
-    #[serde(rename = "manoInicial")]
+    #[serde(alias = "manoInicial")]
     pub starting_hand: u8,
     pub mulligan: MulliganMode,
     /// The first to play does not draw on their first turn.
-    #[serde(rename = "primeroNoRoba")]
+    #[serde(alias = "primeroNoRoba")]
     pub first_player_skips_draw: bool,
-    #[serde(rename = "ayudas")]
+    #[serde(alias = "ayudas")]
     pub assists: Assists,
-    #[serde(rename = "limiteVeneno")]
+    #[serde(alias = "limiteVeneno")]
     pub poison_limit: i32,
-    #[serde(rename = "limiteComandante")]
+    #[serde(alias = "limiteComandante")]
     pub commander_damage_limit: i32,
     /// Anyone moves anyone's cards (like at a real table). By default, each their own
     /// (Q-A1).
-    #[serde(rename = "todosTocanTodo")]
+    #[serde(alias = "todosTocanTodo")]
     pub everyone_touches_everything: bool,
     /// On the battlefield you only touch what you control: someone else's, with "Take
     /// control" (it goes into the log) and, once yours, it is yours (for its owner too).
@@ -135,7 +136,7 @@ pub struct Options {
     /// It is what is used over the network; by default, off (local table and solo play).
     /// Games saved before do not carry it: off.
     #[serde(default)]
-    #[serde(rename = "campoAjenoProtegido")]
+    #[serde(alias = "campoAjenoProtegido")]
     pub others_battlefield_protected: bool,
 }
 

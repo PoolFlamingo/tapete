@@ -26,22 +26,22 @@ pub const PLAYMAT_WIDTH: u32 = 1920;
 pub struct Playmat {
     pub blob: String,
     /// 0–90: how much it is darkened so that the cards can be read.
-    #[serde(rename = "velo")]
+    #[serde(alias = "velo")]
     pub veil: u8,
     /// 0–20 px.
-    #[serde(rename = "desenfoque")]
+    #[serde(alias = "desenfoque")]
     pub blur: u8,
 }
 
 /// Where a new playmat comes from.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum PlaymatSource {
     /// An image from the device.
-    #[serde(rename = "fichero")]
+    #[serde(alias = "fichero")]
     File {
-        #[serde(rename = "ruta")]
+        #[serde(alias = "ruta")]
         path: String,
     },
     /// The art (`art_crop`) of a Scryfall card.

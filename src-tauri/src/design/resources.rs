@@ -44,7 +44,6 @@ fn fingerprint(bytes: &[u8]) -> String {
 pub struct FontInfo {
     /// SHA-256 of the file.
     pub id: String,
-    #[serde(rename = "familias")]
     pub families: Vec<String>,
     pub bytes: u64,
 }
@@ -55,22 +54,16 @@ pub struct FontInfo {
 #[ts(export)]
 pub struct PackInfo {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
     /// `false` for the house one (it cannot be removed).
-    #[serde(rename = "importado")]
     pub imported: bool,
-    #[serde(rename = "estilos")]
     pub styles: Vec<String>,
     /// The pack's own styles (those that are not built in), for picking them.
-    #[serde(rename = "estilosPropios")]
     pub pack_styles: Vec<PackStyle>,
     /// Built-in style the pack does not bring → the own one it is painted with
     /// (`Pack::substitute_for`), so that the selector shows the real one.
-    #[serde(rename = "sustitutos")]
     pub substitutes: BTreeMap<String, String>,
     /// Where its images come from, if it says so.
-    #[serde(rename = "origen")]
     pub origin: Option<String>,
 }
 
@@ -82,12 +75,10 @@ pub struct PackStyle {
     pub id: String,
     /// The name by language code, as the pack brings it (the frontend picks that of the interface
     /// or, if it is not there, English; otherwise, the id).
-    #[serde(rename = "nombres")]
     pub names: BTreeMap<String, String>,
     /// The built-in one it inherits from (and the one it falls back to without the pack).
     pub base: proxy_core::design::model::DesignStyle,
     /// The variants that can be picked.
-    #[serde(rename = "variantes")]
     pub variants: Vec<PackVariant>,
 }
 
@@ -98,7 +89,6 @@ pub struct PackStyle {
 pub struct PackVariant {
     pub id: String,
     /// Like `PackStyle::names`.
-    #[serde(rename = "nombres")]
     pub names: BTreeMap<String, String>,
 }
 
@@ -107,20 +97,18 @@ pub struct PackVariant {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SymbolsInfo {
-    #[serde(rename = "cargados")]
     pub loaded: u32,
     /// When they were downloaded (ms), if they were downloaded.
     #[ts(type = "number | null")]
-    #[serde(rename = "fecha")]
     pub date: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct SymbolIndex {
-    #[serde(rename = "fecha")]
+    #[serde(alias = "fecha")]
     pub(crate) date: i64,
     /// code → file
-    #[serde(rename = "simbolos")]
+    #[serde(alias = "simbolos")]
     pub(crate) symbols: BTreeMap<String, String>,
 }
 

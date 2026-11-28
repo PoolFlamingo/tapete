@@ -21,7 +21,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 pub struct SideboardCard {
     /// The card's id in the deck (what is sent to swap it).
     pub id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
 }
 
@@ -29,9 +29,9 @@ pub struct SideboardCard {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SideboardView {
-    #[serde(rename = "mazo")]
+    #[serde(alias = "mazo")]
     pub deck: Vec<SideboardCard>,
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     pub sideboard: Vec<SideboardCard>,
 }
 
@@ -41,10 +41,8 @@ pub struct SideboardView {
 #[ts(export)]
 pub enum StartReason {
     /// Chosen when setting up the game.
-    #[serde(rename = "elegido")]
     Chosen,
     /// Lost the previous game of the match.
-    #[serde(rename = "perdio")]
     Lost,
 }
 
@@ -52,9 +50,7 @@ pub enum StartReason {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Starter {
-    #[serde(rename = "jugador")]
     pub player: PlayerId,
-    #[serde(rename = "porque")]
     pub reason: StartReason,
 }
 
@@ -65,15 +61,12 @@ pub struct Starter {
 pub struct MatchView {
     /// The score; `None` if a single game is being played.
     #[ts(optional)]
-    #[serde(rename = "estado")]
     pub state: Option<MatchState>,
     /// Who starts the next one (the one who lost), if known.
     #[ts(optional)]
-    #[serde(rename = "primero")]
     pub first: Option<PlayerId>,
     /// Who starts the current game and why (`None`: it was drawn).
     #[ts(optional)]
-    #[serde(rename = "empieza")]
     pub starter: Option<Starter>,
 }
 

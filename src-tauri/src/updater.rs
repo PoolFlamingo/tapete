@@ -42,17 +42,13 @@ use crate::error::{AppError, AppResult, ErrorCode};
 pub struct UpdateInfo {
     pub version: String,
     /// The version that is running.
-    #[serde(rename = "actual")]
     pub current: String,
     /// The release notes (Markdown, in English).
-    #[serde(rename = "notas")]
     pub notes: Option<String>,
     /// When it was published (RFC 3339), if the release says so.
-    #[serde(rename = "fecha")]
     pub date: Option<String>,
     /// When installing it the system will ask for the password (`.deb` and `.rpm`, through
     /// `pkexec`).
-    #[serde(rename = "pidePermiso")]
     pub needs_permission: bool,
 }
 
@@ -63,13 +59,10 @@ pub struct UpdateInfo {
 pub struct UpdateStatus {
     /// `false` in development (`pnpm tauri dev`) or if the binary does not come from an installer:
     /// there is no package to replace it with.
-    #[serde(rename = "soportada")]
     pub supported: bool,
-    #[serde(rename = "actual")]
     pub current: String,
     /// Android: the system installer installs it, which asks for confirmation and relaunches the
     /// app; there is no "restart" (the frontend changes its texts).
-    #[serde(rename = "instalaElSistema")]
     pub system_installs: bool,
 }
 
@@ -78,7 +71,6 @@ pub struct UpdateStatus {
 #[ts(export)]
 pub struct UpdateProgressEvent {
     #[ts(type = "number")]
-    #[serde(rename = "hecho")]
     pub done: u64,
     /// 0 if the server does not say how big it is.
     #[ts(type = "number")]

@@ -1,8 +1,11 @@
 //! **`.pbdeck` packages**: a deck with all its images in a ZIP, to take it to another device.
 //!
-//! - `manifest.json`: `{ format: "proxy-builder-deck", version: 2, deck, colecciones }`.
+//! - `manifest.json`: `{ format: "proxy-builder-deck", version: 3, deck, collections, library }`.
 //! - `blobs/<sha256>.<ext>`: every image the deck uses (fronts, backs, default back and, since 2,
 //!   art, emblems and the "before" images of the designs), once.
+//!
+//! Version 3 (4.2) has English names; versions 1 and 2 are still read through aliases, and an
+//! earlier app rejects 3.
 //!
 //! Version 2 carries card editor designs and the collections they use; a 1.x app rejects it
 //! (`version > VERSION`). Imported fonts and packs do not travel: on the other device the house
@@ -11,7 +14,7 @@
 //! Since 3.3, `biblioteca` also carries the deck **lineage** and the time of its version
 //! (`store::lineage`) and the chosen cover, and a package can be written and read **without
 //! proxies** (`proxy_core::share`). The fields are optional: an old package is imported as a new
-//! deck, and an old app ignores the new ones (`package::VERSION` is still 2).
+//! deck, and an old app ignores the new ones.
 //!
 //! A package can be **optimized** ([`Mode::Optimized`]): the PNGs without transparency travel as
 //! JPEG with the same dimensions and the manifest points to their new hashes. The store of whoever
@@ -47,7 +50,7 @@ use crate::store::{collections, decks, game_lists, lineage, tags};
 use mesa::list::GameList;
 
 pub const FORMAT: &str = "proxy-builder-deck";
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 /// Cap per image when decompressing (a 12,000 px PNG fits with room to spare). It is per image, not
 /// per package: it stops compression bombs.
 const MAX_ENTRY: u64 = 512 * 1024 * 1024;
@@ -80,10 +83,10 @@ pub enum Mode {
     #[default]
     Original,
     /// With the PNGs without transparency as JPEG.
-    #[serde(rename = "optimizado")]
+    #[serde(alias = "optimizado")]
     Optimized,
     /// Only what can be downloaded again (`proxy_core::share`).
-    #[serde(rename = "sinProxies")]
+    #[serde(alias = "sinProxies")]
     WithoutProxies,
 }
 
@@ -94,61 +97,61 @@ struct Manifest {
     deck: Deck,
     /// The collections the deck designs use.
     #[serde(default)]
-    #[serde(rename = "colecciones")]
+    #[serde(alias = "colecciones")]
     collections: Vec<Collection>,
     /// Since 2.2: tags (name and color) and notes of the deck. An earlier app ignores it.
     #[serde(default)]
-    #[serde(rename = "biblioteca")]
+    #[serde(alias = "biblioteca")]
     library: Option<Library>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 struct Library {
     #[serde(default)]
-    #[serde(rename = "etiquetas")]
+    #[serde(alias = "etiquetas")]
     tags: Vec<PackageTag>,
     #[serde(default)]
-    #[serde(rename = "notas")]
+    #[serde(alias = "notas")]
     notes: String,
     /// The deck language chosen by hand (since 2.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "idioma")]
+    #[serde(alias = "idioma")]
     language: Option<String>,
     /// The format chosen by hand (since 4.2). An earlier app ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "clase")]
+    #[serde(rename = "deckKind", alias = "clase")]
     deck_kind: Option<proxy_core::stats::DeckKind>,
     /// The game lists (game table), with the copy ids of the deck.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "listas")]
+    #[serde(rename = "gameLists", alias = "listas")]
     game_lists: Vec<GameList>,
     /// The deck lineage (`store::lineage`): the same in all its copies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "linaje")]
+    #[serde(alias = "linaje")]
     lineage: Option<String>,
     /// The time (ms) when the content of this version was last changed, on the device where it was
     /// changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "actualizado")]
+    #[serde(rename = "updatedAt", alias = "actualizado")]
     updated_at: Option<i64>,
     /// The card chosen as cover (its id in the package deck).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "portada")]
+    #[serde(alias = "portada")]
     cover: Option<String>,
     /// It carries images compressed for sharing: whoever receives it does not have the originals.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[serde(rename = "optimizado")]
+    #[serde(alias = "optimizado")]
     optimized: bool,
 }
 
 #[derive(Serialize, Deserialize)]
 struct PackageTag {
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     name: String,
     color: String,
     /// Since 3.2.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "icono")]
+    #[serde(alias = "icono")]
     icon: Option<String>,
 }
 
@@ -1196,7 +1199,7 @@ mod tests {
             (|v: &mut serde_json::Value| {
                 v["deck"]["name"] = "x".repeat(MAX_NAME + 1).into();
             }) as fn(&mut serde_json::Value),
-            |v| v["biblioteca"]["notas"] = "x".repeat(MAX_NOTES + 1).into(),
+            |v| v["library"]["notes"] = "x".repeat(MAX_NOTES + 1).into(),
             |v| {
                 let card = v["deck"]["cards"][0].clone();
                 v["deck"]["cards"] = vec![card; MAX_CARDS + 1].into();
@@ -1585,14 +1588,14 @@ mod tests {
 
         // 3.2.3: the library data without lineage, time or cover.
         let v3 = rewrite_manifest(&path, |m| {
-            let b = m["biblioteca"].as_object_mut().unwrap();
-            b.remove("linaje");
-            b.remove("actualizado");
-            b.remove("portada");
+            let b = m["library"].as_object_mut().unwrap();
+            b.remove("lineage");
+            b.remove("updatedAt");
+            b.remove("cover");
         });
-        // 2.7.2: neither lists nor icons (nor the pre-2.2 `biblioteca`).
+        // 2.7.2: neither lists nor icons (nor the pre-2.2 `library`).
         let v2 = rewrite_manifest(&path, |m| {
-            m.as_object_mut().unwrap().remove("biblioteca");
+            m.as_object_mut().unwrap().remove("library");
         });
         for (name, bytes) in [("3.2.3", v3), ("2.7.2", v2)] {
             let (_d2, db2, s2) = environment();
@@ -1616,7 +1619,7 @@ mod tests {
         let path = dir.path().join("a.pbdeck");
         export(&d, &path, &s, &db).unwrap();
         let bad = rewrite_manifest(&path, |m| {
-            m["biblioteca"]["linaje"] = serde_json::json!("x'; DROP TABLE decks; --");
+            m["library"]["lineage"] = serde_json::json!("x'; DROP TABLE decks; --");
         });
         let (_d2, db2, s2) = environment();
         let n = import(std::io::Cursor::new(bad), &s2, &db2).unwrap();
@@ -1783,7 +1786,7 @@ mod tests {
         // A package with a time that the database rejects when setting the lineage (after saving
         // the new cards).
         let bytes = rewrite_manifest(&path, |v| {
-            v["biblioteca"]["actualizado"] = serde_json::json!(4242);
+            v["library"]["updatedAt"] = serde_json::json!(4242);
         });
         db.conn()
             .unwrap()

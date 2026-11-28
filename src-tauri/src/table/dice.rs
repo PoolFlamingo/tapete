@@ -31,15 +31,15 @@ const MAX_SIDE: u32 = 12_000;
 #[ts(export)]
 pub enum DiceFinish {
     #[default]
-    #[serde(rename = "liso")]
+    #[serde(alias = "liso")]
     Smooth,
-    #[serde(rename = "nacarado")]
+    #[serde(alias = "nacarado")]
     Pearl,
-    #[serde(rename = "marmol")]
+    #[serde(alias = "marmol")]
     Marble,
-    #[serde(rename = "purpurina")]
+    #[serde(alias = "purpurina")]
     Glitter,
-    #[serde(rename = "translucido")]
+    #[serde(alias = "translucido")]
     Translucent,
 }
 
@@ -49,11 +49,11 @@ pub enum DiceFinish {
 #[ts(export)]
 pub enum Metal {
     #[default]
-    #[serde(rename = "oro")]
+    #[serde(alias = "oro")]
     Gold,
-    #[serde(rename = "plata")]
+    #[serde(alias = "plata")]
     Silver,
-    #[serde(rename = "cobre")]
+    #[serde(alias = "cobre")]
     Copper,
 }
 
@@ -64,14 +64,14 @@ pub struct DiceLook {
     /// `#rrggbb`; without it, the player's color.
     pub color: Option<String>,
     /// `#rrggbb` of the numbers and symbols.
-    #[serde(rename = "numeros")]
+    #[serde(alias = "numeros")]
     pub numbers: String,
-    #[serde(rename = "acabado")]
+    #[serde(alias = "acabado")]
     pub finish: DiceFinish,
     /// The fingerprint of the already prepared own image; it covers the color and the finish.
-    #[serde(rename = "imagen")]
+    #[serde(alias = "imagen")]
     pub image: Option<String>,
-    #[serde(rename = "moneda")]
+    #[serde(alias = "moneda")]
     pub coin: Metal,
 }
 
@@ -92,10 +92,8 @@ impl Default for DiceLook {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct DiceLookView {
-    #[serde(rename = "aspecto")]
     pub look: DiceLook,
     /// `data:image/jpeg;base64,…`, if there is an own image and it is still in the store.
-    #[serde(rename = "imagen")]
     pub image: Option<String>,
 }
 

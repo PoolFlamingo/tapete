@@ -135,9 +135,9 @@ const MAX_STROKES: f64 = 0.0004;
 
 #[derive(Deserialize, Default)]
 struct Texts {
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     card: BTreeMap<String, String>,
-    #[serde(rename = "hoja")]
+    #[serde(alias = "hoja")]
     sheet: BTreeMap<String, String>,
 }
 

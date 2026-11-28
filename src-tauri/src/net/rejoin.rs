@@ -22,11 +22,11 @@ const KEY: &str = "red.vuelta";
 /// What is saved (the code goes as text, as pasted).
 #[derive(Serialize, Deserialize)]
 struct SavedRejoin {
-    #[serde(rename = "codigo")]
+    #[serde(alias = "codigo")]
     code: String,
-    #[serde(rename = "apodo")]
+    #[serde(alias = "apodo")]
     nickname: String,
-    #[serde(rename = "cuando_ms")]
+    #[serde(rename = "whenMs", alias = "cuando_ms")]
     when_ms: u64,
 }
 
@@ -35,11 +35,9 @@ struct SavedRejoin {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RejoinInfo {
-    #[serde(rename = "apodo")]
     pub nickname: String,
     /// When the game was last received (ms since 1970).
     #[ts(type = "number")]
-    #[serde(rename = "cuandoMs")]
     pub when_ms: u64,
 }
 

@@ -23,14 +23,14 @@ pub(crate) struct CjkFont {
     lang: DesignLang,
     // `familia` and `bytes` in the catalog are for whoever reads it: the family is given by the
     // font and the size is checked against the cap when downloading it.
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     path: String,
     sha256: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct License {
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     path: String,
     sha256: String,
 }
@@ -39,9 +39,9 @@ pub(crate) struct License {
 pub(crate) struct Catalog {
     commit: String,
     base: String,
-    #[serde(rename = "letras")]
+    #[serde(alias = "letras")]
     fonts: Vec<CjkFont>,
-    #[serde(rename = "licencia")]
+    #[serde(alias = "licencia")]
     license: License,
 }
 

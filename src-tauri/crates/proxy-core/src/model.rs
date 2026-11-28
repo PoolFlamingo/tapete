@@ -84,7 +84,7 @@ pub enum CardSource {
         /// opening the deck: it sees it as custom.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
-        #[serde(rename = "externa")]
+        #[serde(alias = "externa")]
         external: Option<ExternalRef>,
     },
     /// A blank slot (what "+ Add page" leaves).
@@ -114,7 +114,7 @@ impl CardSourceKind {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ExternalRef {
-    #[serde(rename = "fuente")]
+    #[serde(alias = "fuente")]
     pub source: CardSourceKind,
     pub id: String,
 }
@@ -268,7 +268,7 @@ pub struct DeckCard {
     /// size, the copies or the statistics (`counted`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "marca")]
+    #[serde(alias = "marca")]
     pub mark: Option<CardMarker>,
 }
 
@@ -279,18 +279,18 @@ pub struct DeckCard {
 pub enum CardMarker {
     /// Another version (of design, of art…) of a card already there: one will be chosen. Of
     /// that card's copies only one counts.
-    #[serde(rename = "variante")]
+    #[serde(alias = "variante")]
     Variant,
     /// May go or not: does not count.
-    #[serde(rename = "opcional")]
+    #[serde(alias = "opcional")]
     Optional,
     /// From the sideboard: does not count towards the deck.
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     Sideboard,
     /// A copy used as a token (a real card standing in for the token of a Clone, of a
     /// shapeshifter…): it is printed, but does not count towards the deck and at the table
     /// it comes out among the tokens, not in the library.
-    #[serde(rename = "copia")]
+    #[serde(alias = "copia")]
     Copies,
 }
 
@@ -299,14 +299,14 @@ pub enum CardMarker {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SetAside {
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: u32,
-    #[serde(rename = "opcionales")]
+    #[serde(alias = "opcionales")]
     pub optional_ones: u32,
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     pub sideboard: u32,
     #[serde(default)]
-    #[serde(rename = "copias")]
+    #[serde(alias = "copias")]
     pub copies: u32,
 }
 

@@ -30,13 +30,13 @@ pub use reactions::{factor, react, type_key};
 #[ts(export)]
 pub enum Intensity {
     #[default]
-    #[serde(rename = "apagado")]
+    #[serde(alias = "apagado")]
     Off,
-    #[serde(rename = "suave")]
+    #[serde(alias = "suave")]
     Gentle,
-    #[serde(rename = "realista")]
+    #[serde(alias = "realista")]
     Realistic,
-    #[serde(rename = "despiadado")]
+    #[serde(alias = "despiadado")]
     Ruthless,
 }
 
@@ -44,9 +44,9 @@ pub enum Intensity {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SparringState {
-    #[serde(rename = "intensidad")]
+    #[serde(alias = "intensidad")]
     pub intensity: Intensity,
-    #[serde(rename = "reacciones")]
+    #[serde(alias = "reacciones")]
     pub reactions: Vec<LoggedReaction>,
 }
 
@@ -55,9 +55,9 @@ pub struct SparringState {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LoggedReaction {
-    #[serde(rename = "ronda")]
+    #[serde(alias = "ronda")]
     pub round: u32,
-    #[serde(rename = "reaccion")]
+    #[serde(alias = "reaccion")]
     pub reaction: SparringReaction,
     pub decision: Option<Decision>,
 }
@@ -66,15 +66,15 @@ pub struct LoggedReaction {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ReactionKind {
-    #[serde(rename = "eliminar")]
+    #[serde(alias = "eliminar")]
     Eliminate,
-    #[serde(rename = "contrarrestar")]
+    #[serde(alias = "contrarrestar")]
     CounterSpell,
-    #[serde(rename = "barrer")]
+    #[serde(alias = "barrer")]
     Wipe,
-    #[serde(rename = "devolver")]
+    #[serde(alias = "devolver")]
     Bounce,
-    #[serde(rename = "sacrificio")]
+    #[serde(alias = "sacrificio")]
     Sacrifice,
 }
 
@@ -86,16 +86,16 @@ pub struct SparringReaction {
     /// The `seq` of the event that brought it.
     #[ts(type = "number")]
     pub id: u64,
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: ReactionKind,
-    #[serde(rename = "objetivo")]
+    #[serde(alias = "objetivo")]
     pub target: Vec<CardId>,
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     pub card: PhantomCard,
     /// What is removed goes to exile and not to the graveyard ("Farewell").
-    #[serde(rename = "exilia")]
+    #[serde(alias = "exilia")]
     pub exiles: bool,
-    #[serde(rename = "porQue")]
+    #[serde(alias = "porQue")]
     pub reason: Explanation,
     pub base: Vec<Explanation>,
 }
@@ -105,10 +105,10 @@ pub struct SparringReaction {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PhantomCard {
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub scryfall_id: String,
-    #[serde(rename = "coste")]
+    #[serde(alias = "coste")]
     pub cost: String,
 }
 
@@ -116,7 +116,7 @@ pub struct PhantomCard {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Explanation {
-    #[serde(rename = "clave")]
+    #[serde(alias = "clave")]
     pub key: String,
     pub params: BTreeMap<String, String>,
 }
@@ -127,12 +127,12 @@ pub struct Explanation {
 #[ts(export)]
 pub enum Decision {
     /// "Resolve it": it is applied.
-    #[serde(rename = "aceptar")]
+    #[serde(alias = "aceptar")]
     Accept,
     /// "I have a response": it has no effect.
-    #[serde(rename = "teniaRespuesta")]
+    #[serde(alias = "teniaRespuesta")]
     HadAnswer,
     /// "Does not apply": it is removed.
-    #[serde(rename = "noAplica")]
+    #[serde(alias = "noAplica")]
     NotApplicable,
 }

@@ -21,11 +21,11 @@ use crate::store::friends as almacen;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NoticeTexts {
-    #[serde(rename = "titulo")]
+    #[serde(alias = "titulo")]
     pub title: String,
-    #[serde(rename = "mensajeDe")]
+    #[serde(alias = "mensajeDe")]
     pub message_from: String,
-    #[serde(rename = "invitacionDe")]
+    #[serde(alias = "invitacionDe")]
     pub invitation_from: String,
 }
 

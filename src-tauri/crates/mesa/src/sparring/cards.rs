@@ -15,33 +15,33 @@ use crate::model::CardInfo;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Category {
-    #[serde(rename = "criatura")]
+    #[serde(alias = "criatura")]
     Creature,
-    #[serde(rename = "artefacto")]
+    #[serde(alias = "artefacto")]
     Artifact,
-    #[serde(rename = "encantamiento")]
+    #[serde(alias = "encantamiento")]
     Enchantment,
     Planeswalker,
-    #[serde(rename = "batalla")]
+    #[serde(alias = "batalla")]
     Battle,
-    #[serde(rename = "instantaneo")]
+    #[serde(alias = "instantaneo")]
     Instant,
-    #[serde(rename = "conjuro")]
+    #[serde(alias = "conjuro")]
     Sorcery,
     /// Any nonland permanent.
-    #[serde(rename = "permanente")]
+    #[serde(alias = "permanente")]
     Permanent,
     /// Any noncreature spell.
-    #[serde(rename = "noCriatura")]
+    #[serde(alias = "noCriatura")]
     NonCreature,
     /// Any spell.
-    #[serde(rename = "todo")]
+    #[serde(alias = "todo")]
     Everything,
     /// Any land (those that get removed: the strong ones).
-    #[serde(rename = "tierra")]
+    #[serde(alias = "tierra")]
     Land,
     /// A nonbasic land.
-    #[serde(rename = "tierraNoBasica")]
+    #[serde(alias = "tierraNoBasica")]
     NonBasicLand,
 }
 
@@ -67,49 +67,49 @@ impl Category {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GhostCard {
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
-    #[serde(rename = "coste")]
+    #[serde(alias = "coste")]
     pub cost: String,
     /// The mana value.
-    #[serde(rename = "mv")]
+    #[serde(alias = "mv")]
     pub mana_value: u16,
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: ReactionKind,
-    #[serde(rename = "responde")]
+    #[serde(alias = "responde")]
     pub responds: Vec<Category>,
     /// What it removes goes to exile (otherwise, to the graveyard).
     #[serde(default)]
-    #[serde(rename = "exilia")]
+    #[serde(alias = "exilia")]
     pub exiles: bool,
     /// Can be cast without paying its cost (Force of Will, Deadly Rollick).
     #[serde(default)]
-    #[serde(rename = "gratis")]
+    #[serde(alias = "gratis")]
     pub free: bool,
     /// Does not target (sacrifices, Council's Judgment): hexproof does not stop it.
     #[serde(default)]
-    #[serde(rename = "noApunta")]
+    #[serde(alias = "noApunta")]
     pub not_logged: bool,
     /// Only cards of one color (Vanishing Verse).
     #[serde(default)]
-    #[serde(rename = "monocolor")]
+    #[serde(alias = "monocolor")]
     pub monocolored: bool,
     /// Minimum or maximum mana value of what it can remove (Despark, Abrupt Decay).
     #[serde(default)]
-    #[serde(rename = "mvMin")]
+    #[serde(alias = "mvMin")]
     pub min_mana_value: Option<u16>,
     #[serde(default)]
-    #[serde(rename = "mvMax")]
+    #[serde(alias = "mvMax")]
     pub max_mana_value: Option<u16>,
     /// What it really pays if it makes itself cheaper (Blasphemous Act).
     #[serde(default)]
-    #[serde(rename = "paga")]
+    #[serde(alias = "paga")]
     pub pays: Option<u16>,
     /// A damage wipe (Anger of the Gods, Blasphemous Act): how much it deals to each
     /// creature. Only those with known toughness that cannot withstand it fall; the others
     /// (toughness `*`) are resolved by the player.
     #[serde(default)]
-    #[serde(rename = "dano")]
+    #[serde(alias = "dano")]
     pub damage: Option<i32>,
 }
 

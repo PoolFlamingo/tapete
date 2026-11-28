@@ -39,13 +39,10 @@ const MAX_BATCH: usize = 16;
 #[ts(export)]
 pub struct OptimizableDeck {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
-    #[serde(rename = "imagenes")]
     pub images: u32,
     /// What would be saved in this deck, as if it shared nothing.
     #[ts(type = "number")]
-    #[serde(rename = "ahorro")]
     pub savings: u64,
 }
 
@@ -54,10 +51,8 @@ pub struct OptimizableDeck {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct OptimizeEstimate {
-    #[serde(rename = "imagenes")]
     pub images: u32,
     #[ts(type = "number")]
-    #[serde(rename = "libera")]
     pub freed: u64,
 }
 
@@ -66,7 +61,6 @@ pub struct OptimizeEstimate {
 #[ts(export)]
 pub struct OptimizeProgress {
     pub job_id: u32,
-    #[serde(rename = "hechas")]
     pub done: u32,
     pub total: u32,
 }
@@ -77,12 +71,9 @@ pub struct OptimizeProgress {
 pub struct OptimizeDone {
     pub job_id: u32,
     /// Images that have become JPEG.
-    #[serde(rename = "imagenes")]
     pub images: u32,
     #[ts(type = "number")]
-    #[serde(rename = "libera")]
     pub freed: u64,
-    #[serde(rename = "cancelado")]
     pub cancelled: bool,
     pub error: Option<AppError>,
 }

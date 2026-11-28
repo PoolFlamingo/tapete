@@ -647,17 +647,17 @@ fn table(lang: DesignLang) -> Option<&'static TypeTable> {
 #[derive(Default, Deserialize)]
 struct PrintedTypes {
     #[serde(default)]
-    #[serde(rename = "tipos")]
+    #[serde(alias = "tipos")]
     types: BTreeMap<String, String>,
     #[serde(default)]
-    #[serde(rename = "subtipos")]
+    #[serde(alias = "subtipos")]
     subtypes: BTreeMap<String, String>,
 }
 
 #[derive(Default, Deserialize)]
 struct PrintedFile {
     #[serde(default)]
-    #[serde(rename = "idiomas")]
+    #[serde(alias = "idiomas")]
     languages: BTreeMap<String, PrintedTypes>,
 }
 

@@ -22,47 +22,47 @@ pub const MAX_POS: u16 = 10_000;
 #[serde(rename_all = "camelCase")]
 pub struct Game {
     pub id: String,
-    #[serde(rename = "formato")]
+    #[serde(alias = "formato")]
     pub format: Format,
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: Variants,
-    #[serde(rename = "opciones")]
+    #[serde(alias = "opciones")]
     pub options: Options,
     /// In seat order (the turn order).
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<Player>,
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     pub teams: Vec<Team>,
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: BTreeMap<CardId, Card>,
     /// The content of each zone, in order (in the library, 0 is the top one; on the stack,
     /// 0 is the bottom one and the last, the top one).
     #[serde(with = "zones_as_list")]
-    #[serde(rename = "zonas")]
+    #[serde(alias = "zonas")]
     pub zones: BTreeMap<ZoneRef, Vec<CardId>>,
-    #[serde(rename = "turno")]
+    #[serde(alias = "turno")]
     pub turn: Turn,
-    #[serde(rename = "flechas")]
+    #[serde(alias = "flechas")]
     pub arrows: Vec<Arrow>,
-    #[serde(rename = "bolitas")]
+    #[serde(alias = "bolitas")]
     pub markers: Vec<Marker>,
     /// The players' notes (the mana from a treasure, a reminder…).
     /// `skip_serializing_if` so that earlier games and logs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "notas")]
+    #[serde(alias = "notas")]
     pub notes: Vec<Note>,
-    #[serde(rename = "designaciones")]
+    #[serde(alias = "designaciones")]
     pub designations: Designations,
-    #[serde(rename = "pausada")]
+    #[serde(alias = "pausada")]
     pub paused: bool,
     /// The life of the imagined opponent in solo play ("Phantom life").
-    #[serde(rename = "fantasma")]
+    #[serde(alias = "fantasma")]
     pub ghost: Option<GhostLife>,
     /// More imagined opponents (catalogue v6), to simulate a multiplayer game: just
     /// trackers, the sparring does not look at them. Without them nothing is written (the
     /// earlier fingerprint does not change).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "fantasmasExtra")]
+    #[serde(alias = "fantasmasExtra")]
     pub extra_ghosts: Vec<GhostLife>,
     #[serde(default)]
     pub sparring: SparringState,
@@ -70,9 +70,9 @@ pub struct Game {
     pub mulligan: Option<MulliganState>,
     /// The `seq` of the last applied event.
     pub seq: u64,
-    #[serde(rename = "siguienteId")]
+    #[serde(alias = "siguienteId")]
     pub next_id: u32,
-    #[serde(rename = "fin")]
+    #[serde(alias = "fin")]
     pub end: Option<Outcome>,
 }
 
@@ -116,22 +116,23 @@ impl Game {
 
 /// A player's zone or one of the table's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ZoneRef {
-    #[serde(rename = "de")]
+    #[serde(alias = "de")]
     Owned {
-        #[serde(rename = "jugador")]
+        #[serde(alias = "jugador")]
         player: PlayerId,
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: Zone,
     },
-    #[serde(rename = "comun")]
+    #[serde(alias = "comun")]
     Common {
-        #[serde(rename = "zona")]
+        #[serde(alias = "zona")]
         zone: SharedZone,
     },
 }
+crate::legacy_tags!(ZoneRef, [("tipo", "type")]);
 
 impl ZoneRef {
     pub fn from(player: PlayerId, zone: Zone) -> Self {
@@ -179,24 +180,24 @@ impl ZoneRef {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Zone {
-    #[serde(rename = "biblioteca")]
+    #[serde(alias = "biblioteca")]
     Library,
-    #[serde(rename = "mano")]
+    #[serde(alias = "mano")]
     Hand,
-    #[serde(rename = "campo")]
+    #[serde(alias = "campo")]
     Battlefield,
-    #[serde(rename = "cementerio")]
+    #[serde(alias = "cementerio")]
     Graveyard,
-    #[serde(rename = "exilio")]
+    #[serde(alias = "exilio")]
     Exile,
-    #[serde(rename = "mando")]
+    #[serde(alias = "mando")]
     Command,
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     Sideboard,
     /// The archenemy's scheme deck.
-    #[serde(rename = "planes")]
+    #[serde(alias = "planes")]
     Schemes,
-    #[serde(rename = "planesEnMarcha")]
+    #[serde(alias = "planesEnMarcha")]
     OngoingSchemes,
 }
 
@@ -204,12 +205,12 @@ pub enum Zone {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum SharedZone {
-    #[serde(rename = "pila")]
+    #[serde(alias = "pila")]
     Stack,
     /// The shared plane deck (Planechase).
-    #[serde(rename = "planos")]
+    #[serde(alias = "planos")]
     Planes,
-    #[serde(rename = "planoActivo")]
+    #[serde(alias = "planoActivo")]
     ActivePlane,
 }
 
@@ -223,65 +224,65 @@ pub const TEMP_PREFIX: char = '~';
 #[serde(rename_all = "camelCase")]
 pub struct Card {
     pub id: CardId,
-    #[serde(rename = "dueno")]
+    #[serde(alias = "dueno")]
     pub owner: PlayerId,
-    #[serde(rename = "controlador")]
+    #[serde(alias = "controlador")]
     pub controller: PlayerId,
-    #[serde(rename = "origen")]
+    #[serde(alias = "origen")]
     pub origin: CardOrigin,
     /// The face that is seen (0 = the front).
-    #[serde(rename = "cara")]
+    #[serde(alias = "cara")]
     pub face: u8,
-    #[serde(rename = "girada")]
+    #[serde(alias = "girada")]
     pub tapped: bool,
-    #[serde(rename = "bocaAbajo")]
+    #[serde(alias = "bocaAbajo")]
     pub face_down: bool,
-    #[serde(rename = "faseFuera")]
+    #[serde(alias = "faseFuera")]
     pub phased_out: bool,
-    #[serde(rename = "noEndereza")]
+    #[serde(alias = "noEndereza")]
     pub does_not_untap: bool,
-    #[serde(rename = "contadores")]
+    #[serde(alias = "contadores")]
     pub counters: BTreeMap<String, i32>,
     /// The "Keyword counters" (Flying, Haste…).
-    #[serde(rename = "palabrasClave")]
+    #[serde(alias = "palabrasClave")]
     pub keywords: BTreeSet<String>,
-    #[serde(rename = "etiquetas")]
+    #[serde(alias = "etiquetas")]
     pub labels: Vec<Label>,
     pub pt: Pt,
-    #[serde(rename = "adjuntaA")]
+    #[serde(alias = "adjuntaA")]
     pub attached_to: Option<CardId>,
     /// Only on the battlefield.
     pub pos: Option<Pos>,
     /// Paint order on the battlefield (the last one moved, on top).
     pub z: u32,
     /// Who knows the face besides what its zone says (`visibility.rs`).
-    #[serde(rename = "vistaPor")]
+    #[serde(alias = "vistaPor")]
     pub view_for: Visibility,
-    #[serde(rename = "resaltada")]
+    #[serde(alias = "resaltada")]
     pub highlighted: Option<u8>,
-    #[serde(rename = "esFicha")]
+    #[serde(alias = "esFicha")]
     pub is_token: bool,
-    #[serde(rename = "copiaDe")]
+    #[serde(alias = "copiaDe")]
     pub copy_of: Option<CardId>,
     /// A pile of identical tokens is a single card with `amount > 1`.
-    #[serde(rename = "cantidad")]
+    #[serde(alias = "cantidad")]
     pub amount: u32,
     /// Under which card it is painted: a pile of real cards, or what a card has exiled
     /// (impulses).
-    #[serde(rename = "agrupadaBajo")]
+    #[serde(alias = "agrupadaBajo")]
     pub grouped_under: Option<CardId>,
     /// The round it reached its zone (the "Before" separator).
-    #[serde(rename = "llegoEnRonda")]
+    #[serde(alias = "llegoEnRonda")]
     pub entered_round: u32,
     /// An ability on the stack: the text, and `origin` is that of the card that generated
     /// it. It disappears when leaving the stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "habilidad")]
+    #[serde(alias = "habilidad")]
     pub ability: Option<String>,
     /// With control stolen "until end of turn": whom it goes back to when the turn passes.
     /// `skip_serializing_if` so that earlier games and logs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "devolverA")]
+    #[serde(alias = "devolverA")]
     pub return_to: Option<PlayerId>,
 }
 
@@ -340,14 +341,14 @@ impl Card {
 #[ts(export)]
 pub struct CardOrigin {
     /// The id of the deck's `DeckCard` (empty for free tokens).
-    #[serde(rename = "cartaDeck")]
+    #[serde(alias = "cartaDeck")]
     pub deck_card: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     /// One image per face.
-    #[serde(rename = "caras")]
+    #[serde(alias = "caras")]
     pub faces: Vec<ImageRef>,
-    #[serde(rename = "dorso")]
+    #[serde(alias = "dorso")]
     pub back: ImageRef,
     pub scryfall_id: Option<String>,
     pub info: CardInfo,
@@ -358,36 +359,36 @@ pub struct CardOrigin {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardInfo {
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: Option<String>,
     /// The cmc × 10, to avoid floating point.
-    #[serde(rename = "cmcDecimas")]
+    #[serde(alias = "cmcDecimas")]
     pub cmc_tenths: Option<u16>,
-    #[serde(rename = "coste")]
+    #[serde(alias = "coste")]
     pub cost: Option<String>,
-    #[serde(rename = "colores")]
+    #[serde(alias = "colores")]
     pub colors: Vec<char>,
-    #[serde(rename = "esTierra")]
+    #[serde(alias = "esTierra")]
     pub is_land: bool,
-    #[serde(rename = "esCriatura")]
+    #[serde(alias = "esCriatura")]
     pub is_creature: bool,
-    #[serde(rename = "esLegendaria")]
+    #[serde(alias = "esLegendaria")]
     pub is_legendary: bool,
-    #[serde(rename = "fuerza")]
+    #[serde(alias = "fuerza")]
     pub power: Option<String>,
-    #[serde(rename = "resistencia")]
+    #[serde(alias = "resistencia")]
     pub toughness: Option<String>,
-    #[serde(rename = "lealtad")]
+    #[serde(alias = "lealtad")]
     pub loyalty: Option<String>,
-    #[serde(rename = "palabrasClave")]
+    #[serde(alias = "palabrasClave")]
     pub keywords: Vec<String>,
     /// `ramp`, `draw`, `removal`… (`proxy_core::stats::roles`).
-    #[serde(rename = "funciones")]
+    #[serde(alias = "funciones")]
     pub roles: Vec<String>,
     /// The fixed "+N/+N" of an aura or equipment (never "for each").
-    #[serde(rename = "bonoFijo")]
+    #[serde(alias = "bonoFijo")]
     pub flat_bonus: Option<(i32, i32)>,
-    #[serde(rename = "esComandante")]
+    #[serde(alias = "esComandante")]
     pub is_commander: bool,
 }
 
@@ -429,44 +430,51 @@ impl CardInfo {
 
 /// An image of a face.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ImageRef {
     /// Without adjustments: the others download it from `cards.scryfall.io` (`url`).
     Scryfall {
         id: String,
-        #[serde(rename = "cara")]
+        #[serde(alias = "cara")]
         face: u8,
         url: String,
     },
     /// The final image prepared by the app (custom, adjusted or designed).
-    #[serde(rename = "propia")]
+    #[serde(alias = "propia")]
     Custom {
         sha256: String,
-        #[serde(rename = "ancho")]
+        #[serde(alias = "ancho")]
         width: u32,
-        #[serde(rename = "alto")]
+        #[serde(alias = "alto")]
         height: u32,
     },
     /// The app's card back.
-    #[serde(rename = "generica")]
+    #[serde(alias = "generica")]
     Generic,
 }
+crate::legacy_tags!(ImageRef, [("tipo", "type")]);
 
 /// Who knows a card's face besides what its zone says.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "jugadores", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "players",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum Visibility {
-    #[serde(rename = "nadie")]
+    #[serde(alias = "nadie")]
     Nobody,
-    #[serde(rename = "dueno")]
+    #[serde(alias = "dueno")]
     Owner,
-    #[serde(rename = "todos")]
+    #[serde(alias = "todos")]
     Everyone,
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     Players(Vec<PlayerId>),
 }
+crate::legacy_tags!(Visibility, [("tipo", "type"), ("jugadores", "players")]);
 
 impl Visibility {
     pub fn includes(&self, m: Option<PlayerId>, owner: PlayerId) -> bool {
@@ -534,7 +542,7 @@ impl Pos {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Label {
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     pub text: String,
     pub color: u8,
 }
@@ -545,13 +553,13 @@ pub struct Label {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Pt {
-    #[serde(rename = "otros")]
+    #[serde(alias = "otros")]
     pub others: (i32, i32),
     /// Cleared when the turn passes.
-    #[serde(rename = "hastaFinDeTurno")]
+    #[serde(alias = "hastaFinDeTurno")]
     pub until_end_of_turn: (i32, i32),
     /// Overrides everything else.
-    #[serde(rename = "fijo")]
+    #[serde(alias = "fijo")]
     pub fixed: Option<(i32, i32)>,
 }
 
@@ -562,21 +570,21 @@ pub struct Pt {
 #[ts(export)]
 pub struct Note {
     pub id: u32,
-    #[serde(rename = "autor")]
+    #[serde(alias = "autor")]
     pub author: PlayerId,
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     pub text: String,
     /// Deleted by itself at the end of the turn (like `~` counters).
-    #[serde(rename = "temporal")]
+    #[serde(alias = "temporal")]
     pub temporary: bool,
     /// Only its author sees it.
-    #[serde(rename = "privada")]
+    #[serde(alias = "privada")]
     pub private: bool,
     /// The battlefield card it is attached to (it comes loose by itself if the card leaves
     /// the battlefield). Catalogue v4; `skip_serializing_if` so that earlier games do not
     /// change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     pub card: Option<CardId>,
 }
 
@@ -594,12 +602,12 @@ impl Note {
 #[ts(export)]
 pub struct Marker {
     pub id: u32,
-    #[serde(rename = "campoDe")]
+    #[serde(alias = "campoDe")]
     pub battlefield_of: PlayerId,
     pub pos: Pos,
     /// One of 16 colors.
     pub color: u8,
-    #[serde(rename = "tamano")]
+    #[serde(alias = "tamano")]
     pub size: Size,
 }
 
@@ -619,14 +627,14 @@ pub const MAX_GHOSTS: usize = 9;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct GhostLife {
-    #[serde(rename = "vida")]
+    #[serde(alias = "vida")]
     pub life: i32,
-    #[serde(rename = "danoComandante")]
+    #[serde(alias = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
     pub visible: bool,
     /// Catalogue v4; without poison nothing is written (the earlier fingerprint does not change).
     #[serde(default, skip_serializing_if = "is_zero")]
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     pub poison: i32,
 }
 
@@ -638,43 +646,43 @@ fn is_zero(n: &i32) -> bool {
 #[serde(rename_all = "camelCase")]
 pub struct Player {
     pub id: PlayerId,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     /// CSS color (`#e11d48`).
     pub color: String,
-    #[serde(rename = "equipo")]
+    #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
-    #[serde(rename = "vida")]
+    #[serde(alias = "vida")]
     pub life: i32,
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     pub poison: i32,
     /// The "trackers": energy, experience, storm, mana…
-    #[serde(rename = "contadores")]
+    #[serde(alias = "contadores")]
     pub counters: BTreeMap<String, i32>,
-    #[serde(rename = "danoComandante")]
+    #[serde(alias = "danoComandante")]
     pub commander_damage: BTreeMap<CardId, i32>,
     /// Times each commander has been cast (the tax is 2 × that).
-    #[serde(rename = "lanzamientos")]
+    #[serde(alias = "lanzamientos")]
     pub cast_count: BTreeMap<CardId, u32>,
     /// "No extra cost" commanders.
-    #[serde(rename = "sinCosteExtra")]
+    #[serde(alias = "sinCosteExtra")]
     pub no_extra_cost: BTreeSet<CardId>,
-    #[serde(rename = "tapete")]
+    #[serde(alias = "tapete")]
     pub playmat: Option<ImageRef>,
     pub mulligans: u8,
-    #[serde(rename = "eliminado")]
+    #[serde(alias = "eliminado")]
     pub eliminated: Option<Elimination>,
-    #[serde(rename = "manoRevelada")]
+    #[serde(alias = "manoRevelada")]
     pub hand_revealed: bool,
-    #[serde(rename = "deArribaRevelada")]
+    #[serde(alias = "deArribaRevelada")]
     pub top_revealed: bool,
-    #[serde(rename = "senal")]
+    #[serde(alias = "senal")]
     pub signal: Option<Signal>,
     /// The tokens of the deck's token section.
-    #[serde(rename = "fichas")]
+    #[serde(alias = "fichas")]
     pub tokens: Vec<CardOrigin>,
     /// The card back of their deck.
-    #[serde(rename = "dorso")]
+    #[serde(alias = "dorso")]
     pub back: ImageRef,
 }
 
@@ -682,9 +690,9 @@ pub struct Player {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Elimination {
-    #[serde(rename = "ronda")]
+    #[serde(alias = "ronda")]
     pub round: u32,
-    #[serde(rename = "por")]
+    #[serde(alias = "por")]
     pub by: Option<PlayerId>,
 }
 
@@ -693,13 +701,13 @@ pub struct Elimination {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Signal {
-    #[serde(rename = "sinRespuesta")]
+    #[serde(alias = "sinRespuesta")]
     NoResponse,
-    #[serde(rename = "espera")]
+    #[serde(alias = "espera")]
     Wait,
-    #[serde(rename = "pensando")]
+    #[serde(alias = "pensando")]
     Thinking,
-    #[serde(rename = "ausente")]
+    #[serde(alias = "ausente")]
     Absent,
 }
 
@@ -708,10 +716,10 @@ pub enum Signal {
 #[ts(export)]
 pub struct Team {
     pub id: TeamId,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub color: String,
-    #[serde(rename = "vidaCompartida")]
+    #[serde(alias = "vidaCompartida")]
     pub shared_life: Option<i32>,
 }
 
@@ -720,23 +728,23 @@ pub struct Team {
 #[ts(export)]
 pub struct Turn {
     /// 0 while the mulligan lasts.
-    #[serde(rename = "numero")]
+    #[serde(alias = "numero")]
     pub number: u32,
-    #[serde(rename = "ronda")]
+    #[serde(alias = "ronda")]
     pub round: u32,
-    #[serde(rename = "activo")]
+    #[serde(alias = "activo")]
     pub active: PlayerId,
     /// The one who started (when it is their turn again, the round goes up).
-    #[serde(rename = "primero")]
+    #[serde(alias = "primero")]
     pub first: PlayerId,
     /// The host's time at the start of the turn.
     #[ts(type = "number")]
-    #[serde(rename = "desdeMs")]
+    #[serde(alias = "desdeMs")]
     pub since_ms: u64,
     /// Pending extra turns, in order.
     pub extra: Vec<PlayerId>,
     /// Planar die rolls this turn (the next one costs that).
-    #[serde(rename = "tiradasPlanar")]
+    #[serde(alias = "tiradasPlanar")]
     pub planar_rolls: u32,
 }
 
@@ -744,13 +752,13 @@ pub struct Turn {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Designations {
-    #[serde(rename = "monarca")]
+    #[serde(alias = "monarca")]
     pub monarch: Option<PlayerId>,
-    #[serde(rename = "iniciativa")]
+    #[serde(alias = "iniciativa")]
     pub initiative: Option<PlayerId>,
-    #[serde(rename = "bendicion")]
+    #[serde(alias = "bendicion")]
     pub blessing: Vec<PlayerId>,
-    #[serde(rename = "diaNoche")]
+    #[serde(alias = "diaNoche")]
     pub day_night: Option<DayNight>,
 }
 
@@ -758,9 +766,9 @@ pub struct Designations {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum DayNight {
-    #[serde(rename = "dia")]
+    #[serde(alias = "dia")]
     Day,
-    #[serde(rename = "noche")]
+    #[serde(alias = "noche")]
     Night,
 }
 
@@ -768,40 +776,46 @@ pub enum DayNight {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Arrow {
-    #[serde(rename = "de")]
+    #[serde(alias = "de")]
     pub from: Endpoint,
-    #[serde(rename = "a")]
+    #[serde(alias = "a")]
     pub to: Endpoint,
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: ArrowKind,
     /// In the color of whoever placed it.
-    #[serde(rename = "deJugador")]
+    #[serde(alias = "deJugador")]
     pub of_player: PlayerId,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", content = "id", rename_all = "camelCase")]
+#[serde(
+    remote = "Self",
+    tag = "type",
+    content = "id",
+    rename_all = "camelCase"
+)]
 #[ts(export)]
 pub enum Endpoint {
-    #[serde(rename = "carta")]
+    #[serde(alias = "carta")]
     Card(CardId),
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     Player(PlayerId),
     /// The imagined opponent of solo play (catalogue v4).
-    #[serde(rename = "fantasma")]
+    #[serde(alias = "fantasma")]
     Ghost,
     /// One of the other imagined opponents, by its position in `extra_ghosts` (v6).
-    #[serde(rename = "otroFantasma")]
+    #[serde(alias = "otroFantasma")]
     OtherGhost(u8),
 }
+crate::legacy_tags!(Endpoint, [("tipo", "type")]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum ArrowKind {
-    #[serde(rename = "ataque")]
+    #[serde(alias = "ataque")]
     Attack,
-    #[serde(rename = "objetivo")]
+    #[serde(alias = "objetivo")]
     Target,
 }
 
@@ -810,7 +824,7 @@ pub enum ArrowKind {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MulliganState {
-    #[serde(rename = "decididos")]
+    #[serde(alias = "decididos")]
     pub decided: Vec<PlayerId>,
 }
 
@@ -820,11 +834,11 @@ pub struct MulliganState {
 #[ts(export)]
 pub struct Outcome {
     /// Several = draw or a team.
-    #[serde(rename = "ganadores")]
+    #[serde(alias = "ganadores")]
     pub winners: Vec<PlayerId>,
-    #[serde(rename = "como")]
+    #[serde(alias = "como")]
     pub how: WinMethod,
-    #[serde(rename = "nota")]
+    #[serde(alias = "nota")]
     pub note: String,
 }
 
@@ -832,22 +846,22 @@ pub struct Outcome {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum WinMethod {
-    #[serde(rename = "combate")]
+    #[serde(alias = "combate")]
     Combat,
     Combo,
-    #[serde(rename = "comandante")]
+    #[serde(alias = "comandante")]
     Commander,
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     Poison,
-    #[serde(rename = "moler")]
+    #[serde(alias = "moler")]
     Mill,
-    #[serde(rename = "alternativa")]
+    #[serde(alias = "alternativa")]
     Alternate,
-    #[serde(rename = "noCombate")]
+    #[serde(alias = "noCombate")]
     NonCombat,
-    #[serde(rename = "concesion")]
+    #[serde(alias = "concesion")]
     Concession,
-    #[serde(rename = "empate")]
+    #[serde(alias = "empate")]
     Draw,
 }
 

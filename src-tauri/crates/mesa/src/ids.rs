@@ -83,10 +83,10 @@ mod tests {
     use super::*;
 
     #[derive(Debug, PartialEq, Serialize, Deserialize)]
-    #[serde(tag = "tipo")]
+    #[serde(tag = "type")]
     enum Labeled {
         Con {
-            #[serde(rename = "cartas")]
+            #[serde(alias = "cartas")]
             cards: BTreeMap<CardId, PlayerId>,
         },
     }
@@ -97,7 +97,7 @@ mod tests {
             cards: BTreeMap::from([(CardId(7), PlayerId(1))]),
         };
         let json = serde_json::to_string(&e).unwrap();
-        assert_eq!(json, r#"{"tipo":"Con","cartas":{"7":1}}"#);
+        assert_eq!(json, r#"{"type":"Con","cards":{"7":1}}"#);
         assert_eq!(serde_json::from_str::<Labeled>(&json).unwrap(), e);
         assert!(serde_json::from_str::<PlayerId>("300").is_err());
         assert!(serde_json::from_str::<CardId>("-1").is_err());

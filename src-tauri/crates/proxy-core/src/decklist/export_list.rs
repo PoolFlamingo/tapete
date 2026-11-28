@@ -24,7 +24,7 @@ pub enum ListFormat {
     /// `1 Sol Ring`; the sideboard (and the commander) after a blank line.
     Mtgo,
     /// `1 Sol Ring`, all in a row except the sideboard.
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     Text,
 }
 

@@ -43,7 +43,7 @@ pub struct PreviewParams {
     /// language, `Slot.seal`); not the editor, the lists or the table.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "sello")]
+    #[serde(alias = "sello")]
     pub seal: Option<proxy_core::design::model::DesignLang>,
 }
 

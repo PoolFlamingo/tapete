@@ -12,28 +12,28 @@ pub enum Rejection {
     /// Something named (card, player, zone, reaction) does not exist or is not where the
     /// action says.
     #[error("does not exist")]
-    #[serde(rename = "NoExiste")]
+    #[serde(alias = "NoExiste")]
     NotFound,
     /// The actor cannot touch that (cards controlled by someone else, someone else's
     /// library…), unless "Everyone touches everything".
     #[error("not allowed")]
-    #[serde(rename = "SinPermiso")]
+    #[serde(alias = "SinPermiso")]
     NotPermitted,
     /// The zone to take from is empty.
     #[error("empty zone")]
-    #[serde(rename = "ZonaVacia")]
+    #[serde(alias = "ZonaVacia")]
     EmptyZone,
     /// Only the active player can do it (passing the turn).
     #[error("out of turn")]
-    #[serde(rename = "FueraDeTurno")]
+    #[serde(alias = "FueraDeTurno")]
     OutOfTurn,
     /// A number beyond reason (1,000 tokens, 500 characters…).
     #[error("limit")]
-    #[serde(rename = "Limite")]
+    #[serde(alias = "Limite")]
     Limit,
     /// The action makes no sense now (mulligan with the game started, undoing someone
     /// else's…).
     #[error("not possible")]
-    #[serde(rename = "NoSePuede")]
+    #[serde(alias = "NoSePuede")]
     NotAllowed,
 }

@@ -12,24 +12,25 @@ use crate::model::Game;
 
 /// Why they are out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Cause {
     /// 0 life or less (the team's shared life, if there is one).
-    #[serde(rename = "vida")]
+    #[serde(alias = "vida")]
     Life,
     /// The poison counter limit (10, by default).
-    #[serde(rename = "veneno")]
+    #[serde(alias = "veneno")]
     Poison,
     /// The damage limit of a single commander (21), which belongs to `from`.
-    #[serde(rename = "comandante")]
+    #[serde(alias = "comandante")]
     Commander {
-        #[serde(rename = "de")]
+        #[serde(alias = "de")]
         from: PlayerId,
-        #[serde(rename = "carta")]
+        #[serde(alias = "carta")]
         card: CardId,
     },
 }
+crate::legacy_tags!(Cause, [("tipo", "type")]);
 
 /// Whether `j` has reached a limit and is not yet eliminated. Several causes at once:
 /// life rules, then poison and then commander.

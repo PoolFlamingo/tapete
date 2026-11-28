@@ -27,19 +27,19 @@ use crate::error::{AppError, AppResult, ErrorCode};
 #[ts(export)]
 pub struct TablePlayer {
     pub deck_id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     /// CSS color.
     pub color: String,
     /// The deck's game list (its id), if only a part is played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "lista")]
+    #[serde(alias = "lista")]
     pub list: Option<String>,
     /// Their team (from those in `TableConfig.teams`), if playing in teams.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "equipo")]
+    #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
 }
 
@@ -48,76 +48,65 @@ pub struct TablePlayer {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableConfig {
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<TablePlayer>,
-    #[serde(rename = "formato")]
+    #[serde(alias = "formato")]
     pub format: Format,
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: Variants,
     /// `None`: the format's factory ones.
-    #[serde(rename = "opciones")]
+    #[serde(alias = "opciones")]
     pub options: Option<Options>,
-    #[serde(rename = "intensidad")]
+    #[serde(alias = "intensidad")]
     pub intensity: Intensity,
     /// The game's teams (Phase G); the 2HG ones are set up by the engine itself.
     #[serde(default)]
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     pub teams: Vec<Team>,
     /// "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
     /// `None`, a single game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "alMejorDe")]
+    #[serde(alias = "alMejorDe")]
     pub best_of: Option<u8>,
     /// Who starts the first game (by seat); `None`, it is drawn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "primero")]
+    #[serde(alias = "primero")]
     pub first: Option<PlayerId>,
     /// The extra imagined rivals in solo play, apart from the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "fantasmasExtra")]
+    #[serde(alias = "fantasmasExtra")]
     pub extra_ghosts: Option<u8>,
 }
 
 /// What reaches the screen through the table channel.
 #[derive(Debug, Clone, Serialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum TableMessage {
     /// The whole view (on subscribing, on undoing, on restarting), with the
     /// log that still counts (the last `LOG_IN_VIEW`): that way the
     /// screen stops showing what was undone and the previous game's things.
-    #[serde(rename = "vista")]
     View {
-        #[serde(rename = "vista")]
         view: Box<TableView>,
-        #[serde(rename = "registro")]
         log: Vec<Event>,
         /// It comes from starting another game ("Another game", the next one of a
         /// match) and not from undoing: the screen shows who starts.
-        #[serde(rename = "nueva")]
+        #[serde(rename = "isNew")]
         is_new: bool,
     },
     /// What changed with an event, and the event (for the log).
-    #[serde(rename = "parche")]
     Patch {
-        #[serde(rename = "parche")]
         patch: Box<ViewPatch>,
-        #[serde(rename = "evento")]
         event: Box<Event>,
     },
     /// The game has been closed.
-    #[serde(rename = "cerrada")]
     Closed,
     /// Over the network: the host did not carry out an intent of this screen (it arrives
     /// later, not as a response to `table_action`).
-    #[serde(rename = "rechazo")]
-    Rejection {
-        #[serde(rename = "motivo")]
-        reason: String,
-    },
+    Rejection { reason: String },
 }
 
 /// The session's role in a networked game.
@@ -705,7 +694,7 @@ pub(crate) mod tests {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
         let e = s.action(Action::PassTurn, None).unwrap_err();
         assert_eq!(e.code, ErrorCode::Rejected);
-        assert_eq!(e.params["motivo"], "NoSePuede");
+        assert_eq!(e.params["motivo"], "NotAllowed");
     }
 
     /// With "Ruthless", playing creatures in round 6 ends up bringing a
@@ -861,8 +850,8 @@ pub(crate) mod tests {
         let channel = Channel::new(move |body| {
             if let InvokeResponseBody::Json(text) = body {
                 let m: serde_json::Value = serde_json::from_str(&text).unwrap();
-                if m["tipo"] == "vista" {
-                    record.lock().unwrap().push(m["nueva"].as_bool().unwrap());
+                if m["type"] == "view" {
+                    record.lock().unwrap().push(m["isNew"].as_bool().unwrap());
                 }
             }
             Ok(())

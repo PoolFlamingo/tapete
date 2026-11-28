@@ -31,7 +31,8 @@ use tokio::time::timeout;
 
 use super::discover::{self, Announcement};
 use super::protocol::{
-    clean_nickname, read, receive_bytes, validate_offer, write, ToReceiver, ToSender, VERSION,
+    clean_nickname, read, receive_bytes, validate_offer, write, ToReceiver, ToSender, FRAME_CAP,
+    OLD_VERSION_REJECTION, VERSION,
 };
 use super::types::{
     Choice, Conflict, Decision, Newer, OfferedDeck, OpResult, OpStatus, Progress, ReceiverPhase,
@@ -44,6 +45,7 @@ use super::{
 use crate::android::MulticastUse;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::net::code::{new_secret, same_secret, Code};
+use crate::net::protocol::write_frame;
 use crate::package::{self, ImportOptions, ImportTarget};
 use crate::store::{decks, lineage, now_ms};
 
@@ -518,7 +520,11 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         return Exit::Rejection;
     };
     if version != VERSION {
-        let _ = reject(&mut tx, "version").await;
+        if version < VERSION {
+            let _ = write_frame(&mut tx, OLD_VERSION_REJECTION, FRAME_CAP).await;
+        } else {
+            let _ = reject(&mut tx, "version").await;
+        }
         return Exit::Rejection;
     }
     let remote = RemoteDevice {

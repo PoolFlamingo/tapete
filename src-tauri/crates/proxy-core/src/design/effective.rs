@@ -31,11 +31,11 @@ pub struct EffectiveFooter {
 /// Weights asked for by the collection (`None` = the pack's).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Weights {
-    #[serde(rename = "titulo")]
+    #[serde(alias = "titulo")]
     pub title: Option<f64>,
-    #[serde(rename = "tipo")]
+    #[serde(rename = "cardType", alias = "tipo")]
     pub card_type: Option<f64>,
-    #[serde(rename = "reglas")]
+    #[serde(alias = "reglas")]
     pub rules: Option<f64>,
 }
 
@@ -47,33 +47,33 @@ pub struct EffectiveDesign {
     pub emblem: Option<FaceImage>,
     /// Never `Auto`.
     pub original_name: OriginalName,
-    #[serde(rename = "pie")]
+    #[serde(alias = "pie")]
     pub footer: EffectiveFooter,
     pub font_title: Option<String>,
     pub font_rules: Option<String>,
     pub squeeze_min: f64,
     /// Squeeze that the title and the type always have (1 = none).
     pub squeeze_base: f64,
-    #[serde(rename = "pesos")]
+    #[serde(alias = "pesos")]
     pub weights: Weights,
-    #[serde(rename = "retoques")]
+    #[serde(rename = "fineTuning", alias = "retoques")]
     pub fine_tuning: FineTuning,
     /// The requested collection does not exist (it was deleted): the factory is used and a
     /// warning given.
-    #[serde(rename = "coleccion_perdida")]
+    #[serde(rename = "collectionLost", alias = "coleccion_perdida")]
     pub collection_lost: bool,
     /// The card has a different frame pack from its collection's: the
     /// collection's fonts and weights were chosen for the other one, and a pack
     /// with its own fonts (Balatro) paints with its own. Not written if false,
     /// because of the fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[serde(rename = "otro_pack")]
+    #[serde(rename = "otherPack", alias = "otro_pack")]
     pub other_pack: bool,
     /// The effective design of the faces with their own settings (one entry per
     /// face; empty if none has them). Not written if empty, because of the
     /// fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "caras")]
+    #[serde(alias = "caras")]
     pub faces: Vec<Option<Box<EffectiveDesign>>>,
 }
 
@@ -452,7 +452,7 @@ mod tests {
         let e = effective(&d, Some(&c));
         assert!(!e.other_pack);
         // Not written: the fingerprint of earlier designs does not change.
-        assert!(!serde_json::to_string(&e).unwrap().contains("otro_pack"));
+        assert!(!serde_json::to_string(&e).unwrap().contains("otherPack"));
         // Own frame with the same pack: not either.
         d.frame = Some(c.frame.clone());
         assert!(!effective(&d, Some(&c)).other_pack);
@@ -464,8 +464,9 @@ mod tests {
         assert!(effective(&d, Some(&c)).other_pack);
     }
 
-    /// 🛑 The 2.5.9 fingerprints (computed before the new languages):
-    /// an earlier card in Spanish or English is not repainted and does not change.
+    /// 🛑 The fingerprint of a card in Spanish or English does not change by adding
+    /// languages (or anything it does not have): it is not repainted. (They changed
+    /// once, with the names of 4.2: those cards were repainted once.)
     #[test]
     fn spanish_and_english_fingerprints_are_unchanged() {
         let d = test_design();
@@ -473,27 +474,27 @@ mod tests {
         let h = |c: Option<&Collection>, l, face| fingerprint(&effective(&d, c), l, face, "r");
         assert_eq!(
             h(None, DesignLang::Es, 0),
-            "86a126e8ad16c7f75fc082c8d1b650d79c6baf6c30c58f046e2337e56a218df8"
+            "6fe5cd19b5248430d0b982e5f76f6efb12731cfab5a491efde05c84ee80421b2"
         );
         assert_eq!(
             h(None, DesignLang::Es, 1),
-            "c5722df8bcd52b26a4216543c73b6b6265d57d4483aed3175f1782c8aa996b97"
+            "954efb5927abf105c84ea4ea5a6d9c308e543a7bac5215be10491d58c5988ee5"
         );
         assert_eq!(
             h(None, DesignLang::En, 0),
-            "a72dfae88af9007735357f2b81d11b8ede00e8098e7fee737aa67a145c574c9a"
+            "346d0807e0856b284f63d6b96ce0eb14a3a0a85e102d3d316eab0eed0dad85f1"
         );
         assert_eq!(
             h(None, DesignLang::En, 1),
-            "7a151574de87a6572b1a0817b23a6bdba95c4c1c8f7f166941dc954100bdd103"
+            "851b99f21322a6bbc56eb7279558c5c9026672b50c33a646c884f66d54c4dca0"
         );
         assert_eq!(
             h(Some(&c), DesignLang::Es, 0),
-            "0d9e033b8987919a222ede3d46b53bc4642097e8e53d5cfb4f57aac3effea19a"
+            "ba0ca6cc09a885d3f5bc15eefd0d68acafd02115ed9a87604614958b28fe1f7b"
         );
         assert_eq!(
             h(Some(&c), DesignLang::En, 0),
-            "dc973db2ab8aab3618d85a6ce2278ad70d73337c3521e306fe3246c9b0e7c580"
+            "5a8efd65a58c45ceb40e26afee05ac19535c4fed2a900a7545c1153ab98eb9f5"
         );
     }
 

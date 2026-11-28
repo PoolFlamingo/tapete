@@ -45,12 +45,12 @@ pub struct IconData {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct IconCollection {
-    #[serde(rename = "prefijo")]
+    #[serde(alias = "prefijo")]
     pub prefix: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub total: u32,
-    #[serde(rename = "categoria")]
+    #[serde(alias = "categoria")]
     pub category: String,
 }
 

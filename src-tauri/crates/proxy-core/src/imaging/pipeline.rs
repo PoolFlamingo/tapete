@@ -35,14 +35,14 @@ pub struct RenderSpec {
     /// design engine, at the exact cut size (§3.3 of the 2.0 plan). `blob` then carries the
     /// thumbnail, which is not used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "diseno")]
+    #[serde(alias = "diseno")]
     pub design: Option<DesignRef>,
     /// Paint the Tapete seal in this language (sheet thumbnails and exported images). In the
     /// PDF it is `None`: there the seal is text on top (`pdf::seal`) and the JPEG can still
     /// pass through unchanged. Without a seal it is not part of the key: the earlier ones
     /// remain valid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "sello")]
+    #[serde(alias = "sello")]
     pub seal: Option<crate::design::model::DesignLang>,
 }
 
@@ -51,9 +51,9 @@ pub struct RenderSpec {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesignRef {
-    #[serde(rename = "huella")]
+    #[serde(alias = "huella")]
     pub fingerprint: String,
-    #[serde(rename = "cara")]
+    #[serde(alias = "cara")]
     pub face: u32,
     pub lang: crate::design::model::DesignLang,
 }

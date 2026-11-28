@@ -402,7 +402,7 @@ pub struct FaceDesign {
     /// fingerprint of earlier designs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "ajustes")]
+    #[serde(alias = "ajustes")]
     pub settings: Option<FaceSettings>,
 }
 
@@ -417,11 +417,11 @@ pub struct FaceSettings {
     pub style: DesignStyle,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "estiloPack")]
+    #[serde(alias = "estiloPack")]
     pub pack_style: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "variantePack")]
+    #[serde(alias = "variantePack")]
     pub pack_variant: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -518,12 +518,12 @@ pub struct CardData {
     pub faces: Vec<FaceData>,
     /// There is no Spanish printing: the `es` text is the English Oracle.
     #[serde(default)]
-    #[serde(rename = "sinTextoEs")]
+    #[serde(alias = "sinTextoEs")]
     pub textless_es: bool,
     /// The codes of the other languages without a printing (their text is the
     /// English Oracle). Better read it with `is_textless_in`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "sinTexto")]
+    #[serde(alias = "sinTexto")]
     pub textless: Vec<String>,
     /// Printed in large size (planes, schemes, Vanguard).
     #[serde(default)]
@@ -539,14 +539,14 @@ pub struct CardData {
     /// this card has on its back (`true`, the top one).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "meldArriba")]
+    #[serde(alias = "meldArriba")]
     pub meld_top: Option<bool>,
     /// A card Scryfall does not have (a Cockatrice token): where the data
     /// comes from. Then `scryfall_id` is empty. Without it, it is not
     /// written, so the usual designs do not change fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "externa")]
+    #[serde(alias = "externa")]
     pub external: Option<crate::model::ExternalRef>,
     /// When the snapshot was taken (ms since 1970).
     #[ts(type = "number")]
@@ -892,13 +892,13 @@ pub struct CardDesign {
     /// the fingerprint of every earlier design.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "estiloPack")]
+    #[serde(alias = "estiloPack")]
     pub pack_style: Option<String>,
     /// The chosen variant of the style (the pack's `variantes`). Like
     /// `pack_style`, not written if there is none, because of the fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "variantePack")]
+    #[serde(alias = "variantePack")]
     pub pack_variant: Option<String>,
     /// The own frame of this card; `None` = the collection's (and if there is
     /// none, the factory one). This way, changing the collection changes its cards.
@@ -988,67 +988,67 @@ impl CardDesign {
 pub enum DesignWarning {
     /// There is no printing in the design language: its rules are the English
     /// Oracle.
-    #[serde(rename = "sinTextoOficial")]
+    #[serde(alias = "sinTextoOficial")]
     NoOfficialText,
     /// The text does not fit even at the minimum font (`sobra` in mm).
-    #[serde(rename = "textoNoCabe")]
+    #[serde(alias = "textoNoCabe")]
     TextDoesNotFit {
-        #[serde(rename = "hueco")]
+        #[serde(alias = "hueco")]
         slot: String,
-        #[serde(rename = "sobra")]
+        #[serde(alias = "sobra")]
         excess: f64,
     },
     /// The title or the type did not fit even squeezed and the font was shrunk.
-    #[serde(rename = "tituloReducido")]
+    #[serde(alias = "tituloReducido")]
     TitleShrunk {
-        #[serde(rename = "hueco")]
+        #[serde(alias = "hueco")]
         slot: String,
     },
     /// Handwritten rules on that face and language.
-    #[serde(rename = "reglasEditadas")]
+    #[serde(alias = "reglasEditadas")]
     RulesEdited {
-        #[serde(rename = "cara")]
+        #[serde(alias = "cara")]
         face: u32,
         lang: DesignLang,
     },
     /// The themed name is missing in a language.
-    #[serde(rename = "faltaNombre")]
+    #[serde(alias = "faltaNombre")]
     MissingName {
-        #[serde(rename = "cara")]
+        #[serde(alias = "cara")]
         face: u32,
         lang: DesignLang,
     },
-    #[serde(rename = "letraNoEncontrada")]
+    #[serde(alias = "letraNoEncontrada")]
     FontNotFound {
-        #[serde(rename = "familia")]
+        #[serde(alias = "familia")]
         family: String,
     },
-    #[serde(rename = "faltanSimbolos")]
+    #[serde(alias = "faltanSimbolos")]
     MissingSymbols {
-        #[serde(rename = "simbolos")]
+        #[serde(alias = "simbolos")]
         symbols: Vec<String>,
     },
-    #[serde(rename = "packSinLayout")]
+    #[serde(alias = "packSinLayout")]
     PackWithoutLayout { layout: String },
     /// The card's own style is not in the frame pack (the pack was changed
     /// or it is not downloaded): its stock style is used.
-    #[serde(rename = "estiloNoEnElPack")]
+    #[serde(alias = "estiloNoEnElPack")]
     StyleNotInPack {
-        #[serde(rename = "estilo")]
+        #[serde(alias = "estilo")]
         style: String,
     },
-    #[serde(rename = "layoutDesconocido")]
+    #[serde(alias = "layoutDesconocido")]
     UnknownLayout { layout: String },
     /// The design's collection no longer exists: the factory values are used.
-    #[serde(rename = "coleccionPerdida")]
+    #[serde(alias = "coleccionPerdida")]
     CollectionLost,
     /// The original name was asked for in a ribbon, but this style's frame
     /// does not have one: it goes in the footer.
-    #[serde(rename = "sinCinta")]
+    #[serde(alias = "sinCinta")]
     NoRibbon,
     /// The design language is written with fonts not downloaded yet
     /// (Japanese, Korean, Chinese): without them boxes come out.
-    #[serde(rename = "faltanLetras")]
+    #[serde(alias = "faltanLetras")]
     MissingFonts { lang: DesignLang },
 }
 
@@ -1058,7 +1058,7 @@ pub enum DesignWarning {
 #[ts(export)]
 pub struct DesignDraft {
     pub design: CardDesign,
-    #[serde(rename = "avisos")]
+    #[serde(alias = "avisos")]
     pub warnings: Vec<DesignWarning>,
 }
 
@@ -1075,7 +1075,7 @@ pub struct Collection {
     /// as its base).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    #[serde(rename = "estiloPackDefecto")]
+    #[serde(alias = "estiloPackDefecto")]
     pub default_pack_style: Option<String>,
     pub frame: FrameOptions,
     /// The emblem of the deck or the series (Pablo's slime).
@@ -1323,13 +1323,16 @@ pub(crate) mod tests {
         assert_eq!(p.design_lang, DesignLang::Es);
     }
 
-    /// 🛑 A design saved by 2.5.9 is read and written back identical,
-    /// byte for byte.
+    /// 🛑 A design saved by 2.5.9 is read and written back with everything it
+    /// had, byte for byte but for the names that changed in 4.2.
     #[test]
-    fn old_design_rewrites_identically() {
+    fn old_design_rewrites_with_only_new_names() {
         let json = include_str!("../../tests/compatibilidad/diseno-2.5.9.json").trim();
         let d: CardDesign = serde_json::from_str(json).unwrap();
-        assert_eq!(serde_json::to_string(&d).unwrap(), json);
+        assert_eq!(
+            serde_json::to_string(&d).unwrap(),
+            json.replace("\"sinTextoEs\":", "\"textlessEs\":")
+        );
         assert_eq!(d.card.faces[0].printed_name(DesignLang::Es), Some("Ocaso"));
         assert!(!d.card.is_textless_in(DesignLang::Es));
         // Without French data: it falls back to English and counts as textless.

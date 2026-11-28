@@ -38,30 +38,21 @@ const MIN_SHARPNESS: f32 = 20.0;
 
 /// What the scanner tells the frontend.
 #[derive(Debug, Clone, Serialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ScannerState {
     /// A frame: where the card is (in fractions of the frame, already upright), its size (to fit it
     /// in the preview) and whether it is being read.
-    #[serde(rename = "viendo")]
     Watching {
-        #[serde(rename = "esquinas")]
         corners: Option<[Point; 4]>,
-        #[serde(rename = "ancho")]
         width: u32,
-        #[serde(rename = "alto")]
         height: u32,
-        #[serde(rename = "leyendo")]
+        #[serde(rename = "isReading")]
         is_reading: bool,
     },
     /// A new card.
-    #[serde(rename = "reconocida")]
-    Recognized {
-        #[serde(rename = "reconocida")]
-        recognized: Box<RecognizedCard>,
-    },
+    Recognized { recognized: Box<RecognizedCard> },
     /// It could not be read (no network for Scryfall, for example); it goes on.
-    #[serde(rename = "fallo")]
     Failure { error: AppError },
 }
 

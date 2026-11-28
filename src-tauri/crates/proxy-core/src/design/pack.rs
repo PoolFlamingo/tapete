@@ -99,19 +99,19 @@ pub fn evaluate(e: &str, vars: &BTreeMap<&str, f32>) -> Result<f32, PackError> {
 #[serde(rename_all = "camelCase")]
 pub struct PaletteDef {
     /// Highlight, body and shadow of the frame (vertical gradient).
-    #[serde(rename = "claro")]
+    #[serde(alias = "claro")]
     pub light: String,
-    #[serde(rename = "medio")]
+    #[serde(alias = "medio")]
     pub mid: String,
-    #[serde(rename = "oscuro")]
+    #[serde(alias = "oscuro")]
     pub dark: String,
     /// Tint of the translucent rules box (borderless).
-    #[serde(rename = "tinte")]
+    #[serde(alias = "tinte")]
     pub tint: String,
     /// Light rules box (classic, extended) and its ink.
-    #[serde(rename = "caja")]
+    #[serde(alias = "caja")]
     pub text_box: String,
-    #[serde(rename = "tinta")]
+    #[serde(alias = "tinta")]
     pub ink: String,
 }
 
@@ -119,14 +119,14 @@ pub struct PaletteDef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FontDef {
-    #[serde(rename = "familia")]
+    #[serde(alias = "familia")]
     pub family: String,
     #[serde(default = "normal_weight")]
-    #[serde(rename = "peso")]
+    #[serde(alias = "peso")]
     pub weight: f32,
     /// Cap height / size of this font (to measure text by the
     /// height of capital letters, which is what one sees).
-    #[serde(rename = "mayuscula")]
+    #[serde(alias = "mayuscula")]
     pub cap_height: f32,
 }
 
@@ -139,54 +139,54 @@ fn normal_weight() -> f32 {
 #[serde(rename_all = "camelCase")]
 pub struct Condition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "corona")]
+    #[serde(alias = "corona")]
     pub crown: Option<bool>,
     /// Has power/toughness.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "fr")]
+    #[serde(alias = "fr")]
     pub pt: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "cinta")]
+    #[serde(alias = "cinta")]
     pub ribbon: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "emblema")]
+    #[serde(alias = "emblema")]
     pub emblem: Option<bool>,
     /// Any of these card types (in English and lowercase: `land`,
     /// `creature`, `planeswalker`, `artifact`, `enchantment`, `instant`,
     /// `sorcery`, `battle`, `token`…).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub card_type: Option<Vec<String>>,
     /// Basic land (or not).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "basica")]
+    #[serde(alias = "basica")]
     pub basic: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "legendaria")]
+    #[serde(alias = "legendaria")]
     pub legendary: Option<bool>,
     /// How many colors the card has, as a range `[min, max]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "colores")]
+    #[serde(alias = "colores")]
     pub colors: Option<[u8; 2]>,
     /// How many symbols the cost has, as a range (`[3, 3]`: only with three).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "simbolos")]
+    #[serde(alias = "simbolos")]
     pub symbols: Option<[u8; 2]>,
     /// The style variant the user has chosen (`variantes`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "variante")]
+    #[serde(alias = "variante")]
     pub variant: Option<String>,
     /// Any of these rules boxes chosen in the design (`auto`,
     /// `dark`, `light`, `tint`): the parchment of the Original borderless only
     /// with the automatic or the light one, so that the dark and tinted ones still
     /// let the art show through.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "caja")]
+    #[serde(alias = "caja")]
     pub text_box: Option<Vec<String>>,
     /// The face has text in the box (rules or flavor, in the language being
     /// painted): the Original token without text is left without a box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "reglas")]
+    #[serde(alias = "reglas")]
     pub rules: Option<bool>,
 }
 
@@ -276,7 +276,7 @@ impl AreaExpr {
 pub enum Scaling {
     /// Smooth (Lanczos3): for painted or photographed frames.
     #[default]
-    #[serde(rename = "suave")]
+    #[serde(alias = "suave")]
     Smooth,
     /// For pixel art: when enlarging, each pixel is repeated (nearest neighbor);
     /// when reducing, the average of what each pixel covers. No halos and no
@@ -292,10 +292,10 @@ pub enum LayerBlend {
     Normal,
     /// The darker of the two stays (Photoshop's "Darken": the scan
     /// lines of an old monitor).
-    #[serde(rename = "oscurecer")]
+    #[serde(alias = "oscurecer")]
     Darken,
     /// Multiply.
-    #[serde(rename = "multiplicar")]
+    #[serde(alias = "multiplicar")]
     Multiply,
 }
 
@@ -319,48 +319,48 @@ pub struct Layer {
     /// of its width) are painted without distortion and what is in between is stretched
     /// to the height of the area. For growing pixel art boxes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "tramos")]
+    #[serde(alias = "tramos")]
     pub slices: Option<[f32; 2]>,
     /// Only this fragment of the PNG: a rectangle in mm measured as if the image
     /// covered the whole card. Without `en`, it goes in that same place on the
     /// card; with it, stretched to that area. To take a piece from another
     /// frame (the parchment of the classic rules box on the borderless).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "desde")]
+    #[serde(alias = "desde")]
     pub from: Option<AreaExpr>,
     /// A card-sized PNG of the pack whose transparency clips
     /// the layer (Card Conjurer's masks: only the type bar). With
     /// `desde`, the same fragment of the mask is clipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "mascara")]
+    #[serde(alias = "mascara")]
     pub mask: Option<String>,
     /// It is not an image: the tint of the rules box goes here (in the `en`
     /// area) when the design asks for one (dark, light or another tint). For
     /// image frames, which bring the box painted; with it, the rules
     /// text changes color so that it can be read.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[serde(rename = "cajaReglas")]
+    #[serde(alias = "cajaReglas")]
     pub rules_box_tint: bool,
     /// Color letters of this layer's own (palette → `{color}` text);
     /// whatever it does not say, like the pack.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "colores")]
+    #[serde(alias = "colores")]
     pub colors: BTreeMap<String, String>,
     #[serde(default)]
-    #[serde(rename = "si")]
+    #[serde(alias = "si")]
     pub when: Condition,
     /// How the PNG is rescaled (if it does not say, like the pack).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "escalado")]
+    #[serde(alias = "escalado")]
     pub scaling: Option<Scaling>,
     /// How it is blended with what is below.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "mezcla")]
+    #[serde(alias = "mezcla")]
     pub blend: Option<LayerBlend>,
     /// Opacity of the PNG (0–1; initially, full): Balatro's scanline goes
     /// at 5 %.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "opacidad")]
+    #[serde(alias = "opacidad")]
     pub opacity: Option<f32>,
 }
 
@@ -409,11 +409,11 @@ pub fn default_color_letter(key: &str) -> &str {
 #[serde(rename_all = "camelCase")]
 pub enum SlotAlign {
     #[default]
-    #[serde(rename = "inicio")]
+    #[serde(alias = "inicio")]
     Start,
-    #[serde(rename = "centro")]
+    #[serde(alias = "centro")]
     Center,
-    #[serde(rename = "fin")]
+    #[serde(alias = "fin")]
     End,
 }
 
@@ -427,45 +427,45 @@ pub struct FrameSlot {
     pub h: NumExpr,
     /// Font role (`titulo`, `tipo`, `reglas`, `fr`, `pie`, `cinta`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "rol")]
+    #[serde(alias = "rol")]
     pub role: Option<String>,
     /// Cap height in mm.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "mayuscula")]
+    #[serde(alias = "mayuscula")]
     pub cap_height: Option<f32>,
     /// Text color: `#rrggbb[aa]` or a variable (`{{tintaCaja}}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(default)]
-    #[serde(rename = "alinear")]
+    #[serde(alias = "alinear")]
     pub align: SlotAlign,
     #[serde(default)]
-    #[serde(rename = "sombra")]
+    #[serde(alias = "sombra")]
     pub shadow: bool,
     /// Tab stops in mm from the left edge (footer).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tabs: Vec<f32>,
     /// Separation between lines in mm (two-line footer).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "interlinea")]
+    #[serde(alias = "interlinea")]
     pub line_spacing: Option<f32>,
     /// Small caps (token titles).
     #[serde(default)]
-    #[serde(rename = "versalitas")]
+    #[serde(alias = "versalitas")]
     pub small_caps: bool,
     /// All uppercase (the titles of some frames).
     #[serde(default)]
-    #[serde(rename = "mayusculas")]
+    #[serde(alias = "mayusculas")]
     pub uppercase: bool,
     /// Where the text goes vertically in a fixed box (the rules): initially,
     /// centered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "alinearV")]
+    #[serde(alias = "alinearV")]
     pub vertical_align: Option<SlotAlign>,
     /// In the `etiqueta` slot, what it holds: `rareza` (initially),
     /// `supertipo` ("Legendaria") or `subtipoTierra` ("Montaña").
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "contenido")]
+    #[serde(alias = "contenido")]
     pub content: Option<String>,
 }
 
@@ -477,10 +477,10 @@ pub struct FrameSlot {
 pub struct LabelDef {
     /// The text per language (`es`, `en`). Without that of the language, the English one.
     #[serde(default)]
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     pub text: BTreeMap<String, String>,
     /// The background: a PNG of the pack (stretched to the slot) or a color.
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: String,
     /// The text color (if not, the slot's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -493,22 +493,22 @@ pub struct LabelDef {
 #[serde(rename_all = "camelCase")]
 pub struct BadgesDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "borde")]
+    #[serde(alias = "borde")]
     pub border: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     pub text: Option<String>,
     /// A PNG of the pack instead of the shape of the loyalty badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "pngLealtad")]
+    #[serde(alias = "pngLealtad")]
     pub loyalty_png: Option<String>,
     /// Own colors for the level ones (leveler, station): on printed
     /// cards they are light even if loyalty and chapters are dark.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "nivel")]
+    #[serde(alias = "nivel")]
     pub level: Option<BadgeSkin>,
 }
 
@@ -517,13 +517,13 @@ pub struct BadgesDef {
 #[serde(rename_all = "camelCase")]
 pub struct BadgeSkin {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "borde")]
+    #[serde(alias = "borde")]
     pub border: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     pub text: Option<String>,
 }
 
@@ -532,29 +532,29 @@ pub struct BadgeSkin {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GrowingBox {
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: f32,
-    #[serde(rename = "altoMin")]
+    #[serde(alias = "altoMin")]
     pub min_height: f32,
-    #[serde(rename = "altoMax")]
+    #[serde(alias = "altoMax")]
     pub max_height: f32,
-    #[serde(rename = "barraTipo")]
+    #[serde(alias = "barraTipo")]
     pub type_bar: f32,
-    #[serde(rename = "padArriba")]
+    #[serde(alias = "padArriba")]
     pub pad_top: f32,
-    #[serde(rename = "padAbajo")]
+    #[serde(alias = "padAbajo")]
     pub pad_bottom: f32,
     /// How far the box grows (mm) before shrinking the font a bit (down to
     /// 75 %): this way a long text does not eat the art. Without it, the box grows
     /// up to `altoMax` with the full font.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "altoComodo")]
+    #[serde(alias = "altoComodo")]
     pub comfort_height: Option<f32>,
     /// The box always measures `altoMax` as long as the user does not ask for the height
     /// according to the text (fine tuning `rulesBoxDynamic`). Without this, by default
     /// it adapts to the text.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[serde(rename = "fijaDeSerie")]
+    #[serde(alias = "fijaDeSerie")]
     pub fixed_by_default: bool,
 }
 
@@ -564,10 +564,10 @@ pub struct GrowingBox {
 pub enum DefaultBox {
     /// Translucent and tinted with the card's color (borderless).
     #[default]
-    #[serde(rename = "tinte")]
+    #[serde(alias = "tinte")]
     Tint,
     /// Light and opaque (classic, extended).
-    #[serde(rename = "clara")]
+    #[serde(alias = "clara")]
     Light,
 }
 
@@ -577,20 +577,20 @@ pub enum DefaultBox {
 pub struct LayoutDef {
     /// Another window for the art (the tall variant shortens it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "arte")]
+    #[serde(alias = "arte")]
     pub art: Option<FrameSlot>,
     /// Another growing rules box (the tall variant lets it grow more).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "caja")]
+    #[serde(alias = "caja")]
     pub text_box: Option<GrowingBox>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "capas")]
+    #[serde(alias = "capas")]
     pub layers: Option<Vec<Layer>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: Option<Vec<Layer>>,
     #[serde(default)]
-    #[serde(rename = "huecos")]
+    #[serde(alias = "huecos")]
     pub slots: BTreeMap<String, FrameSlot>,
 }
 
@@ -600,59 +600,59 @@ pub struct StyleDef {
     /// Canvas size in mm (`[width, height]`); without it, 63×88. Landscape
     /// layouts (battle, plane) have their own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "tamano")]
+    #[serde(alias = "tamano")]
     pub size: Option<[f32; 2]>,
     /// Where the art goes.
-    #[serde(rename = "arte")]
+    #[serde(alias = "arte")]
     pub art: FrameSlot,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "caja")]
+    #[serde(alias = "caja")]
     pub text_box: Option<GrowingBox>,
     #[serde(default)]
-    #[serde(rename = "cajaPorDefecto")]
+    #[serde(alias = "cajaPorDefecto")]
     pub default_box: DefaultBox,
-    #[serde(rename = "capas")]
+    #[serde(alias = "capas")]
     pub layers: Vec<Layer>,
     /// Layers that go **below** the art (the background of the art
     /// window, which shows through art with transparency).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "fondo")]
+    #[serde(alias = "fondo")]
     pub background: Vec<Layer>,
-    #[serde(rename = "huecos")]
+    #[serde(alias = "huecos")]
     pub slots: BTreeMap<String, FrameSlot>,
     #[serde(default)]
     pub layouts: BTreeMap<String, LayoutDef>,
     /// Radius of the card corners on screen (mm).
     #[serde(default = "default_radius")]
-    #[serde(rename = "radio")]
+    #[serde(alias = "radio")]
     pub radius: f32,
     /// Do legendaries have a crown without asking for it? If it does not say, only on
     /// borderless (like the house pack).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "coronaLegendaria")]
+    #[serde(alias = "coronaLegendaria")]
     pub legendary_crown: Option<bool>,
     /// How much (mm) the bottom edge of the art fades to black
     /// (the house extended one, so that it does not end abruptly). The fine
     /// tuning of the card or the collection changes it.
     #[serde(default, skip_serializing_if = "is_zero")]
-    #[serde(rename = "difuminadoArte")]
+    #[serde(alias = "difuminadoArte")]
     pub art_fade: f32,
     /// How much (mm) the art continues below its slot, fading away
     /// (the fade extension). It goes with `difuminadoArte`: if the fine
     /// tuning sets its own fade, the extension is its own (or none).
     #[serde(default, skip_serializing_if = "is_zero")]
-    #[serde(rename = "extensionDifuminado")]
+    #[serde(alias = "extensionDifuminado")]
     pub art_fade_extension: f32,
     /// The art window: outside it, black, with the corners
     /// rounded to its radius (or to the fine tuning's). Painted on top
     /// of the art and below the layers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "ventanaArte")]
+    #[serde(alias = "ventanaArte")]
     pub art_window: Option<ArtWindow>,
     /// The name shown for a pack's own style, per language
     /// (`{"es": "Tarot", "en": "Tarot"}`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: BTreeMap<String, String>,
     /// In a pack's own style (not one of the four stock ones), which
     /// stock one it inherits behavior from (`borderless`, `extended`,
@@ -664,12 +664,12 @@ pub struct StyleDef {
     /// Variants the user chooses (id → name per language): they turn on the
     /// layers with `si.variante` and, if there is a layout with its same id, that one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: BTreeMap<String, BTreeMap<String, String>>,
     /// Layouts chosen by the card (the first rule that is met):
     /// `[{"si": {"tipo": ["land"], "basica": false}, "layout": "noBasica"}]`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "layoutSi")]
+    #[serde(alias = "layoutSi")]
     pub layout_rules: Vec<LayoutRule>,
 }
 
@@ -677,7 +677,7 @@ pub struct StyleDef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayoutRule {
-    #[serde(rename = "si")]
+    #[serde(alias = "si")]
     pub when: Condition,
     pub layout: String,
 }
@@ -693,23 +693,23 @@ pub struct ArtWindow {
     pub y: f32,
     pub w: f32,
     pub h: f32,
-    #[serde(rename = "radio")]
+    #[serde(alias = "radio")]
     pub radius: f32,
     /// Only the bottom corners (the top ones are the card's).
     #[serde(default)]
-    #[serde(rename = "soloAbajo")]
+    #[serde(alias = "soloAbajo")]
     pub bottom_only: bool,
     /// Areas (mm: `[x, y, width, height]`) where the window curve comes
     /// drawn in an image layer: with a radius in the fine tuning,
     /// the art (or the black) is painted again there on top of the layers,
     /// so that the corner ends up with that radius, larger or smaller.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[serde(rename = "repintar")]
+    #[serde(alias = "repintar")]
     pub repaint: Vec<[f32; 4]>,
     /// After how many layers it is repainted (so as not to cover those on top, like the
     /// P/T box). If it does not say, after all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "repintarTras")]
+    #[serde(alias = "repintarTras")]
     pub repaint_after: Option<usize>,
 }
 
@@ -726,14 +726,14 @@ fn is_zero(v: &f32) -> bool {
 #[serde(rename_all = "camelCase")]
 pub struct PackDef {
     pub id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub version: u32,
-    #[serde(rename = "paletas")]
+    #[serde(alias = "paletas")]
     pub palettes: BTreeMap<String, PaletteDef>,
-    #[serde(rename = "letras")]
+    #[serde(alias = "letras")]
     pub fonts: BTreeMap<String, FontDef>,
-    #[serde(rename = "estilos")]
+    #[serde(alias = "estilos")]
     pub styles: BTreeMap<String, StyleDef>,
     /// Complete layouts valid for any style (saga, battle,
     /// plane…): used when the style does not bring its own in `layouts`.
@@ -742,57 +742,57 @@ pub struct PackDef {
     /// What is put in `{color}` of the PNG layers for each palette (`W`,
     /// `gold`…). Whatever is not said: `W U B R G`, `M`, `A`, `L` and `C`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "colores")]
+    #[serde(alias = "colores")]
     pub colors: BTreeMap<String, String>,
     /// Where the images come from, to say so in the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "origen")]
+    #[serde(alias = "origen")]
     pub origin: Option<String>,
     /// How its PNG layers are rescaled if the layer does not say otherwise
     /// (`pixel` for a pixel art pack).
     #[serde(default)]
-    #[serde(rename = "escalado")]
+    #[serde(alias = "escalado")]
     pub scaling: Scaling,
     /// Own symbols (code without braces → path of an SVG or PNG of the pack):
     /// they override Scryfall's in the cost and in the text (`"W"`, `"2"`,
     /// `"T"`…). Those it does not bring, Scryfall's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "simbolos")]
+    #[serde(alias = "simbolos")]
     pub symbols: BTreeMap<String, String>,
     /// The labels of the type line (`etiqueta` slot), by value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "etiquetas")]
+    #[serde(alias = "etiquetas")]
     pub labels: BTreeMap<String, LabelDef>,
     /// The colors (and the loyalty image) of the badges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "insignias")]
+    #[serde(alias = "insignias")]
     pub badges: Option<BadgesDef>,
     /// Colors inside the rules: what is marked with `[[…]]` and the ability
     /// words. Without them, everything in the normal color (and without the marks).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "coloresTexto")]
+    #[serde(alias = "coloresTexto")]
     pub text_colors: Option<TextColors>,
     /// Characters its font does not have and what they are replaced with when writing
     /// with this pack (`{"—": "-"}`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "sustituir")]
+    #[serde(alias = "sustituir")]
     pub substitutions: BTreeMap<String, String>,
     /// This pack's factory footer per language (`es`, `en`), with the same
     /// keys as that of collections (`{num}`, `{set}`…). Only when the
     /// collection does not set its own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[serde(rename = "plantillaPie")]
+    #[serde(alias = "plantillaPie")]
     pub footer_template: BTreeMap<String, String>,
     /// Separation between the cost symbols, in proportion to their side (initially,
     /// 0.05).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "separacionCoste")]
+    #[serde(alias = "separacionCoste")]
     pub cost_spacing: Option<f32>,
     /// The own style that acts as stock style when the pack does not bring the
     /// one the card asks for (see `Pack::substitute_for`). If it does not say, the first
     /// (by id) of those based on that stock style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "estiloPorDefecto")]
+    #[serde(alias = "estiloPorDefecto")]
     pub default_style: Option<String>,
 }
 
@@ -801,10 +801,10 @@ pub struct PackDef {
 #[serde(rename_all = "camelCase")]
 pub struct TextColors {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "resalte")]
+    #[serde(alias = "resalte")]
     pub highlight: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "habilidad")]
+    #[serde(alias = "habilidad")]
     pub ability: Option<String>,
 }
 

@@ -18,13 +18,10 @@ use crate::state::AppState;
 #[ts(export)]
 pub enum ColorMode {
     /// Has at least these colors.
-    #[serde(rename = "incluye")]
     Includes,
     /// Has exactly these colors.
-    #[serde(rename = "exactos")]
     Exactly,
     /// Its color identity fits within these (for a commander).
-    #[serde(rename = "identidad")]
     Identity,
 }
 
@@ -32,11 +29,8 @@ pub enum ColorMode {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum CostComparator {
-    #[serde(rename = "igual")]
     Equal,
-    #[serde(rename = "minimo")]
     Minimum,
-    #[serde(rename = "maximo")]
     Maximum,
 }
 
@@ -44,9 +38,7 @@ pub enum CostComparator {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CostFilter {
-    #[serde(rename = "comparador")]
     pub comparator: CostComparator,
-    #[serde(rename = "valor")]
     pub value: u32,
 }
 
@@ -54,15 +46,10 @@ pub struct CostFilter {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum CardSort {
-    #[serde(rename = "nombre")]
     Name,
-    #[serde(rename = "fecha")]
     Date,
-    #[serde(rename = "coste")]
     Cost,
-    #[serde(rename = "rareza")]
     Rarity,
-    #[serde(rename = "fuerza")]
     Power,
     Eur,
     Usd,
@@ -87,11 +74,8 @@ impl CardSort {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum CardUniqueness {
-    #[serde(rename = "cartas")]
     Cards,
-    #[serde(rename = "arte")]
     Art,
-    #[serde(rename = "impresiones")]
     Printings,
 }
 
@@ -111,32 +95,20 @@ impl CardUniqueness {
 #[ts(export)]
 pub struct CardFilters {
     /// A name or Scryfall syntax.
-    #[serde(rename = "texto")]
     pub text: String,
     /// `text` is the exact name of a card (chosen in the suggestions).
-    #[serde(rename = "exacto")]
     pub exact: bool,
     /// Out of `w`, `u`, `b`, `r`, `g` and `c` (colorless).
-    #[serde(rename = "colores")]
     pub colors: Vec<String>,
-    #[serde(rename = "modoColores")]
     pub color_mode: ColorMode,
-    #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    #[serde(rename = "rarezas")]
     pub rarities: Vec<String>,
-    #[serde(rename = "formato")]
     pub format: Option<String>,
-    #[serde(rename = "coste")]
     pub cost: Option<CostFilter>,
     pub set: Option<String>,
-    #[serde(rename = "idioma")]
     pub language: Option<String>,
-    #[serde(rename = "orden")]
     pub order: CardSort,
-    #[serde(rename = "descendente")]
     pub descending: bool,
-    #[serde(rename = "unicas")]
     pub uniqueness: CardUniqueness,
 }
 
@@ -244,11 +216,9 @@ fn query_params(f: &CardFilters) -> Vec<(&'static str, &'static str)> {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardPage {
-    #[serde(rename = "cartas")]
     pub cards: Vec<CardSummary>,
     /// How many there are in total, not just on this page.
     pub total: u32,
-    #[serde(rename = "hayMas")]
     pub has_more: bool,
 }
 
@@ -284,33 +254,19 @@ pub async fn search_cards_page(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardDetailsFace {
-    #[serde(rename = "nombre")]
     pub name: String,
-    #[serde(rename = "nombreImpreso")]
     pub printed_name: Option<String>,
-    #[serde(rename = "coste")]
     pub cost: Option<String>,
-    #[serde(rename = "tipo")]
     pub kind: Option<String>,
-    #[serde(rename = "tipoImpreso")]
     pub printed_type: Option<String>,
-    #[serde(rename = "texto")]
     pub text: Option<String>,
-    #[serde(rename = "textoImpreso")]
     pub printed_text: Option<String>,
-    #[serde(rename = "ambientacion")]
     pub flavor_text: Option<String>,
-    #[serde(rename = "fuerza")]
     pub power: Option<String>,
-    #[serde(rename = "resistencia")]
     pub toughness: Option<String>,
-    #[serde(rename = "lealtad")]
     pub loyalty: Option<String>,
-    #[serde(rename = "defensa")]
     pub defense: Option<String>,
-    #[serde(rename = "artista")]
     pub artist: Option<String>,
-    #[serde(rename = "imagen")]
     pub image: Option<String>,
 }
 
@@ -319,9 +275,7 @@ pub struct CardDetailsFace {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardDetailsLegality {
-    #[serde(rename = "formato")]
     pub format: String,
-    #[serde(rename = "estado")]
     pub status: String,
 }
 
@@ -341,29 +295,18 @@ pub struct CardDetailsPrices {
 #[ts(export)]
 pub struct CardDetails {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
-    #[serde(rename = "nombreImpreso")]
     pub printed_name: Option<String>,
-    #[serde(rename = "idioma")]
     pub language: String,
     pub set: String,
-    #[serde(rename = "setNombre")]
     pub set_name: String,
-    #[serde(rename = "numero")]
     pub number: String,
-    #[serde(rename = "rareza")]
     pub rarity: Option<String>,
-    #[serde(rename = "fecha")]
     pub date: Option<String>,
     /// There is one image per face and it can be flipped.
-    #[serde(rename = "dobleCara")]
     pub double_faced: bool,
-    #[serde(rename = "caras")]
     pub faces: Vec<CardDetailsFace>,
-    #[serde(rename = "legalidades")]
     pub legalities: Vec<CardDetailsLegality>,
-    #[serde(rename = "precios")]
     pub prices: CardDetailsPrices,
 }
 
@@ -511,9 +454,7 @@ pub async fn search_card_details(state: State<'_, AppState>, id: String) -> AppR
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct CardRuling {
-    #[serde(rename = "fecha")]
     pub date: String,
-    #[serde(rename = "texto")]
     pub text: String,
 }
 

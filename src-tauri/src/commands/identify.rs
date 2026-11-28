@@ -60,7 +60,6 @@ pub struct CardIdentify {
     pub confidence: Confidence,
     /// The set, number and language read in the footer (with OCR). The
     /// language is the image's: it is saved on linking.
-    #[serde(rename = "pie")]
     pub footer: Option<FooterReading>,
 }
 

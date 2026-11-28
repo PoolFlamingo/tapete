@@ -208,7 +208,6 @@ pub async fn friends_new_code(app: AppHandle) -> AppResult<String> {
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct SendResult {
-    #[serde(rename = "mensaje")]
     pub message: Message,
     pub error: Option<AppError>,
 }

@@ -20,16 +20,16 @@ use crate::Action;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Placing {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: PlayerId,
     /// 1 = won (several can share it: a draw or the same team).
-    #[serde(rename = "puesto")]
+    #[serde(alias = "puesto")]
     pub placing: u32,
     /// The round they fell in, if they did.
-    #[serde(rename = "ronda")]
+    #[serde(alias = "ronda")]
     pub round: Option<u32>,
     /// Who eliminated them, if known.
-    #[serde(rename = "por")]
+    #[serde(alias = "por")]
     pub by: Option<PlayerId>,
 }
 
@@ -38,21 +38,21 @@ pub struct Placing {
 #[ts(export)]
 pub struct GameSummary {
     /// From first to last; on a tie, by seat.
-    #[serde(rename = "puestos")]
+    #[serde(alias = "puestos")]
     pub placings: Vec<Placing>,
-    #[serde(rename = "rondas")]
+    #[serde(alias = "rondas")]
     pub rounds: u32,
-    #[serde(rename = "turnos")]
+    #[serde(alias = "turnos")]
     pub turns: u32,
     /// From the first to the last event that still counts.
     #[ts(type = "number")]
-    #[serde(rename = "duracionMs")]
+    #[serde(alias = "duracionMs")]
     pub duration_ms: u64,
     #[ts(type = "number")]
-    #[serde(rename = "empezadaMs")]
+    #[serde(alias = "empezadaMs")]
     pub started_ms: u64,
     #[ts(type = "number")]
-    #[serde(rename = "terminadaMs")]
+    #[serde(alias = "terminadaMs")]
     pub finished_ms: u64,
 }
 

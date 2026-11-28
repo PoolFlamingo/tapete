@@ -22,17 +22,17 @@ const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum FontUse {
-    #[serde(rename = "titulo")]
+    #[serde(alias = "titulo")]
     Title,
-    #[serde(rename = "reglas")]
+    #[serde(alias = "reglas")]
     Rules,
-    #[serde(rename = "ambos")]
+    #[serde(alias = "ambos")]
     Both,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct CatalogFile {
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     path: String,
     sha256: String,
     bytes: u64,
@@ -41,21 +41,21 @@ pub(crate) struct CatalogFile {
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct FontFamily {
     id: String,
-    #[serde(rename = "familia")]
+    #[serde(alias = "familia")]
     family: String,
-    #[serde(rename = "uso")]
+    #[serde(alias = "uso")]
     usage: FontUse,
-    #[serde(rename = "cursiva")]
+    #[serde(alias = "cursiva")]
     italic: bool,
-    #[serde(rename = "ficheros")]
+    #[serde(alias = "ficheros")]
     files: Vec<CatalogFile>,
-    #[serde(rename = "licencia")]
+    #[serde(alias = "licencia")]
     license: LicenseFile,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct LicenseFile {
-    #[serde(rename = "ruta")]
+    #[serde(alias = "ruta")]
     path: String,
     sha256: String,
 }
@@ -64,7 +64,7 @@ pub(crate) struct LicenseFile {
 pub(crate) struct Catalog {
     commit: String,
     base: String,
-    #[serde(rename = "familias")]
+    #[serde(alias = "familias")]
     families: Vec<FontFamily>,
 }
 
@@ -79,14 +79,10 @@ pub(crate) fn catalog() -> AppResult<Catalog> {
 pub struct FreeFont {
     pub id: String,
     /// The family name it is picked by in collections and packs.
-    #[serde(rename = "familia")]
     pub family: String,
-    #[serde(rename = "uso")]
     pub usage: FontUse,
     /// It brings an italic (for reminder text and flavor text).
-    #[serde(rename = "cursiva")]
     pub italic: bool,
-    #[serde(rename = "descargada")]
     pub downloaded: bool,
     #[ts(type = "number")]
     pub bytes: u64,

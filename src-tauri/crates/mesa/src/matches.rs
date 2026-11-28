@@ -21,10 +21,10 @@ pub const DURATIONS: [u8; 3] = [1, 3, 5];
 #[ts(export)]
 pub struct Match {
     /// 1, 3 or 5.
-    #[serde(rename = "alMejorDe")]
+    #[serde(alias = "alMejorDe")]
     pub best_of: u8,
     /// Who won each already closed game, in order (empty = draw).
-    #[serde(rename = "cerradas")]
+    #[serde(alias = "cerradas")]
     pub closed: Vec<Vec<PlayerId>>,
 }
 
@@ -33,22 +33,22 @@ pub struct Match {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MatchState {
-    #[serde(rename = "alMejorDe")]
+    #[serde(alias = "alMejorDe")]
     pub best_of: u8,
     /// Games won by each player, by seat.
-    #[serde(rename = "marcador")]
+    #[serde(alias = "marcador")]
     pub score: Vec<u8>,
     /// Games finished, with the current one if it is already over.
-    #[serde(rename = "jugadas")]
+    #[serde(alias = "jugadas")]
     pub plays: u8,
     /// How many are needed to win it.
-    #[serde(rename = "necesarias")]
+    #[serde(alias = "necesarias")]
     pub needed: u8,
     /// The match is decided (or there are no games left).
-    #[serde(rename = "terminado")]
+    #[serde(alias = "terminado")]
     pub finished: bool,
     /// Who has won it (several in teams; empty = no winner).
-    #[serde(rename = "ganadores")]
+    #[serde(alias = "ganadores")]
     pub winners: Vec<PlayerId>,
 }
 

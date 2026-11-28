@@ -189,5 +189,5 @@ fn undo_keeps_notes() {
 fn without_notes_fingerprint_is_unchanged() {
     let (r, _) = started(2, UndoMode::Unlimited);
     let json = serde_json::to_string(r.game()).unwrap();
-    assert!(!json.contains("\"notas\""));
+    assert!(!json.contains("\"notes\""));
 }

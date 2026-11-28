@@ -10,7 +10,6 @@ use crate::error::{AppError, AppResult, ErrorCode};
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
 pub enum Platform {
-    #[serde(rename = "escritorio")]
     Desktop,
     Android,
     Ios,

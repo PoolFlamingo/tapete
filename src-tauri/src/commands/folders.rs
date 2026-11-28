@@ -16,9 +16,7 @@ use crate::store::settings;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum FolderKind {
-    #[serde(rename = "importar")]
     Import,
-    #[serde(rename = "exportar")]
     Export,
 }
 

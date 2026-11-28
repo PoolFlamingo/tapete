@@ -1,0 +1,2575 @@
+[
+  {
+    "seq": 1,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 2000,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "keepHand",
+        "toBottom": []
+      }
+    }
+  },
+  {
+    "seq": 2,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 2000,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "keepHand",
+        "toBottom": []
+      }
+    }
+  },
+  {
+    "seq": 3,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 1,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "draw",
+        "n": 2
+      }
+    }
+  },
+  {
+    "seq": 4,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 2,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 5,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 3,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "manifest",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 6,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 4,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "draw",
+        "n": 2
+      }
+    }
+  },
+  {
+    "seq": 7,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 5,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "dig",
+        "mode": {
+          "type": "revealN",
+          "n": 3
+        },
+        "filter": {
+          "nonLand": true,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "stopAfter": 1
+      }
+    }
+  },
+  {
+    "seq": 8,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 6,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "giveControl",
+        "cards": [
+          71
+        ],
+        "to": 0
+      }
+    }
+  },
+  {
+    "seq": 9,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 7,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "wheel",
+        "draw": 3
+      },
+      "random": 6432450796990294708
+    }
+  },
+  {
+    "seq": 10,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 8,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 11,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 9,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          6
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "battlefield"
+          },
+          "player": null,
+          "position": {
+            "type": "onBattlefield",
+            "value": {
+              "x": 539,
+              "y": 5029
+            }
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 12,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 10,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playWithTopRevealed",
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 13,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 11,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tap",
+        "cards": [
+          6
+        ],
+        "tapped": true
+      }
+    }
+  },
+  {
+    "seq": 14,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 12,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "revealHand",
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 15,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 13,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 16,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 14,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "search",
+        "from": 1
+      }
+    }
+  },
+  {
+    "seq": 17,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 16,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "hideTop",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 18,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 18,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "discard",
+        "mode": {
+          "type": "random",
+          "value": 1
+        }
+      },
+      "random": 10403964113915512446
+    }
+  },
+  {
+    "seq": 19,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 19,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "dig",
+        "mode": {
+          "type": "untilMatch"
+        },
+        "filter": {
+          "nonLand": true,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "stopAfter": 1
+      }
+    }
+  },
+  {
+    "seq": 20,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 21,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "wheel",
+        "draw": 3
+      },
+      "random": 6976827202264503747
+    }
+  },
+  {
+    "seq": 21,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 22,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stopLooking",
+        "from": 1
+      }
+    }
+  },
+  {
+    "seq": 22,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 23,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "shuffle"
+      },
+      "random": 15783551150292301276
+    }
+  },
+  {
+    "seq": 23,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 25,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "drain",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 24,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 27,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "dig",
+        "mode": {
+          "type": "untilMatch"
+        },
+        "filter": {
+          "nonLand": true,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "stopAfter": 1
+      }
+    }
+  },
+  {
+    "seq": 25,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 28,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "shuffle"
+      },
+      "random": 14498254400102219540
+    }
+  },
+  {
+    "seq": 26,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 29,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "createToken",
+        "from": {
+          "type": "fromDeck",
+          "index": 0
+        },
+        "amount": 3,
+        "pile": false,
+        "pos": null
+      }
+    }
+  },
+  {
+    "seq": 27,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 31,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "showEveryone",
+        "cards": [
+          44
+        ]
+      }
+    }
+  },
+  {
+    "seq": 28,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 32,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "resolveDig",
+        "chosen": [],
+        "rest": [],
+        "to": "bottomRandom"
+      },
+      "random": 3796296939145303648
+    }
+  },
+  {
+    "seq": 29,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 33,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "detach",
+        "pile": 86
+      }
+    }
+  },
+  {
+    "seq": 30,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 34,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "randomFrom",
+        "zone": "graveyard",
+        "filter": {
+          "nonLand": false,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "to": "hand"
+      },
+      "random": 5125790964700677404
+    }
+  },
+  {
+    "seq": 31,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 35,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 32,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 36,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tokenCopy",
+        "cards": [
+          71
+        ]
+      }
+    }
+  },
+  {
+    "seq": 33,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 37,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "manifest",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 34,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 38,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "exileFromTop",
+        "n": 1,
+        "mode": "normal"
+      }
+    }
+  },
+  {
+    "seq": 35,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 39,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "drain",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 36,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 40,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "counter",
+        "cards": [
+          88
+        ],
+        "kind": "+1/+1",
+        "delta": 2
+      }
+    }
+  },
+  {
+    "seq": 37,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 41,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stopShowing",
+        "cards": [
+          25
+        ]
+      }
+    }
+  },
+  {
+    "seq": 38,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 42,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "faceDown",
+        "cards": [
+          88
+        ],
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 39,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 43,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "faceDown",
+        "cards": [
+          6
+        ],
+        "value": false
+      }
+    }
+  },
+  {
+    "seq": 40,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 44,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          79
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "library"
+          },
+          "player": null,
+          "position": {
+            "type": "shuffleIn"
+          }
+        },
+        "how": null
+      },
+      "random": 1081960695757752881
+    }
+  },
+  {
+    "seq": 41,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 45,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "arrow",
+        "from": {
+          "type": "card",
+          "id": 6
+        },
+        "to": {
+          "type": "player",
+          "id": 0
+        },
+        "kind": "attack"
+      }
+    }
+  },
+  {
+    "seq": 42,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 46,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "drain",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 43,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 47,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tap",
+        "cards": [
+          6
+        ],
+        "tapped": true
+      }
+    }
+  },
+  {
+    "seq": 44,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 48,
+    "change": {
+      "type": "coins",
+      "castCount": [
+        [
+          true
+        ],
+        [
+          true
+        ],
+        [
+          true
+        ],
+        [
+          false
+        ]
+      ],
+      "untilLost": true,
+      "animationSeed": 503769958
+    }
+  },
+  {
+    "seq": 45,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 49,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          18
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "command"
+          },
+          "player": null,
+          "position": {
+            "type": "xFromTop",
+            "value": 4
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 46,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 50,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 47,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 51,
+    "change": {
+      "type": "dice",
+      "rolls": [
+        {
+          "faces": 20,
+          "value": 6
+        },
+        {
+          "faces": 20,
+          "value": 6
+        },
+        {
+          "faces": 6,
+          "value": 5
+        }
+      ],
+      "animationSeed": 3240404692
+    }
+  },
+  {
+    "seq": 48,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 52,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playWithTopRevealed",
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 49,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 53,
+    "change": {
+      "type": "coins",
+      "castCount": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ]
+      ],
+      "untilLost": false,
+      "animationSeed": 43240692
+    }
+  },
+  {
+    "seq": 50,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 54,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "reorder",
+        "from": 1,
+        "top": [
+          66
+        ],
+        "bottom": [],
+        "graveyard": [
+          50,
+          49
+        ],
+        "exile": []
+      }
+    }
+  },
+  {
+    "seq": 51,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 55,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stackAfter",
+        "card": 55
+      }
+    }
+  },
+  {
+    "seq": 52,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 56,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "switchFace",
+        "card": 87
+      }
+    }
+  },
+  {
+    "seq": 53,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 57,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "manifest",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 54,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 59,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stopShowing",
+        "cards": [
+          68
+        ]
+      }
+    }
+  },
+  {
+    "seq": 55,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 60,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "counter",
+        "cards": [
+          66
+        ],
+        "kind": "+1/+1",
+        "delta": -1
+      }
+    }
+  },
+  {
+    "seq": 56,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 61,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "switchFace",
+        "card": 85
+      }
+    }
+  },
+  {
+    "seq": 57,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 62,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          74
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "graveyard"
+          },
+          "player": null,
+          "position": {
+            "type": "random"
+          }
+        },
+        "how": null
+      },
+      "random": 15763756547597277605
+    }
+  },
+  {
+    "seq": 58,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 63,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "resolveDig",
+        "chosen": [],
+        "rest": [],
+        "to": "graveyard"
+      }
+    }
+  },
+  {
+    "seq": 59,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 64,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "resolve",
+        "card": 55,
+        "how": "auto"
+      },
+      "random": 11887984276739688045
+    }
+  },
+  {
+    "seq": 60,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 65,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "attach",
+        "card": 87,
+        "to": 55
+      }
+    }
+  },
+  {
+    "seq": 61,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 66,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "reorder",
+        "from": 0,
+        "top": [
+          19
+        ],
+        "bottom": [],
+        "graveyard": [
+          4,
+          28
+        ],
+        "exile": []
+      }
+    }
+  },
+  {
+    "seq": 62,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 67,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "mill",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 63,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 68,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "randomFrom",
+        "zone": "graveyard",
+        "filter": {
+          "nonLand": false,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "to": "hand"
+      },
+      "random": 12346966810478251528
+    }
+  },
+  {
+    "seq": 64,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 70,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playFaceDown",
+        "card": 68,
+        "pos": null
+      }
+    }
+  },
+  {
+    "seq": 65,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 71,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tokenCopy",
+        "cards": [
+          71
+        ]
+      }
+    }
+  },
+  {
+    "seq": 66,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 72,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "switchFace",
+        "card": 86
+      }
+    }
+  },
+  {
+    "seq": 67,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 73,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "resolveDig",
+        "chosen": [],
+        "rest": [],
+        "to": "graveyard"
+      }
+    }
+  },
+  {
+    "seq": 68,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 74,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          16
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "library"
+          },
+          "player": null,
+          "position": {
+            "type": "bottom"
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 69,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 75,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "reorder",
+        "from": 1,
+        "top": [
+          54,
+          73,
+          45
+        ],
+        "bottom": [],
+        "graveyard": [],
+        "exile": []
+      }
+    }
+  },
+  {
+    "seq": 70,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 76,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          10
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "command"
+          },
+          "player": null,
+          "position": {
+            "type": "bottom"
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 71,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 77,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "life",
+        "player": 0,
+        "delta": -4
+      }
+    }
+  },
+  {
+    "seq": 72,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 78,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          46
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "command"
+          },
+          "player": null,
+          "position": {
+            "type": "top"
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 73,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 79,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "discard",
+        "mode": {
+          "type": "random",
+          "value": 1
+        }
+      },
+      "random": 1946739224308148915
+    }
+  },
+  {
+    "seq": 74,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 80,
+    "change": {
+      "type": "dice",
+      "rolls": [
+        {
+          "faces": 20,
+          "value": 6
+        },
+        {
+          "faces": 20,
+          "value": 18
+        },
+        {
+          "faces": 6,
+          "value": 6
+        }
+      ],
+      "animationSeed": 1027831300
+    }
+  },
+  {
+    "seq": 75,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 81,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "shuffleAllIn",
+        "zone": "graveyard"
+      },
+      "random": 984109756844473948
+    }
+  },
+  {
+    "seq": 76,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 83,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "wheel",
+        "draw": 3
+      },
+      "random": 24630257879871954
+    }
+  },
+  {
+    "seq": 77,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 84,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          75
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "battlefield"
+          },
+          "player": null,
+          "position": {
+            "type": "index",
+            "value": 2
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 78,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 85,
+    "change": {
+      "type": "dice",
+      "rolls": [
+        {
+          "faces": 20,
+          "value": 2
+        },
+        {
+          "faces": 20,
+          "value": 2
+        },
+        {
+          "faces": 6,
+          "value": 4
+        }
+      ],
+      "animationSeed": 696437916
+    }
+  },
+  {
+    "seq": 79,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 86,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "look",
+        "from": 1,
+        "n": 3,
+        "fromSide": "top"
+      }
+    }
+  },
+  {
+    "seq": 80,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 87,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "life",
+        "player": 0,
+        "delta": 5
+      }
+    }
+  },
+  {
+    "seq": 81,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 88,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "createToken",
+        "from": {
+          "type": "fromDeck",
+          "index": 0
+        },
+        "amount": 1,
+        "pile": true,
+        "pos": null
+      }
+    }
+  },
+  {
+    "seq": 82,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 89,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 83,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 90,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 84,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 91,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "untapAll"
+      }
+    }
+  },
+  {
+    "seq": 85,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 92,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "arrow",
+        "from": {
+          "type": "card",
+          "id": 66
+        },
+        "to": {
+          "type": "player",
+          "id": 1
+        },
+        "kind": "attack"
+      }
+    }
+  },
+  {
+    "seq": 86,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 94,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "lookAtHand",
+        "from": 1,
+        "value": false
+      }
+    }
+  },
+  {
+    "seq": 87,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 95,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "exileFromTop",
+        "n": 1,
+        "mode": "faceDown"
+      }
+    }
+  },
+  {
+    "seq": 88,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 97,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "search",
+        "from": 0
+      }
+    }
+  },
+  {
+    "seq": 89,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 98,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "detach",
+        "pile": 86
+      }
+    }
+  },
+  {
+    "seq": 90,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 99,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tokenCopy",
+        "cards": [
+          68
+        ]
+      }
+    }
+  },
+  {
+    "seq": 91,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 101,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "perPlayer",
+        "player": 1,
+        "action": {
+          "type": "mill",
+          "n": 1
+        }
+      }
+    }
+  },
+  {
+    "seq": 92,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 102,
+    "change": {
+      "type": "coins",
+      "castCount": [
+        [
+          true
+        ],
+        [
+          false
+        ]
+      ],
+      "untilLost": true,
+      "animationSeed": 941916482
+    }
+  },
+  {
+    "seq": 93,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 103,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "randomFrom",
+        "zone": "graveyard",
+        "filter": {
+          "nonLand": false,
+          "supertype": null,
+          "kind": null,
+          "cmc": null,
+          "colors": [],
+          "name": null
+        },
+        "to": "hand"
+      },
+      "random": 16123295257297550357
+    }
+  },
+  {
+    "seq": 94,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 104,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          51
+        ],
+        "to": {
+          "zone": {
+            "type": "common",
+            "zone": "stack"
+          },
+          "player": null,
+          "position": {
+            "type": "onBattlefield",
+            "value": {
+              "x": 9506,
+              "y": 9055
+            }
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 95,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 105,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "look",
+        "from": 1,
+        "n": 3,
+        "fromSide": "top"
+      }
+    }
+  },
+  {
+    "seq": 96,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 106,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "exileFromTop",
+        "n": 1,
+        "mode": "hidden"
+      }
+    }
+  },
+  {
+    "seq": 97,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 107,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stackAfter",
+        "card": 76
+      }
+    }
+  },
+  {
+    "seq": 98,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 108,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stopLooking",
+        "from": 1
+      }
+    }
+  },
+  {
+    "seq": 99,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 109,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playWithTopRevealed",
+        "value": false
+      }
+    }
+  },
+  {
+    "seq": 100,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 110,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "hideTop",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 101,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 111,
+    "change": {
+      "type": "coins",
+      "castCount": [
+        [
+          true
+        ],
+        [
+          true
+        ],
+        [
+          true
+        ],
+        [
+          true
+        ],
+        [
+          false
+        ]
+      ],
+      "untilLost": true,
+      "animationSeed": 1069163580
+    }
+  },
+  {
+    "seq": 102,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 112,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "drain",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 103,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 113,
+    "change": {
+      "type": "dice",
+      "rolls": [
+        {
+          "faces": 20,
+          "value": 1
+        },
+        {
+          "faces": 20,
+          "value": 12
+        },
+        {
+          "faces": 6,
+          "value": 1
+        }
+      ],
+      "animationSeed": 1044739822
+    }
+  },
+  {
+    "seq": 104,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 114,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playWithTopRevealed",
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 105,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 116,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "move",
+        "cards": [
+          51
+        ],
+        "to": {
+          "zone": {
+            "type": "owned",
+            "zone": "library"
+          },
+          "player": null,
+          "position": {
+            "type": "index",
+            "value": 3
+          }
+        },
+        "how": null
+      }
+    }
+  },
+  {
+    "seq": 106,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 117,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "playFaceDown",
+        "card": 77,
+        "pos": null
+      }
+    }
+  },
+  {
+    "seq": 107,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 118,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "giveControl",
+        "cards": [
+          55
+        ],
+        "to": 0
+      }
+    }
+  },
+  {
+    "seq": 108,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 119,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "drain",
+        "n": 1
+      }
+    }
+  },
+  {
+    "seq": 109,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 120,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "passTurn"
+      }
+    }
+  },
+  {
+    "seq": 110,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 121,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "perPlayer",
+        "player": 1,
+        "action": {
+          "type": "mill",
+          "n": 1
+        }
+      }
+    }
+  },
+  {
+    "seq": 111,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 122,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stackAfter",
+        "card": 37
+      }
+    }
+  },
+  {
+    "seq": 112,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 123,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "tap",
+        "cards": [
+          88
+        ],
+        "tapped": false
+      }
+    }
+  },
+  {
+    "seq": 113,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 124,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "draw",
+        "n": 2
+      }
+    }
+  },
+  {
+    "seq": 114,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 125,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "detach",
+        "pile": 88
+      }
+    }
+  },
+  {
+    "seq": 115,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 126,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "revealHand",
+        "value": false
+      }
+    }
+  },
+  {
+    "seq": 116,
+    "actor": {
+      "type": "player",
+      "id": 1
+    },
+    "tMs": 127,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "shuffleAllIn",
+        "zone": "graveyard"
+      },
+      "random": 3529419948941367953
+    }
+  },
+  {
+    "seq": 117,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 128,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stackAfter",
+        "card": 7
+      }
+    }
+  },
+  {
+    "seq": 118,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 129,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "stopLooking",
+        "from": 0
+      }
+    }
+  },
+  {
+    "seq": 119,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 130,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "revealHand",
+        "value": true
+      }
+    }
+  },
+  {
+    "seq": 120,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "wheel",
+        "draw": 3
+      },
+      "random": 3372968515825349287
+    }
+  },
+  {
+    "seq": 121,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "chat",
+        "text": "gg"
+      }
+    }
+  },
+  {
+    "seq": 122,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "takeControl",
+        "cards": [
+          1
+        ],
+        "untilEndOfTurn": true
+      }
+    }
+  },
+  {
+    "seq": 123,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "addNote",
+        "text": "2 de maná rojo",
+        "temporary": true,
+        "private": true
+      }
+    }
+  },
+  {
+    "seq": 124,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "editNote",
+        "id": 1,
+        "text": "3 de maná",
+        "temporary": false,
+        "private": false
+      }
+    }
+  },
+  {
+    "seq": 125,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "removeNote",
+        "id": 1
+      }
+    }
+  },
+  {
+    "seq": 126,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "ghostPoison",
+        "delta": 2
+      }
+    }
+  },
+  {
+    "seq": 127,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "place",
+        "cards": [
+          [
+            1,
+            {
+              "x": 10,
+              "y": 20
+            }
+          ]
+        ],
+        "player": null
+      }
+    }
+  },
+  {
+    "seq": 128,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "arrow",
+        "from": {
+          "type": "card",
+          "id": 1
+        },
+        "to": {
+          "type": "ghost"
+        },
+        "kind": "attack"
+      }
+    }
+  },
+  {
+    "seq": 129,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "noteOnCard",
+        "text": "+2/+0 hasta el final del turno",
+        "temporary": true,
+        "private": false,
+        "card": 1
+      }
+    }
+  },
+  {
+    "seq": 130,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "attachNote",
+        "id": 2,
+        "card": null
+      }
+    }
+  },
+  {
+    "seq": 131,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "quickNotice",
+        "kind": "goodGame"
+      }
+    }
+  },
+  {
+    "seq": 132,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "quickNotice",
+        "kind": "beRightBack"
+      }
+    }
+  },
+  {
+    "seq": 133,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "addGhost"
+      }
+    }
+  },
+  {
+    "seq": 134,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "otherGhostLife",
+        "ghost": 0,
+        "delta": -3
+      }
+    }
+  },
+  {
+    "seq": 135,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "otherGhostPoison",
+        "ghost": 0,
+        "delta": 1
+      }
+    }
+  },
+  {
+    "seq": 136,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "otherGhostCommanderDamage",
+        "ghost": 0,
+        "commander": 1,
+        "delta": 2
+      }
+    }
+  },
+  {
+    "seq": 137,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "arrow",
+        "from": {
+          "type": "card",
+          "id": 1
+        },
+        "to": {
+          "type": "otherGhost",
+          "id": 0
+        },
+        "kind": "attack"
+      }
+    }
+  },
+  {
+    "seq": 138,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "removeGhost",
+        "ghost": 0
+      }
+    }
+  },
+  {
+    "seq": 139,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "removeArrow",
+        "from": {
+          "type": "card",
+          "id": 1
+        },
+        "to": {
+          "type": "ghost"
+        },
+        "kind": "attack"
+      }
+    }
+  },
+  {
+    "seq": 140,
+    "actor": {
+      "type": "player",
+      "id": 0
+    },
+    "tMs": 131,
+    "change": {
+      "type": "action",
+      "action": {
+        "type": "changePlaymat",
+        "playmat": {
+          "type": "custom",
+          "sha256": "abababababababababababababababababababababababababababababababab",
+          "width": 1920,
+          "height": 1080
+        }
+      }
+    }
+  }
+]

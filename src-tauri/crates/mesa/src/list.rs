@@ -21,13 +21,13 @@ use crate::format::Format;
 #[ts(export)]
 pub struct GameList {
     pub id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     /// One, or two with partner or background. Empty outside Commander.
-    #[serde(rename = "comandantes")]
+    #[serde(alias = "comandantes")]
     pub commanders: Vec<String>,
     /// The other cards that are played (without the commanders).
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: Vec<String>,
 }
 
@@ -39,76 +39,77 @@ pub struct ListCard {
     /// The copy's id in the deck.
     pub id: String,
     /// The card's name (in English: copies are counted by it).
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
-    #[serde(rename = "tipo")]
+    #[serde(alias = "tipo")]
     pub kind: Option<String>,
     /// The color identity (`W`, `U`, `B`, `R`, `G`).
-    #[serde(rename = "identidad")]
+    #[serde(alias = "identidad")]
     pub color_identity: Vec<char>,
     /// Legendary creature, background or "can be your commander".
-    #[serde(rename = "puedeSerComandante")]
+    #[serde(alias = "puedeSerComandante")]
     pub can_be_commander: bool,
     /// Partner, "Friends forever", "Choose a Background", background or "Doctor's
     /// companion": can be a commander together with another.
-    #[serde(rename = "conPareja")]
+    #[serde(alias = "conPareja")]
     pub with_partner: bool,
     /// Basic land or "A deck can have any number of cards named…".
-    #[serde(rename = "sinLimite")]
+    #[serde(alias = "sinLimite")]
     pub unlimited: bool,
     /// The fingerprint of the copy's thumbnail (the app sets it; to paint it).
-    #[serde(rename = "imagen")]
+    #[serde(alias = "imagen")]
     pub image: Option<String>,
     /// Whether the copy is marked in the deck (`variante`, `opcional`, `banquillo`).
-    #[serde(rename = "marca")]
+    #[serde(alias = "marca")]
     pub mark: Option<String>,
 }
 
 /// What can be wrong with a list. The screen writes it with `t()`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ListWarning {
     /// Not the number of cards the format asks for (`until`: `None` = no maximum).
-    #[serde(rename = "tamano")]
+    #[serde(alias = "tamano")]
     Size {
-        #[serde(rename = "hay")]
+        #[serde(alias = "hay")]
         has: u32,
-        #[serde(rename = "desde")]
+        #[serde(rename = "fromSide", alias = "desde")]
         from_side: u32,
-        #[serde(rename = "hasta")]
+        #[serde(alias = "hasta")]
         until: Option<u32>,
     },
-    #[serde(rename = "sinComandante")]
+    #[serde(alias = "sinComandante")]
     NoCommander,
-    #[serde(rename = "demasiadosComandantes")]
+    #[serde(alias = "demasiadosComandantes")]
     TooManyCommanders,
-    #[serde(rename = "noPuedeSerComandante")]
+    #[serde(alias = "noPuedeSerComandante")]
     CannotBeCommander {
-        #[serde(rename = "nombre")]
+        #[serde(alias = "nombre")]
         name: String,
     },
     /// Two commanders and one of them without partner or background.
-    #[serde(rename = "sinPareja")]
+    #[serde(alias = "sinPareja")]
     NoPartner,
     /// More copies than the format allows.
-    #[serde(rename = "repetida")]
+    #[serde(alias = "repetida")]
     Duplicate {
-        #[serde(rename = "nombre")]
+        #[serde(alias = "nombre")]
         name: String,
-        #[serde(rename = "veces")]
+        #[serde(alias = "veces")]
         times: u32,
     },
     /// Outside the commander's color identity.
-    #[serde(rename = "fueraDeIdentidad")]
+    #[serde(alias = "fueraDeIdentidad")]
     OutsideColorIdentity {
-        #[serde(rename = "nombre")]
+        #[serde(alias = "nombre")]
         name: String,
     },
     /// Copies in the list that are no longer in the deck (they are ignored).
-    #[serde(rename = "yaNoEstan")]
+    #[serde(alias = "yaNoEstan")]
     NoLongerThere { n: u32 },
 }
+crate::legacy_tags!(ListWarning, [("tipo", "type")]);
 
 impl ListWarning {
     /// Whether it prevents starting the game. Color identity and the commander pair only

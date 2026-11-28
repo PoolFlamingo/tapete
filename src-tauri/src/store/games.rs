@@ -19,12 +19,12 @@ use crate::error::{AppError, AppResult, ErrorCode};
 #[ts(export)]
 pub enum GameMode {
     /// One player (with or without a ghost).
-    #[serde(rename = "solitario")]
+    #[serde(alias = "solitario")]
     Solo,
     /// Several on this same device.
     Local,
     /// Over the network.
-    #[serde(rename = "enLinea")]
+    #[serde(alias = "enLinea")]
     Online,
 }
 
@@ -33,9 +33,9 @@ pub enum GameMode {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct HistoryPlayer {
-    #[serde(rename = "jugador")]
+    #[serde(alias = "jugador")]
     pub player: PlayerId,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub color: String,
     /// The library deck (empty if unknown: a guest online).
@@ -44,17 +44,17 @@ pub struct HistoryPlayer {
     pub deck: String,
     /// The game list that was used (its id; empty if it was the whole deck).
     #[serde(default)]
-    #[serde(rename = "listaId")]
+    #[serde(alias = "listaId")]
     pub list_id: String,
     /// What the list was called then (empty if it was the whole deck).
     #[serde(default)]
-    #[serde(rename = "lista")]
+    #[serde(alias = "lista")]
     pub list_name: String,
     /// How many cards the list had, commanders included (0 if it was the whole deck).
     #[serde(default)]
-    #[serde(rename = "cartasLista")]
+    #[serde(alias = "cartasLista")]
     pub list_cards: u32,
-    #[serde(rename = "puesto")]
+    #[serde(alias = "puesto")]
     pub placing: u32,
 }
 
@@ -85,32 +85,32 @@ pub struct NewGame {
 pub struct GameRow {
     pub id: String,
     #[ts(type = "number")]
-    #[serde(rename = "terminada")]
+    #[serde(alias = "terminada")]
     pub finished: i64,
-    #[serde(rename = "formato")]
+    #[serde(alias = "formato")]
     pub format: Format,
-    #[serde(rename = "modo")]
+    #[serde(alias = "modo")]
     pub mode: GameMode,
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<HistoryPlayer>,
-    #[serde(rename = "ganadores")]
+    #[serde(alias = "ganadores")]
     pub winners: Vec<PlayerId>,
-    #[serde(rename = "como")]
+    #[serde(alias = "como")]
     pub how: WinMethod,
-    #[serde(rename = "nota")]
+    #[serde(alias = "nota")]
     pub note: String,
-    #[serde(rename = "rondas")]
+    #[serde(alias = "rondas")]
     pub rounds: u32,
     #[ts(type = "number")]
-    #[serde(rename = "duracionMs")]
+    #[serde(alias = "duracionMs")]
     pub duration_ms: u64,
     /// The best placing of this deck in the game.
-    #[serde(rename = "puesto")]
+    #[serde(alias = "puesto")]
     pub placing: u32,
-    #[serde(rename = "gano")]
+    #[serde(alias = "gano")]
     pub won: bool,
     /// It can be replayed (it was saved whole and this version understands it).
-    #[serde(rename = "repetible")]
+    #[serde(alias = "repetible")]
     pub replayable: bool,
 }
 
@@ -119,11 +119,11 @@ pub struct GameRow {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct DeckHistory {
-    #[serde(rename = "partidas")]
+    #[serde(alias = "partidas")]
     pub games: u32,
-    #[serde(rename = "victorias")]
+    #[serde(alias = "victorias")]
     pub wins: u32,
-    #[serde(rename = "filas")]
+    #[serde(alias = "filas")]
     pub rows: Vec<GameRow>,
 }
 
@@ -135,9 +135,9 @@ pub struct GeneralHistory {
     /// How many games there are in total (not just on this page).
     pub total: u32,
     /// In how many one of your decks won.
-    #[serde(rename = "victorias")]
+    #[serde(alias = "victorias")]
     pub wins: u32,
-    #[serde(rename = "filas")]
+    #[serde(alias = "filas")]
     pub rows: Vec<GameRow>,
 }
 

@@ -84,11 +84,8 @@ pub async fn net_identity_import(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum NetRole {
-    #[serde(rename = "anfitrion")]
     Host,
-    #[serde(rename = "jugador")]
     Player,
-    #[serde(rename = "espectador")]
     Spectator,
 }
 
@@ -97,20 +94,15 @@ pub enum NetRole {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NetState {
-    #[serde(rename = "papel")]
     pub role: Option<NetRole>,
     /// The code to invite (host only).
-    #[serde(rename = "codigo")]
     pub code: Option<String>,
     /// Who is in the room (host only; the guest receives it through
     /// `red://aviso`).
-    #[serde(rename = "sala")]
     pub room: Vec<RoomMember>,
-    #[serde(rename = "empezada")]
     pub started: bool,
     /// Host only: whether on leaving the game goes on with another player (if
     /// not, it closes for everyone).
-    #[serde(rename = "puedeCeder")]
     pub can_hand_over: bool,
 }
 
@@ -324,18 +316,13 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
 #[ts(export)]
 pub struct JoinRequest {
     /// The host's code (`PB1-…`).
-    #[serde(rename = "codigo")]
     pub code: String,
-    #[serde(rename = "apodo")]
     pub nickname: String,
-    #[serde(rename = "rol")]
     pub role: RoomRole,
     /// The deck it plays with (spectators bring none).
     pub deck_id: Option<String>,
-    #[serde(rename = "lista")]
     pub list: Option<String>,
     /// The format the list is checked with.
-    #[serde(rename = "formato")]
     pub format: Format,
 }
 

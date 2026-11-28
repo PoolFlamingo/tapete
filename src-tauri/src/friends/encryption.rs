@@ -85,28 +85,29 @@ pub fn friend_key(identity_hex: &str, key_hex: &str, signature_hex: &str) -> Opt
 
 /// What goes inside a message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "tipo", rename_all = "camelCase")]
+#[serde(remote = "Self", tag = "type", rename_all = "camelCase")]
 pub enum Content {
-    #[serde(rename = "texto")]
+    #[serde(alias = "texto")]
     Text {
-        #[serde(rename = "texto")]
+        #[serde(alias = "texto")]
         text: String,
     },
     /// An invitation to a game: the direct code that carries only the relay (`message_code`),
     /// never the QR one with the IPs.
-    #[serde(rename = "invitacion")]
+    #[serde(alias = "invitacion")]
     Invitation {
-        #[serde(rename = "codigo")]
+        #[serde(alias = "codigo")]
         code: String,
     },
 }
+mesa::legacy_tags!(Content, [("tipo", "type")]);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Letter {
     #[serde(flatten)]
     pub content: Content,
     /// When it was written (ms since 1970, the sender's clock).
-    #[serde(rename = "enviado")]
+    #[serde(rename = "sentAt", alias = "enviado")]
     pub sent_at: i64,
 }
 

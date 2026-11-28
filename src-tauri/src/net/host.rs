@@ -37,8 +37,9 @@ use tokio::sync::mpsc;
 use super::code::same_secret;
 use super::node::{ALPN_DECK, ALPN_IMG, ALPN_TABLE};
 use super::protocol::{
-    app_version, datagram_to_bytes, read_hello, read_to_host, write_from_host, AbsentPlayer,
-    Datagram, FromHost, PlayerLink, PlayerNode, RoomMember, RoomRole, ToHost, PROTOCOL,
+    app_version, datagram_to_bytes, read_hello, read_to_host, write_frame, write_from_host,
+    AbsentPlayer, Datagram, FromHost, PlayerLink, PlayerNode, RoomMember, RoomRole, ToHost,
+    GENERAL_CAP, LAST_OLD_NAMES_PROTOCOL, OLD_VERSION_REJECTION, PROTOCOL,
 };
 use super::table::{NetNotice, Table};
 
@@ -1097,20 +1098,20 @@ fn for_spectator(epoch: u32, game: &Game, done: &Done, restores: bool) -> FromHo
 /// The fields of `Action` (and of what it contains) that name cards, as
 /// they come out in JSON.
 const CARD_FIELDS: &[&str] = &[
-    "carta",
-    "cartas",
-    "a",
-    "abajo",
-    "alFondo",
-    "arriba",
-    "bajo",
-    "cementerio",
-    "comandante",
-    "eleccion",
-    "elegidas",
-    "exilio",
-    "monton",
-    "resto",
+    "bottom",
+    "card",
+    "cards",
+    "choice",
+    "chosen",
+    "commander",
+    "exile",
+    "graveyard",
+    "pile",
+    "rest",
+    "to",
+    "toBottom",
+    "top",
+    "under",
 ];
 
 /// The cards a change names. They are read from the JSON by field name
@@ -1142,9 +1143,9 @@ fn named_cards(change: &Change) -> Vec<u32> {
     fn walk(v: &serde_json::Value, out: &mut Vec<u32>) {
         match v {
             serde_json::Value::Object(m) => {
-                // `DiscardMode::Chosen` goes as `{tipo: "elegidas", valor: [...]}`.
-                if m.get("tipo").and_then(|t| t.as_str()) == Some("elegidas") {
-                    if let Some(value) = m.get("valor") {
+                // `DiscardMode::Chosen` goes as `{type: "chosen", value: [...]}`.
+                if m.get("type").and_then(|t| t.as_str()) == Some("chosen") {
+                    if let Some(value) = m.get("value") {
                         ids(value, out);
                     }
                 }
@@ -1277,14 +1278,19 @@ pub(crate) async fn handle_connection<M: Table>(
             None
         };
     if let Some(reason) = rejection {
-        let _ = write_from_host(
-            &mut tx,
-            &FromHost::Rejection {
-                id: None,
-                reason: reason.into(),
-            },
-        )
-        .await;
+        if protocol <= LAST_OLD_NAMES_PROTOCOL {
+            // It could not read anything else.
+            let _ = write_frame(&mut tx, OLD_VERSION_REJECTION, GENERAL_CAP).await;
+        } else {
+            let _ = write_from_host(
+                &mut tx,
+                &FromHost::Rejection {
+                    id: None,
+                    reason: reason.into(),
+                },
+            )
+            .await;
+        }
         let _ = tx.finish();
         tokio::time::sleep(Duration::from_millis(200)).await;
         conn.close(2u32.into(), reason.as_bytes());
@@ -1528,5 +1534,89 @@ mod tests {
             animation_seed: 7,
         };
         assert!(named_cards(&d).is_empty());
+        // Every action whose card list goes under a name of its own.
+        let id = mesa::CardId(5);
+        let named = |action: Action| {
+            named_cards(&Change::Action {
+                action,
+                random: None,
+            })
+        };
+        for action in [
+            Action::SwitchFace { card: id },
+            Action::Tap {
+                cards: vec![id],
+                tapped: true,
+            },
+            Action::Attach { card: id, to: None },
+            Action::KeepHand {
+                to_bottom: vec![id],
+            },
+            Action::Reorder {
+                from: PlayerId(0),
+                top: vec![id],
+                bottom: vec![],
+                graveyard: vec![],
+                exile: vec![],
+            },
+            Action::Reorder {
+                from: PlayerId(0),
+                top: vec![],
+                bottom: vec![id],
+                graveyard: vec![],
+                exile: vec![],
+            },
+            Action::Reorder {
+                from: PlayerId(0),
+                top: vec![],
+                bottom: vec![],
+                graveyard: vec![id],
+                exile: vec![],
+            },
+            Action::Reorder {
+                from: PlayerId(0),
+                top: vec![],
+                bottom: vec![],
+                graveyard: vec![],
+                exile: vec![id],
+            },
+            Action::CommanderDamage {
+                player: PlayerId(0),
+                commander: id,
+                delta: 1,
+            },
+            Action::Group {
+                cards: vec![],
+                under: Some(id),
+            },
+            Action::Detach { pile: id },
+            Action::DecideSparring {
+                reaction: u64::MAX,
+                decision: mesa::sparring::Decision::Accept,
+                choice: Some(id),
+            },
+            Action::Discard {
+                mode: mesa::action::DiscardMode::Chosen(vec![id]),
+            },
+            Action::ResolveDig {
+                chosen: vec![(
+                    id,
+                    Destination {
+                        zone: DestinationZone::Owned(Zone::Hand),
+                        player: None,
+                        position: Position::Top,
+                    },
+                )],
+                rest: vec![],
+                to: mesa::action::DigRest::Top,
+            },
+            Action::ResolveDig {
+                chosen: vec![],
+                rest: vec![id],
+                to: mesa::action::DigRest::Top,
+            },
+        ] {
+            assert!(named(action.clone()).contains(&5), "{action:?}");
+        }
     }
 }

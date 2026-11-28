@@ -108,15 +108,11 @@ struct CssVars {
 #[ts(export)]
 pub struct CatalogTheme {
     pub id: String,
-    #[serde(rename = "nombre")]
     pub name: String,
     /// Background, primary, accent and text in light and in dark.
-    #[serde(rename = "claro")]
     pub light: Vec<String>,
-    #[serde(rename = "oscuro")]
     pub dark: Vec<String>,
     /// The main font (`font-sans`), by its name.
-    #[serde(rename = "letra")]
     pub font: Option<String>,
     /// The CSS for trying it without installing it (without its fonts).
     pub css: String,
@@ -129,12 +125,12 @@ pub struct CatalogTheme {
 pub struct InstalledTheme {
     /// That of `data-theme` (`tw-<id>`).
     pub id: String,
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     /// The theme variables and its `@font-face` (with `{{PBIMG}}` in the URLs).
     pub css: String,
     /// The color of the selector swatch (the primary in dark).
-    #[serde(rename = "muestra")]
+    #[serde(alias = "muestra")]
     pub swatch: String,
 }
 

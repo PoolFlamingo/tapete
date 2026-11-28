@@ -29,20 +29,20 @@ pub const MAX_PLAYERS: usize = 10;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum TableSection {
-    #[serde(rename = "mazo")]
+    #[serde(alias = "mazo")]
     Deck,
-    #[serde(rename = "comandante")]
+    #[serde(alias = "comandante")]
     Commander,
-    #[serde(rename = "companero")]
+    #[serde(alias = "companero")]
     Companion,
-    #[serde(rename = "banquillo")]
+    #[serde(alias = "banquillo")]
     Sideboard,
     /// Tokens at hand to create them (they are not cards of the game).
-    #[serde(rename = "ficha")]
+    #[serde(alias = "ficha")]
     Token,
-    #[serde(rename = "plano")]
+    #[serde(alias = "plano")]
     Plane,
-    #[serde(rename = "plan")]
+    #[serde(alias = "plan")]
     Scheme,
 }
 
@@ -50,11 +50,11 @@ pub enum TableSection {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableCard {
-    #[serde(rename = "cartaDeck")]
+    #[serde(alias = "cartaDeck")]
     pub deck_card: String,
-    #[serde(rename = "seccion")]
+    #[serde(alias = "seccion")]
     pub section: TableSection,
-    #[serde(rename = "origen")]
+    #[serde(alias = "origen")]
     pub origin: CardOrigin,
 }
 
@@ -63,13 +63,13 @@ pub struct TableCard {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TableDeck {
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
-    #[serde(rename = "cartas")]
+    #[serde(alias = "cartas")]
     pub cards: Vec<TableCard>,
-    #[serde(rename = "tapete")]
+    #[serde(alias = "tapete")]
     pub playmat: Option<ImageRef>,
-    #[serde(rename = "dorso")]
+    #[serde(alias = "dorso")]
     pub back: ImageRef,
 }
 
@@ -196,12 +196,12 @@ pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewPlayer {
-    #[serde(rename = "nombre")]
+    #[serde(alias = "nombre")]
     pub name: String,
     pub color: String,
-    #[serde(rename = "equipo")]
+    #[serde(alias = "equipo")]
     pub team: Option<TeamId>,
-    #[serde(rename = "mazo")]
+    #[serde(alias = "mazo")]
     pub library_zone: TableDeck,
 }
 
@@ -209,22 +209,22 @@ pub struct NewPlayer {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
-    #[serde(rename = "formato")]
+    #[serde(alias = "formato")]
     pub format: Format,
-    #[serde(rename = "variantes")]
+    #[serde(alias = "variantes")]
     pub variants: Variants,
-    #[serde(rename = "opciones")]
+    #[serde(alias = "opciones")]
     pub options: Options,
-    #[serde(rename = "jugadores")]
+    #[serde(alias = "jugadores")]
     pub players: Vec<NewPlayer>,
-    #[serde(rename = "equipos")]
+    #[serde(alias = "equipos")]
     pub teams: Vec<Team>,
     /// Who starts; `None` = at random.
-    #[serde(rename = "primero")]
+    #[serde(alias = "primero")]
     pub first: Option<PlayerId>,
     /// The extra imagined opponents in solo play (catalogue v6), apart from the first one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "fantasmasExtra")]
+    #[serde(alias = "fantasmasExtra")]
     pub extra_ghosts: Option<u8>,
 }
 
