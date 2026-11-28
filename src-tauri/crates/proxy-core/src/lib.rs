@@ -12,7 +12,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod decklist;
-pub mod diseno;
+pub mod design;
 pub mod icon;
 pub mod imaging;
 pub mod layout;

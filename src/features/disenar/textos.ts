@@ -1,6 +1,6 @@
-import type { Aviso } from "@/bindings/Aviso";
+import type { CardLayout } from "@/bindings/CardLayout";
 import type { DesignStyle } from "@/bindings/DesignStyle";
-import type { Maquetacion } from "@/bindings/Maquetacion";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import type { OriginalName } from "@/bindings/OriginalName";
 import type { Palette } from "@/bindings/Palette";
 import { paraTraducir } from "@/components/language-provider";
@@ -44,7 +44,7 @@ export const RAREZAS: Record<string, string> = {
 };
 
 /** Un aviso del motor, en palabras. */
-export function textoAviso(a: Aviso, t: T): string {
+export function textoAviso(a: DesignWarning, t: T): string {
 	switch (a.kind) {
 		case "sinTextoOficial":
 			return t(
@@ -98,20 +98,20 @@ export function textoAviso(a: Aviso, t: T): string {
 }
 
 /** Los avisos que impiden dar la carta por buena sin mirarla. */
-export function esGrave(a: Aviso): boolean {
+export function esGrave(a: DesignWarning): boolean {
 	return a.kind === "textoNoCabe" || a.kind === "faltanSimbolos" || a.kind === "faltanLetras";
 }
 
 /** Cómo de importante es un aviso: error (grave), aviso (el marco o el texto se degradan) o solo información. */
 export type NivelAviso = "error" | "aviso" | "info";
 
-export function nivelAviso(a: Aviso): NivelAviso {
+export function nivelAviso(a: DesignWarning): NivelAviso {
 	if (esGrave(a)) return "error";
 	return a.kind === "sinTextoOficial" || a.kind === "reglasEditadas" ? "info" : "aviso";
 }
 
 /** Cómo se llama cada maquetación en el editor. */
-export const MAQUETACIONES: Record<Maquetacion, string> = {
+export const MAQUETACIONES: Record<CardLayout, string> = {
 	normal: paraTraducir("Normal"),
 	ficha: paraTraducir("Ficha"),
 	planeswalker: paraTraducir("Planeswalker"),

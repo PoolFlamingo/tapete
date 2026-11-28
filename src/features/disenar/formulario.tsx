@@ -9,9 +9,9 @@ import type { FaceTexts } from "@/bindings/FaceTexts";
 import type { FineTuning } from "@/bindings/FineTuning";
 import type { FooterOptions } from "@/bindings/FooterOptions";
 import type { FrameOptions } from "@/bindings/FrameOptions";
+import type { LayoutPart } from "@/bindings/LayoutPart";
+import type { LayoutSummary } from "@/bindings/LayoutSummary";
 import type { PackInfo } from "@/bindings/PackInfo";
-import type { Parte } from "@/bindings/Parte";
-import type { Resumen } from "@/bindings/Resumen";
 import { Fila, FilaDeslizador, FilaInterruptor, Selector } from "@/components/campos";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -129,7 +129,7 @@ function porCaras({
 	cambiar: Cambiar;
 	cara: number;
 	setCara: (c: number) => void;
-	resumen: Resumen | null;
+	resumen: LayoutSummary | null;
 }) {
 	const separadas = (resumen?.carasImpresas ?? 1) > 1;
 	const vista = separadas ? proyectar(design, cara) : design;
@@ -173,7 +173,7 @@ export function Formulario({
 	setCara: (c: number) => void;
 	colecciones: Collection[];
 	packs: PackInfo[];
-	resumen: Resumen | null;
+	resumen: LayoutSummary | null;
 	/** Una colección guardada desde aquí (para tenerla al día). */
 	onColeccion?: (c: Collection) => void;
 }) {
@@ -295,7 +295,7 @@ function SelectorParte({
 	design: CardDesign;
 	cara: number;
 	setCara: (c: number) => void;
-	resumen: Resumen | null;
+	resumen: LayoutSummary | null;
 }) {
 	const { t } = useLang();
 	if (design.faces.length < 2) return null;
@@ -336,7 +336,7 @@ function AjustesDeCara({
 	cambiar: Cambiar;
 	cara: number;
 	setCara: (c: number) => void;
-	resumen: Resumen | null;
+	resumen: LayoutSummary | null;
 }) {
 	const { t } = useLang();
 	if ((resumen?.carasImpresas ?? 1) < 2) return null;
@@ -375,7 +375,7 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 }
 
 /** Cómo ha partido el motor el texto: habilidades, capítulos, niveles… */
-function Partes({ partes }: { partes: Parte[] }) {
+function Partes({ partes }: { partes: LayoutPart[] }) {
 	const { t } = useLang();
 	return (
 		<div className="flex flex-col gap-1.5 rounded-lg border p-2.5">
@@ -478,7 +478,7 @@ function PestanaCarta({
 	cara: number;
 	colecciones: Collection[];
 	packs: PackInfo[];
-	resumen: Resumen | null;
+	resumen: LayoutSummary | null;
 }) {
 	const { t } = useLang();
 	const langDiseno = useDeck((s) => s.deck?.settings.designLang ?? "es");

@@ -36,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
 use std::path::Path;
 
-use proxy_core::diseno::modelo::Collection;
+use proxy_core::design::model::Collection;
 use proxy_core::imaging::compact;
 use proxy_core::model::{BackSpec, Deck};
 use rayon::prelude::*;
@@ -1385,7 +1385,7 @@ mod tests {
 
     #[test]
     fn un_deck_disenado_viaja_con_su_arte_y_su_coleccion() {
-        use proxy_core::diseno::modelo::*;
+        use proxy_core::design::model::*;
         let (dir, db, s) = entorno();
         let mut d = deck_con_imagenes(&db, &s);
         let arte = s

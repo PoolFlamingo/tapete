@@ -8,27 +8,27 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-mod comun;
+mod common;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use proxy_core::diseno::efectivo::efectivo;
-use proxy_core::diseno::maquetacion::{maquetacion, Maquetacion};
-use proxy_core::diseno::modelo::*;
-use proxy_core::diseno::pack::Pack;
-use proxy_core::diseno::render::{render, Motor, Recursos, Salida};
+use proxy_core::design::effective::effective;
+use proxy_core::design::layout_engine::{card_layout, CardLayout};
+use proxy_core::design::model::*;
+use proxy_core::design::pack::Pack;
+use proxy_core::design::render::{render, Engine, RenderTarget, Resources};
 use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource};
 
-use comun::*;
+use common::*;
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/dorados/layouts")
 }
 
 /// Los casos: el fichero de datos y el estilo.
-const CASOS: &[(&str, DesignStyle)] = &[
+const CASES: &[(&str, DesignStyle)] = &[
     ("pw-3", DesignStyle::Borderless),
     ("pw-4", DesignStyle::Extended),
     ("saga-urza", DesignStyle::Borderless),
@@ -59,13 +59,13 @@ const CASOS: &[(&str, DesignStyle)] = &[
     ("vanguard", DesignStyle::Borderless),
 ];
 
-fn datos(archivo: &str) -> CardData {
-    let ruta = dir().join("datos").join(format!("{archivo}.json"));
-    serde_json::from_str(&std::fs::read_to_string(ruta).unwrap()).unwrap()
+fn data(file: &str) -> CardData {
+    let path = dir().join("datos").join(format!("{file}.json"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn diseno(card: CardData, estilo: DesignStyle) -> CardDesign {
-    let caras = card
+fn design_of(card: CardData, style: DesignStyle) -> CardDesign {
+    let faces = card
         .faces
         .iter()
         .enumerate()
@@ -84,20 +84,20 @@ fn diseno(card: CardData, estilo: DesignStyle) -> CardDesign {
                     name: f.name.clone(),
                     ..FaceTexts::default()
                 },
-                otros: Default::default(),
+                others: Default::default(),
             },
-            ajustes: None,
+            settings: None,
         })
         .collect();
     CardDesign {
-        version: VERSION_DISENO,
+        version: DESIGN_VERSION,
         status: DesignStatus::Ready,
         collection: None,
-        style: estilo,
-        estilo_pack: None,
-        variante_pack: None,
+        style,
+        pack_style: None,
+        pack_variant: None,
         frame: None,
-        faces: caras,
+        faces,
         before: BeforeDesign {
             source: CardSource::Blank,
             front: None,
@@ -105,7 +105,7 @@ fn diseno(card: CardData, estilo: DesignStyle) -> CardDesign {
             edits: CardEdits::default(),
         },
         footer: FooterOptions {
-            number: if card.es_ficha() { "T001" } else { "0042" }.into(),
+            number: if card.is_token() { "T001" } else { "0042" }.into(),
             ..FooterOptions::default()
         },
         card,
@@ -118,104 +118,104 @@ fn diseno(card: CardData, estilo: DesignStyle) -> CardDesign {
     }
 }
 
-fn entorno() -> (Pack, proxy_core::diseno::simbolos::Simbolos, Arts) {
+fn environment() -> (Pack, proxy_core::design::symbols::Symbols, Arts) {
     let mut m = HashMap::new();
     for i in 1..=8 {
         m.insert(format!("arte{i}"), Arc::new(art(i)));
     }
-    (Pack::de_fabrica().unwrap(), symbols(), Arts(m))
+    (Pack::factory_default().unwrap(), symbols(), Arts(m))
 }
 
 #[test]
-fn dorados_de_los_layouts() {
-    let (pack, simbolos, artes) = entorno();
-    let rec = Recursos {
+fn goldens_of_layouts() {
+    let (pack, symbols, arts) = environment();
+    let rec = Resources {
         pack: &pack,
-        simbolos: &simbolos,
-        imagenes: &artes,
+        symbols: &symbols,
+        images: &arts,
     };
-    let mut motor = Motor::de_fabrica().unwrap();
-    let actualizar = std::env::var("PB_ACTUALIZAR_DORADOS").is_ok();
+    let mut engine = Engine::factory_default().unwrap();
+    let update = std::env::var("PB_ACTUALIZAR_DORADOS").is_ok();
     std::fs::create_dir_all(dir()).unwrap();
-    let mut fallos = Vec::new();
-    for (archivo, estilo) in CASOS {
-        let d = diseno(datos(archivo), *estilo);
-        let (maq, desconocido) = maquetacion(&d.card);
-        assert!(!desconocido, "{archivo}");
-        let e = efectivo(&d, None);
-        for cara in 0..maq.caras_impresas() {
+    let mut failures = Vec::new();
+    for (file, style) in CASES {
+        let d = design_of(data(file), *style);
+        let (layout_kind, unknown) = card_layout(&d.card);
+        assert!(!unknown, "{file}");
+        let e = effective(&d, None);
+        for face in 0..layout_kind.printed_faces() {
             let r = render(
-                &mut motor,
+                &mut engine,
                 &e,
-                cara,
+                face,
                 DesignLang::Es,
                 &rec,
                 CardSize::MTG,
                 WIDTH,
-                Salida::Impresion,
+                RenderTarget::Print,
             )
             .unwrap();
-            let nombre = if maq.caras_impresas() == 1 {
-                format!("{archivo}.png")
+            let name = if layout_kind.printed_faces() == 1 {
+                format!("{file}.png")
             } else {
-                format!("{archivo}-{}.png", if cara == 0 { "a" } else { "b" })
+                format!("{file}-{}.png", if face == 0 { "a" } else { "b" })
             };
             assert!(
-                !r.avisos.iter().any(|a| matches!(
+                !r.warnings.iter().any(|a| matches!(
                     a,
-                    Aviso::PackSinLayout { .. } | Aviso::LayoutDesconocido { .. }
+                    DesignWarning::PackWithoutLayout { .. } | DesignWarning::UnknownLayout { .. }
                 )),
-                "{nombre}: {:?}",
-                r.avisos
+                "{name}: {:?}",
+                r.warnings
             );
-            let ruta = dir().join(&nombre);
-            if actualizar || !ruta.exists() {
-                r.imagen.save(&ruta).unwrap();
+            let path = dir().join(&name);
+            if update || !path.exists() {
+                r.image.save(&path).unwrap();
                 continue;
             }
-            let dorado = image::open(&ruta).unwrap().to_rgba8();
-            let dif = difference(&r.imagen, &dorado);
-            if dif >= 0.5 {
-                r.imagen
-                    .save(std::env::temp_dir().join(format!("nuevo-{nombre}")))
+            let golden = image::open(&path).unwrap().to_rgba8();
+            let diff = difference(&r.image, &golden);
+            if diff >= 0.5 {
+                r.image
+                    .save(std::env::temp_dir().join(format!("nuevo-{name}")))
                     .unwrap();
-                fallos.push(format!("{nombre}: {dif:.2} %"));
+                failures.push(format!("{name}: {diff:.2} %"));
             }
         }
     }
-    assert!(fallos.is_empty(), "dorados distintos: {fallos:?}");
+    assert!(failures.is_empty(), "dorados distintos: {failures:?}");
 }
 
 #[test]
-fn las_cartas_grandes_salen_a_su_medida() {
-    let (pack, simbolos, artes) = entorno();
-    let rec = Recursos {
+fn large_cards_come_out_at_their_size() {
+    let (pack, symbols, arts) = environment();
+    let rec = Resources {
         pack: &pack,
-        simbolos: &simbolos,
-        imagenes: &artes,
+        symbols: &symbols,
+        images: &arts,
     };
-    let mut motor = Motor::de_fabrica().unwrap();
-    for archivo in ["plano", "plan", "vanguard"] {
-        let d = diseno(datos(archivo), DesignStyle::Borderless);
-        assert!(maquetacion(&d.card).0.es_grande());
-        let e = efectivo(&d, None);
+    let mut engine = Engine::factory_default().unwrap();
+    for file in ["plano", "plan", "vanguard"] {
+        let d = design_of(data(file), DesignStyle::Borderless);
+        assert!(card_layout(&d.card).0.is_large());
+        let e = effective(&d, None);
         let r = render(
-            &mut motor,
+            &mut engine,
             &e,
             0,
             DesignLang::Es,
             &rec,
             CardSize::MTG,
             889,
-            Salida::Impresion,
+            RenderTarget::Print,
         )
         .unwrap();
         // 88,9 × 127 mm: a 889 px de ancho, 1270 de alto.
-        assert_eq!(r.imagen.dimensions(), (889, 1270), "{archivo}");
+        assert_eq!(r.image.dimensions(), (889, 1270), "{file}");
     }
     assert_eq!(
-        maquetacion(&datos("partida")).0,
-        Maquetacion::Partida,
+        card_layout(&data("partida")).0,
+        CardLayout::Split,
         "Fire // Ice"
     );
 }
@@ -230,79 +230,79 @@ fn las_cartas_grandes_salen_a_su_medida() {
 /// balatro_matriz -- --ignored --nocapture`.
 #[test]
 #[ignore]
-fn balatro_matriz() {
-    let (base, salida, pack) = pack_balatro();
-    let (_, simbolos, artes) = entorno();
-    let simbolos = match &pack.simbolos {
-        Some(p) => simbolos.con_propios(p.clone()),
-        None => simbolos,
+fn balatro_matrix() {
+    let (base, output, pack) = pack_balatro();
+    let (_, symbols, arts) = environment();
+    let symbols = match &pack.symbols {
+        Some(p) => symbols.with_custom(p.clone()),
+        None => symbols,
     };
-    let rec = Recursos {
+    let rec = Resources {
         pack: &pack,
-        simbolos: &simbolos,
-        imagenes: &artes,
+        symbols: &symbols,
+        images: &arts,
     };
-    let mut motor = balatro_engine(&base);
-    let propios: Vec<(String, Vec<Option<String>>)> = pack
+    let mut engine = balatro_engine(&base);
+    let own_ones: Vec<(String, Vec<Option<String>>)> = pack
         .def
-        .estilos
+        .styles
         .iter()
-        .filter(|(k, _)| !proxy_core::diseno::pack::ESTILOS_DE_SERIE.contains(&k.as_str()))
+        .filter(|(k, _)| !proxy_core::design::pack::STOCK_STYLES.contains(&k.as_str()))
         .map(|(k, e)| {
-            let variantes = std::iter::once(None)
-                .chain(e.variantes.keys().cloned().map(Some))
+            let variants = std::iter::once(None)
+                .chain(e.variants.keys().cloned().map(Some))
                 .collect();
-            (k.clone(), variantes)
+            (k.clone(), variants)
         })
         .collect();
-    assert!(!propios.is_empty(), "el pack no tiene estilos propios");
-    const LADO: u32 = 186;
-    let mut fallos = Vec::new();
-    let mut no_caben = 0;
-    for (estilo, variantes) in &propios {
-        let mut miniaturas = Vec::new();
-        for variante in variantes {
-            for (archivo, _) in CASOS {
-                let mut d = diseno(datos(archivo), DesignStyle::Classic);
-                d.estilo_pack = Some(estilo.clone());
-                d.variante_pack = variante.clone();
-                let (maq, _) = maquetacion(&d.card);
-                let e = efectivo(&d, None);
-                for cara in 0..maq.caras_impresas() {
+    assert!(!own_ones.is_empty(), "el pack no tiene estilos propios");
+    const SIDE: u32 = 186;
+    let mut failures = Vec::new();
+    let mut not_fitting = 0;
+    for (style, variants) in &own_ones {
+        let mut thumbnails = Vec::new();
+        for variant in variants {
+            for (file, _) in CASES {
+                let mut d = design_of(data(file), DesignStyle::Classic);
+                d.pack_style = Some(style.clone());
+                d.pack_variant = variant.clone();
+                let (layout_kind, _) = card_layout(&d.card);
+                let e = effective(&d, None);
+                for face in 0..layout_kind.printed_faces() {
                     for lang in [DesignLang::Es, DesignLang::En] {
-                        let caso = format!("{estilo}/{variante:?}/{archivo}/{cara}/{lang:?}");
+                        let case_name = format!("{style}/{variant:?}/{file}/{face}/{lang:?}");
                         let r = match render(
-                            &mut motor,
+                            &mut engine,
                             &e,
-                            cara,
+                            face,
                             lang,
                             &rec,
                             CardSize::MTG,
                             WIDTH,
-                            Salida::Pantalla,
+                            RenderTarget::Screen,
                         ) {
                             Ok(r) => r,
                             Err(e) => {
-                                fallos.push(format!("{caso}: {e:?}"));
+                                failures.push(format!("{case_name}: {e:?}"));
                                 continue;
                             }
                         };
-                        for a in &r.avisos {
+                        for a in &r.warnings {
                             match a {
-                                Aviso::PackSinLayout { .. }
-                                | Aviso::LayoutDesconocido { .. }
-                                | Aviso::EstiloNoEnElPack { .. } => {
-                                    fallos.push(format!("{caso}: {a:?}"))
+                                DesignWarning::PackWithoutLayout { .. }
+                                | DesignWarning::UnknownLayout { .. }
+                                | DesignWarning::StyleNotInPack { .. } => {
+                                    failures.push(format!("{case_name}: {a:?}"))
                                 }
-                                Aviso::TextoNoCabe { .. } => no_caben += 1,
+                                DesignWarning::TextDoesNotFit { .. } => not_fitting += 1,
                                 _ => {}
                             }
                         }
                         if lang == DesignLang::Es {
-                            miniaturas.push(image::imageops::thumbnail(
-                                &r.imagen,
-                                LADO * r.imagen.width() / r.imagen.height().max(1),
-                                LADO,
+                            thumbnails.push(image::imageops::thumbnail(
+                                &r.image,
+                                SIDE * r.image.width() / r.image.height().max(1),
+                                SIDE,
                             ));
                         }
                     }
@@ -310,25 +310,26 @@ fn balatro_matriz() {
             }
         }
         // La hoja: las miniaturas en filas de 10.
-        let ancho_celda = miniaturas.iter().map(|m| m.width()).max().unwrap_or(LADO);
-        let filas = miniaturas.len().div_ceil(10) as u32;
-        let mut hoja = image::RgbaImage::from_pixel(
-            ancho_celda * 10,
-            LADO * filas.max(1),
+        let cell_width = thumbnails.iter().map(|m| m.width()).max().unwrap_or(SIDE);
+        let rows = thumbnails.len().div_ceil(10) as u32;
+        let mut sheet = image::RgbaImage::from_pixel(
+            cell_width * 10,
+            SIDE * rows.max(1),
             image::Rgba([40, 40, 40, 255]),
         );
-        for (i, m) in miniaturas.iter().enumerate() {
-            let (x, y) = ((i % 10) as u32 * ancho_celda, (i / 10) as u32 * LADO);
-            image::imageops::overlay(&mut hoja, m, x.into(), y.into());
+        for (i, m) in thumbnails.iter().enumerate() {
+            let (x, y) = ((i % 10) as u32 * cell_width, (i / 10) as u32 * SIDE);
+            image::imageops::overlay(&mut sheet, m, x.into(), y.into());
         }
-        hoja.save(salida.join(format!("matriz-{estilo}.png")))
+        sheet
+            .save(output.join(format!("matriz-{style}.png")))
             .unwrap();
     }
-    println!("{no_caben} textos que no caben (ver las hojas)");
+    println!("{not_fitting} textos que no caben (ver las hojas)");
     assert!(
-        fallos.is_empty(),
+        failures.is_empty(),
         "{} fallos:\n{}",
-        fallos.len(),
-        fallos.join("\n")
+        failures.len(),
+        failures.join("\n")
     );
 }

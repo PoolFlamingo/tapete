@@ -14,8 +14,8 @@ use std::sync::LazyLock;
 use mesa::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
 use mesa::model::{CardInfo, CardOrigin, ImageRef};
 use mesa::setup::{list_candidates, table_sections, TableCard, TableDeck};
-use proxy_core::diseno::modelo::CardData;
-use proxy_core::diseno::render::Salida;
+use proxy_core::design::model::CardData;
+use proxy_core::design::render::RenderTarget;
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use proxy_core::model::{
     BackSpec, CardEdits, CardMarker, CardSource, Deck, DeckCard, FaceImage, ImageFormat,
@@ -205,7 +205,7 @@ fn carta_de_lista(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         ),
         (None, Some(d)) => {
             let caras = &d.card.faces;
-            let unir = |f: &dyn Fn(&proxy_core::diseno::modelo::FaceData) -> String, sep: &str| {
+            let unir = |f: &dyn Fn(&proxy_core::design::model::FaceData) -> String, sep: &str| {
                 caras.iter().map(f).collect::<Vec<_>>().join(sep)
             };
             (
@@ -309,7 +309,7 @@ struct Contexto<'a> {
     state: &'a AppState,
     deck: &'a Deck,
     datos: &'a HashMap<String, ScryCard>,
-    colecciones: HashMap<String, proxy_core::diseno::modelo::Collection>,
+    colecciones: HashMap<String, proxy_core::design::model::Collection>,
 }
 
 fn spec(img: &FaceImage, edits: CardEdits, deck: &Deck, dorso: bool) -> RenderSpec {
@@ -364,10 +364,10 @@ impl Contexto<'_> {
             s.design_lang,
             s.card_size,
             ANCHO_MESA,
-            Salida::Impresion,
+            RenderTarget::Print,
         )?;
         PINTADAS.fetch_add(1, Ordering::Relaxed);
-        let r = imagenes::guardar_propia(self.state, &pintada.imagen)?;
+        let r = imagenes::guardar_propia(self.state, &pintada.image)?;
         imagenes::al_indice(self.state, &clave, &r);
         Ok(Some(r))
     }
@@ -519,7 +519,7 @@ pub(crate) mod tests {
     use crate::scryfall::models::Collection;
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
-    use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+    use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::model::{CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
 
     /// Un Scryfall sin red: todo sale de la caché.
@@ -626,7 +626,7 @@ pub(crate) mod tests {
                 type_line: ByLang {
                     es: "Artefacto".into(),
                     en: "Artifact".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 ..FaceData::default()
             }],
@@ -707,7 +707,7 @@ pub(crate) mod tests {
                 type_line: ByLang {
                     es: "Criatura — Oso".into(),
                     en: "Creature — Bear".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 power: Some("2".into()),
                 toughness: Some("2".into()),
@@ -746,7 +746,7 @@ pub(crate) mod tests {
                 type_line: ByLang {
                     es: "Criatura legendaria — Dios".into(),
                     en: "Legendary Creature — God".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 ..FaceData::default()
             }],

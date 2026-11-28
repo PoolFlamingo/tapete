@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { Aviso } from "@/bindings/Aviso";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import { useLang } from "@/components/language-provider";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
@@ -57,7 +57,7 @@ export function useBorrador(
 	const [cargando, setCargando] = useState(false);
 	// La huella registrada y el diseño del que es (para saber si está al día).
 	const [huella, setHuella] = useState<{ h: string; de: CardDesign } | null>(null);
-	const [avisos, setAvisos] = useState<Aviso[]>([]);
+	const [avisos, setAvisos] = useState<DesignWarning[]>([]);
 	const [guardando, setGuardando] = useState(false);
 	// Sube al quitar el diseño: la carta vuelve a pedir un borrador nuevo.
 	const [recarga, setRecarga] = useState(0);

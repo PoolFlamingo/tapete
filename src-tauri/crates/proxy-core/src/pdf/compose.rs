@@ -23,7 +23,7 @@ pub struct PdfMeta {
     pub document_id: String,
     /// El idioma de la línea del margen de cada hoja («Hecho con Tapete · No a la venta»): el
     /// de la app. `None` solo en la hoja de calibración, que no lleva cartas.
-    pub sheet: Option<crate::diseno::modelo::DesignLang>,
+    pub sheet: Option<crate::design::model::DesignLang>,
 }
 
 /// Lo que va en una casilla: la imagen ya preparada y su sello (texto encima).
@@ -340,7 +340,7 @@ pub(crate) mod tests {
             &PdfMeta {
                 title: "t".into(),
                 document_id: "id".into(),
-                sheet: Some(crate::diseno::modelo::DesignLang::Ja),
+                sheet: Some(crate::design::model::DesignLang::Ja),
             },
             |_, slot| {
                 Ok(Some(SheetCell {

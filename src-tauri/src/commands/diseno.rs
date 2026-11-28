@@ -1,7 +1,9 @@
 //! **Editor de cartas** (la 2.0): borradores desde Scryfall y colecciones.
 //! El motor de render y la vista previa llegan en las fases siguientes.
 
-use proxy_core::diseno::modelo::{ArtRef, Aviso, CardDesign, Collection, DesignDraft, DesignLang};
+use proxy_core::design::model::{
+    ArtRef, CardDesign, Collection, DesignDraft, DesignLang, DesignWarning,
+};
 use proxy_core::model::DeckCard;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -264,7 +266,7 @@ pub async fn design_fit_report(
     app: AppHandle,
     design: CardDesign,
     lang: DesignLang,
-) -> AppResult<Vec<Aviso>> {
+) -> AppResult<Vec<DesignWarning>> {
     en_hilo(app, move |s| crate::diseno::vista::avisos(s, &design, lang)).await
 }
 
@@ -436,7 +438,7 @@ pub async fn design_suggest_translation(
     cara: u32,
     lang: DesignLang,
 ) -> AppResult<crate::diseno::traduccion::Sugerencia> {
-    if lang == DesignLang::En || !lang.impresas() {
+    if lang == DesignLang::En || !lang.has_printed_cards() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "idioma"));
     }
     let f = design
@@ -449,7 +451,7 @@ pub async fn design_suggest_translation(
         &f.name,
         &f.type_line.en,
         &f.rules.en,
-        lang.codigo(),
+        lang.code(),
     )
     .await
 }
@@ -460,8 +462,8 @@ pub fn design_structure(
     design: CardDesign,
     cara: u32,
     lang: DesignLang,
-) -> proxy_core::diseno::maquetacion::Resumen {
-    proxy_core::diseno::maquetacion::resumen(&design, cara as usize, lang)
+) -> proxy_core::design::layout_engine::LayoutSummary {
+    proxy_core::design::layout_engine::layout_summary(&design, cara as usize, lang)
 }
 
 /// Aplica el diseño a la carta (miniatura en el almacén) y la devuelve; la

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ArtFraming } from "@/bindings/ArtFraming";
-import type { Aviso } from "@/bindings/Aviso";
 import type { CapaInfo } from "@/bindings/CapaInfo";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import { AyudaTactil } from "@/components/ayuda-tactil";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -70,7 +70,7 @@ export function VistaPrevia({
 	alDia: boolean;
 	/** Cambia con colecciones, letras o packs: la capa ya no vale. */
 	recursos: unknown;
-	avisos: Aviso[];
+	avisos: DesignWarning[];
 	lang: DesignLang;
 	setLang: (l: DesignLang) => void;
 	cara: number;

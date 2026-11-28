@@ -6,7 +6,6 @@ import type { ActualizacionInfo } from "@/bindings/ActualizacionInfo";
 import type { ArchidektImport } from "@/bindings/ArchidektImport";
 import type { ArtRef } from "@/bindings/ArtRef";
 import type { AspectoDados } from "@/bindings/AspectoDados";
-import type { Aviso } from "@/bindings/Aviso";
 import type { CacheStats } from "@/bindings/CacheStats";
 import type { CalibrationTextsInput } from "@/bindings/CalibrationTextsInput";
 import type { CapaInfo } from "@/bindings/CapaInfo";
@@ -33,6 +32,7 @@ import type { DeckSummary } from "@/bindings/DeckSummary";
 import type { DescargableInfo } from "@/bindings/DescargableInfo";
 import type { DesignDraft } from "@/bindings/DesignDraft";
 import type { DesignLang } from "@/bindings/DesignLang";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import type { DestinoPasar } from "@/bindings/DestinoPasar";
 import type { EleccionPasar } from "@/bindings/EleccionPasar";
 import type { EnlaceEntrante } from "@/bindings/EnlaceEntrante";
@@ -58,6 +58,7 @@ import type { HistorialGeneral } from "@/bindings/HistorialGeneral";
 import type { Identidad } from "@/bindings/Identidad";
 import type { IdentifyRequest } from "@/bindings/IdentifyRequest";
 import type { InfoPaquete } from "@/bindings/InfoPaquete";
+import type { LayoutSummary } from "@/bindings/LayoutSummary";
 import type { LetraInfo } from "@/bindings/LetraInfo";
 import type { LetraLibre } from "@/bindings/LetraLibre";
 import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
@@ -87,7 +88,6 @@ import type { Reconocida } from "@/bindings/Reconocida";
 import type { ReglasCarta } from "@/bindings/ReglasCarta";
 import type { ResolucionPasar } from "@/bindings/ResolucionPasar";
 import type { ResolveOptions } from "@/bindings/ResolveOptions";
-import type { Resumen } from "@/bindings/Resumen";
 import type { SaveResult } from "@/bindings/SaveResult";
 import type { SetInfo } from "@/bindings/SetInfo";
 import type { SimbolosInfo } from "@/bindings/SimbolosInfo";
@@ -240,7 +240,7 @@ export interface Commands {
 		args: { design: CardDesign; cara: number; lang: DesignLang; ancho: number };
 		result: CapaInfo | null;
 	};
-	design_fit_report: { args: { design: CardDesign; lang: DesignLang }; result: Aviso[] };
+	design_fit_report: { args: { design: CardDesign; lang: DesignLang }; result: DesignWarning[] };
 	design_drafts_for_deck: {
 		args: { cards: DeckCard[]; usados: string[]; collection: string | null; lang: DesignLang };
 		result: number;
@@ -262,7 +262,7 @@ export interface Commands {
 	};
 	design_structure: {
 		args: { design: CardDesign; cara: number; lang: DesignLang };
-		result: Resumen;
+		result: LayoutSummary;
 	};
 	design_save: {
 		args: { card: DeckCard; design: CardDesign; lang: DesignLang };

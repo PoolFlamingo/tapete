@@ -1,5 +1,5 @@
-import type { AjustesCara } from "@/bindings/AjustesCara";
 import type { CardDesign } from "@/bindings/CardDesign";
+import type { FaceSettings } from "@/bindings/FaceSettings";
 
 /**
  * **Estilo y ajustes propios de cada cara** (cartas de dos caras impresas).
@@ -18,7 +18,7 @@ export const tieneAjustes = (d: CardDesign, cara: number): boolean =>
 	d.faces[cara]?.ajustes !== undefined;
 
 /** Lo de la carta que una cara puede llevar por su cuenta. */
-export function ajustesDeLaCarta(d: CardDesign): AjustesCara {
+export function ajustesDeLaCarta(d: CardDesign): FaceSettings {
 	return {
 		style: d.style,
 		estiloPack: d.estiloPack,

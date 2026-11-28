@@ -2,36 +2,36 @@
 //! original por el temático en las reglas, el texto efectivo de cada cara y
 //! la numeración automática del pie. Todo puro.
 
-use super::modelo::{CardData, CardDesign, DesignLang, FaceData};
+use super::model::{CardData, CardDesign, DesignLang, FaceData};
 
 /// La forma corta de un nombre: lo que va antes de la coma («Arcades» en
 /// «Arcades, the Strategist»). `None` si no tiene coma o queda muy corta.
-pub fn nombre_corto(nombre: &str) -> Option<&str> {
-    let (corto, _) = nombre.split_once(',')?;
-    let corto = corto.trim();
-    (corto.chars().count() >= 3).then_some(corto)
+pub fn short_name(name: &str) -> Option<&str> {
+    let (short, _) = name.split_once(',')?;
+    let short = short.trim();
+    (short.chars().count() >= 3).then_some(short)
 }
 
-fn es_letra(c: char) -> bool {
+fn is_word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '\'' || c == '’'
 }
 
 /// Cambia `buscado` por `nuevo` solo como palabra entera (no dentro de otra).
-fn cambiar_palabra(texto: &str, buscado: &str, nuevo: &str) -> String {
-    if buscado.is_empty() {
-        return texto.to_string();
+fn replace_word(text: &str, wanted: &str, replacement: &str) -> String {
+    if wanted.is_empty() {
+        return text.to_string();
     }
-    let mut out = String::with_capacity(texto.len());
-    let mut resto = texto;
-    while let Some(i) = resto.find(buscado) {
-        let antes = resto[..i].chars().next_back();
-        let despues = resto[i + buscado.len()..].chars().next();
-        let entera = !antes.is_some_and(es_letra) && !despues.is_some_and(es_letra);
-        out.push_str(&resto[..i]);
-        out.push_str(if entera { nuevo } else { buscado });
-        resto = &resto[i + buscado.len()..];
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(wanted) {
+        let before = rest[..i].chars().next_back();
+        let after = rest[i + wanted.len()..].chars().next();
+        let whole = !before.is_some_and(is_word_char) && !after.is_some_and(is_word_char);
+        out.push_str(&rest[..i]);
+        out.push_str(if whole { replacement } else { wanted });
+        rest = &rest[i + wanted.len()..];
     }
-    out.push_str(resto);
+    out.push_str(rest);
     out
 }
 
@@ -39,58 +39,56 @@ fn cambiar_palabra(texto: &str, buscado: &str, nuevo: &str) -> String {
 /// completos y después sus formas cortas (con la forma corta del temático,
 /// si la tiene). Es lo que hace Pablo: «Si Veldanava, Dragón de la Creación
 /// fuera a ir a un cementerio…».
-pub fn sustituir_nombre(texto: &str, originales: &[&str], propio: &str, espanol: bool) -> String {
-    let propio = propio.trim();
-    if propio.is_empty() {
-        return texto.to_string();
+pub fn substitute_name(text: &str, originals: &[&str], own: &str, spanish: bool) -> String {
+    let own = own.trim();
+    if own.is_empty() {
+        return text.to_string();
     }
     // Los más largos primero, para no partir «Arcades, the Strategist» al
     // cambiar «Arcades».
-    let mut completos: Vec<&str> = originales
+    let mut full_names: Vec<&str> = originals
         .iter()
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
         .collect();
-    completos.sort_by_key(|s| std::cmp::Reverse(s.len()));
-    completos.dedup();
+    full_names.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    full_names.dedup();
     // Marcadores intermedios para que un nombre ya puesto no se vuelva a tocar.
-    const MARCA: char = '\u{E000}';
-    let mut t = texto.to_string();
-    for o in &completos {
-        t = cambiar_palabra(&t, o, &format!("{MARCA}0{MARCA}"));
+    const MARK: char = '\u{E000}';
+    let mut t = text.to_string();
+    for o in &full_names {
+        t = replace_word(&t, o, &format!("{MARK}0{MARK}"));
     }
-    if espanol {
-        t = quitar_articulos(&t, &format!("{MARCA}0{MARCA}"));
+    if spanish {
+        t = drop_articles(&t, &format!("{MARK}0{MARK}"));
     }
-    let corto_propio = nombre_corto(propio).unwrap_or(propio);
-    for o in &completos {
-        if let Some(c) = nombre_corto(o) {
-            t = cambiar_palabra(&t, c, &format!("{MARCA}1{MARCA}"));
+    let own_short = short_name(own).unwrap_or(own);
+    for o in &full_names {
+        if let Some(c) = short_name(o) {
+            t = replace_word(&t, c, &format!("{MARK}1{MARK}"));
         }
     }
-    t.replace(&format!("{MARCA}0{MARCA}"), propio)
-        .replace(&format!("{MARCA}1{MARCA}"), corto_propio)
+    t.replace(&format!("{MARK}0{MARK}"), own)
+        .replace(&format!("{MARK}1{MARK}"), own_short)
 }
 
 /// En español, el texto impreso pone artículo delante de los nombres que no
 /// son de persona («sacrificar la Llave de plata lunar»). Con un nombre
 /// temático (casi siempre de personaje) sobra: «del» pasa a «de», «al» a
 /// «a» y «el/la/los/las» se quitan. Como hace Pablo: «sacrificar a Zegion».
-fn quitar_articulos(texto: &str, marca: &str) -> String {
-    let mut out = String::with_capacity(texto.len());
-    let mut resto = texto;
-    while let Some(i) = resto.find(marca) {
-        let antes = &resto[..i];
-        let recortado = antes.trim_end_matches(' ');
-        let palabra_ini = recortado
-            .rfind(|c: char| !c.is_alphabetic())
-            .map_or(0, |p| {
-                p + recortado[p..].chars().next().map_or(1, char::len_utf8)
-            });
-        let palabra = &recortado[palabra_ini..];
-        let hay_espacio = recortado.len() < antes.len();
-        let cambio = if hay_espacio {
-            match palabra.to_lowercase().as_str() {
+fn drop_articles(text: &str, mark: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(mark) {
+        let before = &rest[..i];
+        let trimmed = before.trim_end_matches(' ');
+        let word_start = trimmed.rfind(|c: char| !c.is_alphabetic()).map_or(0, |p| {
+            p + trimmed[p..].chars().next().map_or(1, char::len_utf8)
+        });
+        let word = &trimmed[word_start..];
+        let has_space = trimmed.len() < before.len();
+        let change = if has_space {
+            match word.to_lowercase().as_str() {
                 "del" => Some("de "),
                 "al" => Some("a "),
                 "el" | "la" | "los" | "las" => Some(""),
@@ -99,34 +97,34 @@ fn quitar_articulos(texto: &str, marca: &str) -> String {
         } else {
             None
         };
-        match cambio {
-            Some(nuevo) => {
-                out.push_str(&recortado[..palabra_ini]);
+        match change {
+            Some(replacement) => {
+                out.push_str(&trimmed[..word_start]);
                 // Mayúscula si el artículo empezaba frase.
-                let mayus = palabra.chars().next().is_some_and(char::is_uppercase);
-                if mayus && !nuevo.is_empty() {
-                    let mut c = nuevo.chars();
+                let upper = word.chars().next().is_some_and(char::is_uppercase);
+                if upper && !replacement.is_empty() {
+                    let mut c = replacement.chars();
                     if let Some(p) = c.next() {
                         out.extend(p.to_uppercase());
                         out.push_str(c.as_str());
                     }
                 } else {
-                    out.push_str(nuevo);
+                    out.push_str(replacement);
                 }
             }
-            None => out.push_str(antes),
+            None => out.push_str(before),
         }
-        out.push_str(marca);
-        resto = &resto[i + marca.len()..];
+        out.push_str(mark);
+        rest = &rest[i + mark.len()..];
     }
-    out.push_str(resto);
+    out.push_str(rest);
     out
 }
 
 /// Los nombres originales de una cara en un idioma: el de la cara, el de la
 /// carta entera («Dusk // Dawn») y el impreso en ese idioma.
-fn originales<'a>(card: &'a CardData, cara: &'a FaceData, lang: DesignLang) -> Vec<&'a str> {
-    let mut v = vec![cara.name.as_str()];
+fn original_names<'a>(card: &'a CardData, face: &'a FaceData, lang: DesignLang) -> Vec<&'a str> {
+    let mut v = vec![face.name.as_str()];
     for f in &card.faces {
         v.push(f.name.as_str());
         if let Some(n) = f.printed_name(lang) {
@@ -138,46 +136,45 @@ fn originales<'a>(card: &'a CardData, cara: &'a FaceData, lang: DesignLang) -> V
 
 /// El texto de reglas que se pinta: el escrito a mano si lo hay; si no, el
 /// de Scryfall con el nombre temático sustituido.
-pub fn reglas_efectivas(d: &CardDesign, cara: usize, lang: DesignLang) -> String {
-    let Some(datos) = d.card.faces.get(cara) else {
+pub fn effective_rules(d: &CardDesign, face: usize, lang: DesignLang) -> String {
+    let Some(data) = d.card.faces.get(face) else {
         return String::new();
     };
-    let textos = d.faces.get(cara).map(|f| f.textos(lang));
+    let texts = d.faces.get(face).map(|f| f.texts(lang));
     // Las reglas a mano mandan, pero el nombre original se cambia igual por
     // el propio (la traducción sugerida lo deja con el original).
-    let base = textos
+    let base = texts
         .and_then(|t| t.rules_override.as_ref())
-        .unwrap_or_else(|| datos.rules.get(lang));
-    let propio = textos.map(|t| t.name.as_str()).unwrap_or("");
-    sustituir_nombre(
+        .unwrap_or_else(|| data.rules.get(lang));
+    let own = texts.map(|t| t.name.as_str()).unwrap_or("");
+    substitute_name(
         base,
-        &originales(&d.card, datos, lang),
-        propio,
+        &original_names(&d.card, data, lang),
+        own,
         lang == DesignLang::Es,
     )
 }
 
 /// El nombre que se pinta: el temático, o el original si aún no hay.
-pub fn nombre_efectivo(d: &CardDesign, cara: usize, lang: DesignLang) -> String {
-    let propio = d
+pub fn effective_name(d: &CardDesign, face: usize, lang: DesignLang) -> String {
+    let own = d
         .faces
-        .get(cara)
-        .map(|f| f.textos(lang).name.trim())
+        .get(face)
+        .map(|f| f.texts(lang).name.trim())
         .unwrap_or("");
-    if !propio.is_empty() {
-        return propio.to_string();
+    if !own.is_empty() {
+        return own.to_string();
     }
-    let Some(datos) = d.card.faces.get(cara) else {
+    let Some(data) = d.card.faces.get(face) else {
         return String::new();
     };
-    datos
-        .printed_name(lang)
-        .map_or_else(|| datos.name.clone(), str::to_string)
+    data.printed_name(lang)
+        .map_or_else(|| data.name.clone(), str::to_string)
 }
 
 /// El nombre original que va en la cinta o en el pie: el inglés de la carta
 /// entera («Arcades, the Strategist», «Dusk // Dawn»).
-pub fn nombre_original(card: &CardData) -> String {
+pub fn original_name_of(card: &CardData) -> String {
     card.faces
         .iter()
         .map(|f| f.name.as_str())
@@ -187,27 +184,27 @@ pub fn nombre_original(card: &CardData) -> String {
 
 /// El siguiente número libre del pie: `0001…` para cartas y `T001…` para
 /// fichas, por encima del mayor que ya haya en el deck.
-pub fn siguiente_numero<'a>(usados: impl IntoIterator<Item = &'a str>, ficha: bool) -> String {
-    let max = usados
+pub fn next_number<'a>(used: impl IntoIterator<Item = &'a str>, token: bool) -> String {
+    let max = used
         .into_iter()
         .filter_map(|n| {
             let n = n.trim();
-            let (es_ficha, cifras) = match n.strip_prefix('T') {
+            let (is_token, digits) = match n.strip_prefix('T') {
                 Some(r) => (true, r),
                 None => (false, n),
             };
-            (es_ficha == ficha)
-                .then(|| cifras.parse::<u32>().ok())
+            (is_token == token)
+                .then(|| digits.parse::<u32>().ok())
                 .flatten()
         })
         .max()
         .unwrap_or(0);
-    numero(max + 1, ficha)
+    number(max + 1, token)
 }
 
 /// Un número del pie con su formato.
-pub fn numero(n: u32, ficha: bool) -> String {
-    if ficha {
+pub fn number(n: u32, token: bool) -> String {
+    if token {
         format!("T{n:03}")
     } else {
         format!("{n:04}")
@@ -215,7 +212,7 @@ pub fn numero(n: u32, ficha: bool) -> String {
 }
 
 /// (tipo en inglés, español, ¿femenino?)
-const TIPOS: [(&str, &str, bool); 11] = [
+const TYPES: [(&str, &str, bool); 11] = [
     ("Land", "Tierra", true),
     ("Creature", "Criatura", true),
     ("Artifact", "Artefacto", false),
@@ -231,7 +228,7 @@ const TIPOS: [(&str, &str, bool); 11] = [
 
 /// Los subtipos que se saben sin red (los que Scryfall no suele dejar en
 /// blanco no hacen falta: los de criatura son demasiados).
-const SUBTIPOS: [(&str, &str); 19] = [
+const SUBTYPES: [(&str, &str); 19] = [
     ("Plains", "Llanura"),
     ("Island", "Isla"),
     ("Swamp", "Pantano"),
@@ -258,51 +255,51 @@ const SUBTIPOS: [(&str, &str); 19] = [
 /// criatura) se dejan en inglés. `None` si los tipos no se saben (fichas,
 /// tipos mezclados): ahí manda lo que imprimió Scryfall. Evita que salga
 /// «Land» en una carta en español.
-pub fn tipo_en_espanol(en: &str) -> Option<String> {
-    let (tipos, subtipos) = match en.split_once('—') {
+pub fn spanish_type_line(en: &str) -> Option<String> {
+    let (types, subtypes) = match en.split_once('—') {
         Some((a, b)) => (a.trim(), Some(b.trim())),
         None => (en.trim(), None),
     };
-    let mut basica = false;
-    let mut legendaria = false;
-    let mut tipo = None;
-    for p in tipos.split_whitespace() {
+    let mut basic = false;
+    let mut legendary = false;
+    let mut card_type = None;
+    for p in types.split_whitespace() {
         match p {
-            "Basic" => basica = true,
-            "Legendary" => legendaria = true,
+            "Basic" => basic = true,
+            "Legendary" => legendary = true,
             _ => {
-                let t = TIPOS.iter().find(|t| t.0 == p)?;
-                if tipo.replace(t).is_some() {
+                let t = TYPES.iter().find(|t| t.0 == p)?;
+                if card_type.replace(t).is_some() {
                     return None;
                 }
             }
         }
     }
-    let (_, nombre, femenino) = tipo?;
-    if basica && *nombre != "Tierra" {
+    let (_, name, feminine) = card_type?;
+    if basic && *name != "Tierra" {
         return None;
     }
-    let mut r = nombre.to_string();
-    if basica {
+    let mut r = name.to_string();
+    if basic {
         r.push_str(" básica");
     }
-    if legendaria {
-        r.push_str(if *femenino {
+    if legendary {
+        r.push_str(if *feminine {
             " legendaria"
         } else {
             " legendario"
         });
     }
-    if let Some(sub) = subtipos {
-        let palabras: Vec<&str> = sub.split_whitespace().collect();
-        if palabras.is_empty() {
+    if let Some(sub) = subtypes {
+        let words: Vec<&str> = sub.split_whitespace().collect();
+        if words.is_empty() {
             return None;
         }
         // Un subtipo que no se sabe (casi todos los de criatura) se queda como
         // viene: mejor «Criatura — Eldrazi» que toda la línea en inglés.
-        let es: Vec<&str> = palabras
+        let es: Vec<&str> = words
             .iter()
-            .map(|p| SUBTIPOS.iter().find(|s| s.0 == *p).map_or(*p, |s| s.1))
+            .map(|p| SUBTYPES.iter().find(|s| s.0 == *p).map_or(*p, |s| s.1))
             .collect();
         r.push_str(" — ");
         r.push_str(&es.join(" "));
@@ -313,49 +310,50 @@ pub fn tipo_en_espanol(en: &str) -> Option<String> {
 /// La línea de tipo en `lang` de una en inglés, sin red (`None` si no se
 /// sabe, y en inglés). El español con su gramática; los demás, con las
 /// frases de `tipos_idiomas`.
-pub fn tipo_traducido(en: &str, lang: DesignLang) -> Option<String> {
+pub fn translated_type_line(en: &str, lang: DesignLang) -> Option<String> {
     match lang {
-        DesignLang::Es => {
-            super::tipos_idiomas::tipo_en(en, DesignLang::Es).or_else(|| tipo_en_espanol(en))
-        }
+        DesignLang::Es => super::language_types::type_line_in(en, DesignLang::Es)
+            .or_else(|| spanish_type_line(en)),
         DesignLang::En => None,
-        l => super::tipos_idiomas::tipo_en(en, l),
+        l => super::language_types::type_line_in(en, l),
     }
 }
 
 /// Rellena el tipo en `lang` de las caras que lo traen en inglés (diseños
 /// guardados antes de saber traducirlo). Devuelve si cambió algo.
-pub fn arreglar_tipos(card: &mut CardData, lang: DesignLang) -> bool {
-    let mut cambio = false;
+pub fn fix_types(card: &mut CardData, lang: DesignLang) -> bool {
+    let mut change = false;
     for f in &mut card.faces {
-        if !f.type_line.tiene(lang) {
+        if !f.type_line.has(lang) {
             continue;
         }
-        let actual = f.type_line.get(lang);
-        if actual.is_empty() || *actual != f.type_line.en {
+        let current = f.type_line.get(lang);
+        if current.is_empty() || *current != f.type_line.en {
             continue;
         }
-        if let Some(t) = tipo_traducido(&f.type_line.en, lang).filter(|t| *t != f.type_line.en) {
+        if let Some(t) =
+            translated_type_line(&f.type_line.en, lang).filter(|t| *t != f.type_line.en)
+        {
             *f.type_line.get_mut(lang) = t;
-            cambio = true;
+            change = true;
         }
     }
-    cambio
+    change
 }
 
 /// `arreglar_tipos` en español.
-pub fn arreglar_tipos_es(card: &mut CardData) -> bool {
-    arreglar_tipos(card, DesignLang::Es)
+pub fn fix_spanish_types(card: &mut CardData) -> bool {
+    fix_types(card, DesignLang::Es)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diseno::modelo::{ByLang, FaceTexts};
+    use crate::design::model::{ByLang, FaceTexts};
 
     #[test]
-    fn tipos_sin_red() {
-        let t = |s| tipo_en_espanol(s).unwrap();
+    fn types_without_network() {
+        let t = |s| spanish_type_line(s).unwrap();
         assert_eq!(t("Land"), "Tierra");
         assert_eq!(t("Legendary Land"), "Tierra legendaria");
         assert_eq!(t("Basic Land — Island"), "Tierra básica — Isla");
@@ -369,13 +367,13 @@ mod tests {
             t("Legendary Creature — Elf Druid"),
             "Criatura legendaria — Elf Druid"
         );
-        assert_eq!(tipo_en_espanol("Artifact Creature"), None);
-        assert_eq!(tipo_en_espanol("Token Creature — Bird"), None);
+        assert_eq!(spanish_type_line("Artifact Creature"), None);
+        assert_eq!(spanish_type_line("Token Creature — Bird"), None);
     }
 
     #[test]
-    fn tipos_mezclados_y_de_criatura_salen_de_lo_impreso() {
-        let t = |s| tipo_traducido(s, DesignLang::Es).unwrap();
+    fn mixed_and_creature_types_come_from_printed() {
+        let t = |s| translated_type_line(s, DesignLang::Es).unwrap();
         assert_eq!(t("Creature — Eldrazi"), "Criatura — Eldrazi");
         assert_eq!(
             t("Legendary Artifact Creature — Golem"),
@@ -389,30 +387,30 @@ mod tests {
     }
 
     #[test]
-    fn arregla_los_tipos_guardados_en_ingles() {
-        let mut c = crate::diseno::modelo::tests::diseno_de_prueba().card;
+    fn fixes_types_saved_in_english() {
+        let mut c = crate::design::model::tests::test_design().card;
         c.faces[0].type_line = ByLang {
             es: "Land".into(),
             en: "Land".into(),
-            otros: Default::default(),
+            others: Default::default(),
         };
-        assert!(arreglar_tipos_es(&mut c));
+        assert!(fix_spanish_types(&mut c));
         assert_eq!(c.faces[0].type_line.es, "Tierra");
-        assert!(!arreglar_tipos_es(&mut c));
+        assert!(!fix_spanish_types(&mut c));
     }
 
     #[test]
-    fn progenitus_en_espanol_se_sustituye_dos_veces() {
+    fn progenitus_in_spanish_is_replaced_twice() {
         let t = "Protección contra todo.\nSi Progenitus fuera a ir a un cementerio desde cualquier lugar, revela a Progenitus y barájalo en la biblioteca de su propietario en su lugar.";
-        let r = sustituir_nombre(t, &["Progenitus"], "Veldanava, Dragón de la Creación", true);
+        let r = substitute_name(t, &["Progenitus"], "Veldanava, Dragón de la Creación", true);
         assert_eq!(r.matches("Veldanava, Dragón de la Creación").count(), 2);
         assert!(!r.contains("Progenitus"));
     }
 
     #[test]
-    fn arcades_suelto_va_con_la_forma_corta() {
+    fn lone_arcades_uses_the_short_form() {
         let t = "Arcades, the Strategist enters. Whenever Arcades attacks, draw.";
-        let r = sustituir_nombre(
+        let r = substitute_name(
             t,
             &["Arcades, the Strategist"],
             "Milim, Señora Demonio Dragonoide",
@@ -423,7 +421,7 @@ mod tests {
             "Milim, Señora Demonio Dragonoide enters. Whenever Milim attacks, draw."
         );
         // Sin coma en el propio, la forma corta es el nombre entero.
-        let r = sustituir_nombre(
+        let r = substitute_name(
             "Whenever Arcades attacks",
             &["Arcades, the Strategist"],
             "Milim",
@@ -433,22 +431,22 @@ mod tests {
     }
 
     #[test]
-    fn solo_palabras_enteras_y_sin_nombre_no_cambia_nada() {
-        let r = sustituir_nombre("Ira de Ira", &["Ira"], "Furia", false);
+    fn only_whole_words_and_no_name_changes_nothing() {
+        let r = substitute_name("Ira de Ira", &["Ira"], "Furia", false);
         assert_eq!(r, "Furia de Furia");
         assert_eq!(
-            sustituir_nombre("Iracundo", &["Ira"], "Furia", false),
+            substitute_name("Iracundo", &["Ira"], "Furia", false),
             "Iracundo"
         );
-        assert_eq!(sustituir_nombre("Ira", &["Ira"], "  ", false), "Ira");
+        assert_eq!(substitute_name("Ira", &["Ira"], "  ", false), "Ira");
     }
 
     #[test]
-    fn en_espanol_sobran_los_articulos() {
+    fn spanish_drops_the_articles() {
         let n = ["Llave de plata lunar"];
         let z = "Zegion, General Insecto";
         assert_eq!(
-            sustituir_nombre(
+            substitute_name(
                 "{1}, {T}, sacrificar la Llave de plata lunar: Busca.",
                 &n,
                 z,
@@ -457,32 +455,32 @@ mod tests {
             "{1}, {T}, sacrificar Zegion, General Insecto: Busca."
         );
         assert_eq!(
-            sustituir_nombre("La Llave de plata lunar entra. Gira del Llave de plata lunar al Llave de plata lunar.", &n, "Zegion", true),
+            substitute_name("La Llave de plata lunar entra. Gira del Llave de plata lunar al Llave de plata lunar.", &n, "Zegion", true),
             "Zegion entra. Gira de Zegion a Zegion."
         );
         // «dela» no es un artículo; y en inglés no se toca nada.
         assert_eq!(
-            sustituir_nombre("sacrificar the Llave de plata lunar", &n, "Zegion", false),
+            substitute_name("sacrificar the Llave de plata lunar", &n, "Zegion", false),
             "sacrificar the Zegion"
         );
     }
 
     #[test]
-    fn dusk_dawn_cada_cara_con_su_texto() {
-        let cara = |n: &str, es: &str, reglas: &str| FaceData {
+    fn dusk_dawn_each_face_keeps_its_text() {
+        let face = |n: &str, es: &str, rules: &str| FaceData {
             name: n.into(),
             printed_name_es: Some(es.into()),
             rules: ByLang {
-                es: reglas.into(),
+                es: rules.into(),
                 en: String::new(),
-                otros: Default::default(),
+                others: Default::default(),
             },
             ..FaceData::default()
         };
-        let mut d = crate::diseno::modelo::tests::diseno_de_prueba();
+        let mut d = crate::design::model::tests::test_design();
         d.card.faces = vec![
-            cara("Dusk", "Ocaso", "Destruye todas las criaturas con fuerza de 3 o más."),
-            cara(
+            face("Dusk", "Ocaso", "Destruye todas las criaturas con fuerza de 3 o más."),
+            face(
                 "Dawn",
                 "Alba",
                 "Secuela. (Lanza este hechizo solo desde tu cementerio. Luego exílialo.)\nRegresa a Alba a tu mano.",
@@ -492,30 +490,30 @@ mod tests {
             name: "Amanecer de Ciel".into(),
             ..FaceTexts::default()
         };
-        let r = reglas_efectivas(&d, 1, DesignLang::Es);
+        let r = effective_rules(&d, 1, DesignLang::Es);
         assert!(r.starts_with("Secuela."));
         assert!(r.contains("Regresa a Amanecer de Ciel a tu mano."));
-        assert_eq!(nombre_original(&d.card), "Dusk // Dawn");
+        assert_eq!(original_name_of(&d.card), "Dusk // Dawn");
         // Las reglas a mano mandan.
         d.faces[1].texts.es.rules_override = Some("A mano.".into());
-        assert_eq!(reglas_efectivas(&d, 1, DesignLang::Es), "A mano.");
+        assert_eq!(effective_rules(&d, 1, DesignLang::Es), "A mano.");
         // ...pero el nombre original también se cambia en ellas.
         d.faces[1].texts.es.rules_override = Some("Regresa a Alba a tu mano.".into());
         assert_eq!(
-            reglas_efectivas(&d, 1, DesignLang::Es),
+            effective_rules(&d, 1, DesignLang::Es),
             "Regresa a Amanecer de Ciel a tu mano."
         );
         // Sin nombre temático, el impreso.
         d.faces[0].texts.es.name.clear();
-        assert_eq!(nombre_efectivo(&d, 0, DesignLang::Es), "Ocaso");
-        assert_eq!(nombre_efectivo(&d, 0, DesignLang::En), "Dusk");
+        assert_eq!(effective_name(&d, 0, DesignLang::Es), "Ocaso");
+        assert_eq!(effective_name(&d, 0, DesignLang::En), "Dusk");
     }
 
     #[test]
-    fn numeracion_del_pie() {
-        assert_eq!(siguiente_numero([], false), "0001");
-        assert_eq!(siguiente_numero(["0001", "0003", "T001"], false), "0004");
-        assert_eq!(siguiente_numero(["0001", "T001", "T002"], true), "T003");
-        assert_eq!(siguiente_numero(["raro", "0002"], false), "0003");
+    fn footer_numbering() {
+        assert_eq!(next_number([], false), "0001");
+        assert_eq!(next_number(["0001", "0003", "T001"], false), "0004");
+        assert_eq!(next_number(["0001", "T001", "T002"], true), "T003");
+        assert_eq!(next_number(["raro", "0002"], false), "0003");
     }
 }

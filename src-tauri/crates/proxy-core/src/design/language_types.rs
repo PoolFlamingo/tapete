@@ -18,22 +18,22 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use super::modelo::DesignLang;
+use super::model::DesignLang;
 
-struct Tabla {
-    tipos: &'static [(&'static str, &'static str)],
-    subtipos: &'static [(&'static str, &'static str)],
+struct TypeTable {
+    types: &'static [(&'static str, &'static str)],
+    subtypes: &'static [(&'static str, &'static str)],
     /// Entre los tipos y los subtipos (« — »; el chino, « ～»).
-    separador: &'static str,
+    separator: &'static str,
     /// Entre dos subtipos; `None` si el idioma cambia el orden y solo se
     /// sabe uno («Druido Elfo» en italiano).
     union: Option<&'static str>,
     /// Entre los dos últimos subtipos, si no es la unión (« et » en francés).
-    ultima: Option<&'static str>,
+    last_union: Option<&'static str>,
 }
 
-const FR: Tabla = Tabla {
-    tipos: &[
+const FR: TypeTable = TypeTable {
+    types: &[
         ("Land", "Terrain"),                           // Abandoned Campground (DSK 255)
         ("Legendary Land", "Terrain légendaire"),      // Academy Ruins (DRC 58)
         ("Creature", "Créature"),                      // Aarakocra Sneak (CLB 54)
@@ -54,7 +54,7 @@ const FR: Tabla = Tabla {
         ("Scheme", "Machination"),   // Your Plans Mean Nothing (DSC 367)
         ("Basic Land", "Terrain de base"), // Forest (TDM 291)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "plaine"),        // Plains (TDM 287)
         ("Island", "île"),           // Island (TDM 288)
         ("Swamp", "marais"),         // Swamp (TDM 289)
@@ -72,14 +72,14 @@ const FR: Tabla = Tabla {
         ("Lesson", "leçon"),         // Basic Conjuration (STX 315)
         ("Trap", "piège"),           // Mindbreak Trap (OTP 12)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «Créature — elfe et druide».
     union: Some(", "),
-    ultima: Some(" et "),
+    last_union: Some(" et "),
 };
 
-const DE: Tabla = Tabla {
-    tipos: &[
+const DE: TypeTable = TypeTable {
+    types: &[
         ("Land", "Land"),                              // Abandoned Campground (DSK 255)
         ("Legendary Land", "Legendäres Land"),         // Academy Ruins (DRC 58)
         ("Creature", "Kreatur"),                       // Aarakocra Sneak (CLB 54)
@@ -100,7 +100,7 @@ const DE: Tabla = Tabla {
         ("Scheme", "Komplott"),         // Your Plans Mean Nothing (DSC 367)
         ("Basic Land", "Standardland"), // Forest (TDM 291)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Ebene"),         // Plains (TDM 287)
         ("Island", "Insel"),         // Island (TDM 288)
         ("Swamp", "Sumpf"),          // Swamp (TDM 289)
@@ -118,14 +118,14 @@ const DE: Tabla = Tabla {
         ("Lesson", "Lektion"),       // Basic Conjuration (STX 315)
         ("Trap", "Falle"),           // Mindbreak Trap (OTP 12)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «Kreatur — Elf, Druide».
     union: Some(", "),
-    ultima: None,
+    last_union: None,
 };
 
-const IT: Tabla = Tabla {
-    tipos: &[
+const IT: TypeTable = TypeTable {
+    types: &[
         ("Land", "Terra"),                               // Abandoned Campground (DSK 255)
         ("Legendary Land", "Terra Leggendaria"),         // Academy Ruins (DRC 58)
         ("Creature", "Creatura"),                        // Aarakocra Sneak (CLB 54)
@@ -146,7 +146,7 @@ const IT: Tabla = Tabla {
         ("Scheme", "Intrigo"),                                  // Your Plans Mean Nothing (DSC 367)
         ("Basic Land", "Terra Base"),                           // Forest (TDM 286)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Pianura"),            // Plains (TDM 278)
         ("Island", "Isola"),              // Island (TDM 280)
         ("Swamp", "Palude"),              // Swamp (TDM 282)
@@ -164,14 +164,14 @@ const IT: Tabla = Tabla {
         ("Lesson", "Lezione"),            // Basic Conjuration (STX 315)
         ("Trap", "Trappola"),             // Mindbreak Trap (OTP 12)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «Creatura — Druido Elfo» (el orden cambia).
     union: None,
-    ultima: None,
+    last_union: None,
 };
 
-const PT: Tabla = Tabla {
-    tipos: &[
+const PT: TypeTable = TypeTable {
+    types: &[
         ("Land", "Terreno"),                                // Wooded Foothills (MH3 441)
         ("Legendary Land", "Terreno Lendário"),             // Phyrexian Tower (MH3 355)
         ("Creature", "Criatura"),                           // Grizzled Leotau (PLST ARB-69)
@@ -191,7 +191,7 @@ const PT: Tabla = Tabla {
         ("Phenomenon", "Fenômeno"),                          // Spatial Merging (MOC 158)
         ("Basic Land", "Terreno Básico"),                    // Forest (MH3 319)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Planície"),       // Plains (MH3 311)
         ("Island", "Ilha"),           // Island (MH3 313)
         ("Swamp", "Pântano"),         // Swamp (MH3 315)
@@ -209,14 +209,14 @@ const PT: Tabla = Tabla {
         ("Lesson", "Lição"),          // Spirit Summoning (STX 236)
         ("Trap", "Armadilha"),        // Mindbreak Trap (OTP 12)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «Criatura — Elfo Druida».
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const RU: Tabla = Tabla {
-    tipos: &[
+const RU: TypeTable = TypeTable {
+    types: &[
         ("Land", "Земля"),                               // Windbrisk Heights (CLB 930)
         ("Legendary Land", "Легендарная Земля"),         // Kher Keep (CLB 899)
         ("Creature", "Существо"),                        // Elder Brain (CLB 936)
@@ -232,7 +232,7 @@ const RU: Tabla = Tabla {
         ("Legendary Planeswalker", "Легендарный Planeswalker"), // Xenagos, the Reveler (CLB 853)
         ("Basic Land", "Базовая Земля"),                        // Forest (CLB 470)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Равнина"),       // Plains (CLB 454)
         ("Island", "Остров"),        // Island (CLB 458)
         ("Swamp", "Болото"),         // Swamp (CLB 462)
@@ -250,14 +250,14 @@ const RU: Tabla = Tabla {
         ("Lesson", "Урок"),          // Spirit Summoning (STX 236)
         ("Trap", "Ловушка"),         // Whiplash Trap (C20 127)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «Существо — Эльф Друид».
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const JA: Tabla = Tabla {
-    tipos: &[
+const JA: TypeTable = TypeTable {
+    types: &[
         ("Land", "土地"),                                 // Abandoned Campground (DSK 255)
         ("Legendary Land", "伝説の土地"),                 // Academy Ruins (DRC 58)
         ("Creature", "クリーチャー"),                     // Aarakocra Sneak (CLB 54)
@@ -278,7 +278,7 @@ const JA: Tabla = Tabla {
         ("Scheme", "計略"),         // Your Plans Mean Nothing (DSC 367)
         ("Basic Land", "基本土地"), // Forest (TDM 291)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "平地"),      // Plains (TDM 287)
         ("Island", "島"),        // Island (TDM 288)
         ("Swamp", "沼"),         // Swamp (TDM 289)
@@ -296,14 +296,14 @@ const JA: Tabla = Tabla {
         ("Lesson", "講義"),      // Basic Conjuration (STX 315)
         ("Trap", "罠"),          // Mindbreak Trap (OTP 12)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «クリーチャー — エルフ・ドルイド».
     union: Some("・"),
-    ultima: None,
+    last_union: None,
 };
 
-const KO: Tabla = Tabla {
-    tipos: &[
+const KO: TypeTable = TypeTable {
+    types: &[
         ("Land", "대지"),                             // Spire Garden (CLB 361)
         ("Legendary Land", "전설적 대지"),            // Baldur's Gate (CLB 345)
         ("Creature", "생물"),                         // Elder Brain (CLB 936)
@@ -319,7 +319,7 @@ const KO: Tabla = Tabla {
         ("Legendary Planeswalker", "전설적 플레인즈워커"), // Tasha, the Witch Queen (CLB 364)
         ("Basic Land", "기본 대지"),                       // Forest (CLB 470)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "들"),      // Plains (CLB 454)
         ("Island", "섬"),      // Island (CLB 458)
         ("Swamp", "늪"),       // Swamp (CLB 462)
@@ -335,14 +335,14 @@ const KO: Tabla = Tabla {
         ("Shrine", "성지"),    // Go-Shintai of Boundless Vigor (NEO 187)
         ("Lesson", "수업"),    // Spirit Summoning (STX 236)
     ],
-    separador: " — ",
+    separator: " — ",
     // Llanowar Elves: «생물 — 엘프 드루이드».
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const ZHS: Tabla = Tabla {
-    tipos: &[
+const ZHS: TypeTable = TypeTable {
+    types: &[
         ("Land", "地"),                        // Brotherhood Headquarters (ACR 266)
         ("Legendary Land", "传奇地"),          // Abstergo Entertainment (ACR 265)
         ("Creature", "生物"),                  // Palazzo Archers (ACR 222)
@@ -362,7 +362,7 @@ const ZHS: Tabla = Tabla {
         ("Phenomenon", "异象"),                   // Spatial Merging (MOC 158)
         ("Basic Land", "基本地"),                 // Forest (ACR 110)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "平原"),    // Plains (ACR 102)
         ("Island", "海岛"),    // Island (ACR 104)
         ("Swamp", "沼泽"),     // Swamp (ACR 106)
@@ -381,13 +381,13 @@ const ZHS: Tabla = Tabla {
         ("Trap", "陷阱"),      // Mindbreak Trap (OTP 12)
     ],
     // Llanowar Elves: «生物 ～妖精／德鲁伊».
-    separador: " ～",
+    separator: " ～",
     union: Some("／"),
-    ultima: None,
+    last_union: None,
 };
 
-const ZHT: Tabla = Tabla {
-    tipos: &[
+const ZHT: TypeTable = TypeTable {
+    types: &[
         ("Land", "地"),                        // Windbrisk Heights (CLB 930)
         ("Legendary Land", "傳奇地"),          // Kher Keep (CLB 899)
         ("Creature", "生物"),                  // Elder Brain (CLB 936)
@@ -403,7 +403,7 @@ const ZHT: Tabla = Tabla {
         ("Legendary Planeswalker", "傳奇鵬洛客"), // Xenagos, the Reveler (CLB 853)
         ("Basic Land", "基本地"),                 // Forest (CLB 470)
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "平原"),    // Plains (CLB 454)
         ("Island", "海島"),    // Island (CLB 458)
         ("Swamp", "沼澤"),     // Swamp (CLB 462)
@@ -421,15 +421,15 @@ const ZHT: Tabla = Tabla {
         ("Lesson", "課程"),    // Spirit Summoning (STX 236)
     ],
     // Llanowar Elves: «生物 ～妖精／德魯伊».
-    separador: " ～",
+    separator: " ～",
     union: Some("／"),
-    ultima: None,
+    last_union: None,
 };
 
 // ── Sin fuente oficial (no hay cartas impresas en estos idiomas) ───────────
 
-const RO: Tabla = Tabla {
-    tipos: &[
+const RO: TypeTable = TypeTable {
+    types: &[
         ("Land", "Teren"),
         ("Legendary Land", "Teren legendar"),
         ("Creature", "Creatură"),
@@ -450,7 +450,7 @@ const RO: Tabla = Tabla {
         ("Scheme", "Uneltire"),
         ("Basic Land", "Teren de bază"),
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Câmpie"),
         ("Island", "Insulă"),
         ("Swamp", "Mlaștină"),
@@ -471,13 +471,13 @@ const RO: Tabla = Tabla {
         ("Lesson", "Lecție"),
         ("Trap", "Capcană"),
     ],
-    separador: " — ",
+    separator: " — ",
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const PL: Tabla = Tabla {
-    tipos: &[
+const PL: TypeTable = TypeTable {
+    types: &[
         ("Land", "Kraina"),
         ("Legendary Land", "Legendarna kraina"),
         ("Creature", "Stwór"),
@@ -498,7 +498,7 @@ const PL: Tabla = Tabla {
         ("Scheme", "Intryga"),
         ("Basic Land", "Podstawowa kraina"),
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Równina"),
         ("Island", "Wyspa"),
         ("Swamp", "Bagno"),
@@ -519,13 +519,13 @@ const PL: Tabla = Tabla {
         ("Lesson", "Lekcja"),
         ("Trap", "Pułapka"),
     ],
-    separador: " — ",
+    separator: " — ",
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const NL: Tabla = Tabla {
-    tipos: &[
+const NL: TypeTable = TypeTable {
+    types: &[
         ("Land", "Land"),
         ("Legendary Land", "Legendarisch land"),
         ("Creature", "Wezen"),
@@ -546,7 +546,7 @@ const NL: Tabla = Tabla {
         ("Scheme", "Komplot"),
         ("Basic Land", "Basisland"),
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Vlakte"),
         ("Island", "Eiland"),
         ("Swamp", "Moeras"),
@@ -567,13 +567,13 @@ const NL: Tabla = Tabla {
         ("Lesson", "Les"),
         ("Trap", "Val"),
     ],
-    separador: " — ",
+    separator: " — ",
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-const UK: Tabla = Tabla {
-    tipos: &[
+const UK: TypeTable = TypeTable {
+    types: &[
         ("Land", "Земля"),
         ("Legendary Land", "Легендарна Земля"),
         ("Creature", "Істота"),
@@ -594,7 +594,7 @@ const UK: Tabla = Tabla {
         ("Scheme", "Задум"),
         ("Basic Land", "Базова Земля"),
     ],
-    subtipos: &[
+    subtypes: &[
         ("Plains", "Рівнина"),
         ("Island", "Острів"),
         ("Swamp", "Болото"),
@@ -615,12 +615,12 @@ const UK: Tabla = Tabla {
         ("Lesson", "Урок"),
         ("Trap", "Пастка"),
     ],
-    separador: " — ",
+    separator: " — ",
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
-fn tabla(lang: DesignLang) -> Option<&'static Tabla> {
+fn table(lang: DesignLang) -> Option<&'static TypeTable> {
     Some(match lang {
         DesignLang::Fr => &FR,
         DesignLang::De => &DE,
@@ -645,86 +645,87 @@ fn tabla(lang: DesignLang) -> Option<&'static Tabla> {
 /// reales y casi todos los subtipos; las tablas escritas a mano de arriba
 /// quedan para los idiomas sin cartas (rumano, polaco, neerlandés, ucraniano).
 #[derive(Default, Deserialize)]
-struct Impresos {
+struct PrintedTypes {
     #[serde(default)]
-    tipos: BTreeMap<String, String>,
+    #[serde(rename = "tipos")]
+    types: BTreeMap<String, String>,
     #[serde(default)]
-    subtipos: BTreeMap<String, String>,
+    #[serde(rename = "subtipos")]
+    subtypes: BTreeMap<String, String>,
 }
 
 #[derive(Default, Deserialize)]
-struct Fichero {
+struct PrintedFile {
     #[serde(default)]
-    idiomas: BTreeMap<String, Impresos>,
+    #[serde(rename = "idiomas")]
+    languages: BTreeMap<String, PrintedTypes>,
 }
 
-fn impresos(lang: DesignLang) -> Option<&'static Impresos> {
-    static FICHERO: OnceLock<Fichero> = OnceLock::new();
-    FICHERO
-        .get_or_init(|| {
-            serde_json::from_str(include_str!("../../assets/tipos-impresos.json"))
-                .unwrap_or_default()
-        })
-        .idiomas
-        .get(lang.codigo())
+fn printed_types(lang: DesignLang) -> Option<&'static PrintedTypes> {
+    static FILE: OnceLock<PrintedFile> = OnceLock::new();
+    FILE.get_or_init(|| {
+        serde_json::from_str(include_str!("../../assets/tipos-impresos.json")).unwrap_or_default()
+    })
+    .languages
+    .get(lang.code())
 }
 
 /// El español no tiene tabla a mano (la gramática está en
 /// `borrador::tipo_en_espanol`): solo cómo se juntan los subtipos.
-const ES: Tabla = Tabla {
-    tipos: &[],
-    subtipos: &[],
-    separador: " — ",
+const ES: TypeTable = TypeTable {
+    types: &[],
+    subtypes: &[],
+    separator: " — ",
     // Elfo Druida
     union: Some(" "),
-    ultima: None,
+    last_union: None,
 };
 
 /// La línea de tipo en `lang` (que no sea el inglés) de una en inglés, sin
 /// red. Los tipos salen de lo que imprimió Scryfall o, si no, de las frases de
 /// la tabla; un subtipo que no se sabe se deja en inglés (mejor «Créature —
 /// Eldrazi» que toda la línea sin traducir). `None` si los tipos no se saben.
-pub fn tipo_en(en: &str, lang: DesignLang) -> Option<String> {
+pub fn type_line_in(en: &str, lang: DesignLang) -> Option<String> {
     let t = if lang == DesignLang::Es {
         &ES
     } else {
-        tabla(lang)?
+        table(lang)?
     };
-    let reales = impresos(lang);
-    let (tipos, subtipos) = match en.split_once('—') {
+    let printed = printed_types(lang);
+    let (types, subtypes) = match en.split_once('—') {
         Some((a, b)) => (a.trim(), Some(b.trim())),
         None => (en.trim(), None),
     };
-    let tipos = tipos.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut r = match reales.and_then(|i| i.tipos.get(&tipos)) {
-        Some(impreso) => impreso.clone(),
-        None => t.tipos.iter().find(|(k, _)| *k == tipos)?.1.to_string(),
+    let types = types.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut r = match printed.and_then(|i| i.types.get(&types)) {
+        Some(printed_type) => printed_type.clone(),
+        None => t.types.iter().find(|(k, _)| *k == types)?.1.to_string(),
     };
-    if let Some(sub) = subtipos {
-        let palabras: Vec<&str> = sub
+    if let Some(sub) = subtypes {
+        let words: Vec<&str> = sub
             .split_whitespace()
             .map(|p| {
-                t.subtipos
+                t.subtypes
                     .iter()
                     .find(|(k, _)| *k == p)
                     .map(|(_, v)| *v)
-                    .or_else(|| reales.and_then(|i| i.subtipos.get(p)).map(String::as_str))
+                    .or_else(|| printed.and_then(|i| i.subtypes.get(p)).map(String::as_str))
                     .unwrap_or(p)
             })
             .collect();
-        let n = palabras.len();
-        let unidos = match (n, t.union) {
+        let n = words.len();
+        let joined = match (n, t.union) {
             (0, _) => return None,
-            (1, _) => palabras[0].to_string(),
+            (1, _) => words[0].to_string(),
             // El idioma cambia el orden de los subtipos y no se sabe cuál toca.
-            (_, None) => palabras.join(" "),
-            (_, Some(u)) => match t.ultima {
-                Some(y) => format!("{}{y}{}", palabras[..n - 1].join(u), palabras[n - 1]),
-                None => palabras.join(u),
+            (_, None) => words.join(" "),
+            (_, Some(u)) => match t.last_union {
+                Some(y) => format!("{}{y}{}", words[..n - 1].join(u), words[n - 1]),
+                None => words.join(u),
             },
         };
-        r.push_str(t.separador);
-        r.push_str(&unidos);
+        r.push_str(t.separator);
+        r.push_str(&joined);
     }
     Some(r)
 }
@@ -734,13 +735,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cada_idioma_traduce_lo_basico() {
+    fn each_language_translates_the_basics() {
         for l in DesignLang::TODOS {
             if matches!(l, DesignLang::Es | DesignLang::En) {
-                assert!(tabla(l).is_none());
+                assert!(table(l).is_none());
                 continue;
             }
-            let t = tabla(l).unwrap();
+            let t = table(l).unwrap();
             // Las combinaciones que no pueden faltar en ninguno.
             for k in [
                 "Land",
@@ -754,7 +755,7 @@ mod tests {
                 "Legendary Planeswalker",
                 "Basic Land",
             ] {
-                assert!(t.tipos.iter().any(|(x, _)| *x == k), "{l:?}: falta «{k}»");
+                assert!(t.types.iter().any(|(x, _)| *x == k), "{l:?}: falta «{k}»");
             }
             for k in [
                 "Plains",
@@ -766,57 +767,60 @@ mod tests {
                 "Aura",
             ] {
                 assert!(
-                    t.subtipos.iter().any(|(x, _)| *x == k),
+                    t.subtypes.iter().any(|(x, _)| *x == k),
                     "{l:?}: falta «{k}»"
                 );
             }
-            assert!(tipo_en("Basic Land — Forest", l).is_some(), "{l:?}");
+            assert!(type_line_in("Basic Land — Forest", l).is_some(), "{l:?}");
         }
     }
 
     #[test]
-    fn frases_y_subtipos() {
+    fn phrases_and_subtypes() {
         assert_eq!(
-            tipo_en("Basic Land — Forest", DesignLang::De).as_deref(),
+            type_line_in("Basic Land — Forest", DesignLang::De).as_deref(),
             Some("Standardland — Wald")
         );
         assert_eq!(
-            tipo_en("Legendary Artifact — Equipment", DesignLang::Ja).as_deref(),
+            type_line_in("Legendary Artifact — Equipment", DesignLang::Ja).as_deref(),
             Some("伝説のアーティファクト — 装備品")
         );
         assert_eq!(
-            tipo_en("Land — Island Swamp", DesignLang::Fr).as_deref(),
+            type_line_in("Land — Island Swamp", DesignLang::Fr).as_deref(),
             Some("Terrain — île et marais")
         );
         assert_eq!(
-            tipo_en("Land — Island Swamp", DesignLang::De).as_deref(),
+            type_line_in("Land — Island Swamp", DesignLang::De).as_deref(),
             Some("Land — Insel, Sumpf")
         );
         assert_eq!(
-            tipo_en("Land — Plains Forest", DesignLang::Zhs).as_deref(),
+            type_line_in("Land — Plains Forest", DesignLang::Zhs).as_deref(),
             Some("地 ～平原／树林")
         );
         // El italiano cambia el orden de los subtipos: con dos, van como vienen.
         assert_eq!(
-            tipo_en("Land — Island Swamp", DesignLang::It).as_deref(),
+            type_line_in("Land — Island Swamp", DesignLang::It).as_deref(),
             Some("Terra — Isola Palude")
         );
-        assert_eq!(tipo_en("Sorcery", DesignLang::Pl).as_deref(), Some("Czar"));
+        assert_eq!(
+            type_line_in("Sorcery", DesignLang::Pl).as_deref(),
+            Some("Czar")
+        );
         // Criaturas (demasiados subtipos): el subtipo se queda en inglés.
         assert_eq!(
-            tipo_en("Creature — Eldrazi", DesignLang::Fr).as_deref(),
+            type_line_in("Creature — Eldrazi", DesignLang::Fr).as_deref(),
             Some("Créature — eldrazi")
         );
         // Los tipos mezclados salen de lo que imprimió Scryfall.
         assert_eq!(
-            tipo_en("Artifact Creature — Golem", DesignLang::Fr).as_deref(),
+            type_line_in("Artifact Creature — Golem", DesignLang::Fr).as_deref(),
             Some("Créature-artefact — golem")
         );
         // Un subtipo que ninguna carta trae suelto se queda en inglés.
         assert_eq!(
-            tipo_en("Creature — Xyzzy", DesignLang::Fr).as_deref(),
+            type_line_in("Creature — Xyzzy", DesignLang::Fr).as_deref(),
             Some("Créature — Xyzzy")
         );
-        assert_eq!(tipo_en("Land", DesignLang::En), None);
+        assert_eq!(type_line_in("Land", DesignLang::En), None);
     }
 }

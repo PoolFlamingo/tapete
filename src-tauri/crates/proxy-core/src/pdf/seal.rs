@@ -12,7 +12,7 @@ use krilla::surface::Surface;
 use krilla::text::{Font, GlyphId, KrillaGlyph, Tag};
 use krilla::Data;
 
-use crate::diseno::modelo::DesignLang;
+use crate::design::model::DesignLang;
 use crate::layout::{Page, RectMm};
 use crate::seal::{self, Backdrop, Placement, Stroke, TextLine};
 use crate::units::mm_to_pt;

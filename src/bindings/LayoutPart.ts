@@ -3,7 +3,7 @@
 /**
  * Una parte del texto estructurado, para enseñarla en el editor.
  */
-export type Parte = { 
+export type LayoutPart = { 
 /**
  * La marca de la izquierda (`+1`, `I, II`, `2-6`, `8+`…).
  */

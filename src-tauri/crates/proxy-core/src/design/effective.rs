@@ -8,15 +8,15 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::modelo::*;
+use super::model::*;
 use crate::model::FaceImage;
 
 /// Plantilla del pie de fábrica (dos líneas): la de las cartas de Pablo.
-pub const PIE_DEFECTO: &str = "{num}\t{rarity}\t{original}\n{set} • {lang}\t{brush} {artist}";
+pub const DEFAULT_FOOTER: &str = "{num}\t{rarity}\t{original}\n{set} • {lang}\t{brush} {artist}";
 
 /// El pie ya resuelto.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct PieEfectivo {
+pub struct EffectiveFooter {
     pub number: String,
     /// La letra de rareza («S», «C», «M»…).
     pub rarity: String,
@@ -30,57 +30,66 @@ pub struct PieEfectivo {
 
 /// Grosores pedidos por la colección (`None` = el del pack).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-pub struct Pesos {
-    pub titulo: Option<f64>,
-    pub tipo: Option<f64>,
-    pub reglas: Option<f64>,
+pub struct Weights {
+    #[serde(rename = "titulo")]
+    pub title: Option<f64>,
+    #[serde(rename = "tipo")]
+    pub card_type: Option<f64>,
+    #[serde(rename = "reglas")]
+    pub rules: Option<f64>,
 }
 
 /// Lo que pinta el motor.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DisenoEfectivo {
+pub struct EffectiveDesign {
     pub design: CardDesign,
     pub frame: FrameOptions,
     pub emblem: Option<FaceImage>,
     /// Nunca `Auto`.
     pub original_name: OriginalName,
-    pub pie: PieEfectivo,
+    #[serde(rename = "pie")]
+    pub footer: EffectiveFooter,
     pub font_title: Option<String>,
     pub font_rules: Option<String>,
     pub squeeze_min: f64,
     /// Estrechado que llevan siempre el título y el tipo (1 = ninguno).
     pub squeeze_base: f64,
-    pub pesos: Pesos,
-    pub retoques: FineTuning,
+    #[serde(rename = "pesos")]
+    pub weights: Weights,
+    #[serde(rename = "retoques")]
+    pub fine_tuning: FineTuning,
     /// La colección pedida no existe (se borró): se usa la fábrica y se avisa.
-    pub coleccion_perdida: bool,
+    #[serde(rename = "coleccion_perdida")]
+    pub collection_lost: bool,
     /// La carta lleva un pack de marcos distinto del de su colección: las
     /// letras y grosores de la colección se eligieron para el otro, y un pack
     /// con letras propias (Balatro) pinta con las suyas. Sin escribirse si no,
     /// por la huella de los diseños de antes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub otro_pack: bool,
+    #[serde(rename = "otro_pack")]
+    pub other_pack: bool,
     /// El diseño efectivo de las caras con ajustes propios (una entrada por
     /// cara; vacío si ninguna los tiene). Sin escribirse si está vacío, por la
     /// huella de los diseños de antes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub caras: Vec<Option<Box<DisenoEfectivo>>>,
+    #[serde(rename = "caras")]
+    pub faces: Vec<Option<Box<EffectiveDesign>>>,
 }
 
-impl DisenoEfectivo {
+impl EffectiveDesign {
     /// Lo que pinta la cara `cara`: lo suyo si tiene ajustes propios y, si no,
     /// lo de la carta.
-    pub fn de_cara(&self, cara: usize) -> &DisenoEfectivo {
-        self.caras
-            .get(cara)
+    pub fn for_face(&self, face: usize) -> &EffectiveDesign {
+        self.faces
+            .get(face)
             .and_then(|c| c.as_deref())
             .unwrap_or(self)
     }
 }
 
 /// La letra de rareza de Scryfall.
-pub fn letra_rareza(rareza: &str) -> &'static str {
-    match rareza {
+pub fn rarity_letter(rarity: &str) -> &'static str {
+    match rarity {
         "common" => "C",
         "uncommon" => "U",
         "rare" => "R",
@@ -90,36 +99,36 @@ pub fn letra_rareza(rareza: &str) -> &'static str {
     }
 }
 
-fn o(a: &Option<String>, b: Option<&Option<String>>, defecto: &str) -> String {
+fn o(a: &Option<String>, b: Option<&Option<String>>, fallback: &str) -> String {
     a.clone()
         .or_else(|| b.and_then(|x| x.clone()))
-        .unwrap_or_else(|| defecto.to_string())
+        .unwrap_or_else(|| fallback.to_string())
 }
 
 /// Aplica la colección (si la hay y existe) y la fábrica. En las cartas de dos
 /// caras impresas, también lo de cada cara que tenga ajustes propios.
-pub fn efectivo(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEfectivo {
-    let mut e = efectivo_de_carta(d, coleccion);
-    if super::maquetacion::caras_impresas(&d.card) > 1
-        && d.faces.iter().any(|f| f.ajustes.is_some())
+pub fn effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveDesign {
+    let mut e = card_effective(d, collection);
+    if super::layout_engine::printed_faces(&d.card) > 1
+        && d.faces.iter().any(|f| f.settings.is_some())
     {
-        e.caras = d
+        e.faces = d
             .faces
             .iter()
             .enumerate()
             .map(|(i, f)| {
-                f.ajustes
+                f.settings
                     .as_ref()
-                    .map(|_| Box::new(efectivo_de_carta(&d.de_la_cara(i), coleccion)))
+                    .map(|_| Box::new(card_effective(&d.for_face(i), collection)))
             })
             .collect();
     }
     e
 }
 
-fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEfectivo {
-    let c = coleccion.filter(|c| d.collection.as_deref() == Some(c.id.as_str()));
-    let perdida = d.collection.is_some() && c.is_none();
+fn card_effective(d: &CardDesign, collection: Option<&Collection>) -> EffectiveDesign {
+    let c = collection.filter(|c| d.collection.as_deref() == Some(c.id.as_str()));
+    let lost = d.collection.is_some() && c.is_none();
     let frame = d
         .frame
         .clone()
@@ -138,13 +147,13 @@ fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEf
         x => x,
     };
     let f = &d.footer;
-    let pie = PieEfectivo {
+    let footer = EffectiveFooter {
         number: f.number.clone(),
         rarity: f
             .rarity
             .clone()
             .or_else(|| c.and_then(|c| c.rarity_letter.clone()))
-            .unwrap_or_else(|| letra_rareza(&d.card.rarity).to_string()),
+            .unwrap_or_else(|| rarity_letter(&d.card.rarity).to_string()),
         set_code: f
             .set_code
             .clone()
@@ -160,19 +169,19 @@ fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEf
         year: o(&f.year, c.map(|c| &c.year), ""),
         // Cada idioma por su lado: el que se deja vacío usa el de fábrica.
         template: {
-            let plantilla = |t: Option<&String>| match t {
+            let template = |t: Option<&String>| match t {
                 Some(t) if !t.trim().is_empty() => t.clone(),
-                _ => PIE_DEFECTO.into(),
+                _ => DEFAULT_FOOTER.into(),
             };
             ByLang {
-                es: plantilla(c.map(|c| &c.footer_template.es)),
-                en: plantilla(c.map(|c| &c.footer_template.en)),
-                otros: c
+                es: template(c.map(|c| &c.footer_template.es)),
+                en: template(c.map(|c| &c.footer_template.en)),
+                others: c
                     .map(|c| {
                         c.footer_template
-                            .otros
+                            .others
                             .iter()
-                            .map(|(l, t)| (*l, plantilla(Some(t))))
+                            .map(|(l, t)| (*l, template(Some(t))))
                             .collect()
                     })
                     .unwrap_or_default(),
@@ -183,14 +192,14 @@ fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEf
         .options
         .title_squeeze_min
         .or_else(|| c.map(|c| c.title_squeeze_min))
-        .unwrap_or(ESTRECHADO_DEFECTO)
-        .clamp(ESTRECHADO_MIN, ESTRECHADO_MAX);
+        .unwrap_or(DEFAULT_SQUEEZE_MIN)
+        .clamp(SQUEEZE_MIN_FLOOR, SQUEEZE_MIN_CEILING);
     // El mínimo nunca pasa del límite (nunca más estrecho que él).
     let squeeze_base = d
         .options
         .title_squeeze_base
         .or_else(|| c.map(|c| c.title_squeeze_base))
-        .unwrap_or(ESTRECHADO_BASE_DEFECTO)
+        .unwrap_or(DEFAULT_SQUEEZE_BASE)
         .clamp(squeeze_min, 1.0);
     // Lo que no cambia los píxeles no entra en la huella.
     let mut design = d.clone();
@@ -199,39 +208,39 @@ fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEf
     // Los ajustes de cada cara van aparte (`caras`): cambiar los de una no
     // repinta las demás.
     for f in &mut design.faces {
-        f.ajustes = None;
+        f.settings = None;
     }
-    DisenoEfectivo {
+    EffectiveDesign {
         design,
         frame,
         emblem,
         original_name,
-        pie,
+        footer,
         font_title: c.and_then(|c| c.font_title.clone()),
         font_rules: c.and_then(|c| c.font_rules.clone()),
         squeeze_min,
         squeeze_base,
-        pesos: Pesos {
-            titulo: c
+        weights: Weights {
+            title: c
                 .and_then(|c| c.weight_title)
                 .map(|p| p.clamp(100.0, 900.0)),
-            tipo: c.and_then(|c| c.weight_type).map(|p| p.clamp(100.0, 900.0)),
-            reglas: c
+            card_type: c.and_then(|c| c.weight_type).map(|p| p.clamp(100.0, 900.0)),
+            rules: c
                 .and_then(|c| c.weight_rules)
                 .map(|p| p.clamp(100.0, 900.0)),
         },
-        retoques: d
+        fine_tuning: d
             .options
             .fine_tuning
             .or_else(|| c.and_then(|c| c.fine_tuning))
             .unwrap_or_default()
-            .limitado(),
-        coleccion_perdida: perdida,
-        otro_pack: match (&d.frame, c) {
+            .clamped(),
+        collection_lost: lost,
+        other_pack: match (&d.frame, c) {
             (Some(f), Some(c)) => f.pack != c.frame.pack,
             _ => false,
         },
-        caras: Vec::new(),
+        faces: Vec::new(),
     }
 }
 
@@ -243,71 +252,71 @@ fn efectivo_de_carta(d: &CardDesign, coleccion: Option<&Collection>) -> DisenoEf
 ///
 /// 🛑 En español e inglés el resultado es el de antes de haber más idiomas
 /// (los demás no se guardan en la huella): sus cartas no se vuelven a pintar.
-fn solo_su_idioma(e: &DisenoEfectivo, lang: DesignLang) -> DisenoEfectivo {
+fn own_language_only(e: &EffectiveDesign, lang: DesignLang) -> EffectiveDesign {
     let mut e = e.clone();
     match lang {
         DesignLang::Es | DesignLang::En => {
-            let otro = if lang == DesignLang::Es {
+            let other = if lang == DesignLang::Es {
                 DesignLang::En
             } else {
                 DesignLang::Es
             };
             for f in &mut e.design.faces {
-                let t = f.texts.get_mut(otro);
+                let t = f.texts.get_mut(other);
                 *t = FaceTexts {
                     rules_override: t.rules_override.as_ref().map(|_| String::new()),
                     ..FaceTexts::default()
                 };
-                f.texts.otros.clear();
+                f.texts.others.clear();
             }
             for f in &mut e.design.card.faces {
-                f.rules.get_mut(otro).clear();
-                f.rules.otros.clear();
-                f.type_line.otros.clear();
+                f.rules.get_mut(other).clear();
+                f.rules.others.clear();
+                f.type_line.others.clear();
                 f.printed_names.clear();
             }
-            e.design.card.sin_texto.clear();
-            e.pie.template.get_mut(otro).clear();
-            e.pie.template.otros.clear();
+            e.design.card.textless.clear();
+            e.footer.template.get_mut(other).clear();
+            e.footer.template.others.clear();
         }
         _ => {
             // Lo del idioma pintado (o lo inglés de respaldo, si aún no lo
             // tiene) se queda en su sitio; lo demás, fuera.
             for f in &mut e.design.faces {
-                let propio = f.texts.otros.remove(&lang);
-                let hechas = f.reglas_a_mano();
+                let own = f.texts.others.remove(&lang);
+                let manual_rules = f.has_manual_rules();
                 f.texts = ByLang {
                     es: FaceTexts {
-                        rules_override: hechas.then(String::new),
+                        rules_override: manual_rules.then(String::new),
                         ..FaceTexts::default()
                     },
                     ..ByLang::default()
                 };
-                if let Some(t) = propio {
-                    f.texts.otros.insert(lang, t);
+                if let Some(t) = own {
+                    f.texts.others.insert(lang, t);
                 }
             }
             for f in &mut e.design.card.faces {
-                let reglas = f.rules.get(lang).clone();
-                let tipo = f.type_line.get(lang).clone();
-                let nombre = f.printed_name(lang).map(str::to_string);
+                let rules = f.rules.get(lang).clone();
+                let card_type = f.type_line.get(lang).clone();
+                let name = f.printed_name(lang).map(str::to_string);
                 f.rules = ByLang {
-                    otros: [(lang, reglas)].into(),
+                    others: [(lang, rules)].into(),
                     ..ByLang::default()
                 };
                 f.type_line.es.clear();
-                f.type_line.otros = [(lang, tipo)].into();
+                f.type_line.others = [(lang, card_type)].into();
                 f.printed_name_es = None;
                 f.printed_names.clear();
-                f.poner_printed_name(lang, nombre);
+                f.set_printed_name(lang, name);
             }
-            let sin = e.design.card.sin_texto_en(lang);
-            e.design.card.sin_texto_es = false;
-            e.design.card.sin_texto.clear();
-            e.design.card.poner_sin_texto(lang, sin);
-            let plantilla = e.pie.template.get(lang).clone();
-            e.pie.template = ByLang {
-                otros: [(lang, plantilla)].into(),
+            let without = e.design.card.is_textless_in(lang);
+            e.design.card.textless_es = false;
+            e.design.card.textless.clear();
+            e.design.card.set_textless(lang, without);
+            let template = e.footer.template.get(lang).clone();
+            e.footer.template = ByLang {
+                others: [(lang, template)].into(),
                 ..ByLang::default()
             };
         }
@@ -321,47 +330,47 @@ fn solo_su_idioma(e: &DisenoEfectivo, lang: DesignLang) -> DisenoEfectivo {
 /// Si algún texto lleva emoji, además la letra de emoji: así, al cambiar de
 /// Twemoji a Noto solo se vuelven a pintar las cartas con emoji, y no todas
 /// (como pasaría subiendo `VERSION_MOTOR`).
-pub fn huella(e: &DisenoEfectivo, lang: DesignLang, cara: usize, recursos: &str) -> String {
+pub fn fingerprint(e: &EffectiveDesign, lang: DesignLang, face: usize, resources: &str) -> String {
     let mut h = Sha256::new();
     // Solo cuenta lo de esta cara: sin los ajustes propios de las demás.
-    let mut e = e.de_cara(cara).clone();
-    e.caras = Vec::new();
+    let mut e = e.for_face(face).clone();
+    e.faces = Vec::new();
     let e = &e;
-    let json = serde_json::to_string(&solo_su_idioma(e, lang)).unwrap_or_default();
+    let json = serde_json::to_string(&own_language_only(e, lang)).unwrap_or_default();
     h.update(json.as_bytes());
     h.update(format!(
-        "|{lang:?}|{cara}|{recursos}|{}",
-        super::VERSION_MOTOR
+        "|{lang:?}|{face}|{resources}|{}",
+        super::ENGINE_VERSION
     ));
-    if json.chars().any(super::emoji::es_emoji) {
+    if json.chars().any(super::emoji::is_emoji) {
         h.update("|emoji-noto");
     }
     // Las fichas de un pack sin marco de ficha salen con el estilo del pack
     // (antes, con el de la casa): solo ellas se vuelven a pintar.
-    if e.design.card.es_ficha() {
+    if e.design.card.is_token() {
         h.update("|ficha-estilo-del-pack");
     }
     // En los marcos de imagen, una carta de dos colores en automático lleva
     // también en oro las piezas dibujadas (la cinta del nombre original):
     // solo ellas se vuelven a pintar (sin esto, la caché daba la vieja).
-    if super::render::dos_colores_auto(e, cara) {
+    if super::render::is_auto_two_color(e, face) {
         h.update("|piezas-en-oro");
     }
     // Una MDFC de dos Tierras ya no lleva la pestaña «▶ Tierra»: solo ellas se
     // vuelven a pintar.
     let card = &e.design.card;
-    if super::maquetacion::maquetacion(card).0 == super::maquetacion::Maquetacion::Mdfc
-        && super::componer::pestana_redundante(card, lang, cara)
+    if super::layout_engine::card_layout(card).0 == super::layout_engine::CardLayout::Mdfc
+        && super::compose::redundant_tab(card, lang, face)
     {
         h.update("|mdfc-sin-pestana");
     }
     // Los tramos con F/R (leveler, estación, prototipo) llevan la caja del
     // pack y el leveler su F/R de base en la primera franja: solo ellas se
     // vuelven a pintar.
-    use super::maquetacion::Cuerpo;
+    use super::layout_engine::Body;
     if matches!(
-        super::maquetacion::cuerpo(card, cara),
-        Cuerpo::Leveler | Cuerpo::Estacion | Cuerpo::Prototipo
+        super::layout_engine::body_of(card, face),
+        Body::Leveler | Body::Station | Body::Prototype
     ) {
         h.update("|tramos-del-pack");
     }
@@ -371,21 +380,21 @@ pub fn huella(e: &DisenoEfectivo, lang: DesignLang, cara: usize, recursos: &str)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diseno::modelo::tests::{diseno_de_prueba, imagen};
+    use crate::design::model::tests::{image, test_design};
 
-    fn coleccion() -> Collection {
+    fn collection() -> Collection {
         Collection {
             id: "c1".into(),
             name: "Tensura 2".into(),
             default_style: DesignStyle::Borderless,
-            estilo_pack_defecto: None,
+            default_pack_style: None,
             frame: FrameOptions {
                 color: FrameColor::Palette {
                     palette: Palette::Gold,
                 },
                 ..FrameOptions::default()
             },
-            emblem: Some(imagen("9")),
+            emblem: Some(image("9")),
             set_code: "RTS".into(),
             rarity_letter: Some("S".into()),
             year: None,
@@ -397,7 +406,7 @@ mod tests {
             font_title: None,
             font_rules: None,
             title_squeeze_min: 0.6,
-            title_squeeze_base: ESTRECHADO_BASE_DEFECTO,
+            title_squeeze_base: DEFAULT_SQUEEZE_BASE,
             weight_title: None,
             weight_type: None,
             weight_rules: None,
@@ -406,61 +415,61 @@ mod tests {
     }
 
     #[test]
-    fn la_carta_pisa_a_la_coleccion_y_la_coleccion_a_la_fabrica() {
-        let mut d = diseno_de_prueba();
+    fn card_overrides_collection_and_collection_overrides_factory() {
+        let mut d = test_design();
         d.emblem = EmblemChoice::Inherit;
-        let c = coleccion();
-        let e = efectivo(&d, Some(&c));
+        let c = collection();
+        let e = effective(&d, Some(&c));
         assert_eq!(e.frame, c.frame);
         assert_eq!(e.emblem, c.emblem);
-        assert_eq!(e.pie.set_code, "RTS");
-        assert_eq!(e.pie.rarity, "S");
-        assert_eq!(e.pie.artist, "S.J.");
+        assert_eq!(e.footer.set_code, "RTS");
+        assert_eq!(e.footer.rarity, "S");
+        assert_eq!(e.footer.artist, "S.J.");
         assert_eq!(e.squeeze_min, 0.6);
-        assert_eq!(e.pie.template.es, PIE_DEFECTO);
+        assert_eq!(e.footer.template.es, DEFAULT_FOOTER);
         // La carta pisa.
         d.footer.artist = Some("Pablo".into());
         d.options.title_squeeze_min = Some(0.9); // se recorta al rango
         d.emblem = EmblemChoice::None;
-        let e = efectivo(&d, Some(&c));
-        assert_eq!(e.pie.artist, "Pablo");
-        assert_eq!(e.squeeze_min, ESTRECHADO_MAX);
+        let e = effective(&d, Some(&c));
+        assert_eq!(e.footer.artist, "Pablo");
+        assert_eq!(e.squeeze_min, SQUEEZE_MIN_CEILING);
         assert!(e.emblem.is_none());
         // Sin colección, la fábrica.
-        let e = efectivo(&d, None);
-        assert!(e.coleccion_perdida); // pedía «c1» y no está
+        let e = effective(&d, None);
+        assert!(e.collection_lost); // pedía «c1» y no está
         assert_eq!(e.frame, FrameOptions::default());
-        assert_eq!(e.pie.set_code, "AKH");
-        assert_eq!(e.pie.rarity, "R");
+        assert_eq!(e.footer.set_code, "AKH");
+        assert_eq!(e.footer.rarity, "R");
         assert_eq!(e.original_name, OriginalName::Footer);
     }
 
     #[test]
-    fn otro_pack_que_el_de_la_coleccion_se_apunta_y_si_no_no_se_escribe() {
-        let mut d = diseno_de_prueba();
-        let c = coleccion();
-        let e = efectivo(&d, Some(&c));
-        assert!(!e.otro_pack);
+    fn pack_other_than_collection_is_recorded_else_omitted() {
+        let mut d = test_design();
+        let c = collection();
+        let e = effective(&d, Some(&c));
+        assert!(!e.other_pack);
         // Sin escribirse: la huella de los diseños de antes no cambia.
         assert!(!serde_json::to_string(&e).unwrap().contains("otro_pack"));
         // Marco propio con el mismo pack: tampoco.
         d.frame = Some(c.frame.clone());
-        assert!(!efectivo(&d, Some(&c)).otro_pack);
+        assert!(!effective(&d, Some(&c)).other_pack);
         // Con otro pack, sí (las letras de la colección eran para el suyo).
         d.frame = Some(FrameOptions {
             pack: format!("{}-otro", c.frame.pack),
             ..c.frame.clone()
         });
-        assert!(efectivo(&d, Some(&c)).otro_pack);
+        assert!(effective(&d, Some(&c)).other_pack);
     }
 
     /// 🛑 Las huellas de la 2.5.9 (calculadas antes de los idiomas nuevos):
     /// una carta en español o inglés de antes no se vuelve a pintar ni cambia.
     #[test]
-    fn las_huellas_en_espanol_e_ingles_son_las_de_antes() {
-        let d = diseno_de_prueba();
-        let c = coleccion();
-        let h = |c: Option<&Collection>, l, cara| huella(&efectivo(&d, c), l, cara, "r");
+    fn spanish_and_english_fingerprints_are_unchanged() {
+        let d = test_design();
+        let c = collection();
+        let h = |c: Option<&Collection>, l, face| fingerprint(&effective(&d, c), l, face, "r");
         assert_eq!(
             h(None, DesignLang::Es, 0),
             "86a126e8ad16c7f75fc082c8d1b650d79c6baf6c30c58f046e2337e56a218df8"
@@ -488,28 +497,34 @@ mod tests {
     }
 
     #[test]
-    fn cambiar_la_coleccion_cambia_la_huella() {
-        let d = diseno_de_prueba();
-        let mut c = coleccion();
-        let a = huella(&efectivo(&d, Some(&c)), DesignLang::Es, 0, "r");
-        assert_eq!(a, huella(&efectivo(&d, Some(&c)), DesignLang::Es, 0, "r"));
+    fn changing_collection_changes_fingerprint() {
+        let d = test_design();
+        let mut c = collection();
+        let a = fingerprint(&effective(&d, Some(&c)), DesignLang::Es, 0, "r");
+        assert_eq!(
+            a,
+            fingerprint(&effective(&d, Some(&c)), DesignLang::Es, 0, "r")
+        );
         c.set_code = "RT2".into();
-        assert_ne!(a, huella(&efectivo(&d, Some(&c)), DesignLang::Es, 0, "r"));
         assert_ne!(
             a,
-            huella(&efectivo(&d, Some(&coleccion())), DesignLang::En, 0, "r")
+            fingerprint(&effective(&d, Some(&c)), DesignLang::Es, 0, "r")
         );
         assert_ne!(
             a,
-            huella(&efectivo(&d, Some(&coleccion())), DesignLang::Es, 0, "s")
+            fingerprint(&effective(&d, Some(&collection())), DesignLang::En, 0, "r")
+        );
+        assert_ne!(
+            a,
+            fingerprint(&effective(&d, Some(&collection())), DesignLang::Es, 0, "s")
         );
     }
 
     #[test]
-    fn los_textos_del_otro_idioma_no_cambian_la_huella() {
-        let c = coleccion();
-        let d = diseno_de_prueba();
-        let h = |d: &CardDesign, l| huella(&efectivo(d, Some(&c)), l, 0, "r");
+    fn other_language_texts_do_not_change_fingerprint() {
+        let c = collection();
+        let d = test_design();
+        let h = |d: &CardDesign, l| fingerprint(&effective(d, Some(&c)), l, 0, "r");
         let mut en = d.clone();
         en.faces[0].texts.en.name = "Other".into();
         en.faces[0].texts.en.flavor = "Flavor".into();

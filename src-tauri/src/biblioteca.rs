@@ -92,7 +92,7 @@ pub async fn detalles_de(db: &Db, deck: &Deck) -> AppResult<DeckDetails> {
         }
         if let Some(d) = &c.design {
             designed += 1;
-            if d.status == proxy_core::diseno::modelo::DesignStatus::Ready {
+            if d.status == proxy_core::design::model::DesignStatus::Ready {
                 ready += 1;
             }
             *idiomas

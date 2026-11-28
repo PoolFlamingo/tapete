@@ -42,7 +42,7 @@ pub struct RenderSpec {
     /// JPEG puede seguir pasando tal cual. Sin sello no entra en la clave: las de antes valen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "sello")]
-    pub seal: Option<crate::diseno::modelo::DesignLang>,
+    pub seal: Option<crate::design::model::DesignLang>,
 }
 
 /// Qué diseño pintar en una casilla: su huella (diseño efectivo + recursos),
@@ -54,7 +54,7 @@ pub struct DesignRef {
     pub fingerprint: String,
     #[serde(rename = "cara")]
     pub face: u32,
-    pub lang: crate::diseno::modelo::DesignLang,
+    pub lang: crate::design::model::DesignLang,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -281,7 +281,7 @@ mod tests {
         let jpg = encode::jpeg(&img, 95).unwrap();
         let mut s = spec(0.0);
         let without = render_rgba(&jpg, &s).unwrap();
-        s.seal = Some(crate::diseno::modelo::DesignLang::Es);
+        s.seal = Some(crate::design::model::DesignLang::Es);
         assert_ne!(s.key(), spec(0.0).key());
         assert!(matches!(
             render(&jpg, &s).unwrap(),

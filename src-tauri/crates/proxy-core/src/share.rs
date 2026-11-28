@@ -213,8 +213,8 @@ pub fn complete(card: &mut DeckCard, brought: DeckCard) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diseno::modelo::tests::diseno_de_prueba;
-    use crate::diseno::modelo::{CardData, CardDesign};
+    use crate::design::model::tests::test_design;
+    use crate::design::model::{CardData, CardDesign};
     use crate::model::{CardMarker, CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
 
     fn img(n: u8, origin: ImageOrigin) -> FaceImage {
@@ -324,7 +324,7 @@ mod tests {
                 scryfall_id: scryfall.into(),
                 ..CardData::default()
             },
-            ..diseno_de_prueba()
+            ..test_design()
         };
         cards[6].design = Some(design("dis"));
         cards[7].design = Some(design(""));

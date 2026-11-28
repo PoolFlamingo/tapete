@@ -30,7 +30,7 @@ use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, GlyphId, MetadataProvider};
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
 
-use crate::diseno::modelo::DesignLang;
+use crate::design::model::DesignLang;
 
 pub(crate) const MONTSERRAT: &[u8] = include_bytes!("../assets/fuentes/Montserrat-Variable.ttf");
 const FONT_JA: &[u8] = include_bytes!("../assets/sello/sello-ja.ttf");
@@ -144,7 +144,7 @@ fn texts() -> &'static Texts {
 }
 
 fn from_table<'a>(t: &'a BTreeMap<String, String>, lang: DesignLang, fallback: &'a str) -> &'a str {
-    t.get(lang.codigo())
+    t.get(lang.code())
         .or_else(|| t.get("en"))
         .map_or(fallback, String::as_str)
 }
@@ -162,7 +162,7 @@ pub fn sheet_text(lang: DesignLang) -> &'static str {
 /// El idioma del sello a partir de un código de Scryfall o de la interfaz; lo que no es uno de
 /// los 15 (latín, hebreo, pirexiano…), en inglés.
 pub fn language(code: Option<&str>) -> DesignLang {
-    code.and_then(DesignLang::de_codigo)
+    code.and_then(DesignLang::from_code)
         .unwrap_or(DesignLang::En)
 }
 

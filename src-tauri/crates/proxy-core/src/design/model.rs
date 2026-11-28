@@ -13,17 +13,17 @@ use ts_rs::TS;
 use crate::model::{BackSpec, CardEdits, CardSource, FaceImage};
 
 /// Versión del formato de `CardDesign`.
-pub const VERSION_DISENO: u32 = 1;
+pub const DESIGN_VERSION: u32 = 1;
 
 /// Límite de estrechado del título por defecto y su rango (§3.7).
-pub const ESTRECHADO_DEFECTO: f64 = 0.65;
-pub const ESTRECHADO_MIN: f64 = 0.55;
-pub const ESTRECHADO_MAX: f64 = 0.75;
+pub const DEFAULT_SQUEEZE_MIN: f64 = 0.65;
+pub const SQUEEZE_MIN_FLOOR: f64 = 0.55;
+pub const SQUEEZE_MIN_CEILING: f64 = 0.75;
 /// Estrechado mínimo (el que se aplica siempre al título y al tipo, quepan o
 /// no): 1 = sin estrechar, como hasta ahora.
-pub const ESTRECHADO_BASE_DEFECTO: f64 = 1.0;
+pub const DEFAULT_SQUEEZE_BASE: f64 = 1.0;
 /// Hasta dónde se mueve cada texto con los ajustes finos (mm, arriba o abajo).
-pub const AJUSTE_MAX_MM: f64 = 3.0;
+pub const MAX_NUDGE_MM: f64 = 3.0;
 
 /// En qué idioma sale un diseño. Los códigos son los de Scryfall (`pt`,
 /// `zhs`, `zht`), los mismos que la interfaz (`src/lib/idiomas.ts`). El orden
@@ -55,13 +55,13 @@ pub enum DesignLang {
 
 /// La escritura de un idioma: decide qué letras hacen falta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Escritura {
-    Latina,
-    Cirilica,
-    Japonesa,
-    Coreana,
-    ChinaSimplificada,
-    ChinaTradicional,
+pub enum WritingSystem {
+    Latin,
+    Cyrillic,
+    Japanese,
+    Korean,
+    SimplifiedChinese,
+    TraditionalChinese,
 }
 
 impl DesignLang {
@@ -84,7 +84,7 @@ impl DesignLang {
     ];
 
     /// El código de Scryfall (y de la interfaz).
-    pub fn codigo(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             DesignLang::Es => "es",
             DesignLang::En => "en",
@@ -104,27 +104,27 @@ impl DesignLang {
         }
     }
 
-    pub fn de_codigo(codigo: &str) -> Option<DesignLang> {
-        DesignLang::TODOS.into_iter().find(|l| l.codigo() == codigo)
+    pub fn from_code(code: &str) -> Option<DesignLang> {
+        DesignLang::TODOS.into_iter().find(|l| l.code() == code)
     }
 
     /// Si Scryfall tiene cartas impresas en este idioma (si no, el texto de
     /// reglas sale del Oracle en inglés).
-    pub fn impresas(self) -> bool {
+    pub fn has_printed_cards(self) -> bool {
         !matches!(
             self,
             DesignLang::Ro | DesignLang::Pl | DesignLang::Nl | DesignLang::Uk
         )
     }
 
-    pub fn escritura(self) -> Escritura {
+    pub fn writing_system(self) -> WritingSystem {
         match self {
-            DesignLang::Ru | DesignLang::Uk => Escritura::Cirilica,
-            DesignLang::Ja => Escritura::Japonesa,
-            DesignLang::Ko => Escritura::Coreana,
-            DesignLang::Zhs => Escritura::ChinaSimplificada,
-            DesignLang::Zht => Escritura::ChinaTradicional,
-            _ => Escritura::Latina,
+            DesignLang::Ru | DesignLang::Uk => WritingSystem::Cyrillic,
+            DesignLang::Ja => WritingSystem::Japanese,
+            DesignLang::Ko => WritingSystem::Korean,
+            DesignLang::Zhs => WritingSystem::SimplifiedChinese,
+            DesignLang::Zht => WritingSystem::TraditionalChinese,
+            _ => WritingSystem::Latin,
         }
     }
 
@@ -165,7 +165,7 @@ pub struct ByLang<T> {
     /// `src/lib/por-idioma.ts`.
     #[serde(flatten)]
     #[ts(skip)]
-    pub otros: std::collections::BTreeMap<DesignLang, T>,
+    pub others: std::collections::BTreeMap<DesignLang, T>,
 }
 
 /// Se lee a mano para ser tolerante: sin `es` o `en`, vacíos; una clave que
@@ -174,11 +174,11 @@ impl<'de, T: Deserialize<'de> + Default> Deserialize<'de> for ByLang<T> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let mut r = ByLang::default();
         for (k, v) in std::collections::BTreeMap::<String, T>::deserialize(d)? {
-            match DesignLang::de_codigo(&k) {
+            match DesignLang::from_code(&k) {
                 Some(DesignLang::Es) => r.es = v,
                 Some(DesignLang::En) => r.en = v,
                 Some(l) => {
-                    r.otros.insert(l, v);
+                    r.others.insert(l, v);
                 }
                 None => {}
             }
@@ -193,13 +193,13 @@ impl<T> ByLang<T> {
         match lang {
             DesignLang::Es => &self.es,
             DesignLang::En => &self.en,
-            otro => self.otros.get(&otro).unwrap_or(&self.en),
+            other => self.others.get(&other).unwrap_or(&self.en),
         }
     }
 
     /// Si `lang` tiene valor propio (`es` y `en` siempre lo tienen).
-    pub fn tiene(&self, lang: DesignLang) -> bool {
-        matches!(lang, DesignLang::Es | DesignLang::En) || self.otros.contains_key(&lang)
+    pub fn has(&self, lang: DesignLang) -> bool {
+        matches!(lang, DesignLang::Es | DesignLang::En) || self.others.contains_key(&lang)
     }
 }
 
@@ -209,7 +209,7 @@ impl<T: Default> ByLang<T> {
         match lang {
             DesignLang::Es => &mut self.es,
             DesignLang::En => &mut self.en,
-            otro => self.otros.entry(otro).or_default(),
+            other => self.others.entry(other).or_default(),
         }
     }
 }
@@ -402,7 +402,8 @@ pub struct FaceDesign {
     /// huella de los diseños de antes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub ajustes: Option<AjustesCara>,
+    #[serde(rename = "ajustes")]
+    pub settings: Option<FaceSettings>,
 }
 
 /// Lo que una cara lleva por su cuenta en vez de lo de la carta: el estilo
@@ -412,14 +413,16 @@ pub struct FaceDesign {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct AjustesCara {
+pub struct FaceSettings {
     pub style: DesignStyle,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub estilo_pack: Option<String>,
+    #[serde(rename = "estiloPack")]
+    pub pack_style: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub variante_pack: Option<String>,
+    #[serde(rename = "variantePack")]
+    pub pack_variant: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub frame: Option<FrameOptions>,
@@ -432,23 +435,23 @@ impl FaceDesign {
     /// el inglés no toman nada del inglés: sin textos propios, el nombre es
     /// el impreso y las reglas las oficiales (al elegir un idioma, la app le
     /// copia el nombre temático, si lo hay).
-    pub fn textos(&self, lang: DesignLang) -> &FaceTexts {
-        static VACIOS: std::sync::LazyLock<FaceTexts> =
+    pub fn texts(&self, lang: DesignLang) -> &FaceTexts {
+        static EMPTY_TEXTS: std::sync::LazyLock<FaceTexts> =
             std::sync::LazyLock::new(FaceTexts::default);
         match lang {
             DesignLang::Es => &self.texts.es,
             DesignLang::En => &self.texts.en,
-            l => self.texts.otros.get(&l).unwrap_or(&VACIOS),
+            l => self.texts.others.get(&l).unwrap_or(&EMPTY_TEXTS),
         }
     }
 
     /// Si alguna versión de la cara tiene las reglas escritas a mano.
-    pub fn reglas_a_mano(&self) -> bool {
+    pub fn has_manual_rules(&self) -> bool {
         self.texts.es.rules_override.is_some()
             || self.texts.en.rules_override.is_some()
             || self
                 .texts
-                .otros
+                .others
                 .values()
                 .any(|t| t.rules_override.is_some())
     }
@@ -515,11 +518,13 @@ pub struct CardData {
     pub faces: Vec<FaceData>,
     /// No hay impresión en español: el texto `es` es el Oracle en inglés.
     #[serde(default)]
-    pub sin_texto_es: bool,
+    #[serde(rename = "sinTextoEs")]
+    pub textless_es: bool,
     /// Los códigos de los demás idiomas sin impresión (su texto es el
     /// Oracle en inglés). Mejor leerlo con `sin_texto_en`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub sin_texto: Vec<String>,
+    #[serde(rename = "sinTexto")]
+    pub textless: Vec<String>,
     /// Impresa en tamaño grande (planos, planes, Vanguard).
     #[serde(default)]
     pub oversized: bool,
@@ -534,13 +539,15 @@ pub struct CardData {
     /// lleva esta carta en el dorso (`true`, la de arriba).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub meld_arriba: Option<bool>,
+    #[serde(rename = "meldArriba")]
+    pub meld_top: Option<bool>,
     /// Una carta que Scryfall no tiene (una ficha de Cockatrice): de dónde
     /// salen los datos. Entonces `scryfall_id` va vacío. Sin ella no se
     /// escribe, así los diseños de siempre no cambian de huella.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub externa: Option<crate::model::ExternalRef>,
+    #[serde(rename = "externa")]
+    pub external: Option<crate::model::ExternalRef>,
     /// Cuándo se tomó la instantánea (ms desde 1970).
     #[ts(type = "number")]
     pub fetched_at: i64,
@@ -552,20 +559,20 @@ impl FaceData {
         match lang {
             DesignLang::Es => self.printed_name_es.as_deref(),
             DesignLang::En => None,
-            l => self.printed_names.get(l.codigo()).map(String::as_str),
+            l => self.printed_names.get(l.code()).map(String::as_str),
         }
     }
 
-    pub fn poner_printed_name(&mut self, lang: DesignLang, nombre: Option<String>) {
+    pub fn set_printed_name(&mut self, lang: DesignLang, name: Option<String>) {
         match lang {
-            DesignLang::Es => self.printed_name_es = nombre,
+            DesignLang::Es => self.printed_name_es = name,
             DesignLang::En => {}
-            l => match nombre {
+            l => match name {
                 Some(n) => {
-                    self.printed_names.insert(l.codigo().to_string(), n);
+                    self.printed_names.insert(l.code().to_string(), n);
                 }
                 None => {
-                    self.printed_names.remove(l.codigo());
+                    self.printed_names.remove(l.code());
                 }
             },
         }
@@ -575,8 +582,8 @@ impl FaceData {
 impl CardData {
     /// La carta que es, para juntar las copias: el id de Scryfall o, si no
     /// lo tiene, el de su fuente (`cockatrice:<id>`).
-    pub fn clave(&self) -> String {
-        match &self.externa {
+    pub fn key(&self) -> String {
+        match &self.external {
             Some(r) if self.scryfall_id.is_empty() => format!("{}:{}", r.source.code(), r.id),
             _ => self.scryfall_id.clone(),
         }
@@ -584,47 +591,47 @@ impl CardData {
 
     /// Si el texto de `lang` es el Oracle en inglés porque no hay impresión
     /// en ese idioma (o aún no se ha bajado).
-    pub fn sin_texto_en(&self, lang: DesignLang) -> bool {
+    pub fn is_textless_in(&self, lang: DesignLang) -> bool {
         match lang {
-            DesignLang::Es => self.sin_texto_es,
+            DesignLang::Es => self.textless_es,
             DesignLang::En => false,
             l => {
-                self.sin_texto.iter().any(|c| c == l.codigo())
-                    || self.faces.iter().any(|f| !f.rules.tiene(l))
+                self.textless.iter().any(|c| c == l.code())
+                    || self.faces.iter().any(|f| !f.rules.has(l))
             }
         }
     }
 
-    pub fn poner_sin_texto(&mut self, lang: DesignLang, sin: bool) {
+    pub fn set_textless(&mut self, lang: DesignLang, without: bool) {
         match lang {
-            DesignLang::Es => self.sin_texto_es = sin,
+            DesignLang::Es => self.textless_es = without,
             DesignLang::En => {}
             l => {
-                self.sin_texto.retain(|x| x != l.codigo());
-                if sin {
-                    self.sin_texto.push(l.codigo().to_string());
-                    self.sin_texto
-                        .sort_by_key(|c| DesignLang::de_codigo(c).unwrap_or_default());
+                self.textless.retain(|x| x != l.code());
+                if without {
+                    self.textless.push(l.code().to_string());
+                    self.textless
+                        .sort_by_key(|c| DesignLang::from_code(c).unwrap_or_default());
                 }
             }
         }
     }
 
     /// Si ya tiene los datos de `lang` (la impresión, o saber que no la hay).
-    pub fn tiene_idioma(&self, lang: DesignLang) -> bool {
+    pub fn has_language(&self, lang: DesignLang) -> bool {
         matches!(lang, DesignLang::Es | DesignLang::En)
-            || self.sin_texto.iter().any(|c| c == lang.codigo())
-            || self.faces.iter().all(|f| f.rules.tiene(lang))
+            || self.textless.iter().any(|c| c == lang.code())
+            || self.faces.iter().all(|f| f.rules.has(lang))
     }
 
-    pub fn es_legendaria(&self) -> bool {
+    pub fn is_legendary(&self) -> bool {
         self.frame_effects.iter().any(|f| f == "legendary")
             || self
                 .faces
                 .first()
                 .is_some_and(|f| f.type_line.en.starts_with("Legendary"))
     }
-    pub fn es_ficha(&self) -> bool {
+    pub fn is_token(&self) -> bool {
         self.layout == "token"
             || self.layout == "double_faced_token"
             || self
@@ -819,24 +826,24 @@ pub struct FineTuning {
 }
 
 /// Lo más que se puede fundir con negro el borde de abajo de la ilustración (mm).
-pub const DIFUMINADO_MAX_MM: f64 = 25.0;
+pub const MAX_FADE_MM: f64 = 25.0;
 /// Lo más que puede seguir la ilustración por debajo de su ventana (mm).
-pub const EXTENSION_DIFUMINADO_MAX_MM: f64 = 35.0;
+pub const MAX_FADE_EXTENSION_MM: f64 = 35.0;
 /// Lo más que se puede subir o bajar el borde de arriba de la caja de reglas (mm).
-pub const ALTO_CAJA_MAX_MM: f64 = 10.0;
+pub const MAX_BOX_HEIGHT_MM: f64 = 10.0;
 /// Lo que se puede agrandar o achicar cada texto.
-pub const TAMANO_TEXTO_MIN: f64 = 0.5;
-pub const TAMANO_TEXTO_MAX: f64 = 1.6;
+pub const MIN_TEXT_SCALE: f64 = 0.5;
+pub const MAX_TEXT_SCALE: f64 = 1.6;
 /// Lo que se puede apretar o separar el interlineado.
-pub const INTERLINEADO_MIN: f64 = 0.7;
-pub const INTERLINEADO_MAX: f64 = 1.6;
+pub const MIN_LINE_SPACING: f64 = 0.7;
+pub const MAX_LINE_SPACING: f64 = 1.6;
 
 impl FineTuning {
     /// Dentro de los límites.
-    pub fn limitado(self) -> FineTuning {
-        let m = |v: f64| v.clamp(-AJUSTE_MAX_MM, AJUSTE_MAX_MM);
-        let tam = |v: Option<f64>| v.map(|v| v.clamp(TAMANO_TEXTO_MIN, TAMANO_TEXTO_MAX));
-        let lin = |v: Option<f64>| v.map(|v| v.clamp(INTERLINEADO_MIN, INTERLINEADO_MAX));
+    pub fn clamped(self) -> FineTuning {
+        let m = |v: f64| v.clamp(-MAX_NUDGE_MM, MAX_NUDGE_MM);
+        let size = |v: Option<f64>| v.map(|v| v.clamp(MIN_TEXT_SCALE, MAX_TEXT_SCALE));
+        let clamp_spacing = |v: Option<f64>| v.map(|v| v.clamp(MIN_LINE_SPACING, MAX_LINE_SPACING));
         FineTuning {
             title: m(self.title),
             cost: m(self.cost),
@@ -848,22 +855,22 @@ impl FineTuning {
             rules_box_opacity: self.rules_box_opacity.clamp(0.0, 1.0),
             art_radius: self.art_radius.map(|r| r.clamp(0.0, 20.0)),
             card_radius: self.card_radius.map(|r| r.clamp(0.0, 6.0)),
-            art_fade: self.art_fade.map(|r| r.clamp(0.0, DIFUMINADO_MAX_MM)),
+            art_fade: self.art_fade.map(|r| r.clamp(0.0, MAX_FADE_MM)),
             art_fade_extension: self
                 .art_fade_extension
-                .map(|r| r.clamp(0.0, EXTENSION_DIFUMINADO_MAX_MM)),
+                .map(|r| r.clamp(0.0, MAX_FADE_EXTENSION_MM)),
             rules_box_height: self
                 .rules_box_height
-                .map(|r| r.clamp(-ALTO_CAJA_MAX_MM, ALTO_CAJA_MAX_MM)),
+                .map(|r| r.clamp(-MAX_BOX_HEIGHT_MM, MAX_BOX_HEIGHT_MM)),
             rules_box_dynamic: self.rules_box_dynamic,
-            title_size: tam(self.title_size),
-            cost_size: tam(self.cost_size),
-            type_size: tam(self.type_size),
-            rules_size: tam(self.rules_size),
-            pt_size: tam(self.pt_size),
-            footer_size: tam(self.footer_size),
-            rules_line_spacing: lin(self.rules_line_spacing),
-            footer_line_spacing: lin(self.footer_line_spacing),
+            title_size: size(self.title_size),
+            cost_size: size(self.cost_size),
+            type_size: size(self.type_size),
+            rules_size: size(self.rules_size),
+            pt_size: size(self.pt_size),
+            footer_size: size(self.footer_size),
+            rules_line_spacing: clamp_spacing(self.rules_line_spacing),
+            footer_line_spacing: clamp_spacing(self.footer_line_spacing),
         }
     }
 }
@@ -885,12 +892,14 @@ pub struct CardDesign {
     /// la huella de todos los diseños de antes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub estilo_pack: Option<String>,
+    #[serde(rename = "estiloPack")]
+    pub pack_style: Option<String>,
     /// La variante elegida del estilo (`variantes` del pack). Como
     /// `estilo_pack`, sin escribirse si no hay, por la huella.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub variante_pack: Option<String>,
+    #[serde(rename = "variantePack")]
+    pub pack_variant: Option<String>,
     /// El marco propio de esta carta; `None` = el de la colección (y si no
     /// hay, el de fábrica). Así, cambiar la colección cambia sus cartas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -915,18 +924,18 @@ impl CardDesign {
     /// El diseño tal como se pinta la cara `cara`: con los ajustes propios de
     /// esa cara (si los tiene) en el sitio de los de la carta. Ninguna cara
     /// del resultado lleva ajustes propios.
-    pub fn de_la_cara(&self, cara: usize) -> CardDesign {
+    pub fn for_face(&self, face: usize) -> CardDesign {
         let mut d = self.clone();
-        if let Some(a) = self.faces.get(cara).and_then(|f| f.ajustes.clone()) {
+        if let Some(a) = self.faces.get(face).and_then(|f| f.settings.clone()) {
             d.style = a.style;
-            d.estilo_pack = a.estilo_pack;
-            d.variante_pack = a.variante_pack;
+            d.pack_style = a.pack_style;
+            d.pack_variant = a.pack_variant;
             d.frame = a.frame;
             d.emblem = a.emblem;
             d.options = a.options;
         }
         for f in &mut d.faces {
-            f.ajustes = None;
+            f.settings = None;
         }
         d
     }
@@ -950,10 +959,10 @@ impl CardDesign {
             v.push(&image.blob);
         }
         for f in &self.faces {
-            if let Some(AjustesCara {
+            if let Some(FaceSettings {
                 emblem: EmblemChoice::Own { image },
                 ..
-            }) = &f.ajustes
+            }) = &f.settings
             {
                 v.push(&image.blob);
             }
@@ -976,56 +985,71 @@ impl CardDesign {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
-pub enum Aviso {
+pub enum DesignWarning {
     /// No hay impresión en el idioma de diseño: sus reglas son el Oracle en
     /// inglés.
-    SinTextoOficial,
+    #[serde(rename = "sinTextoOficial")]
+    NoOfficialText,
     /// El texto no cabe ni a la letra mínima (`sobra` en mm).
-    TextoNoCabe {
-        hueco: String,
-        sobra: f64,
+    #[serde(rename = "textoNoCabe")]
+    TextDoesNotFit {
+        #[serde(rename = "hueco")]
+        slot: String,
+        #[serde(rename = "sobra")]
+        excess: f64,
     },
     /// El título o el tipo no cabían ni estrechados y se ha bajado la letra.
-    TituloReducido {
-        hueco: String,
+    #[serde(rename = "tituloReducido")]
+    TitleShrunk {
+        #[serde(rename = "hueco")]
+        slot: String,
     },
     /// Reglas escritas a mano en esa cara e idioma.
-    ReglasEditadas {
-        cara: u32,
+    #[serde(rename = "reglasEditadas")]
+    RulesEdited {
+        #[serde(rename = "cara")]
+        face: u32,
         lang: DesignLang,
     },
     /// Falta el nombre temático en un idioma.
-    FaltaNombre {
-        cara: u32,
+    #[serde(rename = "faltaNombre")]
+    MissingName {
+        #[serde(rename = "cara")]
+        face: u32,
         lang: DesignLang,
     },
-    LetraNoEncontrada {
-        familia: String,
+    #[serde(rename = "letraNoEncontrada")]
+    FontNotFound {
+        #[serde(rename = "familia")]
+        family: String,
     },
-    FaltanSimbolos {
-        simbolos: Vec<String>,
+    #[serde(rename = "faltanSimbolos")]
+    MissingSymbols {
+        #[serde(rename = "simbolos")]
+        symbols: Vec<String>,
     },
-    PackSinLayout {
-        layout: String,
-    },
+    #[serde(rename = "packSinLayout")]
+    PackWithoutLayout { layout: String },
     /// El estilo propio de la carta no está en el pack de marcos (se cambió
     /// de pack o no está descargado): se usa su estilo de serie.
-    EstiloNoEnElPack {
-        estilo: String,
+    #[serde(rename = "estiloNoEnElPack")]
+    StyleNotInPack {
+        #[serde(rename = "estilo")]
+        style: String,
     },
-    LayoutDesconocido {
-        layout: String,
-    },
+    #[serde(rename = "layoutDesconocido")]
+    UnknownLayout { layout: String },
     /// La colección del diseño ya no existe: se usan los valores de fábrica.
-    ColeccionPerdida,
+    #[serde(rename = "coleccionPerdida")]
+    CollectionLost,
     /// Se pidió el nombre original en una cinta, pero el marco de este estilo
     /// no la tiene: va en el pie.
-    SinCinta,
+    #[serde(rename = "sinCinta")]
+    NoRibbon,
     /// El idioma de diseño se escribe con letras que aún no se han bajado
     /// (japonés, coreano, chino): sin ellas salen cuadrados.
-    FaltanLetras {
-        lang: DesignLang,
-    },
+    #[serde(rename = "faltanLetras")]
+    MissingFonts { lang: DesignLang },
 }
 
 /// Lo que devuelve un borrador: el diseño y sus avisos.
@@ -1034,7 +1058,8 @@ pub enum Aviso {
 #[ts(export)]
 pub struct DesignDraft {
     pub design: CardDesign,
-    pub avisos: Vec<Aviso>,
+    #[serde(rename = "avisos")]
+    pub warnings: Vec<DesignWarning>,
 }
 
 /// Una colección: lo compartido por un grupo de diseños (marco, emblema,
@@ -1050,7 +1075,8 @@ pub struct Collection {
     /// como su base).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub estilo_pack_defecto: Option<String>,
+    #[serde(rename = "estiloPackDefecto")]
+    pub default_pack_style: Option<String>,
     pub frame: FrameOptions,
     /// El emblema del mazo o de la serie (el slime de Pablo).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1084,7 +1110,7 @@ pub struct Collection {
     pub title_squeeze_min: f64,
     /// Estrechado mínimo: el título y el tipo van siempre al menos así de
     /// estrechos (1 = sin estrechar). No baja del límite de arriba.
-    #[serde(default = "estrechado_base_defecto")]
+    #[serde(default = "default_squeeze_base")]
     pub title_squeeze_base: f64,
     /// Grosor (100–900) del título, la línea de tipo y las reglas. `None` =
     /// el del pack (negrita en el título y el tipo, normal en las reglas):
@@ -1104,8 +1130,8 @@ pub struct Collection {
     pub fine_tuning: Option<FineTuning>,
 }
 
-fn estrechado_base_defecto() -> f64 {
-    ESTRECHADO_BASE_DEFECTO
+fn default_squeeze_base() -> f64 {
+    DEFAULT_SQUEEZE_BASE
 }
 
 #[cfg(test)]
@@ -1113,7 +1139,7 @@ pub(crate) mod tests {
     use super::*;
 
     #[test]
-    fn los_tamanos_e_interlineados_tienen_limites() {
+    fn sizes_and_line_spacings_have_limits() {
         let f = FineTuning {
             rules_size: Some(0.1),
             title_size: Some(9.0),
@@ -1122,17 +1148,17 @@ pub(crate) mod tests {
             footer_line_spacing: Some(3.0),
             ..FineTuning::default()
         }
-        .limitado();
-        assert_eq!(f.rules_size, Some(TAMANO_TEXTO_MIN));
-        assert_eq!(f.title_size, Some(TAMANO_TEXTO_MAX));
-        assert_eq!(f.cost_size, Some(TAMANO_TEXTO_MIN));
-        assert_eq!(f.rules_line_spacing, Some(INTERLINEADO_MIN));
-        assert_eq!(f.footer_line_spacing, Some(INTERLINEADO_MAX));
+        .clamped();
+        assert_eq!(f.rules_size, Some(MIN_TEXT_SCALE));
+        assert_eq!(f.title_size, Some(MAX_TEXT_SCALE));
+        assert_eq!(f.cost_size, Some(MIN_TEXT_SCALE));
+        assert_eq!(f.rules_line_spacing, Some(MIN_LINE_SPACING));
+        assert_eq!(f.footer_line_spacing, Some(MAX_LINE_SPACING));
         assert_eq!(f.type_size, None);
     }
     use crate::model::{DeckCard, ImageOrigin};
 
-    pub(crate) fn imagen(h: &str) -> FaceImage {
+    pub(crate) fn image(h: &str) -> FaceImage {
         FaceImage {
             blob: h.repeat(64 / h.len()),
             width: 10,
@@ -1141,35 +1167,35 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn diseno_de_prueba() -> CardDesign {
-        let cara = |n: &str| FaceData {
+    pub(crate) fn test_design() -> CardDesign {
+        let face = |n: &str| FaceData {
             name: n.into(),
             mana_cost: "{2}{W}{W}".into(),
             type_line: ByLang {
                 es: "Conjuro".into(),
                 en: "Sorcery".into(),
-                otros: Default::default(),
+                others: Default::default(),
             },
             rules: ByLang {
                 es: "Destruye todas las criaturas con fuerza de 3 o más.".into(),
                 en: "Destroy all creatures with power 3 or greater.".into(),
-                otros: Default::default(),
+                others: Default::default(),
             },
             printed_name_es: Some("Ocaso".into()),
             ..FaceData::default()
         };
         CardDesign {
-            version: VERSION_DISENO,
+            version: DESIGN_VERSION,
             status: DesignStatus::Draft,
             collection: Some("c1".into()),
             style: DesignStyle::Borderless,
-            estilo_pack: None,
-            variante_pack: None,
+            pack_style: None,
+            pack_variant: None,
             frame: None,
             faces: vec![
                 FaceDesign {
                     art: Some(ArtRef {
-                        image: imagen("a"),
+                        image: image("a"),
                         source: ArtSource::CardCrop {
                             blob: "c".repeat(64),
                         },
@@ -1181,9 +1207,9 @@ pub(crate) mod tests {
                             ..FaceTexts::default()
                         },
                         en: FaceTexts::default(),
-                        otros: Default::default(),
+                        others: Default::default(),
                     },
-                    ajustes: None,
+                    settings: None,
                 },
                 FaceDesign::default(),
             ],
@@ -1191,7 +1217,7 @@ pub(crate) mod tests {
                 source: CardSource::Scryfall {
                     scryfall_id: "x".into(),
                 },
-                front: Some(imagen("b")),
+                front: Some(image("b")),
                 back: BackSpec::DeckDefault,
                 edits: CardEdits::default(),
             },
@@ -1202,7 +1228,7 @@ pub(crate) mod tests {
                 cmc: 9.0,
                 set: "akh".into(),
                 collector_number: "210".into(),
-                faces: vec![cara("Dusk"), cara("Dawn")],
+                faces: vec![face("Dusk"), face("Dawn")],
                 ..CardData::default()
             },
             footer: FooterOptions {
@@ -1210,17 +1236,17 @@ pub(crate) mod tests {
                 ..FooterOptions::default()
             },
             options: DesignOptions::default(),
-            emblem: EmblemChoice::Own { image: imagen("e") },
+            emblem: EmblemChoice::Own { image: image("e") },
             thumb_key: None,
         }
     }
 
     #[test]
-    fn ida_y_vuelta_de_un_diseno_de_dos_caras() {
-        let d = diseno_de_prueba();
+    fn two_faced_design_round_trips() {
+        let d = test_design();
         let json = serde_json::to_string(&d).unwrap();
-        let vuelta: CardDesign = serde_json::from_str(&json).unwrap();
-        assert_eq!(vuelta, d);
+        let roundtrip: CardDesign = serde_json::from_str(&json).unwrap();
+        assert_eq!(roundtrip, d);
         assert!(json.contains("\"style\":\"borderless\""));
         assert!(json.contains("\"kind\":\"cardCrop\""));
         // Todas las imágenes que hay que proteger de la limpieza.
@@ -1230,7 +1256,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn una_carta_1x_se_lee_igual_y_no_escribe_design() {
+    fn a_1x_card_reads_the_same_and_writes_no_design() {
         let json = r#"{"id":"1","source":{"kind":"blank"},"front":null,"back":{"kind":"deckDefault"},
             "edits":{"rotation":"r0","crop":{"zoom":1.0,"offsetX":0.0,"offsetY":0.0},
             "adjust":{"brightness":0,"exposure":0,"contrast":0,"saturation":0,"warmth":0,"vibrance":0,
@@ -1243,48 +1269,51 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn legendaria_y_ficha() {
-        let mut d = diseno_de_prueba().card;
-        assert!(!d.es_legendaria());
+    fn legendary_and_token() {
+        let mut d = test_design().card;
+        assert!(!d.is_legendary());
         d.frame_effects.push("legendary".into());
-        assert!(d.es_legendaria());
-        assert!(!d.es_ficha());
+        assert!(d.is_legendary());
+        assert!(!d.is_token());
         d.layout = "token".into();
-        assert!(d.es_ficha());
+        assert!(d.is_token());
     }
 
     /// R-8: lo que ocupa un deck de 108 cartas diseñadas (ES + EN).
     #[test]
-    fn peso_de_un_deck_disenado() {
-        let mut d = diseno_de_prueba();
+    fn size_of_a_designed_deck() {
+        let mut d = test_design();
         d.faces.truncate(1);
         d.card.faces.truncate(1);
-        let largo = "Siempre que una criatura con defensor entre al campo de batalla bajo tu control, roba una carta. ".repeat(4);
+        let long_text = "Siempre que una criatura con defensor entre al campo de batalla bajo tu control, roba una carta. ".repeat(4);
         d.card.faces[0].rules = ByLang {
-            es: largo.clone(),
-            en: largo.clone(),
+            es: long_text.clone(),
+            en: long_text.clone(),
             ..ByLang::default()
         };
         d.faces[0].texts.es.flavor = "“Te daré mi destrucción y la llamaré una bendición.”".into();
         d.faces[0].texts.en.flavor = d.faces[0].texts.es.flavor.clone();
-        let una = serde_json::to_string(&d).unwrap().len();
-        let total = una * 108;
+        let one = serde_json::to_string(&d).unwrap().len();
+        let total = one * 108;
         assert!(total < 2_000_000, "{total} bytes");
     }
 
     // ── Idiomas: compatibilidad con lo guardado por la 2.5.x ───────────────
 
     #[test]
-    fn cada_idioma_se_guarda_con_su_codigo() {
+    fn each_language_is_saved_with_its_code() {
         for l in DesignLang::TODOS {
             assert_eq!(
                 serde_json::to_string(&l).unwrap(),
-                format!("\"{}\"", l.codigo())
+                format!("\"{}\"", l.code())
             );
-            assert_eq!(DesignLang::de_codigo(l.codigo()), Some(l));
+            assert_eq!(DesignLang::from_code(l.code()), Some(l));
         }
         assert_eq!(
-            DesignLang::TODOS.iter().filter(|l| l.impresas()).count(),
+            DesignLang::TODOS
+                .iter()
+                .filter(|l| l.has_printed_cards())
+                .count(),
             11
         );
         let mut v = serde_json::to_value(crate::model::PrintSettings::default()).unwrap();
@@ -1296,23 +1325,23 @@ pub(crate) mod tests {
     /// 🛑 Un diseño guardado por la 2.5.9 se lee y se vuelve a escribir igual,
     /// byte a byte.
     #[test]
-    fn un_diseno_de_antes_se_reescribe_igual() {
+    fn old_design_rewrites_identically() {
         let json = include_str!("../../tests/compatibilidad/diseno-2.5.9.json").trim();
         let d: CardDesign = serde_json::from_str(json).unwrap();
         assert_eq!(serde_json::to_string(&d).unwrap(), json);
         assert_eq!(d.card.faces[0].printed_name(DesignLang::Es), Some("Ocaso"));
-        assert!(!d.card.sin_texto_en(DesignLang::Es));
+        assert!(!d.card.is_textless_in(DesignLang::Es));
         // Sin datos en francés: cae al inglés y cuenta como sin texto.
         assert_eq!(
             d.card.faces[0].rules.get(DesignLang::Fr),
             &d.card.faces[0].rules.en
         );
-        assert!(d.card.sin_texto_en(DesignLang::Fr));
-        assert!(!d.card.tiene_idioma(DesignLang::Fr));
+        assert!(d.card.is_textless_in(DesignLang::Fr));
+        assert!(!d.card.has_language(DesignLang::Fr));
     }
 
     #[test]
-    fn otro_idioma_se_guarda_tras_es_y_en_y_lo_lee_la_version_de_antes() {
+    fn other_language_saves_after_es_and_en_and_old_version_reads_it() {
         let mut b = ByLang {
             es: "Tierra".to_string(),
             en: "Land".to_string(),
@@ -1324,32 +1353,32 @@ pub(crate) mod tests {
         // Lo que tenía la 2.5.x: dos campos, sin más.
         #[derive(Deserialize)]
         #[allow(dead_code)]
-        struct Antes {
+        struct OldByLang {
             es: String,
             en: String,
         }
-        let a: Antes = serde_json::from_str(&json).unwrap();
+        let a: OldByLang = serde_json::from_str(&json).unwrap();
         assert_eq!(a.en, "Land");
         // Y una clave de un idioma que esta versión no conoce, se ignora.
         let b2: ByLang<String> =
             serde_json::from_str(r#"{"es":"a","en":"b","xx":"c","ja":"d"}"#).unwrap();
         assert_eq!(b2.get(DesignLang::Ja), "d");
-        assert_eq!(b2.otros.len(), 1);
-        assert!(b2.tiene(DesignLang::Ja) && !b2.tiene(DesignLang::De));
+        assert_eq!(b2.others.len(), 1);
+        assert!(b2.has(DesignLang::Ja) && !b2.has(DesignLang::De));
         assert_eq!(b2.get(DesignLang::De), "b");
     }
 
     #[test]
-    fn nombres_impresos_y_sin_texto_por_idioma() {
-        let mut d = diseno_de_prueba().card;
-        d.faces[0].poner_printed_name(DesignLang::Fr, Some("Crépuscule".into()));
+    fn printed_names_and_textless_per_language() {
+        let mut d = test_design().card;
+        d.faces[0].set_printed_name(DesignLang::Fr, Some("Crépuscule".into()));
         assert_eq!(d.faces[0].printed_name(DesignLang::Fr), Some("Crépuscule"));
         assert_eq!(d.faces[0].printed_name(DesignLang::En), None);
-        d.poner_sin_texto(DesignLang::Pl, true);
-        d.poner_sin_texto(DesignLang::De, true);
-        assert_eq!(d.sin_texto, ["de", "pl"]);
-        assert!(d.tiene_idioma(DesignLang::Pl));
-        d.poner_sin_texto(DesignLang::Pl, false);
-        assert_eq!(d.sin_texto, ["de"]);
+        d.set_textless(DesignLang::Pl, true);
+        d.set_textless(DesignLang::De, true);
+        assert_eq!(d.textless, ["de", "pl"]);
+        assert!(d.has_language(DesignLang::Pl));
+        d.set_textless(DesignLang::Pl, false);
+        assert_eq!(d.textless, ["de"]);
     }
 }

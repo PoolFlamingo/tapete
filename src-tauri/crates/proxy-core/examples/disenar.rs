@@ -10,16 +10,16 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use image::RgbaImage;
-use proxy_core::diseno::efectivo::efectivo;
-use proxy_core::diseno::modelo::*;
-use proxy_core::diseno::pack::Pack;
-use proxy_core::diseno::render::{render, Imagenes, Motor, Recursos, Salida};
-use proxy_core::diseno::simbolos::Simbolos;
+use proxy_core::design::effective::effective;
+use proxy_core::design::model::*;
+use proxy_core::design::pack::Pack;
+use proxy_core::design::render::{render, Engine, ImageSource, RenderTarget, Resources};
+use proxy_core::design::symbols::Symbols;
 use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource, FaceImage, ImageOrigin};
 
-struct Disco(HashMap<String, Arc<RgbaImage>>);
+struct DiskImages(HashMap<String, Arc<RgbaImage>>);
 
-impl Imagenes for Disco {
+impl ImageSource for DiskImages {
     fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         self.0.get(blob).cloned()
     }
@@ -34,78 +34,78 @@ fn img(blob: &str) -> FaceImage {
     }
 }
 
-fn cara(
+fn face(
     name: &str,
     es_name: &str,
-    coste: &str,
-    tipo: (&str, &str),
-    reglas: (&str, &str),
-    colores: &[&str],
-    fr: Option<(&str, &str)>,
+    cost: &str,
+    card_type: (&str, &str),
+    rules: (&str, &str),
+    colors: &[&str],
+    pt: Option<(&str, &str)>,
 ) -> FaceData {
     FaceData {
         name: name.into(),
-        mana_cost: coste.into(),
+        mana_cost: cost.into(),
         type_line: ByLang {
-            es: tipo.0.into(),
-            en: tipo.1.into(),
-            otros: Default::default(),
+            es: card_type.0.into(),
+            en: card_type.1.into(),
+            others: Default::default(),
         },
         rules: ByLang {
-            es: reglas.0.into(),
-            en: reglas.1.into(),
-            otros: Default::default(),
+            es: rules.0.into(),
+            en: rules.1.into(),
+            others: Default::default(),
         },
         printed_name_es: Some(es_name.into()),
         printed_names: Default::default(),
-        colors: colores.iter().map(|c| c.to_string()).collect(),
-        power: fr.map(|f| f.0.into()),
-        toughness: fr.map(|f| f.1.into()),
+        colors: colors.iter().map(|c| c.to_string()).collect(),
+        power: pt.map(|f| f.0.into()),
+        toughness: pt.map(|f| f.1.into()),
         loyalty: None,
         defense: None,
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn diseno(
-    estilo: DesignStyle,
-    datos: FaceData,
-    rareza: &str,
-    legendaria: bool,
-    nombre: (&str, &str),
-    sabor: &str,
-    arte: Option<&str>,
-    numero: &str,
+fn design_of(
+    style: DesignStyle,
+    data: FaceData,
+    rarity: &str,
+    legendary: bool,
+    name: (&str, &str),
+    flavor: &str,
+    art: Option<&str>,
+    number: &str,
     layout: &str,
 ) -> CardDesign {
     CardDesign {
-        version: VERSION_DISENO,
+        version: DESIGN_VERSION,
         status: DesignStatus::Draft,
         collection: Some("rts".into()),
-        style: estilo,
-        estilo_pack: None,
-        variante_pack: None,
+        style,
+        pack_style: None,
+        pack_variant: None,
         frame: None,
         faces: vec![FaceDesign {
-            art: arte.map(|a| ArtRef {
+            art: art.map(|a| ArtRef {
                 image: img(a),
                 source: ArtSource::Upload,
                 framing: ArtFraming::default(),
             }),
             texts: ByLang {
                 es: FaceTexts {
-                    name: nombre.0.into(),
-                    flavor: sabor.into(),
+                    name: name.0.into(),
+                    flavor: flavor.into(),
                     rules_override: None,
                 },
                 en: FaceTexts {
-                    name: nombre.1.into(),
+                    name: name.1.into(),
                     flavor: String::new(),
                     rules_override: None,
                 },
-                otros: Default::default(),
+                others: Default::default(),
             },
-            ajustes: None,
+            settings: None,
         }],
         before: BeforeDesign {
             source: CardSource::Blank,
@@ -116,22 +116,22 @@ fn diseno(
         card: CardData {
             scryfall_id: "x".into(),
             layout: layout.into(),
-            rarity: rareza.into(),
-            frame_effects: if legendaria {
+            rarity: rarity.into(),
+            frame_effects: if legendary {
                 vec!["legendary".into()]
             } else {
                 vec![]
             },
-            colors: datos.colors.clone(),
-            color_identity: datos.colors.clone(),
+            colors: data.colors.clone(),
+            color_identity: data.colors.clone(),
             set: "con".into(),
             collector_number: "1".into(),
             artist: Some("Artista".into()),
-            faces: vec![datos],
+            faces: vec![data],
             ..CardData::default()
         },
         footer: FooterOptions {
-            number: numero.into(),
+            number: number.into(),
             ..FooterOptions::default()
         },
         options: DesignOptions {
@@ -143,12 +143,12 @@ fn diseno(
     }
 }
 
-fn coleccion(original: OriginalName, pie: &str) -> Collection {
+fn collection(original: OriginalName, footer: &str) -> Collection {
     Collection {
         id: "rts".into(),
         name: "Tensura 2".into(),
         default_style: DesignStyle::Borderless,
-        estilo_pack_defecto: None,
+        default_pack_style: None,
         frame: FrameOptions::default(),
         emblem: Some(img("emblema")),
         set_code: "RTS".into(),
@@ -159,14 +159,14 @@ fn coleccion(original: OriginalName, pie: &str) -> Collection {
         universe: None,
         original_name: original,
         footer_template: ByLang {
-            es: pie.into(),
-            en: pie.into(),
-            otros: Default::default(),
+            es: footer.into(),
+            en: footer.into(),
+            others: Default::default(),
         },
         font_title: None,
         font_rules: None,
-        title_squeeze_min: ESTRECHADO_DEFECTO,
-        title_squeeze_base: ESTRECHADO_BASE_DEFECTO,
+        title_squeeze_min: DEFAULT_SQUEEZE_MIN,
+        title_squeeze_base: DEFAULT_SQUEEZE_BASE,
         weight_title: None,
         weight_type: None,
         weight_rules: None,
@@ -174,13 +174,13 @@ fn coleccion(original: OriginalName, pie: &str) -> Collection {
     }
 }
 
-fn simbolos(dir: &Path) -> Simbolos {
-    let mut s = Simbolos::nuevos();
+fn symbols(dir: &Path) -> Symbols {
+    let mut s = Symbols::empty();
     for f in std::fs::read_dir(dir).unwrap().flatten() {
         let p = f.path();
         if p.extension().is_some_and(|e| e == "svg") {
             let n = p.file_stem().unwrap().to_string_lossy().replace('_', "/");
-            let _ = s.cargar(&n, &std::fs::read(&p).unwrap());
+            let _ = s.load(&n, &std::fs::read(&p).unwrap());
         }
     }
     s
@@ -188,41 +188,41 @@ fn simbolos(dir: &Path) -> Simbolos {
 
 fn main() {
     let a: Vec<PathBuf> = std::env::args().skip(1).map(PathBuf::from).collect();
-    let (simb, artes, salida) = (&a[0], &a[1], &a[2]);
-    let ancho: u32 = a
+    let (symbols_path, arts, output) = (&a[0], &a[1], &a[2]);
+    let width: u32 = a
         .get(3)
         .and_then(|s| s.to_str()?.parse().ok())
         .unwrap_or(1060);
-    std::fs::create_dir_all(salida).unwrap();
-    let mut mapa = HashMap::new();
+    std::fs::create_dir_all(output).unwrap();
+    let mut map = HashMap::new();
     for n in ["veldanava", "milim", "reino", "emblema"] {
-        let i = image::open(artes.join(format!("{n}.png")))
+        let i = image::open(arts.join(format!("{n}.png")))
             .unwrap()
             .to_rgba8();
-        mapa.insert(n.to_string(), Arc::new(i));
+        map.insert(n.to_string(), Arc::new(i));
     }
-    let disco = Disco(mapa);
-    let pack = Pack::de_fabrica().unwrap();
-    let simbolos = simbolos(simb);
-    let rec = Recursos {
+    let disk = DiskImages(map);
+    let pack = Pack::factory_default().unwrap();
+    let symbols = symbols(symbols_path);
+    let rec = Resources {
         pack: &pack,
-        simbolos: &simbolos,
-        imagenes: &disco,
+        symbols: &symbols,
+        images: &disk,
     };
-    let mut motor = Motor::de_fabrica().unwrap();
+    let mut engine = Engine::factory_default().unwrap();
 
-    let rts = coleccion(
+    let rts = collection(
         OriginalName::Footer,
         "{num}\t{rarity}\t{original}\n{set}★{lang}\t{brush} {artist}",
     );
-    let isekai = coleccion(
+    let isekai = collection(
         OriginalName::Ribbon,
         "{year} • MTG • {lang} • {brush} {credit}",
     );
 
-    let veldanava = diseno(
+    let veldanava = design_of(
         DesignStyle::Borderless,
-        cara(
+        face(
             "Progenitus",
             "Progenitus",
             "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}",
@@ -242,9 +242,9 @@ fn main() {
         "0002",
         "normal",
     );
-    let mut milim = diseno(
+    let mut milim = design_of(
         DesignStyle::Extended,
-        cara(
+        face(
             "Arcades, the Strategist",
             "Arcades, el Estratega",
             "{1}{G}{W}{U}",
@@ -265,9 +265,9 @@ fn main() {
         "normal",
     );
     milim.collection = Some("rts".into());
-    let reino = diseno(
+    let kingdom = design_of(
         DesignStyle::FullArt,
-        cara(
+        face(
             "Plains",
             "Llanura",
             "",
@@ -284,11 +284,11 @@ fn main() {
         "0076",
         "normal",
     );
-    let mut reino = reino;
-    reino.card.color_identity = vec!["W".into()];
-    let zegion = diseno(
+    let mut kingdom = kingdom;
+    kingdom.card.color_identity = vec!["W".into()];
+    let zegion = design_of(
         DesignStyle::Borderless,
-        cara(
+        face(
             "Moonsilver Key",
             "Llave de plata lunar",
             "{2}",
@@ -308,9 +308,9 @@ fn main() {
         "0058",
         "normal",
     );
-    let mut bicolor = diseno(
+    let mut two_color = design_of(
         DesignStyle::Classic,
-        cara(
+        face(
             "Wall of Mulch",
             "Muro de mantillo",
             "{1}{G}{U}",
@@ -330,10 +330,10 @@ fn main() {
         "0003",
         "normal",
     );
-    bicolor.collection = Some("rts".into());
-    let ficha = diseno(
+    two_color.collection = Some("rts".into());
+    let token = design_of(
         DesignStyle::Borderless,
-        cara(
+        face(
             "Warrior",
             "Guerrero",
             "",
@@ -351,32 +351,32 @@ fn main() {
         "token",
     );
 
-    let casos: Vec<(&str, &CardDesign, &Collection)> = vec![
+    let cases: Vec<(&str, &CardDesign, &Collection)> = vec![
         ("veldanava", &veldanava, &rts),
         ("milim", &milim, &isekai),
-        ("reino", &reino, &rts),
+        ("reino", &kingdom, &rts),
         ("zegion", &zegion, &rts),
-        ("bicolor", &bicolor, &isekai),
-        ("ficha", &ficha, &rts),
+        ("bicolor", &two_color, &isekai),
+        ("ficha", &token, &rts),
     ];
-    for (n, d, c) in casos {
-        let e = efectivo(d, Some(c));
+    for (n, d, c) in cases {
+        let e = effective(d, Some(c));
         for lang in [DesignLang::Es, DesignLang::En] {
             let t = Instant::now();
             let r = render(
-                &mut motor,
+                &mut engine,
                 &e,
                 0,
                 lang,
                 &rec,
                 CardSize::MTG,
-                ancho,
-                Salida::Pantalla,
+                width,
+                RenderTarget::Screen,
             )
             .unwrap();
             let l = if lang == DesignLang::Es { "es" } else { "en" };
-            println!("{n} {l}: {:?} {:?}", t.elapsed(), r.avisos);
-            r.imagen.save(salida.join(format!("{n}-{l}.png"))).unwrap();
+            println!("{n} {l}: {:?} {:?}", t.elapsed(), r.warnings);
+            r.image.save(output.join(format!("{n}-{l}.png"))).unwrap();
         }
     }
 }

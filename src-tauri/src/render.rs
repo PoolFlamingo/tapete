@@ -43,7 +43,7 @@ pub struct PreviewParams {
     /// (con el idioma de la casilla, `Slot.sello`); el editor, las listas y la mesa no.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub sello: Option<proxy_core::diseno::modelo::DesignLang>,
+    pub sello: Option<proxy_core::design::model::DesignLang>,
 }
 
 /// La especificación de render de una casilla del plan, para imprimir.
@@ -200,7 +200,7 @@ mod tests {
                 h: 129.0,
             },
             bleed_full_mm: 1.5,
-            seal: proxy_core::diseno::modelo::DesignLang::Es,
+            seal: proxy_core::design::model::DesignLang::Es,
         }
     }
 
@@ -268,7 +268,7 @@ mod tests {
     /// la casilla); en el PDF, nunca en la imagen (va encima como texto).
     #[test]
     fn el_sello_va_en_la_miniatura_y_nunca_pintado_en_la_imagen_del_pdf() {
-        use proxy_core::diseno::modelo::DesignLang;
+        use proxy_core::design::model::DesignLang;
         let img = imagen(ImageOrigin::ScryfallPng);
         let mut p = params();
         assert!(spec_de_miniatura("b", &img, &p, 244).seal.is_none());

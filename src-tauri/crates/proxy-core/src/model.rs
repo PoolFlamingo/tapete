@@ -264,7 +264,7 @@ pub struct DeckCard {
     /// decks 1.x se leen igual y las cartas subidas a mano no lo llevan.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub design: Option<crate::diseno::modelo::CardDesign>,
+    pub design: Option<crate::design::model::CardDesign>,
     /// Una marca fija para organizar el deck (no cambia lo que se imprime):
     /// variante de diseño, opcional o banquillo. Las marcadas no cuentan para
     /// el tamaño del mazo, las copias ni las estadísticas (`cuentan`).
@@ -614,7 +614,7 @@ pub struct PrintSettings {
     /// En qué idioma salen las cartas diseñadas (inglés de fábrica, como la
     /// app; los decks guardados sin este campo siguen en español).
     #[serde(default)]
-    pub design_lang: crate::diseno::modelo::DesignLang,
+    pub design_lang: crate::design::model::DesignLang,
     /// Las cartas grandes (planos, planes, Vanguard) llevan en dúplex el
     /// reverso del deck; si no, el dorso va en blanco (sus reversos son otros).
     #[serde(default)]
@@ -646,7 +646,7 @@ impl Default for PrintSettings {
             encoding: Encoding::default(),
             row_offsets: RowOffsets::default(),
             split_every: None,
-            design_lang: crate::diseno::modelo::DesignLang::En,
+            design_lang: crate::design::model::DesignLang::En,
             big_cards_back: false,
         }
     }

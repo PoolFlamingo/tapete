@@ -11,40 +11,40 @@
 //! milímetros con `px_por_mm`. Nada lee letras del sistema: solo las que se
 //! cargan aquí, para que el resultado sea igual en cualquier equipo.
 
-pub mod borrador;
-pub mod componer;
-pub mod cuerpos;
-pub mod efectivo;
+pub mod bodies;
+pub mod compose;
+pub mod draft;
+pub mod effective;
 pub mod emoji;
-pub mod estructura;
-pub mod letras;
-pub mod maquetacion;
-pub mod modelo;
+pub mod engine_texts;
+pub mod fonts;
+pub mod language_types;
+pub mod layout_engine;
+pub mod model;
 pub mod pack;
-pub mod pintar;
+pub mod paint;
 pub mod render;
-pub mod simbolos;
-pub mod texto;
-pub mod textos_motor;
-pub mod tipos_idiomas;
+pub mod structure;
+pub mod symbols;
+pub mod text;
 
 /// Lo que puede fallar al diseñar.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum DisenoError {
+pub enum DesignError {
     #[error("el fichero no es una letra válida")]
-    LetraNoValida,
+    InvalidFont,
     #[error("símbolo dañado: {0}")]
-    SimboloNoValido(String),
+    InvalidSymbol(String),
     #[error("lienzo de tamaño imposible")]
-    Lienzo,
+    Canvas,
 }
 
 /// Versión del motor de render: entra en la huella, así que subirla rehace
 /// todos los renders de diseños.
-pub const VERSION_MOTOR: u32 = 5;
+pub const ENGINE_VERSION: u32 = 5;
 
 /// Puntos tipográficos a milímetros.
-pub const MM_POR_PT: f32 = 25.4 / 72.0;
+pub const MM_PER_PT: f32 = 25.4 / 72.0;
 
 /// Un color RGBA sin premultiplicar.
 pub type Color = [u8; 4];

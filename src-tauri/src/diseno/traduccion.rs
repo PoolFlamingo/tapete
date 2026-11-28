@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use proxy_core::diseno::borrador::nombre_corto;
+use proxy_core::design::draft::short_name;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -98,7 +98,7 @@ fn con_tilde(texto: &str, nombre: &str) -> String {
     let mut t = texto.to_string();
     if !nombre.is_empty() {
         t = t.replace(nombre, "~");
-        if let Some(corto) = nombre_corto(nombre).filter(|c| *c != nombre && c.len() > 2) {
+        if let Some(corto) = short_name(nombre).filter(|c| *c != nombre && c.len() > 2) {
             t = t.replace(corto, "~");
         }
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Aviso } from "@/bindings/Aviso";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import { esGrave, MAQUETACIONES, nivelAviso, textoAviso } from "../textos";
 
 /** Un `t()` de mentira: sin traducir, solo rellena las variables (y marca las que falten). */
@@ -7,7 +7,7 @@ const t = (es: string, p?: Record<string, string | number>) =>
 	es.replace(/\{(\w+)\}/g, (_, k) => (p?.[k] != null ? String(p[k]) : `FALTA:${k}`));
 
 /** Uno de cada tipo: si Rust añade otro, el `switch` deja de compilar. */
-const TODOS: Aviso[] = [
+const TODOS: DesignWarning[] = [
 	{ kind: "sinTextoOficial" },
 	{ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 },
 	{ kind: "tituloReducido", hueco: "titulo" },

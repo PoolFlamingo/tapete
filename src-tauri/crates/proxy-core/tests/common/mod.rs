@@ -8,16 +8,16 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use image::{Rgba, RgbaImage};
-use proxy_core::diseno::pack::Pack;
-use proxy_core::diseno::render::{Imagenes, Motor};
-use proxy_core::diseno::simbolos::Simbolos;
+use proxy_core::design::pack::Pack;
+use proxy_core::design::render::{Engine, ImageSource};
+use proxy_core::design::symbols::Symbols;
 use proxy_core::model::{FaceImage, ImageOrigin};
 
 pub const WIDTH: u32 = 420;
 
 pub struct Arts(pub HashMap<String, Arc<RgbaImage>>);
 
-impl Imagenes for Arts {
+impl ImageSource for Arts {
     fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         self.0.get(blob).cloned()
     }
@@ -59,8 +59,8 @@ pub fn emblem() -> RgbaImage {
 
 /// Símbolos de prueba dibujados aquí: un círculo de color y una marca
 /// distinta por símbolo (sin texto, que usvg no pinta sin letras).
-pub fn symbols() -> Simbolos {
-    let mut s = Simbolos::nuevos();
+pub fn symbols() -> Symbols {
+    let mut s = Symbols::empty();
     let colors = [
         (
             "W",
@@ -101,7 +101,7 @@ pub fn symbols() -> Simbolos {
         let svg = format!(
             r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="{background}"/><path d="{mark}" fill="#111111"/></svg>"##
         );
-        s.cargar(c, svg.as_bytes()).unwrap();
+        s.load(c, svg.as_bytes()).unwrap();
     }
     s
 }
@@ -158,18 +158,14 @@ pub fn pack_balatro() -> (PathBuf, PathBuf, Pack) {
             }
         }
     }
-    (
-        base,
-        output,
-        Pack::cargar_con_imagenes(files, images).unwrap(),
-    )
+    (base, output, Pack::load_with_images(files, images).unwrap())
 }
 
-pub fn balatro_engine(base: &std::path::Path) -> Motor {
-    let mut engine = Motor::de_fabrica().unwrap();
+pub fn balatro_engine(base: &std::path::Path) -> Engine {
+    let mut engine = Engine::factory_default().unwrap();
     engine
-        .letras
-        .cargar(std::fs::read(base.join("fonts/m6x11plus.ttf")).unwrap())
+        .fonts
+        .load(std::fs::read(base.join("fonts/m6x11plus.ttf")).unwrap())
         .unwrap();
     engine
 }

@@ -13,11 +13,11 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use image::RgbaImage;
-use proxy_core::diseno::letras::Letras;
-use proxy_core::diseno::modelo::{DesignLang, Escritura};
-use proxy_core::diseno::pack::{Pack, PackError};
-use proxy_core::diseno::render::{Imagenes, Motor};
-use proxy_core::diseno::simbolos::Simbolos;
+use proxy_core::design::fonts::Fonts;
+use proxy_core::design::model::{DesignLang, WritingSystem};
+use proxy_core::design::pack::{Pack, PackError};
+use proxy_core::design::render::{Engine, ImageSource};
+use proxy_core::design::symbols::Symbols;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -77,7 +77,7 @@ pub struct EstiloPropio {
     /// elige el de la interfaz o, si no está, el inglés; si no, el id).
     pub nombres: BTreeMap<String, String>,
     /// El de serie del que hereda (y al que se cae sin el pack).
-    pub base: proxy_core::diseno::modelo::DesignStyle,
+    pub base: proxy_core::design::model::DesignStyle,
     /// Las variantes que se pueden elegir.
     pub variantes: Vec<VariantePack>,
 }
@@ -111,7 +111,7 @@ struct Indice {
 }
 
 struct Estado {
-    simbolos: Arc<Simbolos>,
+    simbolos: Arc<Symbols>,
     huella_simbolos: String,
     fecha_simbolos: Option<i64>,
     packs: BTreeMap<String, Arc<Pack>>,
@@ -132,7 +132,7 @@ pub struct Recursos {
 
 /// Lo que necesita un render, ya resuelto.
 pub struct Instantanea {
-    pub simbolos: Arc<Simbolos>,
+    pub simbolos: Arc<Symbols>,
     pub pack: Arc<Pack>,
     /// Huella de letras + pack + símbolos (entra en la huella del render).
     pub huella: String,
@@ -157,13 +157,15 @@ impl Instantanea {
 fn leer_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
     let mut v = Vec::new();
     for lang in DesignLang::TODOS {
-        if matches!(lang.escritura(), Escritura::Latina | Escritura::Cirilica) {
+        if matches!(
+            lang.writing_system(),
+            WritingSystem::Latin | WritingSystem::Cyrillic
+        ) {
             continue;
         }
-        if let Ok(datos) = std::fs::read(
-            dir.join("letras-cjk")
-                .join(format!("{}.ttf", lang.codigo())),
-        ) {
+        if let Ok(datos) =
+            std::fs::read(dir.join("letras-cjk").join(format!("{}.ttf", lang.code())))
+        {
             v.push((lang, huella(&datos), Arc::new(datos)));
         }
     }
@@ -181,8 +183,8 @@ fn leer_letras(dir: &Path) -> Vec<(LetraInfo, Arc<Vec<u8>>)> {
         let Ok(datos) = std::fs::read(&p) else {
             continue;
         };
-        let mut l = Letras::nuevas();
-        if let Ok(familias) = l.cargar(datos.clone()) {
+        let mut l = Fonts::empty();
+        if let Ok(familias) = l.load(datos.clone()) {
             v.push((
                 LetraInfo {
                     id: huella(&datos),
@@ -244,7 +246,7 @@ fn leer_carpeta(base: &Path) -> AppResult<Ficheros> {
 }
 
 fn cargar_pack(f: Ficheros) -> Result<Pack, PackError> {
-    Pack::cargar_con_imagenes(f.textos, f.imagenes)
+    Pack::load_with_images(f.textos, f.imagenes)
 }
 
 /// Como `cargar_pack`, para el pack de la carpeta `id`: el de los marcos
@@ -259,7 +261,7 @@ fn cargar_pack_de(id: &std::ffi::OsStr, f: Ficheros) -> Result<Pack, PackError> 
 
 fn leer_packs(dir: &Path) -> BTreeMap<String, Arc<Pack>> {
     let mut m = BTreeMap::new();
-    if let Ok(p) = Pack::de_fabrica() {
+    if let Ok(p) = Pack::factory_default() {
         m.insert("builtin".to_string(), Arc::new(p));
     }
     if let Ok(entradas) = std::fs::read_dir(dir.join("marcos")) {
@@ -279,8 +281,8 @@ fn leer_packs(dir: &Path) -> BTreeMap<String, Arc<Pack>> {
     m
 }
 
-fn leer_simbolos(dir: &Path) -> (Simbolos, String, Option<i64>) {
-    let mut s = Simbolos::nuevos();
+fn leer_simbolos(dir: &Path) -> (Symbols, String, Option<i64>) {
+    let mut s = Symbols::empty();
     let base = dir.join("simbolos");
     let indice: Option<Indice> = std::fs::read(base.join("indice.json"))
         .ok()
@@ -291,7 +293,7 @@ fn leer_simbolos(dir: &Path) -> (Simbolos, String, Option<i64>) {
     let mut h = Sha256::new();
     for (codigo, fichero) in &indice.simbolos {
         if let Ok(svg) = std::fs::read(base.join(fichero)) {
-            if s.cargar(codigo, &svg).is_ok() {
+            if s.load(codigo, &svg).is_ok() {
                 h.update(codigo.as_bytes());
                 h.update(&svg);
             }
@@ -313,23 +315,23 @@ fn nombre_fichero(codigo: &str) -> String {
 fn info_de(p: &Pack) -> PackInfo {
     PackInfo {
         id: p.def.id.clone(),
-        nombre: p.def.nombre.clone(),
+        nombre: p.def.name.clone(),
         importado: p.def.id != "builtin",
-        estilos: p.def.estilos.keys().cloned().collect(),
+        estilos: p.def.styles.keys().cloned().collect(),
         estilos_propios: p
             .def
-            .estilos
+            .styles
             .iter()
-            .filter(|(id, _)| !proxy_core::diseno::pack::ESTILOS_DE_SERIE.contains(&id.as_str()))
+            .filter(|(id, _)| !proxy_core::design::pack::STOCK_STYLES.contains(&id.as_str()))
             .map(|(id, e)| EstiloPropio {
                 id: id.clone(),
-                nombres: e.nombre.clone(),
+                nombres: e.name.clone(),
                 base: serde_json::from_value(serde_json::Value::String(
                     e.base.clone().unwrap_or_else(|| "classic".into()),
                 ))
-                .unwrap_or(proxy_core::diseno::modelo::DesignStyle::Classic),
+                .unwrap_or(proxy_core::design::model::DesignStyle::Classic),
                 variantes: e
-                    .variantes
+                    .variants
                     .iter()
                     .map(|(vid, n)| VariantePack {
                         id: vid.clone(),
@@ -338,24 +340,27 @@ fn info_de(p: &Pack) -> PackInfo {
                     .collect(),
             })
             .collect(),
-        sustitutos: proxy_core::diseno::pack::ESTILOS_DE_SERIE
+        sustitutos: proxy_core::design::pack::STOCK_STYLES
             .iter()
-            .filter_map(|serie| Some((serie.to_string(), p.propio_para(serie)?.to_string())))
+            .filter_map(|serie| Some((serie.to_string(), p.substitute_for(serie)?.to_string())))
             .collect(),
-        origen: p.def.origen.clone(),
+        origen: p.def.origin.clone(),
     }
 }
 
 fn de_pack(e: PackError) -> AppError {
     let a = AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_invalido");
     match e {
-        PackError::FaltaFichero(f) => a.with("falta", f),
-        PackError::FaltaHueco { estilo, hueco } => a.with("estilo", estilo).with("hueco", hueco),
-        PackError::FaltaEstilo(s) => a.with("estilo", s),
+        PackError::MissingFile(f) => a.with("falta", f),
+        PackError::MissingSlot {
+            style: estilo,
+            slot: hueco,
+        } => a.with("estilo", estilo).with("hueco", hueco),
+        PackError::MissingStyle(s) => a.with("estilo", s),
         PackError::Color(c) => a.with("color", c),
         PackError::Version(v) => a.with("version", v),
         PackError::Json(j) => a.with("detalle", j),
-        PackError::Expresion(x) => a.with("expresion", x),
+        PackError::Expression(x) => a.with("expresion", x),
     }
 }
 
@@ -401,13 +406,18 @@ impl Recursos {
             .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detalle", "sin pack"))?;
         let letras: Vec<&str> = e.letras.iter().map(|(i, _)| i.id.as_str()).collect();
         // Los símbolos del pack (si trae) por encima de los de Scryfall.
-        let simbolos = match &p.simbolos {
-            Some(propios) => Arc::new(e.simbolos.con_propios(propios.clone())),
+        let simbolos = match &p.symbols {
+            Some(propios) => Arc::new(e.simbolos.with_custom(propios.clone())),
             None => e.simbolos.clone(),
         };
         Ok(Instantanea {
             simbolos,
-            huella: format!("{}|{}|{}", p.huella, e.huella_simbolos, letras.join(",")),
+            huella: format!(
+                "{}|{}|{}",
+                p.fingerprint,
+                e.huella_simbolos,
+                letras.join(",")
+            ),
             pack: p,
             generacion: self.generacion.load(Ordering::SeqCst),
             huellas_cjk: e.cjk.iter().map(|(l, h, _)| (*l, h.clone())).collect(),
@@ -419,7 +429,7 @@ impl Recursos {
     pub fn simbolos_info(&self) -> AppResult<SimbolosInfo> {
         let e = self.leer()?;
         Ok(SimbolosInfo {
-            cargados: e.simbolos.de_scryfall() as u32,
+            cargados: e.simbolos.scryfall_count() as u32,
             fecha: e.fecha_simbolos,
         })
     }
@@ -432,7 +442,7 @@ impl Recursos {
             e.fecha_simbolos.is_some_and(|f| {
                 let edad = crate::store::ahora_ms() - f;
                 edad >= 0 && (edad as u128) < CADUCA_SIMBOLOS.as_millis()
-            }) && e.simbolos.de_scryfall() > 0
+            }) && e.simbolos.scryfall_count() > 0
         };
         if frescos && !forzar {
             return Ok(());
@@ -503,9 +513,9 @@ impl Recursos {
 
     /// Importa una letra ya leída (`ext`: `ttf` u `otf`).
     pub fn importar_letra_datos(&self, datos: Vec<u8>, ext: &str) -> AppResult<LetraInfo> {
-        let mut l = Letras::nuevas();
+        let mut l = Fonts::empty();
         let familias = l
-            .cargar(datos.clone())
+            .load(datos.clone())
             .map_err(|_| AppError::new(ErrorCode::Unsupported))?;
         let id = huella(&datos);
         escribir_atomico(
@@ -537,7 +547,7 @@ impl Recursos {
             &self
                 .dir
                 .join("letras-cjk")
-                .join(format!("{}.ttf", lang.codigo())),
+                .join(format!("{}.ttf", lang.code())),
             &datos,
         )?;
         let mut e = self.escribir()?;
@@ -573,7 +583,7 @@ impl Recursos {
         } else {
             leer_zip(ruta)?
         };
-        let p = Pack::cargar_con_imagenes(ficheros.textos.clone(), ficheros.imagenes.clone())
+        let p = Pack::load_with_images(ficheros.textos.clone(), ficheros.imagenes.clone())
             .map_err(de_pack)?;
         let id: String = p
             .def
@@ -631,7 +641,7 @@ impl Recursos {
     }
 
     /// Ejecuta `f` con el motor de este hilo, rehecho si cambiaron las letras.
-    pub fn con_motor<R>(&self, f: impl FnOnce(&mut Motor) -> R) -> AppResult<R> {
+    pub fn con_motor<R>(&self, f: impl FnOnce(&mut Engine) -> R) -> AppResult<R> {
         let generacion = self.generacion.load(Ordering::SeqCst);
         let (letras, cjk) = {
             let e = self.leer()?;
@@ -653,13 +663,13 @@ impl Recursos {
         let mut m = match guardado {
             Some((_, m)) => m,
             None => {
-                let mut m = Motor::de_fabrica()
+                let mut m = Engine::factory_default()
                     .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
                 for d in &letras {
-                    let _ = m.letras.cargar(d.as_ref().clone());
+                    let _ = m.fonts.load(d.as_ref().clone());
                 }
                 for (l, d) in &cjk {
-                    let _ = m.letras.cargar_cjk(d.as_ref().clone(), l.escritura());
+                    let _ = m.fonts.load_cjk(d.as_ref().clone(), l.writing_system());
                 }
                 m
             }
@@ -674,7 +684,7 @@ impl Recursos {
 // `thread_local!` de ese destino).
 thread_local! {
     #[allow(clippy::missing_const_for_thread_local)]
-    static MOTORES: RefCell<Vec<(u64, Motor)>> = const { RefCell::new(Vec::new()) };
+    static MOTORES: RefCell<Vec<(u64, Engine)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// `ttf` u `otf` según la cabecera del fichero (`OTTO` = CFF; `0x00010000` y
@@ -756,7 +766,7 @@ pub struct CacheImagenes {
 
 const MAX_CACHE: usize = 12;
 
-impl Imagenes for ImagenesDelAlmacen<'_> {
+impl ImageSource for ImagenesDelAlmacen<'_> {
     fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         if let Ok(g) = self.cache.m.lock() {
             if let Some(i) = g.0.get(blob) {
@@ -801,11 +811,11 @@ mod tests {
         let info = r.importar_letra(&ttf).unwrap();
         assert_eq!(info.familias, vec!["Caladea".to_string()]);
         assert!(r.instantanea("builtin").unwrap().generacion > g0);
-        assert!(r.con_motor(|m| m.letras.tiene("Caladea")).unwrap());
+        assert!(r.con_motor(|m| m.fonts.has("Caladea")).unwrap());
         // Dentro de otro render en el mismo hilo (rayon, mientras reescala,
         // le da al hilo otra carta del trabajo): otro motor, sin pánico.
         assert!(r
-            .con_motor(|_| r.con_motor(|m| m.letras.tiene("Caladea")).unwrap())
+            .con_motor(|_| r.con_motor(|m| m.fonts.has("Caladea")).unwrap())
             .unwrap());
         // Un texto con extensión de letra no vale.
         let falsa = dir.path().join("falsa.ttf");
@@ -835,8 +845,8 @@ mod tests {
 
         // Un pack: el de la casa con otro id, desde una carpeta.
         let carpeta = dir.path().join("mipack");
-        let casa = Pack::de_fabrica().unwrap();
-        for (k, v) in &casa.ficheros {
+        let casa = Pack::factory_default().unwrap();
+        for (k, v) in &casa.files {
             let v = if k == "pack.json" {
                 v.replacen("\"id\": \"builtin\"", "\"id\": \"mio\"", 1)
             } else {

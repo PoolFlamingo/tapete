@@ -6,10 +6,10 @@
 use std::collections::{HashMap, VecDeque};
 
 use image::RgbaImage;
-use proxy_core::diseno::efectivo::DisenoEfectivo;
-use proxy_core::diseno::maquetacion::maquetacion;
-use proxy_core::diseno::modelo::{ArtFraming, Aviso, CardDesign, DesignLang, DesignStatus};
-use proxy_core::diseno::render::Salida;
+use proxy_core::design::effective::EffectiveDesign;
+use proxy_core::design::layout_engine::card_layout;
+use proxy_core::design::model::{ArtFraming, CardDesign, DesignLang, DesignStatus, DesignWarning};
+use proxy_core::design::render::RenderTarget;
 use proxy_core::model::{BackSpec, CardEdits, CardSize, CardSource, DeckCard, ImageOrigin};
 
 use serde::{Deserialize, Serialize};
@@ -25,12 +25,12 @@ pub const ANCHO_MINIATURA: u32 = 1000;
 
 #[derive(Default)]
 pub struct Vistas {
-    m: HashMap<String, (DisenoEfectivo, u32, DesignLang)>,
+    m: HashMap<String, (EffectiveDesign, u32, DesignLang)>,
     orden: VecDeque<String>,
 }
 
 impl Vistas {
-    fn meter(&mut self, huella: String, v: (DisenoEfectivo, u32, DesignLang)) {
+    fn meter(&mut self, huella: String, v: (EffectiveDesign, u32, DesignLang)) {
         if !self.m.contains_key(&huella) {
             self.orden.push_back(huella.clone());
         }
@@ -42,7 +42,7 @@ impl Vistas {
         }
     }
 
-    pub fn get(&self, huella: &str) -> Option<(DisenoEfectivo, u32, DesignLang)> {
+    pub fn get(&self, huella: &str) -> Option<(EffectiveDesign, u32, DesignLang)> {
         self.m.get(huella).cloned()
     }
 }
@@ -88,9 +88,9 @@ pub fn imagen(state: &AppState, huella: &str, ancho: u32) -> AppResult<Vec<u8>> 
         lang,
         CardSize::MTG,
         ancho,
-        Salida::Pantalla,
+        RenderTarget::Screen,
     )?;
-    let bytes = proxy_core::imaging::encode::png(&r.imagen)?;
+    let bytes = proxy_core::imaging::encode::png(&r.image)?;
     let _ = crate::store::blobs::escribir_atomico(&ruta, &bytes);
     Ok(bytes)
 }
@@ -181,21 +181,21 @@ pub fn capa(
     let Some(c) = pintar_capa(state, &e, cara, lang, ancho)? else {
         return Ok(None);
     };
-    let tiene_arte = e.design.faces.get(c.cara).is_some_and(|f| f.art.is_some());
+    let tiene_arte = e.design.faces.get(c.face).is_some_and(|f| f.art.is_some());
     if !tiene_arte {
         return Ok(None);
     }
     let info = CapaInfo {
         huella: h,
-        arte: c.arte,
+        arte: c.art,
         extension: c.extension,
-        fondo: c.fondo,
-        radio: c.radio,
-        cara: c.cara as u32,
-        giro: c.giro,
+        fondo: c.background,
+        radio: c.radius,
+        cara: c.face as u32,
+        giro: c.rotation,
     };
     let _ =
-        crate::store::blobs::escribir_atomico(&ruta, &proxy_core::imaging::encode::png(&c.imagen)?);
+        crate::store::blobs::escribir_atomico(&ruta, &proxy_core::imaging::encode::png(&c.image)?);
     if let Ok(b) = serde_json::to_vec(&info) {
         let _ = crate::store::blobs::escribir_atomico(&ruta_info, &b);
     }
@@ -216,7 +216,7 @@ pub fn imagen_capa(state: &AppState, huella: &str, ancho: u32) -> AppResult<Vec<
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("diseno", huella))?;
     let c = pintar_capa(state, &e, cara, lang, ancho)?
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("diseno", huella))?;
-    let bytes = proxy_core::imaging::encode::png(&c.imagen)?;
+    let bytes = proxy_core::imaging::encode::png(&c.image)?;
     let _ = crate::store::blobs::escribir_atomico(&ruta, &bytes);
     Ok(bytes)
 }
@@ -229,7 +229,7 @@ pub fn arte_reducido(
     blob: &str,
     lado: u32,
 ) -> AppResult<(Vec<u8>, &'static str)> {
-    use proxy_core::diseno::render::Imagenes;
+    use proxy_core::design::render::ImageSource;
     let dir = state.carpeta_renders().join("b");
     let (jpg, png) = (
         dir.join(format!("{blob}-{lado}.jpg")),
@@ -249,7 +249,7 @@ pub fn arte_reducido(
     let img = imagenes
         .image(blob)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("blob", blob))?;
-    let r = proxy_core::diseno::render::reducida(&img, lado);
+    let r = proxy_core::design::render::shrunk(&img, lado);
     let (bytes, tipo, ruta) = if r.pixels().any(|p| p[3] < 255) {
         (proxy_core::imaging::encode::png(&r)?, "image/png", png)
     } else {
@@ -265,15 +265,25 @@ pub fn arte_reducido(
 
 /// Los avisos de un diseño (texto que no cabe, símbolos que faltan…), sin
 /// guardar nada.
-pub fn avisos(state: &AppState, d: &CardDesign, lang: DesignLang) -> AppResult<Vec<Aviso>> {
+pub fn avisos(state: &AppState, d: &CardDesign, lang: DesignLang) -> AppResult<Vec<DesignWarning>> {
     let cols = colecciones_por_id(state)?;
     let e = efectivo_de(d, &cols);
     let mut v = Vec::new();
-    if e.coleccion_perdida {
-        v.push(Aviso::ColeccionPerdida);
+    if e.collection_lost {
+        v.push(DesignWarning::CollectionLost);
     }
     for cara in 0..d.faces.len().max(1) as u32 {
-        for a in pintar(state, &e, cara, lang, CardSize::MTG, 300, Salida::Impresion)?.avisos {
+        for a in pintar(
+            state,
+            &e,
+            cara,
+            lang,
+            CardSize::MTG,
+            300,
+            RenderTarget::Print,
+        )?
+        .warnings
+        {
             if !v.contains(&a) {
                 v.push(a);
             }
@@ -308,10 +318,10 @@ pub fn aplicar(
         lang,
         CardSize::MTG,
         ANCHO_MINIATURA,
-        Salida::Impresion,
+        RenderTarget::Print,
     )?;
-    let front = guardar_miniatura(state, &frente.imagen)?;
-    let dos_caras = d.faces.len() >= 2 && maquetacion(&d.card).0.caras_impresas() == 2;
+    let front = guardar_miniatura(state, &frente.image)?;
+    let dos_caras = d.faces.len() >= 2 && card_layout(&d.card).0.printed_faces() == 2;
     let back = if dos_caras {
         let atras = pintar(
             state,
@@ -320,10 +330,10 @@ pub fn aplicar(
             lang,
             CardSize::MTG,
             ANCHO_MINIATURA,
-            Salida::Impresion,
+            RenderTarget::Print,
         )?;
         BackSpec::Dfc {
-            image: guardar_miniatura(state, &atras.imagen)?,
+            image: guardar_miniatura(state, &atras.image)?,
         }
     } else {
         // Si antes era una DFC de Scryfall y el diseño es de una sola cara,
@@ -335,7 +345,7 @@ pub fn aplicar(
     };
     let mut nueva = card.clone();
     // Una ficha de otra fuente sigue vinculada a ella (sin id de Scryfall).
-    nueva.source = match &d.card.externa {
+    nueva.source = match &d.card.external {
         Some(r) if d.card.scryfall_id.is_empty() => CardSource::Custom {
             scryfall_id: None,
             external: Some(r.clone()),
@@ -368,8 +378,8 @@ pub fn rehacer(
         let Some(d) = &c.design else { continue };
         // Un diseño guardado con el tipo en inglés («Land») se arregla.
         let mut arreglado = d.clone();
-        let tipos = proxy_core::diseno::borrador::arreglar_tipos_es(&mut arreglado.card)
-            | proxy_core::diseno::borrador::arreglar_tipos(&mut arreglado.card, lang);
+        let tipos = proxy_core::design::draft::fix_spanish_types(&mut arreglado.card)
+            | proxy_core::design::draft::fix_types(&mut arreglado.card, lang);
         let e = efectivo_de(&arreglado, &cols);
         if !tipos && d.thumb_key.as_deref() == Some(huella_de(state, &e, 0, lang)?.as_str()) {
             continue;
@@ -387,7 +397,7 @@ pub fn renumerar(
     cartas: &[DeckCard],
     lang: DesignLang,
 ) -> AppResult<Vec<DeckCard>> {
-    use proxy_core::diseno::borrador::numero;
+    use proxy_core::design::draft::number;
     let mut asignados: HashMap<String, String> = HashMap::new();
     let (mut n, mut f) = (0u32, 0u32);
     let mut cambiadas = Vec::new();
@@ -396,16 +406,16 @@ pub fn renumerar(
         if d.footer.number_manual {
             continue;
         }
-        let clave = d.card.clave();
+        let clave = d.card.key();
         let num = match asignados.get(&clave) {
             Some(x) => x.clone(),
             None => {
-                let x = if d.card.es_ficha() {
+                let x = if d.card.is_token() {
                     f += 1;
-                    numero(f, true)
+                    number(f, true)
                 } else {
                     n += 1;
-                    numero(n, false)
+                    number(n, false)
                 };
                 asignados.insert(clave, x.clone());
                 x
@@ -446,7 +456,7 @@ pub fn con_estado(mut d: CardDesign, listo: bool) -> CardDesign {
 mod tests {
     use super::*;
     use crate::state::{AppState, Paths};
-    use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+    use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::model::{CardMeta, FaceImage};
 
     fn estado() -> (tempfile::TempDir, AppState) {
@@ -493,12 +503,12 @@ mod tests {
                 type_line: ByLang {
                     es: "Artefacto".into(),
                     en: "Artifact".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 rules: ByLang {
                     es: "{T}: Agrega {C}{C}.".into(),
                     en: "{T}: Add {C}{C}.".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 ..FaceData::default()
             }],
@@ -525,7 +535,9 @@ mod tests {
         );
         // Sin símbolos de Scryfall descargados, se avisa.
         let av = avisos(&s, &d, DesignLang::Es).unwrap();
-        assert!(av.iter().any(|a| matches!(a, Aviso::FaltanSimbolos { .. })));
+        assert!(av
+            .iter()
+            .any(|a| matches!(a, DesignWarning::MissingSymbols { .. })));
 
         let nueva = aplicar(&s, &c, &d, DesignLang::Es).unwrap();
         let f = nueva.front.clone().unwrap();
@@ -564,7 +576,7 @@ mod tests {
 
     #[test]
     fn capa_para_mover_la_ilustracion() {
-        use proxy_core::diseno::modelo::{ArtRef, ArtSource};
+        use proxy_core::design::model::{ArtRef, ArtSource};
         let (_dir, s) = estado();
         let (c, mut d) = carta(&s);
         // Sin ilustración no hay capa.
@@ -646,7 +658,7 @@ mod tests {
                     type_line: ByLang {
                         es: if ficha { "Criatura ficha" } else { "Artefacto" }.into(),
                         en: if ficha { "Token Creature" } else { "Artifact" }.into(),
-                        otros: Default::default(),
+                        others: Default::default(),
                     },
                     ..FaceData::default()
                 }],

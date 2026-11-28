@@ -666,14 +666,14 @@ mod tests {
     }
 
     fn con_diseno(card: &mut DeckCard, arte: &FaceImage) {
-        use proxy_core::diseno::modelo::*;
+        use proxy_core::design::model::*;
         card.design = Some(CardDesign {
-            version: VERSION_DISENO,
+            version: DESIGN_VERSION,
             status: DesignStatus::Draft,
             collection: None,
             style: DesignStyle::Borderless,
-            estilo_pack: None,
-            variante_pack: None,
+            pack_style: None,
+            pack_variant: None,
             frame: None,
             faces: vec![FaceDesign {
                 art: Some(ArtRef {
@@ -682,7 +682,7 @@ mod tests {
                     framing: ArtFraming::default(),
                 }),
                 texts: ByLang::default(),
-                ajustes: None,
+                settings: None,
             }],
             before: BeforeDesign {
                 source: card.source.clone(),

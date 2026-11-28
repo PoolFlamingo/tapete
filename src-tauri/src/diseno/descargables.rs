@@ -333,13 +333,13 @@ pub async fn descargar(
 /// el de cada cara con marco propio, tras la colección).
 pub fn packs_del_deck(
     deck: &proxy_core::model::Deck,
-    colecciones: &std::collections::HashMap<String, proxy_core::diseno::modelo::Collection>,
+    colecciones: &std::collections::HashMap<String, proxy_core::design::model::Collection>,
 ) -> std::collections::BTreeSet<String> {
     let mut v = std::collections::BTreeSet::new();
     for d in deck.cards.iter().filter_map(|c| c.design.as_ref()) {
         let e = super::pintar::efectivo_de(d, colecciones);
         v.insert(e.frame.pack.clone());
-        v.extend(e.caras.iter().flatten().map(|c| c.frame.pack.clone()));
+        v.extend(e.faces.iter().flatten().map(|c| c.frame.pack.clone()));
     }
     v
 }

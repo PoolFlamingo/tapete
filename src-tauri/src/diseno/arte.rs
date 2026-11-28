@@ -3,7 +3,7 @@
 //! recortar la ilustración de una carta ya hecha del deck.
 
 use image::RgbaImage;
-use proxy_core::diseno::modelo::{ArtFraming, ArtRef, ArtSource};
+use proxy_core::design::model::{ArtFraming, ArtRef, ArtSource};
 use proxy_core::model::ImageOrigin;
 
 use crate::error::{AppError, AppResult, ErrorCode};

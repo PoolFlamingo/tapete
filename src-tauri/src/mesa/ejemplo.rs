@@ -9,7 +9,7 @@
 
 #[cfg(test)]
 mod tests {
-    use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+    use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::model::{
         BackSpec, CardEdits, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
         DECK_SCHEMA_VERSION,
@@ -55,12 +55,12 @@ mod tests {
                 type_line: ByLang {
                     es: tipo.0.into(),
                     en: tipo.1.into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 rules: ByLang {
                     es: reglas.into(),
                     en: reglas.into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 power: pt.map(|p| p.0.into()),
                 toughness: pt.map(|p| p.1.into()),

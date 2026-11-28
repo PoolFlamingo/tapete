@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use krilla::image::Image;
 use krilla::Data;
-use proxy_core::diseno::modelo::DesignLang;
+use proxy_core::design::model::DesignLang;
 use proxy_core::imaging::pipeline::{RenderSpec, Rendered};
 use proxy_core::layout::{plan, Page, PagePlan};
 use proxy_core::model::{CardEdits, Deck, PrintSettings};
@@ -26,8 +26,8 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::render::{render_para_pdf, spec_de_casilla};
 use crate::state::AppState;
 use crate::store::blobs::escribir_atomico;
-use proxy_core::diseno::efectivo::DisenoEfectivo;
-use proxy_core::diseno::render::Salida;
+use proxy_core::design::effective::EffectiveDesign;
+use proxy_core::design::render::RenderTarget;
 use proxy_core::imaging::frame::{trim_px, Target};
 use proxy_core::imaging::pipeline::{render_from_image, DesignRef};
 use proxy_core::model::DeckCard;
@@ -85,7 +85,7 @@ struct Encargo {
     especificaciones: HashMap<String, RenderSpec>,
     por_casilla: HashMap<(usize, usize), String>,
     /// Huella → diseño efectivo, para las casillas de cartas diseñadas.
-    disenos: HashMap<String, DisenoEfectivo>,
+    disenos: HashMap<String, EffectiveDesign>,
     /// En qué idiomas va el sello de cada imagen (la misma imagen puede ir en cartas de
     /// idiomas distintos, y el ancho del texto cambia dónde cabe).
     idiomas: HashMap<String, BTreeSet<DesignLang>>,
@@ -179,13 +179,13 @@ fn ruta_trozo(base: &Path, i: usize, total: usize) -> PathBuf {
 /// corte y a los PPP de la exportación; después, sangrado y codificación.
 fn render_diseno_para_pdf(
     state: &AppState,
-    e: &DisenoEfectivo,
+    e: &EffectiveDesign,
     d: &DesignRef,
     spec: &RenderSpec,
 ) -> AppResult<Rendered> {
     let (tw, _) = trim_px(spec.card, spec.target.into());
-    let r = pintar(state, e, d.face, d.lang, spec.card, tw, Salida::Impresion)?;
-    Ok(render_from_image(&r.imagen, spec)?)
+    let r = pintar(state, e, d.face, d.lang, spec.card, tw, RenderTarget::Print)?;
+    Ok(render_from_image(&r.image, spec)?)
 }
 
 /// El trabajo entero (síncrono: se lanza en un hilo aparte). `lang_app` es el idioma de la
@@ -805,7 +805,7 @@ mod tests {
     /// exacta del corte y a los PPP pedidos, y siempre igual.
     #[test]
     fn exportar_cartas_disenadas() {
-        use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+        use proxy_core::design::model::{ByLang, CardData, FaceData};
         let (dir, s) = estado();
         for (ppp, calidad, ancho) in [
             (600, Quality::Dpi600, 1488i64),
@@ -832,12 +832,12 @@ mod tests {
                         type_line: ByLang {
                             es: "Artefacto".into(),
                             en: "Artifact".into(),
-                            otros: Default::default(),
+                            others: Default::default(),
                         },
                         rules: ByLang {
                             es: format!("Carta {i} hace cosas."),
                             en: String::new(),
-                            otros: Default::default(),
+                            others: Default::default(),
                         },
                         ..FaceData::default()
                     }],
@@ -893,7 +893,7 @@ mod tests {
     /// cara 0 y la de detrás (en la hoja de dorsos) la cara 1.
     #[test]
     fn una_dfc_disenada_sale_con_cada_cara_en_su_sitio() {
-        use proxy_core::diseno::modelo::{CardData, DesignLang};
+        use proxy_core::design::model::{CardData, DesignLang};
         use proxy_core::layout::SlotFace;
         let (dir, s) = estado();
         let mut d = deck(
@@ -950,7 +950,7 @@ mod tests {
     /// a 300 PPP, una imagen de 1050 × 1500.
     #[test]
     fn un_plano_disenado_sale_grande_en_su_hoja() {
-        use proxy_core::diseno::modelo::{CardData, DesignLang};
+        use proxy_core::design::model::{CardData, DesignLang};
         let (dir, s) = estado();
         let mut d = deck(
             &s,

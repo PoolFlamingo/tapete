@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use proxy_core::diseno::componer::medida;
-use proxy_core::diseno::render::Salida;
+use proxy_core::design::compose::size_mm;
+use proxy_core::design::render::RenderTarget;
 use proxy_core::imaging::encode::{in_format, ImageEncoding};
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
 use proxy_core::model::{BackSpec, DeckCard, FaceImage, ImageFormat, PrintSettings};
@@ -79,7 +79,7 @@ fn generar(
     let mut imagen = match (&card.design, cara_diseno(card, dorso)) {
         (Some(d), Some(cara)) => {
             let e = efectivo_de(d, &colecciones_por_id(state)?);
-            let (ancho_mm, _) = medida(&e, s.card_size);
+            let (ancho_mm, _) = size_mm(&e, s.card_size);
             let ancho = (ancho_mm / 25.4 * ppp).round() as u32;
             pintar(
                 state,
@@ -88,9 +88,9 @@ fn generar(
                 s.design_lang,
                 s.card_size,
                 ancho,
-                Salida::Impresion,
+                RenderTarget::Print,
             )?
-            .imagen
+            .image
         }
         _ => {
             let img = imagen_de_cara(card, dorso, del_deck)

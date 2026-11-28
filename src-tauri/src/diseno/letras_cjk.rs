@@ -7,7 +7,7 @@
 //! `<datos de la app>/letras-cjk/<código>.ttf`. Solo la Sans: con la Serif
 //! serían el doble.
 
-use proxy_core::diseno::modelo::DesignLang;
+use proxy_core::design::model::DesignLang;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -159,10 +159,10 @@ mod tests {
             l.ruta.replace('[', "%5B").replace(']', "%5D")
         );
         let b = bajar(&http, &url, &l.sha256).await.unwrap();
-        let mut letras = proxy_core::diseno::letras::Letras::nuevas();
+        let mut letras = proxy_core::design::fonts::Fonts::empty();
         letras
-            .cargar_cjk(b, proxy_core::diseno::modelo::Escritura::Japonesa)
+            .load_cjk(b, proxy_core::design::model::WritingSystem::Japanese)
             .unwrap();
-        assert!(letras.tiene_escritura(proxy_core::diseno::modelo::Escritura::Japonesa));
+        assert!(letras.has_writing_system(proxy_core::design::model::WritingSystem::Japanese));
     }
 }

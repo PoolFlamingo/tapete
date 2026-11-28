@@ -7,7 +7,7 @@ use mesa::list::GameList;
 use mesa::model::{ImageRef, Zone, ZoneRef};
 use mesa::setup::{list_candidates, table_sections, TableCard, TableSection};
 use mesa::PlayerId;
-use proxy_core::diseno::modelo::CardDesign;
+use proxy_core::design::model::CardDesign;
 use proxy_core::model::{
     BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
 };

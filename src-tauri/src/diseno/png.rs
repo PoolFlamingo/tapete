@@ -7,10 +7,10 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::diseno::componer::medida;
-use proxy_core::diseno::maquetacion::caras_impresas;
-use proxy_core::diseno::modelo::DesignLang;
-use proxy_core::diseno::render::Salida;
+use proxy_core::design::compose::size_mm;
+use proxy_core::design::layout_engine::printed_faces;
+use proxy_core::design::model::DesignLang;
+use proxy_core::design::render::RenderTarget;
 use proxy_core::model::{CardSize, DeckCard};
 use serde::Serialize;
 use ts_rs::TS;
@@ -54,7 +54,7 @@ pub fn nombre_de_fichero(s: &str) -> String {
 
 /// Cada idioma en su carpeta, con su código (`es/`, `en/`, `fr/`…).
 fn carpeta(lang: DesignLang) -> &'static str {
-    lang.codigo()
+    lang.code()
 }
 
 /// Lo que hay que escribir: una entrada por diseño distinto, cara e idioma
@@ -73,8 +73,8 @@ fn tareas(cartas: &[DeckCard], langs: &[DesignLang]) -> Vec<Tarea> {
         // Lo que no cambia la imagen no cuenta: dos copias iguales salen una vez.
         let mut solo = d.clone();
         solo.thumb_key = None;
-        solo.status = proxy_core::diseno::modelo::DesignStatus::Draft;
-        solo.before = proxy_core::diseno::modelo::BeforeDesign {
+        solo.status = proxy_core::design::model::DesignStatus::Draft;
+        solo.before = proxy_core::design::model::BeforeDesign {
             source: proxy_core::model::CardSource::Blank,
             front: None,
             back: proxy_core::model::BackSpec::DeckDefault,
@@ -84,7 +84,7 @@ fn tareas(cartas: &[DeckCard], langs: &[DesignLang]) -> Vec<Tarea> {
         if !vistos.insert(clave) {
             continue;
         }
-        let caras = caras_impresas(&d.card) as u32;
+        let caras = printed_faces(&d.card) as u32;
         for &lang in langs {
             for cara in 0..caras {
                 out.push(Tarea {
@@ -125,12 +125,12 @@ pub fn exportar(
         }
         let Some(d) = &t.card.design else { continue };
         let e = efectivo_de(d, &cols);
-        let (w_mm, _) = medida(&e, card);
+        let (w_mm, _) = size_mm(&e, card);
         let ancho = (w_mm / 25.4 * f64::from(ppp)).round() as u32;
-        let r = pintar(state, &e, t.cara, t.lang, card, ancho, Salida::Impresion)?;
-        let nombre = proxy_core::diseno::borrador::nombre_efectivo(d, t.cara as usize, t.lang);
+        let r = pintar(state, &e, t.cara, t.lang, card, ancho, RenderTarget::Print)?;
+        let nombre = proxy_core::design::draft::effective_name(d, t.cara as usize, t.lang);
         let base = nombre_de_fichero(&format!("{} - {}", d.footer.number, nombre));
-        let base = if caras_impresas(&d.card) > 1 {
+        let base = if printed_faces(&d.card) > 1 {
             format!("{base} ({})", t.cara + 1)
         } else {
             base
@@ -143,7 +143,7 @@ pub fn exportar(
             n += 1;
         }
         // El sello de Tapete va siempre en lo que se exporta, en el idioma de la carta.
-        let mut imagen = r.imagen;
+        let mut imagen = r.image;
         proxy_core::seal::paint_as(&mut imagen, t.lang, proxy_core::seal::Origin::Design);
         let bytes = proxy_core::imaging::encode::png(&imagen)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
@@ -158,7 +158,7 @@ pub fn exportar(
 mod tests {
     use super::*;
     use crate::state::Paths;
-    use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+    use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::model::{BackSpec, CardEdits, CardMeta, CardSource};
 
     #[test]
@@ -204,7 +204,7 @@ mod tests {
                 type_line: ByLang {
                     es: "Artefacto".into(),
                     en: "Artifact".into(),
-                    otros: Default::default(),
+                    others: Default::default(),
                 },
                 ..FaceData::default()
             }],

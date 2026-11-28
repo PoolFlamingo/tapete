@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use proxy_core::diseno::modelo::{CardDesign, Collection, DesignLang};
+use proxy_core::design::model::{CardDesign, Collection, DesignLang};
 use proxy_core::model::DeckCard;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -56,7 +56,7 @@ async fn borrador_de(
         // partidas, Fusionar, Habitaciones y Secuelas se quedan cada una con
         // su trozo (`desde_scryfall`); la carta fundida de un meld no tiene
         // la suya aquí.
-        if d.card.meld_arriba.is_some() && i == 1 {
+        if d.card.meld_top.is_some() && i == 1 {
             continue;
         }
         match arte::desde_scryfall(estado, id, i).await {

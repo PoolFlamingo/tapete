@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
-import type { Resumen } from "@/bindings/Resumen";
+import type { LayoutSummary } from "@/bindings/LayoutSummary";
 import { call } from "@/lib/ipc";
 
 /**
@@ -12,8 +12,8 @@ export function useResumen(
 	design: CardDesign | null,
 	cara: number,
 	lang: DesignLang,
-): Resumen | null {
-	const [resumen, setResumen] = useState<Resumen | null>(null);
+): LayoutSummary | null {
+	const [resumen, setResumen] = useState<LayoutSummary | null>(null);
 	useEffect(() => {
 		if (!design) {
 			setResumen(null);

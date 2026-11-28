@@ -10,4 +10,4 @@ import type { FrameOptions } from "./FrameOptions";
  * opciones (reglas, sabor, estrechado, ajustes finos). Cada campo vale como
  * en la carta: un `None` sigue a la colección y a la fábrica.
  */
-export type AjustesCara = { style: DesignStyle, estiloPack?: string, variantePack?: string, frame?: FrameOptions, emblem: EmblemChoice, options: DesignOptions, };
+export type FaceSettings = { style: DesignStyle, estiloPack?: string, variantePack?: string, frame?: FrameOptions, emblem: EmblemChoice, options: DesignOptions, };

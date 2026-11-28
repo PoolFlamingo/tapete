@@ -163,7 +163,7 @@ pub async fn descargar(state: &AppState, id: &str) -> AppResult<LetraLibre> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxy_core::diseno::letras::Letras;
+    use proxy_core::design::fonts::Fonts;
 
     #[test]
     fn el_catalogo_esta_bien_escrito() {
@@ -207,7 +207,7 @@ mod tests {
             for x in &f.ficheros {
                 let b = std::fs::read(base.join(&x.ruta)).unwrap();
                 assert_eq!(huella(&b), x.sha256, "{}", x.ruta);
-                let familias = Letras::nuevas().cargar(b).unwrap();
+                let familias = Fonts::empty().load(b).unwrap();
                 assert!(familias.contains(&f.familia), "{}: {familias:?}", x.ruta);
             }
         }

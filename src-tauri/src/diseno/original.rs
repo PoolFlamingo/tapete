@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use proxy_core::diseno::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGENES};
+use proxy_core::design::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGES};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -33,7 +33,7 @@ struct Lista {
 }
 
 fn lista() -> AppResult<Lista> {
-    serde_json::from_str(ORIGINAL_IMAGENES)
+    serde_json::from_str(ORIGINAL_IMAGES)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
@@ -112,7 +112,7 @@ pub fn cargar(
     textos: BTreeMap<String, String>,
     imagenes: BTreeMap<String, Arc<Vec<u8>>>,
 ) -> Result<Pack, PackError> {
-    let entero = Pack::cargar_con_imagenes(textos.clone(), imagenes.clone());
+    let entero = Pack::load_with_images(textos.clone(), imagenes.clone());
     if entero.is_ok() {
         return entero;
     }
@@ -130,7 +130,7 @@ pub fn cargar(
         d["estilos"] = Value::Object(quedan);
         let mut t = textos.clone();
         t.insert("pack.json".into(), d.to_string());
-        Pack::cargar_con_imagenes(t, imagenes.clone())
+        Pack::load_with_images(t, imagenes.clone())
     };
     let completos: Map<String, Value> = estilos
         .iter()
@@ -273,15 +273,15 @@ mod tests {
             .map(|r| (r, png()))
             .collect();
         let p = cargar(textos.clone(), todas.clone()).unwrap();
-        assert!(p.estilo("extended").is_ok());
+        assert!(p.style("extended").is_ok());
         // Las de una versión anterior: sin el extendido ni su máscara.
         let viejas = todas
             .into_iter()
             .filter(|(r, _)| !r.starts_with("m15/new/extended/") && !r.ends_with("MaskType.png"))
             .collect();
         let p = cargar(textos.clone(), viejas).unwrap();
-        assert!(p.estilo("extended").is_err());
-        assert!(p.estilo("classic").is_ok());
+        assert!(p.style("extended").is_err());
+        assert!(p.style("classic").is_ok());
         // Sin ninguna, el error de siempre.
         assert!(cargar(textos, BTreeMap::new()).is_err());
     }

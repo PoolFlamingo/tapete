@@ -4,9 +4,11 @@
 
 use std::collections::HashMap;
 
-use proxy_core::diseno::efectivo::{efectivo, huella, DisenoEfectivo};
-use proxy_core::diseno::modelo::{CardDesign, Collection, DesignLang};
-use proxy_core::diseno::render::{render, render_capa, CapaVista, Recursos, Render, Salida};
+use proxy_core::design::effective::{effective, fingerprint, EffectiveDesign};
+use proxy_core::design::model::{CardDesign, Collection, DesignLang};
+use proxy_core::design::render::{
+    render, render_overlay, OverlayLayer, Render, RenderTarget, Resources,
+};
 use proxy_core::imaging::pipeline::DesignRef;
 use proxy_core::layout::{Slot, SlotFace};
 use proxy_core::model::{BackSpec, CardSize, Deck, DeckCard};
@@ -24,47 +26,47 @@ pub fn colecciones_por_id(state: &AppState) -> AppResult<HashMap<String, Collect
         .collect())
 }
 
-pub fn efectivo_de(d: &CardDesign, cols: &HashMap<String, Collection>) -> DisenoEfectivo {
+pub fn efectivo_de(d: &CardDesign, cols: &HashMap<String, Collection>) -> EffectiveDesign {
     let c = d.collection.as_ref().and_then(|id| cols.get(id));
-    efectivo(d, c)
+    effective(d, c)
 }
 
 /// La huella de un render (diseño efectivo + recursos + cara + idioma).
 pub fn huella_de(
     state: &AppState,
-    e: &DisenoEfectivo,
+    e: &EffectiveDesign,
     cara: u32,
     lang: DesignLang,
 ) -> AppResult<String> {
     // El pack es el de la cara, que puede llevar un marco propio.
     let inst = state
         .diseno
-        .instantanea(&e.de_cara(cara as usize).frame.pack)?;
-    Ok(huella(e, lang, cara as usize, &inst.huella_para(lang)))
+        .instantanea(&e.for_face(cara as usize).frame.pack)?;
+    Ok(fingerprint(e, lang, cara as usize, &inst.huella_para(lang)))
 }
 
 /// Pinta una cara de un diseño.
 pub fn pintar(
     state: &AppState,
-    e: &DisenoEfectivo,
+    e: &EffectiveDesign,
     cara: u32,
     lang: DesignLang,
     card: CardSize,
     ancho: u32,
-    salida: Salida,
+    salida: RenderTarget,
 ) -> AppResult<Render> {
     let inst = state
         .diseno
-        .instantanea(&e.de_cara(cara as usize).frame.pack)?;
+        .instantanea(&e.for_face(cara as usize).frame.pack)?;
     let imagenes = ImagenesDelAlmacen {
         db: &state.db,
         blobs: &state.blobs,
         cache: &state.imagenes,
     };
-    let rec = Recursos {
+    let rec = Resources {
         pack: &inst.pack,
-        simbolos: &inst.simbolos,
-        imagenes: &imagenes,
+        symbols: &inst.simbolos,
+        images: &imagenes,
     };
     state
         .diseno
@@ -76,27 +78,27 @@ pub fn pintar(
 /// las compuestas y las grandes.
 pub fn pintar_capa(
     state: &AppState,
-    e: &DisenoEfectivo,
+    e: &EffectiveDesign,
     cara: u32,
     lang: DesignLang,
     ancho: u32,
-) -> AppResult<Option<CapaVista>> {
+) -> AppResult<Option<OverlayLayer>> {
     let inst = state
         .diseno
-        .instantanea(&e.de_cara(cara as usize).frame.pack)?;
+        .instantanea(&e.for_face(cara as usize).frame.pack)?;
     let imagenes = ImagenesDelAlmacen {
         db: &state.db,
         blobs: &state.blobs,
         cache: &state.imagenes,
     };
-    let rec = Recursos {
+    let rec = Resources {
         pack: &inst.pack,
-        simbolos: &inst.simbolos,
-        imagenes: &imagenes,
+        symbols: &inst.simbolos,
+        images: &imagenes,
     };
     state
         .diseno
-        .con_motor(|m| render_capa(m, e, cara as usize, lang, &rec, CardSize::MTG, ancho))?
+        .con_motor(|m| render_overlay(m, e, cara as usize, lang, &rec, CardSize::MTG, ancho))?
         .map_err(|e| AppError::new(ErrorCode::Image).with("detalle", e))
 }
 
@@ -117,7 +119,7 @@ pub fn cara_de_casilla(card: &DeckCard, slot: &Slot) -> Option<u32> {
 /// Los diseños de un deck listos para exportar: por id de carta, su diseño
 /// efectivo; y por huella, lo que hay que pintar.
 pub struct DisenosDelDeck {
-    pub efectivos: HashMap<String, DisenoEfectivo>,
+    pub efectivos: HashMap<String, EffectiveDesign>,
     pub lang: DesignLang,
 }
 
@@ -169,7 +171,7 @@ mod tests {
     use crate::state::Paths;
     use crate::store::blobs::tests::png;
     use crate::store::colecciones::tests::nueva;
-    use proxy_core::diseno::modelo::{ByLang, CardData, FaceData};
+    use proxy_core::design::model::{ByLang, CardData, FaceData};
     use proxy_core::layout::RectMm;
     use proxy_core::model::{
         CardEdits, CardMeta, CardSource, FaceImage, ImageOrigin, PrintSettings, DECK_SCHEMA_VERSION,
@@ -198,7 +200,7 @@ mod tests {
             type_line: ByLang {
                 es: "Artefacto".into(),
                 en: "Artifact".into(),
-                otros: Default::default(),
+                others: Default::default(),
             },
             ..FaceData::default()
         }
@@ -330,13 +332,13 @@ mod tests {
         let mut d = carta(&s, "c", false, true).design.unwrap();
         d.collection = Some(col.id.clone());
         let e = efectivo_de(&d, &cols);
-        assert!(!e.coleccion_perdida);
-        assert_eq!(e.pie.set_code, "RTS");
+        assert!(!e.collection_lost);
+        assert_eq!(e.footer.set_code, "RTS");
         // Una colección borrada: valores de fábrica y aviso.
         d.collection = Some("borrada".into());
         let e = efectivo_de(&d, &cols);
-        assert!(e.coleccion_perdida);
-        assert_eq!(e.pie.set_code, "TST");
+        assert!(e.collection_lost);
+        assert_eq!(e.footer.set_code, "TST");
     }
 
     #[test]
@@ -418,11 +420,11 @@ mod tests {
                 DesignLang::Es,
                 CardSize::MTG,
                 80,
-                Salida::Pantalla,
+                RenderTarget::Screen,
             )
             .unwrap();
-            assert_eq!(r.imagen.dimensions(), (80, 112));
-            assert_eq!(r.imagen.get_pixel(0, 0).0[3], 0, "esquina redondeada");
+            assert_eq!(r.image.dimensions(), (80, 112));
+            assert_eq!(r.image.get_pixel(0, 0).0[3], 0, "esquina redondeada");
         }
         let r = pintar(
             &s,
@@ -431,9 +433,9 @@ mod tests {
             DesignLang::Es,
             CardSize::MTG,
             80,
-            Salida::Impresion,
+            RenderTarget::Print,
         )
         .unwrap();
-        assert_eq!(r.imagen.get_pixel(0, 0).0[3], 255);
+        assert_eq!(r.image.get_pixel(0, 0).0[3], 255);
     }
 }

@@ -5,11 +5,11 @@
 //! (anotadas al lado). En rumano, polaco, neerlandés y ucraniano no hay
 //! cartas: las escribió el desarrollo y van marcadas «sin fuente oficial».
 
-use super::modelo::DesignLang;
+use super::model::DesignLang;
 
 /// La palabra de los rangos de un leveler («NIVEL 2-6»). De *Student of
 /// Warfare* (ROE) o, en coreano y chino tradicional, de *Hexdrinker* (MH1).
-pub fn palabra_nivel(lang: DesignLang) -> &'static str {
+pub fn level_word(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => "NIVEL",
         DesignLang::En => "LEVEL",
@@ -39,7 +39,7 @@ pub fn palabra_nivel(lang: DesignLang) -> &'static str {
 ///
 /// 🛑 Las cartas en español ponen «SP», pero aquí sigue «ES», como antes de
 /// haber más idiomas: cambiarlo cambiaría todas las cartas españolas hechas.
-pub fn codigo_pie(lang: DesignLang) -> &'static str {
+pub fn footer_code(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => "ES",
         DesignLang::En => "EN",
@@ -61,11 +61,8 @@ pub fn codigo_pie(lang: DesignLang) -> &'static str {
 
 /// Todas las palabras de nivel, para reconocer los rangos en el texto de
 /// reglas de cualquier idioma.
-pub fn palabras_nivel() -> Vec<&'static str> {
-    let mut v: Vec<&str> = DesignLang::TODOS
-        .iter()
-        .map(|l| palabra_nivel(*l))
-        .collect();
+pub fn level_words() -> Vec<&'static str> {
+    let mut v: Vec<&str> = DesignLang::TODOS.iter().map(|l| level_word(*l)).collect();
     v.sort_unstable();
     v.dedup();
     v
@@ -73,7 +70,7 @@ pub fn palabras_nivel() -> Vec<&'static str> {
 
 /// La palabra clave de Fusionar con su recordatorio. De *Turn // Burn* (GK1)
 /// o *Wear // Tear* (DMC, CMR, PIP).
-pub fn recordatorio_fusionar(lang: DesignLang) -> &'static str {
+pub fn fuse_reminder(lang: DesignLang) -> &'static str {
     match lang {
         DesignLang::Es => {
             "Fusionar (Puedes lanzar una o las dos mitades de esta carta desde tu mano.)"
@@ -118,17 +115,17 @@ pub fn recordatorio_fusionar(lang: DesignLang) -> &'static str {
 }
 
 /// La palabra clave de Fusionar sola (lo que hay antes del recordatorio).
-pub fn palabra_fusionar(lang: DesignLang) -> &'static str {
-    let r = recordatorio_fusionar(lang);
-    let fin = r.find([' ', '（']).unwrap_or(r.len());
-    &r[..fin]
+pub fn fuse_word(lang: DesignLang) -> &'static str {
+    let r = fuse_reminder(lang);
+    let end = r.find([' ', '（']).unwrap_or(r.len());
+    &r[..end]
 }
 
 /// Si una línea de reglas es la de Fusionar, en cualquier idioma.
-pub fn es_linea_fusionar(linea: &str) -> bool {
+pub fn is_fuse_line(line: &str) -> bool {
     DesignLang::TODOS
         .iter()
-        .any(|l| linea.starts_with(palabra_fusionar(*l)))
+        .any(|l| line.starts_with(fuse_word(*l)))
 }
 
 #[cfg(test)]
@@ -136,21 +133,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn la_palabra_de_fusionar_es_la_primera() {
-        assert_eq!(palabra_fusionar(DesignLang::Es), "Fusionar");
-        assert_eq!(palabra_fusionar(DesignLang::En), "Fuse");
-        assert_eq!(palabra_fusionar(DesignLang::Ja), "融合");
-        assert_eq!(palabra_fusionar(DesignLang::Zht), "融咒");
-        assert!(es_linea_fusionar("Fusion (Du kannst…)"));
-        assert!(es_linea_fusionar("Fusionar. (Puedes…)"));
-        assert!(!es_linea_fusionar("Destruye la criatura objetivo."));
+    fn fuse_word_is_the_first() {
+        assert_eq!(fuse_word(DesignLang::Es), "Fusionar");
+        assert_eq!(fuse_word(DesignLang::En), "Fuse");
+        assert_eq!(fuse_word(DesignLang::Ja), "融合");
+        assert_eq!(fuse_word(DesignLang::Zht), "融咒");
+        assert!(is_fuse_line("Fusion (Du kannst…)"));
+        assert!(is_fuse_line("Fusionar. (Puedes…)"));
+        assert!(!is_fuse_line("Destruye la criatura objetivo."));
     }
 
     #[test]
-    fn el_codigo_del_pie_de_cada_idioma() {
-        let codigos: Vec<&str> = DesignLang::TODOS.iter().map(|l| codigo_pie(*l)).collect();
+    fn footer_code_of_each_language() {
+        let codes: Vec<&str> = DesignLang::TODOS.iter().map(|l| footer_code(*l)).collect();
         assert_eq!(
-            codigos,
+            codes,
             [
                 "ES", "EN", "FR", "DE", "IT", "PT", "RO", "PL", "NL", "RU", "UK", "JP", "KR", "CS",
                 "CT"
@@ -159,11 +156,11 @@ mod tests {
     }
 
     #[test]
-    fn todos_los_idiomas_tienen_sus_palabras() {
+    fn every_language_has_its_words() {
         for l in DesignLang::TODOS {
-            assert!(!palabra_nivel(l).is_empty());
-            assert!(recordatorio_fusionar(l).contains(['(', '（']));
+            assert!(!level_word(l).is_empty());
+            assert!(fuse_reminder(l).contains(['(', '（']));
         }
-        assert!(palabras_nivel().contains(&"STUFE"));
+        assert!(level_words().contains(&"STUFE"));
     }
 }

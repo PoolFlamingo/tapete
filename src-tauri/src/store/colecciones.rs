@@ -6,7 +6,7 @@
 //! El emblema es una imagen del almacén; se apunta en `blob_refs` para que la
 //! limpieza no lo borre.
 
-use proxy_core::diseno::modelo::Collection;
+use proxy_core::design::model::Collection;
 
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -104,7 +104,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
 pub(crate) mod tests {
     use super::*;
     use crate::store::blobs::{tests::png, BlobStore};
-    use proxy_core::diseno::modelo::*;
+    use proxy_core::design::model::*;
     use proxy_core::model::ImageOrigin;
 
     pub(crate) fn nueva(nombre: &str) -> Collection {
@@ -112,7 +112,7 @@ pub(crate) mod tests {
             id: String::new(),
             name: nombre.into(),
             default_style: DesignStyle::Borderless,
-            estilo_pack_defecto: None,
+            default_pack_style: None,
             frame: FrameOptions::default(),
             emblem: None,
             set_code: "RTS".into(),
@@ -125,8 +125,8 @@ pub(crate) mod tests {
             footer_template: ByLang::default(),
             font_title: None,
             font_rules: None,
-            title_squeeze_min: ESTRECHADO_DEFECTO,
-            title_squeeze_base: ESTRECHADO_BASE_DEFECTO,
+            title_squeeze_min: DEFAULT_SQUEEZE_MIN,
+            title_squeeze_base: DEFAULT_SQUEEZE_BASE,
             weight_title: None,
             weight_type: None,
             weight_rules: None,

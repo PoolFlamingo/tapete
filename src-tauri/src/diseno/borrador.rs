@@ -8,9 +8,9 @@
 //! diseño del deck (`anadir_idioma`). Rumano, polaco, neerlandés y ucraniano
 //! no tienen cartas: no se busca nada y la línea de tipo sale de las tablas.
 
-use proxy_core::diseno::borrador::{siguiente_numero, tipo_traducido};
-use proxy_core::diseno::estructura::limpiar;
-use proxy_core::diseno::modelo::*;
+use proxy_core::design::draft::{next_number, translated_type_line};
+use proxy_core::design::model::*;
+use proxy_core::design::structure::clean;
 use proxy_core::model::{CardSource, CardSourceKind, DeckCard, ExternalRef};
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -99,12 +99,12 @@ pub fn datos_cockatrice(
     };
     let mut d = datos(&en, None, ahora);
     // Sin texto, tampoco le falta el español.
-    d.sin_texto_es = !f.texto.trim().is_empty();
+    d.textless_es = !f.texto.trim().is_empty();
     if !matches!(lang, DesignLang::Es | DesignLang::En) {
         anadir_idioma(&mut d, &en, lang, None);
     }
     d.scryfall_id = String::new();
-    d.externa = Some(ExternalRef {
+    d.external = Some(ExternalRef {
         source: CardSourceKind::Cockatrice,
         id: f.id.clone(),
     });
@@ -149,12 +149,12 @@ pub async fn impresion<A: CardApi>(
     c: &ScryCard,
     lang: DesignLang,
 ) -> AppResult<Option<ScryCard>> {
-    if lang == DesignLang::En || !lang.impresas() {
+    if lang == DesignLang::En || !lang.has_printed_cards() {
         return Ok(None);
     }
-    let mut p = buscar_impresion(db, api, c, lang.codigo()).await?;
+    let mut p = buscar_impresion(db, api, c, lang.code()).await?;
     if let Some(e) = p.as_mut() {
-        completar_tipo(api, c, e, lang.codigo()).await;
+        completar_tipo(api, c, e, lang.code()).await;
     }
     Ok(p)
 }
@@ -236,7 +236,7 @@ fn impresos(
             let f = p.card_faces.get(i);
             (
                 f.and_then(|f| f.printed_type_line.clone()),
-                f.and_then(|f| f.printed_text.as_deref().map(limpiar)),
+                f.and_then(|f| f.printed_text.as_deref().map(clean)),
                 // Alguna impresión trae en cada cara el nombre de la carta
                 // entera («Dusk // Dawn»): ese no vale para la cara.
                 f.and_then(|f| f.printed_name.clone())
@@ -245,7 +245,7 @@ fn impresos(
         }
         (Some(p), None) => (
             p.printed_type_line.clone(),
-            p.printed_text.as_deref().map(limpiar),
+            p.printed_text.as_deref().map(clean),
             p.printed_name.clone(),
         ),
         (None, _) => (None, None, None),
@@ -277,16 +277,16 @@ fn cara_de(en: &ScryCard, es: Option<&ScryCard>, i: Option<usize>) -> FaceData {
         },
         type_line: ByLang {
             es: tipo_es
-                .or_else(|| tipo_traducido(&tipo_en, DesignLang::Es))
+                .or_else(|| translated_type_line(&tipo_en, DesignLang::Es))
                 .unwrap_or_else(|| tipo_en.clone()),
             en: tipo_en,
-            otros: Default::default(),
+            others: Default::default(),
         },
         rules: ByLang {
             // Una carta sin texto (una tierra básica) tampoco lo tiene en español.
             es: reglas_es.unwrap_or_else(|| reglas_en.clone()),
             en: reglas_en,
-            otros: Default::default(),
+            others: Default::default(),
         },
         printed_name_es: nombre_es,
         printed_names: Default::default(),
@@ -332,13 +332,13 @@ pub fn datos(en: &ScryCard, es: Option<&ScryCard>, ahora: i64) -> CardData {
             .clone()
             .or_else(|| en.card_faces.first().and_then(|f| f.artist.clone())),
         faces: caras,
-        sin_texto_es: sin_es,
-        sin_texto: Vec::new(),
+        textless_es: sin_es,
+        textless: Vec::new(),
         oversized: en.oversized.unwrap_or(false),
         hand_modifier: en.hand_modifier.clone(),
         life_modifier: en.life_modifier.clone(),
-        meld_arriba: None,
-        externa: None,
+        meld_top: None,
+        external: None,
         fetched_at: ahora,
     }
 }
@@ -358,7 +358,7 @@ fn sin_pestana_mdfc_en(caras: &mut [FaceData], lang: DesignLang) {
         let Some(otro) = tipos.get(1 - i.min(1)) else {
             continue;
         };
-        if !c.rules.tiene(lang) {
+        if !c.rules.has(lang) {
             continue;
         }
         let reglas = c.rules.get(lang).clone();
@@ -391,7 +391,7 @@ pub fn anadir_idioma(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Optio
         };
         let (tipo, reglas, nombre) = impresos(p, i);
         let tipo = tipo
-            .or_else(|| tipo_traducido(&f.type_line.en, lang))
+            .or_else(|| translated_type_line(&f.type_line.en, lang))
             .unwrap_or_else(|| f.type_line.en.clone());
         *f.type_line.get_mut(lang) = tipo;
         if p.is_some() {
@@ -399,9 +399,9 @@ pub fn anadir_idioma(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Optio
             // otro idioma.
             *f.rules.get_mut(lang) = reglas.unwrap_or_else(|| f.rules.en.clone());
         } else {
-            f.rules.otros.remove(&lang);
+            f.rules.others.remove(&lang);
         }
-        f.poner_printed_name(lang, nombre);
+        f.set_printed_name(lang, nombre);
     }
     if en.layout == "modal_dfc" {
         sin_pestana_mdfc_en(&mut d.faces, lang);
@@ -410,7 +410,7 @@ pub fn anadir_idioma(d: &mut CardData, en: &ScryCard, lang: DesignLang, p: Optio
         None => true,
         Some(e) => !texto_impreso(e) && !en.oracle_text.as_deref().unwrap_or("").is_empty(),
     };
-    d.poner_sin_texto(lang, sin);
+    d.set_textless(lang, sin);
 }
 
 /// La instantánea completa de una carta para diseñar en `lang`: el inglés,
@@ -439,7 +439,7 @@ pub fn poner_textos(d: &mut CardDesign, lang: DesignLang) {
         return;
     }
     for (i, f) in d.faces.iter_mut().enumerate() {
-        if f.texts.tiene(lang) {
+        if f.texts.has(lang) {
             continue;
         }
         let datos = d.card.faces.get(i);
@@ -462,7 +462,7 @@ pub fn poner_textos(d: &mut CardDesign, lang: DesignLang) {
         } else {
             f.texts.en.flavor.clone()
         };
-        f.texts.otros.insert(
+        f.texts.others.insert(
             lang,
             FaceTexts {
                 name: nombre,
@@ -505,7 +505,7 @@ pub async fn fundida<A: CardApi>(
 pub fn con_fundida(mut d: CardData, f: Option<(ScryCard, Option<ScryCard>, bool)>) -> CardData {
     if let Some((res, res_es, arriba)) = f {
         d.faces.push(cara_de(&res, res_es.as_ref(), None));
-        d.meld_arriba = Some(arriba);
+        d.meld_top = Some(arriba);
     }
     d
 }
@@ -532,8 +532,8 @@ pub fn montar(
     usados: &[String],
 ) -> DesignDraft {
     let mut avisos = Vec::new();
-    if datos.sin_texto_es {
-        avisos.push(Aviso::SinTextoOficial);
+    if datos.textless_es {
+        avisos.push(DesignWarning::NoOfficialText);
     }
     let caras = datos
         .faces
@@ -549,23 +549,23 @@ pub fn montar(
                     name: f.name.clone(),
                     ..FaceTexts::default()
                 },
-                otros: Default::default(),
+                others: Default::default(),
             },
-            ajustes: None,
+            settings: None,
         })
         .collect();
-    let numero = siguiente_numero(usados.iter().map(String::as_str), datos.es_ficha());
+    let numero = next_number(usados.iter().map(String::as_str), datos.is_token());
     let design = CardDesign {
-        version: VERSION_DISENO,
+        version: DESIGN_VERSION,
         status: DesignStatus::Draft,
         collection: coleccion.map(|c| c.id.clone()),
         style: estilo_inicial(&datos, coleccion),
         // El estilo propio del pack de la colección (no en las básicas, que
         // van en paisaje).
-        estilo_pack: (estilo_inicial(&datos, coleccion) != DesignStyle::FullArt)
-            .then(|| coleccion.and_then(|c| c.estilo_pack_defecto.clone()))
+        pack_style: (estilo_inicial(&datos, coleccion) != DesignStyle::FullArt)
+            .then(|| coleccion.and_then(|c| c.default_pack_style.clone()))
             .flatten(),
-        variante_pack: None,
+        pack_variant: None,
         frame: None,
         faces: caras,
         before: BeforeDesign {
@@ -586,7 +586,10 @@ pub fn montar(
         emblem: EmblemChoice::Inherit,
         thumb_key: None,
     };
-    DesignDraft { design, avisos }
+    DesignDraft {
+        design,
+        warnings: avisos,
+    }
 }
 
 #[cfg(test)]
@@ -612,8 +615,8 @@ mod tests {
         };
         let d = datos_cockatrice(&f, DesignLang::Fr, 1);
         assert!(d.scryfall_id.is_empty());
-        assert_eq!(d.clave(), "cockatrice:ba15");
-        assert!(d.es_ficha());
+        assert_eq!(d.key(), "cockatrice:ba15");
+        assert!(d.is_token());
         assert_eq!(
             (d.colors.clone(), d.set.as_str()),
             (vec!["U".to_string()], "me2")
@@ -626,8 +629,8 @@ mod tests {
             (Some("0"), Some("1"))
         );
         // Sin impresiones en otros idiomas: avisa y se escriben a mano.
-        assert!(d.sin_texto_es && d.sin_texto_en(DesignLang::Fr));
-        assert!(d.tiene_idioma(DesignLang::Fr));
+        assert!(d.textless_es && d.is_textless_in(DesignLang::Fr));
+        assert!(d.has_language(DesignLang::Fr));
     }
 
     #[test]
@@ -636,7 +639,7 @@ mod tests {
         // La impresión española trae también el Oracle en inglés.
         let d = datos(&es, Some(&es), 1);
         assert_eq!(d.faces.len(), 2);
-        assert!(!d.sin_texto_es);
+        assert!(!d.textless_es);
         let alba = &d.faces[1];
         assert_eq!(alba.name, "Dawn");
         assert_eq!(alba.printed_name_es.as_deref(), Some("Alba"));
@@ -655,7 +658,7 @@ mod tests {
             "power":"10","toughness":"10","rarity":"mythic","full_art":false
         }));
         let d = datos(&en, None, 1);
-        assert!(d.sin_texto_es);
+        assert!(d.textless_es);
         assert_eq!(d.faces[0].rules.es, "Protection from everything.");
         assert_eq!(d.faces[0].power.as_deref(), Some("10"));
         let card = DeckCard {
@@ -672,7 +675,7 @@ mod tests {
             mark: None,
         };
         let b = montar(&card, d, None, &["0001".into(), "T001".into()]);
-        assert_eq!(b.avisos, vec![Aviso::SinTextoOficial]);
+        assert_eq!(b.warnings, vec![DesignWarning::NoOfficialText]);
         assert_eq!(b.design.footer.number, "0002");
         assert_eq!(b.design.style, DesignStyle::Borderless);
         assert_eq!(b.design.faces[0].texts.en.name, "Progenitus");
@@ -788,7 +791,7 @@ mod tests {
             f.type_line.get(DesignLang::Fr),
             "Créature légendaire — hydre et avatar"
         );
-        assert!(!d.sin_texto_en(DesignLang::Fr) && d.tiene_idioma(DesignLang::Fr));
+        assert!(!d.is_textless_in(DesignLang::Fr) && d.has_language(DesignLang::Fr));
 
         // En rumano no hay cartas: ninguna búsqueda, reglas en inglés y el
         // tipo, si se sabe, de las tablas.
@@ -799,7 +802,7 @@ mod tests {
             .is_none());
         assert!(api.0.lock().unwrap().is_empty());
         anadir_idioma(&mut d, &en, DesignLang::Ro, None);
-        assert!(d.sin_texto_en(DesignLang::Ro) && d.tiene_idioma(DesignLang::Ro));
+        assert!(d.is_textless_in(DesignLang::Ro) && d.has_language(DesignLang::Ro));
         assert_eq!(
             d.faces[0].rules.get(DesignLang::Ro),
             "Protection from everything."
@@ -945,7 +948,7 @@ mod en_vivo {
         println!("española: {:?}", t.elapsed());
         let d = datos(&en, es.as_ref(), 0);
         println!("{:#?}", d.faces[0]);
-        assert!(!d.sin_texto_es);
+        assert!(!d.textless_es);
         assert!(d.faces[0].rules.es.contains("Progenitus"));
         assert!(d.faces[0].type_line.es.starts_with("Criatura legendaria"));
         // La caché vieja (sin `full_art`) se vuelve a pedir.

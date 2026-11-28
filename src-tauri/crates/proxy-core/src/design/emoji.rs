@@ -18,27 +18,27 @@ use tiny_skia::{
 };
 
 use super::Color;
-use crate::diseno::render::LETRA_DE_EMOJI;
+use crate::design::render::EMOJI_FONT;
 
 /// Si la letra de emoji de la casa tiene este carácter (y no es de los que
 /// cualquier letra de texto trae, por debajo de U+2190): lo que se pintaría
 /// con ella. Sirve para la huella de un render (`efectivo::huella`).
-pub fn es_emoji(c: char) -> bool {
-    static LETRA: std::sync::OnceLock<Option<FontRef<'static>>> = std::sync::OnceLock::new();
+pub fn is_emoji(c: char) -> bool {
+    static FONT: std::sync::OnceLock<Option<FontRef<'static>>> = std::sync::OnceLock::new();
     u32::from(c) >= 0x2190
-        && LETRA
-            .get_or_init(|| FontRef::new(LETRA_DE_EMOJI).ok())
+        && FONT
+            .get_or_init(|| FontRef::new(EMOJI_FONT).ok())
             .as_ref()
             .is_some_and(|f| f.charmap().map(c).is_some())
 }
 
 /// `palette_index` de «el color del texto».
-const PRIMER_PLANO: u16 = 0xFFFF;
+const FOREGROUND: u16 = 0xFFFF;
 
 /// Un contorno en unidades de la letra (con la y hacia arriba).
-struct Contorno(PathBuilder);
+struct Outline(PathBuilder);
 
-impl OutlinePen for Contorno {
+impl OutlinePen for Outline {
     fn move_to(&mut self, x: f32, y: f32) {
         self.0.move_to(x, y);
     }
@@ -56,54 +56,59 @@ impl OutlinePen for Contorno {
     }
 }
 
-enum Recorte {
+enum Clip {
     /// El contorno de un glifo con la transformación que había al recortar:
     /// el pincel puede traer después la suya (los degradados de Noto la
     /// llevan), que no mueve el contorno.
-    Glifo(Path, Transform),
-    Caja,
+    Glyph(Path, Transform),
+    FullBox,
 }
 
-struct Pintor<'a, 'b, 'f> {
-    lienzo: &'a mut PixmapMut<'b>,
-    fuente: &'a FontRef<'f>,
-    paleta: &'a [skrifa::color::Color],
+struct GlyphPainter<'a, 'b, 'f> {
+    canvas: &'a mut PixmapMut<'b>,
+    font: &'a FontRef<'f>,
+    palette: &'a [skrifa::color::Color],
     /// Del glifo (unidades de la letra, y hacia arriba) a píxeles.
     base: Transform,
-    transformaciones: Vec<Transform>,
-    recortes: Vec<Recorte>,
+    transforms: Vec<Transform>,
+    clips: Vec<Clip>,
     /// Color del texto, para `palette_index` 0xFFFF.
-    texto: Color,
+    text: Color,
     /// Si se pide, todo se pinta de este color (las sombras).
-    forzado: Option<Color>,
+    forced: Option<Color>,
     /// Las capas abiertas (`push_layer`), del tamaño del lienzo, con el modo
     /// con que se funden al cerrarlas. Se pinta en la última.
-    capas: Vec<(Pixmap, CompositeMode)>,
+    layers: Vec<(Pixmap, CompositeMode)>,
 }
 
-impl Pintor<'_, '_, '_> {
-    fn actual(&self) -> Transform {
-        self.transformaciones
+impl GlyphPainter<'_, '_, '_> {
+    fn current(&self) -> Transform {
+        self.transforms
             .iter()
             .fold(self.base, |t, c| t.pre_concat(*c))
     }
 
-    fn color(&self, indice: u16, alfa: f32) -> Color {
-        let [r, g, b, a] = if let Some(c) = self.forzado {
+    fn color(&self, index: u16, opacity_value: f32) -> Color {
+        let [r, g, b, a] = if let Some(c) = self.forced {
             c
-        } else if indice == PRIMER_PLANO {
-            self.texto
+        } else if index == FOREGROUND {
+            self.text
         } else {
-            self.paleta
-                .get(usize::from(indice))
-                .map_or(self.texto, |c| [c.red, c.green, c.blue, c.alpha])
+            self.palette
+                .get(usize::from(index))
+                .map_or(self.text, |c| [c.red, c.green, c.blue, c.alpha])
         };
-        [r, g, b, (f32::from(a) * alfa.clamp(0.0, 1.0)).round() as u8]
+        [
+            r,
+            g,
+            b,
+            (f32::from(a) * opacity_value.clamp(0.0, 1.0)).round() as u8,
+        ]
     }
 
     /// Las paradas de un degradado con sus colores ya resueltos.
-    fn paradas(&self, paradas: &[ColorStop]) -> Vec<GradientStop> {
-        paradas
+    fn resolve_stops(&self, stops: &[ColorStop]) -> Vec<GradientStop> {
+        stops
             .iter()
             .map(|p| {
                 let [r, g, b, a] = self.color(p.palette_index, p.alpha);
@@ -114,19 +119,19 @@ impl Pintor<'_, '_, '_> {
 
     /// El color medio de unas paradas: para lo que no se puede pintar como
     /// degradado (un radio negativo, un degradado degenerado).
-    fn medio(&self, paradas: &[ColorStop]) -> Option<Color> {
-        if paradas.is_empty() {
+    fn mid_color(&self, stops: &[ColorStop]) -> Option<Color> {
+        if stops.is_empty() {
             return None;
         }
-        let mut suma = [0f32; 4];
-        for p in paradas {
+        let mut sum = [0f32; 4];
+        for p in stops {
             let c = self.color(p.palette_index, p.alpha);
-            for (s, v) in suma.iter_mut().zip(c) {
+            for (s, v) in sum.iter_mut().zip(c) {
                 *s += f32::from(v);
             }
         }
-        let n = paradas.len() as f32;
-        Some(suma.map(|s| (s / n).round() as u8))
+        let n = stops.len() as f32;
+        Some(sum.map(|s| (s / n).round() as u8))
     }
 
     /// El relleno de un pincel: un color o un degradado (en unidades del
@@ -134,11 +139,11 @@ impl Pintor<'_, '_, '_> {
     ///
     /// `ts` es la transformación del degradado respecto a la del contorno.
     fn shader(&self, brush: &Brush<'_>, ts: Transform) -> Option<Shader<'static>> {
-        let solido =
+        let solid =
             |c: Color| Shader::SolidColor(tiny_skia::Color::from_rgba8(c[0], c[1], c[2], c[3]));
         // Las sombras salen de un solo color.
-        if self.forzado.is_some() {
-            let (indice, alfa) = match brush {
+        if self.forced.is_some() {
+            let (index, opacity_value) = match brush {
                 Brush::Solid {
                     palette_index,
                     alpha,
@@ -150,18 +155,18 @@ impl Pintor<'_, '_, '_> {
                     (p.palette_index, p.alpha)
                 }
             };
-            return Some(solido(self.color(indice, alfa)));
+            return Some(solid(self.color(index, opacity_value)));
         }
-        let modo = |e: &Extend| match e {
+        let mode = |e: &Extend| match e {
             Extend::Repeat => SpreadMode::Repeat,
             Extend::Reflect => SpreadMode::Reflect,
             _ => SpreadMode::Pad,
         };
-        let degradado = match brush {
+        let gradient = match brush {
             Brush::Solid {
                 palette_index,
                 alpha,
-            } => return Some(solido(self.color(*palette_index, *alpha))),
+            } => return Some(solid(self.color(*palette_index, *alpha))),
             Brush::LinearGradient {
                 p0,
                 p1,
@@ -170,8 +175,8 @@ impl Pintor<'_, '_, '_> {
             } => LinearGradient::new(
                 Point::from_xy(p0.x, p0.y),
                 Point::from_xy(p1.x, p1.y),
-                self.paradas(color_stops),
-                modo(extend),
+                self.resolve_stops(color_stops),
+                mode(extend),
                 ts,
             ),
             Brush::RadialGradient {
@@ -186,8 +191,8 @@ impl Pintor<'_, '_, '_> {
                 *r0,
                 Point::from_xy(c1.x, c1.y),
                 *r1,
-                self.paradas(color_stops),
-                modo(extend),
+                self.resolve_stops(color_stops),
+                mode(extend),
                 ts,
             ),
             Brush::SweepGradient {
@@ -200,12 +205,12 @@ impl Pintor<'_, '_, '_> {
                 Point::from_xy(c0.x, c0.y),
                 *start_angle,
                 *end_angle,
-                self.paradas(color_stops),
-                modo(extend),
+                self.resolve_stops(color_stops),
+                mode(extend),
                 ts,
             ),
         };
-        let paradas = match brush {
+        let stops = match brush {
             Brush::Solid { .. } => return None,
             Brush::LinearGradient { color_stops, .. }
             | Brush::RadialGradient { color_stops, .. }
@@ -213,12 +218,12 @@ impl Pintor<'_, '_, '_> {
         };
         // Con una sola parada (o geometría degenerada) `tiny-skia` ya da un
         // color sólido; si no lo admite, el color medio.
-        degradado.or_else(|| self.medio(paradas).map(solido))
+        gradient.or_else(|| self.mid_color(stops).map(solid))
     }
 }
 
 /// El modo de fusión de `tiny-skia` de un modo de COLRv1.
-fn fusion(m: CompositeMode) -> BlendMode {
+fn to_blend_mode(m: CompositeMode) -> BlendMode {
     match m {
         CompositeMode::Clear => BlendMode::Clear,
         CompositeMode::Src => BlendMode::Source,
@@ -251,60 +256,60 @@ fn fusion(m: CompositeMode) -> BlendMode {
     }
 }
 
-fn a_transform(m: Matriz) -> Transform {
+fn to_transform(m: Matriz) -> Transform {
     Transform::from_row(m.xx, m.yx, m.xy, m.yy, m.dx, m.dy)
 }
 
-impl ColorPainter for Pintor<'_, '_, '_> {
+impl ColorPainter for GlyphPainter<'_, '_, '_> {
     fn push_transform(&mut self, transform: Matriz) {
-        self.transformaciones.push(a_transform(transform));
+        self.transforms.push(to_transform(transform));
     }
 
     fn pop_transform(&mut self) {
-        self.transformaciones.pop();
+        self.transforms.pop();
     }
 
     fn push_clip_glyph(&mut self, glyph_id: GlyphId) {
-        let mut contorno = Contorno(PathBuilder::new());
-        if let Some(g) = self.fuente.outline_glyphs().get(glyph_id) {
+        let mut outline = Outline(PathBuilder::new());
+        if let Some(g) = self.font.outline_glyphs().get(glyph_id) {
             let _ = g.draw(
                 DrawSettings::unhinted(Size::unscaled(), LocationRef::default()),
-                &mut contorno,
+                &mut outline,
             );
         }
-        match contorno.0.finish() {
-            Some(ruta) => {
-                let t = self.actual();
-                self.recortes.push(Recorte::Glifo(ruta, t));
+        match outline.0.finish() {
+            Some(path) => {
+                let t = self.current();
+                self.clips.push(Clip::Glyph(path, t));
             }
-            None => self.recortes.push(Recorte::Caja),
+            None => self.clips.push(Clip::FullBox),
         }
     }
 
     fn push_clip_box(&mut self, _clip_box: BoundingBox<f32>) {
-        self.recortes.push(Recorte::Caja);
+        self.clips.push(Clip::FullBox);
     }
 
     fn pop_clip(&mut self) {
-        self.recortes.pop();
+        self.clips.pop();
     }
 
     fn fill(&mut self, brush: Brush<'_>) {
-        let actual = self.actual();
-        let recorte = self.recortes.iter().rev().find_map(|r| match r {
-            Recorte::Glifo(p, t) => Some((p.clone(), *t)),
-            Recorte::Caja => None,
+        let current = self.current();
+        let crop = self.clips.iter().rev().find_map(|r| match r {
+            Clip::Glyph(p, t) => Some((p.clone(), *t)),
+            Clip::FullBox => None,
         });
         // El contorno va con la transformación con que se recortó; el
         // degradado, con la actual, contada desde la del contorno.
-        let (ruta, t, ts) = match recorte {
+        let (path, t, ts) = match crop {
             Some((p, t)) => {
                 let ts = t
                     .invert()
-                    .map_or(Transform::identity(), |inv| actual.post_concat(inv));
+                    .map_or(Transform::identity(), |inv| current.post_concat(inv));
                 (Some(p), t, ts)
             }
-            None => (None, actual, Transform::identity()),
+            None => (None, current, Transform::identity()),
         };
         let Some(shader) = self.shader(&brush, ts) else {
             return;
@@ -314,42 +319,42 @@ impl ColorPainter for Pintor<'_, '_, '_> {
             anti_alias: true,
             ..Paint::default()
         };
-        let rellenar = |destino: &mut PixmapMut<'_>| match &ruta {
-            Some(ruta) => destino.fill_path(ruta, &paint, FillRule::Winding, t, None),
+        let fill_into = |destination: &mut PixmapMut<'_>| match &path {
+            Some(path) => destination.fill_path(path, &paint, FillRule::Winding, t, None),
             None => {
                 // Sin contorno que recorte, rellena todo el cuadro del emoji.
                 if let Some(r) = Rect::from_xywh(-4096.0, -4096.0, 12288.0, 12288.0) {
-                    destino.fill_rect(r, &paint, t, None);
+                    destination.fill_rect(r, &paint, t, None);
                 }
             }
         };
-        match self.capas.last_mut() {
-            Some((capa, _)) => rellenar(&mut capa.as_mut()),
-            None => rellenar(self.lienzo),
+        match self.layers.last_mut() {
+            Some((layer, _)) => fill_into(&mut layer.as_mut()),
+            None => fill_into(self.canvas),
         }
     }
 
     fn push_layer(&mut self, composite_mode: CompositeMode) {
-        let (ancho, alto) = (self.lienzo.width(), self.lienzo.height());
-        if let Some(p) = Pixmap::new(ancho, alto) {
-            self.capas.push((p, composite_mode));
+        let (width, height) = (self.canvas.width(), self.canvas.height());
+        if let Some(p) = Pixmap::new(width, height) {
+            self.layers.push((p, composite_mode));
         }
     }
 
     fn pop_layer(&mut self) {
-        let Some((capa, modo)) = self.capas.pop() else {
+        let Some((layer, mode)) = self.layers.pop() else {
             return;
         };
         let paint = PixmapPaint {
-            blend_mode: fusion(modo),
+            blend_mode: to_blend_mode(mode),
             ..PixmapPaint::default()
         };
-        let fundir = |destino: &mut PixmapMut<'_>| {
-            destino.draw_pixmap(0, 0, capa.as_ref(), &paint, Transform::identity(), None);
+        let fundir = |destination: &mut PixmapMut<'_>| {
+            destination.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
         };
-        match self.capas.last_mut() {
-            Some((debajo, _)) => fundir(&mut debajo.as_mut()),
-            None => fundir(self.lienzo),
+        match self.layers.last_mut() {
+            Some((below, _)) => fundir(&mut below.as_mut()),
+            None => fundir(self.canvas),
         }
     }
 }
@@ -358,41 +363,41 @@ impl ColorPainter for Pintor<'_, '_, '_> {
 /// `tam` es el tamaño de la letra (px) y `sx` el estrechado horizontal.
 /// Devuelve `false` si el glifo no es en color.
 #[allow(clippy::too_many_arguments)]
-pub fn pintar_glifo(
-    lienzo: &mut PixmapMut,
-    fuente: &FontRef<'_>,
-    glifo: u32,
+pub fn paint_glyph(
+    canvas: &mut PixmapMut,
+    font: &FontRef<'_>,
+    glyph: u32,
     x: f32,
     y: f32,
-    tam: f32,
+    size: f32,
     sx: f32,
-    texto: Color,
-    forzado: Option<Color>,
+    text: Color,
+    forced: Option<Color>,
 ) -> bool {
-    let Some(color) = fuente.color_glyphs().get(GlyphId::new(glifo)) else {
+    let Some(color) = font.color_glyphs().get(GlyphId::new(glyph)) else {
         return false;
     };
-    let upem = fuente
+    let upem = font
         .metrics(Size::unscaled(), LocationRef::default())
         .units_per_em
         .max(1);
-    let escala = tam / f32::from(upem);
-    let paletas = ColorPalettes::new(fuente);
-    let paleta = paletas.get(0);
-    let paleta = paleta.as_ref().map_or(&[][..], |p| p.colors());
-    let mut pintor = Pintor {
-        lienzo,
-        fuente,
-        paleta,
+    let scale = size / f32::from(upem);
+    let palettes = ColorPalettes::new(font);
+    let palette = palettes.get(0);
+    let palette = palette.as_ref().map_or(&[][..], |p| p.colors());
+    let mut painter = GlyphPainter {
+        canvas,
+        font,
+        palette,
         // Unidades de la letra a píxeles, con la y vuelta hacia abajo.
-        base: Transform::from_row(escala * sx, 0.0, 0.0, -escala, x, y),
-        transformaciones: Vec::new(),
-        recortes: Vec::new(),
-        texto,
-        forzado,
-        capas: Vec::new(),
+        base: Transform::from_row(scale * sx, 0.0, 0.0, -scale, x, y),
+        transforms: Vec::new(),
+        clips: Vec::new(),
+        text,
+        forced,
+        layers: Vec::new(),
     };
-    let _ = color.paint(LocationRef::default(), &mut pintor);
+    let _ = color.paint(LocationRef::default(), &mut painter);
     true
 }
 
@@ -401,26 +406,26 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
 
-    fn pintar(c: char, tam: u32, forzado: Option<Color>) -> Pixmap {
-        let fuente = FontRef::new(LETRA_DE_EMOJI).unwrap();
-        let glifo = fuente.charmap().map(c).unwrap();
-        let mut p = Pixmap::new(tam, tam).unwrap();
-        let tamf = tam as f32;
-        assert!(pintar_glifo(
+    fn paint(c: char, size: u32, forced: Option<Color>) -> Pixmap {
+        let font = FontRef::new(EMOJI_FONT).unwrap();
+        let glyph = font.charmap().map(c).unwrap();
+        let mut p = Pixmap::new(size, size).unwrap();
+        let size_f = size as f32;
+        assert!(paint_glyph(
             &mut p.as_mut(),
-            &fuente,
-            glifo.to_u32(),
+            &font,
+            glyph.to_u32(),
             0.0,
-            tamf * 0.88,
-            tamf,
+            size_f * 0.88,
+            size_f,
             1.0,
             [0, 0, 0, 255],
-            forzado,
+            forced,
         ));
         p
     }
 
-    fn colores(p: &Pixmap) -> HashSet<[u8; 3]> {
+    fn colors(p: &Pixmap) -> HashSet<[u8; 3]> {
         p.pixels()
             .iter()
             .filter(|c| c.alpha() == 255)
@@ -429,9 +434,9 @@ mod tests {
     }
 
     #[test]
-    fn los_degradados_de_noto_no_salen_planos() {
-        let p = pintar('😀', 256, None);
-        let n = colores(&p).len();
+    fn noto_gradients_are_not_flat() {
+        let p = paint('😀', 256, None);
+        let n = colors(&p).len();
         assert!(n > 20, "solo {n} colores: el degradado sale plano");
         // La cara es amarilla y anaranjada.
         assert!(p
@@ -441,18 +446,18 @@ mod tests {
     }
 
     #[test]
-    fn la_sombra_sale_de_un_solo_color() {
-        let p = pintar('😀', 128, Some([10, 20, 30, 255]));
-        assert_eq!(colores(&p), HashSet::from([[10, 20, 30]]));
+    fn shadow_is_a_single_color() {
+        let p = paint('😀', 128, Some([10, 20, 30, 255]));
+        assert_eq!(colors(&p), HashSet::from([[10, 20, 30]]));
     }
 
     #[test]
-    fn solo_es_emoji_lo_que_trae_la_letra_de_emoji() {
-        assert!(es_emoji('😀'));
-        assert!(es_emoji('👍'));
-        assert!(!es_emoji('a'));
-        assert!(!es_emoji('é'));
-        assert!(!es_emoji('漢'));
-        assert!(!es_emoji('—'));
+    fn only_what_emoji_font_has_is_emoji() {
+        assert!(is_emoji('😀'));
+        assert!(is_emoji('👍'));
+        assert!(!is_emoji('a'));
+        assert!(!is_emoji('é'));
+        assert!(!is_emoji('漢'));
+        assert!(!is_emoji('—'));
     }
 }

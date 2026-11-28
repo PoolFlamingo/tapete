@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Aviso } from "@/bindings/Aviso";
 import type { DesignLang } from "@/bindings/DesignLang";
+import type { DesignWarning } from "@/bindings/DesignWarning";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ export function Incidencias({
 	setLang,
 	compacta = false,
 }: {
-	avisos: Aviso[];
+	avisos: DesignWarning[];
 	setLang: (l: DesignLang) => void;
 	compacta?: boolean;
 }) {
@@ -101,7 +101,7 @@ function Contador({
 	setLang,
 	lado = "top",
 }: (typeof NIVELES)[number] & {
-	avisos: Aviso[];
+	avisos: DesignWarning[];
 	setLang: (l: DesignLang) => void;
 	lado?: "top" | "bottom";
 }) {

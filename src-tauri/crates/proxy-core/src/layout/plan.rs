@@ -85,7 +85,7 @@ pub struct Slot {
     /// El idioma del sello de Tapete de esta casilla (`sello::idioma_de_carta`): lo usan la
     /// miniatura y el PDF, así la pantalla no decide nada.
     #[serde(rename = "sello")]
-    pub seal: crate::diseno::modelo::DesignLang,
+    pub seal: crate::design::model::DesignLang,
 }
 
 /// Un segmento de guía de corte, en milímetros.
@@ -162,7 +162,7 @@ struct Item {
     has_back: bool,
     /// Carta grande (va en sus propias hojas).
     large: bool,
-    seal: crate::diseno::modelo::DesignLang,
+    seal: crate::design::model::DesignLang,
 }
 
 /// ¿Es una carta grande? Solo las diseñadas lo saben (un plano de Scryfall
@@ -170,9 +170,9 @@ struct Item {
 pub fn is_large(c: &crate::model::DeckCard) -> bool {
     c.design.as_ref().is_some_and(|d| {
         d.card.oversized
-            && crate::diseno::maquetacion::maquetacion(&d.card)
+            && crate::design::layout_engine::card_layout(&d.card)
                 .0
-                .es_grande()
+                .is_large()
     })
 }
 
@@ -534,7 +534,7 @@ pub fn plan(deck: &Deck) -> Result<PagePlan, LayoutError> {
     let (mut big_grid, mut big_cells) = (None, Vec::new());
     let mut placed = normal_ones.len() as u32;
     if !large_ones.is_empty() {
-        let (gw, gh) = crate::diseno::maquetacion::medida_grande();
+        let (gw, gh) = crate::design::layout_engine::large_size_mm();
         match grid(width, height, gw, gh, s.gap_mm, s.min_margin_mm, s.bleed_mm) {
             Ok(g2) => {
                 let c2 = grid_cells(&g2, gw, gh, s.gap_mm);
@@ -932,7 +932,7 @@ mod tests {
     }
 
     fn flat_one(id: &str) -> DeckCard {
-        let mut d = crate::diseno::modelo::tests::diseno_de_prueba();
+        let mut d = crate::design::model::tests::test_design();
         d.card.layout = "planar".into();
         d.card.oversized = true;
         DeckCard {

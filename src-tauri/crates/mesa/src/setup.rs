@@ -86,7 +86,7 @@ fn is_token(c: &DeckCard) -> bool {
             || t.starts_with("emblem")
             || t.starts_with("dungeon")
     });
-    let designed = c.design.as_ref().is_some_and(|d| d.card.es_ficha());
+    let designed = c.design.as_ref().is_some_and(|d| d.card.is_token());
     match &c.source {
         CardSource::Token { .. } => true,
         CardSource::Custom { external, .. } => external.is_some() || token_kind || designed,
