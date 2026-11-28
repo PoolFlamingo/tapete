@@ -464,8 +464,8 @@ export function call<C extends keyof Commands>(
 export interface Events {
 	"resolve://progress": import("@/bindings/ResolveProgressEvent").ResolveProgressEvent;
 	"resolve://done": import("@/bindings/ResolveDoneEvent").ResolveDoneEvent;
-	"ciclo://pausa": null;
-	"ciclo://vuelta": null;
+	"lifecycle://pause": null;
+	"lifecycle://resume": null;
 	"export://progress": import("@/bindings/ExportProgressEvent").ExportProgressEvent;
 	"export://done": import("@/bindings/ExportDoneEvent").ExportDoneEvent;
 	"identify://progress": import("@/bindings/IdentifyProgressEvent").IdentifyProgressEvent;
@@ -480,22 +480,22 @@ export interface Events {
 	"packs://progress": import("@/bindings/PackDownloadProgressEvent").PackDownloadProgressEvent;
 	"names://progress": import("@/bindings/NamesProgressEvent").NamesProgressEvent;
 	"update://progress": import("@/bindings/UpdateProgressEvent").UpdateProgressEvent;
-	"pbdeck://abierto": string;
-	"mesa://progress": import("@/bindings/TableProgressEvent").TableProgressEvent;
-	"mesa://done": import("@/bindings/TableDoneEvent").TableDoneEvent;
-	"pasar://receptor": ReceiverState;
-	"pasar://emisor": SenderState;
-	"pasar://cerca": NearbyDevice[];
-	"pasar://imagenes-progress": import("@/bindings/ImagesProgress").ImagesProgress;
-	"pasar://imagenes-done": import("@/bindings/ImagesDone").ImagesDone;
-	"optimizar://progress": import("@/bindings/OptimizeProgress").OptimizeProgress;
-	"optimizar://done": import("@/bindings/OptimizeDone").OptimizeDone;
-	"enlace://entrante": IncomingLink;
-	"amigos://estado": FriendsState;
+	"pbdeck://opened": string;
+	"table://progress": import("@/bindings/TableProgressEvent").TableProgressEvent;
+	"table://done": import("@/bindings/TableDoneEvent").TableDoneEvent;
+	"transfer://receiver": ReceiverState;
+	"transfer://sender": SenderState;
+	"transfer://nearby": NearbyDevice[];
+	"transfer://images-progress": import("@/bindings/ImagesProgress").ImagesProgress;
+	"transfer://images-done": import("@/bindings/ImagesDone").ImagesDone;
+	"optimize://progress": import("@/bindings/OptimizeProgress").OptimizeProgress;
+	"optimize://done": import("@/bindings/OptimizeDone").OptimizeDone;
+	"link://incoming": IncomingLink;
+	"friends://state": FriendsState;
 	/** The keys of the friends who wrote something new. */
-	"amigos://mensajes": string[];
+	"friends://messages": string[];
 	/** A friend is typing (their key), via `/events`. */
-	"amigos://escribiendo": string;
+	"friends://typing": string;
 }
 
 /** Listens to a Rust event. Returns the function that stops listening. */

@@ -23,7 +23,7 @@ use crate::scryfall::models::ScryCard;
 
 use super::images::{is_scryfall_id, save_scryfall_in, scryfall_path_in};
 
-/// What the screen receives (`mesa://originales`) when a card already has
+/// What the screen receives (`table://originals`) when a card already has
 /// its printing in the requested language.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

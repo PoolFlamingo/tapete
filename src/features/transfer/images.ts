@@ -37,8 +37,8 @@ export function useImageDownload() {
 				try {
 					giveBack = await lendDeck(deckId, { keepExisting: true });
 					const job = await runJob(
-						"pasar://imagenes-progress",
-						"pasar://imagenes-done",
+						"transfer://images-progress",
+						"transfer://images-done",
 						() => call("transfer_complete", { deckId }),
 						(p) =>
 							setProgressValue({

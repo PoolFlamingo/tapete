@@ -9,7 +9,7 @@ import { useEditing } from "@/stores/editing-store";
  * (`src-tauri/src/lifecycle.rs`).
  *
  * It finds out through `visibilitychange` (the first thing to arrive, before JS can be left
- * stopped) and, just in case, through the `ciclo://pausa` event Rust sends on receiving
+ * stopped) and, just in case, through the `lifecycle://pause` event Rust sends on receiving
  * `WindowEvent::Suspended`.
  */
 export async function saveAll(): Promise<void> {
@@ -24,7 +24,7 @@ export function hookLifecycle(): () => void {
 	document.addEventListener("visibilitychange", onChange);
 	let unlisten: (() => void) | null = null;
 	let excluded = false;
-	void listen("ciclo://pausa", () => void saveAll()).then((f) => {
+	void listen("lifecycle://pause", () => void saveAll()).then((f) => {
 		if (excluded) f();
 		else unlisten = f;
 	});

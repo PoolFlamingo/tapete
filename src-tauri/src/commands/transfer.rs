@@ -1,7 +1,7 @@
 //! Transferring decks to another device (`transfer/`), sharing and opening the `.pbdeck` with
 //! the same options: optimized, in original quality or without proxies, and what
 //! to do if the deck already exists here. The commands only launch and query; what happens is told
-//! by the state (`pasar://receptor`, `pasar://emisor`, `pasar://cerca`).
+//! by the state (`transfer://receiver`, `transfer://sender`, `transfer://nearby`).
 
 use std::path::PathBuf;
 
@@ -95,7 +95,7 @@ pub async fn transfer_receive_cancel(app: AppHandle) {
 // ── Send ────────────────────────────────────────────────────────────────
 
 /// Starts looking for devices nearby (those with "Receive" open on the
-/// same network). The list arrives through `pasar://cerca`.
+/// same network). The list arrives through `transfer://nearby`.
 #[tauri::command]
 pub async fn transfer_nearby_search(
     app: AppHandle,
@@ -153,7 +153,7 @@ pub fn transfer_code_check(text: String) -> AppResult<()> {
     crate::net::code::Code::from_deck_text(&text).map(|_| ())
 }
 
-/// Sends these decks. Returns at once; progress arrives through `pasar://emisor`.
+/// Sends these decks. Returns at once; progress arrives through `transfer://sender`.
 #[tauri::command]
 pub async fn transfer_send(
     app: AppHandle,
@@ -187,7 +187,7 @@ pub fn transfer_sender_forget(app: AppHandle) {
 
 /// Downloads the images missing from a deck received "with original cards
 /// only". Returns the job id; progress arrives through
-/// `pasar://imagenes-progress` and the end through `pasar://imagenes-done`.
+/// `transfer://images-progress` and the end through `transfer://images-done`.
 #[tauri::command]
 pub fn transfer_complete(
     app: AppHandle,
@@ -208,7 +208,7 @@ pub fn transfer_complete(
             &cancelled,
             |done_count, total| {
                 let _ = emitter.emit(
-                    "pasar://imagenes-progress",
+                    "transfer://images-progress",
                     ImagesProgress {
                         job_id,
                         done_count,
@@ -235,7 +235,7 @@ pub fn transfer_complete(
                 error: Some(e),
             },
         };
-        let _ = app.emit("pasar://imagenes-done", end);
+        let _ = app.emit("transfer://images-done", end);
     });
     Ok(job_id)
 }

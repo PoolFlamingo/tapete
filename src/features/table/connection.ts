@@ -183,7 +183,7 @@ export async function withProgress(
 	const phase = standaloneTranslation(PREPARING);
 	useJob.getState().start("mesa", phase);
 	try {
-		const job = await runJob("mesa://progress", "mesa://done", launch, (p) => {
+		const job = await runJob("table://progress", "table://done", launch, (p) => {
 			// All the progress on a scale from 0 to 1000 (several decks).
 			const progress = p.total > 0 ? (p.deck + p.doneCount / p.total) / Math.max(1, p.decks) : 0;
 			useJob.getState().advance(phase, Math.round(progress * 1000), 1000);

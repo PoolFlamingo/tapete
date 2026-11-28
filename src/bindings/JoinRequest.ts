@@ -4,7 +4,7 @@ import type { RoomRole } from "./RoomRole";
 
 /**
  * Joins the game of a code: prepares the deck (if playing) and connects.
- * It is a job (`mesa://progress`, `mesa://done`); a rejection from the
+ * It is a job (`table://progress`, `table://done`); a rejection from the
  * host arrives as a `Rejected` error with its `reason`.
  * What the screen joins a game with.
  */

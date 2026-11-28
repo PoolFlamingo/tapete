@@ -17,7 +17,7 @@ export type SeenAbsentee = AbsentPlayer & { seen: number };
 /**
  * **The online game** on screen: this app's role, the code to invite (the host), who is in the
  * room and how the connection is doing. It is filled by
- * `features/table/net/net-connection.ts` with what Rust says (`net_state` and the `red://aviso`
+ * `features/table/net/net-connection.ts` with what Rust says (`net_state` and the `net://notice`
  * notices).
  */
 type NetStore = {

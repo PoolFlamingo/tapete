@@ -13,8 +13,8 @@ import { markForTranslation } from "@/components/language-provider";
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
 /**
- * Games saved by 4.1 (and the engine until its keys are renamed) name keys, parameters and
- * values in Spanish. Both spellings are read here; card names are never touched.
+ * Games saved by 4.1 name keys, parameters and values in Spanish. Both spellings are read here;
+ * card names are never touched.
  */
 const KEYS: Record<string, string> = {
 	contrarrestar: "counterSpell",

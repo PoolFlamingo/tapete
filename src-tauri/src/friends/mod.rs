@@ -93,7 +93,7 @@ pub struct NoticeView {
     pub texts: BTreeMap<String, String>,
 }
 
-/// Everything about friends that the screen shows. It arrives whole with the `amigos://estado` event.
+/// Everything about friends that the screen shows. It arrives whole with the `friends://state` event.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

@@ -23,13 +23,13 @@ import { markDragged } from "../flip";
 /**
  * **The online game from the screen** (direct code, Phase E): create one and
  * give the code, join with one, start and leave. Rust reports through
- * `red://aviso` about the room, that it is starting and the connection; here it
+ * `net://notice` about the room, that it is starting and the connection; here it
  * is listened to from first use until the app closes.
  */
 let listening: Promise<UnlistenFn> | null = null;
 
 export function startListening(): Promise<UnlistenFn> {
-	listening ??= listen<NetNotice>("red://aviso", (e) => onNetNotice(e.payload));
+	listening ??= listen<NetNotice>("net://notice", (e) => onNetNotice(e.payload));
 	return listening;
 }
 
@@ -45,7 +45,7 @@ export const REJOIN_MS = 20_000;
 let rejoinListener: Promise<UnlistenFn> | null = null;
 
 export function listenRejoin(): Promise<UnlistenFn> {
-	rejoinListener ??= listen("ciclo://vuelta", () => {
+	rejoinListener ??= listen("lifecycle://resume", () => {
 		if (useNet.getState().role !== null) {
 			useNet.getState().set({ returningUntil: Date.now() + REJOIN_MS });
 			void refreshNet();

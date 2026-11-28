@@ -6,7 +6,7 @@ import { call, on } from "@/lib/ipc";
 
 /**
  * **Friends and messages** on screen (Tapete plan, Phase D). Rust decides everything
- * (`friends/`): here only the last thing it said (`amigos://estado`), which conversation is
+ * (`friends/`): here only the last thing it said (`friends://state`), which conversation is
  * open and the code of an invitation to take to «Join with a code» are kept.
  */
 type FriendsStore = {
@@ -95,10 +95,10 @@ export function startFriends(): void {
 	void call("friends_state")
 		.then((e) => useFriends.getState().set(e))
 		.catch(() => {});
-	void on("amigos://estado", (e) => useFriends.getState().set(e));
-	void on("amigos://escribiendo", (key) => noteTyping(key, Date.now() + TYPING_MS));
+	void on("friends://state", (e) => useFriends.getState().set(e));
+	void on("friends://typing", (key) => noteTyping(key, Date.now() + TYPING_MS));
 	// What they were typing arrived: they are no longer typing.
-	void on("amigos://mensajes", (keys) => {
+	void on("friends://messages", (keys) => {
 		for (const c of keys) noteTyping(c, null);
 	});
 }

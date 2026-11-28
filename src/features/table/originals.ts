@@ -15,7 +15,7 @@ import { requestView } from "./connection";
  * ask to see their Scryfall cards with the printing in the interface language
  * (or the English one) instead of their proxies. Rust looks up each printing and
  * downloads its images (`table_originals`, lazy and at its own pace) and reports
- * each one through `mesa://originales`; here the faces of that player's cards
+ * each one through `table://originals`; here the faces of that player's cards
  * are swapped in the store. It is only for this screen.
  */
 
@@ -32,7 +32,7 @@ const requested = new Set<string>();
 function startListening() {
 	if (listening) return;
 	listening = true;
-	void listen<TableOriginal>("mesa://originales", (e) => {
+	void listen<TableOriginal>("table://originals", (e) => {
 		if (e.payload.language !== cardLanguage()) return;
 		useOriginals.getState().receive(e.payload);
 		useTable.getState().reapplyOriginals();

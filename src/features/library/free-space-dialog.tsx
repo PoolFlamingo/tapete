@@ -110,8 +110,8 @@ function Content({ onClose }: { onClose: () => void }) {
 				giveBack = await lendDeck(isOpen, { keepExisting: false });
 			}
 			const j = await runJob(
-				"optimizar://progress",
-				"optimizar://done",
+				"optimize://progress",
+				"optimize://done",
 				() => call("optimize_start", { ids }),
 				(p) => setProgressValue(p.total > 0 ? Math.round((p.done / p.total) * 100) : 0),
 			);

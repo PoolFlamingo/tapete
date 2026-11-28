@@ -12,7 +12,7 @@ export type NetState = { role: NetRole | null,
 code: string | null, 
 /**
  * Who is in the room (host only; the guest receives it through
- * `red://aviso`).
+ * `net://notice`).
  */
 room: Array<RoomMember>, started: boolean, 
 /**

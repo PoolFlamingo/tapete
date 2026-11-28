@@ -167,7 +167,7 @@ pub struct Progress {
 }
 
 /// Prepares a deck for the table (with its list and its playmat), emitting
-/// `mesa://progress`.
+/// `table://progress`.
 pub async fn prepare_deck(
     app: &AppHandle,
     state: &AppState,
@@ -180,7 +180,7 @@ pub async fn prepare_deck(
     let app2 = app.clone();
     let progress = move |done_count: u32, total: u32| {
         let _ = app2.emit(
-            "mesa://progress",
+            "table://progress",
             TableProgressEvent {
                 job_id: p.job_id,
                 deck: p.deck,
@@ -245,7 +245,7 @@ async fn open(
 
 /// Launches a long table job (preparing decks, joining, starting).
 ///
-/// 🛑 If the task panics, the finished notice (`mesa://done`) would
+/// 🛑 If the task panics, the finished notice (`table://done`) would
 /// never arrive and the screen would stay on "Setting up the table…" for
 /// ever. A second task waits for it and, if it ended badly, sends the notice itself.
 pub(crate) fn spawn_job<F>(app: AppHandle, job_id: u32, job: F)
@@ -258,7 +258,7 @@ where
             tracing::error!(job_id, error = %e, "the table job ended without notice");
             app.state::<AppState>().jobs.unregister(job_id);
             let _ = app.emit(
-                "mesa://done",
+                "table://done",
                 TableDoneEvent {
                     job_id,
                     error: Some(AppError::new(ErrorCode::Internal)),
@@ -268,8 +268,8 @@ where
     });
 }
 
-/// Starts a game. Returns the job id (`mesa://progress`,
-/// `mesa://done`).
+/// Starts a game. Returns the job id (`table://progress`,
+/// `table://done`).
 #[tauri::command]
 pub fn table_start(app: AppHandle, state: State<'_, AppState>, config: TableConfig) -> u32 {
     let (job_id, _) = state.jobs.register();
@@ -281,7 +281,7 @@ pub fn table_start(app: AppHandle, state: State<'_, AppState>, config: TableConf
         };
         current_state.jobs.unregister(job_id);
         let _ = app.emit(
-            "mesa://done",
+            "table://done",
             TableDoneEvent {
                 job_id,
                 error: r.err(),
@@ -318,7 +318,7 @@ async fn resume(app: &AppHandle, state: &AppState, job_id: u32) -> AppResult<()>
             let app2 = app.clone();
             let progress = move |done_count: u32, total: u32| {
                 let _ = app2.emit(
-                    "mesa://progress",
+                    "table://progress",
                     TableProgressEvent {
                         job_id,
                         deck: i as u32,
@@ -365,7 +365,7 @@ pub fn table_resume(app: AppHandle, state: State<'_, AppState>) -> u32 {
         };
         current_state.jobs.unregister(job_id);
         let _ = app.emit(
-            "mesa://done",
+            "table://done",
             TableDoneEvent {
                 job_id,
                 error: r.err(),
@@ -783,7 +783,7 @@ const MAX_ORIGINALS: usize = 1000;
 
 /// **Originals in my language** (E9): resolves, in order and at its own pace, the
 /// printing in `language` (or the English one) of each Scryfall card in `ids`
-/// and reports each one through `mesa://originales` (`OriginalMesa`). It returns
+/// and reports each one through `table://originals` (`OriginalMesa`). It returns
 /// right away; what is already resolved is sent again without repeating requests. It is only for
 /// this screen: nothing is sent to anyone.
 #[tauri::command]
@@ -804,7 +804,7 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
             match claim(&id, &language) {
                 Claim::Wait => continue,
                 Claim::Resend(o) => {
-                    let _ = app.emit("mesa://originales", o);
+                    let _ = app.emit("table://originals", o);
                     continue;
                 }
                 Claim::Resolve => {}
@@ -838,7 +838,7 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
                     let faces = faces.unwrap_or_default();
                     finish(&id, &language, Some(faces.clone()));
                     let _ = app.emit(
-                        "mesa://originales",
+                        "table://originals",
                         crate::table::originals::TableOriginal {
                             scryfall_id: id,
                             language: language.clone(),

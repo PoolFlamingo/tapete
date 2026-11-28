@@ -4,7 +4,7 @@ import { call, on } from "@/lib/ipc";
 
 /**
  * **A `.pbdeck` that another app opens with this one** (Android, “Open with…” from Files, Drive, a
- * message…). Rust (`open_file.rs`) stores the `content://` and notifies with `pbdeck://abierto`; if
+ * message…). Rust (`open_file.rs`) stores the `content://` and notifies with `pbdeck://opened`; if
  * the app started with that file, the screen was not listening yet and asks for it with
  * `pbdeck_pending`.
  *
@@ -17,7 +17,7 @@ export function useOpenPbdeck() {
 		let alive = true;
 		let unlisten: (() => void) | undefined;
 		const receive = (uri: string) => useTransferUi.getState().openImport(uri);
-		void on("pbdeck://abierto", (uri) => {
+		void on("pbdeck://opened", (uri) => {
 			// We already got the notification: what is stored in Rust must not be repeated.
 			void call("pbdeck_pending").catch(() => {});
 			receive(uri);

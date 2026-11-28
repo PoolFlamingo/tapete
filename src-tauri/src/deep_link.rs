@@ -15,7 +15,7 @@
 //!
 //! They are listened for here, in Rust (`tauri-plugin-deep-link`, and
 //! `tauri-plugin-single-instance` so that a second instance hands the link to the first one on
-//! Windows and Linux), and the frontend receives the `enlace://entrante` event. If the link is the
+//! Windows and Linux), and the frontend receives the `link://incoming` event. If the link is the
 //! one that opened the app, the frontend is not listening yet: it is kept and the frontend asks for
 //! it with `deep_link_pending`.
 
@@ -142,7 +142,7 @@ pub fn receive<S: AsRef<str>>(app: &AppHandle, links: impl IntoIterator<Item = S
         return;
     };
     *pending() = Some(e.clone());
-    let _ = app.emit("enlace://entrante", &e);
+    let _ = app.emit("link://incoming", &e);
     if let Some(v) = app.get_webview_window("main") {
         let _ = v.show();
         #[cfg(desktop)]

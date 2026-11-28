@@ -81,7 +81,7 @@ export function Conversation({
 	useEffect(() => {
 		void load().catch(onError);
 		void call("friends_pace", { chatOpen: true });
-		const unlisten = on("amigos://mensajes", (keys) => {
+		const unlisten = on("friends://messages", (keys) => {
 			if (keys.includes(friend.key)) void load().catch(() => {});
 		});
 		return () => {

@@ -98,7 +98,7 @@ pub struct NetState {
     /// The code to invite (host only).
     pub code: Option<String>,
     /// Who is in the room (host only; the guest receives it through
-    /// `red://aviso`).
+    /// `net://notice`).
     pub room: Vec<RoomMember>,
     pub started: bool,
     /// Host only: whether on leaving the game goes on with another player (if
@@ -243,7 +243,7 @@ pub fn net_host_deck(
 
 /// A guest changes the deck (and the list) it plays with, already in the waiting
 /// room: it prepares it and sends it to the host, which tells everyone. It is
-/// a job (`mesa://progress`, `mesa://done`), like joining.
+/// a job (`table://progress`, `table://done`), like joining.
 #[tauri::command]
 pub fn net_deck(
     app: AppHandle,
@@ -299,7 +299,7 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
     let current_state = app.state::<AppState>();
     current_state.jobs.unregister(job_id);
     let _ = app.emit(
-        "mesa://done",
+        "table://done",
         TableDoneEvent {
             job_id,
             error: r.err(),
@@ -308,7 +308,7 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
 }
 
 /// Joins the game of a code: prepares the deck (if playing) and connects.
-/// It is a job (`mesa://progress`, `mesa://done`); a rejection from the
+/// It is a job (`table://progress`, `table://done`); a rejection from the
 /// host arrives as a `Rejected` error with its `reason`.
 /// What the screen joins a game with.
 #[derive(Debug, Clone, Deserialize, TS)]

@@ -534,7 +534,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
                 wipes += 1;
                 let f = by_name(&re.card.name).unwrap();
                 assert_eq!(
-                    re.reason.params.get("dano").cloned(),
+                    re.reason.params.get("damage").cloned(),
                     f.damage.map(|n| n.to_string())
                 );
                 for id in &re.target {

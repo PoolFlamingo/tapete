@@ -3,10 +3,10 @@
 //! saved and on coming back the network is told.
 //!
 //! - On leaving (`WindowEvent::Suspended`): the open game is saved and the frontend is notified
-//!   (`ciclo://pausa`), which saves the deck and the card being designed (`src/lib/lifecycle.ts`).
+//!   (`lifecycle://pause`), which saves the deck and the card being designed (`src/lib/lifecycle.ts`).
 //! - On coming back (`WindowEvent::Resumed`): the iroh node checks whether the network has changed
 //!   (`network_change`; never `install_android_jni_context`, which tao already does and twice
-//!   panics) and the frontend is notified (`ciclo://vuelta`). The online table reconnects by
+//!   panics) and the frontend is notified (`lifecycle://resume`). The online table reconnects by
 //!   itself, as after a drop.
 //!
 //! On desktop none of this is called.
@@ -38,12 +38,12 @@ fn on_background(app: &AppHandle) {
         // In the background the friends server is not called (plan D1).
         app_state.friends.set_background(true);
     }
-    let _ = app.emit("ciclo://pausa", ());
+    let _ = app.emit("lifecycle://pause", ());
 }
 
 #[cfg(mobile)]
 fn on_resume(app: &AppHandle) {
-    let _ = app.emit("ciclo://vuelta", ());
+    let _ = app.emit("lifecycle://resume", ());
     if let Some(app_state) = app.try_state::<AppState>() {
         app_state.friends.set_background(false);
     }

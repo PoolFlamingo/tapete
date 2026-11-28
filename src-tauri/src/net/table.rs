@@ -16,7 +16,7 @@ use super::spectator::SpectatorView;
 use crate::state::AppState;
 use crate::table::session::Session;
 
-/// What the network tells the screen (`red://aviso`).
+/// What the network tells the screen (`net://notice`).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
@@ -146,7 +146,7 @@ impl<Rt: tauri::Runtime> Table for AppTable<Rt> {
     }
 
     fn notify(&self, notice: NetNotice) {
-        if let Err(e) = self.0.emit("red://aviso", notice) {
+        if let Err(e) = self.0.emit("net://notice", notice) {
             tracing::warn!(error = %e, "could not notify the screen");
         }
     }

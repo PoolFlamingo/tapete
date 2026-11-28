@@ -233,7 +233,7 @@ pub fn optimize_estimate(
 }
 
 /// Optimizes these decks, in the background: progress arrives through
-/// `optimizar://progress` and the end through `optimizar://done`. Cancelled with
+/// `optimize://progress` and the end through `optimize://done`. Cancelled with
 /// `job_cancel` (while the JPEGs are being made). Not with a game or a job
 /// running: they use these images.
 #[tauri::command]
@@ -252,7 +252,7 @@ pub fn optimize_start(
         let emitter = app.clone();
         let r = crate::optimize::optimize(&app_state, &ids, &cancelled, |made, total| {
             let _ = emitter.emit(
-                "optimizar://progress",
+                "optimize://progress",
                 OptimizeProgress {
                     job_id,
                     done: made,
@@ -280,7 +280,7 @@ pub fn optimize_start(
                 }
             }
         };
-        let _ = app.emit("optimizar://done", end);
+        let _ = app.emit("optimize://done", end);
     });
     Ok(job_id)
 }

@@ -28,15 +28,15 @@ function useRustEvent<E extends keyof Events, T extends Events[E]>(eventName: E)
 
 /** How “Receive” is going. */
 export function useReceiver(): ReceiverState | null {
-	return useRustEvent("pasar://receptor");
+	return useRustEvent("transfer://receiver");
 }
 
 /** How the send in progress is going. */
 export function useSender(): SenderState | null {
-	return useRustEvent("pasar://emisor");
+	return useRustEvent("transfer://sender");
 }
 
 /** The devices on the local network waiting for a deck. */
 export function useNearbyDevices(): NearbyDevice[] {
-	return useRustEvent<"pasar://cerca", NearbyDevice[]>("pasar://cerca") ?? [];
+	return useRustEvent<"transfer://nearby", NearbyDevice[]>("transfer://nearby") ?? [];
 }

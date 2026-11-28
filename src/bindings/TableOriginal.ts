@@ -2,7 +2,7 @@
 import type { ImageRef } from "./ImageRef";
 
 /**
- * What the screen receives (`mesa://originales`) when a card already has
+ * What the screen receives (`table://originals`) when a card already has
  * its printing in the requested language.
  */
 export type TableOriginal = { 

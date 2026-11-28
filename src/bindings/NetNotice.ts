@@ -6,7 +6,7 @@ import type { PlayerLink } from "./PlayerLink";
 import type { RoomMember } from "./RoomMember";
 
 /**
- * What the network tells the screen (`red://aviso`).
+ * What the network tells the screen (`net://notice`).
  */
 export type NetNotice = { "type": "room", players: Array<RoomMember>, } | { "type": "started" } | { "type": "reconnecting", attempt: number, } | { "type": "connected" } | { "type": "lost" } | { "type": "closed" } | { "type": "refused", reason: string, } | { "type": "links", offsetMs: number, rows: Array<PlayerLink>, } | { "type": "absentPlayers", rows: Array<AbsentPlayer>, } | { "type": "ghost", player: PlayerId, board: PlayerId, card: CardId | null, 
 /**

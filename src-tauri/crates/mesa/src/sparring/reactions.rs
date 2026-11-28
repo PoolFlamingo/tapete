@@ -71,20 +71,20 @@ fn percent_of(t: ReactionKind) -> u32 {
 
 pub fn type_key(t: ReactionKind) -> &'static str {
     match t {
-        ReactionKind::Eliminate => "eliminar",
-        ReactionKind::CounterSpell => "contrarrestar",
-        ReactionKind::Wipe => "barrer",
-        ReactionKind::Bounce => "devolver",
-        ReactionKind::Sacrifice => "sacrificio",
+        ReactionKind::Eliminate => "eliminate",
+        ReactionKind::CounterSpell => "counterSpell",
+        ReactionKind::Wipe => "wipe",
+        ReactionKind::Bounce => "bounce",
+        ReactionKind::Sacrifice => "sacrifice",
     }
 }
 
 fn intensity_key(i: Intensity) -> &'static str {
     match i {
-        Intensity::Off => "apagado",
-        Intensity::Gentle => "suave",
-        Intensity::Realistic => "realista",
-        Intensity::Ruthless => "despiadado",
+        Intensity::Off => "off",
+        Intensity::Gentle => "gentle",
+        Intensity::Realistic => "realistic",
+        Intensity::Ruthless => "ruthless",
     }
 }
 
@@ -321,38 +321,38 @@ impl Context<'_> {
         creatures: Option<(usize, f64)>,
     ) -> SparringReaction {
         let round = self.round.to_string();
-        let mut reason = vec![("ronda", round.clone()), ("ritmo", percent(pace))];
+        let mut reason = vec![("round", round.clone()), ("pace", percent(pace))];
         let mut base = vec![
             explanation(
-                "reparto",
+                "spread",
                 &[
-                    ("tipo", type_key(kind).into()),
+                    ("kind", type_key(kind).into()),
                     ("pct", percent_of(kind).to_string()),
                 ],
             ),
-            explanation("ritmo", &[("ronda", round), ("pct", percent(pace))]),
+            explanation("pace", &[("round", round), ("pct", percent(pace))]),
         ];
         if let Some((id, w)) = threat {
-            reason.push(("carta", self.name(id)));
-            reason.push(("peso", one_decimal(w)));
+            reason.push(("card", self.name(id)));
+            reason.push(("weight", one_decimal(w)));
             base.push(explanation(
-                "amenaza",
-                &[("carta", self.name(id)), ("peso", one_decimal(w))],
+                "threat",
+                &[("card", self.name(id)), ("weight", one_decimal(w))],
             ));
         }
         if let Some((n, m)) = creatures {
-            reason.push(("criaturas", n.to_string()));
+            reason.push(("creatures", n.to_string()));
             base.push(explanation(
-                "criaturas",
+                "creatures",
                 &[("n", n.to_string()), ("mult", one_decimal(m))],
             ));
         }
         base.push(explanation(
-            "intensidad",
-            &[("intensidad", intensity_key(self.intensity).into())],
+            "intensity",
+            &[("intensity", intensity_key(self.intensity).into())],
         ));
-        base.push(explanation("probabilidad", &[("pct", percent(prob))]));
-        base.push(explanation("modelo", &[]));
+        base.push(explanation("chance", &[("pct", percent(prob))]));
+        base.push(explanation("model", &[]));
         SparringReaction {
             id: self.id,
             kind,
@@ -504,8 +504,8 @@ impl Context<'_> {
             Some((all.len(), multiplier)),
         );
         if let Some(n) = f.damage {
-            r.reason.params.insert("dano".into(), n.to_string());
-            r.reason.params.insert("aMano".into(), by_hand.to_string());
+            r.reason.params.insert("damage".into(), n.to_string());
+            r.reason.params.insert("byHand".into(), by_hand.to_string());
         }
         Some(r)
     }

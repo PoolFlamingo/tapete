@@ -39,7 +39,7 @@ export function useIncomingLinks(goToTable: () => void) {
 		const receive = (e: IncomingLink) => {
 			if (acceptLink(e)) goToTable();
 		};
-		void on("enlace://entrante", receive).then((f) => {
+		void on("link://incoming", receive).then((f) => {
 			if (alive) unlisten = f;
 			else f();
 		});

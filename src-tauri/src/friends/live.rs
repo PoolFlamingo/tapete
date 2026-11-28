@@ -99,7 +99,7 @@ async fn listen(app: &AppHandle) -> AppResult<()> {
             match e {
                 LiveEvent::Hello | LiveEvent::Change => st.friends.now_please(),
                 LiveEvent::Typing(from) => {
-                    let _ = app.emit("amigos://escribiendo", from);
+                    let _ = app.emit("friends://typing", from);
                 }
             }
         }

@@ -1,6 +1,6 @@
 //! **Opening a `.pbdeck` from another app** (Android, `ACTION_VIEW`): our own plugin
 //! (`plugins/android-extra`) picks up the `content://` of the intent and it arrives here. Rust
-//! keeps it and notifies the frontend with `pbdeck://abierto` (the payload is the URI). If the
+//! keeps it and notifies the frontend with `pbdeck://opened` (the payload is the URI). If the
 //! frontend is not listening yet (the app started with that file), it asks for it with
 //! `pbdeck_pending`, which returns it **only once**.
 //!
@@ -36,7 +36,7 @@ pub fn receive(app: &AppHandle, uri: &str) {
         return;
     }
     *pending() = Some(uri.to_string());
-    let _ = app.emit("pbdeck://abierto", uri);
+    let _ = app.emit("pbdeck://opened", uri);
     if let Some(v) = app.get_webview_window("main") {
         let _ = v.show();
         let _ = v.set_focus();

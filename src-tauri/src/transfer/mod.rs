@@ -93,19 +93,19 @@ impl<Rt: Runtime> TransferEnv for AppHandle<Rt> {
     }
 
     fn emit_receiver(&self, e: &ReceiverState) {
-        if let Err(err) = self.emit("pasar://receptor", e) {
+        if let Err(err) = self.emit("transfer://receiver", e) {
             tracing::warn!(error = %err, "transfer: could not notify the screen");
         }
     }
 
     fn emit_sender(&self, e: &SenderState) {
-        if let Err(err) = self.emit("pasar://emisor", e) {
+        if let Err(err) = self.emit("transfer://sender", e) {
             tracing::warn!(error = %err, "transfer: could not notify the screen");
         }
     }
 
     fn emit_nearby(&self, c: &[NearbyDevice]) {
-        if let Err(err) = self.emit("pasar://cerca", c) {
+        if let Err(err) = self.emit("transfer://nearby", c) {
             tracing::warn!(error = %err, "transfer: could not notify the screen");
         }
     }

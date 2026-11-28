@@ -127,7 +127,7 @@ fn done_reason(m: Option<String>) -> &'static str {
 }
 
 /// Starts sending `ids` to `destination`. Returns as soon as it is launched; whatever
-/// happens arrives through `pasar://emisor`.
+/// happens arrives through `transfer://sender`.
 pub async fn send<E: TransferEnv>(
     e: &E,
     ep: Endpoint,

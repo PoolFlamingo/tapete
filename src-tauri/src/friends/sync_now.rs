@@ -5,7 +5,7 @@
 //! Each round: `hello` if the nickname, the version or the key changed; retries what was left
 //! unsent; requests `sync`, decrypts and saves the messages, confirms them (`ack`: the server
 //! deletes them), records the delivery receipts and leaves the state for the screen
-//! (`amigos://estado`). New messages go in `amigos://mensajes` (the keys of the friends who wrote).
+//! (`friends://state`). New messages go in `friends://messages` (the keys of the friends who wrote).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -255,7 +255,7 @@ pub(crate) fn publish(app: &AppHandle, e: FriendsState) {
             *g = e.clone();
         }
     }
-    let _ = app.emit("amigos://estado", e);
+    let _ = app.emit("friends://state", e);
 }
 
 /// A whole round. Returns the friends who wrote something new.
@@ -321,7 +321,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
         publish(app, view(&st, &key, &s)?);
     }
     if !new_ones.is_empty() {
-        let _ = app.emit("amigos://mensajes", &new_ones);
+        let _ = app.emit("friends://messages", &new_ones);
         super::notifications::new_messages(app, &new_ones);
     }
     Ok(new_ones)

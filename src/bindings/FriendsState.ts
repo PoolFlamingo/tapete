@@ -5,7 +5,7 @@ import type { NoticeView } from "./NoticeView";
 import type { RequestView } from "./RequestView";
 
 /**
- * Everything about friends that the screen shows. It arrives whole with the `amigos://estado` event.
+ * Everything about friends that the screen shows. It arrives whole with the `friends://state` event.
  */
 export type FriendsState = { 
 /**
