@@ -16,7 +16,7 @@
  * native. Exception: `iframe`/`frame`, where `title` is the accessible name of
  * the frame, not a tooltip.
  *
- * Usage: `node scripts/sin-title-nativo.mjs` (part of `pnpm check` and of the
+ * Usage: `node scripts/no-native-title.mjs` (part of `pnpm check` and of the
  * pre-commit).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";

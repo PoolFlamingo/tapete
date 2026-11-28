@@ -29,7 +29,7 @@ function RouletteLayer({ rotation: spin }: { rotation: Spin }) {
 	const { stop: stopInfo, stopped, sectors } = spin;
 
 	// The angle runs on its own, without going through React: it is 60 changes per second.
-	// `parado` launches it again to paint the final angle once.
+	// `stopped` launches it again to paint the final angle once.
 	useEffect(() => {
 		let id = 0;
 		const paint = () => {

@@ -232,7 +232,7 @@ function gridRects(n: number, r: Rect): Rect[] {
 
 /**
  * Arranges `n` boards in `r`. The result has one rectangle per board, in the
- * same order (0 is your own). `large` is the board shown big in `foco` (by
+ * same order (0 is your own). `large` is the board shown big in `focus` (by
  * default, your own); `teams`, the team of each board (`null`: no team) for the
  * `teams` mode.
  *

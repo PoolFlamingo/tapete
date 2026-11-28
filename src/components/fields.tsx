@@ -88,8 +88,8 @@ export function FieldSection({
 }
 
 /**
- * A label with its control on the right. `ayuda` goes in a tooltip (on touch, in the “ⓘ”
- * next to it: `WithHelp`). `apilarEnMovil`: on a phone the label goes above the control (at
+ * A label with its control on the right. `help` goes in a tooltip (on touch, in the “ⓘ”
+ * next to it: `WithHelp`). `stackOnMobile`: on a phone the label goes above the control (at
  * 411 px the two do not fit on one line). With a finger, in all of them, a long label wraps
  * instead of being cut off with “…”. Nothing changes on desktop.
  */

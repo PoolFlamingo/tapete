@@ -35,7 +35,7 @@ export function dialogsState(): DialogState {
 }
 
 /**
- * Declares a dialog's state while mounted (its `Contenido` only exists while open). Call it
+ * Declares a dialog's state while mounted (its `Content` only exists while open). Call it
  * with the same thing you pass to `DialogContent`.
  */
 export function useCloseGuardState(state: DialogState) {

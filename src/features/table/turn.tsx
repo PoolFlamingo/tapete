@@ -65,7 +65,7 @@ function useTurnText(): (q: ActivePlayerInfo) => string {
 
 /**
  * **Whose turn it is**, in the table bar: in the player's color, and in the app's
- * color when it is yours. `compacto`: the mobile bar, without background except
+ * color when it is yours. `compact`: the mobile bar, without background except
  * on your turn, so that it fits above the turn number.
  */
 export function TurnChip({ compact = false }: { compact?: boolean }) {

@@ -101,7 +101,7 @@ export function SheetHeader({
 
 /**
  * A menu row inside a `MenuSheet`: icon, text and, on the right, whatever is needed (a
- * count, a switch). Pressing it closes the sheet (unless `mantener`).
+ * count, a switch). Pressing it closes the sheet (unless `keep`).
  */
 export function MenuRow({
 	icon,

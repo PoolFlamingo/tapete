@@ -246,7 +246,7 @@ function Viewfinder({
 }) {
 	const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
 	const ref = useRef<HTMLDivElement>(null);
-	// Measured again on rotating the screen (`pantalla` changes).
+	// Measured again on rotating the screen (`screenSize` changes).
 	useEffect(() => {
 		const el = ref.current;
 		if (el) setBoxSize({ w: el.clientWidth, h: el.clientHeight });

@@ -22,10 +22,10 @@ export type AppliedChoice = { deckId: string; list: string | null; format: Forma
  * **What each one chooses in the waiting room**: what they are called and, if
  * playing, with which deck and which game list, as in a local game. The change
  * reaches the others right away: the name when typing stops and the deck as soon
- * as it has been prepared (`aplicar`). What the entry already brought (name,
+ * as it has been prepared (`apply`). What the entry already brought (name,
  * deck and list) stays as it is until something is touched here.
  *
- * The chosen deck and list live in the "Play" entry (`preparar`): the selector
+ * The chosen deck and list live in the "Play" entry (`prepare`): the selector
  * here is the same as the one there, not a copy.
  */
 export function RoomChoice({

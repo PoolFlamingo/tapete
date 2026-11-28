@@ -24,7 +24,7 @@ function Loading() {
  * 352 px `Popover` does not fit in landscape with the keyboard, and phone menus slide up as
  * sheets).
  *
- * The chosen emoji is handed to `alElegir` (which inserts it where the cursor is,
+ * The chosen emoji is handed to `onPick` (which inserts it where the cursor is,
  * `insertAtCursor`); the picker stays open on desktop so several can be added in a row, and
  * the phone sheet closes (it covers the field).
  */

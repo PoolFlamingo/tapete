@@ -5,7 +5,7 @@ import { type Mode, THEMES, type ThemeName } from "@/lib/themes";
 // in dark, the closest to the gold-on-black of fabricard.net, which is the app's visual
 // reference. If it did not exist, it falls back to another available one.
 //
-// Base is still the «clean» theme for comparison (`limpio = theme === "base"`, further down
+// Base is still the «clean» theme for comparison (`clean = theme === "base"`, further down
 // it turns off skin/background/material/shadow).
 const DEFAULT_THEME: ThemeName = THEMES.some((t) => t.name === "amber-minimal")
 	? "amber-minimal"

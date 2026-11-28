@@ -41,7 +41,7 @@ const buttonVariants = cva(
  * type inside a `<form>` IS a submit button: “Cancel”, “Search” or “See more” saved when
  * pressed without anyone having asked for it, and the forms pilot (2026-10-09) counted ten
  * untyped buttons in a single file. So no button submits without saying so; the one that
- * submits is `BotonEnviar` (`type="submit"`). With `asChild` nothing is forced: the child
+ * submits is the one with `type="submit"`. With `asChild` nothing is forced: the child
  * may be an `<a>`, and a `type` there does not mean the same.
  */
 function Button({

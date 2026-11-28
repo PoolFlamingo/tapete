@@ -64,7 +64,7 @@ function SidebarSheet(actions: Actions) {
 }
 
 /**
- * What goes inside the column (or the sheet). `alElegir`: closes the sheet on pressing a standalone
+ * What goes inside the column (or the sheet). `onPick`: closes the sheet on pressing a standalone
  * entry.
  */
 function SidebarContent({

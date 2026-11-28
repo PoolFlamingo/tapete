@@ -24,7 +24,7 @@ export const MOBILE_CLASSES = cn(
  * areas). Dialogs use it instead of calling `DialogContent` directly; `components/ui/` is
  * not touched.
  *
- * `compacto`: a notice of a few lines that on a phone stays as a centred card (as wide as
+ * `compact`: a notice of a few lines that on a phone stays as a centred card (as wide as
  * the screen) instead of filling it.
  */
 export function AdaptiveDialog({

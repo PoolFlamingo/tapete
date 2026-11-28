@@ -89,7 +89,7 @@ export function useOrganized(): Organized {
 
 /**
  * What is below the bar: the filter chips, the decks (in groups, as a grid or a list) and the
- * footer. `flotante` goes on top, at the bottom edge (the library's selection bar).
+ * footer. `floating` goes on top, at the bottom edge (the library's selection bar).
  */
 export function DecksArea({ org: organized, floating }: { org: Organized; floating?: ReactNode }) {
 	const { t } = useLang();

@@ -85,7 +85,7 @@ impl Code {
     }
 
     /// A deck transfer code (`PBD1-…`). A game one gives
-    /// `codigo_de_partida`.
+    /// `game_code`.
     pub fn from_deck_text(t: &str) -> AppResult<Code> {
         Self::from_text_with(t, DECK_PREFIX, PREFIX, "game_code")
     }

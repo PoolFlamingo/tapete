@@ -11,7 +11,7 @@ import { friendName, useFriends } from "@/stores/friends-store";
  * **Invite friends to the game** from the waiting room, as on Steam: each friend with their button,
  * the connected ones first. The invitation is an encrypted message with the code without IP
  * (`friends_invite`, `net::code::relay_only`); the friend presses "Join" and comes in with their deck.
- * If you got here with "Invite to a game" from Friends (`invitarA`), that invitation goes out by itself.
+ * If you got here with "Invite to a game" from Friends (`inviteTo`), that invitation goes out by itself.
  */
 export function InviteFriends({ code }: { code: string }) {
 	const { t, lang, message: errorMessage } = useLang();

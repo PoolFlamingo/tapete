@@ -60,7 +60,7 @@ function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPr
 // On “yes”, the action receives the stop signal (`AbortSignal`, its second argument) and
 // the dialog closes the way it was going to close.
 //
-// What closes because it FINISHED —the action calls `onCerrar` on save— does not go through
+// What closes because it FINISHED —the action calls `onClose` on save— does not go through
 // here: it is the parent's state, not the person leaving.
 
 /**
@@ -215,7 +215,7 @@ function DialogContent({
 	// What has been typed: what is typed into the fields of THIS dialog (not of a nested one)
 	// and the boxes that are clicked. Only what the person does (`isTrusted`): a value set by
 	// code is not “something typed”. And what searches or moves instead of saving does not
-	// count: what is inside `data-filter` (`CampoBuscar` already has it) and the sliders.
+	// count: what is inside `data-filter` (search fields already have it) and the sliders.
 	React.useEffect(() => {
 		if (!node) return;
 		const isOwn = (t: EventTarget | null) => {

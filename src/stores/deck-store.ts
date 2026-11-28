@@ -8,7 +8,7 @@ import { call } from "@/lib/ipc";
  * **The open deck.** A single store for the deck screen: the cards, the print settings, the
  * undo history and the autosave state.
  *
- * 🛑 Every change goes through `aplicar()`, which records the previous state in the history
+ * 🛑 Every change goes through `apply()`, which records the previous state in the history
  * and marks the deck as pending save. Saving is done by `startAutosave()` (800 ms after the
  * last change, one in flight at a time), so no screen calls `deck_save` on its own.
  */
@@ -37,7 +37,7 @@ type DeckStore = {
 	setWithoutHistory: (change: Partial<Pick<Deck, "name" | "decklistText">>) => void;
 	/**
 	 * Changes cards without recording it in the history: for what is not a user change (redone
-	 * design thumbnails). It only touches the cards that are still the same object as `antes` (if
+	 * design thumbnails). It only touches the cards that are still the same object as `before` (if
 	 * the user changed them meanwhile, their change wins).
 	 */
 	refreshCards: (before: DeckCard[], fresh: DeckCard[]) => void;
@@ -256,8 +256,8 @@ let returning: Promise<void> | null = null;
 export type ReturnDeck = () => Promise<void>;
 
 /**
- * The cards after a loan with `conservar`: Rust's for those the person did not touch (still
- * the same object as `antes`), theirs for the rest.
+ * The cards after a loan with `keepExisting`: Rust's for those the person did not touch (still
+ * the same object as `before`), theirs for the rest.
  */
 export function mergeCards(
 	before: DeckCard[],
@@ -275,7 +275,7 @@ export function mergeCards(
 /**
  * Before Rust writes deck `id`: if it is the open one, saves what is pending, stops the
  * autosave and returns the function that, when done (well or badly), re-reads it from Rust. If
- * it is not the open one, `null`. `conservar: false` (replace) discards what is on screen and
+ * it is not the open one, `null`. `keepExisting: false` (replace) discards what is on screen and
  * loads Rust's without history; `true` (complete) merges with `mergeCards`.
  */
 export async function lendDeck(

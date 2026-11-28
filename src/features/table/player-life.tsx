@@ -43,9 +43,9 @@ const BATCH_MS = 700;
  * designations, reveal the hand and concede. Beside it, the pass turn button and
  * the chosen counters.
  *
- * `ajena`: another player's, over their board when viewing them (over the
+ * `foreign`: another player's, over their board when viewing them (over the
  * network); without the pass turn button or what only oneself does (drain,
- * reveal the hand, end). `conNombre`: with their name in front, so that it is
+ * reveal the hand, end). `withName`: with their name in front, so that it is
  * known whose it is.
  */
 export function PlayerLife({

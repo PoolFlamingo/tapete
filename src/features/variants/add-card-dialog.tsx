@@ -31,7 +31,7 @@ import { useSuggestions } from "./suggestions";
 
 /**
  * “Add card”: search Scryfall (with its syntax or by name, with autocomplete), choose printing and
- * quantity, and add it at the end or in the slot it was opened from. With `cambiar` (the id of a
+ * quantity, and add it at the end or in the slot it was opened from. With `change` (the id of a
  * card in the deck) it is “Change card”: the chosen one replaces that copy or all those of the same
  * card, and no quantity is chosen.
  */

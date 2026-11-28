@@ -52,7 +52,7 @@ const withMouse = (e: { pointerType?: string }) => e.pointerType === "mouse";
  * Hovering over a counter brings up the balloon with what there is (or that there is nothing); with
  * a finger, one tap opens it and another (or tapping outside) closes it.
  *
- * `compacta` (next to the card, on mobile): in a column and only the levels that have something,
+ * `compact` (next to the card, on mobile): in a column and only the levels that have something,
  * with no strip, so that the card gets that height.
  */
 export function Issues({

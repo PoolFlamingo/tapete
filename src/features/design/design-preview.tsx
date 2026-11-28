@@ -213,7 +213,7 @@ export function DesignPreview({
 
 	// How far the fingers have moved since the last frame, applied to the card. It is counted once
 	// per frame, not on every `pointermove`: with two fingers one arrives per finger (see
-	// `gestures.tomar`).
+	// `gestures.take`).
 	const frameRequest = useRef<number | null>(null);
 	const applyGestures = () => {
 		if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);

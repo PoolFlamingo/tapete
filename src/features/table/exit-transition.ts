@@ -6,7 +6,7 @@ export const EXIT_DURATION = 200;
 
 /**
  * **Mount with an animated exit.** Something that is hidden stays mounted for as
- * long as its exit animation lasts (`saliendo`) and is then removed. `animar` is
+ * long as its exit animation lasts (`leaving`) and is then removed. `animate` is
  * only true after a change: what was already there when opening the table does
  * not come in animated. With "Reduce animations" it is removed at once and
  * without animation.

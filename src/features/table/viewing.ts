@@ -47,8 +47,8 @@ export async function viewPlayer(id: PlayerId): Promise<void> {
 /**
  * With "Follow the turn player", each turn switches to viewing whoever plays,
  * locally and over the network. It is a per-format setting: on mobile ("Focus
- * the active player", `seguirTurnoLocal`) it is on by default because only one
- * board is visible; on desktop (`seguirTurnoEscritorio`), off.
+ * the active player", `followTurnLocal`) it is on by default because only one
+ * board is visible; on desktop (`followTurnDesktop`), off.
  */
 export function useFollowTurn() {
 	const spectator = useNet((s) => s.role === "spectator");

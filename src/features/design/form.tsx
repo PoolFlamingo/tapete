@@ -119,8 +119,8 @@ function withArt(d: CardDesign, face: number, art: ArtRef | undefined): CardDesi
 
 /**
  * Cards with two printed faces: style, frame and tweaks per face. The tabs edit the design
- * projected from the chosen face (`vista`, `cambiarVista`); `porCara` is the face selector with its
- * switch and `contenido` wraps what cannot be touched while the face follows the card. Used by the
+ * projected from the chosen face (`view`, `changeView`); `perFace` is the face selector with its
+ * switch and `content` wraps what cannot be touched while the face follows the card. Used by the
  * usual form and the mobile one.
  */
 function perFaces({

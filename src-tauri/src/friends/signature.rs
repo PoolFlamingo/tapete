@@ -107,55 +107,58 @@ pub(crate) mod tests {
     #[test]
     fn server_vectors_match() {
         let v = vectors();
-        assert_eq!(v["formato"], "tapete-firma-v1");
-        assert_eq!(v["prefijo"], PREFIX);
+        assert_eq!(v["format"], "tapete-signature-v1");
+        assert_eq!(v["prefix"], PREFIX);
         let mut valid_count = 0;
-        for test_case in v["casos"].as_array().unwrap() {
-            let name = test_case["nombre"].as_str().unwrap();
-            let body = test_case["cuerpo"].as_str().unwrap().as_bytes();
+        for test_case in v["cases"].as_array().unwrap() {
+            let name = test_case["name"].as_str().unwrap();
+            let body = test_case["body"].as_str().unwrap().as_bytes();
             assert_eq!(
                 sha256_hex(body),
-                test_case["cuerpoSha256"].as_str().unwrap(),
+                test_case["bodySha256"].as_str().unwrap(),
                 "{name}"
             );
             let ts: u64 = test_case["timestamp"].as_str().unwrap().parse().unwrap();
             let c = string_to_sign(
-                test_case["metodo"].as_str().unwrap(),
-                test_case["ruta"].as_str().unwrap(),
+                test_case["method"].as_str().unwrap(),
+                test_case["path"].as_str().unwrap(),
                 ts,
                 test_case["nonce"].as_str().unwrap(),
                 body,
             );
-            if test_case["valida"].as_bool().unwrap() {
+            if test_case["valid"].as_bool().unwrap() {
                 valid_count += 1;
-                let seed: [u8; 32] = from_hex(test_case["semilla"].as_str().unwrap());
+                let seed: [u8; 32] = from_hex(test_case["seed"].as_str().unwrap());
                 let key = SecretKey::from_bytes(&seed);
                 assert_eq!(
                     hex(key.public().as_bytes()),
-                    test_case["clavePublica"].as_str().unwrap(),
+                    test_case["publicKey"].as_str().unwrap(),
                     "{name}"
                 );
-                assert_eq!(c, test_case["cadenaCanonica"].as_str().unwrap(), "{name}");
+                assert_eq!(c, test_case["canonicalString"].as_str().unwrap(), "{name}");
                 let h = sign_with(
                     &key,
-                    test_case["metodo"].as_str().unwrap(),
-                    test_case["ruta"].as_str().unwrap(),
+                    test_case["method"].as_str().unwrap(),
+                    test_case["path"].as_str().unwrap(),
                     body,
                     ts,
                     from_hex(test_case["nonce"].as_str().unwrap()),
                 );
-                assert_eq!(h.signature, test_case["firma"].as_str().unwrap(), "{name}");
+                assert_eq!(
+                    h.signature,
+                    test_case["signature"].as_str().unwrap(),
+                    "{name}"
+                );
                 assert_eq!(h.nonce, test_case["nonce"].as_str().unwrap(), "{name}");
                 assert_eq!(
                     h.timestamp,
                     test_case["timestamp"].as_str().unwrap(),
                     "{name}"
                 );
-            } else if test_case["motivo"] == "bad_signature" || test_case["motivo"] == "bad_key" {
+            } else if test_case["reason"] == "bad_signature" || test_case["reason"] == "bad_key" {
                 // What the server rejects `verify_strict` does not accept either.
-                let public_key_bytes: [u8; 32] =
-                    from_hex(test_case["clavePublica"].as_str().unwrap());
-                let signature: [u8; 64] = from_hex(test_case["firma"].as_str().unwrap());
+                let public_key_bytes: [u8; 32] = from_hex(test_case["publicKey"].as_str().unwrap());
+                let signature: [u8; 64] = from_hex(test_case["signature"].as_str().unwrap());
                 let ok = iroh::PublicKey::from_bytes(&public_key_bytes).is_ok_and(|k| {
                     k.verify(c.as_bytes(), &iroh::Signature::from_bytes(&signature))
                         .is_ok()

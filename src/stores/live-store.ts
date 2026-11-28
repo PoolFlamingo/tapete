@@ -38,7 +38,7 @@ function sameOrigin(a: Origin, b: Origin): boolean {
 /**
  * How long, at most, a just-dropped card that has not moved yet keeps being hidden: until its
  * event arrives (online, with a slow host, it may take a while) or a rejection
- * (`olvidarSoltadas`). With less, the card went back to its old spot for a moment and then
+ * (`forgetDropped`). With less, the card went back to its old spot for a moment and then
  * jumped to the new one.
  */
 export const DROP_MS = 5000;

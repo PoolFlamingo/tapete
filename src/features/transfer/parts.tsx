@@ -71,7 +71,7 @@ const ICONS: Record<OpStatus, { icon: string; className: string }> = {
 	failed: { icon: "lucide:x", className: "text-destructive" },
 };
 
-/** What happened to each deck. `onAbrir` (only when receiving): the “Open” button. */
+/** What happened to each deck. `onOpen` (only when receiving): the “Open” button. */
 export function Results({
 	results,
 	onOpen,

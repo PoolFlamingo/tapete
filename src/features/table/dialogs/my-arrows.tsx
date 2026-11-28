@@ -24,9 +24,9 @@ const close = () => useScreen.getState().open(null);
 
 /**
  * **My arrows** (right click on the empty battlefield): each attack or target
- * arrow I have placed, to remove only the unwanted one (`quitarFlecha`) instead
+ * arrow I have placed, to remove only the unwanted one (`removeArrow`) instead
  * of all of them. The one pointed at is highlighted on the table
- * (`flechaResaltada`, read by `arrows.tsx`).
+ * (`highlightedArrow`, read by `arrows.tsx`).
  */
 export function MyArrowsDialog() {
 	const { t } = useLang();

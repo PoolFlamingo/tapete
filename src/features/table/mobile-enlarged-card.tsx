@@ -28,11 +28,11 @@ function useSpaceSize(ref: React.RefObject<HTMLDivElement | null>): { w: number;
  * card inside the screen, at its aspect ratio and uncropped
  * (`mobileEnlargedSize`), and the X **outside** the card, so that it does not
  * cover the title. Sideways, the card goes top to bottom on the side opposite to
- * where it was tapped (`aLaIzquierda`) and the X and the status panel, beside
+ * where it was tapped (`toTheLeft`) and the X and the status panel, beside
  * it, towards the center; upright, the card goes at the top across the width and
  * the X and the panel, underneath.
  *
- * `cara(i, width, height)` paints each face at the given size; `panel`, the status panel.
+ * `face(i, width, height)` paints each face at the given size; `panel`, the status panel.
  */
 export function MobileEnlargedCard({
 	faces,

@@ -11,7 +11,7 @@ export type ConnectionState = "connected" | "reconnecting" | "searching" | "lost
 /** How the direct-code host's majority is doing (Phase K). */
 export type NetMajority = { isActive: boolean; connected: number; total: number };
 
-/** A player missing from the game: for `haceMs` when it was learnt, at `visto` (local clock). */
+/** A player missing from the game: for `agoMs` when it was learnt, at `seen` (local clock). */
 export type SeenAbsentee = AbsentPlayer & { seen: number };
 
 /**

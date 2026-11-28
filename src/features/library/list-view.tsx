@@ -34,7 +34,7 @@ type ListViewColumn = ListColumn & {
 	right?: boolean;
 };
 
-/** The list columns. `orden`: what pressing its header sorts by. */
+/** The list columns. `sort`: what pressing its header sorts by. */
 const COLUMNS: ListViewColumn[] = [
 	{ id: "name", title: markForTranslation("Name"), px: 240, sort: "name", mobile: true },
 	{ id: "colors", title: markForTranslation("Colours"), px: 96, sort: "colors" },

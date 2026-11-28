@@ -2,7 +2,7 @@ import type { FramingChange } from "./framing";
 
 /**
  * The fingers (or the mouse) on the card, without React: with one pointer you drag, and with two
- * you drag and zoom in or out (pinch). Each `tomar` gives what has changed since the previous one,
+ * you drag and zoom in or out (pinch). Each `take` gives what has changed since the previous one,
  * so the caller adds up small steps, just like the mouse wheel. When a finger goes down or up it
  * measures again from scratch: the art does not jump.
  */
@@ -35,7 +35,7 @@ export function createGestures() {
 			fingers.set(id, { x, y });
 			previous = measure();
 		},
-		/** A finger moves. It only records where it is: the change is requested with `tomar`. */
+		/** A finger moves. It only records where it is: the change is requested with `take`. */
 		move(id: number, x: number, y: number) {
 			if (fingers.has(id)) fingers.set(id, { x, y });
 		},
@@ -68,7 +68,7 @@ export function createGestures() {
 
 /**
  * The gesture as a framing change: the drag in fractions of the card (`frame`, in px) and the pinch
- * as an addition to the current zoom (`currentZoom` × `escala`), which is what `moveFraming`
+ * as an addition to the current zoom (`currentZoom` × `scale`), which is what `moveFraming`
  * expects.
  */
 export function gestureChange(

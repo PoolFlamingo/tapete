@@ -30,7 +30,7 @@ function PointableName({ name }: { name: string }) {
  * the panel with the intensity, this game's reactions and "How it works". Only
  * in solitaire. Changing the intensity applies from the next occasion.
  *
- * `compacto` (the mobile bar): only the ghost, in color if on; the intensity is
+ * `compact` (the mobile bar): only the ghost, in color if on; the intensity is
  * read on opening it.
  */
 export function SparringButton({ compact = false }: { compact?: boolean }) {

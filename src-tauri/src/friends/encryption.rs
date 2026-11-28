@@ -191,32 +191,32 @@ mod tests {
     fn encryption_key_vectors_match() {
         let v: Value =
             serde_json::from_str(include_str!("vectors/encryption-key-v1.json")).unwrap();
-        assert_eq!(v["formato"], "tapete-clave-cifrado-v1");
-        assert_eq!(v["prefijo"], KEY_PREFIX);
-        assert_eq!(v["derivacion"]["info"], "tapete/cifrado/v1");
-        for test_case in v["casos"].as_array().unwrap() {
-            let name = test_case["nombre"].as_str().unwrap();
-            let seed: [u8; 32] = hexa(test_case["semilla"].as_str().unwrap());
+        assert_eq!(v["format"], "tapete-encryption-key-v1");
+        assert_eq!(v["prefix"], KEY_PREFIX);
+        assert_eq!(v["derivation"]["info"], "tapete/cifrado/v1");
+        for test_case in v["cases"].as_array().unwrap() {
+            let name = test_case["name"].as_str().unwrap();
+            let seed: [u8; 32] = hexa(test_case["seed"].as_str().unwrap());
             let id = SecretKey::from_bytes(&seed);
-            let key_hex = test_case["claveCifrado"].as_str().unwrap();
-            let signature_hex = test_case["firma"].as_str().unwrap();
+            let key_hex = test_case["encryptionKey"].as_str().unwrap();
+            let signature_hex = test_case["signature"].as_str().unwrap();
             let ok = friend_key(
-                test_case["clavePublica"].as_str().unwrap(),
+                test_case["publicKey"].as_str().unwrap(),
                 key_hex,
                 signature_hex,
             )
             .is_some();
-            assert_eq!(ok, test_case["valida"].as_bool().unwrap(), "{name}");
-            if test_case["valida"].as_bool().unwrap() && name.starts_with("derivada") {
+            assert_eq!(ok, test_case["valid"].as_bool().unwrap(), "{name}");
+            if test_case["valid"].as_bool().unwrap() && name.starts_with("derived") {
                 assert_eq!(
                     hex(&secret(&id).to_bytes()),
-                    test_case["secretoCifrado"].as_str().unwrap(),
+                    test_case["encryptionSecret"].as_str().unwrap(),
                     "{name}"
                 );
                 let (c, f) = signed_key(&id);
                 assert_eq!(c, key_hex, "{name}");
                 assert_eq!(f, signature_hex, "{name}");
-                assert_eq!(test_case["mensaje"].as_str().unwrap(), key_message(&c));
+                assert_eq!(test_case["message"].as_str().unwrap(), key_message(&c));
             }
         }
     }

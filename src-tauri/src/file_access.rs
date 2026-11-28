@@ -14,7 +14,7 @@
 //!
 //! Opening a URI is done by `tauri-plugin-fs` (`app.fs().open(..)`, which gives a real
 //! `std::fs::File` from the system descriptor), only from Rust and without `fs:` permissions in the
-//! capabilities. To test it without Android, the logic goes against the [`Acceso`] trait.
+//! capabilities. To test it without Android, the logic goes against the [`FileAccess`] trait.
 
 use std::fs::File;
 use std::io::{Read, Write};
