@@ -3,4 +3,4 @@
 /**
  * How the printing was found out.
  */
-export type MatchedBy = "pie" | "imagen" | "nombre" | "nada";
+export type MatchedBy = "footer" | "artwork" | "name" | "nothing";

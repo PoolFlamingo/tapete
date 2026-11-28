@@ -15,10 +15,10 @@ import * as op from "../operations";
  */
 export function PassTurnButton() {
 	const { t } = useLang();
-	const isMyTurn = useTable((s) => s.yo !== null && s.general?.turno.activo === s.yo);
+	const isMyTurn = useTable((s) => s.me !== null && s.general?.turn.active === s.me);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
-	const looking = useNet((s) => s.papel === "espectador");
-	const replaying = useReplay((s) => s.activa !== null);
+	const looking = useNet((s) => s.role === "spectator");
+	const replaying = useReplay((s) => s.isActive !== null);
 	if (!isMyTurn || mulligan || looking || replaying) return null;
 	return (
 		<Button

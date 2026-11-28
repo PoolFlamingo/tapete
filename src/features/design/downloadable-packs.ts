@@ -8,38 +8,38 @@ import { call, on } from "@/lib/ipc";
  * asks for them again.
  */
 type State = {
-	lista: DownloadablePackInfo[] | null;
-	progreso: { id: string; hechas: number; total: number } | null;
+	list: DownloadablePackInfo[] | null;
+	progress: { id: string; doneCount: number; total: number } | null;
 	version: number;
-	cargar: () => Promise<void>;
+	load: () => Promise<void>;
 	/** Downloads whatever a pack is missing. Rejects with the Rust error. */
-	descargar: (id: string) => Promise<void>;
+	download: (id: string) => Promise<void>;
 };
 
 export const useDownloadablePacks = create<State>((set, get) => ({
-	lista: null,
-	progreso: null,
+	list: null,
+	progress: null,
 	version: 0,
-	cargar: async () => {
+	load: async () => {
 		try {
-			set({ lista: await call("packs_downloadable_list", {}) });
+			set({ list: await call("packs_downloadable_list", {}) });
 		} catch {
-			set({ lista: [] });
+			set({ list: [] });
 		}
 	},
-	descargar: async (id) => {
-		if (get().progreso) return;
-		set({ progreso: { id, hechas: 0, total: 0 } });
+	download: async (id) => {
+		if (get().progress) return;
+		set({ progress: { id, doneCount: 0, total: 0 } });
 		const unlisten = await on("packs://progress", (p) => {
-			if (p.id === id) set({ progreso: { id, hechas: p.done, total: p.total } });
+			if (p.id === id) set({ progress: { id, doneCount: p.done, total: p.total } });
 		});
 		try {
 			await call("pack_downloadable_download", { id });
 			set((s) => ({ version: s.version + 1 }));
 		} finally {
 			unlisten();
-			set({ progreso: null });
-			await get().cargar();
+			set({ progress: null });
+			await get().load();
 		}
 	},
 }));

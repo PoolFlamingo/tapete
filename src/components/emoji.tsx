@@ -64,11 +64,11 @@ export function Emoji({
 
 /** A country's flag (`pais="ES"`). */
 export function Flag({
-	pais: country,
+	country,
 	alt,
 	className,
 }: {
-	pais: string;
+	country: string;
 	alt?: string;
 	className?: string;
 }) {

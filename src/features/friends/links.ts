@@ -13,18 +13,18 @@ import { useTable } from "@/stores/table-store";
  * or to send the friend request. Returns whether to go to “Play”.
  */
 export function acceptLink(e: IncomingLink): boolean {
-	if (e.tipo === "amigo") {
-		useFriends.getState().pedirAnadir(e.codigo);
-		useFriends.getState().abrir();
+	if (e.type === "friend") {
+		useFriends.getState().requestAdd(e.code);
+		useFriends.getState().open();
 		return false;
 	}
-	if (useTable.getState().activa) {
+	if (useTable.getState().isActive) {
 		toast(
 			standaloneTranslation(markForTranslation("A game is in progress: leave it to use the link.")),
 		);
 		return false;
 	}
-	useFriends.getState().pedirUnirse(e.codigo);
+	useFriends.getState().requestJoin(e.code);
 	return true;
 }
 

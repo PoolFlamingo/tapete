@@ -25,16 +25,16 @@ function request(name: string): Promise<CardOrigin | null> {
 }
 
 export function GhostCardView({
-	nombre: name,
-	ancho: width,
+	name,
+	width,
 	className,
-	contener: contain = false,
+	contain = false,
 }: {
-	nombre: string;
-	ancho: 244 | 488;
+	name: string;
+	width: 244 | 488;
 	className?: string;
 	/** Whole, uncropped (the enlarged card on mobile). */
-	contener?: boolean;
+	contain?: boolean;
 }) {
 	const [origin, setOrigin] = useState<CardOrigin | null>(null);
 	useEffect(() => {
@@ -48,9 +48,9 @@ export function GhostCardView({
 	return (
 		<div className={cn("aspect-[63/88]", className)}>
 			<CardImage
-				imagen={origin?.caras[0] ?? { tipo: "generica" }}
-				ancho={width}
-				nombre={name}
+				image={origin?.faces[0] ?? { type: "generic" }}
+				width={width}
+				name={name}
 				className={contain ? "bg-transparent object-contain" : undefined}
 			/>
 		</div>

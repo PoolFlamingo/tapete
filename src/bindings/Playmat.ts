@@ -4,8 +4,8 @@ export type Playmat = { blob: string,
 /**
  * 0–90: how much it is darkened so that the cards can be read.
  */
-velo: number, 
+veil: number, 
 /**
  * 0–20 px.
  */
-desenfoque: number, };
+blur: number, };

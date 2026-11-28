@@ -4,9 +4,9 @@ import { deckFormat } from "../factory-options";
 
 const list = (commanders: string[]): GameList => ({
 	id: "l",
-	nombre: "Main",
-	comandantes: commanders,
-	cartas: [],
+	name: "Main",
+	commanders: commanders,
+	cards: [],
 });
 
 describe("factory format of a deck", () => {

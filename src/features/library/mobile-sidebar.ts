@@ -6,9 +6,9 @@ import { create } from "zustand";
  * other (the table one, “Play”, uses them too).
  */
 export const useMobileSidebar = create<{
-	abierto: boolean;
-	poner: (isOpen: boolean) => void;
+	isOpen: boolean;
+	set: (isOpen: boolean) => void;
 }>((set) => ({
-	abierto: false,
-	poner: (isOpen) => set({ abierto: isOpen }),
+	isOpen: false,
+	set: (isOpen) => set({ isOpen: isOpen }),
 }));

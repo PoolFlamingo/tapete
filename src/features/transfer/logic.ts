@@ -1,14 +1,14 @@
 import type { AppError } from "@/bindings/AppError";
-import type { DecisionPasar } from "@/bindings/DecisionPasar";
-import type { EleccionPasar } from "@/bindings/EleccionPasar";
-import type { ModoPaquete } from "@/bindings/ModoPaquete";
 import type { Newer } from "@/bindings/Newer";
 import type { PackageInfo } from "@/bindings/PackageInfo";
-import type { ProgresoPasar } from "@/bindings/ProgresoPasar";
+import type { PackageMode } from "@/bindings/PackageMode";
 import type { ReceiverState } from "@/bindings/ReceiverState";
-import type { ResolucionPasar } from "@/bindings/ResolucionPasar";
 import type { ReviewedDeck } from "@/bindings/ReviewedDeck";
 import type { SenderState } from "@/bindings/SenderState";
+import type { TransferChoice } from "@/bindings/TransferChoice";
+import type { TransferDecision } from "@/bindings/TransferDecision";
+import type { TransferProgress } from "@/bindings/TransferProgress";
+import type { TransferResolution } from "@/bindings/TransferResolution";
 import { markForTranslation } from "@/components/language-provider";
 
 /**
@@ -19,26 +19,26 @@ import { markForTranslation } from "@/components/language-provider";
 
 /** What the person has chosen for a deck of the offer. */
 export type Choice = {
-	eleccion: EleccionPasar;
+	choice: TransferChoice;
 	/** Only counts if the deck already exists here and “No” has not been said. */
-	resolucion: ResolucionPasar | null;
+	resolution: TransferResolution | null;
 };
 
 /** When the offer arrives: everything “with proxies” (or the deck as is) and nothing resolved. */
 export function initialChoices(offer: ReviewedDeck[]): Choice[] {
-	return offer.map(() => ({ eleccion: "conProxies", resolucion: null }));
+	return offer.map(() => ({ choice: "withProxies", resolution: null }));
 }
 
 /** The accepted decks that already exist here and do not yet say what to do. */
 export function unresolvedConflicts(offer: ReviewedDeck[], chosen: Choice[]): number[] {
 	return offer
-		.map((d, i) => (d.conflicto && chosen[i]?.eleccion !== "no" && !chosen[i]?.resolucion ? i : -1))
+		.map((d, i) => (d.conflict && chosen[i]?.choice !== "no" && !chosen[i]?.resolution ? i : -1))
 		.filter((i) => i >= 0);
 }
 
 /** Is at least one deck accepted? */
 export function anythingLeft(chosen: Choice[]): boolean {
-	return chosen.some((e) => e.eleccion !== "no");
+	return chosen.some((e) => e.choice !== "no");
 }
 
 /** The answer can be sent: something accepted and nothing left to resolve. */
@@ -47,13 +47,13 @@ export function canRespond(offer: ReviewedDeck[], chosen: Choice[]): boolean {
 }
 
 /** What is sent to Rust. */
-export function toDecisions(offer: ReviewedDeck[], chosen: Choice[]): DecisionPasar[] {
+export function toDecisions(offer: ReviewedDeck[], chosen: Choice[]): TransferDecision[] {
 	return offer.map((d, i) => {
-		const e = chosen[i] ?? { eleccion: "no" as const, resolucion: null };
+		const e = chosen[i] ?? { choice: "no" as const, resolution: null };
 		return {
-			indice: i,
-			eleccion: e.eleccion,
-			resolucion: d.conflicto && e.eleccion !== "no" ? e.resolucion : null,
+			index: i,
+			choice: e.choice,
+			resolution: d.conflict && e.choice !== "no" ? e.resolution : null,
 		};
 	});
 }
@@ -62,19 +62,19 @@ export function toDecisions(offer: ReviewedDeck[], chosen: Choice[]): DecisionPa
 export function replacedDecks(offer: ReviewedDeck[], chosen: Choice[]): string[] {
 	return offer.flatMap((d, i) => {
 		const e = chosen[i];
-		return d.conflicto && e && e.eleccion !== "no" && e.resolucion === "reemplazar"
-			? [d.conflicto.deckId]
+		return d.conflict && e && e.choice !== "no" && e.resolution === "replace"
+			? [d.conflict.deckId]
 			: [];
 	});
 }
 
 /** “Original cards only” only makes sense if the deck has proxies. */
-export function optionsFor(d: ReviewedDeck): EleccionPasar[] {
-	return d.deck.proxies ? ["conProxies", "soloOriginales", "no"] : ["conProxies", "no"];
+export function optionsFor(d: ReviewedDeck): TransferChoice[] {
+	return d.deck.proxies ? ["withProxies", "originalsOnly", "no"] : ["withProxies", "no"];
 }
 
 /** Which of the two copies is more recent, for the “you already have it” notice. */
-export function whichIsNewer(m: Newer): "aqui" | "llega" | "igual" | "desconocido" {
+export function whichIsNewer(m: Newer): Newer {
 	return m;
 }
 
@@ -90,13 +90,9 @@ export function formatBytes(bytes: number, locale = "es"): string {
 }
 
 /** What a package weighs in this mode. */
-export function packageSize(i: PackageInfo | undefined, mode: ModoPaquete): number {
+export function packageSize(i: PackageInfo | undefined, mode: PackageMode): number {
 	if (!i) return 0;
-	return mode === "optimizado"
-		? i.tamanoOptimizado
-		: mode === "original"
-			? i.tamano
-			: i.tamanoOriginales;
+	return mode === "optimized" ? i.optimizedSize : mode === "original" ? i.size : i.originalsSize;
 }
 
 /** The 8-digit code in two groups of four (`1234 5678`). */
@@ -111,23 +107,31 @@ export function countdown(expiresMs: number, nowMs: number): string {
 }
 
 /** How far along (0–100) the deck being moved is, adding those already finished. */
-export function percent(p: ProgresoPasar | null): number {
+export function percent(p: TransferProgress | null): number {
 	if (!p || p.decksTotal === 0) return 0;
-	const deck = p.total > 0 ? p.hechos / p.total : 0;
-	return Math.min(100, Math.round(((p.decksHechos + deck) / p.decksTotal) * 100));
+	const deck = p.total > 0 ? p.doneCount / p.total : 0;
+	return Math.min(100, Math.round(((p.decksDone + deck) / p.decksTotal) * 100));
 }
 
 /** There is an exchange in progress that closing the screen would cancel. */
 export function isReceiverBusy(e: ReceiverState | null): boolean {
-	return !!e && ["peticion", "conectado", "oferta", "recibiendo"].includes(e.fase);
+	return (
+		!!e &&
+		(["pendingRequest", "connected", "offer", "receiving"] as ReceiverState["phase"][]).includes(
+			e.phase,
+		)
+	);
 }
 
 export function isReceiverDone(e: ReceiverState | null): boolean {
-	return !!e && ["terminado", "cancelado", "caducado", "error"].includes(e.fase);
+	return (
+		!!e &&
+		(["finished", "cancelled", "expired", "error"] as ReceiverState["phase"][]).includes(e.phase)
+	);
 }
 
 export function isSenderBusy(e: SenderState | null): boolean {
-	return !!e && !["terminado", "cancelado", "error"].includes(e.fase);
+	return !!e && !(["finished", "cancelled", "error"] as SenderState["phase"][]).includes(e.phase);
 }
 
 /** The texts for what can go wrong. The Rust data only carries the `motivo`. */

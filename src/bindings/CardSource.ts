@@ -12,4 +12,4 @@ export type CardSource = { "kind": "scryfall", scryfallId: string, } | { "kind":
  * An optional field (not a new variant) so that an earlier version of the app keeps
  * opening the deck: it sees it as custom.
  */
-externa?: ExternalRef, } | { "kind": "blank" };
+external?: ExternalRef, } | { "kind": "blank" };

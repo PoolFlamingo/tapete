@@ -721,7 +721,7 @@ pub async fn table_card_info(state: State<'_, AppState>, card: CardId) -> AppRes
         let c = p.cards.get(&card).ok_or_else(no_game)?;
         let (z, i) = p.location(card).ok_or_else(no_game)?;
         if !mesa::visibility::sees(p, c, &z, i, s.viewer()) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "SinPermiso"));
+            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "NotPermitted"));
         }
         Ok(c.origin.clone())
     })?;

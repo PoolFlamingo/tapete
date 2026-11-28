@@ -40,8 +40,8 @@ import { ListEditor } from "./list-editor";
 
 /** Scryfall languages, with their own names (not translated). */
 const LANGUAGES: SelectOption<string>[] = SCRYFALL_LANGUAGES.map((i) => ({
-	valor: i.codigo,
-	etiqueta: i.nativo,
+	value: i.code,
+	label: i.native,
 }));
 
 function formatMegabytes(b: number) {
@@ -53,14 +53,14 @@ function formatMegabytes(b: number) {
  * upload custom images).
  */
 export function DecklistPanel() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const text = useDeck((s) => s.deck?.decklistText ?? "");
 	const hasCards = useDeck((s) => (s.deck?.cards.length ?? 0) > 0);
-	const setWithoutHistory = useDeck((s) => s.setSinHistorial);
+	const setWithoutHistory = useDeck((s) => s.setWithoutHistory);
 	const job = useJob((s) => s.actual);
 	const busy = job !== null;
 	const ui = useUi();
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	const [parsed, setParsed] = useState<ParsedDecklist | null>(null);
 	const [confirmLoad, setConfirmLoad] = useState(false);
 	const [dontAsk, setDontAsk] = useState(false);
@@ -81,7 +81,7 @@ export function DecklistPanel() {
 
 	const load = guarded(() => loadList(text, "reemplazar", t));
 	const pressLoad = () => {
-		if (hasCards && ui.pedirConfirmacionAlCargar) setConfirmLoad(true);
+		if (hasCards && ui.confirmOnLoad) setConfirmLoad(true);
 		else void load();
 	};
 
@@ -95,7 +95,7 @@ export function DecklistPanel() {
 			setWithoutHistory({ decklistText: r.text });
 			useUi
 				.getState()
-				.anunciar(t("List imported from Archidekt ({n} cards)", { n: r.list.cardCount }));
+				.announce(t("List imported from Archidekt ({n} cards)", { n: r.list.cardCount }));
 			setUrl("");
 		} finally {
 			setImporting(false);
@@ -107,29 +107,29 @@ export function DecklistPanel() {
 	});
 
 	const policies: SelectOption<ImagePolicy>[] = [
-		{ valor: "withImage", etiqueta: t("With image") },
-		{ valor: "bestAvailable", etiqueta: t("Best available") },
-		{ valor: "highresOnly", etiqueta: t("High resolution only") },
+		{ value: "withImage", label: t("With image") },
+		{ value: "bestAvailable", label: t("Best available") },
+		{ value: "highresOnly", label: t("High resolution only") },
 	];
 	const qualities: SelectOption<string>[] = [
-		{ valor: "244", etiqueta: t("Low (244 px)") },
-		{ valor: "488", etiqueta: t("Normal (488 px)") },
-		{ valor: "672", etiqueta: t("High (672 px)") },
-		{ valor: "745", etiqueta: t("Maximum (745 px)") },
+		{ value: "244", label: t("Low (244 px)") },
+		{ value: "488", label: t("Normal (488 px)") },
+		{ value: "672", label: t("High (672 px)") },
+		{ value: "745", label: t("Maximum (745 px)") },
 	];
 
 	const dialogs = (
 		<>
 			<ConfirmDialog
-				abierto={confirmLoad}
-				onCerrar={() => setConfirmLoad(false)}
-				titulo={t("Replace the deck's cards?")}
-				descripcion={t(
+				isOpen={confirmLoad}
+				onClose={() => setConfirmLoad(false)}
+				title={t("Replace the deck's cards?")}
+				description={t(
 					"The current cards are replaced by the ones in the list. You can undo with Ctrl+Z.",
 				)}
-				accion={t("Replace")}
-				onConfirmar={() => {
-					if (dontAsk) ui.setPreferencia("pedirConfirmacionAlCargar", false);
+				action={t("Replace")}
+				onConfirm={() => {
+					if (dontAsk) ui.setPreference("confirmOnLoad", false);
 					void load();
 				}}
 			>
@@ -140,17 +140,17 @@ export function DecklistPanel() {
 			</ConfirmDialog>
 
 			<ConfirmDialog
-				abierto={cacheToClear !== null}
-				onCerrar={() => setCacheToClear(null)}
-				titulo={t("Clear the thumbnail cache?")}
-				descripcion={t(
+				isOpen={cacheToClear !== null}
+				onClose={() => setCacheToClear(null)}
+				title={t("Clear the thumbnail cache?")}
+				description={t(
 					"It takes {mb} in {n} files. They're regenerated when viewed. Your decks' images aren't touched.",
 					{ mb: formatMegabytes(cacheToClear?.bytes ?? 0), n: cacheToClear?.files ?? 0 },
 				)}
-				accion={t("Clear")}
-				onConfirmar={guarded(async () => {
+				action={t("Clear")}
+				onConfirm={guarded(async () => {
 					const r = await call("cache_clear", {});
-					useUi.getState().anunciar(t("Cache cleared ({mb})", { mb: formatMegabytes(r.bytes) }));
+					useUi.getState().announce(t("Cache cleared ({mb})", { mb: formatMegabytes(r.bytes) }));
 				})}
 			/>
 		</>
@@ -162,7 +162,7 @@ export function DecklistPanel() {
 				<Button
 					size="xs"
 					variant="ghost"
-					onClick={() => useUi.getState().abrir({ tipo: "sets" })}
+					onClick={() => useUi.getState().open({ kind: "sets" })}
 					disabled={busy}
 				>
 					<Icon icon="lucide:grid-3x3" />
@@ -195,10 +195,10 @@ export function DecklistPanel() {
 	);
 	const editor = (
 		<ListEditor
-			valor={text}
+			value={text}
 			onChange={(v) => setWithoutHistory({ decklistText: v })}
-			onLeida={setParsed}
-			deshabilitado={busy}
+			onRead={setParsed}
+			disabled={busy}
 		/>
 	);
 	const loadBlock = (
@@ -232,7 +232,7 @@ export function DecklistPanel() {
 				<label className="flex items-center gap-2 text-xs">
 					<Checkbox
 						checked={ui.addTokens}
-						onCheckedChange={(v) => ui.setPreferencia("addTokens", v === true)}
+						onCheckedChange={(v) => ui.setPreference("addTokens", v === true)}
 					/>
 					{t("Add tokens automatically")}
 				</label>
@@ -244,7 +244,7 @@ export function DecklistPanel() {
 					<Button
 						size="xs"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "fichas" })}
+						onClick={() => useUi.getState().open({ kind: "fichas" })}
 						disabled={busy || !hasCards}
 					>
 						<Icon icon="lucide:coins" />
@@ -258,8 +258,8 @@ export function DecklistPanel() {
 		<>
 			<FieldSection
 				id="importar"
-				titulo={t("Import from URL")}
-				icono={<Icon icon="lucide:link" className="size-3.5" />}
+				title={t("Import from URL")}
+				icon={<Icon icon="lucide:link" className="size-3.5" />}
 			>
 				<div className="flex gap-1.5">
 					<Input
@@ -296,8 +296,8 @@ export function DecklistPanel() {
 
 			<FieldSection
 				id="propias"
-				titulo={t("Custom images")}
-				icono={<Icon icon="lucide:image-plus" className="size-3.5" />}
+				title={t("Custom images")}
+				icon={<Icon icon="lucide:image-plus" className="size-3.5" />}
 			>
 				<div className="grid grid-cols-2 gap-1.5">
 					<Button size="sm" variant="outline" onClick={guarded(() => uploadCustomCards(t))}>
@@ -324,13 +324,13 @@ export function DecklistPanel() {
 							size="sm"
 							variant="outline"
 							onClick={() => {
-								const sel = useUi.getState().seleccion;
+								const sel = useUi.getState().selection;
 								// A single selected card is usually left over from an earlier click (duplicate, the
 								// menu…): by default, the whole deck; the dialog lets you choose.
-								useUi.getState().abrir({
-									tipo: "vincularLote",
+								useUi.getState().open({
+									kind: "vincularLote",
 									ids: sel.length > 0 ? sel : undefined,
-									soloSeleccion: sel.length > 1,
+									selectionOnly: sel.length > 1,
 								});
 							}}
 							disabled={busy}
@@ -349,43 +349,43 @@ export function DecklistPanel() {
 
 			<FieldSection
 				id="opciones"
-				titulo={t("Options")}
-				icono={<Icon icon="lucide:languages" className="size-3.5" />}
+				title={t("Options")}
+				icon={<Icon icon="lucide:languages" className="size-3.5" />}
 			>
-				<Row etiqueta={t("Card language")}>
+				<Row label={t("Card language")}>
 					<SelectField
-						valor={ui.lang}
-						opciones={LANGUAGES}
-						onChange={(v) => ui.setPreferencia("lang", v)}
+						value={ui.lang}
+						options={LANGUAGES}
+						onChange={(v) => ui.setPreference("lang", v)}
 						ariaLabel={t("Card language")}
 					/>
 				</Row>
 				<Row
-					etiqueta={t("Images")}
-					ayuda={t("Which printing is chosen when the list doesn't name the set")}
+					label={t("Images")}
+					help={t("Which printing is chosen when the list doesn't name the set")}
 				>
 					<SelectField
-						valor={ui.imagePolicy}
-						opciones={policies}
-						onChange={(v) => ui.setPreferencia("imagePolicy", v)}
+						value={ui.imagePolicy}
+						options={policies}
+						onChange={(v) => ui.setPreference("imagePolicy", v)}
 						ariaLabel={t("Images")}
 					/>
 				</Row>
 				<Row
-					etiqueta={t("Preview quality")}
-					ayuda={t("Screen only. The PDF always uses the export resolution.")}
+					label={t("Preview quality")}
+					help={t("Screen only. The PDF always uses the export resolution.")}
 				>
 					<SelectField
-						valor={String(ui.calidadVista)}
-						opciones={qualities}
-						onChange={(v) => ui.setPreferencia("calidadVista", Number(v) as ThumbnailWidth)}
+						value={String(ui.previewQuality)}
+						options={qualities}
+						onChange={(v) => ui.setPreference("previewQuality", Number(v) as ThumbnailWidth)}
 						ariaLabel={t("Preview quality")}
 					/>
 				</Row>
 				<SwitchRow
-					etiqueta={t("Ask before replacing the cards")}
-					valor={ui.pedirConfirmacionAlCargar}
-					onChange={(v) => ui.setPreferencia("pedirConfirmacionAlCargar", v)}
+					label={t("Ask before replacing the cards")}
+					value={ui.confirmOnLoad}
+					onChange={(v) => ui.setPreference("confirmOnLoad", v)}
 				/>
 				<WithHelp
 					className="[[data-tactil]_&]:[&>button:first-child]:flex-1"
@@ -415,28 +415,28 @@ export function DecklistPanel() {
 				{/* Mobile: the usual top bar and, below it, everything in a single scrolling column
 				    (without the handle: with a finger the height is not split). */}
 				<TopBar
-					titulo={t("Decklist")}
+					title={t("Decklist")}
 					className="landscape:[[data-formato=movil][data-teclado]_&]:hidden"
 				>
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "sets" })}
+						onClick={() => useUi.getState().open({ kind: "sets" })}
 						disabled={busy}
 						aria-label={t("Browse a whole set and pick cards")}
 					>
 						<Icon icon="lucide:grid-3x3" />
 					</Button>
-					<MenuButton etiqueta={t("More actions")} titulo={t("Decklist")}>
+					<MenuButton label={t("More actions")} title={t("Decklist")}>
 						<MenuRow
-							icono="lucide:file-text"
-							texto={t("Insert an example list")}
+							icon="lucide:file-text"
+							text={t("Insert an example list")}
 							onClick={() => setWithoutHistory({ decklistText: EXAMPLE })}
 							disabled={busy}
 						/>
 						<MenuRow
-							icono="lucide:eraser"
-							texto={t("Empty the box (the deck's cards aren't touched)")}
+							icon="lucide:eraser"
+							text={t("Empty the box (the deck's cards aren't touched)")}
 							onClick={() => setWithoutHistory({ decklistText: "" })}
 							disabled={busy || text === ""}
 						/>
@@ -475,13 +475,13 @@ export function DecklistPanel() {
 				defaultLayout={layout.defaultLayout}
 				onLayoutChanged={layout.onLayoutChanged}
 			>
-				<ResizablePanel id="lista" defaultSize="45" minSize={72}>
+				<ResizablePanel id="list" defaultSize="45" minSize={72}>
 					<div className="flex h-full min-h-0 flex-col p-2.5 pb-1.5" data-tutorial="lista-cuadro">
 						{editor}
 					</div>
 				</ResizablePanel>
 				<ResizeHandle withHandle />
-				<ResizablePanel id="opciones" minSize={160}>
+				<ResizablePanel id="options" minSize={160}>
 					<div className="flex h-full min-h-0 flex-col" data-tutorial="lista-opciones">
 						<div className="flex shrink-0 flex-col gap-2.5 p-2.5">{loadBlock}</div>
 
@@ -503,15 +503,15 @@ function PanelFooter() {
 	const { t } = useLang();
 	const job = useJob((s) => s.actual);
 	const cards = useDeck((s) => s.deck?.cards.length ?? 0);
-	const markedCount = useDeck((s) => s.deck?.cards.filter((c) => c.marca).length ?? 0);
+	const markedCount = useDeck((s) => s.deck?.cards.filter((c) => c.mark).length ?? 0);
 	const sheets = usePlan((s) => s.plan?.sheets ?? 0);
-	const latest = useUi((s) => s.ultimaAccion);
+	const latest = useUi((s) => s.lastAction);
 	const [visible, setVisible] = useState(latest);
 
 	useEffect(() => {
 		setVisible(latest);
 		if (!latest) return;
-		const id = setTimeout(() => useUi.getState().anunciar(null), 8000);
+		const id = setTimeout(() => useUi.getState().announce(null), 8000);
 		return () => clearTimeout(id);
 	}, [latest]);
 
@@ -521,10 +521,10 @@ function PanelFooter() {
 				<>
 					<div className="flex items-center gap-2">
 						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-primary" />
-						<span className="flex-1 truncate">{job.fase}</span>
+						<span className="flex-1 truncate">{job.phase}</span>
 						{job.total > 0 && (
 							<span className="font-mono text-muted-foreground">
-								{job.hechas}/{job.total}
+								{job.doneCount}/{job.total}
 							</span>
 						)}
 						<Button size="xs" variant="ghost" onClick={cancelJob} disabled={!job.jobId}>
@@ -532,7 +532,7 @@ function PanelFooter() {
 							{t("Cancel")}
 						</Button>
 					</div>
-					<Progress value={job.total ? (job.hechas / job.total) * 100 : 0} className="h-1" />
+					<Progress value={job.total ? (job.doneCount / job.total) * 100 : 0} className="h-1" />
 				</>
 			) : (
 				<div className="flex items-center gap-2">

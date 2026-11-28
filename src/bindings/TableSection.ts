@@ -3,4 +3,4 @@
 /**
  * In which part of the game a card starts.
  */
-export type TableSection = "mazo" | "comandante" | "companero" | "banquillo" | "ficha" | "plano" | "plan";
+export type TableSection = "deck" | "commander" | "companion" | "sideboard" | "token" | "plane" | "scheme";

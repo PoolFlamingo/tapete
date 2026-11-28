@@ -3,8 +3,8 @@
 /**
  * The game that can be returned to, for the screen.
  */
-export type RejoinInfo = { apodo: string, 
+export type RejoinInfo = { nickname: string, 
 /**
  * When the game was last received (ms since 1970).
  */
-cuandoMs: number, };
+whenMs: number, };

@@ -17,7 +17,7 @@ export function Consent({ onError }: { onError: (e: unknown) => void }) {
 	const accept = async () => {
 		setBusy(true);
 		try {
-			useFriends.getState().poner(await call("friends_enable"));
+			useFriends.getState().set(await call("friends_enable"));
 		} catch (e) {
 			onError(e);
 		} finally {

@@ -23,14 +23,14 @@ export function reactToEvent(ev: Event, effectsOnly = false) {
 	const table = useTable.getState();
 	const chat = useChat.getState();
 	const m = eventMessage(ev);
-	const sound = eventSound(ev, table.yo, table.general?.turno.activo ?? null);
+	const sound = eventSound(ev, table.me, table.general?.turn.active ?? null);
 	// Whoever is muted makes no sound either.
-	if (sound && !(m && chat.silenciados.includes(m.jugador))) playSound(sound);
-	if (effectsOnly || !m || chat.silenciados.includes(m.jugador)) return;
-	chat.poner(m.jugador, { seq: m.seq, texto: m.texto, aviso: m.aviso });
-	window.setTimeout(() => useChat.getState().quitar(m.jugador, m.seq), BUBBLE_MS);
-	const mine = table.yo === m.jugador;
-	if (!mine && useScreen.getState().panel !== "chat") chat.sumarSinLeer();
+	if (sound && !(m && chat.muted.includes(m.player))) playSound(sound);
+	if (effectsOnly || !m || chat.muted.includes(m.player)) return;
+	chat.set(m.player, { seq: m.seq, text: m.text, notice: m.notice });
+	window.setTimeout(() => useChat.getState().remove(m.player, m.seq), BUBBLE_MS);
+	const mine = table.me === m.player;
+	if (!mine && useScreen.getState().panel !== "chat") chat.addUnread();
 }
 
 /**
@@ -42,9 +42,9 @@ export function reactToEvent(ev: Event, effectsOnly = false) {
  */
 export function reactInReplay(before: readonly Event[]) {
 	const rep = useReplay.getState();
-	if (!rep.activa || rep.animarMs === 0 || !useUi.getState().mesa.efectosRepeticion) return;
-	for (const ev of newEvents(before, useTable.getState().registro)) {
+	if (!rep.isActive || rep.animateMs === 0 || !useUi.getState().table.replayEffects) return;
+	for (const ev of newEvents(before, useTable.getState().log)) {
 		reactToEvent(ev, true);
-		useDice.getState().encolar(ev);
+		useDice.getState().enqueue(ev);
 	}
 }

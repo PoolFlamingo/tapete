@@ -11,29 +11,29 @@ id: string,
 /**
  * The card's name (in English: copies are counted by it).
  */
-nombre: string, tipo: string | null, 
+name: string, kind: string | null, 
 /**
  * The color identity (`W`, `U`, `B`, `R`, `G`).
  */
-identidad: Array<string>, 
+colorIdentity: Array<string>, 
 /**
  * Legendary creature, background or "can be your commander".
  */
-puedeSerComandante: boolean, 
+canBeCommander: boolean, 
 /**
  * Partner, "Friends forever", "Choose a Background", background or "Doctor's
  * companion": can be a commander together with another.
  */
-conPareja: boolean, 
+withPartner: boolean, 
 /**
  * Basic land or "A deck can have any number of cards named…".
  */
-sinLimite: boolean, 
+unlimited: boolean, 
 /**
  * The fingerprint of the copy's thumbnail (the app sets it; to paint it).
  */
-imagen: string | null, 
+image: string | null, 
 /**
  * Whether the copy is marked in the deck (`variante`, `opcional`, `banquillo`).
  */
-marca: string | null, };
+mark: string | null, };

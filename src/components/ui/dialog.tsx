@@ -35,9 +35,9 @@ function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPr
 			data-slot="dialog-close"
 			onClick={(e) => {
 				onClick?.(e);
-				if (!e.defaultPrevented && dialogExit?.hayQuePreguntar()) {
+				if (!e.defaultPrevented && dialogExit?.mustAsk()) {
 					e.preventDefault();
-					dialogExit.pedirSalida(dialogExit.cerrar);
+					dialogExit.requestExit(dialogExit.close);
 				}
 			}}
 			{...props}
@@ -80,7 +80,7 @@ function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>
 					onClick?.(e);
 					return;
 				}
-				dialogExit.pedirSalida(() => onClick?.(e));
+				dialogExit.requestExit(() => onClick?.(e));
 			}}
 			{...props}
 		/>
@@ -89,15 +89,15 @@ function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>
 
 /** The question before leaving. */
 function ConfirmExit({
-	abierta: isOpen,
-	enCurso: inProgress,
-	onSeguir: onStay,
-	onSalir: onLeave,
+	isOpen,
+	inProgress,
+	onContinue: onStay,
+	onExit: onLeave,
 }: {
-	abierta: boolean;
-	enCurso: boolean;
-	onSeguir: () => void;
-	onSalir: () => void;
+	isOpen: boolean;
+	inProgress: boolean;
+	onContinue: () => void;
+	onExit: () => void;
 }) {
 	const { t } = useLang();
 	return (
@@ -167,9 +167,9 @@ function DialogContent({
 	children,
 	showCloseButton = true,
 	ref,
-	ocupado: busy = false,
-	alInterrumpir: onInterrupt,
-	cambiosSinGuardar: unsavedChanges,
+	busy = false,
+	onInterrupt,
+	unsavedChanges,
 	onEscapeKeyDown,
 	onPointerDownOutside,
 	onFocusOutside,
@@ -178,14 +178,14 @@ function DialogContent({
 	showCloseButton?: boolean;
 	/** There is a job in progress that does NOT go through the form's action (a search, a
 	 *  wait). With it, leaving asks first. */
-	ocupado?: boolean;
+	busy?: boolean;
 	/** How that job is stopped if the person says yes. */
-	alInterrumpir?: () => void;
+	onInterrupt?: () => void;
 	/** Whether there is something unsaved. If not stated, the dialog works it out: what is
 	 *  typed into its fields and the boxes that are checked count as typed, except inside
 	 *  something with `data-filtro` (a search box). A dialog that stays open after saving says
 	 *  so with `false`. */
-	cambiosSinGuardar?: boolean;
+	unsavedChanges?: boolean;
 }) {
 	// 🛑 A viewer inside (PDF) keeps the focus, and with it, `Esc`. See `useFrameFocus`: it
 	// applies to ALL dialogs, not just the viewer's.
@@ -202,8 +202,8 @@ function DialogContent({
 	 *  that has already been saved and goes back to the list— takes its own with it. */
 	const touchedElements = React.useRef(new Set<Element>());
 	const [exitPrompt, setExitPrompt] = React.useState<{
-		salir: () => void;
-		enCurso: boolean;
+		exit: () => void;
+		inProgress: boolean;
 	} | null>(null);
 	const state = React.useRef({ ocupado: busy, cambiosSinGuardar: unsavedChanges });
 	state.current = { ocupado: busy, cambiosSinGuardar: unsavedChanges };
@@ -245,17 +245,17 @@ function DialogContent({
 
 	const dialogExit = React.useMemo<DialogExit>(
 		() => ({
-			empezarProceso: (interrupt) => {
+			startProcess: (interrupt) => {
 				processes.current.add(interrupt);
 				return () => processes.current.delete(interrupt);
 			},
-			hayQuePreguntar: () => isInProgress() || hasUnsavedNow(),
-			pedirSalida: (leave) => {
+			mustAsk: () => isInProgress() || hasUnsavedNow(),
+			requestExit: (leave) => {
 				const inProgress = isInProgress();
-				if (inProgress || hasUnsavedNow()) setExitPrompt({ salir: leave, enCurso: inProgress });
+				if (inProgress || hasUnsavedNow()) setExitPrompt({ exit: leave, inProgress: inProgress });
 				else leave();
 			},
-			cerrar: () => closeRef.current?.click(),
+			close: () => closeRef.current?.click(),
 		}),
 		[],
 	);
@@ -277,22 +277,22 @@ function DialogContent({
 				ref={nodeRef}
 				onEscapeKeyDown={(e) => {
 					onEscapeKeyDown?.(e);
-					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) {
+					if (!e.defaultPrevented && dialogExit.mustAsk()) {
 						e.preventDefault();
-						dialogExit.pedirSalida(dialogExit.cerrar);
+						dialogExit.requestExit(dialogExit.close);
 					}
 				}}
 				onPointerDownOutside={(e) => {
 					onPointerDownOutside?.(e);
-					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) {
+					if (!e.defaultPrevented && dialogExit.mustAsk()) {
 						e.preventDefault();
-						dialogExit.pedirSalida(dialogExit.cerrar);
+						dialogExit.requestExit(dialogExit.close);
 					}
 				}}
 				onFocusOutside={(e) => {
 					onFocusOutside?.(e);
 					// Focus going away (a toast, another window) is not leaving.
-					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) e.preventDefault();
+					if (!e.defaultPrevented && dialogExit.mustAsk()) e.preventDefault();
 				}}
 				className={cn(
 					// 🛑 **The default width goes WITHOUT a variant (`max-w-lg`, not `sm:max-w-lg`), and it is
@@ -348,26 +348,26 @@ function DialogContent({
 				    person has already said yes. */}
 				<DialogPrimitive.Close ref={closeRef} hidden tabIndex={-1} aria-hidden />
 				<ConfirmExit
-					abierta={exitPrompt !== null}
-					enCurso={exitPrompt?.enCurso ?? false}
-					onSeguir={() => setExitPrompt(null)}
-					onSalir={() => {
+					isOpen={exitPrompt !== null}
+					inProgress={exitPrompt?.inProgress ?? false}
+					onContinue={() => setExitPrompt(null)}
+					onExit={() => {
 						const p = exitPrompt;
 						setExitPrompt(null);
 						if (isInProgress()) {
 							for (const stop of processes.current) stop();
 							interruptRef.current?.();
 						}
-						p?.salir();
+						p?.exit();
 					}}
 				/>
 				{showCloseButton && (
 					<DialogPrimitive.Close
 						data-slot="dialog-close"
 						onClick={(e) => {
-							if (dialogExit.hayQuePreguntar()) {
+							if (dialogExit.mustAsk()) {
 								e.preventDefault();
-								dialogExit.pedirSalida(dialogExit.cerrar);
+								dialogExit.requestExit(dialogExit.close);
 							}
 						}}
 						className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
@@ -500,9 +500,9 @@ function DialogFooter({
 				<DialogPrimitive.Close
 					asChild
 					onClick={(e) => {
-						if (dialogExit?.hayQuePreguntar()) {
+						if (dialogExit?.mustAsk()) {
 							e.preventDefault();
-							dialogExit.pedirSalida(dialogExit.cerrar);
+							dialogExit.requestExit(dialogExit.close);
 						}
 					}}
 				>

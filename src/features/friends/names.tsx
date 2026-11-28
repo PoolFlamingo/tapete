@@ -28,14 +28,14 @@ const MAX_NOTE = 500;
  * Empty removes each one (without a name, theirs shows again).
  */
 export function NameAndNote({
-	amigo: friend,
-	abierto: isOpen,
-	onCerrar: onClose,
+	friend,
+	isOpen,
+	onClose,
 	onError,
 }: {
-	amigo: FriendView;
-	abierto: boolean;
-	onCerrar: () => void;
+	friend: FriendView;
+	isOpen: boolean;
+	onClose: () => void;
 	onError: (e: unknown) => void;
 }) {
 	const { t } = useLang();
@@ -44,13 +44,13 @@ export function NameAndNote({
 	useEffect(() => {
 		if (!isOpen) return;
 		setName(friend.alias ?? "");
-		setNote(friend.nota ?? "");
-	}, [isOpen, friend.alias, friend.nota]);
+		setNote(friend.note ?? "");
+	}, [isOpen, friend.alias, friend.note]);
 	const save = async () => {
 		try {
 			useFriends
 				.getState()
-				.poner(await call("friends_personal", { key: friend.clave, alias: name, note: note }));
+				.set(await call("friends_personal", { key: friend.key, alias: name, note: note }));
 			onClose();
 		} catch (e) {
 			onError(e);
@@ -58,12 +58,12 @@ export function NameAndNote({
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog compacto className="sm:max-w-sm">
+			<AdaptiveDialog compact className="sm:max-w-sm">
 				<DialogHeader>
 					<DialogTitle>{t("Name and note")}</DialogTitle>
 					<DialogDescription>
 						{t("Only you see this, on this device. {apodo} still sees their own name.", {
-							apodo: friend.apodo,
+							apodo: friend.nickname,
 						})}
 					</DialogDescription>
 				</DialogHeader>
@@ -73,7 +73,7 @@ export function NameAndNote({
 						<Input
 							value={name}
 							maxLength={MAX_NAME}
-							placeholder={friend.apodo}
+							placeholder={friend.nickname}
 							autoComplete="off"
 							onChange={(e) => setName(e.target.value)}
 						/>

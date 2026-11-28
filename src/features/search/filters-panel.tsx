@@ -13,20 +13,20 @@ import { ManaSymbol } from "./mana-symbols";
 import { countFilters } from "./query";
 
 const COLORS = [
-	{ id: "w", simbolo: "W", nombre: "White" },
-	{ id: "u", simbolo: "U", nombre: "Blue" },
-	{ id: "b", simbolo: "B", nombre: "Black" },
-	{ id: "r", simbolo: "R", nombre: "Red" },
-	{ id: "g", simbolo: "G", nombre: "Green" },
-	{ id: "c", simbolo: "C", nombre: "Colourless" },
+	{ id: "w", symbol: "W", name: "White" },
+	{ id: "u", symbol: "U", name: "Blue" },
+	{ id: "b", symbol: "B", name: "Black" },
+	{ id: "r", symbol: "R", name: "Red" },
+	{ id: "g", symbol: "G", name: "Green" },
+	{ id: "c", symbol: "C", name: "Colourless" },
 ];
 
 /** The search rarities, with their on-screen name. */
 export const RARITIES = [
-	{ id: "common", nombre: "Common" },
-	{ id: "uncommon", nombre: "Uncommon" },
-	{ id: "rare", nombre: "Rare" },
-	{ id: "mythic", nombre: "Mythic" },
+	{ id: "common", name: "Common" },
+	{ id: "uncommon", name: "Uncommon" },
+	{ id: "rare", name: "Rare" },
+	{ id: "mythic", name: "Mythic" },
 ];
 
 /** Proper names of the formats: not translated. */
@@ -53,143 +53,143 @@ function toggleValue(list: string[], value: string): string[] {
  */
 export function FiltersPanel() {
 	const { t } = useLang();
-	const f = useSearch((s) => s.filtros);
-	const update = useSearch((s) => s.poner);
+	const f = useSearch((s) => s.filters);
+	const update = useSearch((s) => s.set);
 	const languages = useFilterLanguages();
-	const [comparisonWithoutCost, setComparisonWithoutCost] = useState<CostComparator>("igual");
+	const [comparisonWithoutCost, setComparisonWithoutCost] = useState<CostComparator>("equal");
 
 	const modes: SelectOption<ColorMode>[] = [
-		{ valor: "incluye", etiqueta: t("Includes these colours") },
-		{ valor: "exactos", etiqueta: t("Exactly these colours") },
-		{ valor: "identidad", etiqueta: t("Colour identity within these") },
+		{ value: "includes", label: t("Includes these colours") },
+		{ value: "exactly", label: t("Exactly these colours") },
+		{ value: "identity", label: t("Colour identity within these") },
 	];
 	const types: SelectOption<string>[] = [
-		{ valor: "todos", etiqueta: t("All types") },
-		{ valor: "creature", etiqueta: t("Creatures") },
-		{ valor: "instant", etiqueta: t("Instants") },
-		{ valor: "sorcery", etiqueta: t("Sorceries") },
-		{ valor: "artifact", etiqueta: t("Artifacts") },
-		{ valor: "enchantment", etiqueta: t("Enchantments") },
-		{ valor: "planeswalker", etiqueta: t("Planeswalkers") },
-		{ valor: "battle", etiqueta: t("Battles") },
-		{ valor: "land", etiqueta: t("Lands") },
+		{ value: "todos", label: t("All types") },
+		{ value: "creature", label: t("Creatures") },
+		{ value: "instant", label: t("Instants") },
+		{ value: "sorcery", label: t("Sorceries") },
+		{ value: "artifact", label: t("Artifacts") },
+		{ value: "enchantment", label: t("Enchantments") },
+		{ value: "planeswalker", label: t("Planeswalkers") },
+		{ value: "battle", label: t("Battles") },
+		{ value: "land", label: t("Lands") },
 	];
 	const formats: SelectOption<string>[] = [
-		{ valor: "todos", etiqueta: t("Any format") },
-		...Object.entries(FORMATS).map(([value, label]) => ({ valor: value, etiqueta: label })),
+		{ value: "todos", label: t("Any format") },
+		...Object.entries(FORMATS).map(([value, label]) => ({ value: value, label: label })),
 	];
 	const comparisons: SelectOption<CostComparator>[] = [
-		{ valor: "igual", etiqueta: "=" },
-		{ valor: "minimo", etiqueta: "≥" },
-		{ valor: "maximo", etiqueta: "≤" },
+		{ value: "equal", label: "=" },
+		{ value: "minimum", label: "≥" },
+		{ value: "maximum", label: "≤" },
 	];
 	const uniqueModes: SelectOption<CardUniqueness>[] = [
-		{ valor: "cartas", etiqueta: t("One per card") },
-		{ valor: "arte", etiqueta: t("One per artwork") },
-		{ valor: "impresiones", etiqueta: t("All printings") },
+		{ value: "cards", label: t("One per card") },
+		{ value: "art", label: t("One per artwork") },
+		{ value: "printings", label: t("All printings") },
 	];
 
 	return (
 		<div className="flex flex-col gap-4">
-			<FilterGroup titulo={t("Colours")}>
+			<FilterGroup title={t("Colours")}>
 				<div className="flex flex-wrap gap-1">
 					{COLORS.map((c) => {
-						const isPicked = f.colores.includes(c.id);
+						const isPicked = f.colors.includes(c.id);
 						return (
 							<Button
 								key={c.id}
 								size="icon-sm"
 								variant={isPicked ? "secondary" : "ghost"}
-								aria-label={t(c.nombre)}
+								aria-label={t(c.name)}
 								aria-pressed={isPicked}
 								className={cn("text-base", isPicked && "ring-2 ring-primary")}
-								onClick={() => update({ colores: toggleValue(f.colores, c.id) })}
+								onClick={() => update({ colors: toggleValue(f.colors, c.id) })}
 							>
-								<ManaSymbol simbolo={c.simbolo} />
+								<ManaSymbol symbol={c.symbol} />
 							</Button>
 						);
 					})}
 				</div>
 				<SelectField
-					valor={f.modoColores}
-					opciones={modes}
-					onChange={(colorMode) => update({ modoColores: colorMode })}
-					ancho="w-full"
+					value={f.colorMode}
+					options={modes}
+					onChange={(colorMode) => update({ colorMode: colorMode })}
+					width="w-full"
 					ariaLabel={t("Colours")}
 				/>
 			</FilterGroup>
-			<FilterGroup titulo={t("Type")}>
+			<FilterGroup title={t("Type")}>
 				<SelectField
-					valor={f.tipo ?? "todos"}
-					opciones={types}
-					onChange={(v) => update({ tipo: v === "todos" ? null : v })}
-					ancho="w-full"
+					value={f.kind ?? "todos"}
+					options={types}
+					onChange={(v) => update({ kind: v === "todos" ? null : v })}
+					width="w-full"
 					ariaLabel={t("Type")}
 				/>
 			</FilterGroup>
-			<FilterGroup titulo={t("Rarity")}>
+			<FilterGroup title={t("Rarity")}>
 				<div className="flex flex-wrap gap-1">
 					{RARITIES.map((r) => {
-						const isSet = f.rarezas.includes(r.id);
+						const isSet = f.rarities.includes(r.id);
 						return (
 							<Button
 								key={r.id}
 								size="xs"
 								variant={isSet ? "default" : "outline"}
 								aria-pressed={isSet}
-								onClick={() => update({ rarezas: toggleValue(f.rarezas, r.id) })}
+								onClick={() => update({ rarities: toggleValue(f.rarities, r.id) })}
 							>
-								{t(r.nombre)}
+								{t(r.name)}
 							</Button>
 						);
 					})}
 				</div>
 			</FilterGroup>
-			<FilterGroup titulo={t("Legal in")}>
+			<FilterGroup title={t("Legal in")}>
 				<SelectField
-					valor={f.formato ?? "todos"}
-					opciones={formats}
-					onChange={(v) => update({ formato: v === "todos" ? null : v })}
-					ancho="w-full"
+					value={f.format ?? "todos"}
+					options={formats}
+					onChange={(v) => update({ format: v === "todos" ? null : v })}
+					width="w-full"
 					ariaLabel={t("Legal in")}
 				/>
 			</FilterGroup>
-			<FilterGroup titulo={t("Mana cost")}>
+			<FilterGroup title={t("Mana cost")}>
 				<div className="flex items-center gap-1.5">
 					<SelectField
-						valor={f.coste?.comparador ?? comparisonWithoutCost}
-						opciones={comparisons}
+						value={f.cost?.comparator ?? comparisonWithoutCost}
+						options={comparisons}
 						onChange={(comparison) => {
 							// Without a number there is no filter: the comparator waits for the first one typed.
 							setComparisonWithoutCost(comparison);
-							if (f.coste) update({ coste: { ...f.coste, comparador: comparison } });
+							if (f.cost) update({ cost: { ...f.cost, comparator: comparison } });
 						}}
-						ancho="w-16"
+						width="w-16"
 						ariaLabel={t("Compare the cost")}
 					/>
 					<NumberField
-						valor={f.coste?.valor ?? null}
+						value={f.cost?.value ?? null}
 						onChange={(v) =>
 							update({
-								coste:
+								cost:
 									v === null
 										? null
 										: {
-												comparador: f.coste?.comparador ?? comparisonWithoutCost,
-												valor: Math.max(0, Math.round(v)),
+												comparator: f.cost?.comparator ?? comparisonWithoutCost,
+												value: Math.max(0, Math.round(v)),
 											},
 							})
 						}
 						min={0}
 						max={20}
-						paso={1}
-						ancho="w-20"
-						vacioEsNulo
+						step={1}
+						width="w-20"
+						emptyIsNull
 						ariaLabel={t("Mana cost")}
 					/>
 				</div>
 			</FilterGroup>
-			<FilterGroup titulo={t("Set code")}>
+			<FilterGroup title={t("Set code")}>
 				<Input
 					value={f.set ?? ""}
 					onChange={(e) => update({ set: e.target.value || null })}
@@ -201,26 +201,26 @@ export function FiltersPanel() {
 					className="h-7 text-xs uppercase placeholder:normal-case"
 				/>
 			</FilterGroup>
-			<FilterGroup titulo={t("Language")}>
+			<FilterGroup title={t("Language")}>
 				<SelectField
-					valor={f.idioma ?? "any"}
-					opciones={languages}
-					onChange={(v) => update({ idioma: v === "any" ? null : v })}
-					ancho="w-full"
+					value={f.language ?? "any"}
+					options={languages}
+					onChange={(v) => update({ language: v === "any" ? null : v })}
+					width="w-full"
 					ariaLabel={t("Language")}
 				/>
 			</FilterGroup>
-			<FilterGroup titulo={t("Results")}>
+			<FilterGroup title={t("Results")}>
 				<SelectField
-					valor={f.unicas}
-					opciones={uniqueModes}
-					onChange={(v) => update({ unicas: v })}
-					ancho="w-full"
+					value={f.uniqueness}
+					options={uniqueModes}
+					onChange={(v) => update({ uniqueness: v })}
+					width="w-full"
 					ariaLabel={t("Results")}
 				/>
 			</FilterGroup>
 			{countFilters(f) > 0 && (
-				<Button size="sm" variant="outline" onClick={() => useSearch.getState().quitarFiltros()}>
+				<Button size="sm" variant="outline" onClick={() => useSearch.getState().removeFilters()}>
 					{t("Clear filters")}
 				</Button>
 			)}
@@ -228,7 +228,7 @@ export function FiltersPanel() {
 	);
 }
 
-function FilterGroup({ titulo: title, children }: { titulo: string; children: React.ReactNode }) {
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span className="text-[11px] font-semibold text-muted-foreground">{title}</span>

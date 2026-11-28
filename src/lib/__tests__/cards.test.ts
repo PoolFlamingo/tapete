@@ -22,7 +22,7 @@ describe("reapply language", () => {
 			{ ...makeCard("c", "Mía"), source: { kind: "custom" } as const },
 			makeCard("d", "Sol Ring"),
 		];
-		const { lista: list, ids } = listToReapply(cs);
+		const { list, ids } = listToReapply(cs);
 		expect(ids).toEqual(["a", "d"]);
 		expect(list.lines.map((l) => [l.lineNo, l.name, l.qty, l.set])).toEqual([
 			[1, "Sol Ring", 1, "cmm"],
@@ -59,17 +59,17 @@ describe("marks and names", () => {
 		const c = makeCard("a", "X", {
 			meta: { ...makeCard("a", "X").meta, langFallback: true, imageStatus: "lowres" },
 		});
-		expect(cardBadges(c).map((i) => i.texto)).toEqual(["↩ EN", "LOWRES"]);
-		expect(cardBadges({ ...c, source: { kind: "custom" } }).map((i) => i.texto)[0]).toBe("CUSTOM");
+		expect(cardBadges(c).map((i) => i.text)).toEqual(["↩ EN", "LOWRES"]);
+		expect(cardBadges({ ...c, source: { kind: "custom" } }).map((i) => i.text)[0]).toBe("CUSTOM");
 		// Linked: to Scryfall or to a token Scryfall does not have (Cockatrice).
 		expect(
-			cardBadges({ ...c, source: { kind: "custom", scryfallId: "sf" } }).map((i) => i.texto)[0],
+			cardBadges({ ...c, source: { kind: "custom", scryfallId: "sf" } }).map((i) => i.text)[0],
 		).toBe("CUSTOM ↔");
 		expect(
 			cardBadges({
 				...c,
-				source: { kind: "custom", externa: { fuente: "cockatrice", id: "k1" } },
-			}).map((i) => i.texto)[0],
+				source: { kind: "custom", external: { source: "cockatrice", id: "k1" } },
+			}).map((i) => i.text)[0],
 		).toBe("CUSTOM ↔");
 	});
 
@@ -79,8 +79,8 @@ describe("marks and names", () => {
 		});
 		const withDesign = (status: "draft" | "ready") =>
 			({ ...c, design: { status } }) as unknown as DeckCard;
-		expect(cardBadges(withDesign("draft")).map((i) => i.texto)).toEqual(["DRAFT"]);
-		expect(cardBadges(withDesign("ready")).map((i) => i.texto)).toEqual(["PROXY"]);
+		expect(cardBadges(withDesign("draft")).map((i) => i.text)).toEqual(["DRAFT"]);
+		expect(cardBadges(withDesign("ready")).map((i) => i.text)).toEqual(["PROXY"]);
 	});
 
 	it("a file name without folder or extension", () => {

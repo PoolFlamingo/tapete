@@ -7,4 +7,4 @@ export type SuggestedSentence = { en: string,
 /**
  * The sentence in the requested language, if it was found.
  */
-traducida: string | null, };
+translated: string | null, };

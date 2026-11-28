@@ -17,19 +17,19 @@ export const STACKABLE_RECENT = 8;
  * text nor that it exists) and deleting a note does not say whether it was one.
  */
 export function visibleInLog(ev: Event): boolean {
-	if (ev.cambio.tipo !== "accion") return true;
-	const a = ev.cambio.accion;
-	if (a.que === "quitarNota" || a.que === "atarNota") return false;
-	if (a.que === "ponerNota" || a.que === "editarNota" || a.que === "notaEnCarta") return !a.privada;
+	if (ev.change.type !== "action") return true;
+	const a = ev.change.action;
+	if (a.type === "removeNote" || a.type === "attachNote") return false;
+	if (a.type === "addNote" || a.type === "editNote" || a.type === "noteOnCard") return !a.private;
 	return true;
 }
 
 function passesTurn(ev: Event): boolean {
-	return ev.cambio.tipo === "accion" && ev.cambio.accion.que === "pasarTurno";
+	return ev.change.type === "action" && ev.change.action.type === "passTurn";
 }
 
 function startsGame(ev: Event): boolean {
-	return ev.cambio.tipo === "restaurar" && ev.cambio.deshecho === null;
+	return ev.change.type === "restore" && ev.change.undone === null;
 }
 
 /**
@@ -64,12 +64,13 @@ export function cardToStack(
 	cards: Record<number, CardView | undefined>,
 ): CardId | null {
 	if (i < log.length - STACKABLE_RECENT) return null;
-	const c = log[i]?.cambio;
-	if (c?.tipo !== "accion" || c.accion.que !== "mover") return null;
-	const a = c.accion;
-	if (a.a.zona.tipo !== "de" || a.a.zona.zona !== "campo" || a.cartas.length !== 1) return null;
-	const id = a.cartas[0];
+	const c = log[i]?.change;
+	if (c?.type !== "action" || c.action.type !== "move") return null;
+	const a = c.action;
+	if (a.to.zone.type !== "owned" || a.to.zone.zone !== "battlefield" || a.cards.length !== 1)
+		return null;
+	const id = a.cards[0];
 	if (id === undefined) return null;
-	const z = cards[id]?.zona;
-	return z && z.tipo === "de" && z.zona === "campo" ? id : null;
+	const z = cards[id]?.zone;
+	return z && z.type === "owned" && z.zone === "battlefield" ? id : null;
 }

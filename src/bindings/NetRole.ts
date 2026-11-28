@@ -3,4 +3,4 @@
 /**
  * What this app does in the networked game.
  */
-export type NetRole = "anfitrion" | "jugador" | "espectador";
+export type NetRole = "host" | "player" | "spectator";

@@ -2,4 +2,4 @@
 import type { SharedZone } from "./SharedZone";
 import type { Zone } from "./Zone";
 
-export type DestinationZone = { "tipo": "de", "zona": Zone } | { "tipo": "comun", "zona": SharedZone };
+export type DestinationZone = { "type": "owned", "zone": Zone } | { "type": "common", "zone": SharedZone };

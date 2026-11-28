@@ -14,30 +14,30 @@ function lastRotation(rot: Float32Array): number[] {
 describe("dice physics (deterministic Rapier)", () => {
 	it("the same seed gives the same animation", async () => {
 		const pieces: DicePiece[] = [
-			{ forma: "dado", tipo: 20 },
-			{ forma: "dado", tipo: 6 },
-			{ forma: "moneda" },
+			{ shape: "dado", kind: 20 },
+			{ shape: "dado", kind: 6 },
+			{ shape: "moneda" },
 		];
 		const a = await simulate(pieces, 1234);
 		const b = await simulate(pieces, 1234);
-		expect(a.cuadros).toBe(b.cuadros);
-		expect(Array.from(a.piezas[0].pos)).toEqual(Array.from(b.piezas[0].pos));
-		expect(Array.from(a.piezas[2].rot)).toEqual(Array.from(b.piezas[2].rot));
+		expect(a.frames).toBe(b.frames);
+		expect(Array.from(a.pieces[0].pos)).toEqual(Array.from(b.pieces[0].pos));
+		expect(Array.from(a.pieces[2].rot)).toEqual(Array.from(b.pieces[2].rot));
 		expect(a.finales).toEqual(b.finales);
-		expect(a.golpes).toEqual(b.golpes);
+		expect(a.hits).toEqual(b.hits);
 	});
 
 	it("records the hits of each piece, in order and with a force from 0 to 1", async () => {
 		const g = await simulate(
-			[{ forma: "dado", tipo: 6 }, { forma: "dado", tipo: 20 }, { forma: "moneda" }],
+			[{ shape: "dado", kind: 6 }, { shape: "dado", kind: 20 }, { shape: "moneda" }],
 			99,
 		);
-		for (const piece of [0, 1, 2]) expect(g.golpes.some((x) => x.pieza === piece)).toBe(true);
-		g.golpes.forEach((x, i) => {
-			expect(x.fuerza).toBeGreaterThan(0);
-			expect(x.fuerza).toBeLessThanOrEqual(1);
-			expect(x.cuadro).toBeLessThan(g.cuadros);
-			if (i > 0) expect(x.cuadro).toBeGreaterThanOrEqual(g.golpes[i - 1].cuadro);
+		for (const piece of [0, 1, 2]) expect(g.hits.some((x) => x.piece === piece)).toBe(true);
+		g.hits.forEach((x, i) => {
+			expect(x.power).toBeGreaterThan(0);
+			expect(x.power).toBeLessThanOrEqual(1);
+			expect(x.frame).toBeLessThan(g.frames);
+			if (i > 0) expect(x.frame).toBeGreaterThanOrEqual(g.hits[i - 1].frame);
 		});
 	});
 
@@ -47,21 +47,21 @@ describe("dice physics (deterministic Rapier)", () => {
 			const count = 1 + Math.floor(r() * 4);
 			const kinds = Array.from({ length: count }, () => TYPES[Math.floor(r() * TYPES.length)]);
 			const g = await simulate(
-				kinds.map((kind) => ({ forma: "dado", tipo: kind })),
+				kinds.map((kind) => ({ shape: "dado", kind: kind })),
 				Math.floor(r() * 2 ** 32),
 			);
-			expect(g.cuadros).toBeLessThanOrEqual(4 * HZ);
+			expect(g.frames).toBeLessThanOrEqual(4 * HZ);
 			kinds.forEach((kind, k) => {
-				const p = g.piezas[k].pos;
+				const p = g.pieces[k].pos;
 				const last = p.length / 3 - 1;
 				expect(Math.abs(p[last * 3])).toBeLessThanOrEqual(TRAY_WIDTH / 2);
 				expect(Math.abs(p[last * 3 + 2])).toBeLessThanOrEqual(TRAY_DEPTH / 2);
 				const geo = geometry(kind);
-				const q = lastRotation(g.piezas[k].rot);
-				const { cara: face } = readFace(geo, (v: V3) => rotate(q, v));
-				expect(face).toBe(g.finales[k].cara);
+				const q = lastRotation(g.pieces[k].rot);
+				const { face } = readFace(geo, (v: V3) => rotate(q, v));
+				expect(face).toBe(g.finales[k].face);
 				// The value the engine asks for, on the face that ended up to be read.
-				const value = geo.valores[Math.floor(r() * geo.valores.length)];
+				const value = geo.values[Math.floor(r() * geo.values.length)];
 				expect(withResult(geo, face, value)[face]).toBe(value);
 			});
 		}

@@ -14,61 +14,61 @@ import { type DieType, diceForRoll } from "./geometry";
 export const MAX_PIECES = 20;
 
 export type RollPiece =
-	| { forma: "dado"; tipo: DieType; valor: number; decenas?: boolean }
-	| { forma: "moneda"; cara: boolean }
-	| { forma: "planar"; cara: PlanarFace };
+	| { shape: "dado"; kind: DieType; value: number; tens?: boolean }
+	| { shape: "moneda"; face: boolean }
+	| { shape: "planar"; face: PlanarFace };
 
 export type DiceRoll = {
 	/** The event's `seq`. */
 	id: number;
 	/** Who rolled (for the color); `null`, the table. */
 	actor: number | null;
-	semilla: number;
-	piezas: RollPiece[];
+	seed: number;
+	pieces: RollPiece[];
 	/** The engine's change: what is read at the end, in large (`RandomResult`). */
-	cambio: RandomChange;
+	change: RandomChange;
 };
 
 export type RandomChange = Extract<
 	Change,
-	{ tipo: "dados" } | { tipo: "monedas" } | { tipo: "dadoPlanar" }
+	{ type: "dice" } | { type: "coins" } | { type: "planarDie" }
 >;
 
 /** The roll to paint for an event, or `null` if it is not a random one. */
 export function rollFrom(ev: Event): DiceRoll | null {
-	const c = ev.cambio;
-	const actor = ev.actor.tipo === "jugador" ? ev.actor.id : null;
-	switch (c.tipo) {
-		case "dados":
+	const c = ev.change;
+	const actor = ev.actor.type === "player" ? ev.actor.id : null;
+	switch (c.type) {
+		case "dice":
 			return {
 				id: ev.seq,
 				actor,
-				semilla: c.semillaAnimacion,
-				piezas: c.tiradas
+				seed: c.animationSeed,
+				pieces: c.rolls
 					.flatMap((t) =>
-						diceForRoll(t.caras, t.valor).map((d) => ({ forma: "dado" as const, ...d })),
+						diceForRoll(t.faces, t.value).map((d) => ({ shape: "dado" as const, ...d })),
 					)
 					.slice(0, MAX_PIECES),
-				cambio: c,
+				change: c,
 			};
-		case "monedas":
+		case "coins":
 			return {
 				id: ev.seq,
 				actor,
-				semilla: c.semillaAnimacion,
+				seed: c.animationSeed,
 				// The last batch is painted (with "until you lose", the one that lost).
-				piezas: (c.lanzamientos.at(-1) ?? [])
+				pieces: (c.castCount.at(-1) ?? [])
 					.slice(0, MAX_PIECES)
-					.map((face) => ({ forma: "moneda" as const, cara: face })),
-				cambio: c,
+					.map((face) => ({ shape: "moneda" as const, face })),
+				change: c,
 			};
-		case "dadoPlanar":
+		case "planarDie":
 			return {
 				id: ev.seq,
 				actor,
-				semilla: c.semillaAnimacion,
-				piezas: [{ forma: "planar", cara: c.cara }],
-				cambio: c,
+				seed: c.animationSeed,
+				pieces: [{ shape: "planar", face: c.face }],
+				change: c,
 			};
 		default:
 			return null;
@@ -76,23 +76,23 @@ export function rollFrom(ev: Event): DiceRoll | null {
 }
 
 type RollQueue = {
-	tiradas: DiceRoll[];
-	encolar: (ev: Event) => void;
+	rolls: DiceRoll[];
+	enqueue: (ev: Event) => void;
 	/** Removes the first one (already shown). */
-	siguiente: () => void;
-	vaciar: () => void;
+	next: () => void;
+	empty: () => void;
 };
 
 export const useDice = create<RollQueue>((set) => ({
-	tiradas: [],
-	encolar: (ev) => {
+	rolls: [],
+	enqueue: (ev) => {
 		const t = rollFrom(ev);
 		// At most three waiting: if rolling very fast, the ones in between are surplus.
 		if (t)
 			set((s) => ({
-				tiradas: [...s.tiradas.slice(0, 1), ...[...s.tiradas.slice(1), t].slice(-2)],
+				rolls: [...s.rolls.slice(0, 1), ...[...s.rolls.slice(1), t].slice(-2)],
 			}));
 	},
-	siguiente: () => set((s) => ({ tiradas: s.tiradas.slice(1) })),
-	vaciar: () => set({ tiradas: [] }),
+	next: () => set((s) => ({ rolls: s.rolls.slice(1) })),
+	empty: () => set({ rolls: [] }),
 }));

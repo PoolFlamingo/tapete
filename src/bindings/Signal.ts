@@ -3,4 +3,4 @@
 /**
  * The priority signals.
  */
-export type Signal = "sinRespuesta" | "espera" | "pensando" | "ausente";
+export type Signal = "noResponse" | "wait" | "thinking" | "absent";

@@ -32,13 +32,13 @@ export default function App() {
 	return (
 		<>
 			<AppShell
-				izquierda={<DecklistPanel />}
-				centro={<PreviewPane />}
-				derecha={<ExportPanel />}
-				biblioteca={<LibraryScreen />}
-				buscar={<SearchScreen />}
-				disenar={<DesignScreen />}
-				mesa={<TableScreen />}
+				left={<DecklistPanel />}
+				center={<PreviewPane />}
+				right={<ExportPanel />}
+				library={<LibraryScreen />}
+				search={<SearchScreen />}
+				design={<DesignScreen />}
+				table={<TableScreen />}
 			/>
 			<AddCardDialog />
 			<RecognizeDialog />

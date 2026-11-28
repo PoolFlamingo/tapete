@@ -3,4 +3,4 @@
 /**
  * How a deck goes in its package.
  */
-export type ModoPaquete = "original" | "optimizado" | "sinProxies";
+export type PackageMode = "original" | "optimized" | "withoutProxies";

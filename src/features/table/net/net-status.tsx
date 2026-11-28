@@ -35,17 +35,17 @@ export function latencyColor(rttMs: number): string {
 /** A player's latency to the host and whether the path is direct or through the relay. */
 export function LatencyBadge({ id }: { id: number }) {
 	const { t } = useLang();
-	const e = useNet((s) => s.enlaces.find((f) => f.jugador === id));
+	const e = useNet((s) => s.links.find((f) => f.player === id));
 	if (!e) return null;
-	const help = e.directo
+	const help = e.direct
 		? t("{ms} ms · direct", { ms: e.rttMs })
 		: t("{ms} ms · via relay", { ms: e.rttMs });
 	return (
-		<TapHelp ayuda={help}>
+		<TapHelp help={help}>
 			<span
 				className={cn("flex items-center gap-0.5 text-[10px] tabular-nums", latencyColor(e.rttMs))}
 			>
-				<Icon icon="lucide:wifi" className={cn("size-3", !e.directo && "opacity-60")} />
+				<Icon icon="lucide:wifi" className={cn("size-3", !e.direct && "opacity-60")} />
 				{e.rttMs}
 			</span>
 		</TapHelp>
@@ -64,24 +64,24 @@ export function LatencyBadge({ id }: { id: number }) {
  */
 export function BoardSelector() {
 	const { t } = useLang();
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const me = useTable((s) => s.yo);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const me = useTable((s) => s.me);
 	const viewing = useTable(boardOf);
-	const netRole = useNet((s) => s.papel);
-	const spectator = netRole === "espectador";
-	const pings = useLive((s) => s.senales);
-	const originals = useOriginals((s) => s.modos);
-	const teams = useTable((s) => s.general?.equipos ?? NONE);
+	const netRole = useNet((s) => s.role);
+	const spectator = netRole === "spectator";
+	const pings = useLive((s) => s.signals);
+	const originals = useOriginals((s) => s.modes);
+	const teams = useTable((s) => s.general?.teams ?? NONE);
 	const { config } = useBoardLayout();
-	const arrows = useTable((s) => s.general?.flechas ?? NONE);
-	const cards = useTable((s) => s.cartas);
-	const isTargeting = useScreen((s) => s.modo?.tipo === "flecha");
+	const arrows = useTable((s) => s.general?.arrows ?? NONE);
+	const cards = useTable((s) => s.cards);
+	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
 	const [toKick, setToKick] = useState<number | null>(null);
 	// The host kicks.
-	const canKick = netRole === "anfitrion";
+	const canKick = netRole === "host";
 	// With several boards at once, each miniature already carries its name and life.
-	if (seats.length < 2 || config.modo !== "unico") return null;
+	if (seats.length < 2 || config.mode !== "single") return null;
 	return (
 		<div className="absolute top-2 left-2 z-[7000] flex flex-col gap-1 rounded-xl border border-white/10 bg-black/60 p-1 text-white shadow-lg backdrop-blur-md">
 			{spectator && (
@@ -109,7 +109,7 @@ export function BoardSelector() {
 									className={cn(
 										"flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs transition hover:bg-white/10",
 										viewing === id && "bg-white/15",
-										j.eliminado && "opacity-50",
+										j.eliminated && "opacity-50",
 										pings.some((s) => s.a === id) && "animate-pulse ring-2 ring-primary",
 										isTargeting && "cursor-crosshair bg-primary/30 hover:bg-primary/50",
 									)}
@@ -120,13 +120,13 @@ export function BoardSelector() {
 											background: j.color,
 											// The ring is the color of their team, if playing by teams.
 											boxShadow:
-												j.equipo !== null
-													? `0 0 0 2px ${teams.find((e) => e.id === j.equipo)?.color ?? "transparent"}`
+												j.team !== null
+													? `0 0 0 2px ${teams.find((e) => e.id === j.team)?.color ?? "transparent"}`
 													: undefined,
 										}}
 									/>
 									<span className="max-w-32 truncate font-medium">
-										{id === me ? t("{nombre} (you)", { nombre: j.nombre }) : j.nombre}
+										{id === me ? t("{nombre} (you)", { nombre: j.name }) : j.name}
 									</span>
 									{netRole !== null && <LatencyBadge id={id} />}
 									{originals[id] && (
@@ -137,7 +137,7 @@ export function BoardSelector() {
 											role="img"
 											className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold tabular-nums"
 											aria-label={t("Attacks on {nombre}: {cuantos}", {
-												nombre: j.nombre,
+												nombre: j.name,
 												cuantos: attackers,
 											})}
 										>
@@ -147,7 +147,7 @@ export function BoardSelector() {
 									)}
 									<span className="ml-auto flex items-center gap-0.5 pl-1.5 text-white/70 tabular-nums">
 										<Icon icon="game-icons:hearts" className="size-3" />
-										{j.vida}
+										{j.life}
 									</span>
 								</button>
 							</ContextMenuTrigger>
@@ -157,7 +157,7 @@ export function BoardSelector() {
 									{originals[id] ? "✓ " : ""}
 									{t("Original cards in my language")}
 								</ContextMenuItem>
-								{canKick && id !== me && !j.eliminado && (
+								{canKick && id !== me && !j.eliminated && (
 									<ContextMenuItem variant="destructive" onSelect={() => setToKick(id)}>
 										<Icon icon="lucide:user-x" />
 										{t("Remove from the game")}
@@ -166,10 +166,10 @@ export function BoardSelector() {
 							</ContextualContent>
 						</ContextMenu>
 						{isTargeting && viewing !== id && (
-							<WithTooltip content={t("See {nombre}'s board", { nombre: j.nombre })}>
+							<WithTooltip content={t("See {nombre}'s board", { nombre: j.name })}>
 								<button
 									type="button"
-									aria-label={t("See {nombre}'s board", { nombre: j.nombre })}
+									aria-label={t("See {nombre}'s board", { nombre: j.name })}
 									onClick={() => void viewPlayer(id)}
 									className="flex w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20"
 								>
@@ -181,15 +181,15 @@ export function BoardSelector() {
 				);
 			})}
 			<ConfirmDialog
-				abierto={toKick !== null}
-				onCerrar={() => setToKick(null)}
-				titulo={t("Remove {nombre}?", {
-					nombre: toKick !== null ? (players[toKick]?.nombre ?? "") : "",
+				isOpen={toKick !== null}
+				onClose={() => setToKick(null)}
+				title={t("Remove {nombre}?", {
+					nombre: toKick !== null ? (players[toKick]?.name ?? "") : "",
 				})}
-				descripcion={t("They will be eliminated from the game and won't be able to rejoin it.")}
-				accion={t("Kick##player")}
-				destructiva
-				onConfirmar={() => {
+				description={t("They will be eliminated from the game and won't be able to rejoin it.")}
+				action={t("Kick##player")}
+				destructive
+				onConfirm={() => {
 					if (toKick !== null) void call("net_kick", { player: toKick });
 					setToKick(null);
 				}}
@@ -205,14 +205,14 @@ export function BoardSelector() {
  */
 export function ConnectionNotice() {
 	const { t } = useLang();
-	const connection = useNet((s) => s.conexion);
-	const attempt = useNet((s) => s.intento);
-	const candidate = useNet((s) => s.candidato);
-	const majority = useNet((s) => s.mayoria);
-	const netRole = useNet((s) => s.papel);
-	const rejoiningUntil = useNet((s) => s.volviendoHasta);
-	const name = useTable((s) => (candidate !== null ? s.jugadores[candidate]?.nombre : undefined));
-	const noMajority = netRole === "anfitrion" && majority !== null && !majority.activa;
+	const connection = useNet((s) => s.connection);
+	const attempt = useNet((s) => s.attempt);
+	const candidate = useNet((s) => s.candidate);
+	const majority = useNet((s) => s.majority);
+	const netRole = useNet((s) => s.role);
+	const rejoiningUntil = useNet((s) => s.returningUntil);
+	const name = useTable((s) => (candidate !== null ? s.players[candidate]?.name : undefined));
+	const noMajority = netRole === "host" && majority !== null && !majority.isActive;
 	// After returning from the background, a dropped connection is "coming back", not an error:
 	// it is repainted when the deadline ends so that, if it does not return, the real notice appears.
 	const [now, setNow] = useState(() => Date.now());
@@ -246,7 +246,7 @@ export function ConnectionNotice() {
 				<>
 					<Icon icon="lucide:wifi-off" className="size-3.5 text-red-400" />
 					{t("The connection to the game has been lost.")}
-					{netRole === "jugador" && (
+					{netRole === "player" && (
 						<Button size="sm" onClick={() => void rejoinNet()}>
 							{t("Reconnect")}
 						</Button>
@@ -260,7 +260,7 @@ export function ConnectionNotice() {
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t(
 						"Waiting for more than half of the players ({conectados} of {total}): until then, nobody can play.",
-						{ conectados: majority?.conectados ?? 0, total: majority?.total ?? 0 },
+						{ conectados: majority?.connected ?? 0, total: majority?.total ?? 0 },
 					)}
 					<Button size="sm" variant="secondary" onClick={() => void leave(false)}>
 						{t("Exit")}

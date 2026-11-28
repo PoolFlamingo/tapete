@@ -40,13 +40,13 @@ const HELP = [
  * helper ones, any from Scryfall (or a real card to copy it) and a free one.
  * Amount and "as a stack".
  */
-export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
-	const { t, mensaje: errorMessage } = useLang();
-	const me = useTable((s) => s.yo ?? 0);
-	const players = useTable((s) => s.jugadores);
+export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
+	const { t, message: errorMessage } = useLang();
+	const me = useTable((s) => s.me ?? 0);
+	const players = useTable((s) => s.players);
 	// For whom (Beast Within, Forbidden Orchard…): by default, that of the battlefield where it was opened.
 	const [recipient, setRecipient] = useState<PlayerId>(initialRecipient ?? me);
-	const fromDeck = useTable((s) => s.jugadores[me]?.fichas ?? NONE);
+	const fromDeck = useTable((s) => s.players[me]?.tokens ?? NONE);
 	const [amount, setAmount] = useState(1);
 	const [asPile, setAsPile] = useState(false);
 	const [q, setQ] = useState("");
@@ -55,19 +55,19 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 	const [noResults, setNoResults] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [free, setFree] = useState({ nombre: "", fuerza: "1", resistencia: "1" });
-	const close = () => useScreen.getState().abrir(null);
+	const close = () => useScreen.getState().open(null);
 
 	const create = async (from: TokenSource) => {
 		// The deck's ones belong to the player: for another one, they go as a card.
 		const origin =
-			from.tipo === "delDeck" && recipient !== me && fromDeck[from.indice]
-				? ({ tipo: "carta", origen: fromDeck[from.indice] } as TokenSource)
+			from.type === "fromDeck" && recipient !== me && fromDeck[from.index]
+				? ({ type: "card", origin: fromDeck[from.index] } as TokenSource)
 				: from;
 		const ok = await performFor(recipient, {
-			que: "crearFicha",
-			de: origin,
-			cantidad: amount,
-			monton: asPile,
+			type: "createToken",
+			from: origin,
+			amount: amount,
+			pile: asPile,
 			pos: null,
 		});
 		if (ok) close();
@@ -93,7 +93,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 		setBusy(true);
 		try {
 			const origin = await call("table_scryfall_origin", { scryfallId: id });
-			await create({ tipo: "carta", origen: origin });
+			await create({ type: "card", origin: origin });
 		} catch (e) {
 			toast.error(errorMessage(e));
 		} finally {
@@ -103,25 +103,25 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false} ocupado={busy}>
+			<AdaptiveDialog className="sm:max-w-3xl" unsavedChanges={false} busy={busy}>
 				<DialogHeader>
 					<DialogTitle>{t("Create token")}</DialogTitle>
 					<DialogDescription>
 						{recipient === me
 							? t("It appears on your battlefield. Click the one you want to create.")
 							: t("It appears on {quien}'s battlefield. Click the one you want to create.", {
-									quien: players[recipient]?.nombre ?? "",
+									quien: players[recipient]?.name ?? "",
 								})}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex items-center gap-2.5 text-xs">
 					<span>{t("Amount")}</span>
 					<NumberField
-						valor={amount}
+						value={amount}
 						onChange={(v) => setAmount(v ?? 1)}
 						min={1}
 						max={asPile ? 1000 : 100}
-						paso={1}
+						step={1}
 						ariaLabel={t("Amount")}
 					/>
 					<label className="flex items-center gap-1.5">
@@ -132,10 +132,10 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 						<div className="ml-auto flex items-center gap-1.5">
 							<span>{t("For")}</span>
 							<SelectField
-								valor={String(recipient)}
-								opciones={Object.values(players).map((j) => ({
-									valor: String(j.id),
-									etiqueta: j.id === me ? `${j.nombre} (${t("you")})` : j.nombre,
+								value={String(recipient)}
+								options={Object.values(players).map((j) => ({
+									value: String(j.id),
+									label: j.id === me ? `${j.name} (${t("you")})` : j.name,
 								}))}
 								onChange={(v) => setRecipient(Number(v))}
 								ariaLabel={t("For")}
@@ -152,12 +152,12 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 									{fromDeck.map((f, i) => (
 										<button
 											// The variants of a token share a name.
-											key={`${f.nombre}-${i}`}
+											key={`${f.name}-${i}`}
 											type="button"
-											onClick={() => void create({ tipo: "delDeck", indice: i })}
+											onClick={() => void create({ type: "fromDeck", index: i })}
 											className="h-[140px] w-[100px] overflow-hidden rounded-carta hover:ring-2 hover:ring-primary"
 										>
-											<CardImage imagen={f.caras[0] ?? f.dorso} ancho={244} nombre={f.nombre} />
+											<CardImage image={f.faces[0] ?? f.back} width={244} name={f.name} />
 										</button>
 									))}
 								</div>
@@ -178,11 +178,11 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 											void search(`!"${n}"`, false, () => {
 												toast.info(t("Offline: the token appears without an image."));
 												void create({
-													tipo: "libre",
-													nombre: n,
-													fuerza: null,
-													resistencia: null,
-													colores: [],
+													type: "free",
+													name: n,
+													power: null,
+													toughness: null,
+													colors: [],
 												});
 											});
 										}}
@@ -265,11 +265,11 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 									disabled={!free.nombre.trim()}
 									onClick={() =>
 										void create({
-											tipo: "libre",
-											nombre: free.nombre.trim(),
-											fuerza: free.fuerza.trim() || null,
-											resistencia: free.resistencia.trim() || null,
-											colores: [],
+											type: "free",
+											name: free.nombre.trim(),
+											power: free.fuerza.trim() || null,
+											toughness: free.resistencia.trim() || null,
+											colors: [],
 										})
 									}
 								>

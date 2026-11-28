@@ -15,17 +15,17 @@ import { create } from "zustand";
  */
 type State = {
 	/** The window is full screen right now. */
-	completa: boolean;
+	complete: boolean;
 };
 
-export const useAppWindow = create<State>(() => ({ completa: false }));
+export const useAppWindow = create<State>(() => ({ complete: false }));
 
 /** Asks the window whether it is full screen and records it. */
 async function readStored(): Promise<void> {
 	try {
 		const isFullscreen = await getCurrentWindow().isFullscreen();
-		if (isFullscreen !== useAppWindow.getState().completa)
-			useAppWindow.setState({ completa: isFullscreen });
+		if (isFullscreen !== useAppWindow.getState().complete)
+			useAppWindow.setState({ complete: isFullscreen });
 	} catch {
 		/* outside Tauri or without permission: stays as it was */
 	}

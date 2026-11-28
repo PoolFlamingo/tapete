@@ -5,8 +5,8 @@ export type GameSummary = {
 /**
  * From first to last; on a tie, by seat.
  */
-puestos: Array<Placing>, rondas: number, turnos: number, 
+placings: Array<Placing>, rounds: number, turns: number, 
 /**
  * From the first to the last event that still counts.
  */
-duracionMs: number, empezadaMs: number, terminadaMs: number, };
+durationMs: number, startedMs: number, finishedMs: number, };

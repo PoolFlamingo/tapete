@@ -10,7 +10,7 @@ import {
 	previousMilestone,
 } from "../replay-logic";
 
-const milestone = (pos: number): Milestone => ({ pos, turno: pos, ronda: 1, activo: 0, tMs: 0 });
+const milestone = (pos: number): Milestone => ({ pos, turn: pos, round: 1, active: 0, tMs: 0 });
 const milestones = [milestone(4), milestone(10), milestone(17)];
 
 describe("previousMilestone and nextMilestone", () => {

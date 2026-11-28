@@ -10,21 +10,21 @@ import { useIsMobile } from "@/lib/platform";
 import { type RecognizeMode, useRecognize } from "@/stores/recognize-store";
 
 export function RecognizeButton({
-	modo: mode,
+	mode,
 	antes: before,
-	conTexto: withText = false,
+	withText = false,
 }: {
-	modo: RecognizeMode;
+	mode: RecognizeMode;
 	/** What has to be done before opening (closing “Add card”). */
 	antes?: () => void;
 	/** With the text next to it (otherwise, only the icon with its help). */
-	conTexto?: boolean;
+	withText?: boolean;
 }) {
 	const { t } = useLang();
 	const mobile = useIsMobile();
 	const open = () => {
 		before?.();
-		useRecognize.getState().abrir(mode, mobile);
+		useRecognize.getState().open(mode, mobile);
 	};
 	return (
 		<WithTooltip content={t("Identify from a photo")}>

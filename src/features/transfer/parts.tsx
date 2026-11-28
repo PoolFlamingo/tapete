@@ -1,7 +1,7 @@
-import type { ModoPaquete } from "@/bindings/ModoPaquete";
 import type { OpStatus } from "@/bindings/OpStatus";
 import type { PackageInfo } from "@/bindings/PackageInfo";
-import type { ResultadoPasar } from "@/bindings/ResultadoPasar";
+import type { PackageMode } from "@/bindings/PackageMode";
+import type { TransferResult } from "@/bindings/TransferResult";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -16,18 +16,18 @@ import { errorText, formatBytes, packageSize } from "./logic";
  * each option weighs. `sinProxies`: what happens to whoever receives it.
  */
 export function ModePicker({
-	modo: mode,
-	onCambio: onUpdate,
+	mode,
+	onChange: onUpdate,
 	info,
 	sinProxies: withoutProxies,
 }: {
-	modo: ModoPaquete;
-	onCambio: (m: ModoPaquete) => void;
+	mode: PackageMode;
+	onChange: (m: PackageMode) => void;
 	info?: PackageInfo;
 	sinProxies: string;
 }) {
 	const { t, lang } = useLang();
-	const sizeLabel = (m: ModoPaquete) => formatBytes(packageSize(info, m), lang);
+	const sizeLabel = (m: PackageMode) => formatBytes(packageSize(info, m), lang);
 	return (
 		<>
 			<ToggleGroup
@@ -35,27 +35,25 @@ export function ModePicker({
 				variant="outline"
 				size="sm"
 				value={mode}
-				onValueChange={(v) => v && onUpdate(v as ModoPaquete)}
+				onValueChange={(v) => v && onUpdate(v as PackageMode)}
 				className="w-full flex-wrap"
 			>
-				<ToggleGroupItem value="optimizado" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
-					{info
-						? t("Optimized ({peso})", { peso: `≈ ${sizeLabel("optimizado")}` })
-						: t("Optimized")}
+				<ToggleGroupItem value="optimized" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
+					{info ? t("Optimized ({peso})", { peso: `≈ ${sizeLabel("optimized")}` }) : t("Optimized")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="original" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
 						? t("Original quality ({peso})", { peso: sizeLabel("original") })
 						: t("Original quality")}
 				</ToggleGroupItem>
-				<ToggleGroupItem value="sinProxies" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
+				<ToggleGroupItem value="withoutProxies" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
-						? t("Without proxies ({peso})", { peso: sizeLabel("sinProxies") })
+						? t("Without proxies ({peso})", { peso: sizeLabel("withoutProxies") })
 						: t("Without proxies")}
 				</ToggleGroupItem>
 			</ToggleGroup>
 			<p className="text-[11px] leading-snug text-muted-foreground">
-				{mode === "optimizado"
+				{mode === "optimized"
 					? t(
 							"Your own images and designs are sent compressed so they weigh far less. It doesn't show in print and your originals don't change.",
 						)
@@ -67,42 +65,42 @@ export function ModePicker({
 	);
 }
 
-const ICONS: Record<OpStatus, { icono: string; clase: string }> = {
-	hecho: { icono: "lucide:check", clase: "text-emerald-500" },
-	rechazado: { icono: "lucide:minus", clase: "text-muted-foreground" },
-	fallo: { icono: "lucide:x", clase: "text-destructive" },
+const ICONS: Record<OpStatus, { icon: string; className: string }> = {
+	done: { icon: "lucide:check", className: "text-emerald-500" },
+	rejected: { icon: "lucide:minus", className: "text-muted-foreground" },
+	failed: { icon: "lucide:x", className: "text-destructive" },
 };
 
 /** What happened to each deck. `onAbrir` (only when receiving): the “Open” button. */
 export function Results({
-	resultados: results,
-	onAbrir: onOpen,
+	results,
+	onOpen,
 }: {
-	resultados: ResultadoPasar[];
-	onAbrir?: (r: ResultadoPasar) => void;
+	results: TransferResult[];
+	onOpen?: (r: TransferResult) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	if (results.length === 0) return null;
 	return (
 		<ul className="flex flex-col gap-1 p-1">
 			{results.map((r, i) => {
-				const ic = ICONS[r.estado];
+				const ic = ICONS[r.state];
 				const detail =
-					r.estado === "rechazado"
+					r.state === "rejected"
 						? t("Not received")
-						: r.estado === "fallo"
+						: r.state === "failed"
 							? errorText(r.error, t, message)
-							: r.reemplazado
+							: r.replaced
 								? t("Replaced")
 								: t("Saved");
 				return (
 					<li key={i} className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
-						<Icon icon={ic.icono} className={cn("size-4 shrink-0", ic.clase)} />
+						<Icon icon={ic.icon} className={cn("size-4 shrink-0", ic.className)} />
 						<div className="min-w-0 flex-1">
-							<div className="truncate font-medium">{r.nombre}</div>
+							<div className="truncate font-medium">{r.name}</div>
 							<div className="text-muted-foreground">{detail}</div>
 						</div>
-						{onOpen && r.estado === "hecho" && r.deckId && (
+						{onOpen && r.state === "done" && r.deckId && (
 							<Button size="xs" variant="outline" onClick={() => onOpen(r)}>
 								{t("Open")}
 							</Button>
@@ -116,11 +114,11 @@ export function Results({
 
 /** “Downloading the images…” after receiving “original cards only”. */
 export function ImagesProgressBar({
-	avance: progressValue,
-	fallidas: failedCount,
+	progress: progressValue,
+	failed: failedCount,
 }: {
-	avance: ImageDownloadProgress | null;
-	fallidas: number;
+	progress: ImageDownloadProgress | null;
+	failed: number;
 }) {
 	const { t } = useLang();
 	if (!progressValue && failedCount === 0) return null;
@@ -131,11 +129,13 @@ export function ImagesProgressBar({
 					<div className="flex items-center justify-between">
 						<span>{t("Downloading the card images…")}</span>
 						<span className="tabular-nums text-muted-foreground">
-							{progressValue.hechas}/{progressValue.total}
+							{progressValue.doneCount}/{progressValue.total}
 						</span>
 					</div>
 					<Progress
-						value={progressValue.total > 0 ? (progressValue.hechas / progressValue.total) * 100 : 0}
+						value={
+							progressValue.total > 0 ? (progressValue.doneCount / progressValue.total) * 100 : 0
+						}
 					/>
 				</>
 			) : (

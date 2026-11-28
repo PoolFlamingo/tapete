@@ -4,8 +4,8 @@ import type { CardId } from "./CardId";
 /**
  * The life of the imagined opponent in solo play.
  */
-export type GhostLife = { vida: number, danoComandante: { [key in CardId]: number }, visible: boolean, 
+export type GhostLife = { life: number, commanderDamage: { [key in CardId]: number }, visible: boolean, 
 /**
  * Catalogue v4; without poison nothing is written (the earlier fingerprint does not change).
  */
-veneno?: number, };
+poison?: number, };

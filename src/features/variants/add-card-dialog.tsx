@@ -36,29 +36,21 @@ import { useSuggestions } from "./suggestions";
  * card, and no quantity is chosen.
  */
 export function AddCardDialog() {
-	const dialog = useUi((s) => s.dialogo);
-	const isOpen = dialog?.tipo === "anadir";
-	const en = dialog?.tipo === "anadir" ? dialog.en : undefined;
-	const hole = dialog?.tipo === "anadir" ? dialog.hueco : undefined;
-	const change = dialog?.tipo === "anadir" ? dialog.cambiar : undefined;
+	const dialog = useUi((s) => s.dialog);
+	const isOpen = dialog?.kind === "anadir";
+	const en = dialog?.kind === "anadir" ? dialog.at : undefined;
+	const hole = dialog?.kind === "anadir" ? dialog.slot : undefined;
+	const change = dialog?.kind === "anadir" ? dialog.change : undefined;
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{isOpen && <Content en={en} hueco={hole} cambiar={change} />}
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
+			{isOpen && <Content at={en} slot={hole} change={change} />}
 		</Dialog>
 	);
 }
 
-function Content({
-	en,
-	hueco: hole,
-	cambiar: change,
-}: {
-	en?: number;
-	hueco?: string;
-	cambiar?: string;
-}) {
-	const { t, mensaje: message } = useLang();
-	const { tactil: isTouch } = useFormFactor();
+function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; change?: string }) {
+	const { t, message } = useLang();
+	const { touch: isTouch } = useFormFactor();
 	const previous = change ? cardById(change) : undefined;
 	const previousScryfallId = previous ? scryfallIdOf(previous) : null;
 	// The copies of the same card (including this one), for “change all”.
@@ -119,11 +111,11 @@ function Content({
 			// A blank slot is replaced: the card takes its position.
 			useDeck
 				.getState()
-				.setCartas((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
+				.setCards((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
 			useUi
 				.getState()
-				.anunciar(t("{n} × {carta} added", { n: freshCards.length, carta: base.meta.name }));
-			useUi.getState().abrir(null);
+				.announce(t("{n} × {carta} added", { n: freshCards.length, carta: base.meta.name }));
+			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -141,7 +133,7 @@ function Content({
 		setAdding(true);
 		try {
 			const base = await fetchCard(c);
-			useDeck.getState().setCartas((cs) =>
+			useDeck.getState().setCards((cs) =>
 				cs.map((x) =>
 					x.id === previous.id ||
 					(all && previousScryfallId && scryfallIdOf(x) === previousScryfallId)
@@ -149,14 +141,14 @@ function Content({
 								...base,
 								id: x.id,
 								locked: x.locked,
-								marca: x.marca,
+								mark: x.mark,
 								back: x.back.kind === "custom" ? x.back : base.back,
 							}
 						: x,
 				),
 			);
-			useUi.getState().anunciar(t("Changed to {carta}", { carta: base.meta.name }));
-			useUi.getState().abrir(null);
+			useUi.getState().announce(t("Changed to {carta}", { carta: base.meta.name }));
+			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -165,7 +157,7 @@ function Content({
 	};
 
 	return (
-		<AdaptiveDialog className="flex max-h-[85vh] flex-col sm:max-w-4xl" ocupado={adding}>
+		<AdaptiveDialog className="flex max-h-[85vh] flex-col sm:max-w-4xl" busy={adding}>
 			<DialogHeader>
 				<DialogTitle>{previous ? t("Change card") : t("Add card")}</DialogTitle>
 				<DialogDescription>
@@ -223,8 +215,8 @@ function Content({
 					</Button>
 					{!previous && (
 						<RecognizeButton
-							modo={{ tipo: "deck", en, hueco: hole }}
-							antes={() => useUi.getState().abrir(null)}
+							mode={{ kind: "deck", at: en, slot: hole }}
+							antes={() => useUi.getState().open(null)}
 						/>
 					)}
 				</div>
@@ -240,10 +232,10 @@ function Content({
 						<p className="py-16 text-center text-xs text-muted-foreground">{t("No results.")}</p>
 					) : (
 						<CardGrid
-							cartas={results}
-							elegidas={new Set(chosen ? [chosen.id] : [])}
-							onElegir={(c) => setChosen(c)}
-							onDoble={(c) => {
+							cards={results}
+							chosen={new Set(chosen ? [chosen.id] : [])}
+							onPick={(c) => setChosen(c)}
+							onDouble={(c) => {
 								setChosen(c);
 								void (previous ? substitute(false, c) : add(c));
 							}}
@@ -286,12 +278,12 @@ function Content({
 						<div className="flex items-center justify-between gap-2 sm:contents">
 							<span className="text-xs">{t("Copies")}</span>
 							<NumberField
-								valor={quantity}
+								value={quantity}
 								onChange={(v) => setQuantity(Math.max(1, Math.round(v ?? 1)))}
 								min={1}
 								max={99}
-								paso={1}
-								ancho="w-16"
+								step={1}
+								width="w-16"
 							/>
 						</div>
 						<Button size="sm" onClick={() => add()} disabled={!chosen || adding}>

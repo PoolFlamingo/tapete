@@ -4,4 +4,4 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Who knows a card's face besides what its zone says.
  */
-export type Visibility = { "tipo": "nadie" } | { "tipo": "dueno" } | { "tipo": "todos" } | { "tipo": "jugadores", "jugadores": Array<PlayerId> };
+export type Visibility = { "type": "nobody" } | { "type": "owner" } | { "type": "everyone" } | { "type": "players", "players": Array<PlayerId> };

@@ -1,7 +1,7 @@
 import type { TableView } from "@/bindings/TableView";
 
 /** A player on the roulette. */
-export type Sector = { id: number; nombre: string; color: string };
+export type Sector = { id: number; name: string; color: string };
 
 /** How fast it spins while the table is being prepared, in degrees per second. */
 export const SPIN_SPEED = 480;
@@ -11,7 +11,7 @@ const CURVE = 2.4;
 const SLACK = 0.35;
 
 /** How it brakes: from `desde` to `objetivo` in `ms`. */
-export type Braking = { desde: number; objetivo: number; ms: number };
+export type Braking = { from: number; target: number; ms: number };
 
 const modulo = (x: number, m: number) => ((x % m) + m) % m;
 
@@ -32,17 +32,17 @@ export function braking(angle: number, winner: number, n: number, random: number
 	const destination = modulo(-sectorCenter(winner, n) + (random * 2 - 1) * SLACK * width, 360);
 	const travel = modulo(destination - angle, 360) + 360;
 	return {
-		desde: angle,
-		objetivo: angle + travel,
+		from: angle,
+		target: angle + travel,
 		ms: ((travel * CURVE) / SPIN_SPEED) * 1000,
 	};
 }
 
 /** The angle `ms` after starting to brake. */
 export function brakingAngle(f: Braking, ms: number): number {
-	if (ms >= f.ms) return f.objetivo;
+	if (ms >= f.ms) return f.target;
 	const remaining = 1 - Math.max(0, ms) / f.ms;
-	return f.desde + (f.objetivo - f.desde) * (1 - remaining ** CURVE);
+	return f.from + (f.target - f.from) * (1 - remaining ** CURVE);
 }
 
 /** Which sector is under the needle with the wheel rotated `angle` degrees. */
@@ -82,10 +82,10 @@ export function truncateName(name: string, maxEm: number): string {
  * hand yet? Anything else (resuming one halfway, returning to one in progress)
  * has already decided who started, and there is nothing to draw.
  */
-export function isGameNotStarted(v: Pick<TableView, "jugadores" | "general">): boolean {
+export function isGameNotStarted(v: Pick<TableView, "players" | "general">): boolean {
 	return (
-		v.jugadores.length >= 2 &&
-		v.general.turno.numero === 0 &&
-		(v.general.mulligan?.decididos.length ?? 0) === 0
+		v.players.length >= 2 &&
+		v.general.turn.number === 0 &&
+		(v.general.mulligan?.decided.length ?? 0) === 0
 	);
 }

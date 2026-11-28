@@ -18,16 +18,16 @@ export function WithHelp({
 	content,
 	children,
 	className,
-	ayuda: help,
-	claseAyuda: helpClassName,
+	help,
+	helpClassName,
 	...tooltip
 }: TooltipProps & {
 	/** Wrapper classes on touch (on desktop it is `contents`). */
 	className?: string;
 	/** The “ⓘ” text, if it is not the same as the tooltip's. */
-	ayuda?: ReactNode;
+	help?: ReactNode;
 	/** Classes of the “ⓘ” (e.g. bigger next to a button). */
-	claseAyuda?: string;
+	helpClassName?: string;
 }) {
 	const text = help ?? content;
 	return (

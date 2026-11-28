@@ -75,8 +75,8 @@ describe("scryfallIdOf", () => {
 describe("groupCards", () => {
 	it("merges copies of the same card and keeps the order of appearance", () => {
 		const gs = groupCards([makeCard("a", "s1"), makeCard("b", "s2"), makeCard("c", "s1")]);
-		expect(gs.map((g) => g.clave)).toEqual(["s:s1", "s:s2"]);
-		expect(gs[0].cartas.map((c) => c.id)).toEqual(["a", "c"]);
+		expect(gs.map((g) => g.key)).toEqual(["s:s1", "s:s2"]);
+		expect(gs[0].cards.map((c) => c.id)).toEqual(["a", "c"]);
 		expect(gs[0].scryfallId).toBe("s1");
 	});
 
@@ -86,12 +86,12 @@ describe("groupCards", () => {
 			makeCard("p", null, { source: { kind: "custom", scryfallId: "s1" } }),
 		]);
 		expect(gs).toHaveLength(1);
-		expect(gs[0].cartas.map((c) => c.id)).toEqual(["a", "p"]);
+		expect(gs[0].cards.map((c) => c.id)).toEqual(["a", "p"]);
 	});
 
 	it("unlinked custom cards stay on their own, one per card", () => {
 		const gs = groupCards([makeCard("p1", null), makeCard("p2", null)]);
-		expect(gs.map((g) => [g.clave, g.scryfallId])).toEqual([
+		expect(gs.map((g) => [g.key, g.scryfallId])).toEqual([
 			["c:p1", null],
 			["c:p2", null],
 		]);
@@ -103,15 +103,15 @@ describe("groupCards", () => {
 	});
 
 	it("linked Cockatrice tokens are grouped by token and can be designed", () => {
-		const kelp = { kind: "custom", externa: { fuente: "cockatrice", id: "k1" } } as const;
+		const kelp = { kind: "custom", external: { source: "cockatrice", id: "k1" } } as const;
 		const gs = groupCards([
 			makeCard("a", null, { source: kelp }),
 			makeCard("b", null, { source: kelp }),
 			makeCard("c", null, {
-				source: { kind: "custom", externa: { fuente: "cockatrice", id: "k2" } },
+				source: { kind: "custom", external: { source: "cockatrice", id: "k2" } },
 			}),
 		]);
-		expect(gs.map((g) => [g.clave, g.scryfallId, g.vinculada, g.cartas.length])).toEqual([
+		expect(gs.map((g) => [g.key, g.scryfallId, g.linked, g.cards.length])).toEqual([
 			["e:cockatrice:k1", null, true, 2],
 			["e:cockatrice:k2", null, true, 1],
 		]);
@@ -148,9 +148,7 @@ describe("stateOf", () => {
 	});
 
 	it("a group with no cards (should not happen) does not crash", () => {
-		expect(stateOf({ clave: "s:x", scryfallId: "x", vinculada: true, cartas: [] })).toBe(
-			"sinDiseno",
-		);
+		expect(stateOf({ key: "s:x", scryfallId: "x", linked: true, cards: [] })).toBe("sinDiseno");
 	});
 });
 
@@ -261,12 +259,12 @@ describe("withVariant", () => {
 		const d = makeDesign("0001", "ready");
 		const cs = [
 			makeCard("a", "s1"),
-			makeCard("b", "s2", { design: d, marca: "opcional" }),
+			makeCard("b", "s2", { design: d, mark: "optional" }),
 			makeCard("c", "s3"),
 		];
 		const out = withVariant(cs, "b", "nueva");
 		expect(out.map((c) => c.id)).toEqual(["a", "b", "nueva", "c"]);
-		expect(out[2].marca).toBe("variante");
+		expect(out[2].mark).toBe("variant");
 		expect(out[2].design).toEqual(d);
 		expect(out[2].source).toEqual(cs[1].source);
 		expect(out[2].locked).toBe(false);
@@ -276,7 +274,7 @@ describe("withVariant", () => {
 
 	it("the variant is in the same group (it is still the same Scryfall card)", () => {
 		const out = withVariant([makeCard("a", "s1")], "a", "v");
-		expect(groupCards(out).map((g) => g.cartas.length)).toEqual([2]);
+		expect(groupCards(out).map((g) => g.cards.length)).toEqual([2]);
 	});
 
 	it("with an id that is not there, nothing changes", () => {

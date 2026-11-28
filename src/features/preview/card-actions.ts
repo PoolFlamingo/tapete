@@ -26,24 +26,24 @@ const cards = () => useDeck.getState().deck?.cards ?? [];
 
 /** The cards a right click on `id` acts on: the selection if it includes it. */
 export function targetIds(id: string): string[] {
-	const sel = useUi.getState().seleccion;
+	const sel = useUi.getState().selection;
 	return sel.includes(id) ? sel : [id];
 }
 
 /** Opens “Add card” to fill a blank slot: the card goes into its place. */
 export function addAtBlank(id: string) {
 	const en = cards().findIndex((c) => c.id === id);
-	useUi.getState().abrir({ tipo: "anadir", en: en < 0 ? undefined : en, hueco: id });
+	useUi.getState().open({ kind: "anadir", at: en < 0 ? undefined : en, slot: id });
 }
 
 export function duplicateCards(ids: string[]) {
-	useDeck.getState().setCartas((c) => duplicateInDeck(c, ids));
+	useDeck.getState().setCards((c) => duplicateInDeck(c, ids));
 }
 
 export function removeCards(ids: string[]) {
 	if (ids.length === 0) return;
-	useDeck.getState().setCartas((c) => removeEntries(c, ids));
-	useUi.getState().seleccionar([], null);
+	useDeck.getState().setCards((c) => removeEntries(c, ids));
+	useUi.getState().select([], null);
 	withUndo(markForTranslation("Cards removed"));
 }
 
@@ -52,7 +52,7 @@ function withUndo(text: string) {
 	toast(standaloneTranslation(text), {
 		action: {
 			label: standaloneTranslation(markForTranslation("Undo")),
-			onClick: () => useDeck.getState().deshacer(),
+			onClick: () => useDeck.getState().undo(),
 		},
 	});
 }
@@ -69,7 +69,7 @@ export function setImageLanguage(ids: string[], lang: string | null) {
 	);
 	useDeck
 		.getState()
-		.setCartas((c) =>
+		.setCards((c) =>
 			c.map((x) =>
 				x.source.kind === "custom" && (set.has(x.id) || (x.front && blobs.has(x.front.blob)))
 					? { ...x, meta: { ...x.meta, imageLang: lang ?? undefined } }
@@ -82,11 +82,11 @@ export function setImageLanguage(ids: string[], lang: string | null) {
 export function markCards(ids: string[], mark: CardMarker | null) {
 	useDeck
 		.getState()
-		.setCartas((c) => updateCards(c, ids, (x) => ({ ...x, marca: mark ?? undefined })));
+		.setCards((c) => updateCards(c, ids, (x) => ({ ...x, mark: mark ?? undefined })));
 }
 
 export function pinCards(ids: string[], pin: boolean) {
-	useDeck.getState().setCartas((c) => updateCards(c, ids, (x) => ({ ...x, locked: pin })));
+	useDeck.getState().setCards((c) => updateCards(c, ids, (x) => ({ ...x, locked: pin })));
 }
 
 /** Moves the group one position earlier (-1) or later (+1). */
@@ -97,12 +97,12 @@ export function moveByOne(ids: string[], dir: -1 | 1) {
 	if (indices.length === 0) return;
 	const rest = cs.length - indices.length;
 	const start = indices[0] + dir;
-	useDeck.getState().setCartas((c) => moveGroup(c, ids, Math.max(0, Math.min(rest, start))));
+	useDeck.getState().setCards((c) => moveGroup(c, ids, Math.max(0, Math.min(rest, start))));
 }
 
 /** Moves the group so that it starts at position `n` (1 = the first one). */
 export function moveTo(ids: string[], n: number) {
-	useDeck.getState().setCartas((c) => moveGroup(c, ids, n - 1));
+	useDeck.getState().setCards((c) => moveGroup(c, ids, n - 1));
 }
 
 /**
@@ -115,19 +115,19 @@ export function dropOnto(ids: string[], destination: string | null) {
 	const set = new Set(ids);
 	const rest = cs.filter((c) => !set.has(c.id));
 	if (destination === null) {
-		useDeck.getState().setCartas((c) => moveGroup(c, ids, rest.length));
+		useDeck.getState().setCards((c) => moveGroup(c, ids, rest.length));
 		return;
 	}
 	const origin = cs.findIndex((c) => set.has(c.id));
 	const targetIndex = cs.findIndex((c) => c.id === destination);
 	const indexInRest = rest.findIndex((c) => c.id === destination);
 	const pos = origin < targetIndex ? indexInRest + 1 : indexInRest;
-	useDeck.getState().setCartas((c) => moveGroup(c, ids, pos));
+	useDeck.getState().setCards((c) => moveGroup(c, ids, pos));
 }
 
 /** Sets an image as the front: the card becomes a custom one. */
 export function setFront(id: string, img: FaceImage, name?: string) {
-	useDeck.getState().setCartas((c) =>
+	useDeck.getState().setCards((c) =>
 		updateCards(c, [id], (x) => ({
 			...x,
 			source: { kind: "custom" },
@@ -161,13 +161,13 @@ export async function changeBack(ids: string[], t: T) {
 	if (!img) return;
 	useDeck
 		.getState()
-		.setCartas((c) => updateCards(c, ids, (x) => ({ ...x, back: { kind: "custom", image: img } })));
+		.setCards((c) => updateCards(c, ids, (x) => ({ ...x, back: { kind: "custom", image: img } })));
 }
 
 export function resetToDeckBack(ids: string[]) {
 	useDeck
 		.getState()
-		.setCartas((c) =>
+		.setCards((c) =>
 			updateCards(c, ids, (x) =>
 				x.back.kind === "custom" ? { ...x, back: { kind: "deckDefault" } } : x,
 			),
@@ -183,14 +183,14 @@ export async function autoArrange(t: T) {
 		const c = byId.get(id);
 		return c ? [c] : [];
 	});
-	useDeck.getState().setCartas(() => freshCards);
-	useUi.getState().anunciar(t("Cards arranged"));
+	useDeck.getState().setCards(() => freshCards);
+	useUi.getState().announce(t("Cards arranged"));
 	withUndo(markForTranslation("Cards arranged"));
 }
 
 /** “+ Add page”: a page of empty slots. */
 export function addPage(perPage: number) {
-	useDeck.getState().setCartas((c) => [...c, ...emptySlots(perPage)]);
+	useDeck.getState().setCards((c) => [...c, ...emptySlots(perPage)]);
 }
 
 /** Selection with Ctrl (add/remove) and Shift (range from the anchor). */
@@ -200,26 +200,23 @@ export function selectWithClick(
 ) {
 	const ui = useUi.getState();
 	const cs = cards();
-	if (e.shiftKey && ui.ancla) {
-		const a = cs.findIndex((c) => c.id === ui.ancla);
+	if (e.shiftKey && ui.anchor) {
+		const a = cs.findIndex((c) => c.id === ui.anchor);
 		const b = cs.findIndex((c) => c.id === id);
 		if (a >= 0 && b >= 0) {
 			const [i, j] = a < b ? [a, b] : [b, a];
 			const span = cs.slice(i, j + 1).map((c) => c.id);
-			const base = e.ctrlKey || e.metaKey ? ui.seleccion : [];
-			ui.seleccionar([...new Set([...base, ...span])]);
+			const base = e.ctrlKey || e.metaKey ? ui.selection : [];
+			ui.select([...new Set([...base, ...span])]);
 			return;
 		}
 	}
 	if (e.ctrlKey || e.metaKey) {
-		const alreadySelected = ui.seleccion.includes(id);
-		ui.seleccionar(
-			alreadySelected ? ui.seleccion.filter((x) => x !== id) : [...ui.seleccion, id],
-			id,
-		);
+		const alreadySelected = ui.selection.includes(id);
+		ui.select(alreadySelected ? ui.selection.filter((x) => x !== id) : [...ui.selection, id], id);
 		return;
 	}
-	ui.seleccionar([id], id);
+	ui.select([id], id);
 }
 
 export function cardById(id: string): DeckCard | undefined {
@@ -257,7 +254,7 @@ export async function exportImage(id: string, back: boolean, t: T) {
 		deckBack: deck.defaultBack,
 		path: destination,
 	});
-	useUi.getState().anunciar(t("Image saved: {nombre}", { nombre: nameFromFile(path) }));
+	useUi.getState().announce(t("Image saved: {nombre}", { nombre: nameFromFile(path) }));
 }
 
 /** Is there a back to save? (its own, the other face's or the deck's). */

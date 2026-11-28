@@ -76,12 +76,12 @@ export function ConfirmClose() {
 	};
 
 	const close = async () => {
-		if (pending?.trabajo != null) cancelJob();
+		if (pending?.job != null) cancelJob();
 		await saveOpenDeck();
 		await guardarPartida();
 		// Over the network, leaving with the notice: the host hands the game over to another player
 		// instead of disappearing (and the others having to wait to notice).
-		if (useNet.getState().papel) await leaveNet();
+		if (useNet.getState().role) await leaveNet();
 		try {
 			await getCurrentWindow().destroy();
 		} catch {
@@ -90,18 +90,16 @@ export function ConfirmClose() {
 	};
 
 	const reasons: string[] = [];
-	if (pending?.edicion) reasons.push(t("The card you're designing has unsaved changes."));
-	if (pending?.trabajo != null) {
+	if (pending?.edition) reasons.push(t("The card you're designing has unsaved changes."));
+	if (pending?.job != null) {
 		reasons.push(
-			pending.trabajo
-				? t("A job is running ({fase}).", { fase: pending.trabajo })
-				: t("A job is running."),
+			pending.job ? t("A job is running ({fase}).", { fase: pending.job }) : t("A job is running."),
 		);
 	}
-	if (pending?.actualizando) reasons.push(t("An update is being downloaded or installed."));
-	if (pending?.dialogoEnCurso) reasons.push(t("A process is running in an open window."));
-	if (pending?.dialogoSinGuardar) reasons.push(t("An open window has unsaved changes."));
-	if (pending?.partida)
+	if (pending?.updating) reasons.push(t("An update is being downloaded or installed."));
+	if (pending?.dialogInProgress) reasons.push(t("A process is running in an open window."));
+	if (pending?.dialogUnsaved) reasons.push(t("An open window has unsaved changes."));
+	if (pending?.game)
 		reasons.push(
 			t("There's a game on the table: it will be saved and you can resume it when you come back."),
 		);
@@ -110,19 +108,19 @@ export function ConfirmClose() {
 
 	return (
 		<ConfirmDialog
-			abierto={pending !== null}
-			onCerrar={closeDialog}
-			titulo={t("Close Tapete?")}
-			descripcion={t("If you close now, this is lost or interrupted:")}
-			accion={t("Close anyway")}
-			destructiva
-			onConfirmar={() => void close()}
-			accionAlternativa={
-				pending?.edicion
+			isOpen={pending !== null}
+			onClose={closeDialog}
+			title={t("Close Tapete?")}
+			description={t("If you close now, this is lost or interrupted:")}
+			action={t("Close anyway")}
+			destructive
+			onConfirm={() => void close()}
+			alternativeAction={
+				pending?.edition
 					? {
-							texto: t("Save and close"),
+							text: t("Save and close"),
 							onClick: async () => {
-								const ok = (await useEditing.getState().pendiente?.guardar()) ?? true;
+								const ok = (await useEditing.getState().pending?.save()) ?? true;
 								if (ok) await close();
 								return ok;
 							},

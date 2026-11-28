@@ -32,11 +32,11 @@ import { TextWithSymbols } from "./mana-symbols";
 
 /** A card's details: image, rules, legality, prices and printings. */
 export function CardDetailsDialog() {
-	const id = useSearch((s) => s.ficha);
+	const id = useSearch((s) => s.details);
 	return (
 		<Dialog
 			open={id !== null}
-			onOpenChange={(isOpen) => !isOpen && useSearch.getState().abrirFicha(null)}
+			onOpenChange={(isOpen) => !isOpen && useSearch.getState().openDetails(null)}
 		>
 			{id !== null && <Content id={id} />}
 		</Dialog>
@@ -44,7 +44,7 @@ export function CardDetailsDialog() {
 }
 
 function Content({ id }: { id: string }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [details, setDetails] = useState<CardDetails | null>(null);
 	const [failure, setFailure] = useState(false);
 	const [rulings, setRulings] = useState<CardRuling[] | null>(null);
@@ -53,7 +53,7 @@ function Content({ id }: { id: string }) {
 	const [copies, setCopies] = useState(1);
 	const [adding, setAdding] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-	const open = useSearch((s) => s.abrirFicha);
+	const open = useSearch((s) => s.openDetails);
 
 	// When moving to another printing, the previous one stays on screen until it arrives.
 	useEffect(() => {
@@ -75,8 +75,8 @@ function Content({ id }: { id: string }) {
 		};
 	}, [id, message]);
 
-	const name = details?.nombre ?? null;
-	const language = details?.idioma ?? null;
+	const name = details?.name ?? null;
+	const language = details?.language ?? null;
 	useEffect(() => {
 		if (!name || !language) return;
 		let isCurrent = true;
@@ -84,7 +84,7 @@ function Content({ id }: { id: string }) {
 		// The ones in its language. Without them (or without network) the details are still valid: it
 		// is only a list.
 		call("card_prints", { name: name, lang: language, highresOnly: false })
-			.then((r) => isCurrent && setPrintings(r.filter((c) => !c.fuente)))
+			.then((r) => isCurrent && setPrintings(r.filter((c) => !c.source)))
 			.catch(() => isCurrent && setPrintings([]));
 		return () => {
 			isCurrent = false;
@@ -112,7 +112,7 @@ function Content({ id }: { id: string }) {
 			const fresh = Array.from({ length: Math.max(1, copies) }, (_, i) =>
 				i === 0 ? base : { ...base, id: newId() },
 			);
-			useDeck.getState().setCartas((cs) => insertCards(cs, fresh));
+			useDeck.getState().setCards((cs) => insertCards(cs, fresh));
 			toast.success(t("{n} × {carta} added", { n: fresh.length, carta: base.meta.name }));
 		} catch (e) {
 			toast.error(message(e));
@@ -121,13 +121,13 @@ function Content({ id }: { id: string }) {
 		}
 	};
 
-	const title = details ? (details.nombreImpreso ?? details.nombre) : t("Loading…");
-	const shownFace = details?.caras[details.dobleCara ? face : 0];
+	const title = details ? (details.printedName ?? details.name) : t("Loading…");
+	const shownFace = details?.faces[details.doubleFaced ? face : 0];
 	return (
 		<AdaptiveDialog
 			className="flex h-[88vh] flex-col sm:max-w-4xl"
-			cambiosSinGuardar={false}
-			ocupado={adding}
+			unsavedChanges={false}
+			busy={adding}
 			// No focus on open: the first field is “Copies” and on mobile it would bring up the keyboard.
 			onOpenAutoFocus={(e) => e.preventDefault()}
 		>
@@ -137,7 +137,7 @@ function Content({ id }: { id: string }) {
 				<DialogTitle className="truncate leading-snug">{title}</DialogTitle>
 				<DialogDescription className="truncate">
 					{details
-						? `${details.setNombre} · ${details.set.toUpperCase()} ${details.numero} · ${details.idioma.toUpperCase()}`
+						? `${details.setName} · ${details.set.toUpperCase()} ${details.number} · ${details.language.toUpperCase()}`
 						: " "}
 				</DialogDescription>
 			</DialogHeader>
@@ -155,10 +155,10 @@ function Content({ id }: { id: string }) {
 						<div className="grid gap-4 p-1 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
 							<div className="mx-auto flex w-full max-w-64 flex-col gap-2.5 sm:max-w-none">
 								<div className="relative aspect-[63/88] overflow-hidden rounded-carta bg-muted">
-									{shownFace?.imagen ? (
+									{shownFace?.image ? (
 										<img
-											src={searchUrl(shownFace.imagen)}
-											alt={shownFace.nombre}
+											src={searchUrl(shownFace.image)}
+											alt={shownFace.name}
 											draggable={false}
 											className="size-full object-cover"
 										/>
@@ -168,7 +168,7 @@ function Content({ id }: { id: string }) {
 										</div>
 									)}
 								</div>
-								{details.dobleCara && (
+								{details.doubleFaced && (
 									<Button size="sm" variant="outline" onClick={() => setFace((c) => 1 - c)}>
 										<Icon icon="lucide:repeat-2" />
 										{t("See the other face")}
@@ -176,50 +176,46 @@ function Content({ id }: { id: string }) {
 								)}
 							</div>
 							<div className="flex min-w-0 flex-col gap-4">
-								{details.caras.map((c, i) => (
+								{details.faces.map((c, i) => (
 									// A card's faces do not change places.
-									<CardFaceDetails key={i} cara={c} />
+									<CardFaceDetails key={i} face={c} />
 								))}
-								<DetailSection titulo={t("This printing")}>
+								<DetailSection title={t("This printing")}>
 									<DetailField
-										nombre={t("Set")}
-										valor={`${details.setNombre} (${details.set.toUpperCase()})`}
+										name={t("Set")}
+										value={`${details.setName} (${details.set.toUpperCase()})`}
 									/>
-									<DetailField nombre={t("Number")} valor={details.numero} />
-									{details.rareza && (
-										<DetailField nombre={t("Rarity")} valor={rarityName(details.rareza, t)} />
+									<DetailField name={t("Number")} value={details.number} />
+									{details.rarity && (
+										<DetailField name={t("Rarity")} value={rarityName(details.rarity, t)} />
 									)}
-									{details.fecha && (
-										<DetailField nombre={t("Release date")} valor={details.fecha} />
-									)}
-									{shownFace?.artista && (
-										<DetailField nombre={t("Artist")} valor={shownFace.artista} />
-									)}
+									{details.date && <DetailField name={t("Release date")} value={details.date} />}
+									{shownFace?.artist && <DetailField name={t("Artist")} value={shownFace.artist} />}
 								</DetailSection>
-								<PriceList ficha={details} />
-								{details.legalidades.length > 0 && (
-									<DetailSection titulo={t("Legality")}>
+								<PriceList details={details} />
+								{details.legalities.length > 0 && (
+									<DetailSection title={t("Legality")}>
 										<div className="grid grid-cols-2 gap-1">
-											{details.legalidades.map((l) => (
+											{details.legalities.map((l) => (
 												<div
-													key={l.formato}
+													key={l.format}
 													className="flex min-w-0 items-center justify-between gap-1.5 rounded-md border px-2 py-1"
 												>
-													<span className="truncate">{FORMATS[l.formato] ?? l.formato}</span>
-													<LegalStatus estado={l.estado} />
+													<span className="truncate">{FORMATS[l.format] ?? l.format}</span>
+													<LegalStatus state={l.status} />
 												</div>
 											))}
 										</div>
 									</DetailSection>
 								)}
 								{rulings && rulings.length > 0 && (
-									<DetailSection titulo={t("Rulings (in English)")}>
+									<DetailSection title={t("Rulings (in English)")}>
 										<ul className="flex flex-col gap-2">
 											{rulings.map((a) => (
-												<li key={`${a.fecha}-${a.texto}`} className="flex flex-col gap-0.5">
-													<span className="text-[10px] text-muted-foreground">{a.fecha}</span>
+												<li key={`${a.date}-${a.text}`} className="flex flex-col gap-0.5">
+													<span className="text-[10px] text-muted-foreground">{a.date}</span>
 													<span className="whitespace-pre-line">
-														<TextWithSymbols texto={a.texto} />
+														<TextWithSymbols text={a.text} />
 													</span>
 												</li>
 											))}
@@ -233,10 +229,10 @@ function Content({ id }: { id: string }) {
 										{t("{n} printings", { n: printings.length })}
 									</span>
 									<CardGrid
-										cartas={printings}
-										elegidas={new Set([details.id])}
-										onElegir={(c) => open(c.id)}
-										columnas="grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(110px,1fr))]"
+										cards={printings}
+										chosen={new Set([details.id])}
+										onPick={(c) => open(c.id)}
+										columns="grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(110px,1fr))]"
 									/>
 								</div>
 							)}
@@ -248,12 +244,12 @@ function Content({ id }: { id: string }) {
 				<div className="flex items-center justify-between gap-2 sm:contents">
 					<span className="text-xs">{t("Copies")}</span>
 					<NumberField
-						valor={copies}
+						value={copies}
 						onChange={(v) => setCopies(Math.max(1, Math.round(v ?? 1)))}
 						min={1}
 						max={99}
-						paso={1}
-						ancho="w-16"
+						step={1}
+						width="w-16"
 					/>
 				</div>
 				<Button size="sm" onClick={addCards} disabled={!details || adding}>
@@ -273,42 +269,42 @@ function Content({ id }: { id: string }) {
  * What is written on a face: what is printed in its language or, if there is none, the English
  * Oracle text.
  */
-function CardFaceDetails({ cara: c }: { cara: CardDetailsFace }) {
-	const text = c.textoImpreso ?? c.texto;
-	const pt = c.fuerza !== null && c.resistencia !== null ? `${c.fuerza}/${c.resistencia}` : null;
+function CardFaceDetails({ face: c }: { face: CardDetailsFace }) {
+	const text = c.printedText ?? c.text;
+	const pt = c.power !== null && c.toughness !== null ? `${c.power}/${c.toughness}` : null;
 	return (
 		<div className="flex flex-col gap-1.5 text-xs">
 			<div className="flex items-start justify-between gap-2.5">
-				<span className="min-w-0 text-sm font-semibold">{c.nombreImpreso ?? c.nombre}</span>
-				{c.coste && (
+				<span className="min-w-0 text-sm font-semibold">{c.printedName ?? c.name}</span>
+				{c.cost && (
 					<span className="shrink-0 text-sm">
-						<TextWithSymbols texto={c.coste} />
+						<TextWithSymbols text={c.cost} />
 					</span>
 				)}
 			</div>
-			{(c.tipoImpreso ?? c.tipo) && (
-				<span className="text-muted-foreground">{c.tipoImpreso ?? c.tipo}</span>
+			{(c.printedType ?? c.kind) && (
+				<span className="text-muted-foreground">{c.printedType ?? c.kind}</span>
 			)}
 			{text && (
 				<p className="leading-relaxed whitespace-pre-line">
-					<TextWithSymbols texto={text} />
+					<TextWithSymbols text={text} />
 				</p>
 			)}
-			{c.ambientacion && (
-				<p className="whitespace-pre-line text-muted-foreground italic">{c.ambientacion}</p>
+			{c.flavorText && (
+				<p className="whitespace-pre-line text-muted-foreground italic">{c.flavorText}</p>
 			)}
-			{(pt ?? c.lealtad ?? c.defensa) && (
+			{(pt ?? c.loyalty ?? c.defense) && (
 				<span className="self-end rounded-md border px-1.5 py-0.5 font-semibold tabular-nums">
-					{pt ?? c.lealtad ?? c.defensa}
+					{pt ?? c.loyalty ?? c.defense}
 				</span>
 			)}
 		</div>
 	);
 }
 
-function PriceList({ ficha: details }: { ficha: CardDetails }) {
+function PriceList({ details }: { details: CardDetails }) {
 	const { t, lang } = useLang();
-	const { eur, eurFoil, usd, usdFoil } = details.precios;
+	const { eur, eurFoil, usd, usdFoil } = details.prices;
 	const money = (value: string | null, currency: string) =>
 		value === null
 			? "—"
@@ -317,18 +313,18 @@ function PriceList({ ficha: details }: { ficha: CardDetails }) {
 				);
 	if (eur === null && eurFoil === null && usd === null && usdFoil === null) return null;
 	return (
-		<DetailSection titulo={t("Price")}>
+		<DetailSection title={t("Price")}>
 			<div className="grid grid-cols-2 gap-x-2.5 gap-y-1">
-				<DetailField nombre="EUR" valor={money(eur, "EUR")} />
-				<DetailField nombre="EUR foil" valor={money(eurFoil, "EUR")} />
-				<DetailField nombre="USD" valor={money(usd, "USD")} />
-				<DetailField nombre="USD foil" valor={money(usdFoil, "USD")} />
+				<DetailField name="EUR" value={money(eur, "EUR")} />
+				<DetailField name="EUR foil" value={money(eurFoil, "EUR")} />
+				<DetailField name="USD" value={money(usd, "USD")} />
+				<DetailField name="USD foil" value={money(usdFoil, "USD")} />
 			</div>
 		</DetailSection>
 	);
 }
 
-function LegalStatus({ estado: state }: { estado: string }) {
+function LegalStatus({ state }: { state: string }) {
 	const { t } = useLang();
 	const [text, className] =
 		state === "legal"
@@ -343,11 +339,11 @@ function LegalStatus({ estado: state }: { estado: string }) {
 
 function rarityName(rarity: string, t: (es: string) => string): string {
 	const r = RARITIES.find((x) => x.id === rarity);
-	if (r) return t(r.nombre);
+	if (r) return t(r.name);
 	return rarity === "special" ? t("Special") : rarity === "bonus" ? t("Bonus") : rarity;
 }
 
-function DetailSection({ titulo: title, children }: { titulo: string; children: React.ReactNode }) {
+function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
 		<div className="flex flex-col gap-1.5 text-xs">
 			<span className="text-[11px] font-semibold text-muted-foreground">{title}</span>
@@ -356,7 +352,7 @@ function DetailSection({ titulo: title, children }: { titulo: string; children: 
 	);
 }
 
-function DetailField({ nombre: name, valor: value }: { nombre: string; valor: string }) {
+function DetailField({ name, value }: { name: string; value: string }) {
 	return (
 		<div className="flex min-w-0 items-baseline justify-between gap-2.5">
 			<span className="shrink-0 text-muted-foreground">{name}</span>

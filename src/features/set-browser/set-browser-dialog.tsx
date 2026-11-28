@@ -32,9 +32,9 @@ import { useUi } from "@/stores/ui-store";
  * or take them to the list.
  */
 export function SetBrowserDialog() {
-	const isOpen = useUi((s) => s.dialogo?.tipo === "sets");
+	const isOpen = useUi((s) => s.dialog?.kind === "sets");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
@@ -46,7 +46,7 @@ function asList(cards: CardSummary[]): string {
 }
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [sets, setSets] = useState<SetInfo[] | null>(null);
 	const [setQuery, setSetQuery] = useState("");
 	const [set, setSet] = useState<SetInfo | null>(null);
@@ -57,7 +57,7 @@ function Content() {
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	// On mobile the two columns do not fit: first the set list and, on choosing one, its cards with a
 	// button to go back to the list.
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	const showCards = !mobile || set !== null;
 	const showSets = !mobile || set === null;
 	const backToSets = () => {
@@ -98,28 +98,28 @@ function Content() {
 	}, [sets, setQuery]);
 
 	const types: SelectOption<string>[] = [
-		{ valor: "all", etiqueta: t("All types") },
-		{ valor: "creature", etiqueta: t("Creatures") },
-		{ valor: "instant", etiqueta: t("Instants") },
-		{ valor: "sorcery", etiqueta: t("Sorceries") },
-		{ valor: "artifact", etiqueta: t("Artifacts") },
-		{ valor: "enchantment", etiqueta: t("Enchantments") },
-		{ valor: "planeswalker", etiqueta: t("Planeswalkers") },
-		{ valor: "land", etiqueta: t("Lands") },
-		{ valor: "token", etiqueta: "Tokens" },
+		{ value: "all", label: t("All types") },
+		{ value: "creature", label: t("Creatures") },
+		{ value: "instant", label: t("Instants") },
+		{ value: "sorcery", label: t("Sorceries") },
+		{ value: "artifact", label: t("Artifacts") },
+		{ value: "enchantment", label: t("Enchantments") },
+		{ value: "planeswalker", label: t("Planeswalkers") },
+		{ value: "land", label: t("Lands") },
+		{ value: "token", label: "Tokens" },
 	];
 
 	const selection = (cards ?? []).filter((c) => chosen.has(c.id));
-	const close = () => useUi.getState().abrir(null);
+	const close = () => useUi.getState().open(null);
 
 	const toList = (replace: boolean) => {
 		const text = asList(selection);
 		const deck = useDeck.getState();
 		const current = deck.deck?.decklistText ?? "";
-		deck.setSinHistorial({
+		deck.setWithoutHistory({
 			decklistText: replace || !current.trim() ? text : `${current.replace(/\s+$/, "")}\n${text}`,
 		});
-		useUi.getState().anunciar(t("{n} cards sent to the list", { n: selection.length }));
+		useUi.getState().announce(t("{n} cards sent to the list", { n: selection.length }));
 		close();
 	};
 
@@ -134,7 +134,7 @@ function Content() {
 	return (
 		<AdaptiveDialog
 			className="flex h-[88vh] flex-col sm:max-w-6xl"
-			cambiosSinGuardar={false}
+			unsavedChanges={false}
 			onEscapeKeyDown={backOnEscape(mobile && set !== null, backToSets)}
 		>
 			<DialogHeader>
@@ -198,9 +198,9 @@ function Content() {
 					</ScrollArea>
 				</div>
 				<div className={cn("flex min-w-0 flex-1 flex-col gap-2", !showCards && "hidden")}>
-					{mobile && set && <SectionBar titulo={t("Sets")} onVolver={backToSets} />}
+					{mobile && set && <SectionBar title={t("Sets")} onBack={backToSets} />}
 					<div className="flex flex-wrap items-center gap-2.5" data-filtro="">
-						<SelectField valor={kind} opciones={types} onChange={setKind} ancho="w-44" />
+						<SelectField value={kind} options={types} onChange={setKind} width="w-44" />
 						{cards && cards.length > 0 && (
 							<>
 								<Button
@@ -232,9 +232,9 @@ function Content() {
 								</p>
 							) : (
 								<CardGrid
-									cartas={cards ?? []}
-									elegidas={chosen}
-									onElegir={(c) =>
+									cards={cards ?? []}
+									chosen={chosen}
+									onPick={(c) =>
 										setChosen((e) => {
 											const n = new Set(e);
 											if (n.has(c.id)) n.delete(c.id);

@@ -107,41 +107,41 @@ describe("filter", () => {
 	});
 
 	it("the text searches name, cover, notes, tags and cards, ignoring accents", () => {
-		expect(ids({ texto: "milim" })).toEqual(["milim"]);
-		expect(ids({ texto: "tirana" })).toEqual(["shion"]);
-		expect(ids({ texto: "viernes" })).toEqual(["milim"]);
-		expect(ids({ texto: "espanol" })).toEqual(["milim", "shion"]);
-		expect(ids({ texto: "sol ring" })).toEqual(["milim"]);
-		expect(ids({ texto: "es torneo" })).toEqual(["milim"]);
+		expect(ids({ text: "milim" })).toEqual(["milim"]);
+		expect(ids({ text: "tirana" })).toEqual(["shion"]);
+		expect(ids({ text: "viernes" })).toEqual(["milim"]);
+		expect(ids({ text: "espanol" })).toEqual(["milim", "shion"]);
+		expect(ids({ text: "sol ring" })).toEqual(["milim"]);
+		expect(ids({ text: "es torneo" })).toEqual(["milim"]);
 	});
 
 	it("tags: any or all, untagged and favorites", () => {
-		expect(ids({ etiquetas: ["es", "tor"] })).toEqual(["milim", "rimuru", "shion"]);
-		expect(ids({ etiquetas: ["es", "tor"], todasLasEtiquetas: true })).toEqual(["milim"]);
-		expect(ids({ sinEtiqueta: true })).toEqual(["coliseo"]);
-		expect(ids({ favoritos: true })).toEqual(["milim"]);
+		expect(ids({ tags: ["es", "tor"] })).toEqual(["milim", "rimuru", "shion"]);
+		expect(ids({ tags: ["es", "tor"], allTags: true })).toEqual(["milim"]);
+		expect(ids({ untagged: true })).toEqual(["coliseo"]);
+		expect(ids({ favorites: true })).toEqual(["milim"]);
 	});
 
 	it("colors: includes them, exactly them or within them; without details it does not pass", () => {
-		expect(ids({ colores: ["U"] })).toEqual(["milim", "rimuru"]);
-		expect(ids({ colores: ["U", "R"], modoColor: "exacto" })).toEqual(["rimuru"]);
-		expect(ids({ colores: ["U", "R"], modoColor: "dentro" })).toEqual(["rimuru", "shion"]);
-		expect(ids({ colores: ["C"] })).toEqual([]);
+		expect(ids({ colors: ["U"] })).toEqual(["milim", "rimuru"]);
+		expect(ids({ colors: ["U", "R"], colorMode: "exacto" })).toEqual(["rimuru"]);
+		expect(ids({ colors: ["U", "R"], colorMode: "dentro" })).toEqual(["rimuru", "shion"]);
+		expect(ids({ colors: ["C"] })).toEqual([]);
 	});
 
 	it("kind, format, language, designs and custom cards", () => {
-		expect(ids({ clases: ["limited"] })).toEqual(["shion"]);
-		expect(ids({ formato: "commander" })).toEqual(["milim"]);
-		expect(ids({ idioma: "es" })).toEqual(["milim", "shion"]);
-		expect(ids({ conDisenos: true })).toEqual(["rimuru"]);
-		expect(ids({ conPropias: true })).toEqual(["shion"]);
+		expect(ids({ kinds: ["limited"] })).toEqual(["shion"]);
+		expect(ids({ format: "commander" })).toEqual(["milim"]);
+		expect(ids({ language: "es" })).toEqual(["milim", "shion"]);
+		expect(ids({ withDesigns: true })).toEqual(["rimuru"]);
+		expect(ids({ withCustom: true })).toEqual(["shion"]);
 	});
 
 	it("the language chosen by hand wins over the computed one", () => {
 		const used = decks.map((x) => (x.id === "rimuru" ? { ...x, langOverride: "es" } : x));
-		const f = { ...EMPTY_FILTERS, idioma: "es" };
+		const f = { ...EMPTY_FILTERS, language: "es" };
 		expect(filterDecks(used, d, tags, f).map((x) => x.id)).toEqual(["milim", "rimuru", "shion"]);
-		const en = { ...EMPTY_FILTERS, idioma: "en" };
+		const en = { ...EMPTY_FILTERS, language: "en" };
 		expect(filterDecks(used, d, tags, en).map((x) => x.id)).toEqual([]);
 		expect(deckLanguages(used[1], d.rimuru)).toEqual(["es"]);
 		expect(deckLanguages(decks[1], d.rimuru)).toEqual(["en"]);
@@ -155,24 +155,24 @@ describe("sort", () => {
 	) => sortDecks(decks, d, ...a).map((x) => x.id);
 
 	it("by date, name and price, and whatever has no data at the end", () => {
-		expect(ids("modificado", false)).toEqual(["rimuru", "coliseo", "milim", "shion"]);
-		expect(ids("nombre", true)).toEqual(["coliseo", "rimuru", "milim", "shion"]);
-		expect(ids("precio", false)).toEqual(["milim", "rimuru", "coliseo", "shion"]);
-		expect(ids("precio", true)).toEqual(["rimuru", "milim", "coliseo", "shion"]);
+		expect(ids("modified", false)).toEqual(["rimuru", "coliseo", "milim", "shion"]);
+		expect(ids("name", true)).toEqual(["coliseo", "rimuru", "milim", "shion"]);
+		expect(ids("price", false)).toEqual(["milim", "rimuru", "coliseo", "shion"]);
+		expect(ids("price", true)).toEqual(["rimuru", "milim", "coliseo", "shion"]);
 	});
 
 	it("with favorites on top", () => {
-		expect(ids("modificado", false, true)[0]).toBe("milim");
+		expect(ids("modified", false, true)[0]).toBe("milim");
 	});
 
 	it("by colors: the ones with fewer first", () => {
-		expect(ids("colores", true)).toEqual(["shion", "milim", "rimuru", "coliseo"]);
+		expect(ids("colors", true)).toEqual(["shion", "milim", "rimuru", "coliseo"]);
 	});
 });
 
 describe("group", () => {
 	it("by tag, a deck in each of its own and then the untagged ones", () => {
-		const g = groupDecks(decks, d, tags, "etiqueta");
+		const g = groupDecks(decks, d, tags, "tag");
 		expect(g.map((x) => [x.id, x.decks.map((y) => y.id)])).toEqual([
 			["t:es", ["milim", "shion"]],
 			["t:tor", ["milim", "rimuru"]],
@@ -187,7 +187,7 @@ describe("group", () => {
 
 	it("by language: the one chosen by hand, even if the details are missing", () => {
 		const used = decks.map((x) => (x.id === "coliseo" ? { ...x, langOverride: "es" } : x));
-		const g = groupDecks(used, d, tags, "idioma");
+		const g = groupDecks(used, d, tags, "language");
 		expect(g.map((x) => [x.id, x.decks.map((y) => y.id)])).toEqual([
 			["l:en", ["rimuru"]],
 			["l:es", ["milim", "shion", "coliseo"]],
@@ -195,7 +195,7 @@ describe("group", () => {
 	});
 
 	it("by kind", () => {
-		const g = groupDecks(decks, d, tags, "clase");
+		const g = groupDecks(decks, d, tags, "kind");
 		expect(g.map((x) => x.id)).toEqual(["k:commander", "k:limited", "sin-datos"]);
 	});
 });
@@ -203,9 +203,9 @@ describe("group", () => {
 describe("helpers", () => {
 	it("count", () => {
 		const c = countDecks(decks);
-		expect(c.porEtiqueta.get("es")).toBe(2);
-		expect(c.sinEtiqueta).toBe(1);
-		expect(c.favoritos).toBe(1);
+		expect(c.byTag.get("es")).toBe(2);
+		expect(c.untagged).toBe(1);
+		expect(c.favorites).toBe(1);
 	});
 
 	it("normalize", () => {

@@ -2,4 +2,4 @@
 import type { CardOrigin } from "./CardOrigin";
 import type { TableSection } from "./TableSection";
 
-export type TableCard = { cartaDeck: string, seccion: TableSection, origen: CardOrigin, };
+export type TableCard = { deckCard: string, section: TableSection, origin: CardOrigin, };

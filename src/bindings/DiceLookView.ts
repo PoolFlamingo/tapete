@@ -4,8 +4,8 @@ import type { DiceLook } from "./DiceLook";
 /**
  * The look and its image ready to paint.
  */
-export type DiceLookView = { aspecto: DiceLook, 
+export type DiceLookView = { look: DiceLook, 
 /**
  * `data:image/jpeg;base64,…`, if there is an own image and it is still in the store.
  */
-imagen: string | null, };
+image: string | null, };

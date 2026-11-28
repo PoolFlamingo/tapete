@@ -10,19 +10,19 @@ import {
 describe("hasCriteria and countFilters", () => {
 	it("with no text or filters there is nothing to search for", () => {
 		expect(hasCriteria(F)).toBe(false);
-		expect(hasCriteria({ ...F, texto: "   " })).toBe(false);
+		expect(hasCriteria({ ...F, text: "   " })).toBe(false);
 		expect(hasCriteria({ ...F, set: " " })).toBe(false);
 	});
 
 	it("a text or any filter counts, but not the order", () => {
-		expect(hasCriteria({ ...F, texto: "bolt" })).toBe(true);
-		expect(hasCriteria({ ...F, colores: ["r"] })).toBe(true);
-		expect(hasCriteria({ ...F, coste: { comparador: "igual", valor: 0 } })).toBe(true);
-		expect(hasCriteria({ ...F, orden: "eur", descendente: true })).toBe(false);
+		expect(hasCriteria({ ...F, text: "bolt" })).toBe(true);
+		expect(hasCriteria({ ...F, colors: ["r"] })).toBe(true);
+		expect(hasCriteria({ ...F, cost: { comparator: "equal", value: 0 } })).toBe(true);
+		expect(hasCriteria({ ...F, order: "eur", descending: true })).toBe(false);
 	});
 
 	it("counts each filter once", () => {
-		expect(countFilters({ ...F, colores: ["r", "g"], rarezas: ["rare"], formato: "modern" })).toBe(
+		expect(countFilters({ ...F, colors: ["r", "g"], rarities: ["rare"], format: "modern" })).toBe(
 			3,
 		);
 	});
@@ -31,24 +31,24 @@ describe("hasCriteria and countFilters", () => {
 describe("filtersKey", () => {
 	it("typing does not change the key; a filter or the order does", () => {
 		const base = filtersKey(F);
-		expect(filtersKey({ ...F, texto: "bolt", exacto: true })).toBe(base);
-		expect(filtersKey({ ...F, tipo: "land" })).not.toBe(base);
-		expect(filtersKey({ ...F, orden: "fecha" })).not.toBe(base);
+		expect(filtersKey({ ...F, text: "bolt", exact: true })).toBe(base);
+		expect(filtersKey({ ...F, kind: "land" })).not.toBe(base);
+		expect(filtersKey({ ...F, order: "date" })).not.toBe(base);
 	});
 });
 
 describe("splitSymbols", () => {
 	it("separates letters from symbols", () => {
 		expect(splitSymbols("{T}: Add {W/U}.")).toEqual([
-			{ simbolo: true, texto: "T" },
-			{ simbolo: false, texto: ": Add " },
-			{ simbolo: true, texto: "W/U" },
-			{ simbolo: false, texto: "." },
+			{ symbol: true, text: "T" },
+			{ symbol: false, text: ": Add " },
+			{ symbol: true, text: "W/U" },
+			{ symbol: false, text: "." },
 		]);
 	});
 
 	it("a text without symbols, or empty", () => {
-		expect(splitSymbols("Vuela")).toEqual([{ simbolo: false, texto: "Vuela" }]);
+		expect(splitSymbols("Vuela")).toEqual([{ symbol: false, text: "Vuela" }]);
 		expect(splitSymbols("")).toEqual([]);
 	});
 });

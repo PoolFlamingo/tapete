@@ -1,7 +1,9 @@
 import type { Action } from "@/bindings/Action";
+import type { ArrowKind } from "@/bindings/ArrowKind";
 import type { CardId } from "@/bindings/CardId";
 import type { ExileMode } from "@/bindings/ExileMode";
 import type { PlayerId } from "@/bindings/PlayerId";
+import type { Side } from "@/bindings/Side";
 import type { Zone } from "@/bindings/Zone";
 import { standaloneTranslation as t } from "@/components/language-provider";
 import { useTable } from "@/stores/table-store";
@@ -24,88 +26,92 @@ import { askNumber, useScreen } from "./screen";
  * is in it (`actionTargets`).
  */
 
-const card = (id: CardId) => useTable.getState().cartas[id];
-const me = () => useTable.getState().yo ?? 0;
+const card = (id: CardId) => useTable.getState().cards[id];
+const me = () => useTable.getState().me ?? 0;
 
 export function tap(id: CardId) {
 	const ids = actionTargets(id);
-	const tapped = !card(id)?.girada;
-	return perform({ que: "girar", cartas: ids, girada: tapped });
+	const tapped = !card(id)?.tapped;
+	return perform({ type: "tap", cards: ids, tapped: tapped });
 }
 
 export function turnFaceDown(id: CardId) {
 	const c = card(id);
 	if (!c) return;
-	if (c.zona.tipo === "de" && c.zona.zona === "mano") {
-		return perform({ que: "jugarBocaAbajo", carta: id, pos: null });
+	if (c.zone.type === "owned" && c.zone.zone === "hand") {
+		return perform({ type: "playFaceDown", card: id, pos: null });
 	}
-	return perform({ que: "bocaAbajo", cartas: actionTargets(id), si: !c.bocaAbajo });
+	return perform({ type: "faceDown", cards: actionTargets(id), value: !c.faceDown });
 }
 
 export function transform(id: CardId) {
-	return perform({ que: "cambiarCara", carta: id });
+	return perform({ type: "switchFace", card: id });
 }
 
 export function plusOne(id: CardId, delta: number) {
-	return perform({ que: "contador", cartas: actionTargets(id), tipo: "+1/+1", delta });
+	return perform({ type: "counter", cards: actionTargets(id), kind: "+1/+1", delta });
 }
 
-export function moveToZone(id: CardId, zone: Zone, s = positions.arriba) {
+export function moveToZone(id: CardId, zone: Zone, s = positions.top) {
 	return moveCards(actionTargets(id), destination(zone, s));
 }
 
 export function putOnStack(id: CardId) {
-	return moveCards(actionTargets(id), sharedDestination("pila"));
+	return moveCards(actionTargets(id), sharedDestination("stack"));
 }
 
 export function exileFaceDown(id: CardId) {
 	const ids = actionTargets(id);
-	void moveCards(ids, destination("exilio")).then((ok) => {
-		if (ok) void perform({ que: "bocaAbajo", cartas: ids, si: true });
+	void moveCards(ids, destination("exile")).then((ok) => {
+		if (ok) void perform({ type: "faceDown", cards: ids, value: true });
 	});
 }
 
 export function shuffleIn(id: CardId) {
-	return moveCards(actionTargets(id), destination("biblioteca", positions.barajar));
+	return moveCards(actionTargets(id), destination("library", positions.barajar));
 }
 
 export function moveToPosition(id: CardId) {
 	askNumber(t("At what position from the top?"), 3, (n) =>
-		moveCards(actionTargets(id), destination("biblioteca", positions.xDesdeArriba(n))),
+		moveCards(actionTargets(id), destination("library", positions.xDesdeArriba(n))),
 	);
 }
 
 export function highlight(id: CardId, color: number | null) {
-	return perform({ que: "resaltar", cartas: actionTargets(id), color });
+	return perform({ type: "highlight", cards: actionTargets(id), color });
 }
 
 export function toggleHighlight(id: CardId) {
-	return highlight(id, card(id)?.resaltada == null ? 0 : null);
+	return highlight(id, card(id)?.highlighted == null ? 0 : null);
 }
 
 export function copyToken(id: CardId) {
-	return perform({ que: "copiaFicha", cartas: actionTargets(id) });
+	return perform({ type: "tokenCopy", cards: actionTargets(id) });
 }
 
 export function phaseOut(id: CardId) {
-	return perform({ que: "faseFuera", cartas: actionTargets(id), si: !card(id)?.faseFuera });
+	return perform({ type: "phaseOut", cards: actionTargets(id), value: !card(id)?.phasedOut });
 }
 
 export function doesNotUntap(id: CardId) {
-	return perform({ que: "noEndereza", cartas: actionTargets(id), si: !card(id)?.noEndereza });
+	return perform({
+		type: "doesNotUntap",
+		cards: actionTargets(id),
+		value: !card(id)?.doesNotUntap,
+	});
 }
 
 export function detach(id: CardId) {
-	return perform({ que: "adjuntar", carta: id, a: null });
+	return perform({ type: "attach", card: id, to: null });
 }
 
 export function startAttaching(id: CardId) {
-	useScreen.getState().setModo({ tipo: "adjuntar", carta: id });
+	useScreen.getState().setMode({ kind: "adjuntar", card: id });
 }
 
 /** Attaches `id` to `a` and, if due, offers its bonus (`offerBonus`). */
 export async function attach(id: CardId, a: CardId) {
-	if (await perform({ que: "adjuntar", carta: id, a })) offerBonus(id, a);
+	if (await perform({ type: "attach", card: id, to: a })) offerBonus(id, a);
 }
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -117,16 +123,16 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
  * player decides.
  */
 export function offerBonus(attachment: CardId, a: CardId) {
-	if (!useUi.getState().mesa.ofrecerBono) return;
-	const bonus = card(attachment)?.origen?.info.bonoFijo;
-	const creature = card(a)?.origen;
-	if (!bonus || !creature?.info.esCriatura) return;
+	if (!useUi.getState().table.offerBonus) return;
+	const bonus = card(attachment)?.origin?.info.flatBonus;
+	const creature = card(a)?.origin;
+	if (!bonus || !creature?.info.isCreature) return;
 	const [x, y] = bonus;
 	notifyBonus({
-		equipo: card(attachment)?.origen?.nombre ?? "",
-		criatura: creature.nombre,
+		team: card(attachment)?.origin?.name ?? "",
+		creature: creature.name,
 		bono: `${signed(x)}/${signed(y)}`,
-		alSumar: () => void perform({ que: "masXMasY", cartas: [a], x, y, fila: "otros" }),
+		onAdd: () => void perform({ type: "plusXPlusY", cards: [a], x, y, row: "others" }),
 	});
 }
 
@@ -134,13 +140,13 @@ export function offerBonus(attachment: CardId, a: CardId) {
 export function show(id: CardId, a?: PlayerId) {
 	const ids = actionTargets(id);
 	return a === undefined
-		? perform({ que: "mostrarATodos", cartas: ids })
-		: perform({ que: "revelarA", cartas: ids, a: [a] });
+		? perform({ type: "showEveryone", cards: ids })
+		: perform({ type: "revealTo", cards: ids, to: [a] });
 }
 
 /** Covers them again. */
 export function stopShowing(id: CardId) {
-	return perform({ que: "dejarDeMostrar", cartas: actionTargets(id) });
+	return perform({ type: "stopShowing", cards: actionTargets(id) });
 }
 
 /** The shortcut: shows it to everyone, or covers it if already shown. */
@@ -148,56 +154,56 @@ export function toggleShown(id: CardId) {
 	const c = card(id);
 	// Only yours (the engine rejects the rest): what someone else shows you is not passed on or covered.
 	if (!c || !showsIt(useTable.getState(), c)) return;
-	return c.revelada ? stopShowing(id) : show(id);
+	return c.revealed ? stopShowing(id) : show(id);
 }
 
 /** Gives control of these cards (with what they carry) to another player. */
 export function giveControl(ids: CardId[], a: PlayerId) {
-	return perform({ que: "darControl", cartas: ids, a });
+	return perform({ type: "giveControl", cards: ids, to: a });
 }
 
 /** Takes control of what another controls, forever or until end of turn. */
 export function takeControl(ids: CardId[], untilEndOfTurn = false) {
-	return perform({ que: "tomarControl", cartas: ids, hastaFinDeTurno: untilEndOfTurn });
+	return perform({ type: "takeControl", cards: ids, untilEndOfTurn: untilEndOfTurn });
 }
 
 export function arrow(
 	id: CardId,
-	kind: "ataque" | "objetivo" = "ataque",
+	kind: ArrowKind = "attack",
 	/** With several chosen, have them all attack the same target (otherwise, just this one). */
 	asGroup = false,
 ) {
 	const together = asGroup ? actionTargets(id).filter((x) => x !== id) : [];
-	useScreen.getState().setModo({
-		tipo: "flecha",
-		de: id,
-		flecha: kind,
-		...(together.length > 0 && { con: together }),
+	useScreen.getState().setMode({
+		kind: "flecha",
+		source: id,
+		arrow: kind,
+		...(together.length > 0 && { others: together }),
 	});
 }
 
 export function inspect(id: CardId) {
-	useTable.getState().inspeccionar(id);
+	useTable.getState().inspect(id);
 }
 
 export function abilityOnStack(id: CardId) {
-	useScreen.getState().abrir({
-		tipo: "texto",
-		titulo: t("Ability on the stack"),
+	useScreen.getState().open({
+		kind: "texto",
+		title: t("Ability on the stack"),
 		max: 200,
-		hacer: (text) => perform({ que: "habilidadEnPila", carta: id, texto: text }),
+		run: (text) => perform({ type: "abilityOnStack", card: id, text: text }),
 	});
 }
 
 export function takeFromPile(id: CardId, n = 1) {
-	return perform({ que: "sacarDelMonton", monton: id, n });
+	return perform({ type: "takeFromPile", pile: id, n });
 }
 
 export function pileUp(id: CardId) {
 	const ids = actionTargets(id);
 	if (ids.length < 2) return;
 	// The clicked one, the base.
-	return perform({ que: "amontonar", cartas: [id, ...ids.filter((x) => x !== id)] });
+	return perform({ type: "pile", cards: [id, ...ids.filter((x) => x !== id)] });
 }
 
 // ── Library ──
@@ -210,25 +216,25 @@ export function pileUp(id: CardId) {
 export function performFor(player: PlayerId | null | undefined, action: Action) {
 	return player == null || player === me()
 		? perform(action)
-		: perform({ que: "porJugador", jugador: player, accion: action });
+		: perform({ type: "perPlayer", player: player, action: action });
 }
 
 export function drawCards(n = 1, from?: PlayerId) {
-	return performFor(from, { que: "robar", n });
+	return performFor(from, { type: "draw", n });
 }
 
 export function mill(n = 1, from?: PlayerId) {
-	return performFor(from, { que: "moler", n });
+	return performFor(from, { type: "mill", n });
 }
 
 export function exileFromTop(mode: ExileMode, n = 1, from?: PlayerId) {
-	return performFor(from, { que: "exiliarDeArriba", n, modo: mode });
+	return performFor(from, { type: "exileFromTop", n, mode: mode });
 }
 
 /** Looks at `from`'s library (by default, your own; someone else's, Gonti, Lantern…). */
 export function look(
 	mode: "mirar" | "escrutar" | "vigilar",
-	start: "arriba" | "abajo" = "arriba",
+	start: Side = "top",
 	from: PlayerId = me(),
 ) {
 	const title =
@@ -236,44 +242,45 @@ export function look(
 			? t("Scry how many")
 			: mode === "vigilar"
 				? t("Surveil how many")
-				: start === "arriba"
+				: start === "top"
 					? t("Look at how many from the top")
 					: t("Look at how many from the bottom");
 	askNumber(title, 1, (n) => {
-		void perform({ que: "mirar", de: from, n, desde: start }).then((ok) => {
-			if (ok) useScreen.getState().abrir({ tipo: "mirar", de: from, n, desde: start, modo: mode });
+		void perform({ type: "look", from: from, n, fromSide: start }).then((ok) => {
+			if (ok)
+				useScreen.getState().open({ kind: "mirar", source: from, n, from: start, mode: mode });
 		});
 	});
 }
 
 /** Searches `from`'s library (someone else's: Bribery, Praetor's Grasp…). */
 export function search(filter: "todo" | "tierra" = "todo", from: PlayerId = me()) {
-	void perform({ que: "buscar", de: from }).then((ok) => {
-		if (ok) useScreen.getState().abrir({ tipo: "buscar", de: from, filtro: filter });
+	void perform({ type: "search", from: from }).then((ok) => {
+		if (ok) useScreen.getState().open({ kind: "buscar", source: from, filter: filter });
 	});
 }
 
 export function shuffle(from?: PlayerId) {
-	return performFor(from, { que: "barajar" });
+	return performFor(from, { type: "shuffle" });
 }
 
 export function untapAll(from?: PlayerId) {
-	return performFor(from, { que: "enderezarTodo" });
+	return performFor(from, { type: "untapAll" });
 }
 
 /** Looks (or stops looking) at another player's hand. */
 export function lookAtHand(from: PlayerId, on = true) {
-	return perform({ que: "mirarMano", de: from, si: on });
+	return perform({ type: "lookAtHand", from: from, value: on });
 }
 
 export function passTurn() {
-	return perform({ que: "pasarTurno" });
+	return perform({ type: "passTurn" });
 }
 
 export function undo() {
-	return perform({ que: "deshacer", hasta: null });
+	return perform({ type: "undo", until: null });
 }
 
 export function redo() {
-	return perform({ que: "rehacer" });
+	return perform({ type: "redo" });
 }

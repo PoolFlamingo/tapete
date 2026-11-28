@@ -11,12 +11,12 @@ export type OutcomeFilter = "todas" | "ganadas" | "perdidas";
 
 export type HistoryFilter = {
 	/** Searches in player names, decks, lists and the note. */
-	texto: string;
-	resultado: OutcomeFilter;
-	formato: Format | "todos";
+	text: string;
+	result: OutcomeFilter;
+	format: Format | "todos";
 };
 
-export const EMPTY_FILTER: HistoryFilter = { texto: "", resultado: "todas", formato: "todos" };
+export const EMPTY_FILTER: HistoryFilter = { text: "", result: "todas", format: "todos" };
 
 /** How many seats are shown in each row before "and N more". */
 export const MAX_ROW_SEATS = 4;
@@ -32,7 +32,7 @@ function plainText(s: string): string {
 /** Everything searchable in a game, in a single string. */
 export function searchableText(f: GameRow): string {
 	return plainText(
-		[...f.jugadores.flatMap((j) => [j.nombre, j.deck, j.lista]), f.nota]
+		[...f.players.flatMap((j) => [j.name, j.deck, j.listName]), f.note]
 			.filter((x) => x.length > 0)
 			.join("\n"),
 	);
@@ -53,19 +53,19 @@ export function matchesText(f: GameRow, text: string): boolean {
  */
 export function filterGames(rows: readonly GameRow[], f: HistoryFilter): GameRow[] {
 	return rows.filter((p) => {
-		if (f.formato !== "todos" && p.formato !== f.formato) return false;
-		if (f.resultado === "ganadas" && !p.gano) return false;
-		if (f.resultado === "perdidas" && (p.gano || p.puesto === 0)) return false;
-		return matchesText(p, f.texto);
+		if (f.format !== "todos" && p.format !== f.format) return false;
+		if (f.result === "ganadas" && !p.won) return false;
+		if (f.result === "perdidas" && (p.won || p.placing === 0)) return false;
+		return matchesText(p, f.text);
 	});
 }
 
 /** How many of these games one of your decks won. */
 export function winsOf(rows: readonly GameRow[]): number {
-	return rows.filter((p) => p.gano).length;
+	return rows.filter((p) => p.won).length;
 }
 
 /** Is any filter set? */
 export function hasFilter(f: HistoryFilter): boolean {
-	return f.texto.trim() !== "" || f.resultado !== "todas" || f.formato !== "todos";
+	return f.text.trim() !== "" || f.result !== "todas" || f.format !== "todos";
 }

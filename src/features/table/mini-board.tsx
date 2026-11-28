@@ -52,27 +52,27 @@ const REPLAY_MS = 30;
  * it, it is a plain `span`.
  */
 function Sliding({
-	carta: card,
-	ambito: scope,
-	sitio: positions,
+	card,
+	scope,
+	spot: positions,
 	className,
 	...rest
 }: {
-	carta: CardId;
+	card: CardId;
 	/** Which scale it is: a miniature's place is no use for another of a different size. */
-	ambito: string;
+	scope: string;
 	/** Changes when the card changes place. */
-	sitio: string;
+	spot: string;
 } & ComponentProps<"span">) {
 	const ref = useRef<HTMLSpanElement>(null);
-	const replaying = useReplay((s) => s.activa !== null);
+	const replaying = useReplay((s) => s.isActive !== null);
 	const ms = useSlide();
-	const jumps = useReplay((s) => s.saltos);
+	const jumps = useReplay((s) => s.jumps);
 	const reduceMotion = useNoAnimations();
 	useFlip(card, ref, !reduceMotion && (!replaying || ms > 0), `${positions}|${jumps}`, {
-		duracion: replaying && ms > 0 ? ms : undefined,
-		ambito: scope,
-		sinCaducidad: replaying,
+		duration: replaying && ms > 0 ? ms : undefined,
+		scope: scope,
+		noExpiry: replaying,
 	});
 	return (
 		<span
@@ -98,80 +98,80 @@ const LARGE_HEIGHT = 340;
 
 type MiniData = {
 	j: PlayerView | undefined;
-	campo: CardView[];
-	mano: number;
+	battlefield: CardView[];
+	hand: number;
 	/** The hand cards this viewer sees (a teammate's); the rest, backs. */
-	manoVista: CardView[];
-	biblioteca: number;
+	handView: CardView[];
+	library: number;
 	/** The top one, if it is face up (revealed). */
-	arribaBiblioteca: CardView | null;
+	libraryTop: CardView | null;
 	/** The top card of each visible zone (the last in the list) and how many there are. */
-	cementerio: MiniTop;
-	exilio: MiniTop;
-	mando: MiniTop;
-	activo: boolean;
-	equipo: Team | undefined;
+	graveyard: MiniTop;
+	exile: MiniTop;
+	command: MiniTop;
+	isActive: boolean;
+	team: Team | undefined;
 };
 
-type MiniTop = { carta: CardView | null; n: number };
+type MiniTop = { card: CardView | null; n: number };
 
 /** What `player`'s miniature shows, taken from the table. */
 export function miniData(
-	m: Pick<ReturnType<typeof useTable.getState>, "jugadores" | "zonas" | "cartas" | "general">,
+	m: Pick<ReturnType<typeof useTable.getState>, "players" | "zones" | "cards" | "general">,
 	player: PlayerId,
 ): MiniData {
-	const j = m.jugadores[player];
+	const j = m.players[player];
 	const battlefield: CardView[] = [];
-	for (const id of cardsIn(m, zoneOf(player, "campo"))) {
-		const c = m.cartas[id];
+	for (const id of cardsIn(m, zoneOf(player, "battlefield"))) {
+		const c = m.cards[id];
 		if (c) battlefield.push(c);
 	}
 	const seenHand: CardView[] = [];
-	for (const id of cardsIn(m, zoneOf(player, "mano"))) {
-		const c = m.cartas[id];
+	for (const id of cardsIn(m, zoneOf(player, "hand"))) {
+		const c = m.cards[id];
 		if (c) seenHand.push(c);
 	}
-	const top = (zone: "cementerio" | "exilio" | "mando"): MiniTop => {
+	const top = (zone: "graveyard" | "exile" | "command"): MiniTop => {
 		const ids = cardsIn(m, zoneOf(player, zone));
 		const id = ids[ids.length - 1];
 		return {
-			carta: id !== undefined ? (m.cartas[id] ?? null) : null,
+			card: id !== undefined ? (m.cards[id] ?? null) : null,
 			n: countIn(m, zoneOf(player, zone)),
 		};
 	};
 	return {
 		j,
-		campo: battlefield,
-		cementerio: top("cementerio"),
-		exilio: top("exilio"),
-		mando: top("mando"),
-		mano: countIn(m, zoneOf(player, "mano")),
-		manoVista: seenHand,
-		biblioteca: countIn(m, zoneOf(player, "biblioteca")),
-		arribaBiblioteca: revealedTopCard(m, player),
-		activo: m.general?.turno.activo === player,
-		equipo: j?.equipo != null ? m.general?.equipos.find((e) => e.id === j.equipo) : undefined,
+		battlefield: battlefield,
+		graveyard: top("graveyard"),
+		exile: top("exile"),
+		command: top("command"),
+		hand: countIn(m, zoneOf(player, "hand")),
+		handView: seenHand,
+		library: countIn(m, zoneOf(player, "library")),
+		libraryTop: revealedTopCard(m, player),
+		isActive: m.general?.turn.active === player,
+		team: j?.team != null ? m.general?.teams.find((e) => e.id === j.team) : undefined,
 	};
 }
 
 function sameTop(a: MiniTop, b: MiniTop): boolean {
-	return a.carta === b.carta && a.n === b.n;
+	return a.card === b.card && a.n === b.n;
 }
 
 /** Two reads of the same miniature that would paint the same. */
 export function sameMiniData(a: MiniData, b: MiniData): boolean {
 	return (
 		a.j === b.j &&
-		a.mano === b.mano &&
-		sameList(a.manoVista, b.manoVista) &&
-		a.biblioteca === b.biblioteca &&
-		a.arribaBiblioteca === b.arribaBiblioteca &&
-		sameTop(a.cementerio, b.cementerio) &&
-		sameTop(a.exilio, b.exilio) &&
-		sameTop(a.mando, b.mando) &&
-		a.activo === b.activo &&
-		a.equipo === b.equipo &&
-		sameList(a.campo, b.campo)
+		a.hand === b.hand &&
+		sameList(a.handView, b.handView) &&
+		a.library === b.library &&
+		a.libraryTop === b.libraryTop &&
+		sameTop(a.graveyard, b.graveyard) &&
+		sameTop(a.exile, b.exile) &&
+		sameTop(a.command, b.command) &&
+		a.isActive === b.isActive &&
+		a.team === b.team &&
+		sameList(a.battlefield, b.battlefield)
 	);
 }
 
@@ -183,44 +183,44 @@ export function sameMiniData(a: MiniData, b: MiniData): boolean {
  * miniatures do not slow down the big board.
  */
 export const MiniBoard = memo(function MiniBoard({
-	jugador: player,
+	player,
 	w,
 	h,
 }: {
-	jugador: PlayerId;
+	player: PlayerId;
 	w: number;
 	h: number;
 }) {
 	const { t } = useLang();
 	// In a replay the table is checked almost at once: the cards' slide starts with
 	// the step, not up to 100 ms later.
-	const replaying = useReplay((s) => s.activa !== null);
+	const replaying = useReplay((s) => s.isActive !== null);
 	const d = useSlowTable(
 		(m) => miniData(m, player),
 		sameMiniData,
 		replaying ? REPLAY_MS : MINIATURE_MS,
 	);
-	const online = useNet((s) => s.papel !== null);
-	const spectator = useNet((s) => s.papel === "espectador");
-	const pinged = useLive((s) => s.senales.some((x) => x.a === player));
-	const originals = useOriginals((s) => s.modos[player]);
-	const mode = useScreen((s) => s.modo);
+	const online = useNet((s) => s.role !== null);
+	const spectator = useNet((s) => s.role === "spectator");
+	const pinged = useLive((s) => s.signals.some((x) => x.a === player));
+	const originals = useOriginals((s) => s.modes[player]);
+	const mode = useScreen((s) => s.mode);
 	// How many attack arrows point at them (them or their cards).
-	const attackers = useTable((s) => attackersOf(s.general?.flechas ?? NONE, s.cartas, player));
+	const attackers = useTable((s) => attackersOf(s.general?.arrows ?? NONE, s.cards, player));
 	// With something on the stack and the turn of whom I am viewing, this table can respond.
 	const respondable = useTable(
 		(s) =>
 			!online &&
-			!d.activo &&
-			s.yo !== null &&
-			s.yo === s.general?.turno.activo &&
-			countIn(s, sharedZone("pila")) > 0,
+			!d.isActive &&
+			s.me !== null &&
+			s.me === s.general?.turn.active &&
+			countIn(s, sharedZone("stack")) > 0,
 	);
 	const j = d.j;
 	if (!j) return null;
-	const color = d.equipo?.color ?? j.color;
-	const life = d.equipo?.vidaCompartida ?? j.vida;
-	const eliminated = j.eliminado !== null;
+	const color = d.team?.color ?? j.color;
+	const life = d.team?.sharedLife ?? j.life;
+	const eliminated = j.eliminated !== null;
 	const withBattlefield = h >= MIN_HEIGHT_WITH_BATTLEFIELD;
 	const large = w >= LARGE_WIDTH && h >= LARGE_HEIGHT;
 	const battlefield = { x: 0, y: HEADER, w, h: Math.max(0, h - HEADER) };
@@ -242,25 +242,25 @@ export const MiniBoard = memo(function MiniBoard({
 						if (e.altKey && online) sendPing(null, player);
 						else void viewPlayer(player);
 					}}
-					aria-label={j.nombre}
+					aria-label={j.name}
 					className={cn(
 						"relative isolate block size-full overflow-hidden rounded-md border-2 bg-black/50 text-left text-white",
-						d.activo && "ring-2 ring-primary",
+						d.isActive && "ring-2 ring-primary",
 						eliminated && "opacity-50",
 						pinged && "animate-pulse ring-2 ring-primary",
-						mode?.tipo === "flecha" && "cursor-crosshair ring-2 ring-primary",
+						mode?.kind === "flecha" && "cursor-crosshair ring-2 ring-primary",
 					)}
 					style={{ borderColor: color }}
 				>
-					{withBattlefield && j.tapete && tableUrl(j.tapete, 745) && (
+					{withBattlefield && j.playmat && tableUrl(j.playmat, 745) && (
 						<img
-							src={tableUrl(j.tapete, 745) ?? undefined}
+							src={tableUrl(j.playmat, 745) ?? undefined}
 							alt=""
 							draggable={false}
 							className="pointer-events-none absolute inset-0 -z-10 size-full object-cover opacity-70"
 						/>
 					)}
-					<ChatBubble jugador={player} className="absolute bottom-1 left-1" />
+					<ChatBubble player={player} className="absolute bottom-1 left-1" />
 					{respondable && !mode && (
 						<span className="pointer-events-none absolute inset-x-0 bottom-1 z-[9500] flex justify-center">
 							<span className="flex animate-pulse items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-lg">
@@ -271,10 +271,10 @@ export const MiniBoard = memo(function MiniBoard({
 					)}
 					<span
 						className="absolute inset-x-0 top-0 flex items-center gap-1.5 px-1.5 text-[11px] leading-none"
-						style={{ height: HEADER, background: `${color}${d.activo ? "dd" : "66"}` }}
+						style={{ height: HEADER, background: `${color}${d.isActive ? "dd" : "66"}` }}
 					>
 						{eliminated && <Icon icon="game-icons:death-skull" className="size-3 shrink-0" />}
-						{d.activo && (
+						{d.isActive && (
 							<span
 								role="img"
 								aria-label={t("Has the turn")}
@@ -283,8 +283,8 @@ export const MiniBoard = memo(function MiniBoard({
 								<Icon icon="lucide:play" className="size-2.5" />
 							</span>
 						)}
-						<span className="min-w-0 flex-1 truncate font-medium">{j.nombre}</span>
-						<PingBadge jugador={player} />
+						<span className="min-w-0 flex-1 truncate font-medium">{j.name}</span>
+						<PingBadge player={player} />
 						{online && <LatencyBadge id={player} />}
 						{originals && (
 							<Icon icon="lucide:languages" className="size-3 shrink-0 text-white/60" />
@@ -293,7 +293,7 @@ export const MiniBoard = memo(function MiniBoard({
 							<span
 								className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 py-0.5 font-semibold tabular-nums"
 								aria-label={t("Attacks on {nombre}: {cuantos}", {
-									nombre: j.nombre,
+									nombre: j.name,
 									cuantos: attackers,
 								})}
 							>
@@ -301,7 +301,7 @@ export const MiniBoard = memo(function MiniBoard({
 								{attackers}
 							</span>
 						)}
-						<PlayerMarks jugador={player} pequeno />
+						<PlayerMarks player={player} small />
 						<span className="flex shrink-0 items-center gap-0.5 tabular-nums">
 							<Icon icon="game-icons:hearts" className="size-3" />
 							{life}
@@ -313,34 +313,34 @@ export const MiniBoard = memo(function MiniBoard({
 									aria-label={t("Hand")}
 								>
 									<Icon icon="lucide:hand" className="size-3" />
-									{d.mano}
+									{d.hand}
 								</span>
 								<span
 									className="flex shrink-0 items-center gap-0.5 tabular-nums"
 									aria-label={t("Library")}
 								>
 									<Icon icon="game-icons:card-draw" className="size-3" />
-									{d.biblioteca}
+									{d.library}
 								</span>
 							</>
 						)}
 					</span>
 					{withBattlefield && large && <EnlargedCard d={d} w={w} h={h} />}
-					{withBattlefield && !large && d.mano > 0 && <MiniHand d={d} w={w} ancho={width} />}
-					{withBattlefield && !large && <MiniZones d={d} w={w} h={h} ancho={width} />}
+					{withBattlefield && !large && d.hand > 0 && <MiniHand d={d} w={w} width={width} />}
+					{withBattlefield && !large && <MiniZones d={d} w={w} h={h} width={width} />}
 					{withBattlefield &&
 						!large &&
-						d.campo.map((c) => {
-							if (!c.pos || c.adjuntaA !== null || c.agrupadaBajo !== null) return null;
+						d.battlefield.map((c) => {
+							if (!c.pos || c.attachedTo !== null || c.groupedUnder !== null) return null;
 							// If someone is dragging it, the drag is seen and not its previous place.
 							if (isInFlight(useLive.getState(), c.id, () => originOf(c))) return null;
 							const p = posToPx(battlefield, c.pos);
 							return (
 								<Sliding
 									key={c.id}
-									carta={c.id}
-									ambito="mini"
-									sitio={`campo|${p.x}|${p.y}|${c.girada}`}
+									card={c.id}
+									scope="mini"
+									spot={`campo|${p.x}|${p.y}|${c.tapped}`}
 									className="absolute block"
 									style={{
 										left: p.x - width / 2,
@@ -348,23 +348,28 @@ export const MiniBoard = memo(function MiniBoard({
 										width: width,
 										height: height,
 										zIndex: c.z,
-										transform: c.girada ? "rotate(90deg)" : undefined,
+										transform: c.tapped ? "rotate(90deg)" : undefined,
 									}}
 									{...enlargeHandlers(c.id, false)}
 								>
-									<CardImage imagen={visibleFace(c)} ancho={146} />
+									<CardImage image={visibleFace(c)} width={146} />
 								</Sliding>
 							);
 						})}
 					{withBattlefield && (
-						<MiniLiveGhosts jugador={player} campo={battlefield} ancho={width} alto={height} />
+						<MiniLiveGhosts
+							player={player}
+							battlefield={battlefield}
+							width={width}
+							height={height}
+						/>
 					)}
 				</button>
 			</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
 				{!replaying && !spectator && (
 					<>
-						<LifeOptions jugador={player} />
+						<LifeOptions player={player} />
 						<ContextMenuSeparator />
 					</>
 				)}
@@ -380,14 +385,14 @@ export const MiniBoard = memo(function MiniBoard({
 
 /** What is seen of a card in a miniature's hand: its face, or the back. */
 function HandFace({
-	carta: card,
-	dorso: cardBack,
+	card,
+	back: cardBack,
 }: {
-	carta: CardView | undefined;
-	dorso: PlayerView["dorso"] | null;
+	card: CardView | undefined;
+	back: PlayerView["back"] | null;
 }) {
-	if (card) return <CardImage imagen={visibleFace(card)} ancho={146} />;
-	return cardBack ? <CardImage imagen={cardBack} ancho={146} /> : <GenericCardBack />;
+	if (card) return <CardImage image={visibleFace(card)} width={146} />;
+	return cardBack ? <CardImage image={cardBack} width={146} /> : <GenericCardBack />;
 }
 
 /** The transition with which a hand's card back is repositioned in the fan (in a replay). */
@@ -407,8 +412,8 @@ const MAX_MINI_HAND = 20;
  * this viewer can really see (a teammate's hand) come out face up; the engine
  * decides those.
  */
-function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: number }) {
-	const n = Math.min(d.mano, MAX_MINI_HAND);
+function MiniHand({ d, w, width }: { d: MiniData; w: number; width: number }) {
+	const n = Math.min(d.hand, MAX_MINI_HAND);
 	const cw = Math.max(12, Math.min(width, 30));
 	const ch = (cw * 88) / 63;
 	const band = ch * 0.62;
@@ -418,10 +423,10 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 	const pos = fan({ x: 0, y: 0, w: w - 8, h: ch }, n, { w: cw, h: ch }).map((p) => ({
 		x: p.x + 4,
 		y: ch / 2 + (p.y - ch / 2) * scale,
-		giro: p.giro,
+		giro: p.rotation,
 	}));
-	const cardBack = d.j?.dorso ?? null;
-	const areOpen = d.manoVista.length > 0;
+	const cardBack = d.j?.back ?? null;
+	const areOpen = d.handView.length > 0;
 	const ms = useSlide();
 	return (
 		<span
@@ -431,7 +436,7 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 		>
 			{Array.from({ length: n }, (_, i) => {
 				// Of the open hand, the visible ones; if any are missing, backs.
-				const c = d.manoVista[i];
+				const c = d.handView[i];
 				const style = {
 					left: (pos[i]?.x ?? 0) - cw / 2,
 					top: (pos[i]?.y ?? ch / 2) - ch / 2 + 2,
@@ -445,13 +450,13 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 				return c ? (
 					<Sliding
 						key={c.id}
-						carta={c.id}
-						ambito="mini"
-						sitio={`mano|${style.left}|${style.top}`}
+						card={c.id}
+						scope="mini"
+						spot={`mano|${style.left}|${style.top}`}
 						className={classes}
 						style={style}
 					>
-						<HandFace carta={c} dorso={cardBack} />
+						<HandFace card={c} back={cardBack} />
 					</Sliding>
 				) : (
 					<span
@@ -459,7 +464,7 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
 						className={classes}
 						style={{ ...style, transition: fanTransition(ms) }}
 					>
-						<HandFace carta={c} dorso={cardBack} />
+						<HandFace card={c} back={cardBack} />
 					</span>
 				);
 			})}
@@ -474,37 +479,27 @@ function MiniHand({ d, w, ancho: width }: { d: MiniData; w: number; ancho: numbe
  * right, with their name, as on your board; in a narrow one, in a column on the
  * right.
  */
-function MiniZones({
-	d,
-	w,
-	h,
-	ancho: width,
-}: {
-	d: MiniData;
-	w: number;
-	h: number;
-	ancho: number;
-}) {
+function MiniZones({ d, w, h, width }: { d: MiniData; w: number; h: number; width: number }) {
 	const { t } = useLang();
 	// While a card slides to a zone, it is not clipped by its frame.
 	const sliding = useSlide() > 0;
 	const zones: {
-		clave: string;
-		nombre: string;
-		carta: CardView | null;
+		key: string;
+		name: string;
+		card: CardView | null;
 		n: number;
-		dorso?: boolean;
+		back?: boolean;
 	}[] = [];
-	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Command zone"), ...d.mando });
+	if (d.command.n > 0) zones.push({ key: "mando", name: t("Command zone"), ...d.command });
 	zones.push({
-		clave: "biblioteca",
-		nombre: t("Library"),
-		carta: d.arribaBiblioteca,
-		n: d.biblioteca,
-		dorso: d.arribaBiblioteca === null,
+		key: "biblioteca",
+		name: t("Library"),
+		card: d.libraryTop,
+		n: d.library,
+		back: d.libraryTop === null,
 	});
-	zones.push({ clave: "cementerio", nombre: t("Graveyard"), ...d.cementerio });
-	zones.push({ clave: "exilio", nombre: t("Exile"), ...d.exilio });
+	zones.push({ key: "cementerio", name: t("Graveyard"), ...d.graveyard });
+	zones.push({ key: "exilio", name: t("Exile"), ...d.exile });
 	const inRow = w >= ZONES_ROW;
 	const maxHeight = (Math.max(14, Math.min(width * 1.1, 40)) * 88) / 63;
 	let th: number;
@@ -513,7 +508,7 @@ function MiniZones({
 	} else {
 		// What remains between the header and the hand strip.
 		const handCardWidth = Math.max(12, Math.min(width, 30));
-		const band = d.mano > 0 ? ((handCardWidth * 88) / 63) * 0.62 + 4 : 0;
+		const band = d.hand > 0 ? ((handCardWidth * 88) / 63) * 0.62 + 4 : 0;
 		const gap = h - HEADER - band - 6;
 		th = Math.min(maxHeight, (gap - (zones.length - 1) * 3) / zones.length);
 	}
@@ -529,10 +524,10 @@ function MiniZones({
 			style={inRow ? undefined : { top: HEADER + 3 }}
 		>
 			{zones.map((z) => (
-				<span key={z.clave} className="flex flex-col items-center gap-0.5">
+				<span key={z.key} className="flex flex-col items-center gap-0.5">
 					{withName && (
 						<span className="text-[8px] leading-none whitespace-nowrap text-white/70">
-							{z.nombre}
+							{z.name}
 						</span>
 					)}
 					<span
@@ -541,25 +536,25 @@ function MiniZones({
 							!sliding && "overflow-hidden",
 						)}
 						style={{ width: tw, height: th }}
-						aria-label={`${z.nombre}: ${z.n}`}
-						data-zona={z.clave}
-						{...(z.carta ? enlargeHandlers(z.carta.id, false) : {})}
+						aria-label={`${z.name}: ${z.n}`}
+						data-zona={z.key}
+						{...(z.card ? enlargeHandlers(z.card.id, false) : {})}
 					>
-						{z.dorso && z.n > 0 ? (
-							d.j?.dorso ? (
-								<CardImage imagen={d.j.dorso} ancho={146} />
+						{z.back && z.n > 0 ? (
+							d.j?.back ? (
+								<CardImage image={d.j.back} width={146} />
 							) : (
 								<GenericCardBack />
 							)
-						) : z.carta ? (
+						) : z.card ? (
 							<Sliding
-								key={z.carta.id}
-								carta={z.carta.id}
-								ambito="mini"
-								sitio={`zona|${z.clave}`}
+								key={z.card.id}
+								card={z.card.id}
+								scope="mini"
+								spot={`zona|${z.key}`}
 								className="block size-full"
 							>
-								<CardImage imagen={visibleFace(z.carta)} ancho={146} />
+								<CardImage image={visibleFace(z.card)} width={146} />
 							</Sliding>
 						) : null}
 						{z.n > 0 && (
@@ -593,52 +588,52 @@ const ZONES_ROW = 400;
 function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 	const { t } = useLang();
 	const reduceMotion = useNoAnimations();
-	const sizePercent = useUi((s) => s.mesa.tamanoCartas);
+	const sizePercent = useUi((s) => s.table.cardSize);
 	const ms = useSlide();
 	const height = Math.max(0, h - HEADER);
 	const layout = layoutBoard(w, height, sizePercent);
-	const cardBack = d.j?.dorso ?? null;
-	const backImage = cardBack ? <CardImage imagen={cardBack} ancho={244} /> : <GenericCardBack />;
+	const cardBack = d.j?.back ?? null;
+	const backImage = cardBack ? <CardImage image={cardBack} width={244} /> : <GenericCardBack />;
 	const cards: Record<number, CardView> = {};
-	for (const c of d.campo) cards[c.id] = c;
-	const { puestos: spots } = battlefieldSpots(
-		d.campo.map((c) => c.id),
+	for (const c of d.battlefield) cards[c.id] = c;
+	const { placed: spots } = battlefieldSpots(
+		d.battlefield.map((c) => c.id),
 		cards,
 		layout,
 	);
 	// The hand: backs, and face up the ones this viewer really sees.
-	const n = Math.min(d.mano, 30);
-	const pos = fan(layout.mano, n, layout.cartaPequena);
+	const n = Math.min(d.hand, 30);
+	const pos = fan(layout.hand, n, layout.smallCard);
 	const zones: {
-		clave: string;
-		nombre: string;
-		carta: CardView | null;
+		key: string;
+		name: string;
+		card: CardView | null;
 		n: number;
-		dorso?: boolean;
+		back?: boolean;
 	}[] = [];
-	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Command zone"), ...d.mando });
+	if (d.command.n > 0) zones.push({ key: "mando", name: t("Command zone"), ...d.command });
 	zones.push({
-		clave: "biblioteca",
-		nombre: t("Library"),
-		carta: d.arribaBiblioteca,
-		n: d.biblioteca,
-		dorso: d.arribaBiblioteca === null,
+		key: "biblioteca",
+		name: t("Library"),
+		card: d.libraryTop,
+		n: d.library,
+		back: d.libraryTop === null,
 	});
-	zones.push({ clave: "cementerio", nombre: t("Graveyard"), ...d.cementerio });
-	zones.push({ clave: "exilio", nombre: t("Exile"), ...d.exilio });
+	zones.push({ key: "cementerio", name: t("Graveyard"), ...d.graveyard });
+	zones.push({ key: "exilio", name: t("Exile"), ...d.exile });
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: HEADER }}>
-			{d.campo.map((c) => {
+			{d.battlefield.map((c) => {
 				const p = spots.get(c.id);
 				if (!p) return null;
 				if (isInFlight(useLive.getState(), c.id, () => originOf(c))) return null;
-				const { w: cw, h: ch } = layout.carta;
+				const { w: cw, h: ch } = layout.card;
 				return (
 					<Sliding
 						key={c.id}
-						carta={c.id}
-						ambito="lectura"
-						sitio={`campo|${p.x}|${p.y}`}
+						card={c.id}
+						scope="lectura"
+						spot={`campo|${p.x}|${p.y}`}
 						className="pointer-events-auto absolute block"
 						style={{
 							left: p.x - cw / 2,
@@ -660,24 +655,24 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 								"absolute inset-0 block overflow-hidden rounded-carta shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
 								!reduceMotion && "transition-[transform] duration-150 ease-out",
 							)}
-							style={{ transform: c.girada ? "rotate(90deg)" : undefined }}
+							style={{ transform: c.tapped ? "rotate(90deg)" : undefined }}
 						>
-							<CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />
+							<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
 						</span>
-						<Badges c={c} yo={null} />
+						<Badges c={c} me={null} />
 					</Sliding>
 				);
 			})}
 			{Array.from({ length: n }, (_, i) => {
 				const p = pos[i];
 				if (!p) return null;
-				const visible = d.manoVista[i];
+				const visible = d.handView[i];
 				const style = {
-					left: p.x - layout.cartaPequena.w / 2,
-					top: p.y - layout.cartaPequena.h / 2,
-					width: layout.cartaPequena.w,
-					height: layout.cartaPequena.h,
-					transform: `rotate(${p.giro}deg)`,
+					left: p.x - layout.smallCard.w / 2,
+					top: p.y - layout.smallCard.h / 2,
+					width: layout.smallCard.w,
+					height: layout.smallCard.h,
+					transform: `rotate(${p.rotation}deg)`,
 					zIndex: 1000 + i,
 				};
 				const classes =
@@ -685,13 +680,13 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 				return visible ? (
 					<Sliding
 						key={visible.id}
-						carta={visible.id}
-						ambito="lectura"
-						sitio={`mano|${style.left}|${style.top}`}
+						card={visible.id}
+						scope="lectura"
+						spot={`mano|${style.left}|${style.top}`}
 						className={classes}
 						style={style}
 					>
-						<CardImage imagen={visibleFace(visible)} ancho={244} />
+						<CardImage image={visibleFace(visible)} width={244} />
 					</Sliding>
 				) : (
 					<span
@@ -704,17 +699,17 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 				);
 			})}
 			{zones.map((z) => {
-				const r = layout.zonas[z.clave as keyof typeof layout.zonas];
+				const r = layout.zones[z.key as keyof typeof layout.zones];
 				return r ? (
 					<span
-						key={z.clave}
+						key={z.key}
 						className="pointer-events-auto absolute flex flex-col items-center"
 						style={{ left: r.x, top: r.y - 16, width: r.w, height: r.h + 16 }}
-						onClick={(e) => z.carta && isTap(e) && e.stopPropagation()}
-						{...(z.carta ? enlargeHandlers(z.carta.id) : {})}
+						onClick={(e) => z.card && isTap(e) && e.stopPropagation()}
+						{...(z.card ? enlargeHandlers(z.card.id) : {})}
 					>
 						<span className="h-4 text-[10px] whitespace-nowrap text-white/80">
-							{z.nombre}
+							{z.name}
 							{z.n > 0 ? ` · ${z.n}` : ""}
 						</span>
 						<span
@@ -723,17 +718,17 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 								ms === 0 && "overflow-hidden",
 							)}
 						>
-							{z.dorso && z.n > 0 ? (
+							{z.back && z.n > 0 ? (
 								backImage
-							) : z.carta ? (
+							) : z.card ? (
 								<Sliding
-									key={z.carta.id}
-									carta={z.carta.id}
-									ambito="lectura"
-									sitio={`zona|${z.clave}`}
+									key={z.card.id}
+									card={z.card.id}
+									scope="lectura"
+									spot={`zona|${z.key}`}
 									className="block size-full"
 								>
-									<CardImage imagen={visibleFace(z.carta)} ancho={244} />
+									<CardImage image={visibleFace(z.card)} width={244} />
 								</Sliding>
 							) : null}
 						</span>

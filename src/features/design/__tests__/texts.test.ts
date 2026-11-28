@@ -8,18 +8,18 @@ const t = (es: string, p?: Record<string, string | number>) =>
 
 /** One of each kind: if Rust adds another, the `switch` stops compiling. */
 const ALL: DesignWarning[] = [
-	{ kind: "sinTextoOficial" },
-	{ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 },
-	{ kind: "tituloReducido", hueco: "titulo" },
-	{ kind: "reglasEditadas", cara: 0, lang: "es" },
-	{ kind: "faltaNombre", cara: 1, lang: "en" },
-	{ kind: "letraNoEncontrada", familia: "Beleren" },
-	{ kind: "faltanSimbolos", simbolos: ["{W/P}", "{H}"] },
-	{ kind: "packSinLayout", layout: "saga" },
-	{ kind: "layoutDesconocido", layout: "reversible_card" },
-	{ kind: "coleccionPerdida" },
-	{ kind: "sinCinta" },
-	{ kind: "faltanLetras", lang: "ja" },
+	{ kind: "noOfficialText" },
+	{ kind: "textDoesNotFit", slot: "rules", excess: 2.345 },
+	{ kind: "titleShrunk", slot: "title" },
+	{ kind: "rulesEdited", face: 0, lang: "es" },
+	{ kind: "missingName", face: 1, lang: "en" },
+	{ kind: "fontNotFound", family: "Beleren" },
+	{ kind: "missingSymbols", symbols: ["{W/P}", "{H}"] },
+	{ kind: "packWithoutLayout", layout: "saga" },
+	{ kind: "unknownLayout", layout: "reversible_card" },
+	{ kind: "collectionLost" },
+	{ kind: "noRibbon" },
+	{ kind: "missingFonts", lang: "ja" },
 ];
 
 describe("warningText", () => {
@@ -32,52 +32,50 @@ describe("warningText", () => {
 	});
 
 	it("textoNoCabe: the millimeters over, rounded to one decimal", () => {
-		expect(warningText({ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 }, t)).toContain(
+		expect(warningText({ kind: "textDoesNotFit", slot: "rules", excess: 2.345 }, t)).toContain(
 			"2.3 mm too long",
 		);
-		expect(warningText({ kind: "textoNoCabe", hueco: "reglas", sobra: 0 }, t)).toContain(
+		expect(warningText({ kind: "textDoesNotFit", slot: "rules", excess: 0 }, t)).toContain(
 			"0 mm too long",
 		);
 	});
 
 	it("tituloReducido: tells the type line apart from the title", () => {
-		expect(warningText({ kind: "tituloReducido", hueco: "tipo" }, t)).toMatch(/^The type line/);
-		expect(warningText({ kind: "tituloReducido", hueco: "titulo" }, t)).toMatch(/^The title/);
+		expect(warningText({ kind: "titleShrunk", slot: "tipo" }, t)).toMatch(/^The type line/);
+		expect(warningText({ kind: "titleShrunk", slot: "title" }, t)).toMatch(/^The title/);
 		// Any other slot counts as a title.
-		expect(warningText({ kind: "tituloReducido", hueco: "otro" }, t)).toMatch(/^The title/);
+		expect(warningText({ kind: "titleShrunk", slot: "other" }, t)).toMatch(/^The title/);
 	});
 
 	it("reglasEditadas, faltaNombre and faltanLetras: the language by its own name", () => {
-		expect(warningText({ kind: "reglasEditadas", cara: 0, lang: "es" }, t)).toBe(
+		expect(warningText({ kind: "rulesEdited", face: 0, lang: "es" }, t)).toBe(
 			"Rules written by hand (Español).",
 		);
-		expect(warningText({ kind: "faltaNombre", cara: 0, lang: "ja" }, t)).toBe(
+		expect(warningText({ kind: "missingName", face: 0, lang: "ja" }, t)).toBe(
 			"Missing themed name (日本語): the original is used.",
 		);
-		expect(warningText({ kind: "faltanLetras", lang: "zht" }, t)).toContain("繁體中文");
-		expect(isSevere({ kind: "faltanLetras", lang: "ko" })).toBe(true);
+		expect(warningText({ kind: "missingFonts", lang: "zht" }, t)).toContain("繁體中文");
+		expect(isSevere({ kind: "missingFonts", lang: "ko" })).toBe(true);
 	});
 
 	it("letraNoEncontrada, packSinLayout and layoutDesconocido name what is missing", () => {
-		expect(warningText({ kind: "letraNoEncontrada", familia: "Beleren" }, t)).toContain(
-			"“Beleren”",
-		);
-		expect(warningText({ kind: "packSinLayout", layout: "saga" }, t)).toContain("“saga”");
-		expect(warningText({ kind: "layoutDesconocido", layout: "raro" }, t)).toContain("(raro)");
+		expect(warningText({ kind: "fontNotFound", family: "Beleren" }, t)).toContain("“Beleren”");
+		expect(warningText({ kind: "packWithoutLayout", layout: "saga" }, t)).toContain("“saga”");
+		expect(warningText({ kind: "unknownLayout", layout: "raro" }, t)).toContain("(raro)");
 	});
 
 	it("faltanSimbolos: the comma-separated list", () => {
-		expect(warningText({ kind: "faltanSimbolos", simbolos: ["{W/P}", "{H}"] }, t)).toContain(
+		expect(warningText({ kind: "missingSymbols", symbols: ["{W/P}", "{H}"] }, t)).toContain(
 			"({W/P}, {H})",
 		);
-		expect(warningText({ kind: "faltanSimbolos", simbolos: ["{C}"] }, t)).toContain("({C})");
+		expect(warningText({ kind: "missingSymbols", symbols: ["{C}"] }, t)).toContain("({C})");
 	});
 
 	it("fixed texts come out as they are", () => {
-		expect(warningText({ kind: "sinTextoOficial" }, t)).toMatch(
+		expect(warningText({ kind: "noOfficialText" }, t)).toMatch(
 			/^This card has no printing in the design language/,
 		);
-		expect(warningText({ kind: "coleccionPerdida" }, t)).toBe(
+		expect(warningText({ kind: "collectionLost" }, t)).toBe(
 			"This card's collection no longer exists: the defaults are used.",
 		);
 	});
@@ -86,15 +84,15 @@ describe("warningText", () => {
 describe("isSevere", () => {
 	it("only text that does not fit and missing symbols or fonts are severe", () => {
 		const severe = ALL.filter(isSevere).map((a) => a.kind);
-		expect(severe).toEqual(["textoNoCabe", "faltanSimbolos", "faltanLetras"]);
+		expect(severe).toEqual(["textDoesNotFit", "missingSymbols", "missingFonts"]);
 	});
 });
 
 describe("warningLevel", () => {
 	it("severe ones are errors, degraded output is a warning and the rest is information", () => {
 		const level = (n: string) => ALL.filter((a) => warningLevel(a) === n).map((a) => a.kind);
-		expect(level("error")).toEqual(["textoNoCabe", "faltanSimbolos", "faltanLetras"]);
-		expect(level("info")).toEqual(["sinTextoOficial", "reglasEditadas"]);
+		expect(level("error")).toEqual(["textDoesNotFit", "missingSymbols", "missingFonts"]);
+		expect(level("info")).toEqual(["noOfficialText", "rulesEdited"]);
 		expect(level("aviso")).toHaveLength(ALL.length - 5);
 	});
 });

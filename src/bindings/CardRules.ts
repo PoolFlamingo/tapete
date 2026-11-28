@@ -4,4 +4,4 @@ import type { FaceRules } from "./FaceRules";
 /**
  * The rules text of a card on the table ("Inspect").
  */
-export type CardRules = { nombre: string, caras: Array<FaceRules>, };
+export type CardRules = { name: string, faces: Array<FaceRules>, };

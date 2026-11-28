@@ -13,7 +13,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 	const b = s.bracket;
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Legality by format")}>
+			<FilterBlock title={t("Legality by format")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
 						"Based on each card's Scryfall ban list. It doesn't check deck size or copies (that's below).",
@@ -57,7 +57,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 				</div>
 			</FilterBlock>
 
-			<FilterBlock titulo={t("Deck building as {c}", { c: t(DECK_KIND_NAMES[s.kind] ?? s.kind) })}>
+			<FilterBlock title={t("Deck building as {c}", { c: t(DECK_KIND_NAMES[s.kind] ?? s.kind) })}>
 				{s.problems.length === 0 ? (
 					<p className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
 						<Icon icon="lucide:check" className="size-3.5" />
@@ -68,16 +68,16 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 						p.code === "copies" ? (
 							<CardList
 								key={p.code}
-								titulo={t("More than {n} copies", { n: p.expected ?? 0 })}
-								cartas={p.cards}
-								abiertaAlPrincipio
-								clase="bg-destructive"
+								title={t("More than {n} copies", { n: p.expected ?? 0 })}
+								cards={p.cards}
+								openAtStart
+								className="bg-destructive"
 							/>
 						) : (
 							<p key={p.code} className="flex items-center gap-1.5 text-xs">
 								<Icon icon="lucide:x" className="size-3.5 text-destructive" />
 								{t("The deck has {a} cards and {e} are expected.", {
-									a: p.actual ?? 0,
+									a: p.current ?? 0,
 									e: p.expected ?? 0,
 								})}
 							</p>
@@ -88,24 +88,24 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 
 			{b && (
 				<FilterBlock
-					titulo={t("Commander bracket (estimate)")}
+					title={t("Commander bracket (estimate)")}
 					extra={
 						<span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-							{b.level} · {t(BRACKETS[b.level]?.nombre ?? "")}
+							{b.level} · {t(BRACKETS[b.level]?.name ?? "")}
 						</span>
 					}
 				>
 					<p className="text-[11px] text-muted-foreground">
-						{t(BRACKETS[b.level]?.ayuda ?? "")}{" "}
+						{t(BRACKETS[b.level]?.help ?? "")}{" "}
 						{t(
 							"It's the lowest the cards allow: it can't detect combos or the deck's intent, which also count.",
 						)}
 					</p>
 					<div className="flex flex-col gap-1">
-						<CardList titulo={t("Game Changers")} cartas={b.gameChangers} abiertaAlPrincipio />
-						<CardList titulo={t("Tutors")} cartas={b.tutors} />
-						<CardList titulo={t("Extra turns")} cartas={b.extraTurns} />
-						<CardList titulo={t("Mass land destruction")} cartas={b.massLandDenial} />
+						<CardList title={t("Game Changers")} cards={b.gameChangers} openAtStart />
+						<CardList title={t("Tutors")} cards={b.tutors} />
+						<CardList title={t("Extra turns")} cards={b.extraTurns} />
+						<CardList title={t("Mass land destruction")} cards={b.massLandDenial} />
 					</div>
 				</FilterBlock>
 			)}

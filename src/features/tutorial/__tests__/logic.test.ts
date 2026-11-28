@@ -32,26 +32,26 @@ describe("mobileSide", () => {
 
 describe("applyFormFactor", () => {
 	const steps: BaseStep[] = [
-		{ ancla: "a", titulo: "T", texto: "con clic derecho" },
+		{ anchor: "a", title: "T", text: "con clic derecho" },
 		{
-			ancla: "b",
-			titulo: "U",
-			texto: "con teclas",
-			tactil: { titulo: "U2", texto: "con una pulsación larga", ancla: "c" },
+			anchor: "b",
+			title: "U",
+			text: "con teclas",
+			touch: { title: "U2", text: "con una pulsación larga", anchor: "c" },
 		},
-		{ ancla: "d", titulo: "V", texto: "x", tactil: { ancla: "" } },
+		{ anchor: "d", title: "V", text: "x", touch: { anchor: "" } },
 	];
-	it("with a mouse it leaves the steps as they are (without the tactil key)", () => {
+	it("with a mouse it leaves the steps as they are (without the touch key)", () => {
 		const r = applyFormFactor(steps, false);
-		expect(r[1]).toEqual({ ancla: "b", titulo: "U", texto: "con teclas" });
-		expect("tactil" in (r[0] ?? {})).toBe(false);
+		expect(r[1]).toEqual({ anchor: "b", title: "U", text: "con teclas" });
+		expect("touch" in (r[1] ?? {})).toBe(false);
 	});
 	it("with a finger it changes text, title and anchor; with no change the step stays the same", () => {
 		const r = applyFormFactor(steps, true);
-		expect(r[0]).toEqual({ ancla: "a", titulo: "T", texto: "con clic derecho" });
-		expect(r[1]).toEqual({ ancla: "c", titulo: "U2", texto: "con una pulsación larga" });
+		expect(r[0]).toEqual({ anchor: "a", title: "T", text: "con clic derecho" });
+		expect(r[1]).toEqual({ anchor: "c", title: "U2", text: "con una pulsación larga" });
 	});
 	it("empty anchor = no zone", () => {
-		expect(applyFormFactor(steps, true)[2]?.ancla).toBeUndefined();
+		expect(applyFormFactor(steps, true)[2]?.anchor).toBeUndefined();
 	});
 });

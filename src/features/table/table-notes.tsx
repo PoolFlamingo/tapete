@@ -24,31 +24,31 @@ import { MAX_NOTE_LENGTH } from "./note-logic";
 import { useScreen } from "./screen";
 import { useMobileTable } from "./table-format";
 
-const close = () => useScreen.getState().abrir(null);
+const close = () => useScreen.getState().open(null);
 
 /** Changes one of your own notes without touching the rest. */
-function edit(n: Note, changes: Partial<Pick<Note, "texto" | "temporal" | "privada">>) {
+function edit(n: Note, changes: Partial<Pick<Note, "text" | "temporary" | "private">>) {
 	return perform({
-		que: "editarNota",
+		type: "editNote",
 		id: n.id,
-		texto: n.texto,
-		temporal: n.temporal,
-		privada: n.privada,
+		text: n.text,
+		temporary: n.temporary,
+		private: n.private,
 		...changes,
 	});
 }
 
 /** Starts choosing the battlefield card this note is attached to (the next click). */
 export function attachNote(note: number) {
-	useScreen.getState().setModo({ tipo: "nota", nota: note });
+	useScreen.getState().setMode({ kind: "nota", note: note });
 }
 
 /** Detaches from their card all my notes attached to it. */
 export function detachNotesFrom(card: CardId) {
 	const m = useTable.getState();
-	for (const n of m.general?.notas ?? []) {
-		if (n.carta === card && n.autor === m.yo)
-			void perform({ que: "atarNota", id: n.id, carta: null });
+	for (const n of m.general?.notes ?? []) {
+		if (n.card === card && n.author === m.me)
+			void perform({ type: "attachNote", id: n.id, card: null });
 	}
 }
 
@@ -58,29 +58,29 @@ export function detachNotesFrom(card: CardId) {
  * text go whether it is temporary (deleted when the turn passes) and whether it
  * is private.
  */
-export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; nota?: Note }) {
+export function NoteDialog({ card, note }: { card: CardId | null; note?: Note }) {
 	const { t } = useLang();
-	const name = useTable((s) => (card !== null ? s.cartas[card]?.origen?.nombre : undefined));
-	const [text, setText] = useState(note?.texto ?? "");
-	const [temporary, setTemporary] = useState(note?.temporal ?? false);
-	const [isPrivate, setIsPrivate] = useState(note?.privada ?? false);
+	const name = useTable((s) => (card !== null ? s.cards[card]?.origin?.name : undefined));
+	const [text, setText] = useState(note?.text ?? "");
+	const [temporary, setTemporary] = useState(note?.temporary ?? false);
+	const [isPrivate, setIsPrivate] = useState(note?.private ?? false);
 	const clean = text.trim();
 	const done = () => {
 		if (!clean) return;
 		close();
-		if (note) void edit(note, { texto: clean, temporal: temporary, privada: isPrivate });
+		if (note) void edit(note, { text: clean, temporary: temporary, private: isPrivate });
 		else
 			void perform({
-				que: "notaEnCarta",
-				texto: clean,
-				temporal: temporary,
-				privada: isPrivate,
-				carta: card,
+				type: "noteOnCard",
+				text: clean,
+				temporary: temporary,
+				private: isPrivate,
+				card: card,
 			});
 	};
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={clean !== (note?.texto ?? "")}>
+			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={clean !== (note?.text ?? "")}>
 				<DialogHeader>
 					<DialogTitle>
 						{note ? t("Edit note") : name ? t("Note on {carta}", { carta: name }) : t("New note")}
@@ -142,12 +142,12 @@ export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; 
 export function LooseNotes() {
 	const { t } = useLang();
 	const notes = useTable(
-		useShallow((s) => (s.general?.notas ?? NONE).filter((n) => n.carta == null)),
+		useShallow((s) => (s.general?.notes ?? NONE).filter((n) => n.card == null)),
 	);
-	const me = useTable((s) => s.yo);
-	const players = useTable((s) => s.jugadores);
-	const replaying = useReplay((s) => s.activa !== null);
-	const attachingNote = useScreen((s) => (s.modo?.tipo === "nota" ? s.modo.nota : null));
+	const me = useTable((s) => s.me);
+	const players = useTable((s) => s.players);
+	const replaying = useReplay((s) => s.isActive !== null);
+	const attachingNote = useScreen((s) => (s.mode?.kind === "nota" ? s.mode.note : null));
 	// On mobile the left belongs to the player bar and the stack: they go on the right,
 	// under "Pass turn", narrower and foldable into a pill (they cover the battlefield).
 	const mobile = useMobileTable();
@@ -179,8 +179,8 @@ export function LooseNotes() {
 			)}
 			{!(mobile && areCollapsed) &&
 				notes.map((n) => {
-					const mine = n.autor === me && !replaying;
-					const color = players[n.autor]?.color ?? "#facc15";
+					const mine = n.author === me && !replaying;
+					const color = players[n.author]?.color ?? "#facc15";
 					const stickyNote = (
 						<button
 							type="button"
@@ -194,17 +194,17 @@ export function LooseNotes() {
 							style={{ borderLeft: `4px solid ${color}` }}
 						>
 							<span className="line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-wrap">
-								{n.texto}
+								{n.text}
 							</span>
 							<span className="flex shrink-0 flex-col items-center gap-0.5 pt-0.5 opacity-60">
-								{n.temporal && <Icon icon="game-icons:hourglass" className="size-3" />}
-								{n.privada && <Icon icon="lucide:lock" className="size-3" />}
+								{n.temporary && <Icon icon="game-icons:hourglass" className="size-3" />}
+								{n.private && <Icon icon="lucide:lock" className="size-3" />}
 							</span>
 						</button>
 					);
 					if (!mine)
 						return (
-							<WithTooltip key={n.id} content={players[n.autor]?.nombre ?? ""}>
+							<WithTooltip key={n.id} content={players[n.author]?.name ?? ""}>
 								{stickyNote}
 							</WithTooltip>
 						);
@@ -213,7 +213,7 @@ export function LooseNotes() {
 							<WithTooltip content={t("Click, then choose a card to pin it to")}>
 								<ContextMenuTrigger asChild>{stickyNote}</ContextMenuTrigger>
 							</WithTooltip>
-							<NoteMenu nota={n} />
+							<NoteMenu note={n} />
 						</ContextMenu>
 					);
 				})}
@@ -222,44 +222,44 @@ export function LooseNotes() {
 }
 
 /** The menu of a note of mine: edit it, attach it, temporary or fixed, private or public, delete it. */
-function NoteMenu({ nota: note }: { nota: Note }) {
+function NoteMenu({ note }: { note: Note }) {
 	const { t } = useLang();
 	return (
 		<ContextualContent className="w-56 text-xs">
 			<ContextMenuItem
 				onSelect={() =>
-					useScreen.getState().abrir({ tipo: "nota", carta: note.carta ?? null, nota: note })
+					useScreen.getState().open({ kind: "nota", card: note.card ?? null, note: note })
 				}
 			>
 				<Icon icon="lucide:pencil" />
 				{t("Edit note…")}
 			</ContextMenuItem>
-			{note.carta == null ? (
+			{note.card == null ? (
 				<ContextMenuItem onSelect={() => attachNote(note.id)}>
 					<Icon icon="game-icons:pin" />
 					{t("Pin to a card")}
 				</ContextMenuItem>
 			) : (
 				<ContextMenuItem
-					onSelect={() => void perform({ que: "atarNota", id: note.id, carta: null })}
+					onSelect={() => void perform({ type: "attachNote", id: note.id, card: null })}
 				>
 					<Icon icon="lucide:unlink" />
 					{t("Unpin from the card")}
 				</ContextMenuItem>
 			)}
 			<ContextMenuSeparator />
-			<ContextMenuItem onSelect={() => void edit(note, { temporal: !note.temporal })}>
+			<ContextMenuItem onSelect={() => void edit(note, { temporary: !note.temporary })}>
 				<Icon icon="game-icons:hourglass" />
-				{note.temporal ? t("Make it permanent##pin") : t("Make it temporary##note")}
+				{note.temporary ? t("Make it permanent##pin") : t("Make it temporary##note")}
 			</ContextMenuItem>
-			<ContextMenuItem onSelect={() => void edit(note, { privada: !note.privada })}>
-				<Icon icon={note.privada ? "lucide:lock-open" : "lucide:lock"} />
-				{note.privada ? t("Make it public") : t("Make it private")}
+			<ContextMenuItem onSelect={() => void edit(note, { private: !note.private })}>
+				<Icon icon={note.private ? "lucide:lock-open" : "lucide:lock"} />
+				{note.private ? t("Make it public") : t("Make it private")}
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			<ContextMenuItem
 				variant="destructive"
-				onSelect={() => void perform({ que: "quitarNota", id: note.id })}
+				onSelect={() => void perform({ type: "removeNote", id: note.id })}
 			>
 				<Icon icon="lucide:trash-2" />
 				{t("Delete note")}
@@ -272,29 +272,29 @@ function NoteMenu({ nota: note }: { nota: Note }) {
  * The notes part of a battlefield card's menu: write one attached to it and, of
  * mine on it, edit or detach them.
  */
-export function CardMenuNotes({ carta: card }: { carta: CardId }) {
+export function CardMenuNotes({ card }: { card: CardId }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo);
+	const me = useTable((s) => s.me);
 	const ownNotes = useTable(
 		useShallow((s) =>
-			(s.general?.notas ?? NONE).filter((n) => n.carta === card && n.autor === s.yo),
+			(s.general?.notes ?? NONE).filter((n) => n.card === card && n.author === s.me),
 		),
 	);
-	const replaying = useReplay((s) => s.activa !== null);
+	const replaying = useReplay((s) => s.isActive !== null);
 	if (me === null || replaying) return null;
 	return (
 		<>
-			<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "nota", carta: card })}>
+			<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "nota", card: card })}>
 				<Icon icon="lucide:sticky-note" />
 				{t("Add note…")}
 			</ContextMenuItem>
 			{ownNotes.map((n) => (
 				<ContextMenuItem
 					key={n.id}
-					onSelect={() => useScreen.getState().abrir({ tipo: "nota", carta: card, nota: n })}
+					onSelect={() => useScreen.getState().open({ kind: "nota", card: card, note: n })}
 				>
 					<Icon icon="lucide:pencil" />
-					<span className="truncate">{t("Edit “{texto}”", { texto: n.texto })}</span>
+					<span className="truncate">{t("Edit “{texto}”", { texto: n.text })}</span>
 				</ContextMenuItem>
 			))}
 			{ownNotes.length > 0 && (

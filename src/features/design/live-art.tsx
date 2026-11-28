@@ -13,20 +13,20 @@ import { artGeometry, CARD_MM, coversHole, isSideways, unrotatedHole } from "./f
  * which is rotated as a whole.
  */
 export function LiveArt({
-	capa: layer,
-	urlCapa: layerUrl,
-	urlArte: artUrl,
+	layer,
+	layerUrl,
+	artUrl,
 	framing,
 	visible,
-	onLista: onReady,
+	onList: onReady,
 }: {
-	capa: LayerInfo;
-	urlCapa: string;
-	urlArte: string;
+	layer: LayerInfo;
+	layerUrl: string;
+	artUrl: string;
 	framing: ArtFraming;
 	visible: boolean;
 	/** Both images loaded (or no longer). */
-	onLista: (list: boolean) => void;
+	onList: (list: boolean) => void;
 }) {
 	// Natural size of the art and which URL is loaded for each one.
 	const [art, setArt] = useState<{ url: string; w: number; h: number } | null>(null);
@@ -34,12 +34,12 @@ export function LiveArt({
 	const list = art?.url === artUrl && loadedLayer === layerUrl;
 	useEffect(() => onReady(list), [list, onReady]);
 
-	const [x, y, w, h] = layer.arte;
-	const angle = layer.giro ?? 0;
+	const [x, y, w, h] = layer.art;
+	const angle = layer.rotation ?? 0;
 	// Rotated, the fade extension does not go downwards (Rust does not give it).
 	const extension = angle ? 0 : layer.extension;
 	// The slot in millimeters of the 63 × 88 card (the ratio is what counts), as the art sees it.
-	const sin = unrotatedHole(layer.arte, angle);
+	const sin = unrotatedHole(layer.art, angle);
 	const g = art ? artGeometry(framing, art.w, art.h, sin.w, sin.h) : null;
 	// The unrotated box, in % of the slot, centered on it.
 	const bounds = isSideways(angle)
@@ -55,7 +55,7 @@ export function LiveArt({
 				"pointer-events-none absolute inset-0 overflow-hidden bg-black shadow-lg",
 				!(visible && list) && "invisible",
 			)}
-			style={{ borderRadius: `${layer.radio[0] * 100}% / ${layer.radio[1] * 100}%` }}
+			style={{ borderRadius: `${layer.radius[0] * 100}% / ${layer.radius[1] * 100}%` }}
 		>
 			{/* The crop reaches the end of the fade extension; inside, the usual slot (the framing
 			    calculation is its own). */}
@@ -74,7 +74,7 @@ export function LiveArt({
 				{!coversHole(framing) && (
 					<div
 						className="absolute inset-0"
-						style={{ backgroundColor: `rgb(${layer.fondo.join(",")})` }}
+						style={{ backgroundColor: `rgb(${layer.background.join(",")})` }}
 					/>
 				)}
 				<div
@@ -99,9 +99,9 @@ export function LiveArt({
 						style={
 							g
 								? {
-										width: `${g.ancho}%`,
-										height: `${g.alto}%`,
-										transform: `translate(${g.tx}%, ${g.ty}%) rotate(${g.giro}deg)`,
+										width: `${g.width}%`,
+										height: `${g.height}%`,
+										transform: `translate(${g.tx}%, ${g.ty}%) rotate(${g.rotation}deg)`,
 									}
 								: { visibility: "hidden" }
 						}

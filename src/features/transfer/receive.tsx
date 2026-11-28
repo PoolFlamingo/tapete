@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner";
 import type { AppError } from "@/bindings/AppError";
 import type { ReceiverState } from "@/bindings/ReceiverState";
-import type { ResultadoPasar } from "@/bindings/ResultadoPasar";
+import type { TransferResult } from "@/bindings/TransferResult";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -43,8 +43,8 @@ export function svgUrl(svg: string): string {
  * lets you accept whoever arrives over the local network, shows the offer to choose from and
  * follows what is received. On leaving, the mode is closed (cutting off whatever was in progress).
  */
-export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
-	const { t, mensaje: message } = useLang();
+export function ReceivePanel({ onClose }: { onClose: () => void }) {
+	const { t, message } = useLang();
 	const [failure, setFailure] = useState<string | null>(null);
 	// What `transfer_receive_open` answers is valid until the first event arrives (which can be lost
 	// if it is emitted before listening starts).
@@ -59,9 +59,9 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 	const giveBack = useCallback(() => {
 		for (const d of loans.current.splice(0)) void d();
 	}, []);
-	const phase = state?.fase;
+	const phase = state?.phase;
 	useEffect(() => {
-		if (phase !== "oferta" && phase !== "recibiendo") giveBack();
+		if (phase !== "offer" && phase !== "receiving") giveBack();
 	}, [phase, giveBack]);
 	useEffect(() => giveBack, [giveBack]);
 
@@ -113,10 +113,10 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 			</DialogCuerpo>
 		);
 	}
-	switch (state.fase) {
-		case "esperando":
-			return <WaitingForSender estado={state} onCerrar={onClose} />;
-		case "caducado":
+	switch (state.phase) {
+		case "waiting":
+			return <WaitingForSender state={state} onClose={onClose} />;
+		case "expired":
 			return (
 				<>
 					<DialogCuerpo>
@@ -132,9 +132,9 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 					</DialogFooter>
 				</>
 			);
-		case "peticion":
-			return <IncomingRequest estado={state} />;
-		case "conectado":
+		case "pendingRequest":
+			return <IncomingRequest state={state} />;
+		case "connected":
 			return (
 				<>
 					<DialogCuerpo>
@@ -142,32 +142,32 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 							<Icon icon="lucide:loader-2" className="size-5 animate-spin text-muted-foreground" />
 							<p>
 								{t("Connected to “{nombre}”. Waiting for the decks…", {
-									nombre: state.remoto?.apodo || state.remoto?.huella || "",
+									nombre: state.remote?.nickname || state.remote?.fingerprint || "",
 								})}
 							</p>
 						</div>
 					</DialogCuerpo>
-					<Footer onCancelar={() => void call("transfer_receive_cancel")} />
+					<Footer onCancel={() => void call("transfer_receive_cancel")} />
 				</>
 			);
-		case "oferta":
-			return <OfferStep estado={state} prestados={loans} />;
-		case "recibiendo":
+		case "offer":
+			return <OfferStep state={state} lent={loans} />;
+		case "receiving":
 			return (
 				<>
 					<DialogCuerpo>
-						<TransferProgress estado={state} />
-						<Results resultados={state.resultados} />
+						<TransferProgress state={state} />
+						<Results results={state.results} />
 					</DialogCuerpo>
-					<Footer onCancelar={() => void call("transfer_receive_cancel")} />
+					<Footer onCancel={() => void call("transfer_receive_cancel")} />
 				</>
 			);
 		default:
-			return <ReceiveResult estado={state} onCerrar={onClose} onOtro={open} />;
+			return <ReceiveResult state={state} onClose={onClose} onOther={open} />;
 	}
 }
 
-function Footer({ onCancelar: onCancel }: { onCancelar: () => void }) {
+function Footer({ onCancel }: { onCancel: () => void }) {
 	const { t } = useLang();
 	return (
 		<DialogFooter>
@@ -186,7 +186,7 @@ const MAX_NAME = 32;
  * closed with something typed. Empty goes back to the system one.
  */
 function DeviceName() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [name, setName] = useState("");
 	const current = useRef("");
 	const saved = useRef<string | null>(null);
@@ -242,14 +242,8 @@ function DeviceName() {
 }
 
 /** Nothing has arrived yet: the name, the QR, the code, the device on the local network. */
-function WaitingForSender({
-	estado: state,
-	onCerrar: onClose,
-}: {
-	estado: ReceiverState;
-	onCerrar: () => void;
-}) {
-	const { t, mensaje: message } = useLang();
+function WaitingForSender({ state, onClose }: { state: ReceiverState; onClose: () => void }) {
+	const { t, message } = useLang();
 	const [now, setNow] = useState(() => Date.now());
 	const canShare = useIsMobile();
 	useEffect(() => {
@@ -257,13 +251,13 @@ function WaitingForSender({
 		return () => window.clearInterval(id);
 	}, []);
 	const share = () => {
-		call("transfer_share_code", { text: state.codigoMensaje }).catch((e) =>
+		call("transfer_share_code", { text: state.messageCode }).catch((e) =>
 			toast.error(errorText(e, t, message)),
 		);
 	};
 	const copy = () => {
 		void navigator.clipboard
-			.writeText(state.codigoMensaje)
+			.writeText(state.messageCode)
 			.then(() => toast.success(t("Code copied")))
 			.catch(() => {});
 	};
@@ -286,12 +280,12 @@ function WaitingForSender({
 						<div className="flex items-center justify-between text-muted-foreground">
 							<span>{t("Or paste this code")}</span>
 							<span className="tabular-nums">
-								{t("Expires in {tiempo}", { tiempo: countdown(state.caduca, now) })}
+								{t("Expires in {tiempo}", { tiempo: countdown(state.expires, now) })}
 							</span>
 						</div>
 						<div className="flex items-start gap-1.5">
 							<code className="max-h-20 min-w-0 flex-1 overflow-hidden rounded-lg border bg-muted/40 p-2 text-[11px] break-all select-text">
-								{state.codigoMensaje}
+								{state.messageCode}
 							</code>
 							<Button
 								size="icon-sm"
@@ -316,19 +310,19 @@ function WaitingForSender({
 					<div className="flex w-full flex-col gap-1 text-muted-foreground">
 						<div className="flex items-center gap-1.5">
 							<Icon
-								icon={state.distancia ? "lucide:globe" : "lucide:loader-2"}
-								className={cn("size-3.5 shrink-0", !state.distancia && "animate-spin")}
+								icon={state.remoteCapable ? "lucide:globe" : "lucide:loader-2"}
+								className={cn("size-3.5 shrink-0", !state.remoteCapable && "animate-spin")}
 							/>
-							{state.distancia
+							{state.remoteCapable
 								? t("Works from anywhere with internet. It can only be used once.")
 								: t("Looking for internet: for now, the code only works on your own network.")}
 						</div>
 						<div className="flex items-center gap-1.5">
 							<Icon
-								icon={state.cerca ? "lucide:wifi" : "lucide:wifi-off"}
+								icon={state.nearby ? "lucide:wifi" : "lucide:wifi-off"}
 								className="size-3.5 shrink-0"
 							/>
-							{state.cerca
+							{state.nearby
 								? t("Visible to the devices on your local network.")
 								: t("Not visible on the local network: the QR or the code is needed.")}
 						</div>
@@ -346,7 +340,7 @@ function WaitingForSender({
 }
 
 /** Someone on the local network wants to send: the same code on both devices. */
-function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
+function IncomingRequest({ state }: { state: ReceiverState }) {
 	const { t } = useLang();
 	return (
 		<>
@@ -355,11 +349,11 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 					<Icon icon="lucide:monitor-smartphone" className="size-8 text-muted-foreground" />
 					<p>
 						{t("“{nombre}” wants to send you decks.", {
-							nombre: state.remoto?.apodo || state.remoto?.huella || "",
+							nombre: state.remote?.nickname || state.remote?.fingerprint || "",
 						})}
 					</p>
 					<div className="text-3xl font-semibold tracking-widest tabular-nums select-text">
-						{formatDigits(state.cifras ?? "")}
+						{formatDigits(state.digits ?? "")}
 					</div>
 					<p className="text-muted-foreground">
 						{t("Accept only if the other device shows this same code.")}
@@ -384,26 +378,26 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 
 /** The offer: choose what you want of each deck. */
 function OfferStep({
-	estado: state,
-	prestados: loans,
+	state,
+	lent: loans,
 }: {
-	estado: ReceiverState;
-	prestados: RefObject<ReturnDeck[]>;
+	state: ReceiverState;
+	lent: RefObject<ReturnDeck[]>;
 }) {
-	const { t, mensaje: message } = useLang();
-	const [chosen, setChosen] = useState<Choice[]>(() => initialChoices(state.oferta));
+	const { t, message } = useLang();
+	const [chosen, setChosen] = useState<Choice[]>(() => initialChoices(state.offer));
 	const [sending, setSending] = useState(false);
 	const change = (i: number, e: Choice) => setChosen((v) => v.map((x, j) => (j === i ? e : x)));
-	const ready = canRespond(state.oferta, chosen);
+	const ready = canRespond(state.offer, chosen);
 	const respond = async () => {
 		setSending(true);
 		// If the open deck is replaced, pending changes are saved first and the screen does not save it
 		// again until Rust finishes.
-		for (const id of replacedDecks(state.oferta, chosen)) {
-			const d = await lendDeck(id, { conservar: false }).catch(() => null);
+		for (const id of replacedDecks(state.offer, chosen)) {
+			const d = await lendDeck(id, { keepExisting: false }).catch(() => null);
 			if (d) loans.current.push(d);
 		}
-		call("transfer_respond", { decisions: toDecisions(state.oferta, chosen) }).catch((e) => {
+		call("transfer_respond", { decisions: toDecisions(state.offer, chosen) }).catch((e) => {
 			for (const d of loans.current.splice(0)) void d();
 			toast.error(errorText(e, t, message));
 			setSending(false);
@@ -414,10 +408,10 @@ function OfferStep({
 			<DialogCuerpo>
 				<p className="p-1 text-muted-foreground">
 					{t("“{nombre}” is sending you these decks. Choose what you want from each.", {
-						nombre: state.remoto?.apodo || state.remoto?.huella || "",
+						nombre: state.remote?.nickname || state.remote?.fingerprint || "",
 					})}
 				</p>
-				<DeckOffer oferta={state.oferta} elegidos={chosen} onCambio={change} />
+				<DeckOffer offer={state.offer} chosen={chosen} onChange={change} />
 				<p className="p-1 text-muted-foreground">
 					{t("If you're on mobile data, what you receive counts against your plan.")}
 				</p>
@@ -434,18 +428,18 @@ function OfferStep({
 	);
 }
 
-function TransferProgress({ estado: state }: { estado: ReceiverState }) {
+function TransferProgress({ state }: { state: ReceiverState }) {
 	const { t, lang } = useLang();
-	const { tactil: touch } = useFormFactor();
-	const p = state.progreso;
+	const { touch } = useFormFactor();
+	const p = state.progress;
 	return (
 		<div className="flex flex-col gap-1.5 p-1">
 			<div className="flex items-center justify-between">
 				<span className="truncate">
 					{p
 						? t("Receiving “{nombre}” ({i}/{total})", {
-								nombre: p.nombre,
-								i: Math.min(p.decksHechos + 1, p.decksTotal),
+								nombre: p.name,
+								i: Math.min(p.decksDone + 1, p.decksTotal),
 								total: p.decksTotal,
 							})
 						: t("Receiving…")}
@@ -455,7 +449,7 @@ function TransferProgress({ estado: state }: { estado: ReceiverState }) {
 			<Progress value={percent(p)} />
 			{p && (
 				<span className="tabular-nums text-muted-foreground">
-					{formatBytes(p.hechos, lang)} / {formatBytes(p.total, lang)}
+					{formatBytes(p.doneCount, lang)} / {formatBytes(p.total, lang)}
 				</span>
 			)}
 			{touch && (
@@ -467,43 +461,43 @@ function TransferProgress({ estado: state }: { estado: ReceiverState }) {
 
 /** Finished (well, cancelled or with a failure): the result and, if missing, the images. */
 function ReceiveResult({
-	estado: state,
-	onCerrar: onClose,
-	onOtro: onAnother,
+	state,
+	onClose,
+	onOther: onAnother,
 }: {
-	estado: ReceiverState;
-	onCerrar: () => void;
-	onOtro: () => void;
+	state: ReceiverState;
+	onClose: () => void;
+	onOther: () => void;
 }) {
-	const { t, mensaje: message } = useLang();
-	const { avance: progressValue, fallidas: failedCount, pedir: fetchNow } = useImageDownload();
+	const { t, message } = useLang();
+	const { progress: progressValue, failed: failedCount, request: fetchNow } = useImageDownload();
 	const requested = useRef(false);
 	// The decks that arrived as “originals only” request their images once.
 	useEffect(() => {
-		if (requested.current || state.fase !== "terminado") return;
+		if (requested.current || state.phase !== "finished") return;
 		requested.current = true;
-		const ids = state.resultados
-			.filter((r) => r.estado === "hecho" && r.deckId && r.faltanImagenes > 0)
+		const ids = state.results
+			.filter((r) => r.state === "done" && r.deckId && r.missingImages > 0)
 			.map((r) => r.deckId as string);
 		if (ids.length > 0) fetchNow(ids);
 		void import("@/features/library/store").then(({ useLibrary }) =>
-			useLibrary.getState().refrescar(),
+			useLibrary.getState().refresh(),
 		);
 	}, [state, fetchNow]);
-	const open = async (r: ResultadoPasar) => {
+	const open = async (r: TransferResult) => {
 		if (!r.deckId) return;
 		try {
 			await openDeck(r.deckId);
-			useUi.getState().setVista("deck");
+			useUi.getState().setView("deck");
 			onClose();
 		} catch (e) {
 			toast.error(message(e));
 		}
 	};
 	const title =
-		state.fase === "terminado"
+		state.phase === "finished"
 			? t("Done.")
-			: state.fase === "cancelado"
+			: state.phase === "cancelled"
 				? t("Cancelled. Whatever had already arrived in full was saved.")
 				: "";
 	return (
@@ -512,8 +506,8 @@ function ReceiveResult({
 				<div className="flex flex-col gap-2 p-1">
 					{title && <p className="font-medium">{title}</p>}
 					{state.error && <p className="text-destructive">{errorText(state.error, t, message)}</p>}
-					<Results resultados={state.resultados} onAbrir={open} />
-					<ImagesProgressBar avance={progressValue} fallidas={failedCount} />
+					<Results results={state.results} onOpen={open} />
+					<ImagesProgressBar progress={progressValue} failed={failedCount} />
 				</div>
 			</DialogCuerpo>
 			<DialogFooter>

@@ -7,10 +7,10 @@ import { lendDeck, type ReturnDeck } from "@/stores/deck-store";
 /** How the download of the missing images is going after receiving “originals only”. */
 export type ImageDownloadProgress = {
 	deckId: string;
-	hechas: number;
+	doneCount: number;
 	total: number;
 	/** The decks left to do, this one included. */
-	quedan: number;
+	remaining: number;
 };
 
 /**
@@ -35,7 +35,7 @@ export function useImageDownload() {
 				// the end it merges what was downloaded with what changed in the meantime.
 				let giveBack: ReturnDeck | null = null;
 				try {
-					giveBack = await lendDeck(deckId, { conservar: true });
+					giveBack = await lendDeck(deckId, { keepExisting: true });
 					const job = await runJob(
 						"pasar://imagenes-progress",
 						"pasar://imagenes-done",
@@ -43,24 +43,24 @@ export function useImageDownload() {
 						(p) =>
 							setProgressValue({
 								deckId,
-								hechas: p.hechas,
+								doneCount: p.doneCount,
 								total: p.total,
-								quedan: pending.current,
+								remaining: pending.current,
 							}),
 					);
 					const finished = await job.fin;
-					setFailedCount((n) => n + finished.fallidas);
+					setFailedCount((n) => n + finished.failed);
 				} catch {
 					setFailedCount((n) => n + 1);
 				} finally {
 					await giveBack?.();
 					pending.current -= 1;
 					if (pending.current <= 0) setProgressValue(null);
-					void useLibrary.getState().refrescar();
+					void useLibrary.getState().refresh();
 				}
 			});
 		}
 	}, []);
 
-	return { avance: progressValue, fallidas: failedCount, pedir: fetchNow };
+	return { progress: progressValue, failed: failedCount, request: fetchNow };
 }

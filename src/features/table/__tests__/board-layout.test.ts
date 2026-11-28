@@ -36,30 +36,30 @@ const visibleItems = (rs: Rect[]) => rs.filter((r) => r.w > 0 && r.h > 0);
 
 describe("distribute", () => {
 	it("returns nothing without boards", () => {
-		expect(distribute(0, SCREEN, config({ modo: "rejilla" }))).toEqual([]);
+		expect(distribute(0, SCREEN, config({ mode: "grid" }))).toEqual([]);
 	});
 
 	it("with one board it takes everything", () => {
-		expect(distribute(1, SCREEN, config({ modo: "rejilla" }))).toEqual([SCREEN]);
+		expect(distribute(1, SCREEN, config({ mode: "grid" }))).toEqual([SCREEN]);
 	});
 
 	it("«single» leaves your own whole and the others with no area", () => {
-		const rs = distribute(4, SCREEN, config({ modo: "unico" }));
+		const rs = distribute(4, SCREEN, config({ mode: "single" }));
 		expect(rs).toHaveLength(4);
 		expect(rs[0]).toEqual(SCREEN);
 		expect(rs.slice(1)).toEqual([EMPTY, EMPTY, EMPTY]);
 	});
 
-	for (const mode of ["dividido", "foco", "rejilla", "equipos"] as const) {
+	for (const mode of ["split", "focus", "grid", "teams"] as const) {
 		for (let n = 2; n <= 10; n++) {
 			it(`${mode} with ${n} boards: inside the screen and without overlapping`, () => {
 				const teams = Array.from({ length: n }, (_, i) => (i % 3 === 0 ? null : i % 2));
-				for (const strip of ["arriba", "derecha", "abajo"] as const) {
+				for (const strip of ["top", "right", "bottom"] as const) {
 					for (const vertical of [true, false]) {
 						const rs = distribute(
 							n,
 							SCREEN,
-							config({ modo: mode, tira: strip, vertical }),
+							config({ mode: mode, strip: strip, vertical }),
 							n - 1,
 							teams,
 						);
@@ -83,11 +83,7 @@ describe("distribute", () => {
 	}
 
 	it("«split» divides according to the ratio, with the gap between the two", () => {
-		const [a, b] = distribute(
-			2,
-			SCREEN,
-			config({ modo: "dividido", proporcion: 0.75, vertical: true }),
-		);
+		const [a, b] = distribute(2, SCREEN, config({ mode: "split", ratio: 0.75, vertical: true }));
 		expect(a.h).toBe(SCREEN.h);
 		expect(b.x).toBe(a.x + a.w + GAP);
 		expect(a.w + GAP + b.w).toBe(SCREEN.w);
@@ -95,11 +91,7 @@ describe("distribute", () => {
 	});
 
 	it("horizontal «split» puts one above the other", () => {
-		const [a, b] = distribute(
-			2,
-			SCREEN,
-			config({ modo: "dividido", proporcion: 0.5, vertical: false }),
-		);
+		const [a, b] = distribute(2, SCREEN, config({ mode: "split", ratio: 0.5, vertical: false }));
 		expect(a.w).toBe(SCREEN.w);
 		expect(b.y).toBe(a.y + a.h + GAP);
 		expect(a.h + GAP + b.h).toBe(SCREEN.h);
@@ -108,17 +100,13 @@ describe("distribute", () => {
 	it("«split» limits the ratio so that neither disappears", () => {
 		expect(clampRatio(0)).toBe(0.2);
 		expect(clampRatio(1)).toBe(0.8);
-		const [a, b] = distribute(
-			2,
-			SCREEN,
-			config({ modo: "dividido", proporcion: 0, vertical: true }),
-		);
+		const [a, b] = distribute(2, SCREEN, config({ mode: "split", ratio: 0, vertical: true }));
 		expect(a.w).toBeGreaterThan(100);
 		expect(b.w).toBeGreaterThan(a.w);
 	});
 
 	it("«focus» gives the big board to the chosen one and a strip to the rest", () => {
-		const rs = distribute(4, SCREEN, config({ modo: "foco", tira: "abajo" }), 2);
+		const rs = distribute(4, SCREEN, config({ mode: "focus", strip: "bottom" }), 2);
 		const large = rs[2];
 		for (const [i, r] of rs.entries()) {
 			if (i === 2) continue;
@@ -128,25 +116,25 @@ describe("distribute", () => {
 	});
 
 	it("«focus» with the strip on the right leaves the big one on the left", () => {
-		const rs = distribute(3, SCREEN, config({ modo: "foco", tira: "derecha" }), 0);
+		const rs = distribute(3, SCREEN, config({ mode: "focus", strip: "right" }), 0);
 		expect(rs[0].x).toBe(SCREEN.x);
 		expect(rs[1].x).toBeGreaterThan(rs[0].x + rs[0].w - 1);
 		expect(rs[1].x).toBe(rs[2].x);
 	});
 
 	it("«focus» with the big one out of range uses the last one", () => {
-		const rs = distribute(3, SCREEN, config({ modo: "foco" }), 99);
+		const rs = distribute(3, SCREEN, config({ mode: "focus" }), 99);
 		expect(rs[2].w).toBeGreaterThan(rs[0].w);
 	});
 
 	it("«grid» of 4 makes 2×2 on a landscape screen", () => {
-		const rs = distribute(4, SCREEN, config({ modo: "rejilla" }));
+		const rs = distribute(4, SCREEN, config({ mode: "grid" }));
 		expect(new Set(rs.map((r) => r.x)).size).toBe(2);
 		expect(new Set(rs.map((r) => r.y)).size).toBe(2);
 	});
 
 	it("«grid» centers the last row if it is not full", () => {
-		const rs = distribute(3, SCREEN, config({ modo: "rejilla" }));
+		const rs = distribute(3, SCREEN, config({ mode: "grid" }));
 		// With 3 there is a row of 2 and one of 1, or three in a row: either way, symmetrical.
 		const row = rs.filter((r) => r.y === rs[2].y);
 		if (row.length === 1) {
@@ -158,7 +146,7 @@ describe("distribute", () => {
 
 	it("«teams» puts your teammates together", () => {
 		// Boards 0 and 3 belong to team 0; 1 and 2, to team 1.
-		const rs = distribute(4, SCREEN, config({ modo: "equipos" }), 0, [0, 1, 1, 0]);
+		const rs = distribute(4, SCREEN, config({ mode: "teams" }), 0, [0, 1, 1, 0]);
 		const cell = (r: Rect) => `${r.x},${r.y}`;
 		const order = [0, 3, 1, 2].map((i) => cell(rs[i]));
 		// The cells follow the reading order of the grid.
@@ -167,14 +155,14 @@ describe("distribute", () => {
 	});
 
 	it("«teams» leaves those without a team at the end", () => {
-		const rs = distribute(3, SCREEN, config({ modo: "equipos" }), 0, [null, null, 0]);
+		const rs = distribute(3, SCREEN, config({ mode: "teams" }), 0, [null, null, 0]);
 		const readingOrder = [...rs.keys()].sort((a, b) => rs[a].y - rs[b].y || rs[a].x - rs[b].x);
 		expect(readingOrder[0]).toBe(0);
 	});
 
 	it("copes with a tiny screen without negative sizes", () => {
-		for (const mode of ["dividido", "foco", "rejilla", "equipos"] as const) {
-			const rs = distribute(10, { x: 0, y: 0, w: 30, h: 20 }, config({ modo: mode }));
+		for (const mode of ["split", "focus", "grid", "teams"] as const) {
+			const rs = distribute(10, { x: 0, y: 0, w: 30, h: 20 }, config({ mode: mode }));
 			for (const r of rs) {
 				expect(r.w).toBeGreaterThanOrEqual(0);
 				expect(r.h).toBeGreaterThanOrEqual(0);
@@ -206,36 +194,36 @@ describe("the mobile mode", () => {
 	});
 
 	it("it does not need choosing: it is not among the modes for any number of players", () => {
-		for (let n = 1; n <= 10; n++) expect(modesFor(n, true)).not.toContain("movil");
+		for (let n = 1; n <= 10; n++) expect(modesFor(n, true)).not.toContain("mobile");
 	});
 
 	it("does not change the desktop and tablet modes", () => {
-		const rs = distribute(3, SCREEN, config({ modo: "rejilla" }));
+		const rs = distribute(3, SCREEN, config({ mode: "grid" }));
 		expect(visibleItems(rs)).toHaveLength(3);
 	});
 });
 
 describe("modesFor", () => {
 	it("with only one there is nothing to choose", () => {
-		expect(modesFor(1)).toEqual(["unico"]);
+		expect(modesFor(1)).toEqual(["single"]);
 	});
 	it("«split» only with two", () => {
-		expect(modesFor(2)).toContain("dividido");
-		expect(modesFor(3)).not.toContain("dividido");
+		expect(modesFor(2)).toContain("split");
+		expect(modesFor(3)).not.toContain("split");
 	});
 	it("«teams» from three and only if there are teams", () => {
-		expect(modesFor(2, true)).not.toContain("equipos");
-		expect(modesFor(4)).not.toContain("equipos");
-		expect(modesFor(4, true)).toContain("equipos");
+		expect(modesFor(2, true)).not.toContain("teams");
+		expect(modesFor(4)).not.toContain("teams");
+		expect(modesFor(4, true)).toContain("teams");
 	});
 });
 
 describe("size requirements", () => {
 	const hd: Rect = { x: 0, y: 0, w: 1280, h: 720 };
-	for (const mode of ["foco", "rejilla", "equipos"] as const) {
+	for (const mode of ["focus", "grid", "teams"] as const) {
 		for (let n = 2; n <= 10; n++) {
 			it(`${mode} with ${n}: all of them measure at least 40 × 28`, () => {
-				for (const r of distribute(n, hd, config({ modo: mode }))) {
+				for (const r of distribute(n, hd, config({ mode: mode }))) {
 					expect(r.w).toBeGreaterThanOrEqual(40);
 					expect(r.h).toBeGreaterThanOrEqual(28);
 				}
@@ -244,7 +232,7 @@ describe("size requirements", () => {
 	}
 	for (let n = 2; n <= 10; n++) {
 		it(`focus with ${n}: the big one is the largest`, () => {
-			const rs = distribute(n, hd, config({ modo: "foco" }), 0);
+			const rs = distribute(n, hd, config({ mode: "focus" }), 0);
 			for (const r of rs.slice(1)) expect(rs[0].w * rs[0].h).toBeGreaterThan(r.w * r.h);
 		});
 	}
@@ -252,34 +240,34 @@ describe("size requirements", () => {
 
 describe("boardLayoutFor", () => {
 	it("by default: split with 2 and focus with more", () => {
-		expect(defaultBoardLayout(1).modo).toBe("unico");
-		expect(defaultBoardLayout(2).modo).toBe("dividido");
-		expect(defaultBoardLayout(6).modo).toBe("foco");
+		expect(defaultBoardLayout(1).mode).toBe("single");
+		expect(defaultBoardLayout(2).mode).toBe("split");
+		expect(defaultBoardLayout(6).mode).toBe("focus");
 		// Someone only watching sees all boards the same size (and a single one does not change).
-		expect(defaultBoardLayout(2, true).modo).toBe("rejilla");
-		expect(defaultBoardLayout(4, true).modo).toBe("rejilla");
-		expect(defaultBoardLayout(1, true).modo).toBe("unico");
+		expect(defaultBoardLayout(2, true).mode).toBe("grid");
+		expect(defaultBoardLayout(4, true).mode).toBe("grid");
+		expect(defaultBoardLayout(1, true).mode).toBe("single");
 	});
 	it("the spectator's one is saved separately from the player's", () => {
-		const g = { 4: config({ modo: "equipos" }), [-4]: config({ modo: "foco" }) };
-		expect(boardLayoutFor(g, 4, true, true).modo).toBe("foco");
-		expect(boardLayoutFor(g, 4, true, false).modo).toBe("equipos");
-		expect(boardLayoutFor({ 4: config({ modo: "foco" }) }, 4, false, true).modo).toBe("rejilla");
+		const g = { 4: config({ mode: "teams" }), [-4]: config({ mode: "focus" }) };
+		expect(boardLayoutFor(g, 4, true, true).mode).toBe("focus");
+		expect(boardLayoutFor(g, 4, true, false).mode).toBe("teams");
+		expect(boardLayoutFor({ 4: config({ mode: "focus" }) }, 4, false, true).mode).toBe("grid");
 	});
 	it("uses the saved one and clamps its ratio", () => {
-		const g = { 2: config({ modo: "foco", proporcion: 5 }) };
+		const g = { 2: config({ mode: "focus", ratio: 5 }) };
 		const d = boardLayoutFor(g, 2);
-		expect(d.modo).toBe("foco");
-		expect(d.proporcion).toBe(0.8);
+		expect(d.mode).toBe("focus");
+		expect(d.ratio).toBe(0.8);
 	});
 	it("discards a saved one that is no use for that number", () => {
-		expect(boardLayoutFor({ 3: config({ modo: "dividido" }) }, 3).modo).toBe("foco");
-		expect(boardLayoutFor(undefined, 4).modo).toBe("foco");
+		expect(boardLayoutFor({ 3: config({ mode: "split" }) }, 3).mode).toBe("focus");
+		expect(boardLayoutFor(undefined, 4).mode).toBe("focus");
 	});
 	it("a saved «teams» without teams goes back to the factory one", () => {
-		const g = { 4: config({ modo: "equipos" }) };
-		expect(boardLayoutFor(g, 4, false).modo).toBe("foco");
-		expect(boardLayoutFor(g, 4, true).modo).toBe("equipos");
+		const g = { 4: config({ mode: "teams" }) };
+		expect(boardLayoutFor(g, 4, false).mode).toBe("focus");
+		expect(boardLayoutFor(g, 4, true).mode).toBe("teams");
 	});
 });
 
@@ -302,7 +290,7 @@ describe("ratioFromPointer", () => {
 		expect(ratioFromPointer(r, 100 + 502, 0, true)).toBeCloseTo(0.5, 2);
 	});
 	it("matches what distribute() hands out", () => {
-		const c = config({ modo: "dividido", vertical: true, proporcion: 0.3 });
+		const c = config({ mode: "split", vertical: true, ratio: 0.3 });
 		const [a] = distribute(2, r, c);
 		const p = ratioFromPointer(r, a.x + a.w + GAP / 2, 0, true);
 		expect(p).toBeCloseTo(0.3, 2);
@@ -318,13 +306,13 @@ describe("layoutBoard on a phone in portrait", () => {
 	it("the zones leave the hand half the width and the bottom strip", () => {
 		const d = layoutBoard(392, 800, 100, false, true);
 		const left = Math.min(
-			...Object.values(d.zonas)
+			...Object.values(d.zones)
 				.filter((z) => z.w > 0)
 				.map((z) => z.x),
 		);
 		expect(left).toBeGreaterThanOrEqual(392 * 0.5 - 1);
-		expect(d.mano.w).toBeGreaterThan(150);
-		expect(d.campo.h).toBeGreaterThan(800 - 120);
+		expect(d.hand.w).toBeGreaterThan(150);
+		expect(d.battlefield.h).toBeGreaterThan(800 - 120);
 	});
 	it("without `mobile` (or with room) nothing changes", () => {
 		expect(layoutBoard(392, 800, 100, false, false)).toEqual(layoutBoard(392, 800));

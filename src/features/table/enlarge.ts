@@ -39,8 +39,8 @@ export function hoverAfter<T extends number | string>(
 
 function apply(id: CardId, enlargeEvent: EnlargeEvent, kind: string) {
 	const m = useTable.getState();
-	const next = hoverAfter(m.sobre, id, enlargeEvent, kind);
-	if (next !== undefined && next !== m.sobre) m.setSobre(next);
+	const next = hoverAfter(m.over, id, enlargeEvent, kind);
+	if (next !== undefined && next !== m.over) m.setOver(next);
 }
 
 export type EnlargeHandlers = {
@@ -76,7 +76,7 @@ export function useEnlarge(id: CardId | null, withTouch = true): EnlargeHandlers
 
 /** Removes the card being read enlarged (the close button and the outside tap). */
 export function closeEnlarged() {
-	useTable.getState().setSobre(null);
+	useTable.getState().setOver(null);
 }
 
 /** Is what was touched something that already knows how to be read enlarged (and must not close)? */
@@ -156,7 +156,7 @@ export function mobileEnlargedSize(
 	horizontal: boolean,
 	faces: number,
 	withPanel: boolean,
-): { ancho: number; alto: number } {
+): { width: number; height: number } {
 	const m = MOBILE_ENLARGE_MARGIN;
 	const gap = 8;
 	const n = Math.max(1, faces);
@@ -181,5 +181,5 @@ export function mobileEnlargedSize(
 		}
 	}
 	const a = Math.max(60, Math.floor(width));
-	return { ancho: a, alto: Math.floor((a * 88) / 63) };
+	return { width: a, height: Math.floor((a * 88) / 63) };
 }

@@ -5,11 +5,11 @@
  * (`pbimg://…/c/<fingerprint>/<width>`) and where the art goes. The fingerprint does not depend on
  * the framing, so it stays valid while only the framing changes.
  */
-export type LayerInfo = { huella: string, 
+export type LayerInfo = { fingerprint: string, 
 /**
  * The art window in fractions of the card: x, y, width, height.
  */
-arte: [number, number, number, number], 
+art: [number, number, number, number], 
 /**
  * How far the art goes on below the window (extension of the fade), in fractions of the card
  * height.
@@ -19,17 +19,17 @@ extension: number,
  * The color of the art border (RGB): the background of the window if the image does not cover
  * it (zoom below 1).
  */
-fondo: [number, number, number], 
+background: [number, number, number], 
 /**
  * The corner radius in fractions of the width and of the height.
  */
-radio: [number, number], 
+radius: [number, number], 
 /**
  * The design face whose art goes in the window.
  */
-cara: number, 
+face: number, 
 /**
  * How the art looks rotated in the window (degrees, positive to the right): 90 in the bottom
  * half of an Aftermath card, -90 in split cards.
  */
-giro: number, };
+rotation: number, };

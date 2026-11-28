@@ -3,4 +3,4 @@
 /**
  * How the commander leaves the command zone.
  */
-export type MoveStyle = "lanzar" | "poner";
+export type MoveStyle = "cast" | "put";

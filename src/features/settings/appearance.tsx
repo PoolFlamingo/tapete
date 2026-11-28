@@ -191,13 +191,13 @@ export function Appearance() {
 							<Icon icon="lucide:minus" />
 						</Button>
 						<NumberField
-							valor={Math.round(scale * 100)}
+							value={Math.round(scale * 100)}
 							onChange={(v) => setScale((v ?? 100) / 100)}
 							min={MIN_SCALE}
 							max={MAX_SCALE}
-							paso={5}
-							sufijo="%"
-							ancho="w-20"
+							step={5}
+							suffix="%"
+							width="w-20"
 							ariaLabel={t("Interface size")}
 						/>
 						<Button
@@ -377,7 +377,7 @@ export function Appearance() {
 					</div>
 				</SettingCard>
 			</div>
-			<TweakcnThemes abierto={moreThemes} onCerrar={() => setMoreThemes(false)} />
+			<TweakcnThemes isOpen={moreThemes} onClose={() => setMoreThemes(false)} />
 		</div>
 	);
 }

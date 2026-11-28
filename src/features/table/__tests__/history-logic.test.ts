@@ -10,34 +10,34 @@ const player = (
 	placing = 1,
 	name = `J${i}`,
 ): HistoryPlayer => ({
-	jugador: i,
-	nombre: name,
+	player: i,
+	name: name,
 	color: "#fff",
 	deckId: deck,
 	deck,
-	listaId: list ? `l-${list}` : "",
-	lista: list,
-	cartasLista: list ? 100 : 0,
-	puesto: placing,
+	listId: list ? `l-${list}` : "",
+	listName: list,
+	listCards: list ? 100 : 0,
+	placing: placing,
 });
 
 const row = (id: string, js: HistoryPlayer[], extra: Partial<GameRow> = {}): GameRow => {
-	const theirs = js.filter((j) => j.deckId).map((j) => j.puesto);
+	const theirs = js.filter((j) => j.deckId).map((j) => j.placing);
 	const placing = theirs.length === 0 ? 0 : Math.min(...theirs);
 	return {
 		id,
-		terminada: 0,
-		formato: "commander",
-		modo: "local",
-		jugadores: js,
-		ganadores: [],
-		como: "combate",
-		nota: "",
-		rondas: 5,
-		duracionMs: 1000,
-		puesto: placing,
-		gano: placing === 1,
-		repetible: false,
+		finished: 0,
+		format: "commander",
+		mode: "local",
+		players: js,
+		winners: [],
+		how: "combat",
+		note: "",
+		rounds: 5,
+		durationMs: 1000,
+		placing: placing,
+		won: placing === 1,
+		replayable: false,
 		...extra,
 	};
 };
@@ -45,10 +45,10 @@ const row = (id: string, js: HistoryPlayer[], extra: Partial<GameRow> = {}): Gam
 describe("filterGames", () => {
 	const a = row("a", [player(0, "Elfos", "Cien", 1)]);
 	const b = row("b", [player(0, "Goblins", "", 3, "Ana")], {
-		formato: "limited",
-		nota: "Fue por un Combo",
+		format: "limited",
+		note: "Fue por un Combo",
 	});
-	const c = row("c", [player(0, "", "", 1)], { puesto: 0, gano: false });
+	const c = row("c", [player(0, "", "", 1)], { placing: 0, won: false });
 	const all = [a, b, c];
 
 	it("without a filter keeps everything", () => {
@@ -57,7 +57,7 @@ describe("filterGames", () => {
 	});
 
 	it("searches deck, list, player and note, ignoring accents and case", () => {
-		const q = (text: string) => filterGames(all, { ...EMPTY_FILTER, texto: text }).map((x) => x.id);
+		const q = (text: string) => filterGames(all, { ...EMPTY_FILTER, text: text }).map((x) => x.id);
 		expect(q("elfos")).toEqual(["a"]);
 		expect(q("CIEN")).toEqual(["a"]);
 		expect(q("ana")).toEqual(["b"]);
@@ -65,7 +65,7 @@ describe("filterGames", () => {
 		expect(q("goblins ana")).toEqual(["b"]);
 		expect(q("goblins elfos")).toEqual([]);
 		expect(matchesText(a, "  ")).toBe(true);
-		expect(hasFilter({ ...EMPTY_FILTER, texto: "x" })).toBe(true);
+		expect(hasFilter({ ...EMPTY_FILTER, text: "x" })).toBe(true);
 	});
 
 	it("accents do not get in the way", () => {
@@ -76,13 +76,13 @@ describe("filterGames", () => {
 
 	it("won and lost; without a deck of your own it is neither", () => {
 		const r = (result: "ganadas" | "perdidas") =>
-			filterGames(all, { ...EMPTY_FILTER, resultado: result }).map((x) => x.id);
+			filterGames(all, { ...EMPTY_FILTER, result: result }).map((x) => x.id);
 		expect(r("ganadas")).toEqual(["a"]);
 		expect(r("perdidas")).toEqual(["b"]);
 	});
 
 	it("by format", () => {
-		const r = filterGames(all, { ...EMPTY_FILTER, formato: "limited" });
+		const r = filterGames(all, { ...EMPTY_FILTER, format: "limited" });
 		expect(r.map((x) => x.id)).toEqual(["b"]);
 	});
 

@@ -4,8 +4,8 @@ import type { CardSummary } from "./CardSummary";
 /**
  * A page of results.
  */
-export type CardPage = { cartas: Array<CardSummary>, 
+export type CardPage = { cards: Array<CardSummary>, 
 /**
  * How many there are in total, not just on this page.
  */
-total: number, hayMas: boolean, };
+total: number, hasMore: boolean, };

@@ -25,15 +25,15 @@ import { TopLayer } from "./top-layer";
  */
 export function LargeView() {
 	const { t } = useLang();
-	const id = useTable((s) => s.sobre);
-	const c = useTable((s) => (s.sobre !== null ? s.cartas[s.sobre] : undefined));
-	const players = useTable((s) => s.jugadores);
-	const allNotes = useTable((s) => s.general?.notas ?? NONE);
-	const isDragging = useScreen((s) => s.arrastre !== null);
-	const widthSetting = useUi((s) => s.mesa.vistaGrande);
-	const { tactil: isTouch } = useFormFactor();
+	const id = useTable((s) => s.over);
+	const c = useTable((s) => (s.over !== null ? s.cards[s.over] : undefined));
+	const players = useTable((s) => s.players);
+	const allNotes = useTable((s) => s.general?.notes ?? NONE);
+	const isDragging = useScreen((s) => s.dragging !== null);
+	const widthSetting = useUi((s) => s.table.largeView);
+	const { touch: isTouch } = useFormFactor();
 	const mobile = useMobileTable();
-	const panel = useUi((s) => s.mesa.panelEstado);
+	const panel = useUi((s) => s.table.statusPanel);
 	useCloseOnOutsideTap(isTouch && id !== null, closeEnlarged);
 	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
 	// Where the pointer is: the side is decided with the last known position when
@@ -54,27 +54,27 @@ export function LargeView() {
 	const onLeft = useMemo(() => id !== null && lastX.current > window.innerWidth / 2, [id]);
 	if (id === null || !c || isDragging) return null;
 	// Face down and mine: I see it (it is mine).
-	const faces = c.origen ? c.origen.caras : [];
+	const faces = c.origin ? c.origin.faces : [];
 	const pt = ptOf(c);
-	const counters = Object.entries(c.contadores);
-	const isDoubleFaced = faces.length > 1 && !c.bocaAbajo;
+	const counters = Object.entries(c.counters);
+	const isDoubleFaced = faces.length > 1 && !c.faceDown;
 	// What the mouse reads in the card's notices (does not untap, phased out, notes): with a
 	// finger there is no tooltip, so it is also read here. With the mouse, as always.
-	const notes = isTouch ? allNotes.filter((n) => n.carta === c.id) : NONE;
-	const doesNotUntap = isTouch && c.noEndereza;
-	const phasedOut = isTouch && c.faseFuera;
+	const notes = isTouch ? allNotes.filter((n) => n.card === c.id) : NONE;
+	const doesNotUntap = isTouch && c.doesNotUntap;
+	const phasedOut = isTouch && c.phasedOut;
 	const hasPanel =
 		panel &&
 		(doesNotUntap ||
 			phasedOut ||
 			notes.length > 0 ||
 			counters.length > 0 ||
-			pt?.cambiada ||
-			c.palabrasClave.length > 0 ||
-			c.etiquetas.length > 0 ||
-			c.controlador !== c.dueno ||
-			c.devolverA !== null ||
-			c.habilidad);
+			pt?.changed ||
+			c.keywords.length > 0 ||
+			c.labels.length > 0 ||
+			c.controller !== c.owner ||
+			c.returnTo !== null ||
+			c.ability);
 	// With a finger, on a short screen the card has to fit top to bottom.
 	const width = isTouch
 		? enlargedWidth(widthSetting, window.innerHeight, hasPanel ? 120 : 0)
@@ -83,7 +83,7 @@ export function LargeView() {
 	const images = isDoubleFaced ? faces : [visibleFace(c, true)];
 	const statusPanel = hasPanel ? (
 		<div className="flex flex-col gap-1 rounded-lg border border-white/10 bg-black/75 p-2 text-[11px] text-white backdrop-blur">
-			{c.habilidad && <p className="italic">{c.habilidad}</p>}
+			{c.ability && <p className="italic">{c.ability}</p>}
 			{counters.map(([kind, n]) => (
 				<div key={kind} className="flex justify-between">
 					<span className="flex items-center gap-1">
@@ -93,7 +93,7 @@ export function LargeView() {
 					<b className="tabular-nums">{n}</b>
 				</div>
 			))}
-			{pt?.cambiada && (
+			{pt?.changed && (
 				<div className="flex flex-col gap-0.5 border-t border-white/10 pt-1">
 					<div className="flex justify-between">
 						<span>{t("Power / toughness")}</span>
@@ -101,29 +101,29 @@ export function LargeView() {
 							{pt.f}/{pt.r}
 						</b>
 					</div>
-					{c.pt.fijo && (
+					{c.pt.fixed && (
 						<span className="text-white/70">
-							{t("Set to {f}/{r}", { f: c.pt.fijo[0], r: c.pt.fijo[1] })}
+							{t("Set to {f}/{r}", { f: c.pt.fixed[0], r: c.pt.fixed[1] })}
 						</span>
 					)}
-					{(c.pt.otros[0] !== 0 || c.pt.otros[1] !== 0) && (
+					{(c.pt.others[0] !== 0 || c.pt.others[1] !== 0) && (
 						<span className="text-white/70">
-							{t("Other bonuses: {f}/{r}", { f: c.pt.otros[0], r: c.pt.otros[1] })}
+							{t("Other bonuses: {f}/{r}", { f: c.pt.others[0], r: c.pt.others[1] })}
 						</span>
 					)}
-					{(c.pt.hastaFinDeTurno[0] !== 0 || c.pt.hastaFinDeTurno[1] !== 0) && (
+					{(c.pt.untilEndOfTurn[0] !== 0 || c.pt.untilEndOfTurn[1] !== 0) && (
 						<span className="text-white/70">
 							{t("Until end of turn: {f}/{r}", {
-								f: c.pt.hastaFinDeTurno[0],
-								r: c.pt.hastaFinDeTurno[1],
+								f: c.pt.untilEndOfTurn[0],
+								r: c.pt.untilEndOfTurn[1],
 							})}
 						</span>
 					)}
 				</div>
 			)}
-			{c.palabrasClave.length > 0 && (
+			{c.keywords.length > 0 && (
 				<span className="flex flex-wrap items-center gap-x-1.5">
-					{c.palabrasClave.map((p) => (
+					{c.keywords.map((p) => (
 						<span key={p} className="flex items-center gap-0.5">
 							{isTemporary(p) && <Icon icon="lucide:clock" className="size-3 text-amber-300" />}
 							{counterName(p, t)}
@@ -131,31 +131,31 @@ export function LargeView() {
 					))}
 				</span>
 			)}
-			{c.etiquetas.length > 0 && <span>{c.etiquetas.map((e) => e.texto).join(" · ")}</span>}
+			{c.labels.length > 0 && <span>{c.labels.map((e) => e.text).join(" · ")}</span>}
 			{doesNotUntap && <span>{t("Doesn't untap")}</span>}
 			{phasedOut && <span>{t("Phase out")}</span>}
 			{notes.map((n) => (
 				<p key={n.id} className="break-words whitespace-pre-wrap">
 					<span
 						className="mr-1 inline-block size-2 rounded-full align-middle"
-						style={{ background: players[n.autor]?.color }}
+						style={{ background: players[n.author]?.color }}
 					/>
-					{n.texto}
+					{n.text}
 				</p>
 			))}
-			{c.devolverA !== null && (
+			{c.returnTo !== null && (
 				<span className="flex items-center gap-1 text-amber-300">
 					<Icon icon="lucide:clock" className="size-3" />
 					{t("Returns to {quien} at end of turn", {
-						quien: players[c.devolverA]?.nombre ?? "",
+						quien: players[c.returnTo]?.name ?? "",
 					})}
 				</span>
 			)}
-			{c.controlador !== c.dueno && (
+			{c.controller !== c.owner && (
 				<span className="text-rose-300">
 					{t("Controlled by {quien}; owned by {dueno}", {
-						quien: players[c.controlador]?.nombre ?? "",
-						dueno: players[c.dueno]?.nombre ?? "",
+						quien: players[c.controller]?.name ?? "",
+						dueno: players[c.owner]?.name ?? "",
 					})}
 				</span>
 			)}
@@ -166,18 +166,18 @@ export function LargeView() {
 		return (
 			<TopLayer>
 				<MobileEnlargedCard
-					caras={images.length}
-					cara={(i) => (
+					faces={images.length}
+					face={(i) => (
 						<CardImage
-							imagen={images[i] ?? images[0]}
-							ancho={488}
-							nombre={c.origen?.nombre}
+							image={images[i] ?? images[0]}
+							width={488}
+							name={c.origin?.name}
 							className="bg-transparent object-contain"
 						/>
 					)}
 					panel={statusPanel}
-					aLaIzquierda={onLeft}
-					onCerrar={closeEnlarged}
+					toTheLeft={onLeft}
+					onClose={closeEnlarged}
 				/>
 			</TopLayer>
 		);
@@ -228,7 +228,7 @@ export function LargeView() {
 							)}
 							style={{ width: width, height: height }}
 						>
-							<CardImage imagen={image} ancho={488} nombre={c.origen?.nombre} />
+							<CardImage image={image} width={488} name={c.origin?.name} />
 						</div>
 					))}
 				</div>

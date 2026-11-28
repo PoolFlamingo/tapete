@@ -5,6 +5,7 @@ import {
 	type SaveDialogOptions,
 	save,
 } from "@tauri-apps/plugin-dialog";
+import type { FolderKind } from "@/bindings/FolderKind";
 import { call } from "@/lib/ipc";
 import { isMobile } from "@/lib/platform";
 
@@ -20,7 +21,7 @@ import { isMobile } from "@/lib/platform";
  * read and write those URIs.
  */
 
-async function initialPath(kind: "importar" | "exportar", name?: string) {
+async function initialPath(kind: FolderKind, name?: string) {
 	try {
 		return (await call("folder_initial", { kind: kind, name: name ?? null })) ?? undefined;
 	} catch {
@@ -29,7 +30,7 @@ async function initialPath(kind: "importar" | "exportar", name?: string) {
 }
 
 /** Remembers the folder of `ruta` (also when dragging files into the app). */
-export function remember(kind: "importar" | "exportar", path: string) {
+export function remember(kind: FolderKind, path: string) {
 	void call("folder_remember", { kind: kind, path: path }).catch(() => {});
 }
 
@@ -89,10 +90,10 @@ export async function openForImport(
 		if (!r) return null;
 		return Array.isArray(r) ? r : [r];
 	}
-	const r = await open({ ...options, defaultPath: await initialPath("importar") });
+	const r = await open({ ...options, defaultPath: await initialPath("import") });
 	if (!r) return null;
 	const paths = Array.isArray(r) ? r : [r];
-	if (paths[0]) remember("importar", paths[0]);
+	if (paths[0]) remember("import", paths[0]);
 	return paths;
 }
 
@@ -108,8 +109,8 @@ export async function saveForExport(
 			defaultPath: name,
 		});
 	}
-	const r = await save({ ...options, defaultPath: await initialPath("exportar", name) });
-	if (r) remember("exportar", r);
+	const r = await save({ ...options, defaultPath: await initialPath("export", name) });
+	if (r) remember("export", r);
 	return r;
 }
 
@@ -122,11 +123,11 @@ export async function chooseExportFolder(): Promise<string | null> {
 	const r = await open({
 		directory: true,
 		multiple: false,
-		defaultPath: await initialPath("exportar"),
+		defaultPath: await initialPath("export"),
 	});
 	const path = Array.isArray(r) ? r[0] : r;
 	if (!path) return null;
-	remember("exportar", path);
+	remember("export", path);
 	return path;
 }
 
@@ -136,13 +137,13 @@ export async function chooseExportFolder(): Promise<string | null> {
  * What it returns goes as is to `design_export_png`.
  */
 export async function chooseImagesDestination(zip: {
-	titulo: string;
-	nombre: string;
+	title: string;
+	name: string;
 }): Promise<string | null> {
 	if (await isMobile()) {
 		return saveForExport(
-			{ title: zip.titulo, filters: [{ name: "ZIP", extensions: ["zip"] }] },
-			zip.nombre,
+			{ title: zip.title, filters: [{ name: "ZIP", extensions: ["zip"] }] },
+			zip.name,
 		);
 	}
 	return chooseExportFolder();

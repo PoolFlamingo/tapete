@@ -32,20 +32,20 @@ import { ActiveFilters } from "./toolbar";
 
 export type Organized = {
 	visibles: DeckSummary[];
-	grupos: Group[];
-	plegados: Set<string>;
-	plegar: (id: string) => void;
+	groups: Group[];
+	collapsed: Set<string>;
+	collapse: (id: string) => void;
 	/** The ids in on-screen order (without repeats or those in collapsed groups). */
-	enPantalla: string[];
+	onScreen: string[];
 };
 
 /** The library decks filtered, sorted and split into groups according to what the screen says. */
 export function useOrganized(): Organized {
 	const decks = useLibrary((s) => s.decks);
-	const details = useLibrary((s) => s.detalles);
-	const tags = useLibrary((s) => s.etiquetas);
+	const details = useLibrary((s) => s.details);
+	const tags = useLibrary((s) => s.tags);
 	const prefs = usePrefs();
-	const { filtros: filters } = useFilters();
+	const { filters } = useFilters();
 	const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
 	const visibleList = useMemo(
@@ -53,15 +53,15 @@ export function useOrganized(): Organized {
 			sortDecks(
 				filterDecks(decks ?? [], details, tags, filters),
 				details,
-				prefs.orden,
-				prefs.ascendente,
-				prefs.favoritosArriba,
+				prefs.sort,
+				prefs.ascending,
+				prefs.favoritesFirst,
 			),
-		[decks, details, tags, filters, prefs.orden, prefs.ascendente, prefs.favoritosArriba],
+		[decks, details, tags, filters, prefs.sort, prefs.ascending, prefs.favoritesFirst],
 	);
 	const groups = useMemo(
-		() => groupDecks(visibleList, details, tags, prefs.agrupar),
-		[visibleList, details, tags, prefs.agrupar],
+		() => groupDecks(visibleList, details, tags, prefs.groupBy),
+		[visibleList, details, tags, prefs.groupBy],
 	);
 	const onScreen = useMemo(
 		() => [
@@ -80,10 +80,10 @@ export function useOrganized(): Organized {
 		});
 	return {
 		visibles: visibleList,
-		grupos: groups,
-		plegados: collapsed,
-		plegar: toggleCollapsed,
-		enPantalla: onScreen,
+		groups: groups,
+		collapsed: collapsed,
+		collapse: toggleCollapsed,
+		onScreen: onScreen,
 	};
 }
 
@@ -91,23 +91,17 @@ export function useOrganized(): Organized {
  * What is below the bar: the filter chips, the decks (in groups, as a grid or a list) and the
  * footer. `flotante` goes on top, at the bottom edge (the library's selection bar).
  */
-export function DecksArea({
-	org: organized,
-	flotante: floating,
-}: {
-	org: Organized;
-	flotante?: ReactNode;
-}) {
+export function DecksArea({ org: organized, floating }: { org: Organized; floating?: ReactNode }) {
 	const { t } = useLang();
 	const decks = useLibrary((s) => s.decks);
-	const counting = useLibrary((s) => s.contando);
+	const counting = useLibrary((s) => s.counting);
 	const prefs = usePrefs();
-	const { filtros: filters, limpiar: clear } = useFilters();
+	const { filters, clear } = useFilters();
 	const anchor = useAnchor("decks");
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const totalDecks = decks?.length ?? 0;
-	const ViewComponent = prefs.vista === "lista" ? ListView : GridView;
-	const isGrouped = prefs.agrupar !== "ninguno";
+	const ViewComponent = prefs.view === "list" ? ListView : GridView;
+	const isGrouped = prefs.groupBy !== "none";
 	return (
 		<div className="relative flex min-w-0 flex-1 flex-col" data-tutorial={anchor}>
 			<ActiveFilters />
@@ -128,7 +122,7 @@ export function DecksArea({
 								</EmptyDescription>
 							</EmptyHeader>
 							<EmptyContent>
-								<Button size="sm" onClick={() => useUi.getState().setVista("deck")}>
+								<Button size="sm" onClick={() => useUi.getState().setView("deck")}>
 									<Icon icon="lucide:plus" className="size-4" />
 									{t("Start a deck")}
 								</Button>
@@ -158,27 +152,27 @@ export function DecksArea({
 						</Empty>
 					) : (
 						<div className="flex flex-col gap-2.5 p-2.5">
-							{organized.grupos.map((g) =>
+							{organized.groups.map((g) =>
 								isGrouped ? (
 									<section key={g.id} className="flex flex-col gap-2.5">
 										<button
 											type="button"
-											onClick={() => organized.plegar(g.id)}
+											onClick={() => organized.collapse(g.id)}
 											className="flex items-center gap-2 self-start rounded-md px-1 py-0.5 text-xs font-semibold hover:bg-accent [[data-tactil]_&]:min-h-11"
 										>
 											<Icon
 												icon="lucide:chevron-right"
 												className={cn(
 													"size-3.5 text-muted-foreground transition-transform",
-													!organized.plegados.has(g.id) && "rotate-90",
+													!organized.collapsed.has(g.id) && "rotate-90",
 												)}
 											/>
-											<GroupTitle clave={g.clave} contando={counting} />
+											<GroupTitle group={g.key} counting={counting} />
 											<span className="font-mono text-[10px] font-normal text-muted-foreground tabular-nums">
 												{g.decks.length}
 											</span>
 										</button>
-										{!organized.plegados.has(g.id) && <ViewComponent decks={g.decks} />}
+										{!organized.collapsed.has(g.id) && <ViewComponent decks={g.decks} />}
 									</section>
 								) : (
 									<ViewComponent key={g.id} decks={g.decks} />
@@ -194,9 +188,9 @@ export function DecksArea({
 }
 
 /** A group's title according to what it is of. */
-function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contando: boolean }) {
+function GroupTitle({ group: c, counting }: { group: GroupKey; counting: boolean }) {
 	const { t } = useLang();
-	switch (c.tipo) {
+	switch (c.kind) {
 		case "todos":
 			return <span>{t("All decks")}</span>;
 		case "etiqueta":
@@ -206,15 +200,15 @@ function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contand
 		case "color":
 			return (
 				<span className="flex items-center gap-1.5">
-					<ColorIdentityPips colores={c.colores} />
-					{t(colorsName(c.colores))}
+					<ColorIdentityPips colors={c.colors} />
+					{t(colorsName(c.colors))}
 				</span>
 			);
 		case "clase":
-			return <span>{t(DECK_KINDS[c.clase])}</span>;
+			return <span>{t(DECK_KINDS[c.deckKind])}</span>;
 		case "idioma":
-			return c.idioma ? (
-				<span>{t(LANGUAGES[c.idioma] ?? c.idioma.toUpperCase())}</span>
+			return c.language ? (
+				<span>{t(LANGUAGES[c.language] ?? c.language.toUpperCase())}</span>
 			) : (
 				<span className="text-muted-foreground">{t("No language")}</span>
 			);
@@ -228,8 +222,8 @@ function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contand
 /** At the bottom: how many are shown, how many cards they add up to and what they would cost. */
 function Footer({ visibles: visibleList, total }: { visibles: DeckSummary[]; total: number }) {
 	const { t } = useLang();
-	const details = useLibrary((s) => s.detalles);
-	const counting = useLibrary((s) => s.contando);
+	const details = useLibrary((s) => s.details);
+	const counting = useLibrary((s) => s.counting);
 	const money = useMoney();
 	let cards = 0;
 	let eur = 0;

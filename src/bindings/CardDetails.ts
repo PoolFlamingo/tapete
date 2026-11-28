@@ -6,8 +6,8 @@ import type { CardDetailsPrices } from "./CardDetailsPrices";
 /**
  * Everything shown about a card.
  */
-export type CardDetails = { id: string, nombre: string, nombreImpreso: string | null, idioma: string, set: string, setNombre: string, numero: string, rareza: string | null, fecha: string | null, 
+export type CardDetails = { id: string, name: string, printedName: string | null, language: string, set: string, setName: string, number: string, rarity: string | null, date: string | null, 
 /**
  * There is one image per face and it can be flipped.
  */
-dobleCara: boolean, caras: Array<CardDetailsFace>, legalidades: Array<CardDetailsLegality>, precios: CardDetailsPrices, };
+doubleFaced: boolean, faces: Array<CardDetailsFace>, legalities: Array<CardDetailsLegality>, prices: CardDetailsPrices, };

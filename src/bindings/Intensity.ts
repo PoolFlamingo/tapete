@@ -3,4 +3,4 @@
 /**
  * How much the ghost bothers. Off by default.
  */
-export type Intensity = "apagado" | "suave" | "realista" | "despiadado";
+export type Intensity = "off" | "gentle" | "realistic" | "ruthless";

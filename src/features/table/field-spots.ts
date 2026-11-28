@@ -17,26 +17,26 @@ export type FieldSpot = { x: number; y: number; z?: number };
 export function battlefieldSpots(
 	ids: readonly CardId[],
 	cards: Record<number, CardView | undefined>,
-	layout: Pick<BoardLayout, "campo" | "carta">,
-): { puestos: Map<CardId, FieldSpot>; hijas: Map<CardId, CardId[]> } {
-	const { w, h } = layout.carta;
+	layout: Pick<BoardLayout, "battlefield" | "card">,
+): { placed: Map<CardId, FieldSpot>; children: Map<CardId, CardId[]> } {
+	const { w, h } = layout.card;
 	const spots = new Map<CardId, FieldSpot>();
 	const childIds = new Map<CardId, CardId[]>();
 	for (const id of ids) {
 		const c = cards[id];
-		const parent = c?.adjuntaA ?? c?.agrupadaBajo ?? null;
+		const parent = c?.attachedTo ?? c?.groupedUnder ?? null;
 		if (parent !== null && cards[parent]?.pos)
 			childIds.set(parent, [...(childIds.get(parent) ?? []), id]);
 	}
 	for (const id of ids) {
 		const c = cards[id];
 		if (!c?.pos) continue;
-		const parent = c.adjuntaA ?? c.agrupadaBajo;
+		const parent = c.attachedTo ?? c.groupedUnder;
 		if (parent !== null && cards[parent]?.pos) continue;
-		const p = posToPx(layout.campo, c.pos);
+		const p = posToPx(layout.battlefield, c.pos);
 		spots.set(id, p);
 		(childIds.get(id) ?? []).forEach((childId, i) => {
-			const piled = cards[childId]?.agrupadaBajo === id;
+			const piled = cards[childId]?.groupedUnder === id;
 			const step = piled ? 4 : PEEK * w;
 			spots.set(childId, {
 				x: p.x - step * (i + 1),
@@ -45,7 +45,7 @@ export function battlefieldSpots(
 			});
 		});
 	}
-	return { puestos: spots, hijas: childIds };
+	return { placed: spots, children: childIds };
 }
 
 /**
@@ -69,8 +69,9 @@ export function withOthersCards(
 	const ownIds = new Set(ids);
 	const others: CardId[] = [];
 	for (const c of Object.values(cards)) {
-		if (!c || ownIds.has(c.id) || c.zona.tipo !== "de" || c.zona.zona !== "campo") continue;
-		const parent = c.adjuntaA ?? c.agrupadaBajo;
+		if (!c || ownIds.has(c.id) || c.zone.type !== "owned" || c.zone.zone !== "battlefield")
+			continue;
+		const parent = c.attachedTo ?? c.groupedUnder;
 		if (parent !== null && ownIds.has(parent)) others.push(c.id);
 	}
 	return others.length === 0 ? [...ids] : [...ids, ...others];

@@ -29,36 +29,36 @@ export const LANGS = [
 export type Lang = (typeof LANGS)[number];
 
 export type Language = {
-	codigo: Lang;
+	code: Lang;
 	/** The name in its language. */
-	nativo: string;
+	native: string;
 	/** ISO code of its flag's country. */
-	pais: string;
+	country: string;
 	/** BCP-47, for `Intl` and `<html lang>`. */
 	locale: string;
 	/** Whether Scryfall has cards printed in this language. */
-	impresas: boolean;
+	printed: boolean;
 };
 
 export const LANGUAGES: readonly Language[] = [
-	{ codigo: "es", nativo: "Español", pais: "ES", locale: "es-ES", impresas: true },
-	{ codigo: "en", nativo: "English", pais: "GB", locale: "en-GB", impresas: true },
-	{ codigo: "fr", nativo: "Français", pais: "FR", locale: "fr-FR", impresas: true },
-	{ codigo: "de", nativo: "Deutsch", pais: "DE", locale: "de-DE", impresas: true },
-	{ codigo: "it", nativo: "Italiano", pais: "IT", locale: "it-IT", impresas: true },
-	{ codigo: "pt", nativo: "Português (Brasil)", pais: "BR", locale: "pt-BR", impresas: true },
-	{ codigo: "ro", nativo: "Română", pais: "RO", locale: "ro-RO", impresas: false },
-	{ codigo: "pl", nativo: "Polski", pais: "PL", locale: "pl-PL", impresas: false },
-	{ codigo: "nl", nativo: "Nederlands", pais: "NL", locale: "nl-NL", impresas: false },
-	{ codigo: "ru", nativo: "Русский", pais: "RU", locale: "ru-RU", impresas: true },
-	{ codigo: "uk", nativo: "Українська", pais: "UA", locale: "uk-UA", impresas: false },
-	{ codigo: "ja", nativo: "日本語", pais: "JP", locale: "ja-JP", impresas: true },
-	{ codigo: "ko", nativo: "한국어", pais: "KR", locale: "ko-KR", impresas: true },
-	{ codigo: "zhs", nativo: "简体中文", pais: "CN", locale: "zh-Hans-CN", impresas: true },
-	{ codigo: "zht", nativo: "繁體中文", pais: "TW", locale: "zh-Hant-TW", impresas: true },
+	{ code: "es", native: "Español", country: "ES", locale: "es-ES", printed: true },
+	{ code: "en", native: "English", country: "GB", locale: "en-GB", printed: true },
+	{ code: "fr", native: "Français", country: "FR", locale: "fr-FR", printed: true },
+	{ code: "de", native: "Deutsch", country: "DE", locale: "de-DE", printed: true },
+	{ code: "it", native: "Italiano", country: "IT", locale: "it-IT", printed: true },
+	{ code: "pt", native: "Português (Brasil)", country: "BR", locale: "pt-BR", printed: true },
+	{ code: "ro", native: "Română", country: "RO", locale: "ro-RO", printed: false },
+	{ code: "pl", native: "Polski", country: "PL", locale: "pl-PL", printed: false },
+	{ code: "nl", native: "Nederlands", country: "NL", locale: "nl-NL", printed: false },
+	{ code: "ru", native: "Русский", country: "RU", locale: "ru-RU", printed: true },
+	{ code: "uk", native: "Українська", country: "UA", locale: "uk-UA", printed: false },
+	{ code: "ja", native: "日本語", country: "JP", locale: "ja-JP", printed: true },
+	{ code: "ko", native: "한국어", country: "KR", locale: "ko-KR", printed: true },
+	{ code: "zhs", native: "简体中文", country: "CN", locale: "zh-Hans-CN", printed: true },
+	{ code: "zht", native: "繁體中文", country: "TW", locale: "zh-Hant-TW", printed: true },
 ];
 
-const BY_CODE = new Map<string, Language>(LANGUAGES.map((i) => [i.codigo, i]));
+const BY_CODE = new Map<string, Language>(LANGUAGES.map((i) => [i.code, i]));
 
 export function isLang(x: unknown): x is Lang {
 	return typeof x === "string" && BY_CODE.has(x);
@@ -79,4 +79,4 @@ export function localeOf(lang: Lang): string {
  */
 export const SCRYFALL_LANGUAGES: readonly Language[] = (
 	["en", "es", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht"] as const
-).map((c) => (c === "pt" ? { ...languageInfo(c), nativo: "Português" } : languageInfo(c)));
+).map((c) => (c === "pt" ? { ...languageInfo(c), native: "Português" } : languageInfo(c)));

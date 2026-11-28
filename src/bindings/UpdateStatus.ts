@@ -8,9 +8,9 @@ export type UpdateStatus = {
  * `false` in development (`pnpm tauri dev`) or if the binary does not come from an installer:
  * there is no package to replace it with.
  */
-soportada: boolean, actual: string, 
+supported: boolean, current: string, 
 /**
  * Android: the system installer installs it, which asks for confirmation and relaunches the
  * app; there is no "restart" (the frontend changes its texts).
  */
-instalaElSistema: boolean, };
+systemInstalls: boolean, };

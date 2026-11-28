@@ -17,14 +17,14 @@ import { moveTo } from "./card-actions";
 /** “Move to position…”: the slot number (1 = the first of the deck). */
 export function MoveToDialog() {
 	const { t } = useLang();
-	const dialog = useUi((s) => s.dialogo);
-	const ids = dialog?.tipo === "moverA" ? dialog.ids : null;
+	const dialog = useUi((s) => s.dialog);
+	const ids = dialog?.kind === "moverA" ? dialog.ids : null;
 	const total = useDeck((s) => s.deck?.cards.length ?? 0);
 	const [pos, setPos] = useState(1);
-	const close = () => useUi.getState().abrir(null);
+	const close = () => useUi.getState().open(null);
 	return (
 		<Dialog open={!!ids} onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog compacto className="sm:max-w-xs" cambiosSinGuardar={false}>
+			<AdaptiveDialog compact className="sm:max-w-xs" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Move to position")}</DialogTitle>
 					<DialogDescription>
@@ -32,12 +32,12 @@ export function MoveToDialog() {
 					</DialogDescription>
 				</DialogHeader>
 				<NumberField
-					valor={pos}
+					value={pos}
 					onChange={(v) => setPos(Math.max(1, Math.min(total, Math.round(v ?? 1))))}
 					min={1}
 					max={total}
-					paso={1}
-					ancho="w-full"
+					step={1}
+					width="w-full"
 					ariaLabel={t("Position")}
 				/>
 				<DialogFooter>

@@ -7,4 +7,4 @@ export type PackVariant = { id: string,
 /**
  * Like `PackStyle::names`.
  */
-nombres: { [key in string]: string }, };
+names: { [key in string]: string }, };

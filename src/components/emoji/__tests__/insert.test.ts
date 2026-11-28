@@ -4,23 +4,23 @@ import { pickerLanguage } from "../language";
 
 describe("inserting an emoji where the cursor is", () => {
 	it("in the middle, with a collapsed cursor", () => {
-		expect(insertAtCursor("holamundo", 4, 4, "👋")).toEqual({ texto: "hola👋mundo", cursor: 6 });
+		expect(insertAtCursor("holamundo", 4, 4, "👋")).toEqual({ text: "hola👋mundo", cursor: 6 });
 	});
 	it("replaces the selection", () => {
-		expect(insertAtCursor("hola mundo", 5, 10, "🌍")).toEqual({ texto: "hola 🌍", cursor: 7 });
+		expect(insertAtCursor("hola mundo", 5, 10, "🌍")).toEqual({ text: "hola 🌍", cursor: 7 });
 	});
 	it("without a known cursor, at the end", () => {
-		expect(insertAtCursor("hola", null, null, "!")).toEqual({ texto: "hola!", cursor: 5 });
+		expect(insertAtCursor("hola", null, null, "!")).toEqual({ text: "hola!", cursor: 5 });
 	});
 	it("out-of-range positions are clamped", () => {
-		expect(insertAtCursor("ab", 9, 1, "x")).toEqual({ texto: "abx", cursor: 3 });
-		expect(insertAtCursor("ab", -3, -1, "x")).toEqual({ texto: "xab", cursor: 1 });
+		expect(insertAtCursor("ab", 9, 1, "x")).toEqual({ text: "abx", cursor: 3 });
+		expect(insertAtCursor("ab", -3, -1, "x")).toEqual({ text: "xab", cursor: 1 });
 	});
 	it("if it does not fit, nothing changes (not even half an emoji)", () => {
 		expect(insertAtCursor("abc", 3, 3, "👍", 4)).toBeNull();
-		expect(insertAtCursor("abc", 3, 3, "👍", 5)).toEqual({ texto: "abc👍", cursor: 5 });
+		expect(insertAtCursor("abc", 3, 3, "👍", 5)).toEqual({ text: "abc👍", cursor: 5 });
 		// Replacing a selection frees up room.
-		expect(insertAtCursor("abcd", 0, 2, "👍", 4)).toEqual({ texto: "👍cd", cursor: 2 });
+		expect(insertAtCursor("abcd", 0, 2, "👍", 4)).toEqual({ text: "👍cd", cursor: 2 });
 	});
 });
 

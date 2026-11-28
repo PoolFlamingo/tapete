@@ -56,7 +56,7 @@ const TOUCH_HANDLE =
  * height and the form to its right; and the toolbar items, in the “⋯”.
  */
 export function DesignScreen() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const cards = useDeck((s) => s.deck?.cards);
 	const lang = useDeck((s) => s.deck?.settings.designLang ?? "es");
 	const deckId = useDeck((s) => s.deck?.id);
@@ -68,8 +68,8 @@ export function DesignScreen() {
 	const [fontsVersion, setFontsVersion] = useState(0);
 	const setLang = (l: DesignLang) =>
 		void setDesignLanguage(l, t, message).then(() => setFontsVersion((v) => v + 1));
-	const designing = useUi((s) => s.disenando);
-	const { tamano: sizeClass, tactil: isTouch, horizontal } = useFormFactor();
+	const designing = useUi((s) => s.designing);
+	const { size: sizeClass, touch: isTouch, horizontal } = useFormFactor();
 	const mobile = sizeClass === "movil";
 	// Three panels only fit on desktop; on a tablet the list comes up in a sheet. Tablet only with a
 	// finger (like `app-shell`): a 960–1023 px desktop window with a mouse counts as “tablet” by
@@ -81,10 +81,10 @@ export function DesignScreen() {
 		id: listInSheet ? "proxybuilder.paneles.disenar2" : "proxybuilder.paneles.disenar",
 		storage: localStorage,
 	});
-	const { ref: mobileRef, alto: height, escribiendo: typing } = useVisibleHeight(mobile);
+	const { ref: mobileRef, height, typing } = useVisibleHeight(mobile);
 	const groups = useMemo(() => groupCards(cards ?? []), [cards]);
 	const group = useMemo(
-		() => groups.find((g) => g.cartas.some((c) => c.id === designing)) ?? null,
+		() => groups.find((g) => g.cards.some((c) => c.id === designing)) ?? null,
 		[groups, designing],
 	);
 	const [face, setFace] = useState(0);
@@ -96,12 +96,12 @@ export function DesignScreen() {
 		() => ({ colecciones: collections, packs, simbolos: symbols, versionLetras: fontsVersion }),
 		[collections, packs, symbols, fontsVersion],
 	);
-	const byCopies = useUi((s) => s.disenarCopias);
+	const byCopies = useUi((s) => s.designCopies);
 	// The copy being designed is the card that `disenando` points to.
-	const copy = Math.max(0, group?.cartas.findIndex((c) => c.id === designing) ?? 0);
+	const copy = Math.max(0, group?.cards.findIndex((c) => c.id === designing) ?? 0);
 	const b = useDraft(group, face, lang, copy, resources);
 	const summary = useSummary(b.design, face, lang);
-	const dialog = useUi((s) => s.dialogo);
+	const dialog = useUi((s) => s.dialog);
 
 	// Collections and packs (reloaded on closing their dialogs and after downloading the original
 	// frames).
@@ -122,8 +122,8 @@ export function DesignScreen() {
 		call("symbols_status", { refresh: false })
 			.then((s) => {
 				// Just downloaded: the preview is painted again with them.
-				setSymbols(s.fecha);
-				if (s.cargados === 0)
+				setSymbols(s.date);
+				if (s.loaded === 0)
 					toast.warning(t("No mana symbols: an internet connection is needed the first time."));
 			})
 			.catch(() => {});
@@ -133,19 +133,19 @@ export function DesignScreen() {
 	useEffect(() => {
 		setFace(0);
 		// With separate copies, only the current copy is saved.
-		setOnlyThis(useUi.getState().disenarCopias);
-	}, [group?.clave]);
+		setOnlyThis(useUi.getState().designCopies);
+	}, [group?.key]);
 
-	const eligible = useMemo(() => groups.filter((g) => g.vinculada), [groups]);
+	const eligible = useMemo(() => groups.filter((g) => g.linked), [groups]);
 	// With no card chosen (entering from the bar), the first one that can be designed.
 	useEffect(() => {
-		if (!group && eligible[0]?.cartas[0]) useUi.getState().disenar(eligible[0].cartas[0].id);
+		if (!group && eligible[0]?.cards[0]) useUi.getState().design(eligible[0].cards[0].id);
 	}, [group, eligible]);
 	const go = useCallback(
 		(id: string) => {
 			// Within the same card it is another copy: only that one is saved.
-			if (group?.cartas.some((c) => c.id === id)) setOnlyThis(true);
-			useUi.getState().disenar(id);
+			if (group?.cards.some((c) => c.id === id)) setOnlyThis(true);
+			useUi.getState().design(id);
 		},
 		[group],
 	);
@@ -186,8 +186,8 @@ export function DesignScreen() {
 
 	// Saves the card (and the copies involved); `false` if it could not be saved.
 	const saveCard = async () => {
-		const ok = await b.guardar(!onlyThis);
-		if (ok) useUi.getState().anunciar(t("Design saved"));
+		const ok = await b.save(!onlyThis);
+		if (ok) useUi.getState().announce(t("Design saved"));
 		return ok;
 	};
 	const save = async (next: boolean) => {
@@ -200,15 +200,15 @@ export function DesignScreen() {
 	const hasChanges = b.cambiado;
 	useEffect(() => {
 		if (!hasChanges) return;
-		useEditing.getState().poner({ guardar: () => saveNow.current() });
-		return () => useEditing.getState().poner(null);
+		useEditing.getState().set({ save: () => saveNow.current() });
+		return () => useEditing.getState().set(null);
 	}, [hasChanges]);
 
 	// The second part of an adventure or a flip card shows the art of the first one: moving it moves
 	// that one.
-	const artFace = summary?.artePropio === false ? 0 : face;
+	const artFace = summary?.ownArt === false ? 0 : face;
 	const framing = (framing: ArtFraming) =>
-		b.cambiar((d) => {
+		b.change((d) => {
 			const art = d.faces[artFace]?.art;
 			if (!art) return d;
 			return {
@@ -220,21 +220,21 @@ export function DesignScreen() {
 	// Another copy of the card with this one's design, marked as a design variant (it prints, but
 	// does not count towards the deck), and on to designing it.
 	const createVariant = async () => {
-		const current = group?.cartas[copy];
+		const current = group?.cards[copy];
 		if (!current) return;
 		// What has been done so far is saved first, so that the variant starts from it.
-		if (b.cambiado && !(await b.guardar(false))) return;
+		if (b.cambiado && !(await b.save(false))) return;
 		const id = newId();
-		useDeck.getState().setCartas((cs) => withVariant(cs, current.id, id));
+		useDeck.getState().setCards((cs) => withVariant(cs, current.id, id));
 		setOnlyThis(true);
-		useUi.getState().disenar(id);
+		useUi.getState().design(id);
 		useUi
 			.getState()
-			.anunciar(t("Variant created (copy {n})", { n: (group?.cartas.length ?? 0) + 1 }));
+			.announce(t("Variant created (copy {n})", { n: (group?.cards.length ?? 0) + 1 }));
 	};
 
-	const copies = group?.cartas.length ?? 0;
-	const hasDesign = !!group?.cartas[copy]?.design;
+	const copies = group?.cards.length ?? 0;
+	const hasDesign = !!group?.cards[copy]?.design;
 	const currentName = group ? nameOf(group, lang, t("Unnamed card")) : t("Deck cards");
 
 	// The pieces that on desktop go in the form footer and on mobile in the “This card” sheet.
@@ -243,7 +243,7 @@ export function DesignScreen() {
 			{copies > 1 && (
 				<>
 					<span className="text-xs text-muted-foreground">{t("Copy:")}</span>
-					{group.cartas.map((c, i) => (
+					{group.cards.map((c, i) => (
 						<Button
 							key={c.id}
 							size="sm"
@@ -264,7 +264,7 @@ export function DesignScreen() {
 			)}
 			<WithHelp
 				className={cn(!mobile && "[[data-tactil]_&]:ml-auto")}
-				claseAyuda={LARGE_HELP}
+				helpClassName={LARGE_HELP}
 				content={t(
 					"Adds another copy of this card with a copy of this design, marked as a design variant: it is printed but does not count towards the deck. What you have so far is saved first.",
 				)}
@@ -295,7 +295,7 @@ export function DesignScreen() {
 				<Checkbox
 					checked={byCopies}
 					onCheckedChange={(v) => {
-						useUi.getState().setPreferencia("disenarCopias", v === true);
+						useUi.getState().setPreference("designCopies", v === true);
 						setOnlyThis(v === true);
 					}}
 				/>
@@ -305,7 +305,7 @@ export function DesignScreen() {
 	);
 	const removeButton = hasDesign && (
 		<WithHelp
-			claseAyuda={LARGE_HELP}
+			helpClassName={LARGE_HELP}
 			content={t("Removes the design and leaves the card as it was.")}
 		>
 			<Button
@@ -313,7 +313,7 @@ export function DesignScreen() {
 				variant="ghost"
 				onClick={() => {
 					setMoreOpen(false);
-					b.quitar(!onlyThis);
+					b.remove(!onlyThis);
 				}}
 			>
 				<Icon icon="lucide:trash-2" />
@@ -326,7 +326,7 @@ export function DesignScreen() {
 			<Button
 				size="sm"
 				variant="ghost"
-				onClick={b.descartar}
+				onClick={b.discard}
 				disabled={!b.cambiado}
 				aria-label={t("Discard the changes")}
 			>
@@ -367,26 +367,26 @@ export function DesignScreen() {
 			<div className="min-h-0 flex-1">
 				<DesignPreview
 					design={b.design}
-					huella={b.huella}
-					alDia={b.alDia}
-					recursos={resources}
-					avisos={b.avisos}
+					fingerprint={b.fingerprint}
+					upToDate={b.upToDate}
+					resources={resources}
+					notices={b.notices}
 					lang={lang}
 					setLang={setLang}
-					cara={face}
-					setCara={setFace}
-					caraArte={artFace}
-					onEncuadre={framing}
-					cargando={b.cargando}
-					carasImpresas={summary?.carasImpresas ?? 1}
-					compacta={mobile}
+					face={face}
+					setFace={setFace}
+					artFace={artFace}
+					onFraming={framing}
+					loading={b.loading}
+					printedFaces={summary?.printedFaces ?? 1}
+					compact={mobile}
 				/>
 			</div>
 		</div>
 	);
 	const noCard = (
 		<div className="flex h-full items-center justify-center p-6 text-center text-xs text-muted-foreground">
-			{b.cargando ? (
+			{b.loading ? (
 				<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
 			) : (
 				t("Pick a card from the list to design it.")
@@ -400,20 +400,20 @@ export function DesignScreen() {
 			<Dialog open={listOpen} onOpenChange={setListOpen}>
 				{listOpen && (
 					<Sheet
-						lado={mobile ? "abajo" : "derecha"}
+						side={mobile ? "abajo" : "derecha"}
 						className={cn(MENU_SHEET_CLASSES, mobile && "h-[85dvh]")}
 					>
 						<SheetHeader
-							titulo={t("Deck cards")}
-							descripcion={t("Choose the card you want to design.")}
+							title={t("Deck cards")}
+							description={t("Choose the card you want to design.")}
 						/>
 						<div className="min-h-0 flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 							<CardList
-								grupos={groups}
-								elegido={group?.clave ?? null}
-								onElegir={(g) => {
+								groups={groups}
+								chosen={group?.key ?? null}
+								onPick={(g) => {
 									setListOpen(false);
-									if (g.cartas[0]) jumpTo(g.cartas[0].id);
+									if (g.cards[0]) jumpTo(g.cards[0].id);
 								}}
 							/>
 						</div>
@@ -422,10 +422,10 @@ export function DesignScreen() {
 			</Dialog>
 			{/* Mobile: what is in the desktop toolbar, and the copies of the card. */}
 			<MenuSheet
-				abierta={moreOpen}
-				onCerrar={() => setMoreOpen(false)}
-				titulo={t("Card options")}
-				sinRelleno
+				isOpen={moreOpen}
+				onClose={() => setMoreOpen(false)}
+				title={t("Card options")}
+				noFill
 			>
 				{b.design && (
 					<div className="flex flex-col gap-3 border-b px-4 pt-2 pb-3">
@@ -438,46 +438,46 @@ export function DesignScreen() {
 					{t("The whole deck")}
 				</span>
 				<MenuRow
-					icono="lucide:hash"
-					texto={t("Renumber")}
-					detalle={t("Renumbers the cards in deck order (hand-written numbers stay).")}
+					icon="lucide:hash"
+					text={t("Renumber")}
+					detail={t("Renumbers the cards in deck order (hand-written numbers stay).")}
 					onClick={() => renumber(t, message)}
 					disabled={!cards?.some((c) => c.design)}
 				/>
 				<MenuRow
-					icono="lucide:wand-2"
-					texto={t("Design the deck")}
-					onClick={() => useUi.getState().abrir({ tipo: "disenarDeck" })}
+					icon="lucide:wand-2"
+					text={t("Design the deck")}
+					onClick={() => useUi.getState().open({ kind: "disenarDeck" })}
 				/>
 				<MenuRow
-					icono="lucide:image-down"
-					texto={t("Export images")}
-					onClick={() => useUi.getState().abrir({ tipo: "exportarPng" })}
+					icon="lucide:image-down"
+					text={t("Export images")}
+					onClick={() => useUi.getState().open({ kind: "exportarPng" })}
 					disabled={!cards?.some((c) => c.design)}
 				/>
 				<MenuRow
-					icono="lucide:library"
-					texto={t("Collections")}
-					onClick={() => useUi.getState().abrir({ tipo: "colecciones" })}
+					icon="lucide:library"
+					text={t("Collections")}
+					onClick={() => useUi.getState().open({ kind: "colecciones" })}
 				/>
 				<MenuRow
-					icono="lucide:sliders-horizontal"
-					texto={t("Fonts, frames and symbols")}
-					onClick={() => useUi.getState().abrir({ tipo: "recursosDiseno" })}
+					icon="lucide:sliders-horizontal"
+					text={t("Fonts, frames and symbols")}
+					onClick={() => useUi.getState().open({ kind: "recursosDiseno" })}
 				/>
 			</MenuSheet>
 			<ConfirmDialog
-				abierto={!!pending}
-				onCerrar={() => setPending(null)}
-				titulo={t("Discard the changes?")}
-				descripcion={t("This card has unsaved changes.")}
-				accion={t("Discard")}
-				destructiva
-				onConfirmar={() => {
+				isOpen={!!pending}
+				onClose={() => setPending(null)}
+				title={t("Discard the changes?")}
+				description={t("This card has unsaved changes.")}
+				action={t("Discard")}
+				destructive
+				onConfirm={() => {
 					pending?.();
 				}}
-				accionAlternativa={{
-					texto: t("Save and continue"),
+				alternativeAction={{
+					text: t("Save and continue"),
 					onClick: async () => {
 						const ok = await saveNow.current();
 						if (ok) pending?.();
@@ -530,7 +530,7 @@ export function DesignScreen() {
 					<Icon icon="lucide:chevron-right" />
 				</Button>
 				<span className="flex size-7 shrink-0 items-center justify-center">
-					<SaveIndicator compacto />
+					<SaveIndicator compact />
 				</span>
 				<Button
 					size="sm"
@@ -547,13 +547,13 @@ export function DesignScreen() {
 				{b.design ? (
 					<Form
 						design={b.design}
-						cambiar={b.cambiar}
-						cara={face}
-						setCara={setFace}
-						colecciones={collections}
+						change={b.change}
+						face={face}
+						setFace={setFace}
+						collections={collections}
 						packs={packs}
-						onColeccion={(c) => setCollections((cs) => cs.map((x) => (x.id === c.id ? c : x)))}
-						resumen={summary}
+						onCollection={(c) => setCollections((cs) => cs.map((x) => (x.id === c.id ? c : x)))}
+						summary={summary}
 					/>
 				) : (
 					noCard
@@ -640,7 +640,7 @@ export function DesignScreen() {
 				{!isTouch && <span className="text-[11px] text-muted-foreground">Alt+← / Alt+→</span>}
 				<div className="ml-auto flex items-center gap-1.5 [[data-tactil]_&]:flex-wrap">
 					<WithHelp
-						claseAyuda={LARGE_HELP}
+						helpClassName={LARGE_HELP}
 						content={t("Renumbers the cards in deck order (hand-written numbers stay).")}
 					>
 						<Button
@@ -656,7 +656,7 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "disenarDeck" })}
+						onClick={() => useUi.getState().open({ kind: "disenarDeck" })}
 					>
 						<Icon icon="lucide:wand-2" />
 						{t("Design the deck")}
@@ -664,7 +664,7 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "exportarPng" })}
+						onClick={() => useUi.getState().open({ kind: "exportarPng" })}
 						disabled={!cards?.some((c) => c.design)}
 					>
 						<Icon icon="lucide:image-down" />
@@ -673,14 +673,14 @@ export function DesignScreen() {
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "colecciones" })}
+						onClick={() => useUi.getState().open({ kind: "colecciones" })}
 					>
 						{t("Collections")}
 					</Button>
 					<Button
 						size="sm"
 						variant="ghost"
-						onClick={() => useUi.getState().abrir({ tipo: "recursosDiseno" })}
+						onClick={() => useUi.getState().open({ kind: "recursosDiseno" })}
 					>
 						<Icon icon="lucide:sliders-horizontal" />
 						{t("Fonts, frames and symbols")}
@@ -697,35 +697,35 @@ export function DesignScreen() {
 			>
 				{!listInSheet && (
 					<>
-						<ResizablePanel id="lista" defaultSize="22" minSize={220}>
+						<ResizablePanel id="list" defaultSize="22" minSize={220}>
 							<CardList
-								grupos={groups}
-								elegido={group?.clave ?? null}
-								onElegir={(g) => g.cartas[0] && jumpTo(g.cartas[0].id)}
+								groups={groups}
+								chosen={group?.key ?? null}
+								onPick={(g) => g.cards[0] && jumpTo(g.cards[0].id)}
 							/>
 						</ResizablePanel>
 						<ResizableHandle withHandle className={TOUCH_HANDLE} />
 					</>
 				)}
-				<ResizablePanel id="vista" minSize={320}>
+				<ResizablePanel id="preview" minSize={320}>
 					{designPreview}
 				</ResizablePanel>
 				<ResizableHandle withHandle className={TOUCH_HANDLE} />
-				<ResizablePanel id="formulario" defaultSize={listInSheet ? "40" : "30"} minSize={300}>
+				<ResizablePanel id="form" defaultSize={listInSheet ? "40" : "30"} minSize={300}>
 					{b.design ? (
 						<div className="flex h-full flex-col">
 							<div className="min-h-0 flex-1">
 								<Form
 									design={b.design}
-									cambiar={b.cambiar}
-									cara={face}
-									setCara={setFace}
-									colecciones={collections}
+									change={b.change}
+									face={face}
+									setFace={setFace}
+									collections={collections}
 									packs={packs}
-									onColeccion={(c) =>
+									onCollection={(c) =>
 										setCollections((cs) => cs.map((x) => (x.id === c.id ? c : x)))
 									}
-									resumen={summary}
+									summary={summary}
 								/>
 							</div>
 							<div

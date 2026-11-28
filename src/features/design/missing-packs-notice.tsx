@@ -23,7 +23,7 @@ export function MissingPacksNotice({
 	deckId: string | null | undefined;
 	className?: string;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [missing, setMissing] = useState<MissingPack[]>([]);
 	const [downloading, setDownloading] = useState(false);
 	const originalsVersion = useOriginalFrames((s) => s.version);
@@ -51,8 +51,8 @@ export function MissingPacksNotice({
 		setDownloading(true);
 		try {
 			for (const p of missing) {
-				if (p.original) await useOriginalFrames.getState().descargar();
-				else await useDownloadablePacks.getState().descargar(p.id);
+				if (p.original) await useOriginalFrames.getState().download();
+				else await useDownloadablePacks.getState().download(p.id);
 			}
 		} catch (e) {
 			toast.error(message(e));
@@ -72,7 +72,7 @@ export function MissingPacksNotice({
 			<Icon icon="lucide:triangle-alert" className="size-4 shrink-0 text-amber-500" />
 			<span className="min-w-0 flex-1">
 				{t("The {packs} frames are missing: these cards are drawn with the house frames.", {
-					packs: missing.map((p) => p.nombre).join(", "),
+					packs: missing.map((p) => p.name).join(", "),
 				})}
 			</span>
 			<Button size="sm" variant="outline" disabled={downloading} onClick={() => void download()}>

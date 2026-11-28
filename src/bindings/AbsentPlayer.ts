@@ -4,8 +4,8 @@ import type { PlayerId } from "./PlayerId";
 /**
  * A player of the game who is not connected with the host (G8).
  */
-export type AbsentPlayer = { jugador: PlayerId, 
+export type AbsentPlayer = { player: PlayerId, 
 /**
  * For how long, in milliseconds (on the host's clock).
  */
-haceMs: number, };
+agoMs: number, };

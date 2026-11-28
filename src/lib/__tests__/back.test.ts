@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBack } from "@/lib/back";
 
 function mount(layer = false) {
-	const e = { capaAbierta: vi.fn(() => layer), cerrarCapa: vi.fn() };
+	const e = { openLayer: vi.fn(() => layer), closeLayer: vi.fn() };
 	return { e, a: createBack(e) };
 }
 
@@ -12,7 +12,7 @@ describe("createBack", () => {
 		const m = vi.fn();
 		a.registrar(m);
 		expect(a.atras()).toBe("capa");
-		expect(e.cerrarCapa).toHaveBeenCalled();
+		expect(e.closeLayer).toHaveBeenCalled();
 		expect(m).not.toHaveBeenCalled();
 	});
 

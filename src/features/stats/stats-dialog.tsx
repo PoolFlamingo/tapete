@@ -44,16 +44,16 @@ type Tab = "resumen" | "mana" | "tipos" | "funciones" | "probabilidades" | "prec
  * missing and refreshes prices older than a day). Here they are only painted, split into tabs.
  */
 export function StatsDialog() {
-	const isOpen = useUi((s) => s.dialogo?.tipo === "estadisticas");
+	const isOpen = useUi((s) => s.dialog?.kind === "estadisticas");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
 }
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const cards = useDeck((s) => s.deck?.cards);
 	const deckId = useDeck((s) => s.deck?.id ?? null);
 	// The format chosen by hand is saved with the deck (as in the library).
@@ -68,7 +68,7 @@ function Content() {
 		setKindState(k);
 		if (deckId)
 			call("deck_kind_set", { decks: [deckId], kind: k })
-				.then(() => useLibrary.getState().refrescar())
+				.then(() => useLibrary.getState().refresh())
 				.catch(() => {});
 	};
 	const [s, setS] = useState<DeckStats | null>(null);
@@ -76,7 +76,7 @@ function Content() {
 	const [error, setError] = useState<unknown>(null);
 	const [tab, setTab] = useState<Tab>("resumen");
 	// On mobile the tabs are a list that goes into each section (`null` = the list).
-	const { tamano: size, horizontal } = useFormFactor();
+	const { size, horizontal } = useFormFactor();
 	const mobile = size === "movil";
 	const [entered, setEntered] = useState<Tab | null>(null);
 	const inSection = mobile && entered !== null;
@@ -99,20 +99,20 @@ function Content() {
 		};
 	}, [cards, kind, attempt]);
 
-	const tabs: { valor: Tab; texto: string; icono: string }[] = [
-		{ valor: "resumen", texto: t("Overview"), icono: "lucide:layout-dashboard" },
-		{ valor: "mana", texto: t("Mana"), icono: "lucide:droplet" },
-		{ valor: "tipos", texto: t("Types"), icono: "lucide:shapes" },
-		{ valor: "funciones", texto: t("Roles"), icono: "lucide:wrench" },
-		{ valor: "probabilidades", texto: t("Probabilities"), icono: "lucide:dices" },
-		{ valor: "precios", texto: t("Prices"), icono: "lucide:coins" },
-		{ valor: "legalidad", texto: t("Legality"), icono: "lucide:scale" },
+	const tabs: { value: Tab; text: string; icon: string }[] = [
+		{ value: "resumen", text: t("Overview"), icon: "lucide:layout-dashboard" },
+		{ value: "mana", text: t("Mana"), icon: "lucide:droplet" },
+		{ value: "tipos", text: t("Types"), icon: "lucide:shapes" },
+		{ value: "funciones", text: t("Roles"), icon: "lucide:wrench" },
+		{ value: "probabilidades", text: t("Probabilities"), icon: "lucide:dices" },
+		{ value: "precios", text: t("Prices"), icon: "lucide:coins" },
+		{ value: "legalidad", text: t("Legality"), icon: "lucide:scale" },
 	];
 
 	return (
 		<AdaptiveDialog
 			className="flex h-[88vh] flex-col sm:max-w-5xl [&_button[data-slot=tooltip-trigger]]:text-xs"
-			cambiosSinGuardar={false}
+			unsavedChanges={false}
 			onEscapeKeyDown={backOnEscape(inSection, () => setEntered(null))}
 		>
 			<DialogHeader className="pr-6">
@@ -147,8 +147,8 @@ function Content() {
 						{!mobile && (
 							<TabsList>
 								{tabs.map((p) => (
-									<TabsTrigger key={p.valor} value={p.valor}>
-										{p.texto}
+									<TabsTrigger key={p.value} value={p.value}>
+										{p.text}
 									</TabsTrigger>
 								))}
 							</TabsList>
@@ -156,8 +156,8 @@ function Content() {
 						{inlineSection && (
 							<div className="min-w-0 flex-1">
 								<SectionBar
-									titulo={tabs.find((p) => p.valor === entered)?.texto ?? ""}
-									onVolver={() => setEntered(null)}
+									title={tabs.find((p) => p.value === entered)?.text ?? ""}
+									onBack={() => setEntered(null)}
 								/>
 							</div>
 						)}
@@ -204,8 +204,8 @@ function Content() {
 					<DialogCuerpo>
 						{mobile && entered === null && (
 							<SectionList
-								secciones={tabs.map((p) => ({ id: p.valor, titulo: p.texto, icono: p.icono }))}
-								onElegir={(id) => {
+								sections={tabs.map((p) => ({ id: p.value, title: p.text, icon: p.icon }))}
+								onPick={(id) => {
 									setTab(id as Tab);
 									setEntered(id as Tab);
 								}}
@@ -214,15 +214,15 @@ function Content() {
 						{inSection && !inlineSection && (
 							<div className="pb-2.5">
 								<SectionBar
-									titulo={tabs.find((p) => p.valor === entered)?.texto ?? ""}
-									onVolver={() => setEntered(null)}
+									title={tabs.find((p) => p.value === entered)?.text ?? ""}
+									onBack={() => setEntered(null)}
 								/>
 							</div>
 						)}
 						{!(mobile && entered === null) && (
 							<>
 								<TabsContent value="resumen">
-									<Overview s={s} moneda={currency} />
+									<Overview s={s} coin={currency} />
 								</TabsContent>
 								<TabsContent value="mana">
 									<Mana s={s} />
@@ -237,7 +237,7 @@ function Content() {
 									<ProbabilitiesTab s={s} />
 								</TabsContent>
 								<TabsContent value="precios">
-									<PriceList s={s} moneda={currency} />
+									<PriceList s={s} coin={currency} />
 								</TabsContent>
 								<TabsContent value="legalidad">
 									<LegalityTab s={s} />

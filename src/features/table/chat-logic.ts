@@ -18,13 +18,13 @@ export const MAX_CHAT = 500;
 export const BUBBLE_MS = 6_000;
 
 /** The one-click quick messages, with their text and key (Alt+1…6). */
-export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla: string }[] = [
-	{ tipo: "espera", texto: markForTranslation("Wait"), tecla: "Alt+1" },
-	{ tipo: "respondo", texto: markForTranslation("I respond"), tecla: "Alt+2" },
-	{ tipo: "ok", texto: markForTranslation("OK"), tecla: "Alt+3" },
-	{ tipo: "paso", texto: markForTranslation("Pass"), tecla: "Alt+4" },
-	{ tipo: "tuTurno", texto: markForTranslation("Your turn"), tecla: "Alt+5" },
-	{ tipo: "pienso", texto: markForTranslation("Thinking##let me think"), tecla: "Alt+6" },
+export const QUICK_MESSAGES: readonly { kind: QuickMessage; text: string; keyName: string }[] = [
+	{ kind: "wait", text: markForTranslation("Wait"), keyName: "Alt+1" },
+	{ kind: "responding", text: markForTranslation("I respond"), keyName: "Alt+2" },
+	{ kind: "ok", text: markForTranslation("OK"), keyName: "Alt+3" },
+	{ kind: "pass", text: markForTranslation("Pass"), keyName: "Alt+4" },
+	{ kind: "yourTurn", text: markForTranslation("Your turn"), keyName: "Alt+5" },
+	{ kind: "letMeThink", text: markForTranslation("Thinking##let me think"), keyName: "Alt+6" },
 ];
 
 /**
@@ -32,55 +32,56 @@ export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla
  * go as engine quick messages, not as free text: each player reads them in their
  * own language (`t()`), even if the sender uses another.
  */
-export const FRIENDLY_MESSAGES: readonly { tipo: QuickMessage; texto: string }[] = [
-	{ tipo: "holaATodos", texto: markForTranslation("Hi everyone!") },
-	{ tipo: "buenaPartida", texto: markForTranslation("Good game!") },
-	{ tipo: "buenaJugada", texto: markForTranslation("Nice play!") },
-	{ tipo: "jugadon", texto: markForTranslation("What a play!") },
-	{ tipo: "quePasada", texto: markForTranslation("That was awesome!") },
-	{ tipo: "gracias", texto: markForTranslation("Thanks!") },
-	{ tipo: "suerte", texto: markForTranslation("Good luck!") },
-	{ tipo: "animo", texto: markForTranslation("You've got this!") },
-	{ tipo: "buenMazo", texto: markForTranslation("Awesome deck!") },
-	{ tipo: "malaSuerte", texto: markForTranslation("Oh, bad luck!") },
-	{ tipo: "meHasPillado", texto: markForTranslation("You got me!") },
-	{ tipo: "perdon", texto: markForTranslation("Sorry, my bad!") },
-	{ tipo: "vuelvoEnseguida", texto: markForTranslation("Be right back") },
-	{ tipo: "otraMas", texto: markForTranslation("One more game?") },
+export const FRIENDLY_MESSAGES: readonly { kind: QuickMessage; text: string }[] = [
+	{ kind: "helloEveryone", text: markForTranslation("Hi everyone!") },
+	{ kind: "goodGame", text: markForTranslation("Good game!") },
+	{ kind: "nicePlay", text: markForTranslation("Nice play!") },
+	{ kind: "greatPlay", text: markForTranslation("What a play!") },
+	{ kind: "awesome", text: markForTranslation("That was awesome!") },
+	{ kind: "thanks", text: markForTranslation("Thanks!") },
+	{ kind: "goodLuck", text: markForTranslation("Good luck!") },
+	{ kind: "cheerUp", text: markForTranslation("You've got this!") },
+	{ kind: "niceDeck", text: markForTranslation("Awesome deck!") },
+	{ kind: "badLuck", text: markForTranslation("Oh, bad luck!") },
+	{ kind: "youGotMe", text: markForTranslation("You got me!") },
+	{ kind: "sorry", text: markForTranslation("Sorry, my bad!") },
+	{ kind: "beRightBack", text: markForTranslation("Be right back") },
+	{ kind: "oneMore", text: markForTranslation("One more game?") },
 ];
 
 /** The priority signals with their text and key (Ctrl+Shift+1…4). */
-export const PINGS: readonly { senal: Signal; texto: string; atajo: string; tecla: string }[] = [
-	{
-		senal: "sinRespuesta",
-		texto: markForTranslation("No response"),
-		atajo: markForTranslation("Signal: no response"),
-		tecla: "Ctrl+Mayús+1",
-	},
-	{
-		senal: "espera",
-		texto: markForTranslation("Wait"),
-		atajo: markForTranslation("Signal: wait"),
-		tecla: "Ctrl+Mayús+2",
-	},
-	{
-		senal: "pensando",
-		texto: markForTranslation("Thinking"),
-		atajo: markForTranslation("Signal: thinking"),
-		tecla: "Ctrl+Mayús+3",
-	},
-	{
-		senal: "ausente",
-		texto: markForTranslation("Away"),
-		atajo: markForTranslation("Signal: away"),
-		tecla: "Ctrl+Mayús+4",
-	},
-];
+export const PINGS: readonly { signal: Signal; text: string; shortcut: string; keyName: string }[] =
+	[
+		{
+			signal: "noResponse",
+			text: markForTranslation("No response"),
+			shortcut: markForTranslation("Signal: no response"),
+			keyName: "Ctrl+Mayús+1",
+		},
+		{
+			signal: "wait",
+			text: markForTranslation("Wait"),
+			shortcut: markForTranslation("Signal: wait"),
+			keyName: "Ctrl+Mayús+2",
+		},
+		{
+			signal: "thinking",
+			text: markForTranslation("Thinking"),
+			shortcut: markForTranslation("Signal: thinking"),
+			keyName: "Ctrl+Mayús+3",
+		},
+		{
+			signal: "absent",
+			text: markForTranslation("Away"),
+			shortcut: markForTranslation("Signal: away"),
+			keyName: "Ctrl+Mayús+4",
+		},
+	];
 
 export function quickMessageText(kind: QuickMessage): string {
 	return (
-		QUICK_MESSAGES.find((a) => a.tipo === kind)?.texto ??
-		FRIENDLY_MESSAGES.find((a) => a.tipo === kind)?.texto ??
+		QUICK_MESSAGES.find((a) => a.kind === kind)?.text ??
+		FRIENDLY_MESSAGES.find((a) => a.kind === kind)?.text ??
 		""
 	);
 }
@@ -89,19 +90,19 @@ export function quickMessageText(kind: QuickMessage): string {
 export type ChatMessage = {
 	seq: number;
 	tMs: number;
-	jugador: PlayerId;
+	player: PlayerId;
 	/** Typed text (`null` in a quick message). */
-	texto: string | null;
-	aviso: QuickMessage | null;
+	text: string | null;
+	notice: QuickMessage | null;
 };
 
 /** The message an event carries, if it is a chat or quick message one from a player. */
 export function eventMessage(ev: Event): ChatMessage | null {
-	if (ev.cambio.tipo !== "accion" || ev.actor.tipo !== "jugador") return null;
-	const a = ev.cambio.accion;
-	const base = { seq: ev.seq, tMs: ev.tMs, jugador: ev.actor.id };
-	if (a.que === "chat") return { ...base, texto: a.texto, aviso: null };
-	if (a.que === "aviso") return { ...base, texto: null, aviso: a.tipo };
+	if (ev.change.type !== "action" || ev.actor.type !== "player") return null;
+	const a = ev.change.action;
+	const base = { seq: ev.seq, tMs: ev.tMs, player: ev.actor.id };
+	if (a.type === "chat") return { ...base, text: a.text, notice: null };
+	if (a.type === "quickNotice") return { ...base, text: null, notice: a.kind };
 	return null;
 }
 
@@ -111,7 +112,7 @@ export function chatMessages(log: readonly Event[], muted: readonly PlayerId[]):
 	const output: ChatMessage[] = [];
 	for (const ev of log) {
 		const m = eventMessage(ev);
-		if (m && !out.has(m.jugador)) output.push(m);
+		if (m && !out.has(m.player)) output.push(m);
 	}
 	return output;
 }

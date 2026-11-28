@@ -12,37 +12,37 @@ export const ORIGINAL_ID = "original";
 
 type State = {
 	info: OriginalInfo | null;
-	progreso: { hechas: number; total: number } | null;
+	progress: { doneCount: number; total: number } | null;
 	version: number;
-	cargar: () => Promise<void>;
+	load: () => Promise<void>;
 	/** Downloads whatever is missing. Rejects with the Rust error. */
-	descargar: () => Promise<void>;
+	download: () => Promise<void>;
 };
 
 export const useOriginalFrames = create<State>((set, get) => ({
 	info: null,
-	progreso: null,
+	progress: null,
 	version: 0,
-	cargar: async () => {
+	load: async () => {
 		try {
 			set({ info: await call("original_info", {}) });
 		} catch {
 			/* no data: treated as not downloaded */
 		}
 	},
-	descargar: async () => {
-		if (get().progreso) return;
-		set({ progreso: { hechas: 0, total: get().info?.total ?? 0 } });
+	download: async () => {
+		if (get().progress) return;
+		set({ progress: { doneCount: 0, total: get().info?.total ?? 0 } });
 		const unlisten = await on("original://progress", (p) =>
-			set({ progreso: { hechas: p.done, total: p.total } }),
+			set({ progress: { doneCount: p.done, total: p.total } }),
 		);
 		try {
 			await call("original_download", {});
 			set((s) => ({ version: s.version + 1 }));
 		} finally {
 			unlisten();
-			set({ progreso: null });
-			await get().cargar();
+			set({ progress: null });
+			await get().load();
 		}
 	},
 }));

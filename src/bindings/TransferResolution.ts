@@ -3,4 +3,4 @@
 /**
  * What to do with a deck that already exists here.
  */
-export type ResolucionPasar = "reemplazar" | "guardarLosDos";
+export type TransferResolution = "replace" | "keepBoth";

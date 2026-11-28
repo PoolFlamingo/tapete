@@ -4,8 +4,8 @@ import type { PlanarFace } from "./PlanarFace";
 import type { Roll } from "./Roll";
 import type { SparringReaction } from "./SparringReaction";
 
-export type Change = { "tipo": "accion", accion: Action, azar?: number, } | { "tipo": "dados", tiradas: Array<Roll>, semillaAnimacion: number, } | { "tipo": "monedas", lanzamientos: Array<Array<boolean>>, hastaPerder: boolean, semillaAnimacion: number, } | { "tipo": "dadoPlanar", cara: PlanarFace, 
+export type Change = { "type": "action", action: Action, random?: number, } | { "type": "dice", rolls: Array<Roll>, animationSeed: number, } | { "type": "coins", castCount: Array<Array<boolean>>, untilLost: boolean, animationSeed: number, } | { "type": "planarDie", face: PlanarFace, 
 /**
  * What this roll cost (the previous ones this turn).
  */
-coste: number, semillaAnimacion: number, } | { "tipo": "restaurar", deshecho: number | null, } | { "tipo": "sparring", reaccion: SparringReaction, };
+cost: number, animationSeed: number, } | { "type": "restore", undone: number | null, } | { "type": "sparring", reaction: SparringReaction, };

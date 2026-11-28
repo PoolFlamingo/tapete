@@ -21,16 +21,16 @@ import { perform } from "../actions";
 import { standingWinners } from "../game-end-logic";
 import { useScreen } from "../screen";
 
-export const WIN_METHODS: { valor: WinMethod; nombre: string }[] = [
-	{ valor: "combate", nombre: markForTranslation("Combat") },
-	{ valor: "combo", nombre: markForTranslation("Combo") },
-	{ valor: "comandante", nombre: markForTranslation("Commander damage") },
-	{ valor: "veneno", nombre: markForTranslation("Poison") },
-	{ valor: "moler", nombre: markForTranslation("Mill") },
-	{ valor: "alternativa", nombre: markForTranslation("Alternate win") },
-	{ valor: "noCombate", nombre: markForTranslation("Noncombat damage") },
-	{ valor: "concesion", nombre: markForTranslation("Concession") },
-	{ valor: "empate", nombre: markForTranslation("Draw##tie") },
+export const WIN_METHODS: { value: WinMethod; name: string }[] = [
+	{ value: "combat", name: markForTranslation("Combat") },
+	{ value: "combo", name: markForTranslation("Combo") },
+	{ value: "commander", name: markForTranslation("Commander damage") },
+	{ value: "poison", name: markForTranslation("Poison") },
+	{ value: "mill", name: markForTranslation("Mill") },
+	{ value: "alternate", name: markForTranslation("Alternate win") },
+	{ value: "nonCombat", name: markForTranslation("Noncombat damage") },
+	{ value: "concession", name: markForTranslation("Concession") },
+	{ value: "draw", name: markForTranslation("Draw##tie") },
 ];
 
 /**
@@ -40,30 +40,30 @@ export const WIN_METHODS: { valor: WinMethod; nombre: string }[] = [
  */
 export function FinishDialog() {
 	const { t } = useLang();
-	const seats = useTable((s) => s.asientos);
-	const players = useTable((s) => s.jugadores);
+	const seats = useTable((s) => s.seats);
+	const players = useTable((s) => s.players);
 	const isSolo = seats.length === 1;
 	// If only one remains standing (or one team), it is proposed as the winner.
 	const [winners, setWinners] = useState<PlayerId[]>(() =>
 		isSolo
 			? [seats[0] ?? 0]
 			: standingWinners(seats, (id) => {
-					const j = useTable.getState().jugadores[id];
-					return j ? { eliminado: j.eliminado != null, equipo: j.equipo } : undefined;
+					const j = useTable.getState().players[id];
+					return j ? { eliminated: j.eliminated != null, team: j.team } : undefined;
 				}),
 	);
-	const [how, setHow] = useState<WinMethod>("combate");
+	const [how, setHow] = useState<WinMethod>("combat");
 	const [note, setNote] = useState("");
 	// A phone held sideways (~390 dp high): "how" and the note in one row and the
 	// buttons too, so that "End" is visible without scrolling.
-	const { tamano: sizePercent, horizontal } = useFormFactor();
+	const { size: sizePercent, horizontal } = useFormFactor();
 	const sideways = sizePercent === "movil" && horizontal;
-	const close = () => useScreen.getState().abrir(null);
+	const close = () => useScreen.getState().open(null);
 	const toggle = (j: PlayerId) =>
 		setWinners((g) => (g.includes(j) ? g.filter((x) => x !== j) : [...g, j]));
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Who won?")}</DialogTitle>
 					<DialogDescription>
@@ -86,16 +86,16 @@ export function FinishDialog() {
 							>
 								<span className="flex items-center gap-1.5">
 									<span className="size-2.5 rounded-full" style={{ background: j.color }} />
-									{j.nombre}
+									{j.name}
 								</span>
 								<span className="text-muted-foreground">
-									{!j.eliminado
+									{!j.eliminated
 										? t("Still standing")
-										: j.eliminado.por === null || players[j.eliminado.por] === undefined
-											? t("Out in round {r}", { r: j.eliminado.ronda })
+										: j.eliminated.by === null || players[j.eliminated.by] === undefined
+											? t("Out in round {r}", { r: j.eliminated.round })
 											: t("Out in round {r}, by {quien}", {
-													r: j.eliminado.ronda,
-													quien: players[j.eliminado.por]?.nombre ?? "?",
+													r: j.eliminated.round,
+													quien: players[j.eliminated.by]?.name ?? "?",
 												})}
 								</span>
 							</button>
@@ -116,10 +116,10 @@ export function FinishDialog() {
 				</div>
 				<div className={cn("flex gap-2.5", sideways ? "flex-row" : "flex-col")}>
 					<SelectField<WinMethod>
-						valor={how}
+						value={how}
 						onChange={setHow}
-						opciones={WIN_METHODS.map((c) => ({ valor: c.valor, etiqueta: t(c.nombre) }))}
-						ancho={sideways ? "w-1/2" : "w-full"}
+						options={WIN_METHODS.map((c) => ({ value: c.value, label: t(c.name) }))}
+						width={sideways ? "w-1/2" : "w-full"}
 					/>
 					<Input
 						value={note}
@@ -138,8 +138,8 @@ export function FinishDialog() {
 						onClick={() => {
 							close();
 							void perform({
-								que: "terminar",
-								resultado: { ganadores: winners, como: how, nota: note },
+								type: "finish",
+								outcome: { winners: winners, how: how, note: note },
 							});
 						}}
 					>

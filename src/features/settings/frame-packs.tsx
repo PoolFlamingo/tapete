@@ -40,9 +40,9 @@ export function FramePackSettings() {
 					</span>
 				</li>
 			) : (
-				<OriginalsRow alTerminar={reload} />
+				<OriginalsRow onFinish={reload} />
 			)}
-			<DownloadableRows alTerminar={reload} />
+			<DownloadableRows onFinish={reload} />
 		</ul>
 	);
 }

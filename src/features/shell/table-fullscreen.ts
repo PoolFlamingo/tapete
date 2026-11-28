@@ -8,10 +8,10 @@ import { useUi, type View } from "@/stores/ui-store";
  * and the table bar read this to know they have to show their own exit button.
  */
 export function useTableFullscreen(): boolean {
-	const { tamano: size } = useFormFactor();
-	const view = useUi((s) => s.vista);
-	const active = useTable((s) => s.activa);
-	return size === "movil" && view === "mesa" && active;
+	const { size } = useFormFactor();
+	const view = useUi((s) => s.view);
+	const active = useTable((s) => s.isActive);
+	return size === "movil" && view === "table" && active;
 }
 
 let previous: View = "deck";
@@ -22,7 +22,7 @@ function rememberPrevious() {
 	if (isBound) return;
 	isBound = true;
 	useUi.subscribe((s, before) => {
-		if (s.vista !== before.vista && before.vista !== "mesa") previous = before.vista;
+		if (s.view !== before.view && before.view !== "table") previous = before.view;
 	});
 }
 rememberPrevious();
@@ -32,5 +32,5 @@ rememberPrevious();
  * saved**: it is like switching tabs; to close it there is the button on the table bar.
  */
 export function leaveTable() {
-	useUi.getState().setVista(previous === "mesa" ? "deck" : previous);
+	useUi.getState().setView(previous === "table" ? "deck" : previous);
 }

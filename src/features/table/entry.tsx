@@ -65,7 +65,7 @@ export function TableEntry() {
 const NO_DECKS: never[] = [];
 
 function Entry() {
-	const { t, mensaje: errorMessage } = useLang();
+	const { t, message: errorMessage } = useLang();
 	// On mobile, another layout with the same pieces (`mobile-entry.tsx`).
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
@@ -77,12 +77,12 @@ function Entry() {
 	const [properties, setProperties] = useState<string | null>(null);
 	const [state, setState] = useState<TableState | null>(null);
 	const [chosen, setChosen] = useState<string | null>(null);
-	const sparring = useUi((s) => s.mesa.sparring);
-	const opponents = useUi((s) => s.mesa.rivalesFantasma);
+	const sparring = useUi((s) => s.table.sparring);
+	const opponents = useUi((s) => s.table.ghostOpponents);
 	const [format, setFormat] = useState<Format>("commander");
 	const [options, setOptions] = useState<Options>(() => factoryOptions("commander", 1));
-	const name = useName((s) => s.nombre);
-	const setName = useName((s) => s.poner);
+	const name = useName((s) => s.name);
+	const setName = useName((s) => s.set);
 	const [playmat, setPlaymat] = useState(false);
 	const [discard, setDiscard] = useState(false);
 	const [replace, setReplace] = useState(false);
@@ -91,24 +91,24 @@ function Entry() {
 	const [listId, setListId] = useState<string | null>(null);
 	// Which deck the current lists belong to: the waiting room waits to have them.
 	const [listsFor, setListsFor] = useState<string | null>(null);
-	const [editing, setEditing] = useState<{ lista: GameList | null } | null>(null);
+	const [editing, setEditing] = useState<{ list: GameList | null } | null>(null);
 	const [netOpen, setNetOpen] = useState(false);
 	const [local, setLocal] = useState(false);
 	const [history, setHistory] = useState(false);
 	const [moreOptions, setMoreOptions] = useState(false);
 	// An invitation from a friend (plan D5) or "Invite to a game" from Friends: "Play online".
-	const invite = useAmigosStore((s) => s.unirse);
-	const inviteTo = useAmigosStore((s) => s.invitarA);
+	const invite = useAmigosStore((s) => s.join);
+	const inviteTo = useAmigosStore((s) => s.inviteTo);
 	useEffect(() => {
 		if (invite || inviteTo) setNetOpen(true);
 	}, [invite, inviteTo]);
-	const inRoom = useNet((s) => s.papel !== null);
-	const job = useJob((s) => (s.actual?.tipo === "mesa" ? s.actual : null));
+	const inRoom = useNet((s) => s.role !== null);
+	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
 
 	useEffect(() => {
 		useLibrary
 			.getState()
-			.cargar()
+			.load()
 			.catch((e) => toast.error(errorMessage(e)));
 		call("table_state")
 			.then(setState)
@@ -130,13 +130,13 @@ function Entry() {
 		call("table_lists", { deck: chosen })
 			.then((l) => {
 				setLists(l);
-				setListId(l.listas[0]?.id ?? null);
+				setListId(l.lists[0]?.id ?? null);
 			})
 			.catch(() => setLists(null))
 			.finally(() => setListsFor(chosen));
 	}, [chosen]);
 	/** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
-	const requiresList = format === "commander" && (lists?.cuentan ?? 0) > 100;
+	const requiresList = format === "commander" && (lists?.counted ?? 0) > 100;
 	const noList = requiresList && !listId;
 
 	const currentFormat = useRef(format);
@@ -152,7 +152,7 @@ function Entry() {
 				if (!d) return;
 				const manual =
 					useLibrary.getState().decks?.find((x) => x.id === chosen)?.kindOverride ?? null;
-				const f = deckFormat(d.kind, l?.listas ?? null, manual);
+				const f = deckFormat(d.kind, l?.lists ?? null, manual);
 				// Another deck of the same format does not undo what was touched (life, mulligan…).
 				if (f === currentFormat.current) return;
 				setFormat(f);
@@ -164,31 +164,31 @@ function Entry() {
 	/** Start; with a game halfway, ask first (it would be lost). */
 	const askSolo = () => {
 		if (!chosen) return;
-		if (state?.guardada) setReplace(true);
+		if (state?.savedGame) setReplace(true);
 		else void isSolo();
 	};
 	const isSolo = async () => {
 		if (!chosen) return;
 		await start({
-			jugadores: [
+			players: [
 				{
 					deckId: chosen,
-					nombre: name.trim() || t("Player"),
+					name: name.trim() || t("Player"),
 					color: PLAYER_COLORS[0],
-					lista: listId ?? undefined,
+					list: listId ?? undefined,
 				},
 			],
-			formato: format,
-			variantes: {
-				equipos: { tipo: "ninguno" },
+			format: format,
+			variants: {
+				teams: { type: "none" },
 				archenemy: null,
 				planechase: false,
-				manoPrivadaEnEquipo: false,
+				privateHandsInTeam: false,
 			},
-			opciones: options,
-			intensidad: sparring,
-			fantasmasExtra: opponents > 1 ? opponents - 1 : undefined,
-			equipos: [],
+			options: options,
+			intensity: sparring,
+			extraGhosts: opponents > 1 ? opponents - 1 : undefined,
+			teams: [],
 		});
 	};
 
@@ -196,8 +196,8 @@ function Entry() {
 		setFormat(f);
 		setOptions(factoryOptions(f, 1));
 	};
-	const help = (k: keyof Options["ayudas"], v: boolean) =>
-		setOptions({ ...options, ayudas: { ...options.ayudas, [k]: v } });
+	const help = (k: keyof Options["assists"], v: boolean) =>
+		setOptions({ ...options, assists: { ...options.assists, [k]: v } });
 
 	// Ctrl+F searches, as in the library.
 	useEffect(() => {
@@ -215,119 +215,119 @@ function Entry() {
 	// Clicking a deck chooses it; double click starts in solitaire. No checkboxes
 	// or destructive actions: here you come to play.
 	const sel: DeckSelection = {
-		seleccion: [],
-		casillas: false,
-		abierto: chosen,
-		pulsar: setChosen,
-		alternar: () => {},
-		marcar: () => {},
-		abrir: setChosen,
-		alDobleClic: (id) => {
+		selection: [],
+		slots: false,
+		isOpen: chosen,
+		press: setChosen,
+		toggle: () => {},
+		toggleMark: () => {},
+		open: setChosen,
+		onDoubleClick: (id) => {
 			if (id !== chosen) setChosen(id);
 			else if (!job && !noList) askSolo();
 		},
 	};
 	const actions: Actions = {
-		abrir: (id) => {
+		open: (id) => {
 			openDeck(id)
-				.then(() => useUi.getState().setVista("deck"))
+				.then(() => useUi.getState().setView("deck"))
 				.catch((e) => toast.error(errorMessage(e)));
 		},
-		propiedades: setProperties,
-		nuevaEtiqueta: (ids) => tagsUi.editar({ tipo: "nueva", para: ids }),
-		seleccion: [],
+		properties: setProperties,
+		newTag: (ids) => tagsUi.edit({ kind: "nueva", to: ids }),
+		selection: [],
 	};
 
-	const savedGame = state?.guardada;
+	const savedGame = state?.savedGame;
 	/** What networking and rooms need from the entry: the chosen deck and its options. */
 	const prepare = {
 		deckId: chosen,
-		deckNombre: decks.find((d) => d.id === chosen)?.name ?? null,
-		lista: listId,
-		sinLista: noList,
-		pideLista: requiresList,
-		listas: lists,
-		listo: chosen === null || listsFor === chosen,
-		elegirDeck: setChosen,
-		elegirLista: setListId,
-		formato: format,
-		opciones: options,
-		nombre: name.trim() || t("Player"),
+		deckName: decks.find((d) => d.id === chosen)?.name ?? null,
+		list: listId,
+		withoutList: noList,
+		asksForList: requiresList,
+		lists: lists,
+		ready: chosen === null || listsFor === chosen,
+		chooseDeck: setChosen,
+		chooseList: setListId,
+		format: format,
+		options: options,
+		name: name.trim() || t("Player"),
 	};
-	const formats: { valor: Format; etiqueta: string }[] = [
-		{ valor: "commander", etiqueta: "Commander" },
-		{ valor: "constructed", etiqueta: t("60 cards") },
-		{ valor: "limited", etiqueta: t("Limited") },
-		{ valor: "libre", etiqueta: t("Free") },
+	const formats: { value: Format; label: string }[] = [
+		{ value: "commander", label: "Commander" },
+		{ value: "constructed", label: t("60 cards") },
+		{ value: "limited", label: t("Limited") },
+		{ value: "free", label: t("Free") },
 	];
 	const extraOptions = (
 		<>
-			<Row etiqueta={t("Life##plural")}>
+			<Row label={t("Life##plural")}>
 				<NumberField
-					valor={options.vidaInicial}
-					onChange={(v) => setOptions({ ...options, vidaInicial: v ?? 20 })}
+					value={options.startingLife}
+					onChange={(v) => setOptions({ ...options, startingLife: v ?? 20 })}
 					min={1}
 					max={999}
-					paso={1}
+					step={1}
 				/>
 			</Row>
-			<Row etiqueta={t("Mulligan")}>
+			<Row label={t("Mulligan")}>
 				<SelectField<MulliganMode>
-					valor={options.mulligan}
+					value={options.mulligan}
 					onChange={(m) => setOptions({ ...options, mulligan: m })}
-					opciones={[
-						{ valor: "londres", etiqueta: t("London") },
+					options={[
+						{ value: "london", label: t("London") },
 						{
-							valor: "londresPrimeroGratis",
-							etiqueta: t("London, first one free"),
+							value: "londonFirstFree",
+							label: t("London, first one free"),
 						},
-						{ valor: "amistoso", etiqueta: t("Friendly") },
-						{ valor: "libre", etiqueta: t("Free") },
+						{ value: "friendly", label: t("Friendly") },
+						{ value: "free", label: t("Free") },
 					]}
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Draw at the start of the turn")}
-				valor={options.ayudas.robarAlEmpezar}
-				onChange={(v) => help("robarAlEmpezar", v)}
+				label={t("Draw at the start of the turn")}
+				value={options.assists.drawAtStart}
+				onChange={(v) => help("drawAtStart", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("Untap at the start of the turn")}
-				valor={options.ayudas.enderezarAlEmpezar}
-				onChange={(v) => help("enderezarAlEmpezar", v)}
+				label={t("Untap at the start of the turn")}
+				value={options.assists.untapAtStart}
+				onChange={(v) => help("untapAtStart", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("The first player doesn't draw")}
-				valor={options.primeroNoRoba}
-				onChange={(v) => setOptions({ ...options, primeroNoRoba: v })}
+				label={t("The first player doesn't draw")}
+				value={options.firstPlayerSkipsDraw}
+				onChange={(v) => setOptions({ ...options, firstPlayerSkipsDraw: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Add commander tax")}
-				valor={options.ayudas.impuestoAutomatico}
-				onChange={(v) => help("impuestoAutomatico", v)}
+				label={t("Add commander tax")}
+				value={options.assists.automaticTax}
+				onChange={(v) => help("automaticTax", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("Counters on entering (loyalty, sagas)")}
-				valor={options.ayudas.contadoresAlEntrar}
-				onChange={(v) => help("contadoresAlEntrar", v)}
+				label={t("Counters on entering (loyalty, sagas)")}
+				value={options.assists.countersOnEnter}
+				onChange={(v) => help("countersOnEnter", v)}
 			/>
-			<Row etiqueta={t("Sparring (ghost opponent)")}>
+			<Row label={t("Sparring (ghost opponent)")}>
 				<SelectField<Intensity>
-					valor={sparring}
-					onChange={(v) => useUi.getState().setMesa({ sparring: v })}
-					opciones={INTENSITIES.map((i) => ({
-						valor: i.valor,
-						etiqueta: t(i.nombre),
+					value={sparring}
+					onChange={(v) => useUi.getState().setTableSettings({ sparring: v })}
+					options={INTENSITIES.map((i) => ({
+						value: i.value,
+						label: t(i.name),
 					}))}
 				/>
 			</Row>
-			<Row etiqueta={t("Ghost opponents")}>
+			<Row label={t("Ghost opponents")}>
 				<SelectField<string>
-					valor={String(opponents)}
-					onChange={(v) => useUi.getState().setMesa({ rivalesFantasma: Number(v) })}
-					opciones={Array.from({ length: 9 }, (_, i) => ({
-						valor: String(i + 1),
-						etiqueta: String(i + 1),
+					value={String(opponents)}
+					onChange={(v) => useUi.getState().setTableSettings({ ghostOpponents: Number(v) })}
+					options={Array.from({ length: 9 }, (_, i) => ({
+						value: String(i + 1),
+						label: String(i + 1),
 					}))}
 				/>
 			</Row>
@@ -345,8 +345,8 @@ function Entry() {
 		<div className={cn("flex shrink-0 flex-col gap-2.5", mobile && "grid grid-cols-4 gap-1.5")}>
 			{job && (
 				<div className="col-span-4 flex flex-col gap-1">
-					<span className="text-xs text-muted-foreground">{job.fase}</span>
-					<Progress value={job.total ? (job.hechas / job.total) * 100 : 0} />
+					<span className="text-xs text-muted-foreground">{job.phase}</span>
+					<Progress value={job.total ? (job.doneCount / job.total) * 100 : 0} />
 				</div>
 			)}
 			<WithTooltip
@@ -389,7 +389,7 @@ function Entry() {
 			<Button
 				size="lg"
 				variant="outline"
-				onClick={() => useAmigosStore.getState().abrir()}
+				onClick={() => useAmigosStore.getState().open()}
 				data-tutorial="mesa-amigos"
 				className={mobileButton}
 			>
@@ -422,64 +422,64 @@ function Entry() {
 		<>
 			{chosen && editing && (
 				<GameListDialog
-					abierto
-					onCerrar={() => setEditing(null)}
+					isOpen
+					onClose={() => setEditing(null)}
 					deckId={chosen}
-					formato={format}
-					lista={editing.lista}
-					onGuardada={(l) => {
+					format={format}
+					list={editing.list}
+					onSaved={(l) => {
 						setLists((x) =>
 							x
 								? {
 										...x,
-										listas: [...x.listas.filter((y) => y.id !== l.id), l].sort((a, b) =>
-											a.nombre.localeCompare(b.nombre),
+										lists: [...x.lists.filter((y) => y.id !== l.id), l].sort((a, b) =>
+											a.name.localeCompare(b.name),
 										),
 									}
 								: x,
 						);
 						setListId(l.id);
 					}}
-					onBorrada={(id) => {
-						setLists((x) => (x ? { ...x, listas: x.listas.filter((y) => y.id !== id) } : x));
+					onRemoved={(id) => {
+						setLists((x) => (x ? { ...x, lists: x.lists.filter((y) => y.id !== id) } : x));
 						setListId((current) => (current === id ? null : current));
 					}}
 				/>
 			)}
 			<LocalGameDialog
-				abierto={local}
-				onCerrar={() => setLocal(false)}
+				isOpen={local}
+				onClose={() => setLocal(false)}
 				decks={decks}
-				deckInicial={chosen}
-				hayGuardada={!!savedGame}
+				initialDeck={chosen}
+				hasSaved={!!savedGame}
 			/>
-			<GeneralHistoryDialog abierto={history} onCerrar={() => setHistory(false)} />
+			<GeneralHistoryDialog isOpen={history} onClose={() => setHistory(false)} />
 			<PropertiesDialog
 				id={properties}
-				onCerrar={() => setProperties(null)}
-				onNuevaEtiqueta={(recipient) => tagsUi.editar({ tipo: "nueva", para: recipient })}
+				onClose={() => setProperties(null)}
+				onNewTag={(recipient) => tagsUi.edit({ kind: "nueva", to: recipient })}
 			/>
-			{tagsUi.dialogos}
-			<NetDialog abierto={netOpen} onCerrar={() => setNetOpen(false)} preparar={prepare} />
-			<PlaymatDialog abierto={playmat} onCerrar={() => setPlaymat(false)} deckId={chosen} />
+			{tagsUi.dialogs}
+			<NetDialog isOpen={netOpen} onClose={() => setNetOpen(false)} prepare={prepare} />
+			<PlaymatDialog isOpen={playmat} onClose={() => setPlaymat(false)} deckId={chosen} />
 			<ConfirmDialog
-				abierto={replace}
-				onCerrar={() => setReplace(false)}
-				titulo={t("Start another game?")}
-				descripcion={t("The unfinished game will be lost.")}
-				accion={t("Start another")}
-				destructiva
-				onConfirmar={() => void isSolo()}
+				isOpen={replace}
+				onClose={() => setReplace(false)}
+				title={t("Start another game?")}
+				description={t("The unfinished game will be lost.")}
+				action={t("Start another")}
+				destructive
+				onConfirm={() => void isSolo()}
 			/>
 			<ConfirmDialog
-				abierto={discard}
-				onCerrar={() => setDiscard(false)}
-				titulo={t("Discard the game?")}
-				descripcion={t("The unfinished game will be lost.")}
-				accion={t("Discard")}
-				destructiva
-				onConfirmar={() => {
-					void leave().then(() => setState({ abierta: false, deckIds: [], guardada: null }));
+				isOpen={discard}
+				onClose={() => setDiscard(false)}
+				title={t("Discard the game?")}
+				description={t("The unfinished game will be lost.")}
+				action={t("Discard")}
+				destructive
+				onConfirm={() => {
+					void leave().then(() => setState({ open: false, deckIds: [], savedGame: null }));
 				}}
 			/>
 		</>
@@ -497,13 +497,13 @@ function Entry() {
 						<section className="flex min-h-0 min-w-0 flex-1 flex-col">
 							<Toolbar
 								ref={search}
-								titulo={t("Choose a deck")}
-								enUnaFila
-								acciones={null}
+								title={t("Choose a deck")}
+								inOneRow
+								actions={null}
 								menu={
 									<MenuRow
-										icono="lucide:history"
-										texto={t("History")}
+										icon="lucide:history"
+										text={t("History")}
 										onClick={() => setHistory(true)}
 									/>
 								}
@@ -511,49 +511,49 @@ function Entry() {
 							<div className="flex min-h-0 min-w-0 flex-1">
 								{/* The mobile sidebar is a sheet (opened by "Tags"). */}
 								<Sidebar
-									onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: [] })}
-									onEditarEtiqueta={(tag) => tagsUi.editar({ tipo: "editar", tag })}
-									onBorrarEtiqueta={tagsUi.borrar}
+									onNewTag={() => tagsUi.edit({ kind: "nueva", to: [] })}
+									onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+									onRemoveTag={tagsUi.remove}
 								/>
 								<DecksArea org={organized} />
 							</div>
 						</section>
 						<MobileStartPanel
-							lado={horizontal}
+							side={horizontal}
 							extra={<RejoinNet />}
-							guardada={
+							saved={
 								savedGame
 									? {
-											texto: t("{deck} · turn {turno}", {
-												deck: savedGame.mazos.join(", "),
-												turno: savedGame.turno,
+											text: t("{deck} · turn {turno}", {
+												deck: savedGame.decks.join(", "),
+												turno: savedGame.turn,
 											}),
-											seguir: () => void resumeGame(),
-											descartar: () => setDiscard(true),
-											ocupado: !!job,
+											follow: () => void resumeGame(),
+											discard: () => setDiscard(true),
+											busy: !!job,
 										}
 									: null
 							}
-							nombre={name}
-							onNombre={setName}
-							formato={format}
-							formatos={formats}
-							onFormato={changeFormat}
-							listas={chosen ? lists : null}
-							listaId={listId}
-							onLista={setListId}
-							pideLista={requiresList}
-							sinLista={noList}
-							onNuevaLista={() => setEditing({ lista: null })}
-							onEditarLista={() =>
+							name={name}
+							onName={setName}
+							format={format}
+							formats={formats}
+							onFormat={changeFormat}
+							lists={chosen ? lists : null}
+							listId={listId}
+							onList={setListId}
+							asksForList={requiresList}
+							withoutList={noList}
+							onNewList={() => setEditing({ list: null })}
+							onEditList={() =>
 								setEditing({
-									lista: lists?.listas.find((l) => l.id === listId) ?? null,
+									list: lists?.lists.find((l) => l.id === listId) ?? null,
 								})
 							}
-							opciones={extraOptions}
-							abiertas={moreOptions}
-							onAbiertas={setMoreOptions}
-							botones={buttons}
+							options={extraOptions}
+							openOnes={moreOptions}
+							onOpenOnes={setMoreOptions}
+							buttons={buttons}
 						/>
 						{dialogs}
 					</div>
@@ -572,8 +572,8 @@ function Entry() {
 					>
 						<Toolbar
 							ref={search}
-							titulo={t("Choose a deck")}
-							acciones={
+							title={t("Choose a deck")}
+							actions={
 								<Button size="sm" variant="outline" onClick={() => setHistory(true)}>
 									<Icon icon="lucide:history" />
 									{t("History")}
@@ -581,11 +581,11 @@ function Entry() {
 							}
 						/>
 						<div className="flex min-h-0 flex-1">
-							{prefs.lateral && (
+							{prefs.sidebar && (
 								<Sidebar
-									onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: [] })}
-									onEditarEtiqueta={(tag) => tagsUi.editar({ tipo: "editar", tag })}
-									onBorrarEtiqueta={tagsUi.borrar}
+									onNewTag={() => tagsUi.edit({ kind: "nueva", to: [] })}
+									onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+									onRemoveTag={tagsUi.remove}
 								/>
 							)}
 							<DecksArea org={organized} />
@@ -599,8 +599,8 @@ function Entry() {
 								<h3 className="text-xs font-semibold">{t("Unfinished game")}</h3>
 								<p className="text-xs text-muted-foreground">
 									{t("{deck} · turn {turno}", {
-										deck: savedGame.mazos.join(", "),
-										turno: savedGame.turno,
+										deck: savedGame.decks.join(", "),
+										turno: savedGame.turn,
 									})}
 								</p>
 								<div className="flex gap-2.5">
@@ -624,7 +624,7 @@ function Entry() {
 						<ScrollArea className="min-h-0 flex-1">
 							<div className="p-1">
 								<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
-									<Row etiqueta={t("Your name")}>
+									<Row label={t("Your name")}>
 										<div className="relative">
 											<Icon
 												icon="lucide:user"
@@ -639,32 +639,28 @@ function Entry() {
 											/>
 										</div>
 									</Row>
-									<Row etiqueta={t("Format")}>
-										<SelectField<Format>
-											valor={format}
-											onChange={changeFormat}
-											opciones={formats}
-										/>
+									<Row label={t("Format")}>
+										<SelectField<Format> value={format} onChange={changeFormat} options={formats} />
 									</Row>
 									{chosen && lists && (
 										<div className="flex flex-col gap-1.5" data-tutorial="mesa-lista">
-											<Row etiqueta={t("Game list")}>
-												{requiresList && lists.listas.length === 0 ? (
+											<Row label={t("Game list")}>
+												{requiresList && lists.lists.length === 0 ? (
 													<span className="text-xs text-muted-foreground">{t("None yet")}</span>
 												) : (
 													<SelectField<string>
-														valor={listId ?? WHOLE_DECK}
+														value={listId ?? WHOLE_DECK}
 														onChange={(v) => setListId(v === WHOLE_DECK ? null : v)}
-														opciones={[
+														options={[
 															...(requiresList
 																? []
 																: [
 																		{
-																			valor: WHOLE_DECK,
-																			etiqueta: t("Whole deck ({n})", { n: lists.cuentan }),
+																			value: WHOLE_DECK,
+																			label: t("Whole deck ({n})", { n: lists.counted }),
 																		},
 																	]),
-															...lists.listas.map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+															...lists.lists.map((l) => ({ value: l.id, label: l.name })),
 														]}
 													/>
 												)}
@@ -673,7 +669,7 @@ function Entry() {
 												<Button
 													size="sm"
 													variant="outline"
-													onClick={() => setEditing({ lista: null })}
+													onClick={() => setEditing({ list: null })}
 												>
 													<Icon icon="lucide:plus" className="size-3.5" />
 													{t("New list…")}
@@ -684,7 +680,7 @@ function Entry() {
 													disabled={!listId}
 													onClick={() =>
 														setEditing({
-															lista: lists.listas.find((l) => l.id === listId) ?? null,
+															list: lists.lists.find((l) => l.id === listId) ?? null,
 														})
 													}
 												>
@@ -697,7 +693,7 @@ function Entry() {
 													<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 													{t(
 														"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-														{ n: lists.cuentan },
+														{ n: lists.counted },
 													)}
 												</p>
 											)}

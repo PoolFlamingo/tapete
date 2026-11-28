@@ -4,4 +4,4 @@ import type { CardSourceKind } from "./CardSourceKind";
 /**
  * A card from another source: the source and its id there.
  */
-export type ExternalRef = { fuente: CardSourceKind, id: string, };
+export type ExternalRef = { source: CardSourceKind, id: string, };

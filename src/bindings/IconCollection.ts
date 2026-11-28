@@ -3,4 +3,4 @@
 /**
  * An Iconify collection.
  */
-export type IconCollection = { prefijo: string, nombre: string, total: number, categoria: string, };
+export type IconCollection = { prefix: string, name: string, total: number, category: string, };

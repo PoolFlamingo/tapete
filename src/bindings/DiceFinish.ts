@@ -3,4 +3,4 @@
 /**
  * The die finish (painted on screen; translucent only in 3D).
  */
-export type DiceFinish = "liso" | "nacarado" | "marmol" | "purpurina" | "translucido";
+export type DiceFinish = "smooth" | "pearl" | "marble" | "glitter" | "translucent";

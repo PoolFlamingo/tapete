@@ -30,12 +30,12 @@ import { Tray } from "./tray";
 import { fitCorners, guideFrame } from "./viewfinder";
 
 export function LiveScanner() {
-	const alive = useRecognize((s) => s.vivo);
+	const alive = useRecognize((s) => s.live);
 	if (!alive) return null;
 	return createPortal(<Content />, document.body);
 }
 
-type ViewingState = Extract<ScannerState, { tipo: "viendo" }>;
+type ViewingState = Extract<ScannerState, { type: "watching" }>;
 
 /**
  * Leaves the scanner: with something in the tray, to the dialog (it is not lost); otherwise,
@@ -43,14 +43,14 @@ type ViewingState = Extract<ScannerState, { tipo: "viendo" }>;
  */
 function closeScanner() {
 	const s = useRecognize.getState();
-	if (s.items.length > 0) s.verVivo(false);
-	else s.cerrar();
+	if (s.items.length > 0) s.showLive(false);
+	else s.close();
 }
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const items = useRecognize((s) => s.items);
-	const mode = useRecognize((s) => s.modo);
+	const mode = useRecognize((s) => s.mode);
 	const [isOpen, setIsOpen] = useState(false);
 	const [error, setError] = useState<unknown>(null);
 	const [viewing, setViewing] = useState<ViewingState | null>(null);
@@ -70,11 +70,11 @@ function Content() {
 		const channel = new Channel<ScannerState>();
 		channel.onmessage = (m) => {
 			if (!alive) return;
-			if (m.tipo === "viendo") {
+			if (m.type === "watching") {
 				setViewing(m);
-			} else if (m.tipo === "reconocida") {
-				useRecognize.getState().recibir(m.reconocida);
-				const c = m.reconocida.impresiones.find((i) => i.carta.id === m.reconocida.mejor)?.carta;
+			} else if (m.type === "recognized") {
+				useRecognize.getState().receive(m.recognized);
+				const c = m.recognized.printings.find((i) => i.card.id === m.recognized.best)?.card;
 				setLatest(c ? (c.printedName ?? c.name) : null);
 				setNotice(null);
 				try {
@@ -131,7 +131,7 @@ function Content() {
 		setAdding(true);
 		try {
 			if ((await addToDeck(useRecognize.getState().items, mode, t)) > 0) {
-				useRecognize.getState().cerrar();
+				useRecognize.getState().close();
 			}
 		} catch (e) {
 			setNotice(message(e));
@@ -147,9 +147,9 @@ function Content() {
 			? t("Opening the camera…")
 			: latest
 				? t("Recognised: {carta}", { carta: latest })
-				: viewing?.leyendo
+				: viewing?.isReading
 					? t("Reading…")
-					: viewing?.esquinas
+					: viewing?.corners
 						? t("Hold still a moment…")
 						: t("Point at a card, straight on and in good light.");
 
@@ -159,8 +159,8 @@ function Content() {
 			data-escaner-vista=""
 		>
 			<TopBar
-				titulo={t("Scan cards")}
-				inicio={
+				title={t("Scan cards")}
+				start={
 					<WithTooltip content={t("Close")}>
 						<Button size="icon-sm" variant="ghost" aria-label={t("Close")} onClick={closeScanner}>
 							<Icon icon="lucide:x" />
@@ -196,7 +196,7 @@ function Content() {
 					{error ? (
 						<NoCamera error={error} />
 					) : (
-						<Viewfinder viendo={viewing} pantalla={screenSize} />
+						<Viewfinder watching={viewing} screen={screenSize} />
 					)}
 					{state && (
 						<p className="absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded-full bg-black/60 px-3 py-1.5 text-center text-xs text-white">
@@ -212,13 +212,13 @@ function Content() {
 				{items.length > 0 && (
 					<div className="flex max-h-[40%] shrink-0 flex-col border-t bg-background/95 landscape:max-h-none landscape:w-80 landscape:border-t-0 landscape:border-l">
 						<ScrollArea className="min-h-0 flex-1">
-							<Tray items={[...items].reverse()} compacta />
+							<Tray items={[...items].reverse()} compact />
 						</ScrollArea>
 						<div className="flex shrink-0 items-center gap-2 border-t p-2">
 							<span className="mr-auto truncate text-xs text-muted-foreground">
 								{t("{n} cards recognised", { n })}
 							</span>
-							{mode.tipo === "deck" && (
+							{mode.kind === "deck" && (
 								<Button size="sm" onClick={() => void addCards()} disabled={n === 0 || adding}>
 									{adding ? (
 										<Icon icon="lucide:loader-2" className="animate-spin" />
@@ -238,11 +238,11 @@ function Content() {
 
 /** The guide frame and the card outline, over the camera. */
 function Viewfinder({
-	viendo: viewing,
-	pantalla: screenSize,
+	watching: viewing,
+	screen: screenSize,
 }: {
-	viendo: ViewingState | null;
-	pantalla: { w: number; h: number };
+	watching: ViewingState | null;
+	screen: { w: number; h: number };
 }) {
 	const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
 	const ref = useRef<HTMLDivElement>(null);
@@ -253,11 +253,11 @@ function Viewfinder({
 	}, [screenSize]);
 	const guide = boxSize ? guideFrame(boxSize.w, boxSize.h) : null;
 	const outline =
-		boxSize && viewing?.esquinas
+		boxSize && viewing?.corners
 			? fitCorners(
-					viewing.esquinas,
-					viewing.ancho,
-					viewing.alto,
+					viewing.corners,
+					viewing.width,
+					viewing.height,
 					screenSize,
 					ref.current?.getBoundingClientRect(),
 				)
@@ -288,7 +288,7 @@ function Viewfinder({
 						<polygon
 							points={outline.map((p: Point) => `${p.x},${p.y}`).join(" ")}
 							fill="none"
-							stroke={viewing?.leyendo ? "#f59e0b" : "var(--primary)"}
+							stroke={viewing?.isReading ? "#f59e0b" : "var(--primary)"}
 							strokeWidth={3}
 							strokeLinejoin="round"
 						/>
@@ -301,7 +301,7 @@ function Viewfinder({
 
 /** No camera or no permission: it says so and lets you go to the settings or the gallery. */
 function NoCamera({ error }: { error: unknown }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const noPermission =
 		(error as { params?: { motivo?: string } })?.params?.motivo === "permiso_camara";
 	return (

@@ -29,13 +29,13 @@ import { useUi } from "@/stores/ui-store";
 function Presets({
 	kind,
 	actual: current,
-	aplicar: apply,
+	apply,
 }: {
 	kind: PresetKind;
 	actual: () => string;
-	aplicar: (json: string) => void;
+	apply: (json: string) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [list, setList] = useState<Preset[]>([]);
 	const [picked, setPicked] = useState<string>("");
 	const [name, setName] = useState("");
@@ -55,7 +55,7 @@ function Presets({
 		setPicked(id);
 		try {
 			apply(p.json);
-			useUi.getState().anunciar(t("Preset “{n}” loaded", { n: p.name }));
+			useUi.getState().announce(t("Preset “{n}” loaded", { n: p.name }));
 		} catch {
 			toast.error(t("That preset is damaged"));
 		}
@@ -68,7 +68,7 @@ function Presets({
 			setName("");
 			setIsOpen(false);
 			refresh();
-			useUi.getState().anunciar(t("Preset “{n}” saved", { n: p.name }));
+			useUi.getState().announce(t("Preset “{n}” saved", { n: p.name }));
 		} catch (e) {
 			toast.error(message(e));
 		}
@@ -143,14 +143,14 @@ function Presets({
 				</Button>
 			</WithTooltip>
 			<ConfirmDialog
-				abierto={confirmDelete}
-				onCerrar={() => setConfirmDelete(false)}
-				titulo={t("Delete the preset “{n}”?", {
+				isOpen={confirmDelete}
+				onClose={() => setConfirmDelete(false)}
+				title={t("Delete the preset “{n}”?", {
 					n: list.find((x) => x.id === picked)?.name ?? "",
 				})}
-				accion={t("Delete")}
-				destructiva
-				onConfirmar={() => void deletion()}
+				action={t("Delete")}
+				destructive
+				onConfirm={() => void deletion()}
 			/>
 		</div>
 	);
@@ -162,12 +162,12 @@ export function OffsetPresets({ kind }: { kind: "frontOffsets" | "backOffsets" }
 		<Presets
 			kind={kind}
 			actual={() => JSON.stringify(useDeck.getState().deck?.settings.rowOffsets[face] ?? [])}
-			aplicar={(json) => {
+			apply={(json) => {
 				const rows = JSON.parse(json) as Offset[];
 				if (!Array.isArray(rows)) throw new Error("preset");
 				useDeck
 					.getState()
-					.setAjustes((s) => ({ ...s, rowOffsets: { ...s.rowOffsets, [face]: rows } }));
+					.setSettings((s) => ({ ...s, rowOffsets: { ...s.rowOffsets, [face]: rows } }));
 			}}
 		/>
 	);
@@ -178,12 +178,12 @@ export function PrintPresets() {
 		<Presets
 			kind="print"
 			actual={() => JSON.stringify(useDeck.getState().deck?.settings ?? {})}
-			aplicar={(json) => {
+			apply={(json) => {
 				const s = JSON.parse(json) as PrintSettings;
 				if (typeof s !== "object" || !s || !("paper" in s)) throw new Error("preset");
 				// The language of the designed cards belongs to the deck, not to the printer.
 				const { designLang: _, ...rest } = s;
-				useDeck.getState().setAjustes((current) => ({ ...current, ...rest }));
+				useDeck.getState().setSettings((current) => ({ ...current, ...rest }));
 			}}
 		/>
 	);

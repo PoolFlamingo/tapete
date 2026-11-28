@@ -7,15 +7,15 @@ import { create } from "zustand";
  */
 export type PendingEdit = {
 	/** Saves the card; `false` if it could not (the notice has already appeared). */
-	guardar: () => Promise<boolean>;
+	save: () => Promise<boolean>;
 };
 
 type EditingStore = {
-	pendiente: PendingEdit | null;
-	poner: (p: PendingEdit | null) => void;
+	pending: PendingEdit | null;
+	set: (p: PendingEdit | null) => void;
 };
 
 export const useEditing = create<EditingStore>((set) => ({
-	pendiente: null,
-	poner: (pending) => set({ pendiente: pending }),
+	pending: null,
+	set: (pending) => set({ pending: pending }),
 }));

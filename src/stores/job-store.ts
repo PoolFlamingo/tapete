@@ -8,33 +8,33 @@ import { create } from "zustand";
 export type JobKind = "resolver" | "exportar" | "idioma" | "mesa";
 
 export type JobState = {
-	tipo: JobKind;
+	kind: JobKind;
 	jobId: number | null;
 	/** Already translated phase text («Looking up cards…»). */
-	fase: string;
-	hechas: number;
+	phase: string;
+	doneCount: number;
 	total: number;
 };
 
 type JobStore = {
 	actual: JobState | null;
-	empezar: (kind: JobKind, phase: string) => void;
+	start: (kind: JobKind, phase: string) => void;
 	setId: (jobId: number) => void;
-	avanzar: (phase: string, completed: number, total: number) => void;
-	terminar: () => void;
+	advance: (phase: string, completed: number, total: number) => void;
+	finish: () => void;
 };
 
 export const useJob = create<JobStore>((set, get) => ({
 	actual: null,
-	empezar: (kind, phase) =>
-		set({ actual: { tipo: kind, jobId: null, fase: phase, hechas: 0, total: 0 } }),
+	start: (kind, phase) =>
+		set({ actual: { kind: kind, jobId: null, phase: phase, doneCount: 0, total: 0 } }),
 	setId: (jobId) => {
 		const a = get().actual;
 		if (a) set({ actual: { ...a, jobId } });
 	},
-	avanzar: (phase, completed, total) => {
+	advance: (phase, completed, total) => {
 		const a = get().actual;
-		if (a) set({ actual: { ...a, fase: phase, hechas: completed, total } });
+		if (a) set({ actual: { ...a, phase: phase, doneCount: completed, total } });
 	},
-	terminar: () => set({ actual: null }),
+	finish: () => set({ actual: null }),
 }));

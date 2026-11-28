@@ -2,6 +2,8 @@ import type { Action } from "@/bindings/Action";
 import type { CardId } from "@/bindings/CardId";
 import type { Destination } from "@/bindings/Destination";
 import type { Event } from "@/bindings/Event";
+import type { SharedZone } from "@/bindings/SharedZone";
+import type { Zone } from "@/bindings/Zone";
 import { markForTranslation } from "@/components/language-provider";
 import type { Table } from "@/stores/table-store";
 import { logName } from "./counters";
@@ -17,145 +19,145 @@ type T = (source: string, vars?: Record<string, string | number>) => string;
  */
 
 /** The actions and their phrase (with `{quien}` and the rest). */
-export const PHRASES: Record<Action["que"], string> = {
-	mover: markForTranslation("{quien} moves {cartas} {destino}"),
-	girar: markForTranslation("{quien} taps or untaps {cartas}"),
-	bocaAbajo: markForTranslation("{quien} turns {cartas} face down"),
-	cambiarCara: markForTranslation("{quien} transforms {carta}"),
-	contador: markForTranslation("{quien} changes the {tipo} counters on {cartas} ({delta})"),
-	fijarContador: markForTranslation("{quien} sets {carta} to {valor} {tipo} counters"),
-	multiplicarContadores: markForTranslation("{quien} multiplies the counters on {carta}"),
-	contadorClave: markForTranslation("{quien} changes {palabra} on {cartas}"),
+export const PHRASES: Record<Action["type"], string> = {
+	move: markForTranslation("{quien} moves {cartas} {destino}"),
+	tap: markForTranslation("{quien} taps or untaps {cartas}"),
+	faceDown: markForTranslation("{quien} turns {cartas} face down"),
+	switchFace: markForTranslation("{quien} transforms {carta}"),
+	counter: markForTranslation("{quien} changes the {tipo} counters on {cartas} ({delta})"),
+	setCounter: markForTranslation("{quien} sets {carta} to {valor} {tipo} counters"),
+	multiplyCounters: markForTranslation("{quien} multiplies the counters on {carta}"),
+	keywordCounter: markForTranslation("{quien} changes {palabra} on {cartas}"),
 	pt: markForTranslation("{quien} changes the power and toughness of {carta}"),
-	masXMasY: markForTranslation("{quien} gives {x}/{y} to {cartas}"),
-	etiqueta: markForTranslation("{quien} changes the labels on {carta}"),
-	ponerBolita: markForTranslation("{quien} places a marker"),
-	moverBolita: markForTranslation("{quien} moves a marker"),
-	quitarBolita: markForTranslation("{quien} removes a marker"),
-	ponerNota: markForTranslation("{quien} adds a note: “{texto}”"),
-	editarNota: markForTranslation("{quien} changes a note: “{texto}”"),
-	quitarNota: markForTranslation("{quien} deletes a note"),
-	colocar: markForTranslation("{quien} repositions {cartas}"),
-	notaEnCarta: markForTranslation("{quien} writes a note on {carta}: “{texto}”"),
-	atarNota: markForTranslation("{quien} pins a note to {carta}"),
-	cambiarTapete: markForTranslation("{quien} changes their playmat"),
-	adjuntar: markForTranslation("{quien} attaches {carta}"),
-	faseFuera: markForTranslation("{quien} phases {cartas} in or out"),
-	noEndereza: markForTranslation("{quien} changes whether {cartas} untaps"),
-	resaltar: markForTranslation("{quien} highlights {cartas}"),
-	copiaFicha: markForTranslation("{quien} creates a copy of {cartas}"),
-	darControl: markForTranslation("{quien} gives control of {cartas} to {a}"),
-	tomarControl: markForTranslation("{quien} takes control of {cartas}"),
-	porJugador: markForTranslation("{texto} ({quien} lo hace)"),
-	mirarMano: markForTranslation("{quien} looks at {a}'s hand"),
-	habilidadEnPila: markForTranslation("{quien} puts an ability of {carta} on the stack"),
-	flecha: markForTranslation("{quien} points to a target"),
-	quitarFlechas: markForTranslation("{quien} removes their arrows"),
-	quitarFlecha: markForTranslation("{quien} removes an arrow"),
-	robar: markForTranslation("{quien} draws {n} cards"),
-	moler: markForTranslation("{quien} mills {n} cards"),
-	manifestar: markForTranslation("{quien} manifests {n} cards"),
-	exiliarDeArriba: markForTranslation("{quien} exiles {n} cards from their library"),
-	mirar: markForTranslation("{quien} looks at {n} cards from a library"),
-	ordenar: markForTranslation("{quien} puts back the cards they were looking at"),
-	revelarArriba: markForTranslation("{quien} reveals {n} cards from their library"),
-	ocultarArriba: markForTranslation("{quien} stops revealing the top card"),
-	excavar: markForTranslation("{quien} reveals cards from their library"),
-	resolverExcavacion: markForTranslation("{quien} decides what to do with the revealed cards"),
-	buscar: markForTranslation("{quien} is searching their library"),
-	dejarDeMirar: markForTranslation("{quien} stops looking at their library"),
-	deArribaRevelada: markForTranslation("{quien} toggles playing with the top card revealed"),
-	barajar: markForTranslation("{quien} shuffles their library"),
-	rueda: markForTranslation("{quien} does a wheel"),
-	enderezarTodo: markForTranslation("{quien} untaps everything"),
-	organizar: markForTranslation("{quien} arranges their battlefield"),
-	crearFicha: markForTranslation("{quien} creates {n} tokens"),
+	plusXPlusY: markForTranslation("{quien} gives {x}/{y} to {cartas}"),
+	label: markForTranslation("{quien} changes the labels on {carta}"),
+	putMarker: markForTranslation("{quien} places a marker"),
+	moveMarker: markForTranslation("{quien} moves a marker"),
+	removeMarker: markForTranslation("{quien} removes a marker"),
+	addNote: markForTranslation("{quien} adds a note: “{texto}”"),
+	editNote: markForTranslation("{quien} changes a note: “{texto}”"),
+	removeNote: markForTranslation("{quien} deletes a note"),
+	place: markForTranslation("{quien} repositions {cartas}"),
+	noteOnCard: markForTranslation("{quien} writes a note on {carta}: “{texto}”"),
+	attachNote: markForTranslation("{quien} pins a note to {carta}"),
+	changePlaymat: markForTranslation("{quien} changes their playmat"),
+	attach: markForTranslation("{quien} attaches {carta}"),
+	phaseOut: markForTranslation("{quien} phases {cartas} in or out"),
+	doesNotUntap: markForTranslation("{quien} changes whether {cartas} untaps"),
+	highlight: markForTranslation("{quien} highlights {cartas}"),
+	tokenCopy: markForTranslation("{quien} creates a copy of {cartas}"),
+	giveControl: markForTranslation("{quien} gives control of {cartas} to {a}"),
+	takeControl: markForTranslation("{quien} takes control of {cartas}"),
+	perPlayer: markForTranslation("{texto} ({quien} lo hace)"),
+	lookAtHand: markForTranslation("{quien} looks at {a}'s hand"),
+	abilityOnStack: markForTranslation("{quien} puts an ability of {carta} on the stack"),
+	arrow: markForTranslation("{quien} points to a target"),
+	removeArrows: markForTranslation("{quien} removes their arrows"),
+	removeArrow: markForTranslation("{quien} removes an arrow"),
+	draw: markForTranslation("{quien} draws {n} cards"),
+	mill: markForTranslation("{quien} mills {n} cards"),
+	manifest: markForTranslation("{quien} manifests {n} cards"),
+	exileFromTop: markForTranslation("{quien} exiles {n} cards from their library"),
+	look: markForTranslation("{quien} looks at {n} cards from a library"),
+	reorder: markForTranslation("{quien} puts back the cards they were looking at"),
+	revealTop: markForTranslation("{quien} reveals {n} cards from their library"),
+	hideTop: markForTranslation("{quien} stops revealing the top card"),
+	dig: markForTranslation("{quien} reveals cards from their library"),
+	resolveDig: markForTranslation("{quien} decides what to do with the revealed cards"),
+	search: markForTranslation("{quien} is searching their library"),
+	stopLooking: markForTranslation("{quien} stops looking at their library"),
+	playWithTopRevealed: markForTranslation("{quien} toggles playing with the top card revealed"),
+	shuffle: markForTranslation("{quien} shuffles their library"),
+	wheel: markForTranslation("{quien} does a wheel"),
+	untapAll: markForTranslation("{quien} untaps everything"),
+	arrange: markForTranslation("{quien} arranges their battlefield"),
+	createToken: markForTranslation("{quien} creates {n} tokens"),
 	mulligan: markForTranslation("{quien} mulligans"),
-	quedarseCon: markForTranslation("{quien} keeps their hand"),
-	vida: markForTranslation("{a}: {delta} life"),
-	vidaATodos: markForTranslation("{quien}: {delta} life to everyone"),
-	drenar: markForTranslation("{quien} drains {n}"),
-	extorsion: markForTranslation("{quien} extorts {n}"),
-	veneno: markForTranslation("{a}: {delta} poison"),
-	danoComandante: markForTranslation("{a} takes {delta} commander damage"),
-	contadorJugador: markForTranslation("{a}: {delta} {tipo}"),
-	designar: markForTranslation("{quien} changes a designation"),
-	diaNoche: markForTranslation("{quien} changes day and night"),
-	lanzamientos: markForTranslation("{quien} changes how many times {carta} has been cast"),
-	sinCosteExtra: markForTranslation("{quien} changes the tax of {carta}"),
-	revelarMano: markForTranslation("{quien} toggles revealing their hand"),
-	revelarA: markForTranslation("{quien} shows {cartas}"),
-	mostrarATodos: markForTranslation("{quien} shows {cartas} to everyone"),
-	dejarDeMostrar: markForTranslation("{quien} stops showing {cartas}"),
-	jugarBocaAbajo: markForTranslation("{quien} plays a card face down"),
-	descartar: markForTranslation("{quien} discards"),
-	eliminar: markForTranslation("{a} is out of the game"),
-	conceder: markForTranslation("{quien} concedes"),
-	vidaFantasma: markForTranslation("Ghost: {delta} life"),
-	danoComandanteFantasma: markForTranslation("The ghost takes {delta} commander damage"),
-	venenoFantasma: markForTranslation("Ghost: {delta} poison"),
-	verFantasma: markForTranslation("{quien} toggles the ghost's visibility"),
-	anadirFantasma: markForTranslation("{quien} adds a ghost"),
-	quitarFantasma: markForTranslation("{quien} removes ghost {i}"),
-	vidaOtroFantasma: markForTranslation("Ghost {i}: {delta} life"),
-	danoComandanteOtroFantasma: markForTranslation("Ghost {i} takes {delta} commander damage"),
-	venenoOtroFantasma: markForTranslation("Ghost {i}: {delta} poison"),
-	senal: markForTranslation("{quien} changes their signal"),
-	pasarTurno: markForTranslation("{quien} passes the turn"),
-	turnoExtra: markForTranslation("{a} will take an extra turn"),
-	pausar: markForTranslation("{quien} pauses or resumes the game"),
-	saltarTurno: markForTranslation("{quien} skips {a}'s turn"),
-	reiniciar: markForTranslation("{quien} starts another game"),
-	tirarDados: markForTranslation("{quien} rolls dice"),
-	moneda: markForTranslation("{quien} flips a coin"),
-	dadoPlanar: markForTranslation("{quien} rolls the planar die"),
+	keepHand: markForTranslation("{quien} keeps their hand"),
+	life: markForTranslation("{a}: {delta} life"),
+	lifeToAll: markForTranslation("{quien}: {delta} life to everyone"),
+	drain: markForTranslation("{quien} drains {n}"),
+	extort: markForTranslation("{quien} extorts {n}"),
+	poison: markForTranslation("{a}: {delta} poison"),
+	commanderDamage: markForTranslation("{a} takes {delta} commander damage"),
+	playerCounter: markForTranslation("{a}: {delta} {tipo}"),
+	designate: markForTranslation("{quien} changes a designation"),
+	dayNight: markForTranslation("{quien} changes day and night"),
+	castCount: markForTranslation("{quien} changes how many times {carta} has been cast"),
+	noExtraCost: markForTranslation("{quien} changes the tax of {carta}"),
+	revealHand: markForTranslation("{quien} toggles revealing their hand"),
+	revealTo: markForTranslation("{quien} shows {cartas}"),
+	showEveryone: markForTranslation("{quien} shows {cartas} to everyone"),
+	stopShowing: markForTranslation("{quien} stops showing {cartas}"),
+	playFaceDown: markForTranslation("{quien} plays a card face down"),
+	discard: markForTranslation("{quien} discards"),
+	eliminate: markForTranslation("{a} is out of the game"),
+	concede: markForTranslation("{quien} concedes"),
+	ghostLife: markForTranslation("Ghost: {delta} life"),
+	ghostCommanderDamage: markForTranslation("The ghost takes {delta} commander damage"),
+	ghostPoison: markForTranslation("Ghost: {delta} poison"),
+	showGhost: markForTranslation("{quien} toggles the ghost's visibility"),
+	addGhost: markForTranslation("{quien} adds a ghost"),
+	removeGhost: markForTranslation("{quien} removes ghost {i}"),
+	otherGhostLife: markForTranslation("Ghost {i}: {delta} life"),
+	otherGhostCommanderDamage: markForTranslation("Ghost {i} takes {delta} commander damage"),
+	otherGhostPoison: markForTranslation("Ghost {i}: {delta} poison"),
+	signal: markForTranslation("{quien} changes their signal"),
+	passTurn: markForTranslation("{quien} passes the turn"),
+	extraTurn: markForTranslation("{a} will take an extra turn"),
+	pause: markForTranslation("{quien} pauses or resumes the game"),
+	skipTurn: markForTranslation("{quien} skips {a}'s turn"),
+	restart: markForTranslation("{quien} starts another game"),
+	rollDice: markForTranslation("{quien} rolls dice"),
+	coin: markForTranslation("{quien} flips a coin"),
+	planarDie: markForTranslation("{quien} rolls the planar die"),
 	planeswalk: markForTranslation("{quien} planeswalks"),
-	ponerEnMarcha: markForTranslation("{quien} sets a scheme in motion"),
-	abandonarPlan: markForTranslation("{quien} abandons {carta}"),
-	resolver: markForTranslation("{quien} resolves {carta}"),
-	apilarDespues: markForTranslation("{quien} puts {carta} on the stack"),
-	amontonar: markForTranslation("{quien} piles up {cartas}"),
-	sacarDelMonton: markForTranslation("{quien} takes {n} from the pile"),
-	cambiarMonton: markForTranslation("{quien} changes a pile ({delta})"),
-	separar: markForTranslation("{quien} splits a pile"),
-	agrupar: markForTranslation("{quien} groups {cartas}"),
-	alAzarDe: markForTranslation("{quien} takes a card at random"),
-	todoAlFondoAlAzar: markForTranslation("{quien} puts a whole zone on the bottom of their library"),
-	barajarTodoDentro: markForTranslation("{quien} shuffles a whole zone into their library"),
-	exiliarTodo: markForTranslation("{quien} exiles a whole zone"),
-	intensidadSparring: markForTranslation("{quien} changes the sparring intensity"),
-	decidirSparring: markForTranslation("{quien} responds to the ghost"),
+	setInMotion: markForTranslation("{quien} sets a scheme in motion"),
+	abandonScheme: markForTranslation("{quien} abandons {carta}"),
+	resolve: markForTranslation("{quien} resolves {carta}"),
+	stackAfter: markForTranslation("{quien} puts {carta} on the stack"),
+	pile: markForTranslation("{quien} piles up {cartas}"),
+	takeFromPile: markForTranslation("{quien} takes {n} from the pile"),
+	swapPile: markForTranslation("{quien} changes a pile ({delta})"),
+	detach: markForTranslation("{quien} splits a pile"),
+	group: markForTranslation("{quien} groups {cartas}"),
+	randomFrom: markForTranslation("{quien} takes a card at random"),
+	allToBottomRandom: markForTranslation("{quien} puts a whole zone on the bottom of their library"),
+	shuffleAllIn: markForTranslation("{quien} shuffles a whole zone into their library"),
+	exileAll: markForTranslation("{quien} exiles a whole zone"),
+	sparringIntensity: markForTranslation("{quien} changes the sparring intensity"),
+	decideSparring: markForTranslation("{quien} responds to the ghost"),
 	chat: markForTranslation("{quien}: {texto}"),
-	aviso: markForTranslation("{quien} sends an alert"),
-	terminar: markForTranslation("{quien} ends the game"),
-	deshacer: markForTranslation("{quien} undoes"),
-	rehacer: markForTranslation("{quien} redoes"),
+	quickNotice: markForTranslation("{quien} sends an alert"),
+	finish: markForTranslation("{quien} ends the game"),
+	undo: markForTranslation("{quien} undoes"),
+	redo: markForTranslation("{quien} redoes"),
 };
 
 /** The ones that count cards, with just one (the source language has no plural). */
-const SINGULAR_PHRASES: Partial<Record<Action["que"], string>> = {
-	robar: markForTranslation("{quien} draws a card"),
-	moler: markForTranslation("{quien} mills a card"),
-	manifestar: markForTranslation("{quien} manifests a card"),
-	exiliarDeArriba: markForTranslation("{quien} exiles the top card of their library"),
-	mirar: markForTranslation("{quien} looks at a card from a library"),
-	revelarArriba: markForTranslation("{quien} reveals the top card of their library"),
-	crearFicha: markForTranslation("{quien} creates a token"),
+const SINGULAR_PHRASES: Partial<Record<Action["type"], string>> = {
+	draw: markForTranslation("{quien} draws a card"),
+	mill: markForTranslation("{quien} mills a card"),
+	manifest: markForTranslation("{quien} manifests a card"),
+	exileFromTop: markForTranslation("{quien} exiles the top card of their library"),
+	look: markForTranslation("{quien} looks at a card from a library"),
+	revealTop: markForTranslation("{quien} reveals the top card of their library"),
+	createToken: markForTranslation("{quien} creates a token"),
 };
 
-const DESTINATIONS: Record<string, string> = {
-	biblioteca: markForTranslation("to the library"),
-	mano: markForTranslation("to the hand"),
-	campo: markForTranslation("onto the battlefield"),
-	cementerio: markForTranslation("to the graveyard"),
-	exilio: markForTranslation("into exile"),
-	mando: markForTranslation("to the command zone"),
-	banquillo: markForTranslation("to the sideboard"),
-	planes: markForTranslation("to the schemes"),
-	planesEnMarcha: markForTranslation("to the ongoing schemes"),
-	pila: markForTranslation("onto the stack"),
-	planos: markForTranslation("to the planes"),
-	planoActivo: markForTranslation("to the active plane"),
+const DESTINATIONS: Record<Zone | SharedZone, string> = {
+	library: markForTranslation("to the library"),
+	hand: markForTranslation("to the hand"),
+	battlefield: markForTranslation("onto the battlefield"),
+	graveyard: markForTranslation("to the graveyard"),
+	exile: markForTranslation("into exile"),
+	command: markForTranslation("to the command zone"),
+	sideboard: markForTranslation("to the sideboard"),
+	schemes: markForTranslation("to the schemes"),
+	ongoingSchemes: markForTranslation("to the ongoing schemes"),
+	stack: markForTranslation("onto the stack"),
+	planes: markForTranslation("to the planes"),
+	activePlane: markForTranslation("to the active plane"),
 };
 
 /** Marks that wrap a card's name when the text is requested in parts. */
@@ -166,19 +168,19 @@ const CLOSE_MARK = "\u0003";
 const OPEN_GHOST_MARK = "\u0004";
 const CLOSE_GHOST_MARK = "\u0005";
 
-function cardName(m: Pick<Table, "cartas">, id: CardId, t: T, markup: boolean): string {
-	const name = m.cartas[id]?.origen?.nombre;
+function cardName(m: Pick<Table, "cards">, id: CardId, t: T, markup: boolean): string {
+	const name = m.cards[id]?.origin?.name;
 	if (!name) return t("a card");
 	return markup ? `${OPEN_MARK}${id}${MIDDLE_MARK}${name}${CLOSE_MARK}` : name;
 }
 
-function cardNames(m: Pick<Table, "cartas">, ids: CardId[], t: T, markup: boolean): string {
+function cardNames(m: Pick<Table, "cards">, ids: CardId[], t: T, markup: boolean): string {
 	if (ids.length > 3) return t("{n} cards", { n: ids.length });
 	return ids.map((id) => cardName(m, id, t, markup)).join(", ");
 }
 
 /** A part of a log phrase: loose text or the name of a card that can be seen. */
-export type TextPart = string | { carta: CardId; nombre: string } | { fantasma: string };
+export type TextPart = string | { card: CardId; name: string } | { ghost: string };
 
 /** Splits a text written with `markup` into its parts (the card names apart). */
 export function textParts(text: string): TextPart[] {
@@ -191,7 +193,7 @@ export function textParts(text: string): TextPart[] {
 			const z = rest.indexOf(CLOSE_GHOST_MARK, f);
 			if (z < 0) break;
 			if (f > 0) pieces.push(rest.slice(0, f));
-			pieces.push({ fantasma: rest.slice(f + 1, z) });
+			pieces.push({ ghost: rest.slice(f + 1, z) });
 			rest = rest.slice(z + 1);
 			continue;
 		}
@@ -201,8 +203,8 @@ export function textParts(text: string): TextPart[] {
 		if (midpoint < 0 || midpoint > z) break;
 		if (a > 0) pieces.push(rest.slice(0, a));
 		pieces.push({
-			carta: Number(rest.slice(a + 1, midpoint)),
-			nombre: rest.slice(midpoint + 1, z),
+			card: Number(rest.slice(a + 1, midpoint)),
+			name: rest.slice(midpoint + 1, z),
 		});
 		rest = rest.slice(z + 1);
 	}
@@ -211,145 +213,142 @@ export function textParts(text: string): TextPart[] {
 }
 
 function destination(d: Destination, t: T): string {
-	return t(DESTINATIONS[d.zona.zona] ?? "");
+	return t(DESTINATIONS[d.zone.zone] ?? "");
 }
 
 /** The phrase of an event (view of whoever is looking now). */
 export function eventText(
 	ev: Event,
-	m: Pick<Table, "cartas" | "jugadores">,
+	m: Pick<Table, "cards" | "players">,
 	t: T,
 	markup = false,
 	time?: string,
 ): string {
-	const who =
-		ev.actor.tipo === "jugador" ? (m.jugadores[ev.actor.id]?.nombre ?? "?") : t("The table");
-	const c = ev.cambio;
-	switch (c.tipo) {
-		case "dados":
+	const who = ev.actor.type === "player" ? (m.players[ev.actor.id]?.name ?? "?") : t("The table");
+	const c = ev.change;
+	switch (c.type) {
+		case "dice":
 			return t("{quien} rolls: {tiradas}", {
 				quien: who,
-				tiradas: c.tiradas.map((x) => `d${x.caras}=${x.valor}`).join(", "),
+				tiradas: c.rolls.map((x) => `d${x.faces}=${x.value}`).join(", "),
 			});
-		case "monedas":
+		case "coins":
 			return t("{quien} flips coins: {resultado}", {
 				quien: who,
-				resultado: c.lanzamientos
+				resultado: c.castCount
 					.map((l) => l.map((x) => (x ? t("heads") : t("tails"))).join("/"))
 					.join(", "),
 			});
-		case "dadoPlanar":
+		case "planarDie":
 			return t("{quien} rolls the planar die: {cara}", {
 				quien: who,
 				cara:
-					c.cara === "planeswalk" ? t("Planeswalk") : c.cara === "caos" ? t("Chaos") : t("Blank"),
+					c.face === "planeswalk" ? t("Planeswalk") : c.face === "chaos" ? t("Chaos") : t("Blank"),
 			});
-		case "restaurar":
-			return c.deshecho === null
+		case "restore":
+			return c.undone === null
 				? t("{quien} starts another game", { quien: who })
 				: t("{quien} undoes", { quien: who });
 		case "sparring": {
-			const r = c.reaccion;
+			const r = c.reaction;
 			return logLine(
 				r,
-				r.objetivo.length > 0 ? cardNames(m, r.objetivo, t, markup) : "",
+				r.target.length > 0 ? cardNames(m, r.target, t, markup) : "",
 				t,
-				markup ? `${OPEN_GHOST_MARK}${r.carta.nombre}${CLOSE_GHOST_MARK}` : r.carta.nombre,
+				markup ? `${OPEN_GHOST_MARK}${r.card.name}${CLOSE_GHOST_MARK}` : r.card.name,
 			);
 		}
-		case "accion":
+		case "action":
 			break;
 	}
-	const a = c.accion;
-	if (a.que === "porJugador") {
+	const a = c.action;
+	if (a.type === "perPlayer") {
 		// "Bob draws 2 cards (done by Ana)".
 		const inner: Event = {
 			...ev,
-			actor: { tipo: "jugador", id: a.jugador },
-			cambio: { ...c, accion: a.accion },
+			actor: { type: "player", id: a.player },
+			change: { ...c, action: a.action },
 		};
-		return t(PHRASES.porJugador, { texto: eventText(inner, m, t, markup), quien: who });
+		return t(PHRASES.perPlayer, { texto: eventText(inner, m, t, markup), quien: who });
 	}
-	if (a.que === "mirarMano") {
-		const from = m.jugadores[a.de]?.nombre ?? "?";
-		return a.si
-			? t(PHRASES.mirarMano, { quien: who, a: from })
+	if (a.type === "lookAtHand") {
+		const from = m.players[a.from]?.name ?? "?";
+		return a.value
+			? t(PHRASES.lookAtHand, { quien: who, a: from })
 			: t("{quien} stops looking at {a}'s hand", { quien: who, a: from });
 	}
-	if (a.que === "decidirSparring") {
-		return a.decision === "aceptar"
+	if (a.type === "decideSparring") {
+		return a.decision === "accept"
 			? t("{quien} resolves the ghost's reaction", { quien: who })
-			: a.decision === "teniaRespuesta"
+			: a.decision === "hadAnswer"
 				? t("{quien} had an answer for the ghost", { quien: who })
 				: t("{quien} says the ghost's reaction doesn't apply", { quien: who });
 	}
 	const vars: Record<string, string | number> = { quien: who };
-	if (a.que === "colocar")
+	if (a.type === "place")
 		vars.cartas = cardNames(
 			m,
-			a.cartas.map(([c]) => c),
+			a.cards.map(([c]) => c),
 			t,
 			markup,
 		);
-	else if ("cartas" in a && Array.isArray(a.cartas))
-		vars.cartas = cardNames(m, a.cartas, t, markup);
-	if ("carta" in a && typeof a.carta === "number") vars.carta = cardName(m, a.carta, t, markup);
+	else if ("cards" in a && Array.isArray(a.cards)) vars.cartas = cardNames(m, a.cards, t, markup);
+	if ("card" in a && typeof a.card === "number") vars.carta = cardName(m, a.card, t, markup);
 	if ("n" in a && typeof a.n === "number") vars.n = a.n;
 	if (
-		(a.que === "ponerNota" || a.que === "editarNota" || a.que === "notaEnCarta") &&
-		typeof a.texto === "string"
+		(a.type === "addNote" || a.type === "editNote" || a.type === "noteOnCard") &&
+		typeof a.text === "string"
 	) {
-		vars.texto = a.texto;
+		vars.texto = a.text;
 	}
-	if (a.que === "notaEnCarta" && a.carta === null) return t(PHRASES.ponerNota, vars);
-	if (a.que === "atarNota" && a.carta === null) return t("{quien} unpins a note", vars);
-	if (a.que === "quitarFlecha" && a.de.tipo === "carta")
+	if (a.type === "noteOnCard" && a.card === null) return t(PHRASES.addNote, vars);
+	if (a.type === "attachNote" && a.card === null) return t("{quien} unpins a note", vars);
+	if (a.type === "removeArrow" && a.from.type === "card")
 		return t("{quien} removes the arrow from {de}", {
 			quien: who,
-			de: cardName(m, a.de.id, t, markup),
+			de: cardName(m, a.from.id, t, markup),
 		});
-	if (a.que === "flecha" && a.de.tipo === "carta") {
-		const from = cardName(m, a.de.id, t, markup);
-		const isAttack = a.tipo === "ataque";
-		if (a.a.tipo === "fantasma" || a.a.tipo === "otroFantasma")
+	if (a.type === "arrow" && a.from.type === "card") {
+		const from = cardName(m, a.from.id, t, markup);
+		const isAttack = a.kind === "attack";
+		if (a.to.type === "ghost" || a.to.type === "otherGhost")
 			return isAttack
 				? t("{quien} attacks the ghost with {de}", { quien: who, de: from })
 				: t("{quien} targets the ghost with {de}", { quien: who, de: from });
-		if (a.a.tipo === "jugador") {
-			const toWhom = m.jugadores[a.a.id]?.nombre ?? "?";
+		if (a.to.type === "player") {
+			const toWhom = m.players[a.to.id]?.name ?? "?";
 			return isAttack
 				? t("{quien} attacks {a} with {de}", { quien: who, a: toWhom, de: from })
 				: t("{quien} targets {a} with {de}", { quien: who, a: toWhom, de: from });
 		}
-		const target = cardName(m, a.a.id, t, markup);
+		const target = cardName(m, a.to.id, t, markup);
 		return isAttack
 			? t("{quien} attacks {objetivo} with {de}", { quien: who, objetivo: target, de: from })
 			: t("{quien} targets {objetivo} with {de}", { quien: who, objetivo: target, de: from });
 	}
 	// The first ghost is 1; `fantasma` counts from the second one.
-	if ("fantasma" in a && typeof a.fantasma === "number") vars.i = a.fantasma + 2;
+	if ("ghost" in a && typeof a.ghost === "number") vars.i = a.ghost + 2;
 	if ("delta" in a && typeof a.delta === "number")
 		vars.delta = a.delta > 0 ? `+${a.delta}` : a.delta;
-	if ("jugador" in a && typeof a.jugador === "number")
-		vars.a = m.jugadores[a.jugador]?.nombre ?? "?";
-	if ("tipo" in a && typeof a.tipo === "string") vars.tipo = logName(a.tipo, t);
-	if (a.que === "mover") vars.destino = destination(a.a, t);
-	if (a.que === "fijarContador") vars.valor = a.valor;
-	if (a.que === "contadorClave") vars.palabra = logName(a.palabra, t);
-	if (a.que === "masXMasY") {
+	if ("player" in a && typeof a.player === "number") vars.a = m.players[a.player]?.name ?? "?";
+	if ("kind" in a && typeof a.kind === "string") vars.tipo = logName(a.kind, t);
+	if (a.type === "move") vars.destino = destination(a.to, t);
+	if (a.type === "setCounter") vars.valor = a.value;
+	if (a.type === "keywordCounter") vars.palabra = logName(a.keyword, t);
+	if (a.type === "plusXPlusY") {
 		vars.x = a.x;
 		vars.y = a.y;
 	}
-	if (a.que === "crearFicha") vars.n = a.cantidad;
-	if (a.que === "chat") vars.texto = a.texto;
-	if (a.que === "darControl") vars.a = m.jugadores[a.a]?.nombre ?? "?";
-	if (a.que === "tomarControl" && a.hastaFinDeTurno) {
+	if (a.type === "createToken") vars.n = a.amount;
+	if (a.type === "chat") vars.texto = a.text;
+	if (a.type === "giveControl") vars.a = m.players[a.to]?.name ?? "?";
+	if (a.type === "takeControl" && a.untilEndOfTurn) {
 		return t("{quien} takes control of {cartas} until end of turn", vars);
 	}
-	if (a.que === "eliminar") vars.a = m.jugadores[a.jugador]?.nombre ?? "?";
-	if (a.que === "pasarTurno" && time) {
+	if (a.type === "eliminate") vars.a = m.players[a.player]?.name ?? "?";
+	if (a.type === "passTurn" && time) {
 		return t("{quien} passes the turn after {tiempo}", { quien: who, tiempo: time });
 	}
-	const singular = vars.n === 1 ? SINGULAR_PHRASES[a.que] : undefined;
-	return t(singular ?? PHRASES[a.que], vars);
+	const singular = vars.n === 1 ? SINGULAR_PHRASES[a.type] : undefined;
+	return t(singular ?? PHRASES[a.type], vars);
 }

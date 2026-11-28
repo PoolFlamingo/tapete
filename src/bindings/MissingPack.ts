@@ -3,7 +3,7 @@
 /**
  * A pack the cards ask for, which is not there and which can be downloaded.
  */
-export type MissingPack = { id: string, nombre: string, 
+export type MissingPack = { id: string, name: string, 
 /**
  * The "Original" frames (downloaded with `original_download`); otherwise, one of the packs
  * repository (`pack_downloadable_download`).

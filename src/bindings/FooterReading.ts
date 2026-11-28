@@ -11,8 +11,8 @@ set: string,
 /**
  * Collector number without leading zeros ("250").
  */
-numero: string, 
+number: string, 
 /**
  * Language with the Scryfall code ("es"), if present.
  */
-idioma: string | null, };
+language: string | null, };

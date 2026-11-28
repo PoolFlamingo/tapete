@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { forcedFormFactor, formFactorFor, sizeForWidth } from "@/lib/form-factor";
 
 const base = {
-	ancho: 1440,
-	alto: 900,
-	puntero_grueso: false,
-	plataforma: "escritorio" as const,
-	forzado: null,
+	width: 1440,
+	height: 900,
+	coarsePointer: false,
+	platform: "desktop" as const,
+	forced: null,
 };
 
 describe("sizeForWidth", () => {
@@ -22,51 +22,51 @@ describe("sizeForWidth", () => {
 
 describe("formFactorFor", () => {
 	it("a computer with a mouse is not touch", () => {
-		expect(formFactorFor(base)).toEqual({ tamano: "escritorio", tactil: false, horizontal: true });
+		expect(formFactorFor(base)).toEqual({ size: "escritorio", touch: false, horizontal: true });
 	});
 
 	it("Android is touch even if the pointer is not declared coarse", () => {
-		const f = formFactorFor({ ...base, ancho: 412, alto: 915, plataforma: "android" });
-		expect(f).toEqual({ tamano: "movil", tactil: true, horizontal: false });
+		const f = formFactorFor({ ...base, width: 412, height: 915, platform: "android" });
+		expect(f).toEqual({ size: "movil", touch: true, horizontal: false });
 	});
 
 	it("a desktop touch screen is", () => {
-		expect(formFactorFor({ ...base, puntero_grueso: true }).tactil).toBe(true);
+		expect(formFactorFor({ ...base, coarsePointer: true }).touch).toBe(true);
 	});
 
 	it("rotating the tablet changes landscape and not the size if the width is still tablet", () => {
-		const h = formFactorFor({ ...base, ancho: 1000, alto: 800, plataforma: "android" });
-		const v = formFactorFor({ ...base, ancho: 800, alto: 1000, plataforma: "android" });
+		const h = formFactorFor({ ...base, width: 1000, height: 800, platform: "android" });
+		const v = formFactorFor({ ...base, width: 800, height: 1000, platform: "android" });
 		expect(h.horizontal).toBe(true);
 		expect(v.horizontal).toBe(false);
-		expect(h.tamano).toBe("tableta");
-		expect(v.tamano).toBe("tableta");
+		expect(h.size).toBe("tableta");
+		expect(v.size).toBe("tableta");
 	});
 
 	it("the 1280 dp tablet is desktop in landscape and tablet in portrait", () => {
-		expect(formFactorFor({ ...base, ancho: 1280, alto: 800, plataforma: "android" }).tamano).toBe(
+		expect(formFactorFor({ ...base, width: 1280, height: 800, platform: "android" }).size).toBe(
 			"escritorio",
 		);
-		expect(formFactorFor({ ...base, ancho: 800, alto: 1280, plataforma: "android" }).tamano).toBe(
+		expect(formFactorFor({ ...base, width: 800, height: 1280, platform: "android" }).size).toBe(
 			"tableta",
 		);
 	});
 
 	it("a phone sideways (914 × 411 dp) is a phone even if wider than 640", () => {
-		const f = formFactorFor({ ...base, ancho: 914, alto: 411, plataforma: "android" });
-		expect(f).toEqual({ tamano: "movil", tactil: true, horizontal: true });
+		const f = formFactorFor({ ...base, width: 914, height: 411, platform: "android" });
+		expect(f).toEqual({ size: "movil", touch: true, horizontal: true });
 		// A tablet is not: its short side is over 600.
-		expect(formFactorFor({ ...base, ancho: 960, alto: 600, plataforma: "android" }).tamano).toBe(
+		expect(formFactorFor({ ...base, width: 960, height: 600, platform: "android" }).size).toBe(
 			"tableta",
 		);
 		// Nor is a computer with a mouse, however short the window.
-		expect(formFactorFor({ ...base, ancho: 800, alto: 500 }).tamano).toBe("tableta");
+		expect(formFactorFor({ ...base, width: 800, height: 500 }).size).toBe("tableta");
 	});
 
 	it("forcing the form factor overrides the width and turns on touch", () => {
-		const f = formFactorFor({ ...base, forzado: "movil" });
-		expect(f.tamano).toBe("movil");
-		expect(f.tactil).toBe(true);
+		const f = formFactorFor({ ...base, forced: "movil" });
+		expect(f.size).toBe("movil");
+		expect(f.touch).toBe(true);
 	});
 });
 

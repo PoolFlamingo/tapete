@@ -7,4 +7,4 @@ export type OriginalInfo = {
 /**
  * They are all there and the pack has loaded.
  */
-listo: boolean, faltan: number, total: number, };
+ready: boolean, missing: number, total: number, };

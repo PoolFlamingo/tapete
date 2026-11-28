@@ -85,7 +85,7 @@ export interface ExportOptions {
 	 * It is a cache path (`file_temp`) for sharing, not for saving: the “saved” notice is not shown
 	 * and the app picker opens.
 	 */
-	compartir?: boolean;
+	share?: boolean;
 	/** The pieces go in a ZIP even if the destination is a path. */
 	zip?: boolean;
 }
@@ -103,7 +103,7 @@ export async function exportTo(
 	if (!deck) return null;
 	const job = useJob.getState();
 	if (job.actual) throw { code: "Busy", params: {} };
-	job.empezar("exportar", t(PHASES.prepare));
+	job.start("exportar", t(PHASES.prepare));
 	try {
 		const { jobId, fin: end } = await runJob(
 			"export://progress",
@@ -116,22 +116,22 @@ export async function exportTo(
 						? { deck, path: destination, zip: true, lang: readLanguage() }
 						: { deck, path: destination, lang: readLanguage() },
 				),
-			(p) => useJob.getState().avanzar(t(PHASES[p.phase]), p.done, p.total),
+			(p) => useJob.getState().advance(t(PHASES[p.phase]), p.done, p.total),
 		);
 		useJob.getState().setId(jobId);
 		const d = await end;
 		if (d.error) {
 			if (d.error.code === "Cancelled") {
-				useUi.getState().anunciar(t("Export cancelled"));
+				useUi.getState().announce(t("Export cancelled"));
 				return null;
 			}
 			throw d.error;
 		}
 		const r = d.result;
-		if (r && !options.compartir) await notifyDone(r, t);
+		if (r && !options.share) await notifyDone(r, t);
 		return r;
 	} finally {
-		useJob.getState().terminar();
+		useJob.getState().finish();
 	}
 }
 
@@ -150,7 +150,7 @@ export async function shareList(): Promise<void> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
 	await shareFromCache(safeName(deck.name, "txt"), (path) =>
-		call("deck_list_save", { deck, format: "texto", path }),
+		call("deck_list_save", { deck, format: "text", path }),
 	);
 }
 
@@ -178,7 +178,7 @@ export async function sharePdf(t: T): Promise<void> {
 	const path = await call("file_temp", {
 		name: safeName(deck.name, split ? "zip" : "pdf"),
 	});
-	const r = await exportTo(path, t, { compartir: true, zip: split });
+	const r = await exportTo(path, t, { share: true, zip: split });
 	if (r) await call("file_share", { path: path });
 }
 
@@ -187,7 +187,7 @@ async function notifyDone(r: ExportResult, t: T) {
 		r.paths.length > 1
 			? t("PDF saved in {f} files ({n} pages)", { f: r.paths.length, n: r.pages })
 			: t("PDF saved ({n} pages)", { n: r.pages });
-	useUi.getState().anunciar(text);
+	useUi.getState().announce(text);
 	const path = r.paths[0];
 	if (await isMobile()) {
 		// No path to show (it is a `content://`), no folder to go to and no “open” (Android opens with
@@ -234,7 +234,7 @@ export async function exportCalibration(t: T) {
 			],
 		},
 	});
-	useUi.getState().anunciar(t("Calibration sheet saved"));
+	useUi.getState().announce(t("Calibration sheet saved"));
 	toast.success(t("Calibration sheet saved"), {
 		action: (await isMobile())
 			? { label: t("Share"), onClick: () => void call("file_share", { path: path }) }

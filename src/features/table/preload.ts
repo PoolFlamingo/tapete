@@ -16,10 +16,10 @@ const FIXED_WIDTHS: TableWidth[] = [244, 146];
  */
 export function urlsToPreload(v: TableView, quality: TableWidth): string[] {
 	const refs: ImageRef[] = [];
-	for (const j of v.jugadores) {
-		refs.push(j.dorso);
+	for (const j of v.players) {
+		refs.push(j.back);
 	}
-	for (const c of v.cartas) refs.push(visibleFace(c));
+	for (const c of v.cards) refs.push(visibleFace(c));
 	const urls = new Set<string>();
 	for (const r of refs) {
 		for (const a of [quality, ...FIXED_WIDTHS]) {
@@ -27,8 +27,8 @@ export function urlsToPreload(v: TableView, quality: TableWidth): string[] {
 			if (u) urls.add(u);
 		}
 	}
-	for (const j of v.jugadores) {
-		const u = j.tapete ? tableUrl(j.tapete, 1920) : null;
+	for (const j of v.players) {
+		const u = j.playmat ? tableUrl(j.playmat, 1920) : null;
 		if (u) urls.add(u);
 	}
 	return [...urls];
@@ -40,7 +40,7 @@ export function urlsToPreload(v: TableView, quality: TableWidth): string[] {
  * in time keeps loading and comes in later.
  */
 export function preload(v: TableView): Promise<void> {
-	const urls = urlsToPreload(v, useUi.getState().mesa.calidad);
+	const urls = urlsToPreload(v, useUi.getState().table.quality);
 	if (urls.length === 0) return Promise.resolve();
 	const all = Promise.allSettled(
 		urls.map((u) => {

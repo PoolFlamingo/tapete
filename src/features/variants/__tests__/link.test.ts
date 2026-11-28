@@ -47,7 +47,7 @@ function load(cards: DeckCard[]) {
 		defaultBack: null,
 		schemaVersion: 1,
 	};
-	useDeck.getState().cargar(deck);
+	useDeck.getState().load(deck);
 }
 const cards = () => useDeck.getState().deck?.cards ?? [];
 const byId = (id: string) => cards().find((c) => c.id === id);
@@ -112,14 +112,14 @@ describe("link", () => {
 
 	it("it is undone in one go", async () => {
 		await link("a", "sf-1");
-		useDeck.getState().deshacer();
+		useDeck.getState().undo();
 		expect(cards().every((c) => c.source.kind !== "custom" || !c.source.scryfallId)).toBe(true);
 	});
 
 	it("if Rust fails, the deck does not change", async () => {
 		vi.mocked(call).mockRejectedValueOnce({ code: "Network", params: {} });
 		await expect(link("a", "sf-1")).rejects.toEqual({ code: "Network", params: {} });
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useDeck.getState().past).toHaveLength(0);
 	});
 
 	it("relinking changes the previous link", async () => {

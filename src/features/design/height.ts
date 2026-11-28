@@ -6,15 +6,15 @@
  */
 export function visibleHeight(m: {
 	/** The container's height without the keyboard. */
-	contenedor: number;
+	container: number;
 	/** Where it starts, relative to the window. */
-	arriba: number;
+	top: number;
 	/** The visual viewport: its height and how far it has scrolled. */
-	visualAlto: number;
-	visualArriba: number;
+	visualHeight: number;
+	visualTop: number;
 }): number {
-	const visibleBottom = m.visualArriba + m.visualAlto;
-	return Math.max(0, Math.min(m.contenedor, Math.round(visibleBottom - m.arriba)));
+	const visibleBottom = m.visualTop + m.visualHeight;
+	return Math.max(0, Math.min(m.container, Math.round(visibleBottom - m.top)));
 }
 
 /** How wide, with their margin, the controls floating on each side of the card are (px). */

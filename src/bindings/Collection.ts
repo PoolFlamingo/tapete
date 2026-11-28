@@ -15,7 +15,7 @@ export type Collection = { id: string, name: string, defaultStyle: DesignStyle,
  * The pack's own style for new cards (with `default_style`
  * as its base).
  */
-estiloPackDefecto?: string, frame: FrameOptions, 
+defaultPackStyle?: string, frame: FrameOptions, 
 /**
  * The emblem of the deck or the series (Pablo's slime).
  */

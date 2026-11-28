@@ -17,9 +17,9 @@ import { openContextMenu, tapOpensMenu } from "./touch-menu";
 
 const TONES = {
 	info: "bg-sky-600/90 text-white",
-	aviso: "bg-amber-500/90 text-black",
+	notice: "bg-amber-500/90 text-black",
 	error: "bg-red-600/90 text-white",
-	marca: "bg-violet-600/90 text-white",
+	mark: "bg-violet-600/90 text-white",
 } as const;
 
 /**
@@ -29,29 +29,29 @@ const TONES = {
  */
 export const SlotView = memo(function SlotView({
 	slot,
-	carta: card,
-	escala: scale,
-	ajustes: settings,
-	dorsoDeck: deckBack,
-	conImagen: withImage,
-	ancho: width,
-	tactil: isTouch,
+	card,
+	scale,
+	settings,
+	deckBack,
+	withImage,
+	width,
+	touch: isTouch,
 }: {
 	slot: Slot;
-	carta: DeckCard | undefined;
-	escala: number;
-	ajustes: PrintSettings;
-	dorsoDeck: FaceImage | null;
-	conImagen: boolean;
-	ancho: ThumbnailWidth;
+	card: DeckCard | undefined;
+	scale: number;
+	settings: PrintSettings;
+	deckBack: FaceImage | null;
+	withImage: boolean;
+	width: ThumbnailWidth;
 	/** Being touched with a finger: the handle drags and a tap on the selected one opens the menu. */
-	tactil: boolean;
+	touch: boolean;
 }) {
 	const { t } = useLang();
 	const id = slot.cardId;
-	const selected = useUi(useCallback((s) => s.seleccion.includes(id), [id]));
-	const showBacks = useUi((s) => s.verReversos);
-	const info = useUi((s) => s.infoCarta);
+	const selected = useUi(useCallback((s) => s.selection.includes(id), [id]));
+	const showBacks = useUi((s) => s.showBacks);
+	const info = useUi((s) => s.cardInfo);
 	const drag = useDraggable({ id });
 	const drop = useDroppable({ id });
 	const setRef = useCallback(
@@ -84,7 +84,7 @@ export const SlotView = memo(function SlotView({
 					...encodeParams(settings, edits, isBack, full),
 					card: { widthMm: trim.w, heightMm: trim.h },
 					// The Tapete seal, as it will print (Rust decides the language: `Slot.sello`).
-					sello: slot.sello,
+					seal: slot.seal,
 				},
 				width,
 			)
@@ -105,7 +105,7 @@ export const SlotView = memo(function SlotView({
 				aria-label={card?.meta.name || t("Empty slot")}
 				aria-pressed={selected}
 				onClick={(ev) => {
-					const wasSelected = useUi.getState().seleccion.includes(id);
+					const wasSelected = useUi.getState().selection.includes(id);
 					selectWithClick(id, ev);
 					const modifier = ev.ctrlKey || ev.metaKey || ev.shiftKey;
 					// A single click on an empty slot opens “Add card” to fill it.
@@ -114,17 +114,17 @@ export const SlotView = memo(function SlotView({
 					// it too, through Radix's `ContextMenu`).
 					if (
 						tapOpensMenu({
-							tactil: isTouch,
-							estabaSeleccionada: wasSelected,
-							hueco: hole,
-							modificador: modifier,
+							touch: isTouch,
+							wasSelected: wasSelected,
+							slot: hole,
+							modifier: modifier,
 							toques: ev.detail,
 						})
 					) {
 						openContextMenu(ev.currentTarget, ev.clientX, ev.clientY);
 					}
 				}}
-				onDoubleClick={() => card?.front && useUi.getState().abrir({ tipo: "editar", id })}
+				onDoubleClick={() => card?.front && useUi.getState().open({ kind: "editar", id })}
 				className={cn(
 					"group absolute cursor-grab outline-none active:cursor-grabbing",
 					drag.isDragging && "opacity-40",
@@ -183,14 +183,14 @@ export const SlotView = memo(function SlotView({
 				{badges.length > 0 && (
 					<div className="absolute top-1 left-1 flex flex-wrap gap-0.5">
 						{badges.map((m) => (
-							<WithTooltip key={m.texto} content={t(m.ayuda)}>
+							<WithTooltip key={m.text} content={t(m.help)}>
 								<span
 									className={cn(
 										"rounded-[3px] px-1 py-px font-mono text-[8px] leading-tight font-bold shadow-sm",
-										TONES[m.tono],
+										TONES[m.tone],
 									)}
 								>
-									{t(m.texto)}
+									{t(m.text)}
 								</span>
 							</WithTooltip>
 						))}

@@ -44,8 +44,8 @@ function load(cards: DeckCard[]) {
 		defaultBack: null,
 		schemaVersion: 1,
 	};
-	useDeck.getState().cargar(deck);
-	useUi.getState().anunciar(null);
+	useDeck.getState().load(deck);
+	useUi.getState().announce(null);
 }
 const cards = () => useDeck.getState().deck?.cards ?? [];
 const cardNumber = (c: DeckCard) => c.design?.footer.number;
@@ -57,15 +57,15 @@ describe("applyChanged", () => {
 		applyChanged([makeCard("c", "0002"), makeCard("zz", "9999")]);
 		expect(cards().map((c) => c.id)).toEqual(["a", "b", "c"]);
 		expect(cardNumber(cards()[2])).toBe("0002");
-		expect(useDeck.getState().pasado).toHaveLength(1);
-		useDeck.getState().deshacer();
+		expect(useDeck.getState().past).toHaveLength(1);
+		useDeck.getState().undo();
 		expect(cardNumber(cards()[2])).toBe("0003");
 	});
 
 	it("an empty list records nothing in the history", () => {
 		applyChanged([]);
-		expect(useDeck.getState().pasado).toHaveLength(0);
-		expect(useDeck.getState().guardado).toBe("saved");
+		expect(useDeck.getState().past).toHaveLength(0);
+		expect(useDeck.getState().saved).toBe("saved");
 	});
 });
 
@@ -81,14 +81,14 @@ describe("renumber", () => {
 		});
 		await renumber(t, message);
 		expect(cards().map(cardNumber)).toEqual(["0001", "0002"]);
-		expect(useUi.getState().ultimaAccion).toBe("2 cards renumbered");
+		expect(useUi.getState().lastAction).toBe("2 cards renumbered");
 	});
 
 	it("if nothing changes, it says so and does not touch the history", async () => {
 		respond(() => []);
 		await renumber(t, message);
-		expect(useUi.getState().ultimaAccion).toBe("Numbering was already up to date");
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useUi.getState().lastAction).toBe("Numbering was already up to date");
+		expect(useDeck.getState().past).toHaveLength(0);
 	});
 
 	it("a Rust error shows in a notice and the deck stays the same", async () => {
@@ -96,7 +96,7 @@ describe("renumber", () => {
 		await renumber(t, message);
 		expect(toast.error).toHaveBeenCalledWith("error: Io");
 		expect(cards().map(cardNumber)).toEqual(["0005", "0001"]);
-		expect(useUi.getState().ultimaAccion).toBeNull();
+		expect(useUi.getState().lastAction).toBeNull();
 	});
 
 	it("with no open deck it does not call Rust", async () => {
@@ -128,15 +128,15 @@ describe("rebuildThumbnails", () => {
 		});
 		await rebuildThumbnails();
 		expect(cards()[0].meta.name).toBe("nueva");
-		expect(useDeck.getState().pasado).toHaveLength(0);
-		expect(useDeck.getState().guardado).toBe("dirty");
+		expect(useDeck.getState().past).toHaveLength(0);
+		expect(useDeck.getState().saved).toBe("dirty");
 	});
 
 	it("if the user changed the card in the meantime, their change wins", async () => {
 		load([makeCard("a", "0001")]);
 		respond(async (_cmd, args) => {
 			// While Rust paints, the user edits the card.
-			useDeck.getState().setCartas((cs) => cs.map((c) => ({ ...c, locked: true })));
+			useDeck.getState().setCards((cs) => cs.map((c) => ({ ...c, locked: true })));
 			return [{ ...args.cards[0], meta: { ...args.cards[0].meta, name: "nueva" } }];
 		});
 		await rebuildThumbnails();

@@ -12,15 +12,15 @@ import { useFormFactor } from "@/lib/form-factor";
  * `TouchHelp`.
  */
 export function TapHelp({
-	ayuda: help,
+	help,
 	children,
 	side = "top",
 }: {
-	ayuda: ReactNode;
+	help: ReactNode;
 	children: ReactElement;
 	side?: "top" | "right" | "bottom" | "left";
 }) {
-	const { tactil: isTouch } = useFormFactor();
+	const { touch: isTouch } = useFormFactor();
 	if (!isTouch) {
 		return (
 			<WithTooltip content={help} side={side}>

@@ -29,10 +29,10 @@ export const MOBILE_CLASSES = cn(
  */
 export function AdaptiveDialog({
 	className,
-	compacto: compact = false,
+	compact = false,
 	...props
-}: ComponentProps<typeof DialogContent> & { compacto?: boolean }) {
-	const { tamano: sizeClass } = useFormFactor();
+}: ComponentProps<typeof DialogContent> & { compact?: boolean }) {
+	const { size: sizeClass } = useFormFactor();
 	return (
 		<DialogContent
 			className={cn(className, sizeClass === "movil" && !compact && MOBILE_CLASSES)}

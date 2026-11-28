@@ -4,12 +4,12 @@
  * A deck's game list. The ids are those of the deck's copies (`DeckCard.id`): that
  * way you choose which design variant is played.
  */
-export type GameList = { id: string, nombre: string, 
+export type GameList = { id: string, name: string, 
 /**
  * One, or two with partner or background. Empty outside Commander.
  */
-comandantes: Array<string>, 
+commanders: Array<string>, 
 /**
  * The other cards that are played (without the commanders).
  */
-cartas: Array<string>, };
+cards: Array<string>, };

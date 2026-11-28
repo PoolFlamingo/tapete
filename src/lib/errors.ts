@@ -73,12 +73,12 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		sin_vuelta: markForTranslation("There is no longer any game to go back to."),
 	},
 	Rejected: {
-		NoExiste: markForTranslation("That card or player is no longer there."),
-		SinPermiso: markForTranslation("That belongs to another player: you can't touch it."),
-		ZonaVacia: markForTranslation("There are no cards left there."),
-		FueraDeTurno: markForTranslation("Only the active player can do that."),
-		Limite: markForTranslation("That's too much (a number or text exceeds the limit)."),
-		NoSePuede: markForTranslation("That can't be done right now."),
+		NotFound: markForTranslation("That card or player is no longer there."),
+		NotPermitted: markForTranslation("That belongs to another player: you can't touch it."),
+		EmptyZone: markForTranslation("There are no cards left there."),
+		OutOfTurn: markForTranslation("Only the active player can do that."),
+		Limit: markForTranslation("That's too much (a number or text exceeds the limit)."),
+		NotAllowed: markForTranslation("That can't be done right now."),
 		codigo: markForTranslation("The code isn't this game's: ask the host for a new one."),
 		version: markForTranslation(
 			"You have different versions of the app: both of you should update.",

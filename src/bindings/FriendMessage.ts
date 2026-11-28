@@ -3,12 +3,12 @@
 /**
  * A message of the conversation, as the frontend paints it.
  */
-export type MensajeAmigo = { id: number, amigo: string, mio: boolean, 
+export type FriendMessage = { id: number, friend: string, mine: boolean, 
 /**
  * `texto` or `invitacion` (then `texto` is the direct code of the game).
  */
-tipo: string, texto: string, enviado: number, orden: number, 
+kind: string, text: string, sent: number, order: number, 
 /**
  * `pendiente` · `enviado` · `entregado` · `fallido` (mine) · `recibido`.
  */
-estado: string, };
+status: string, };

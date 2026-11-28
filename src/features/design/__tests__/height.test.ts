@@ -3,28 +3,20 @@ import { cardColumnWidth, cardHeight, isTextField, visibleHeight } from "../heig
 
 describe("visibleHeight", () => {
 	it("without the keyboard, the whole container", () => {
-		expect(visibleHeight({ contenedor: 700, arriba: 50, visualAlto: 914, visualArriba: 0 })).toBe(
-			700,
-		);
+		expect(visibleHeight({ container: 700, top: 50, visualHeight: 914, visualTop: 0 })).toBe(700);
 	});
 
 	it("with the keyboard it is cut down to what is visible", () => {
 		// The keyboard eats 330 px: the visual viewport measures 584.
-		expect(visibleHeight({ contenedor: 700, arriba: 50, visualAlto: 584, visualArriba: 0 })).toBe(
-			534,
-		);
+		expect(visibleHeight({ container: 700, top: 50, visualHeight: 584, visualTop: 0 })).toBe(534);
 	});
 
 	it("if the visual viewport has scrolled, it counts from its top", () => {
-		expect(visibleHeight({ contenedor: 700, arriba: -20, visualAlto: 584, visualArriba: 40 })).toBe(
-			644,
-		);
+		expect(visibleHeight({ container: 700, top: -20, visualHeight: 584, visualTop: 40 })).toBe(644);
 	});
 
 	it("never comes out negative", () => {
-		expect(visibleHeight({ contenedor: 700, arriba: 900, visualAlto: 300, visualArriba: 0 })).toBe(
-			0,
-		);
+		expect(visibleHeight({ container: 700, top: 900, visualHeight: 300, visualTop: 0 })).toBe(0);
 	});
 });
 

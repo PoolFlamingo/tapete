@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { ModoPaquete } from "@/bindings/ModoPaquete";
 import type { PackageInfo } from "@/bindings/PackageInfo";
+import type { PackageMode } from "@/bindings/PackageMode";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -29,22 +29,22 @@ import { useTransferUi } from "./store";
  * as…”). With several decks chosen it can only be sent to another device.
  */
 export function ShareDialog() {
-	const d = useTransferUi((s) => (s.dialogo?.tipo === "compartir" ? s.dialogo : null));
-	const close = useTransferUi((s) => s.cerrar);
+	const d = useTransferUi((s) => (s.dialog?.kind === "compartir" ? s.dialog : null));
+	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
-			{d && <Content key={d.ids.join(",")} ids={d.ids} onCerrar={close} />}
+			{d && <Content key={d.ids.join(",")} ids={d.ids} onClose={close} />}
 		</Dialog>
 	);
 }
 
-function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => void }) {
-	const { t, mensaje: message, lang } = useLang();
+function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
+	const { t, message, lang } = useLang();
 	const mobile = useIsMobile();
 	const decks = useLibrary((s) => s.decks) ?? [];
 	const only = ids.length === 1 ? (decks.find((d) => d.id === ids[0]) ?? null) : null;
 	const [info, setInfo] = useState<PackageInfo | null>(null);
-	const [mode, setMode] = useState<ModoPaquete>("optimizado");
+	const [mode, setMode] = useState<PackageMode>("optimized");
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
@@ -59,7 +59,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 	}, [only]);
 
 	// A deck without proxies has nothing to choose or compress.
-	const chosen: ModoPaquete = info?.proxies ? mode : "original";
+	const chosen: PackageMode = info?.proxies ? mode : "original";
 
 	const save = async () => {
 		if (!only) return;
@@ -107,11 +107,11 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 
 	const send = () => {
 		onClose();
-		useTransferUi.getState().abrirPasar({ pestana: "enviar", ids });
+		useTransferUi.getState().openTransfer({ tab: "enviar", ids });
 	};
 
 	return (
-		<AdaptiveDialog className="text-xs sm:max-w-md" cambiosSinGuardar={false}>
+		<AdaptiveDialog className="text-xs sm:max-w-md" unsavedChanges={false}>
 			<DialogHeader>
 				<DialogTitle>{t("Share")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -123,8 +123,8 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 					{only && info?.proxies && (
 						<div className="flex flex-col gap-1.5">
 							<ModePicker
-								modo={mode}
-								onCambio={setMode}
+								mode={mode}
+								onChange={setMode}
 								info={info}
 								sinProxies={t(
 									"Only the original cards go: whoever opens it downloads the images of the linked ones.",

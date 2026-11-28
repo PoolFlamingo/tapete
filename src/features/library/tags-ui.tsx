@@ -12,35 +12,35 @@ import { TagDialog, type TagEditing } from "./tag-dialog";
  * dialogs and the dialogs (`dialogos`, which the screen puts in its tree).
  */
 export function useTagsUi(): {
-	editar: (e: TagEditing) => void;
-	borrar: (t: Tag) => void;
-	dialogos: ReactNode;
+	edit: (e: TagEditing) => void;
+	remove: (t: Tag) => void;
+	dialogs: ReactNode;
 } {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [editing, setEditing] = useState<TagEditing | null>(null);
 	const [toDelete, setToDelete] = useState<Tag | null>(null);
 	const dialogs = (
 		<>
-			<TagDialog editando={editing} onCerrar={() => setEditing(null)} />
+			<TagDialog editing={editing} onClose={() => setEditing(null)} />
 			<ConfirmDialog
-				abierto={toDelete !== null}
-				onCerrar={() => setToDelete(null)}
-				titulo={t("Delete the tag “{n}”?", { n: toDelete?.name ?? "" })}
-				descripcion={t("It's removed from the decks that have it; the decks aren't deleted.")}
-				accion={t("Delete")}
-				destructiva
-				onConfirmar={() => {
+				isOpen={toDelete !== null}
+				onClose={() => setToDelete(null)}
+				title={t("Delete the tag “{n}”?", { n: toDelete?.name ?? "" })}
+				description={t("It's removed from the decks that have it; the decks aren't deleted.")}
+				action={t("Delete")}
+				destructive
+				onConfirm={() => {
 					if (!toDelete) return;
 					const id = toDelete.id;
 					useLibrary
 						.getState()
-						.borrarEtiqueta(id)
+						.removeTag(id)
 						.then(() => {
 							// Removed from the filters of both screens, since it no longer exists.
 							for (const o of [LIBRARY_ORGANIZER, PLAY_ORGANIZER]) {
-								const f = o.filtros.getState();
-								if (f.filtros.etiquetas.includes(id))
-									f.ponerFiltros({ etiquetas: f.filtros.etiquetas.filter((x) => x !== id) });
+								const f = o.filters.getState();
+								if (f.filters.tags.includes(id))
+									f.setFilters({ tags: f.filters.tags.filter((x) => x !== id) });
 							}
 						})
 						.catch((e) => toast.error(message(e)));
@@ -48,5 +48,5 @@ export function useTagsUi(): {
 			/>
 		</>
 	);
-	return { editar: setEditing, borrar: setToDelete, dialogos: dialogs };
+	return { edit: setEditing, remove: setToDelete, dialogs: dialogs };
 }

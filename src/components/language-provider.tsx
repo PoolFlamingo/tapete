@@ -66,7 +66,7 @@ type Ctx = {
 	setLang: (l: Lang) => void;
 	t: (es: string, vars?: Vars) => string;
 	/** A Rust error (or any error) in the interface language. */
-	mensaje: (e: unknown) => string;
+	message: (e: unknown) => string;
 };
 
 const LanguageContext = createContext<Ctx | null>(null);
@@ -102,7 +102,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 				});
 			},
 			t,
-			mensaje: (e) => errorMessage(e, t),
+			message: (e) => errorMessage(e, t),
 		};
 	}, [lang]);
 

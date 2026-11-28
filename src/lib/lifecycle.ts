@@ -13,7 +13,7 @@ import { useEditing } from "@/stores/editing-store";
  * `WindowEvent::Suspended`.
  */
 export async function saveAll(): Promise<void> {
-	await Promise.allSettled([saveNow(), useEditing.getState().pendiente?.guardar()]);
+	await Promise.allSettled([saveNow(), useEditing.getState().pending?.save()]);
 }
 
 /** Hooks saving on leaving. Returns how to unhook it. */

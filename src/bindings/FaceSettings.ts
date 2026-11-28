@@ -10,4 +10,4 @@ import type { FrameOptions } from "./FrameOptions";
  * options (rules, flavor, squeeze, fine tuning). Each field works as
  * on the card: a `None` follows the collection and the factory.
  */
-export type FaceSettings = { style: DesignStyle, estiloPack?: string, variantePack?: string, frame?: FrameOptions, emblem: EmblemChoice, options: DesignOptions, };
+export type FaceSettings = { style: DesignStyle, packStyle?: string, packVariant?: string, frame?: FrameOptions, emblem: EmblemChoice, options: DesignOptions, };

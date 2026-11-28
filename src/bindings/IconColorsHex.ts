@@ -3,4 +3,4 @@
 /**
  * The logo colors as `#rrggbb`, as the frontend sends them.
  */
-export type IconColorsHex = { claro: string, medio: string, oscuro: string, figura: string, };
+export type IconColorsHex = { light: string, middle: string, dark: string, shape: string, };

@@ -34,12 +34,12 @@ import { cn } from "@/lib/utils";
 
 export interface BarDatum {
 	/** Stable identifier of the bucket. */
-	clave: string;
+	key: string;
 	/** What goes below the axis. Can be omitted on intermediate buckets. */
-	etiqueta: string;
-	valor: number;
+	label: string;
+	value: number;
 	/** What is shown on mouse hover. If missing, the label is shown. */
-	detalle?: ReactNode;
+	detail?: ReactNode;
 }
 
 /**
@@ -58,32 +58,32 @@ const MAX_BAR_WIDTH = "max-w-6";
 const MAX_LABELS = 12;
 
 export function BarChart({
-	datos: data,
-	alto: height = "h-56",
+	data,
+	height = "h-56",
 	/** How many divisions the grid has, not counting the baseline. */
 	divisiones: requestedDivisions = 4,
 	/** How a vertical axis value is written. */
-	formatearValor: formatValue = (v: number) => v.toFixed(2),
+	formatValue = (v: number) => v.toFixed(2),
 	/** Highlights the last bucket: in a time series it is “now”. */
-	destacarUltimo: highlightLast = true,
+	highlightLast = true,
 	/** On pressing a bucket: what makes it up (the finance panel, Phase 4). Without this,
 	 *  bars can only be inspected with the mouse. */
-	onPulsar: onPress,
-	enteros: wholeScale,
+	onPress,
+	wholeSteps: wholeScale,
 	className,
 }: {
-	datos: BarDatum[];
-	alto?: string;
+	data: BarDatum[];
+	height?: string;
 	divisiones?: number;
-	formatearValor?: (v: number) => string;
-	destacarUltimo?: boolean;
-	onPulsar?: (key: string) => void;
+	formatValue?: (v: number) => string;
+	highlightLast?: boolean;
+	onPress?: (key: string) => void;
 	/** Make the divisions fall on whole numbers, with the value multiplied by this (1 for
 	 *  counts, 100 for probabilities in %). */
-	enteros?: number;
+	wholeSteps?: number;
 	className?: string;
 }) {
-	const ceiling = useMemo(() => niceCeiling(Math.max(0, ...data.map((d) => d.valor))), [data]);
+	const ceiling = useMemo(() => niceCeiling(Math.max(0, ...data.map((d) => d.value))), [data]);
 	const divisions = wholeScale ? wholeDivisions(ceiling * wholeScale) : requestedDivisions;
 
 	// One label out of every N, counting FROM THE END so that the last one —the most looked
@@ -129,9 +129,9 @@ export function BarChart({
 					<div className="absolute inset-0 flex items-end gap-[2px]">
 						{data.map((d, i) => {
 							const last = i === data.length - 1;
-							const height = ceiling > 0 && d.valor > 0 ? (d.valor / ceiling) * 100 : 0;
+							const height = ceiling > 0 && d.value > 0 ? (d.value / ceiling) * 100 : 0;
 							return (
-								<Tooltip key={d.clave}>
+								<Tooltip key={d.key}>
 									<TooltipTrigger asChild>
 										{/* The button takes up the FULL height even if the bar is zero:
 										                        that way the mouse finds the bucket and it can be
@@ -142,8 +142,8 @@ export function BarChart({
 												"group flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm transition-colors hover:bg-muted/40",
 												onPress ? "cursor-pointer" : "cursor-help",
 											)}
-											onClick={onPress ? () => onPress(d.clave) : undefined}
-											aria-label={`${d.etiqueta}: ${formatValue(d.valor)}`}
+											onClick={onPress ? () => onPress(d.key) : undefined}
+											aria-label={`${d.label}: ${formatValue(d.value)}`}
 										>
 											<span
 												className={cn(
@@ -157,7 +157,7 @@ export function BarChart({
 											/>
 										</button>
 									</TooltipTrigger>
-									<TooltipContent className="text-[11px]">{d.detalle ?? d.etiqueta}</TooltipContent>
+									<TooltipContent className="text-[11px]">{d.detail ?? d.label}</TooltipContent>
 								</Tooltip>
 							);
 						})}
@@ -174,11 +174,11 @@ export function BarChart({
 					{data.map((d, i) =>
 						(data.length - 1 - i) % labelStep === 0 ? (
 							<span
-								key={d.clave}
+								key={d.key}
 								className="absolute -translate-x-1/2 whitespace-nowrap text-[9px] leading-none text-muted-foreground"
 								style={{ left: `${((i + 0.5) / data.length) * 100}%` }}
 							>
-								{d.etiqueta}
+								{d.label}
 							</span>
 						) : null,
 					)}

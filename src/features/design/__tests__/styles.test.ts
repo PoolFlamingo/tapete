@@ -3,15 +3,15 @@ import type { PackStyle } from "@/bindings/PackStyle";
 import { chooseStyle, ownStylesOf, styleOptions, styleValue } from "../styles";
 
 const own: PackStyle[] = [
-	{ id: "tarot", nombres: { es: "Tarot", en: "Tarot card" }, base: "classic", variantes: [] },
-	{ id: "planeta", nombres: { es: "Planeta", fr: "Planète" }, base: "borderless", variantes: [] },
+	{ id: "tarot", names: { es: "Tarot", en: "Tarot card" }, base: "classic", variants: [] },
+	{ id: "planeta", names: { es: "Planeta", fr: "Planète" }, base: "borderless", variants: [] },
 ];
 const t = (s: string) => s;
 
 describe("the pack's own styles", () => {
 	it("built-in ones and the pack's in the same selector", () => {
 		const o = styleOptions(t, "en", own);
-		expect(o.map((x) => x.valor)).toEqual([
+		expect(o.map((x) => x.value)).toEqual([
 			"borderless",
 			"extended",
 			"classic",
@@ -19,13 +19,13 @@ describe("the pack's own styles", () => {
 			"pack:tarot",
 			"pack:planeta",
 		]);
-		expect(o[4].etiqueta).toBe("Tarot card");
+		expect(o[4].label).toBe("Tarot card");
 		// Each language its own; without it, English; without English, the id.
-		expect(styleOptions(t, "fr", own)[5].etiqueta).toBe("Planète");
-		expect(styleOptions(t, "de", own)[4].etiqueta).toBe("Tarot card");
-		expect(styleOptions(t, "de", own)[5].etiqueta).toBe("planeta");
+		expect(styleOptions(t, "fr", own)[5].label).toBe("Planète");
+		expect(styleOptions(t, "de", own)[4].label).toBe("Tarot card");
+		expect(styleOptions(t, "de", own)[5].label).toBe("planeta");
 		// One the pack no longer has stays visible.
-		expect(styleOptions(t, "es", [], "pack:vale").at(-1)?.valor).toBe("pack:vale");
+		expect(styleOptions(t, "es", [], "pack:vale").at(-1)?.value).toBe("pack:vale");
 	});
 
 	it("picking its own one stores its base; a built-in one removes it", () => {

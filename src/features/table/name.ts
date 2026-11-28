@@ -19,14 +19,14 @@ function read(): string {
 }
 
 type NameStore = {
-	nombre: string;
-	poner: (n: string) => void;
+	name: string;
+	set: (n: string) => void;
 };
 
 export const useName = create<NameStore>((set) => ({
-	nombre: read(),
-	poner: (name) => {
-		set({ nombre: name });
+	name: read(),
+	set: (name) => {
+		set({ name: name });
 		try {
 			localStorage.setItem(STORAGE_KEY, name);
 		} catch {

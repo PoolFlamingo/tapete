@@ -11,12 +11,12 @@ export type CardFilters = {
 /**
  * A name or Scryfall syntax.
  */
-texto: string, 
+text: string, 
 /**
  * `text` is the exact name of a card (chosen in the suggestions).
  */
-exacto: boolean, 
+exact: boolean, 
 /**
  * Out of `w`, `u`, `b`, `r`, `g` and `c` (colorless).
  */
-colores: Array<string>, modoColores: ColorMode, tipo: string | null, rarezas: Array<string>, formato: string | null, coste: CostFilter | null, set: string | null, idioma: string | null, orden: CardSort, descendente: boolean, unicas: CardUniqueness, };
+colors: Array<string>, colorMode: ColorMode, kind: string | null, rarities: Array<string>, format: string | null, cost: CostFilter | null, set: string | null, language: string | null, order: CardSort, descending: boolean, uniqueness: CardUniqueness, };

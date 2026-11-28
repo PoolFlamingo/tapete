@@ -4,12 +4,12 @@
  * The rows of the power/toughness dialog. The base comes from `CardInfo`; the +1/+1,
  * from `counters`.
  */
-export type Pt = { otros: [number, number], 
+export type Pt = { others: [number, number], 
 /**
  * Cleared when the turn passes.
  */
-hastaFinDeTurno: [number, number], 
+untilEndOfTurn: [number, number], 
 /**
  * Overrides everything else.
  */
-fijo: [number, number] | null, };
+fixed: [number, number] | null, };

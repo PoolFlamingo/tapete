@@ -8,8 +8,8 @@ import type { RoomMember } from "./RoomMember";
 /**
  * What the network tells the screen (`red://aviso`).
  */
-export type NetNotice = { "tipo": "sala", jugadores: Array<RoomMember>, } | { "tipo": "empezada" } | { "tipo": "reconectando", intento: number, } | { "tipo": "conectada" } | { "tipo": "perdida" } | { "tipo": "cerrada" } | { "tipo": "rechazada", motivo: string, } | { "tipo": "enlaces", desfaseMs: number, filas: Array<PlayerLink>, } | { "tipo": "ausentes", filas: Array<AbsentPlayer>, } | { "tipo": "fantasma", jugador: PlayerId, tablero: PlayerId, carta: CardId | null, 
+export type NetNotice = { "type": "room", players: Array<RoomMember>, } | { "type": "started" } | { "type": "reconnecting", attempt: number, } | { "type": "connected" } | { "type": "lost" } | { "type": "closed" } | { "type": "refused", reason: string, } | { "type": "links", offsetMs: number, rows: Array<PlayerLink>, } | { "type": "absentPlayers", rows: Array<AbsentPlayer>, } | { "type": "ghost", player: PlayerId, board: PlayerId, card: CardId | null, 
 /**
  * The other cards dragged with it.
  */
-mas: Array<CardId>, x: number, y: number, } | { "tipo": "senal", jugador: PlayerId, carta: CardId | null, a: PlayerId | null, } | { "tipo": "buscandoAnfitrion", candidato: PlayerId, } | { "tipo": "nuevoAnfitrion", jugador: PlayerId, soyYo: boolean, } | { "tipo": "mayoria", activa: boolean, conectados: number, total: number, };
+more: Array<CardId>, x: number, y: number, } | { "type": "signal", player: PlayerId, card: CardId | null, to: PlayerId | null, } | { "type": "searchingHost", candidate: PlayerId, } | { "type": "newHost", player: PlayerId, isMe: boolean, } | { "type": "majority", active: boolean, connected: number, total: number, };

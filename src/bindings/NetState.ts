@@ -5,18 +5,18 @@ import type { RoomMember } from "./RoomMember";
 /**
  * This app's networked game, for the screen.
  */
-export type NetState = { papel: NetRole | null, 
+export type NetState = { role: NetRole | null, 
 /**
  * The code to invite (host only).
  */
-codigo: string | null, 
+code: string | null, 
 /**
  * Who is in the room (host only; the guest receives it through
  * `red://aviso`).
  */
-sala: Array<RoomMember>, empezada: boolean, 
+room: Array<RoomMember>, started: boolean, 
 /**
  * Host only: whether on leaving the game goes on with another player (if
  * not, it closes for everyone).
  */
-puedeCeder: boolean, };
+canHandOver: boolean, };

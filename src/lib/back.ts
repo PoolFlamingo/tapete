@@ -11,8 +11,8 @@
 export type BackHandler = () => boolean | undefined;
 
 export interface Environment {
-	capaAbierta(): boolean;
-	cerrarCapa(): void;
+	openLayer(): boolean;
+	closeLayer(): void;
 }
 
 export function createBack(environment: Environment) {
@@ -31,8 +31,8 @@ export function createBack(environment: Environment) {
 		},
 		/** Handles a “back”. Returns who handled it. */
 		atras(): "capa" | "manejador" | "defecto" | "nadie" {
-			if (environment.capaAbierta()) {
-				environment.cerrarCapa();
+			if (environment.openLayer()) {
+				environment.closeLayer();
 				return "capa";
 			}
 			for (let i = stack.length - 1; i >= 0; i--) {
@@ -55,8 +55,8 @@ const LAYERS = ["dialog", "alertdialog", "menu", "listbox"]
 	.join(", ");
 
 const global = createBack({
-	capaAbierta: () => typeof document !== "undefined" && !!document.querySelector(LAYERS),
-	cerrarCapa: () => {
+	openLayer: () => typeof document !== "undefined" && !!document.querySelector(LAYERS),
+	closeLayer: () => {
 		// On the focused element (Radix leaves it inside the layer): that way the screen's
 		// shortcuts, which check whether the key comes from a dialog or a menu, do not also do
 		// their thing with the `Escape` (dropping the selection).

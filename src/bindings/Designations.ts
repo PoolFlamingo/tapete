@@ -2,4 +2,4 @@
 import type { DayNight } from "./DayNight";
 import type { PlayerId } from "./PlayerId";
 
-export type Designations = { monarca: PlayerId | null, iniciativa: PlayerId | null, bendicion: Array<PlayerId>, diaNoche: DayNight | null, };
+export type Designations = { monarch: PlayerId | null, initiative: PlayerId | null, blessing: Array<PlayerId>, dayNight: DayNight | null, };

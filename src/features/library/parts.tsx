@@ -11,56 +11,56 @@ import { cn } from "@/lib/utils";
 import { deckLanguages, WUBRG } from "./organize";
 
 /** The tag colors (the same ones Rust accepts). */
-export const TAG_COLORS: Record<string, { punto: string; chip: string; nombre: string }> = {
+export const TAG_COLORS: Record<string, { dot: string; chip: string; name: string }> = {
 	gray: {
-		punto: "bg-zinc-400",
+		dot: "bg-zinc-400",
 		chip: "bg-zinc-500/15 text-zinc-700 ring-zinc-500/30 dark:text-zinc-300",
-		nombre: markForTranslation("Grey"),
+		name: markForTranslation("Grey"),
 	},
 	red: {
-		punto: "bg-red-500",
+		dot: "bg-red-500",
 		chip: "bg-red-500/15 text-red-700 ring-red-500/30 dark:text-red-300",
-		nombre: markForTranslation("Red"),
+		name: markForTranslation("Red"),
 	},
 	orange: {
-		punto: "bg-orange-500",
+		dot: "bg-orange-500",
 		chip: "bg-orange-500/15 text-orange-700 ring-orange-500/30 dark:text-orange-300",
-		nombre: markForTranslation("Orange"),
+		name: markForTranslation("Orange"),
 	},
 	amber: {
-		punto: "bg-amber-400",
+		dot: "bg-amber-400",
 		chip: "bg-amber-400/20 text-amber-800 ring-amber-500/30 dark:text-amber-200",
-		nombre: markForTranslation("Amber"),
+		name: markForTranslation("Amber"),
 	},
 	green: {
-		punto: "bg-green-500",
+		dot: "bg-green-500",
 		chip: "bg-green-500/15 text-green-700 ring-green-500/30 dark:text-green-300",
-		nombre: markForTranslation("Green"),
+		name: markForTranslation("Green"),
 	},
 	teal: {
-		punto: "bg-teal-500",
+		dot: "bg-teal-500",
 		chip: "bg-teal-500/15 text-teal-700 ring-teal-500/30 dark:text-teal-300",
-		nombre: markForTranslation("Teal"),
+		name: markForTranslation("Teal"),
 	},
 	sky: {
-		punto: "bg-sky-500",
+		dot: "bg-sky-500",
 		chip: "bg-sky-500/15 text-sky-700 ring-sky-500/30 dark:text-sky-300",
-		nombre: markForTranslation("Sky"),
+		name: markForTranslation("Sky"),
 	},
 	blue: {
-		punto: "bg-blue-600",
+		dot: "bg-blue-600",
 		chip: "bg-blue-600/15 text-blue-700 ring-blue-600/30 dark:text-blue-300",
-		nombre: markForTranslation("Blue"),
+		name: markForTranslation("Blue"),
 	},
 	violet: {
-		punto: "bg-violet-500",
+		dot: "bg-violet-500",
 		chip: "bg-violet-500/15 text-violet-700 ring-violet-500/30 dark:text-violet-300",
-		nombre: markForTranslation("Violet"),
+		name: markForTranslation("Violet"),
 	},
 	pink: {
-		punto: "bg-pink-500",
+		dot: "bg-pink-500",
 		chip: "bg-pink-500/15 text-pink-700 ring-pink-500/30 dark:text-pink-300",
-		nombre: markForTranslation("Pink"),
+		name: markForTranslation("Pink"),
 	},
 };
 
@@ -72,11 +72,11 @@ export const TAG_COLOR_IDS = Object.keys(TAG_COLORS);
  */
 export function TagDot({
 	color,
-	icono: icon,
+	icon,
 	className,
 }: {
 	color: string;
-	icono?: string | null;
+	icon?: string | null;
 	className?: string;
 }) {
 	if (icon)
@@ -96,7 +96,7 @@ export function TagDot({
 		<span
 			className={cn(
 				"inline-block size-2 shrink-0 rounded-full",
-				(TAG_COLORS[color] ?? TAG_COLORS.gray).punto,
+				(TAG_COLORS[color] ?? TAG_COLORS.gray).dot,
 				className,
 			)}
 		/>
@@ -121,12 +121,12 @@ export function TagChip({ tag, className }: { tag: Tag; className?: string }) {
 /** A deck's tags, up to `max` (and “+n”). */
 export function TagChips({
 	ids,
-	etiquetas: tags,
+	tags,
 	max = 3,
 	className,
 }: {
 	ids: string[];
-	etiquetas: Tag[];
+	tags: Tag[];
 	max?: number;
 	className?: string;
 }) {
@@ -159,7 +159,7 @@ export function Pip({ color, className }: { color: string; className?: string })
 	const { t } = useLang();
 	const c = COLORS[color];
 	return (
-		<WithTooltip content={t(c?.nombre ?? color)}>
+		<WithTooltip content={t(c?.name ?? color)}>
 			<span
 				className={cn(
 					"inline-flex size-4 shrink-0 items-center justify-center rounded-full font-mono text-[9px] leading-none font-bold shadow-sm ring-1 ring-black/15 dark:ring-white/30",
@@ -174,13 +174,7 @@ export function Pip({ color, className }: { color: string; className?: string })
 }
 
 /** A deck's color identity (colorless: “C”). */
-export function ColorIdentityPips({
-	colores: colors,
-	className,
-}: {
-	colores: string[];
-	className?: string;
-}) {
+export function ColorIdentityPips({ colors, className }: { colors: string[]; className?: string }) {
 	const order = [...colors].sort(
 		(a, b) =>
 			WUBRG.indexOf(a as (typeof WUBRG)[number]) - WUBRG.indexOf(b as (typeof WUBRG)[number]),
@@ -205,7 +199,7 @@ export const DECK_KINDS: Record<DeckKind, string> = {
  * app's table.
  */
 export const LANGUAGES: Record<string, string> = {
-	...Object.fromEntries(SCRYFALL_LANGUAGES.map((i) => [i.codigo, i.nativo])),
+	...Object.fromEntries(SCRYFALL_LANGUAGES.map((i) => [i.code, i.native])),
 	ph: markForTranslation("Phyrexian"),
 };
 

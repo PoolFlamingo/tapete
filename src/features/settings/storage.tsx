@@ -15,7 +15,7 @@ import { call } from "@/lib/ipc";
  * Library, together where people look for them.
  */
 export function StorageSettings() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [cache, setCache] = useState<CacheStats | null>(null);
 	const [confirm, setConfirm] = useState(false);
 	const [freeing, setFreeing] = useState(false);
@@ -53,17 +53,17 @@ export function StorageSettings() {
 					{t("Free up space")}
 				</Button>
 			</div>
-			<FreeSpaceDialog abierto={freeing} onCerrar={() => setFreeing(false)} />
+			<FreeSpaceDialog isOpen={freeing} onClose={() => setFreeing(false)} />
 			<ConfirmDialog
-				abierto={confirm}
-				onCerrar={() => setConfirm(false)}
-				titulo={t("Clear the thumbnail cache?")}
-				descripcion={t(
+				isOpen={confirm}
+				onClose={() => setConfirm(false)}
+				title={t("Clear the thumbnail cache?")}
+				description={t(
 					"It takes {mb} in {n} files. They're regenerated when viewed. Your decks' images aren't touched.",
 					{ mb: megabytes(cache?.bytes ?? 0), n: cache?.files ?? 0 },
 				)}
-				accion={t("Clear")}
-				onConfirmar={() => {
+				action={t("Clear")}
+				onConfirm={() => {
 					call("cache_clear", {})
 						.then((r) => {
 							toast.success(t("Cache cleared ({mb})", { mb: megabytes(r.bytes) }));

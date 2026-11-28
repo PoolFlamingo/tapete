@@ -45,36 +45,36 @@ export function eventSound(
 	me: PlayerId | null,
 	active: PlayerId | null,
 ): TableSound | null {
-	const c = ev.cambio;
-	if (c.tipo === "sparring") return "sparring";
-	if (c.tipo === "restaurar") return c.deshecho === null ? "barajar" : null;
-	if (c.tipo !== "accion") return null;
+	const c = ev.change;
+	if (c.type === "sparring") return "sparring";
+	if (c.type === "restore") return c.undone === null ? "barajar" : null;
+	if (c.type !== "action") return null;
 	// What was done by another player sounds like what was done.
-	const a = c.accion.que === "porJugador" ? c.accion.accion : c.accion;
-	switch (a.que) {
-		case "robar":
+	const a = c.action.type === "perPlayer" ? c.action.action : c.action;
+	switch (a.type) {
+		case "draw":
 			return "robar";
-		case "barajar":
+		case "shuffle":
 		case "mulligan":
-		case "barajarTodoDentro":
-		case "todoAlFondoAlAzar":
+		case "shuffleAllIn":
+		case "allToBottomRandom":
 			return "barajar";
-		case "girar":
-		case "enderezarTodo":
+		case "tap":
+		case "untapAll":
 			return "girar";
-		case "mover":
-			return a.a.zona.tipo === "de" && a.a.zona.zona === "campo" ? "jugar" : "mover";
-		case "crearFicha":
-		case "copiaFicha":
-		case "jugarBocaAbajo":
+		case "move":
+			return a.to.zone.type === "owned" && a.to.zone.zone === "battlefield" ? "jugar" : "mover";
+		case "createToken":
+		case "tokenCopy":
+		case "playFaceDown":
 			return "jugar";
-		case "pasarTurno":
-		case "saltarTurno":
+		case "passTurn":
+		case "skipTurn":
 			return me !== null && active === me ? "tuTurno" : "turno";
 		case "chat":
-		case "aviso":
+		case "quickNotice":
 			// What I write does not notify me.
-			return ev.actor.tipo === "jugador" && ev.actor.id === me ? null : "chat";
+			return ev.actor.type === "player" && ev.actor.id === me ? null : "chat";
 		default:
 			return null;
 	}
@@ -82,7 +82,7 @@ export function eventSound(
 
 const audio = (group: "cartas" | "turno" | "chat"): Audio | null =>
 	audioMesa((m) =>
-		group === "cartas" ? m.sonidoCartas : group === "turno" ? m.sonidoTurno : m.sonidoChat,
+		group === "cartas" ? m.cardSounds : group === "turno" ? m.turnSounds : m.chatSounds,
 	);
 
 /** A note with a bell envelope: rises quickly and fades. */
@@ -97,7 +97,7 @@ function tone(
 	const o = a.ctx.createOscillator();
 	o.type = kind;
 	o.frequency.value = hz;
-	o.connect(envelope(a.ctx, t, peak, duration)).connect(a.salida);
+	o.connect(envelope(a.ctx, t, peak, duration)).connect(a.output);
 	o.start(t);
 	o.stop(t + duration + 0.05);
 }
@@ -105,7 +105,7 @@ function tone(
 /** A paper click: band-pass filtered noise. */
 function paperSound(a: Audio, t: number, hz: number, q: number, peak: number, duration: number) {
 	const f = a.ctx.createBufferSource();
-	f.buffer = a.ruido;
+	f.buffer = a.noise;
 	f.playbackRate.value = random(0.8, 1.25);
 	const b = a.ctx.createBiquadFilter();
 	b.type = "bandpass";
@@ -113,7 +113,7 @@ function paperSound(a: Audio, t: number, hz: number, q: number, peak: number, du
 	b.Q.value = q;
 	f.connect(b)
 		.connect(envelope(a.ctx, t, peak, duration))
-		.connect(a.salida);
+		.connect(a.output);
 	f.start(t);
 	f.stop(t + duration + 0.03);
 }
@@ -124,7 +124,7 @@ function hit(a: Audio, t: number, hz: number, peak: number) {
 	o.type = "sine";
 	o.frequency.setValueAtTime(hz, t);
 	o.frequency.exponentialRampToValueAtTime(hz * 0.55, t + 0.06);
-	o.connect(envelope(a.ctx, t, peak, 0.08)).connect(a.salida);
+	o.connect(envelope(a.ctx, t, peak, 0.08)).connect(a.output);
 	o.start(t);
 	o.stop(t + 0.1);
 }
@@ -143,11 +143,11 @@ function playWithoutNet(s: TableSound) {
 	if (!a || !hasFreeSlot(a.ctx)) return;
 	const t = a.ctx.currentTime;
 	// The card ones, with real samples; if they are not ready yet, the synthesized one plays.
-	if (s === "barajar" && playSample(a, SAMPLES.barajar, { t, volumen: 0.8 })) return;
-	if (s === "robar" && playSample(a, SAMPLES.robar, { t, volumen: 0.7 })) return;
-	if (s === "girar" && playSample(a, SAMPLES.girar, { t, volumen: 0.6 })) return;
-	if (s === "jugar" && playSample(a, SAMPLES.jugar, { t, volumen: 0.9 })) return;
-	if (s === "mover" && playSample(a, SAMPLES.mover, { t, volumen: 0.45 })) return;
+	if (s === "barajar" && playSample(a, SAMPLES.barajar, { t, volume: 0.8 })) return;
+	if (s === "robar" && playSample(a, SAMPLES.robar, { t, volume: 0.7 })) return;
+	if (s === "girar" && playSample(a, SAMPLES.girar, { t, volume: 0.6 })) return;
+	if (s === "jugar" && playSample(a, SAMPLES.jugar, { t, volume: 0.9 })) return;
+	if (s === "mover" && playSample(a, SAMPLES.mover, { t, volume: 0.45 })) return;
 	switch (s) {
 		case "barajar":
 			// A fan of accelerating clicks, like cards coming together.

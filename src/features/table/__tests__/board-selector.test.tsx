@@ -12,7 +12,7 @@ vi.mock("../viewing", () => ({ viewPlayer: (id: number) => viewPlayer(id) }));
 vi.mock("../live/emit", () => ({ sendPing: vi.fn() }));
 vi.mock("../originals", () => ({ toggleOriginals: vi.fn() }));
 vi.mock("../board-layout-selector", () => ({
-	useBoardLayout: () => ({ config: { modo: "unico" } }),
+	useBoardLayout: () => ({ config: { mode: "single" } }),
 }));
 vi.mock("../connection", () => ({ leave: vi.fn() }));
 vi.mock("../net/net-connection", () => ({ rejoinNet: vi.fn() }));
@@ -47,11 +47,11 @@ const { BoardSelector } = await import("../net/net-status");
 
 const player = (id: number, name: string) => ({
 	id,
-	nombre: name,
+	name: name,
 	color: "#fff",
-	vida: 40,
-	eliminado: null,
-	equipo: null,
+	life: 40,
+	eliminated: null,
+	team: null,
 });
 
 describe("the player list of «One board only»", () => {
@@ -72,14 +72,14 @@ describe("the player list of «One board only»", () => {
 	beforeEach(() => {
 		perform.mockClear();
 		viewPlayer.mockClear();
-		useScreen.getState().setModo(null);
+		useScreen.getState().setMode(null);
 		useTable.setState({
-			asientos: [1, 2],
-			yo: 1,
-			mirando: null,
-			cartas: {},
-			jugadores: { 1: player(1, "Ana"), 2: player(2, "Bea") },
-			general: { flechas: [], equipos: [], turno: { activo: 1 } },
+			seats: [1, 2],
+			me: 1,
+			watching: null,
+			cards: {},
+			players: { 1: player(1, "Ana"), 2: player(2, "Bea") },
+			general: { arrows: [], teams: [], turn: { activo: 1 } },
 		} as never);
 		stage = document.createElement("div");
 		document.body.append(stage);
@@ -99,52 +99,52 @@ describe("the player list of «One board only»", () => {
 	});
 
 	it("with an arrow in progress, clicking a player marks them as the target", () => {
-		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
+		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
 		paint();
 		press(row("Bea"));
 		expect(perform).toHaveBeenCalledWith({
-			que: "flecha",
-			de: { tipo: "carta", id: 3 },
-			a: { tipo: "jugador", id: 2 },
-			tipo: "ataque",
+			type: "arrow",
+			from: { type: "card", id: 3 },
+			to: { type: "player", id: 2 },
+			kind: "attack",
 		});
 		expect(viewPlayer).not.toHaveBeenCalled();
-		expect(useScreen.getState().modo).toBeNull();
+		expect(useScreen.getState().mode).toBeNull();
 	});
 
 	it("the eye shows their board without finishing the arrow", () => {
-		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
+		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
 		paint();
 		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
 		if (!eye) throw new Error("the eye is missing");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
-		expect(useScreen.getState().modo).not.toBeNull();
+		expect(useScreen.getState().mode).not.toBeNull();
 		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
 	it("attaching only accepts cards: clicking still switches boards", () => {
-		useScreen.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
+		useScreen.getState().setMode({ kind: "adjuntar", card: 3 as CardId });
 		paint();
 		press(row("Bea"));
 		expect(viewPlayer).toHaveBeenCalledWith(2);
-		expect(useScreen.getState().modo).not.toBeNull();
+		expect(useScreen.getState().mode).not.toBeNull();
 	});
 
 	it("shows how many attacks each player has", () => {
 		useTable.setState({
 			general: {
-				flechas: [
+				arrows: [
 					{
-						de: { tipo: "carta", id: 3 },
-						a: { tipo: "jugador", id: 2 },
-						tipo: "ataque",
-						deJugador: 1,
+						from: { type: "card", id: 3 },
+						to: { type: "player", id: 2 },
+						kind: "attack",
+						ofPlayer: 1,
 					},
 				],
-				equipos: [],
-				turno: { activo: 1 },
+				teams: [],
+				turn: { activo: 1 },
 			},
 		} as never);
 		paint();

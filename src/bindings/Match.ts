@@ -5,8 +5,8 @@ export type Match = {
 /**
  * 1, 3 or 5.
  */
-alMejorDe: number, 
+bestOf: number, 
 /**
  * Who won each already closed game, in order (empty = draw).
  */
-cerradas: Array<Array<PlayerId>>, };
+closed: Array<Array<PlayerId>>, };

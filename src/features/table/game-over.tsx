@@ -18,7 +18,7 @@ import { SideboardDialog } from "./sideboard-dialog";
 
 /** The game summary (places, rounds, duration), requested from Rust on ending. */
 export function useSummary(): GameSummary | null {
-	const end = useTable((s) => s.general?.fin ?? null);
+	const end = useTable((s) => s.general?.end ?? null);
 	const [r, setR] = useState<GameSummary | null>(null);
 	useEffect(() => {
 		if (!end) return setR(null);
@@ -39,14 +39,14 @@ export function useSummary(): GameSummary | null {
  */
 export function GameOver() {
 	const { t } = useLang();
-	const end = useTable((s) => s.general?.fin ?? null);
-	const players = useTable((s) => s.jugadores);
-	const seats = useTable(useShallow((s) => s.asientos));
+	const end = useTable((s) => s.general?.end ?? null);
+	const players = useTable((s) => s.players);
+	const seats = useTable(useShallow((s) => s.seats));
 	const currentMatch = useMatch();
 	const summary = useSummary();
 	// Over the network, the host opens the match's next game; the guest only
 	// changes their sideboard.
-	const isGuest = useNet((s) => s.papel) === "jugador";
+	const isGuest = useNet((s) => s.role) === "player";
 	const [hidden, setHidden] = useState(false);
 	const [sideboard, setSideboard] = useState(false);
 	useEffect(() => {
@@ -70,11 +70,11 @@ export function GameOver() {
 				</Button>
 			</div>
 		);
-	const name = (g: number) => players[g]?.nombre ?? "?";
-	const winners = end.ganadores.map(name);
-	const how = WIN_METHODS.find((c) => c.valor === end.como)?.nombre ?? "";
-	const state = currentMatch?.estado ?? null;
-	const decides = state?.terminado ?? false;
+	const name = (g: number) => players[g]?.name ?? "?";
+	const winners = end.winners.map(name);
+	const how = WIN_METHODS.find((c) => c.value === end.how)?.name ?? "";
+	const state = currentMatch?.state ?? null;
+	const decides = state?.finished ?? false;
 	return (
 		<div className="absolute inset-0 z-[8800] flex items-center justify-center bg-black/60 backdrop-blur-sm">
 			<div className="flex max-h-[96%] w-[34rem] max-w-[94%] flex-col items-center gap-2.5 rounded-xl border bg-card p-2.5 py-4 text-center shadow-2xl">
@@ -90,31 +90,31 @@ export function GameOver() {
 				{/* With many players and a short screen (a phone sideways), the summary scrolls. */}
 				<ScrollArea className="min-h-0 w-full" viewportClassName="max-h-[55dvh]">
 					<div className="flex flex-col items-center gap-2.5 p-0.5">
-						{end.nota && <p className="text-xs">{end.nota}</p>}
+						{end.note && <p className="text-xs">{end.note}</p>}
 						{summary && seats.length > 1 && (
 							<div className="flex w-full flex-col gap-0.5 rounded-lg border bg-background/40 p-2 text-xs">
-								{summary.puestos.map((p) => {
-									const j = players[p.jugador];
+								{summary.placings.map((p) => {
+									const j = players[p.player];
 									return (
-										<div key={p.jugador} className="flex items-center justify-between gap-2">
+										<div key={p.player} className="flex items-center justify-between gap-2">
 											<span className="flex min-w-0 items-center gap-1.5">
 												<span className="w-16 shrink-0 text-left whitespace-nowrap text-muted-foreground tabular-nums">
-													{t("Place {puesto}", { puesto: p.puesto })}
+													{t("Place {puesto}", { puesto: p.placing })}
 												</span>
 												<span
 													className="size-2.5 shrink-0 rounded-full"
 													style={{ background: j?.color }}
 												/>
-												<span className="truncate">{name(p.jugador)}</span>
+												<span className="truncate">{name(p.player)}</span>
 											</span>
 											<span className="shrink-0 text-muted-foreground">
-												{p.ronda === null
+												{p.round === null
 													? t("Still standing")
-													: p.por === null
-														? t("Out in round {r}", { r: p.ronda })
+													: p.by === null
+														? t("Out in round {r}", { r: p.round })
 														: t("Out in round {r}, by {quien}", {
-																r: p.ronda,
-																quien: name(p.por),
+																r: p.round,
+																quien: name(p.by),
 															})}
 											</span>
 										</div>
@@ -125,8 +125,8 @@ export function GameOver() {
 						{summary && (
 							<p className="text-[11px] text-muted-foreground tabular-nums">
 								{t("Rounds: {rondas} · Duration: {duracion}", {
-									rondas: summary.rondas,
-									duracion: formatDuration(summary.duracionMs),
+									rondas: summary.rounds,
+									duracion: formatDuration(summary.durationMs),
 								})}
 							</p>
 						)}
@@ -134,23 +134,23 @@ export function GameOver() {
 							<div className="flex w-full flex-col gap-1 rounded-lg border bg-background/40 p-2 text-xs">
 								<span className="text-muted-foreground">
 									{t("Best of {total}: game {actual}", {
-										total: state.alMejorDe,
-										actual: state.jugadas,
+										total: state.bestOf,
+										actual: state.plays,
 									})}
 								</span>
 								<span className="flex flex-wrap justify-center gap-x-4 gap-y-0.5 tabular-nums">
 									{seats.map((id) => (
 										<span key={id}>
-											{name(id)}: <b>{state.marcador[id] ?? 0}</b>
+											{name(id)}: <b>{state.score[id] ?? 0}</b>
 										</span>
 									))}
 								</span>
 								{decides && (
 									<b className="text-primary">
-										{state.ganadores.length === 0
+										{state.winners.length === 0
 											? t("The match ends in a draw")
 											: t("{quien} wins the match", {
-													quien: state.ganadores.map(name).join(", "),
+													quien: state.winners.map(name).join(", "),
 												})}
 									</b>
 								)}
@@ -185,14 +185,14 @@ export function GameOver() {
 							))
 						: // Another game is started by the host (Rust does not do it for a guest).
 							!isGuest && (
-								<Button onClick={() => void perform({ que: "reiniciar" })}>
+								<Button onClick={() => void perform({ type: "restart" })}>
 									<Icon icon="lucide:rotate-ccw" className="size-4" />
 									{t("Another game")}
 								</Button>
 							)}
 				</div>
 			</div>
-			{sideboard && <SideboardDialog onCerrar={() => setSideboard(false)} />}
+			{sideboard && <SideboardDialog onClose={() => setSideboard(false)} />}
 		</div>
 	);
 }

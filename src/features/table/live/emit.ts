@@ -20,10 +20,8 @@ const cursorLimiter = createLimiter(100); // 10 per second
 
 /** Whether this screen sends live movement now. */
 export function sendsLive(): boolean {
-	const netRole = useNet.getState().papel;
-	return (
-		(netRole === "anfitrion" || netRole === "jugador") && useUi.getState().mesa.movimientoEnVivo
-	);
+	const netRole = useNet.getState().role;
+	return (netRole === "host" || netRole === "player") && useUi.getState().table.liveMovement;
 }
 
 function flush(board: PlayerId, card: CardId | null, others: CardId[], x: number, y: number) {
@@ -56,6 +54,6 @@ export function cursor(board: PlayerId, pos: { x: number; y: number }, force = f
 
 /** Pings everyone with a ring on a card or a player (2 s). */
 export function sendPing(card: CardId | null, a: PlayerId | null) {
-	if (useNet.getState().papel === null || useNet.getState().papel === "espectador") return;
+	if (useNet.getState().role === null || useNet.getState().role === "spectator") return;
 	void call("table_signal", { card: card, a }).catch(() => {});
 }

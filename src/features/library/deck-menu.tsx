@@ -51,16 +51,16 @@ import { useLibrary } from "./store";
 const DECK_KINDS: DeckKind[] = ["commander", "constructed", "limited"];
 
 export type Actions = {
-	abrir: (id: string) => void;
-	propiedades: (id: string) => void;
-	renombrar?: (d: DeckSummary) => void;
-	duplicar?: (d: DeckSummary) => void;
-	exportar?: (d: DeckSummary) => void;
-	borrar?: (ids: string[]) => void;
+	open: (id: string) => void;
+	properties: (id: string) => void;
+	rename?: (d: DeckSummary) => void;
+	duplicate?: (d: DeckSummary) => void;
+	exportDeck?: (d: DeckSummary) => void;
+	remove?: (ids: string[]) => void;
 	/** Create a tag and give it to these decks. */
-	nuevaEtiqueta: (ids: string[]) => void;
+	newTag: (ids: string[]) => void;
 	/** The selected decks (if the pressed one is among them, the action applies to all). */
-	seleccion: string[];
+	selection: string[];
 };
 
 export const DeckActionsContext = createContext<Actions | null>(null);
@@ -122,8 +122,8 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 	const { t } = useLang();
 	const a = useDeckActions();
 	const decks = useLibrary((s) => s.decks) ?? [];
-	const tags = useLibrary((s) => s.etiquetas);
-	const ids = a.seleccion.includes(deck.id) && a.seleccion.length > 1 ? a.seleccion : [deck.id];
+	const tags = useLibrary((s) => s.tags);
+	const ids = a.selection.includes(deck.id) && a.selection.length > 1 ? a.selection : [deck.id];
 	const several = ids.length > 1;
 	const chosen = decks.filter((d) => ids.includes(d.id));
 	const allFavorites = chosen.length > 0 && chosen.every((d) => d.pinned);
@@ -132,16 +132,16 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 		return n === 0 ? false : n === chosen.length ? true : "indeterminate";
 	};
 	const lib = useLibrary.getState();
-	const { renombrar: rename, duplicar: duplicate, exportar: exportDeck, borrar: remove } = a;
+	const { rename, duplicate, exportDeck, remove } = a;
 	return (
 		<>
 			{!several && (
-				<M.Item onSelect={() => a.abrir(deck.id)}>
+				<M.Item onSelect={() => a.open(deck.id)}>
 					<Icon icon="lucide:folder-open" />
 					{t("Open")}
 				</M.Item>
 			)}
-			<M.Item onSelect={() => void lib.favorito(ids, !allFavorites)}>
+			<M.Item onSelect={() => void lib.favorite(ids, !allFavorites)}>
 				{allFavorites ? <Icon icon="lucide:star-off" /> : <Icon icon="lucide:star" />}
 				{allFavorites ? t("Remove from favourites") : t("Add to favourites")}
 			</M.Item>
@@ -160,16 +160,16 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 								onSelect={(e) => {
 									// The menu stays open to set several.
 									e.preventDefault();
-									void lib.etiquetar(ids, m === true ? [] : [tag.id], m === true ? [tag.id] : []);
+									void lib.tag(ids, m === true ? [] : [tag.id], m === true ? [tag.id] : []);
 								}}
 							>
-								<TagDot color={tag.color} icono={tag.icon} />
+								<TagDot color={tag.color} icon={tag.icon} />
 								<span className="truncate">{tag.name}</span>
 							</M.CheckboxItem>
 						);
 					})}
 					{tags.length > 0 && <M.Separator />}
-					<M.Item onSelect={() => a.nuevaEtiqueta(ids)}>
+					<M.Item onSelect={() => a.newTag(ids)}>
 						<Icon icon="lucide:plus" />
 						{t("New tag…")}
 					</M.Item>
@@ -183,7 +183,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 				<M.SubContent className="max-h-80 min-w-44 text-xs">
 					<M.CheckboxItem
 						checked={chosen.every((d) => !d.langOverride)}
-						onSelect={() => void lib.idioma(ids, null)}
+						onSelect={() => void lib.language(ids, null)}
 					>
 						{t("Automatic (from the cards)")}
 					</M.CheckboxItem>
@@ -198,7 +198,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 										? "indeterminate"
 										: false
 							}
-							onSelect={() => void lib.idioma(ids, code)}
+							onSelect={() => void lib.language(ids, code)}
 						>
 							{t(name)}
 						</M.CheckboxItem>
@@ -213,7 +213,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 				<M.SubContent className="min-w-44 text-xs">
 					<M.CheckboxItem
 						checked={chosen.every((d) => !d.kindOverride)}
-						onSelect={() => void lib.clase(ids, null)}
+						onSelect={() => void lib.setKind(ids, null)}
 					>
 						{t("Automatic (from the cards)")}
 					</M.CheckboxItem>
@@ -228,7 +228,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 										? "indeterminate"
 										: false
 							}
-							onSelect={() => void lib.clase(ids, k)}
+							onSelect={() => void lib.setKind(ids, k)}
 						>
 							{t(DECK_KIND_NAMES[k] ?? k)}
 						</M.CheckboxItem>
@@ -237,7 +237,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 			</M.Sub>
 			{!several && (
 				<>
-					<M.Item onSelect={() => a.propiedades(deck.id)}>
+					<M.Item onSelect={() => a.properties(deck.id)}>
 						<Icon icon="lucide:settings-2" />
 						{t("Properties…")}
 					</M.Item>
@@ -261,7 +261,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					)}
 				</>
 			)}
-			<M.Item onSelect={() => useTransferUi.getState().abrirCompartir(ids)}>
+			<M.Item onSelect={() => useTransferUi.getState().openShare(ids)}>
 				<Icon icon="lucide:share-2" />
 				{t("Share…")}
 			</M.Item>
@@ -294,14 +294,14 @@ function DeckMenu({ deck }: { deck: DeckSummary }) {
 export function DeckMenuButton({
 	deck,
 	children,
-	titulo: title,
+	title,
 }: {
 	deck: DeckSummary;
 	/** The button (a `Button`); with `asChild` it is used as is as the trigger. */
 	children: ReactNode;
-	titulo?: string;
+	title?: string;
 }) {
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	const deckName = useDeckName();
 	const [isOpen, setIsOpen] = useState(false);
 	if (mobile)
@@ -311,10 +311,10 @@ export function DeckMenuButton({
 					{children}
 				</Slot.Root>
 				<MenuSheet
-					abierta={isOpen}
-					onCerrar={() => setIsOpen(false)}
-					titulo={title ?? deckName(deck.name)}
-					sinRelleno
+					isOpen={isOpen}
+					onClose={() => setIsOpen(false)}
+					title={title ?? deckName(deck.name)}
+					noFill
 				>
 					<Items deck={deck} M={SHEET} />
 				</MenuSheet>
@@ -336,11 +336,11 @@ export function DeckMenuButton({
 export function DeckContextMenu({
 	deck,
 	children,
-	deshabilitado: disabled,
+	disabled,
 }: {
 	deck: DeckSummary;
 	children: ReactNode;
-	deshabilitado?: boolean;
+	disabled?: boolean;
 }) {
 	return (
 		<ContextMenu>

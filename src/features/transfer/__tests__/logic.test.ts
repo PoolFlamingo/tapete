@@ -23,19 +23,17 @@ import {
 function makeDeck(name: string, proxies: boolean, conflict = false): ReviewedDeck {
 	return {
 		deck: {
-			nombre: name,
-			cartas: 60,
+			name: name,
+			cards: 60,
 			proxies,
-			tamano: 1000,
-			tamanoOriginales: 100,
-			linaje: "l",
-			actualizado: 5,
-			portada: null,
-			optimizado: false,
+			size: 1000,
+			originalsSize: 100,
+			lineage: "l",
+			updatedAt: 5,
+			cover: null,
+			optimized: false,
 		},
-		conflicto: conflict
-			? { deckId: "local", nombre: name, actualizado: 3, masReciente: "llega" }
-			: null,
+		conflict: conflict ? { deckId: "local", name: name, updatedAt: 3, newer: "incoming" } : null,
 	};
 }
 
@@ -44,47 +42,47 @@ describe("choosing what to receive", () => {
 
 	it("starts with everything accepted and the existing ones unresolved", () => {
 		const e = initialChoices(offer);
-		expect(e.every((x) => x.eleccion === "conProxies" && x.resolucion === null)).toBe(true);
+		expect(e.every((x) => x.choice === "withProxies" && x.resolution === null)).toBe(true);
 		expect(unresolvedConflicts(offer, e)).toEqual([1]);
 		expect(canRespond(offer, e)).toBe(false);
 	});
 
 	it("you can go on after resolving or saying no to that deck", () => {
 		const e = initialChoices(offer);
-		e[1] = { eleccion: "conProxies", resolucion: "reemplazar" };
+		e[1] = { choice: "withProxies", resolution: "replace" };
 		expect(canRespond(offer, e)).toBe(true);
 		const f = initialChoices(offer);
-		f[1] = { eleccion: "no", resolucion: null };
+		f[1] = { choice: "no", resolution: null };
 		expect(canRespond(offer, f)).toBe(true);
 	});
 
 	it("sends the resolution only of those that exist and are accepted", () => {
 		const e = initialChoices(offer);
-		e[0] = { eleccion: "soloOriginales", resolucion: "guardarLosDos" };
-		e[1] = { eleccion: "conProxies", resolucion: "guardarLosDos" };
-		e[2] = { eleccion: "no", resolucion: "reemplazar" };
+		e[0] = { choice: "originalsOnly", resolution: "keepBoth" };
+		e[1] = { choice: "withProxies", resolution: "keepBoth" };
+		e[2] = { choice: "no", resolution: "replace" };
 		expect(toDecisions(offer, e)).toEqual([
-			{ indice: 0, eleccion: "soloOriginales", resolucion: null },
-			{ indice: 1, eleccion: "conProxies", resolucion: "guardarLosDos" },
-			{ indice: 2, eleccion: "no", resolucion: null },
+			{ index: 0, choice: "originalsOnly", resolution: null },
+			{ index: 1, choice: "withProxies", resolution: "keepBoth" },
+			{ index: 2, choice: "no", resolution: null },
 		]);
 		expect(anythingLeft(e)).toBe(true);
-		expect(anythingLeft([{ eleccion: "no", resolucion: null }])).toBe(false);
+		expect(anythingLeft([{ choice: "no", resolution: null }])).toBe(false);
 	});
 
 	it("says which decks here are replaced", () => {
 		const e = initialChoices(offer);
 		expect(replacedDecks(offer, e)).toEqual([]);
-		e[1] = { eleccion: "conProxies", resolucion: "reemplazar" };
-		e[0] = { eleccion: "conProxies", resolucion: "reemplazar" };
+		e[1] = { choice: "withProxies", resolution: "replace" };
+		e[0] = { choice: "withProxies", resolution: "replace" };
 		expect(replacedDecks(offer, e)).toEqual(["local"]);
-		e[1] = { eleccion: "no", resolucion: "reemplazar" };
+		e[1] = { choice: "no", resolution: "replace" };
 		expect(replacedDecks(offer, e)).toEqual([]);
 	});
 
 	it("“originals only” is offered only if the deck has proxies", () => {
-		expect(optionsFor(offer[0])).toEqual(["conProxies", "soloOriginales", "no"]);
-		expect(optionsFor(offer[2])).toEqual(["conProxies", "no"]);
+		expect(optionsFor(offer[0])).toEqual(["withProxies", "originalsOnly", "no"]);
+		expect(optionsFor(offer[2])).toEqual(["withProxies", "no"]);
 	});
 });
 
@@ -108,11 +106,11 @@ describe("texts and figures", () => {
 	it("the percentage adds the finished decks and the progress of the current one", () => {
 		expect(percent(null)).toBe(0);
 		const p = (doneCount: number, total: number, dh: number, dt: number) => ({
-			indice: 0,
-			nombre: "x",
-			hechos: doneCount,
+			index: 0,
+			name: "x",
+			doneCount: doneCount,
 			total,
-			decksHechos: dh,
+			decksDone: dh,
 			decksTotal: dt,
 		});
 		expect(percent(p(50, 100, 1, 2))).toBe(75);
@@ -121,10 +119,10 @@ describe("texts and figures", () => {
 	});
 
 	it("knows when closing the screen would cancel something", () => {
-		const r = (phase: ReceiverState["fase"]) => ({ fase: phase }) as ReceiverState;
-		expect(isReceiverBusy(r("esperando"))).toBe(false);
-		expect(isReceiverBusy(r("oferta"))).toBe(true);
-		expect(isReceiverBusy(r("terminado"))).toBe(false);
+		const r = (phase: ReceiverState["phase"]) => ({ phase: phase }) as ReceiverState;
+		expect(isReceiverBusy(r("waiting"))).toBe(false);
+		expect(isReceiverBusy(r("offer"))).toBe(true);
+		expect(isReceiverBusy(r("finished"))).toBe(false);
 		expect(isReceiverBusy(null)).toBe(false);
 		expect(isSenderBusy(null)).toBe(false);
 	});
@@ -146,11 +144,11 @@ describe("texts and figures", () => {
 });
 
 describe("packageSize", () => {
-	const info = { proxies: true, tamano: 500, tamanoOptimizado: 120, tamanoOriginales: 30 };
+	const info = { proxies: true, size: 500, optimizedSize: 120, originalsSize: 30 };
 	it("gives what it weighs in each mode", () => {
 		expect(packageSize(info, "original")).toBe(500);
-		expect(packageSize(info, "optimizado")).toBe(120);
-		expect(packageSize(info, "sinProxies")).toBe(30);
+		expect(packageSize(info, "optimized")).toBe(120);
+		expect(packageSize(info, "withoutProxies")).toBe(30);
 		expect(packageSize(undefined, "original")).toBe(0);
 	});
 });

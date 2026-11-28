@@ -9,10 +9,10 @@ import type { RoomMember } from "@/bindings/RoomMember";
 export type ConnectionState = "conectada" | "reconectando" | "buscando" | "perdida";
 
 /** How the direct-code host's majority is doing (Phase K). */
-export type NetMajority = { activa: boolean; conectados: number; total: number };
+export type NetMajority = { isActive: boolean; connected: number; total: number };
 
 /** A player missing from the game: for `haceMs` when it was learnt, at `visto` (local clock). */
-export type SeenAbsentee = AbsentPlayer & { visto: number };
+export type SeenAbsentee = AbsentPlayer & { seen: number };
 
 /**
  * **The online game** on screen: this app's role, the code to invite (the host), who is in the
@@ -21,53 +21,53 @@ export type SeenAbsentee = AbsentPlayer & { visto: number };
  * notices).
  */
 type NetStore = {
-	papel: NetRole | null;
-	codigo: string | null;
-	sala: RoomMember[];
-	empezada: boolean;
-	conexion: ConnectionState;
+	role: NetRole | null;
+	code: string | null;
+	room: RoomMember[];
+	started: boolean;
+	connection: ConnectionState;
 	/** The reconnection attempt in progress (1–5). */
-	intento: number;
+	attempt: number;
 	/**
 	 * What must be added to the local time (`Date.now()`) to get the host's (E10): the turn timer
 	 * counts from theirs.
 	 */
-	desfaseMs: number;
+	offsetMs: number;
 	/** How each player's link with the host is doing (RTT and path). */
-	enlaces: PlayerLink[];
+	links: PlayerLink[];
 	/** The players not connected to the host (G8). */
-	ausentes: SeenAbsentee[];
+	absentees: SeenAbsentee[];
 	/** Who is being tried while looking for another host (Phase K). */
-	candidato: PlayerId | null;
+	candidate: PlayerId | null;
 	/** If this app is the host: how many are connected and whether play is possible. */
-	mayoria: NetMajority | null;
+	majority: NetMajority | null;
 	/**
 	 * Until when (`Date.now()`) the app counts as «coming back» after returning from the
 	 * background: a connection that dropped while asleep is shown as «reconnecting», not as an
 	 * error (0: not coming back).
 	 */
-	volviendoHasta: number;
-	poner: (changes: Partial<Omit<NetStore, "poner" | "olvidar">>) => void;
-	olvidar: () => void;
+	returningUntil: number;
+	set: (changes: Partial<Omit<NetStore, "set" | "forget">>) => void;
+	forget: () => void;
 };
 
 const EMPTY = {
-	papel: null,
-	codigo: null,
-	sala: [],
-	empezada: false,
-	conexion: "conectada" as const,
-	intento: 0,
-	desfaseMs: 0,
-	enlaces: [] as PlayerLink[],
-	ausentes: [] as SeenAbsentee[],
-	candidato: null as PlayerId | null,
-	mayoria: null as NetMajority | null,
-	volviendoHasta: 0,
+	role: null,
+	code: null,
+	room: [],
+	started: false,
+	connection: "conectada" as const,
+	attempt: 0,
+	offsetMs: 0,
+	links: [] as PlayerLink[],
+	absentees: [] as SeenAbsentee[],
+	candidate: null as PlayerId | null,
+	majority: null as NetMajority | null,
+	returningUntil: 0,
 };
 
 export const useNet = create<NetStore>((set) => ({
 	...EMPTY,
-	poner: (changes) => set(changes),
-	olvidar: () => set(EMPTY),
+	set: (changes) => set(changes),
+	forget: () => set(EMPTY),
 }));

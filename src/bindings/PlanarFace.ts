@@ -3,4 +3,4 @@
 /**
  * The face of the planar die.
  */
-export type PlanarFace = "planeswalk" | "caos" | "nada";
+export type PlanarFace = "planeswalk" | "chaos" | "blank";

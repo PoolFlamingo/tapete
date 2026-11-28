@@ -18,13 +18,13 @@ export function TypesTab({ s }: { s: DeckStats }) {
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Types")}>
+				<FilterBlock title={t("Types")}>
 					<FriendList
-						filas={s.types.map((r) => ({
+						rows={s.types.map((r) => ({
 							k: r.key,
 							n: r.count,
-							txt: t(TYPES[r.key]?.nombre ?? r.key),
-							clase: TYPES[r.key]?.clase,
+							txt: t(TYPES[r.key]?.name ?? r.key),
+							className: TYPES[r.key]?.className,
 						}))}
 					/>
 					{s.supertypes.length > 0 && (
@@ -33,9 +33,9 @@ export function TypesTab({ s }: { s: DeckStats }) {
 						</p>
 					)}
 				</FilterBlock>
-				<FilterBlock titulo={t("Rarity")}>
+				<FilterBlock title={t("Rarity")}>
 					<FriendList
-						filas={s.rarity.map((r) => ({
+						rows={s.rarity.map((r) => ({
 							k: r.key,
 							n: r.count,
 							txt: t(RARITIES[r.key] ?? r.key),
@@ -44,28 +44,28 @@ export function TypesTab({ s }: { s: DeckStats }) {
 				</FilterBlock>
 			</div>
 
-			<FilterBlock titulo={t("Creatures")}>
+			<FilterBlock title={t("Creatures")}>
 				<div className="grid grid-cols-3 gap-2.5">
-					<StatFigure titulo={t("Creatures")} valor={String(s.creatures.count)} />
+					<StatFigure title={t("Creatures")} value={String(s.creatures.count)} />
 					<StatFigure
-						titulo={t("Average power")}
-						valor={s.creatures.averagePower?.toFixed(2) ?? "—"}
+						title={t("Average power")}
+						value={s.creatures.averagePower?.toFixed(2) ?? "—"}
 					/>
 					<StatFigure
-						titulo={t("Average toughness")}
-						valor={s.creatures.averageToughness?.toFixed(2) ?? "—"}
+						title={t("Average toughness")}
+						value={s.creatures.averageToughness?.toFixed(2) ?? "—"}
 					/>
 				</div>
 				{s.creatures.count > 0 && (
 					<BarChart
-						alto="h-28"
-						enteros={1}
-						destacarUltimo={false}
-						formatearValor={(v) => String(Math.round(v))}
-						datos={s.creatures.power.map((n, i) => ({
-							clave: String(i),
-							etiqueta: i === 7 ? "7+" : String(i),
-							valor: n,
+						height="h-28"
+						wholeSteps={1}
+						highlightLast={false}
+						formatValue={(v) => String(Math.round(v))}
+						data={s.creatures.power.map((n, i) => ({
+							key: String(i),
+							label: i === 7 ? "7+" : String(i),
+							value: n,
 							detalle: t("{n} creatures with power {f}", { n, f: i === 7 ? "7+" : i }),
 						}))}
 					/>
@@ -73,24 +73,24 @@ export function TypesTab({ s }: { s: DeckStats }) {
 			</FilterBlock>
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Subtypes")}>
+				<FilterBlock title={t("Subtypes")}>
 					<FriendList
-						ancho="8rem"
-						filas={s.subtypes.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
-						vacio={t("None.")}
+						width="8rem"
+						rows={s.subtypes.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
+						empty={t("None.")}
 					/>
 				</FilterBlock>
-				<FilterBlock titulo={t("Keywords")}>
+				<FilterBlock title={t("Keywords")}>
 					<FriendList
-						ancho="8rem"
-						filas={s.keywords.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
-						vacio={t("None.##feminine")}
+						width="8rem"
+						rows={s.keywords.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
+						empty={t("None.##feminine")}
 					/>
 				</FilterBlock>
 			</div>
 
 			<FilterBlock
-				titulo={t("Sets")}
+				title={t("Sets")}
 				extra={
 					<span className="text-[11px] text-muted-foreground">
 						{t("{n} sets · from {a} to {b}", {
@@ -102,8 +102,8 @@ export function TypesTab({ s }: { s: DeckStats }) {
 				}
 			>
 				<FriendList
-					ancho="14rem"
-					filas={s.sets.map((r) => ({
+					width="14rem"
+					rows={s.sets.map((r) => ({
 						k: r.code,
 						n: r.count,
 						txt: `${r.code.toUpperCase()} · ${r.name}`,

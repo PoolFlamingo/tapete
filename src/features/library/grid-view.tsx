@@ -39,25 +39,25 @@ export const COVER_WIDTH = {
 
 /** The selection and what to do on pressing a deck: the screen provides it. */
 export type DeckSelection = {
-	seleccion: string[];
+	selection: string[];
 	/** The deck open right now in the Deck view. */
-	abierto: string | null;
+	isOpen: string | null;
 	/** Pressing: with Ctrl or Shift it selects; otherwise, it opens. */
-	pulsar: (id: string, e: React.MouseEvent) => void;
+	press: (id: string, e: React.MouseEvent) => void;
 	/** The checkbox: removes or adds (with Shift, the range from the last one). */
-	alternar: (id: string, e?: React.MouseEvent) => void;
+	toggle: (id: string, e?: React.MouseEvent) => void;
 	/** Checks (or unchecks) several at once. */
-	marcar: (ids: string[], enabled: boolean) => void;
-	abrir: (id: string) => void;
+	toggleMark: (ids: string[], enabled: boolean) => void;
+	open: (id: string) => void;
 	/**
 	 * With a finger, long-pressing a deck enters selection mode with it selected (subsequent taps add
 	 * or remove). Without this, there is none.
 	 */
-	entrarSeleccion?: (id: string) => void;
+	enterSelection?: (id: string) => void;
 	/** With checkboxes several can be selected; without them (Play) only one is selected. */
-	casillas: boolean;
+	slots: boolean;
 	/** The double click, if it does something other than `abrir` (in the list, `abrir`). */
-	alDobleClic?: (id: string) => void;
+	onDoubleClick?: (id: string) => void;
 };
 
 export const DeckSelectionContext = createContext<DeckSelection | null>(null);
@@ -69,8 +69,8 @@ export function useDeckSelection(): DeckSelection {
 }
 
 export function GridView({ decks }: { decks: DeckSummary[] }) {
-	const size = usePrefsSel((s) => s.tamano);
-	const { tamano: format } = useFormFactor();
+	const size = usePrefsSel((s) => s.size);
+	const { size: format } = useFormFactor();
 	return (
 		<div className={cn("grid", gridClasses(format, size))}>
 			{decks.map((d) => (
@@ -85,34 +85,34 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 	const deckName = useDeckName();
 	const timeAgo = useTimeAgo();
 	const sel = useDeckSelection();
-	const det = useLibrary((s) => s.detalles[d.id]);
-	const tags = useLibrary((s) => s.etiquetas);
-	const size = usePrefsSel((s) => s.tamano);
+	const det = useLibrary((s) => s.details[d.id]);
+	const tags = useLibrary((s) => s.tags);
+	const size = usePrefsSel((s) => s.size);
 	const [ref, setRef] = useState<HTMLDivElement | null>(null);
 	const visible = useVisible(ref);
-	const selected = sel.seleccion.includes(d.id);
-	const hasSelection = sel.seleccion.length > 0;
-	const { tactil: touch } = useFormFactor();
+	const selected = sel.selection.includes(d.id);
+	const hasSelection = sel.selection.length > 0;
+	const { touch } = useFormFactor();
 	// With a finger and checkboxes: long-pressing selects (one gesture per element; the menu is the
 	// “⋯”). Without checkboxes (Play) the right-click menu stays.
-	const selectsOnHold = touch && sel.casillas && !!sel.entrarSeleccion;
-	const longPress = useLongPress(() => sel.entrarSeleccion?.(d.id));
+	const selectsOnHold = touch && sel.slots && !!sel.enterSelection;
+	const longPress = useLongPress(() => sel.enterSelection?.(d.id));
 	return (
-		<DeckContextMenu deck={d} deshabilitado={selectsOnHold}>
+		<DeckContextMenu deck={d} disabled={selectsOnHold}>
 			<div
 				ref={setRef}
 				{...(selectsOnHold ? longPress : {})}
 				data-pulsacion-larga={selectsOnHold ? "" : undefined}
 				className={cn(
 					"group relative flex flex-col gap-2 rounded-xl border bg-card p-2.5 transition-shadow hover:shadow-md",
-					d.id === sel.abierto && "ring-2 ring-primary",
+					d.id === sel.isOpen && "ring-2 ring-primary",
 					selected && "bg-primary/10 ring-2 ring-primary/70",
 				)}
 			>
 				<button
 					type="button"
-					onClick={(e) => sel.pulsar(d.id, e)}
-					onDoubleClick={sel.alDobleClic && (() => sel.alDobleClic?.(d.id))}
+					onClick={(e) => sel.press(d.id, e)}
+					onDoubleClick={sel.onDoubleClick && (() => sel.onDoubleClick?.(d.id))}
 					className="relative aspect-[63/88] w-full overflow-hidden rounded-carta bg-muted"
 				>
 					{d.thumbnail && visible ? (
@@ -130,7 +130,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 					)}
 				</button>
 				{/* On top of the cover: checkbox and favorite. */}
-				{sel.casillas && (
+				{sel.slots && (
 					<div
 						className={cn(
 							"absolute top-4 left-4 transition-opacity",
@@ -141,7 +141,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 							checked={selected}
 							onClick={(e) => {
 								e.preventDefault();
-								sel.alternar(d.id, e);
+								sel.toggle(d.id, e);
 							}}
 							aria-label={t("Select")}
 							className="bg-background/90 shadow"
@@ -151,7 +151,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 				<WithTooltip content={d.pinned ? t("Remove from favourites") : t("Add to favourites")}>
 					<button
 						type="button"
-						onClick={() => void useLibrary.getState().favorito([d.id], !d.pinned)}
+						onClick={() => void useLibrary.getState().favorite([d.id], !d.pinned)}
 						className={cn(
 							"absolute top-1.5 right-1.5 flex size-9 items-center justify-center transition-opacity",
 							d.pinned
@@ -178,7 +178,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 						<div className="flex items-center gap-1">
 							<button
 								type="button"
-								onClick={(e) => sel.pulsar(d.id, e)}
+								onClick={(e) => sel.press(d.id, e)}
 								className="truncate text-left text-xs font-semibold hover:underline"
 							>
 								{deckName(d.name)}
@@ -206,7 +206,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 					<div className="flex min-w-0 flex-wrap items-center gap-1.5">
 						{det && det.deckSize > 0 && (
 							<>
-								<ColorIdentityPips colores={det.colorIdentity} />
+								<ColorIdentityPips colors={det.colorIdentity} />
 								{size !== "s" && (
 									<span className="text-[10px] text-muted-foreground">
 										{t(DECK_KINDS[det.kind])}
@@ -214,7 +214,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 								)}
 							</>
 						)}
-						<TagChips ids={d.tags} etiquetas={tags} max={size === "s" ? 1 : 3} />
+						<TagChips ids={d.tags} tags={tags} max={size === "s" ? 1 : 3} />
 					</div>
 				)}
 			</div>

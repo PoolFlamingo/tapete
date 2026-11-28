@@ -11,12 +11,12 @@ import type { Event } from "@/bindings/Event";
  * through the log: whichever appears first, a Planeswalk (already done) or a
  * roll.
  */
-export function pendingPlaneswalk(log: Pick<Event, "cambio">[]): boolean {
+export function pendingPlaneswalk(log: Pick<Event, "change">[]): boolean {
 	for (let i = log.length - 1; i >= 0; i--) {
-		const c: Change | undefined = log[i]?.cambio;
+		const c: Change | undefined = log[i]?.change;
 		if (!c) continue;
-		if (c.tipo === "accion" && c.accion.que === "planeswalk") return false;
-		if (c.tipo === "dadoPlanar") return c.cara === "planeswalk";
+		if (c.type === "action" && c.action.type === "planeswalk") return false;
+		if (c.type === "planarDie") return c.face === "planeswalk";
 	}
 	return false;
 }

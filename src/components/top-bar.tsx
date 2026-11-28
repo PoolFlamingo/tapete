@@ -9,15 +9,15 @@ import { cn } from "@/lib/utils";
  * not.
  */
 export function TopBar({
-	titulo: title,
-	inicio: start,
+	title,
+	start,
 	children,
 	className,
 	...props
 }: {
-	titulo?: ReactNode;
+	title?: ReactNode;
 	/** What goes before the title (an icon, a button). */
-	inicio?: ReactNode;
+	start?: ReactNode;
 	/** The actions, on the right. */
 	children?: ReactNode;
 } & ComponentProps<"div">) {

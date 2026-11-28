@@ -109,21 +109,21 @@ function widthFor(cardMm: number, scale: number, cap: ThumbnailWidth): Thumbnail
  * slot the back it will have).
  */
 export function PreviewPane() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const deck = useDeck((s) => s.deck);
-	const canUndo = useDeck((s) => s.pasado.length > 0);
-	const canRedo = useDeck((s) => s.futuro.length > 0);
+	const canUndo = useDeck((s) => s.past.length > 0);
+	const canRedo = useDeck((s) => s.future.length > 0);
 	const plan = usePlan((s) => s.plan);
 	const planError = usePlan((s) => s.error);
 	const zoom = useUi((s) => s.zoom);
 	const setZoom = useUi((s) => s.setZoom);
-	const cardInfo = useUi((s) => s.infoCarta);
-	const showBacks = useUi((s) => s.verReversos);
-	const quality = useUi((s) => s.calidadVista);
+	const cardInfo = useUi((s) => s.cardInfo);
+	const showBacks = useUi((s) => s.showBacks);
+	const quality = useUi((s) => s.previewQuality);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const [deletion, setDeletion] = useState<Page | null>(null);
 	const [dragging, setDragging] = useState<string[] | null>(null);
-	const { tamano: sizeClass, tactil: isTouch } = useFormFactor();
+	const { size: sizeClass, touch: isTouch } = useFormFactor();
 	const mobile = sizeClass === "movil";
 	const [options, setOptions] = useState(false);
 	// Dropping files onto the preview: the hook itself does not register on mobile.
@@ -222,7 +222,7 @@ export function PreviewPane() {
 				variant="outline"
 				className="h-6 gap-1 px-2 text-xs [[data-tactil]_&]:h-11"
 				pressed={cardInfo}
-				onPressedChange={(v) => useUi.getState().setInfoCarta(v)}
+				onPressedChange={(v) => useUi.getState().setCardInfo(v)}
 			>
 				<Icon icon="lucide:info" className="size-3" />
 				{t("Card info")}
@@ -232,7 +232,7 @@ export function PreviewPane() {
 				variant="outline"
 				className="h-6 gap-1 px-2 text-xs [[data-tactil]_&]:h-11"
 				pressed={showBacks}
-				onPressedChange={(v) => useUi.getState().setVerReversos(v)}
+				onPressedChange={(v) => useUi.getState().setShowBacks(v)}
 			>
 				<Icon icon="lucide:square-stack" className="size-3" />
 				{t("Show backs")}
@@ -244,7 +244,7 @@ export function PreviewPane() {
 				value={settings.dfcFilter}
 				onValueChange={(v) =>
 					(v === "all" || v === "hideDfc") &&
-					useDeck.getState().setAjustes((s) => ({ ...s, dfcFilter: v }))
+					useDeck.getState().setSettings((s) => ({ ...s, dfcFilter: v }))
 				}
 			>
 				<ToggleGroupItem value="all" className="h-6 px-2 text-xs [[data-tactil]_&]:h-11">
@@ -261,7 +261,7 @@ export function PreviewPane() {
 					size="xs"
 					variant="outline"
 					disabled={deck.cards.length === 0}
-					onClick={() => useUi.getState().abrir({ tipo: "estadisticas" })}
+					onClick={() => useUi.getState().open({ kind: "estadisticas" })}
 				>
 					<Icon icon="lucide:bar-chart-3" />
 					{t("Stats")}
@@ -286,13 +286,13 @@ export function PreviewPane() {
 			<WithTooltip content={t("Ctrl + mouse wheel to zoom in or out")}>
 				<div>
 					<NumberField
-						valor={Math.round(zoom * 100)}
+						value={Math.round(zoom * 100)}
 						onChange={(v) => setZoom((v ?? 100) / 100)}
 						min={ZOOM_MIN * 100}
 						max={ZOOM_MAX * 100}
-						paso={5}
-						sufijo="%"
-						ancho="w-[4.5rem]"
+						step={5}
+						suffix="%"
+						width="w-[4.5rem]"
 						ariaLabel={t("Preview zoom")}
 					/>
 				</div>
@@ -349,7 +349,7 @@ export function PreviewPane() {
 						variant={mobile ? "ghost" : "outline"}
 						disabled={!canUndo}
 						aria-label={t("Undo")}
-						onClick={() => useDeck.getState().deshacer()}
+						onClick={() => useDeck.getState().undo()}
 					>
 						<Icon icon="lucide:undo-2" />
 					</Button>
@@ -360,7 +360,7 @@ export function PreviewPane() {
 						variant={mobile ? "ghost" : "outline"}
 						disabled={!canRedo}
 						aria-label={t("Redo")}
-						onClick={() => useDeck.getState().rehacer()}
+						onClick={() => useDeck.getState().redo()}
 					>
 						<Icon icon="lucide:redo-2" />
 					</Button>
@@ -379,7 +379,7 @@ export function PreviewPane() {
 				)}
 				{mobile ? (
 					<div className="ml-auto flex items-center gap-1">
-						<Button size="sm" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
+						<Button size="sm" onClick={() => useUi.getState().open({ kind: "anadir" })}>
 							<Icon icon="lucide:plus" />
 							{t("Add card")}
 						</Button>
@@ -387,7 +387,7 @@ export function PreviewPane() {
 				) : (
 					<div className="ml-auto flex items-center gap-1">
 						{zoomControls}
-						<Button size="xs" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
+						<Button size="xs" onClick={() => useUi.getState().open({ kind: "anadir" })}>
 							<Icon icon="lucide:plus" />
 							{t("Add card")}
 						</Button>
@@ -449,7 +449,7 @@ export function PreviewPane() {
 													)}
 										</EmptyDescription>
 									</EmptyHeader>
-									<Button size="sm" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
+									<Button size="sm" onClick={() => useUi.getState().open({ kind: "anadir" })}>
 										<Icon icon="lucide:plus" />
 										{t("Add card")}
 									</Button>
@@ -459,18 +459,18 @@ export function PreviewPane() {
 									{fronts.map((p, i) => (
 										<PageView
 											key={p.index}
-											pagina={p}
-											numero={i + 1}
+											page={p}
+											number={i + 1}
 											total={fronts.length}
-											escala={scale}
-											cartas={cards}
-											ajustes={settings}
-											dorsoDeck={deck.defaultBack}
-											ancho={width}
-											celdas={i === fronts.length - 1 ? emptySlots : []}
-											huecosLibres={showBacks === false}
-											tactil={isTouch}
-											onBorrar={onDelete}
+											scale={scale}
+											cards={cards}
+											settings={settings}
+											deckBack={deck.defaultBack}
+											width={width}
+											cells={i === fronts.length - 1 ? emptySlots : []}
+											freeSlots={showBacks === false}
+											touch={isTouch}
+											onRemove={onDelete}
 										/>
 									))}
 								</div>
@@ -478,10 +478,10 @@ export function PreviewPane() {
 							<DragOverlay dropAnimation={null}>
 								{dragging && (
 									<DragPreview
-										carta={cards.get(dragging[0])}
+										card={cards.get(dragging[0])}
 										total={dragging.length}
-										ajustes={settings}
-										ancho={width}
+										settings={settings}
+										width={width}
 									/>
 								)}
 							</DragOverlay>
@@ -501,7 +501,7 @@ export function PreviewPane() {
 
 			{/* Mobile: what does not fit in the bar (auto sort, backs, DFC, statistics). */}
 			{mobile && (
-				<MenuSheet abierta={options} onCerrar={() => setOptions(false)} titulo={t("View options")}>
+				<MenuSheet isOpen={options} onClose={() => setOptions(false)} title={t("View options")}>
 					<div className="flex flex-col gap-1.5">
 						<span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 							{t("Zoom")}
@@ -513,13 +513,13 @@ export function PreviewPane() {
 			)}
 
 			<ConfirmDialog
-				abierto={deletion !== null}
-				onCerrar={() => setDeletion(null)}
-				titulo={t("Delete the cards on this page?")}
-				descripcion={t("You can undo with Ctrl+Z.")}
-				accion={t("Delete")}
-				destructiva
-				onConfirmar={() => {
+				isOpen={deletion !== null}
+				onClose={() => setDeletion(null)}
+				title={t("Delete the cards on this page?")}
+				description={t("You can undo with Ctrl+Z.")}
+				action={t("Delete")}
+				destructive
+				onConfirm={() => {
 					if (!deletion) return;
 					removeCards([...new Set(deletion.slots.map((s) => s.cardId))]);
 				}}
@@ -542,17 +542,17 @@ function useKeyboardShortcuts() {
 				return;
 			const ui = useUi.getState();
 			const mod = e.ctrlKey || e.metaKey;
-			if (e.key === "Delete" && ui.seleccion.length) {
+			if (e.key === "Delete" && ui.selection.length) {
 				e.preventDefault();
-				removeCards(ui.seleccion);
-			} else if (mod && e.key.toLowerCase() === "d" && ui.seleccion.length) {
+				removeCards(ui.selection);
+			} else if (mod && e.key.toLowerCase() === "d" && ui.selection.length) {
 				e.preventDefault();
-				duplicateCards(ui.seleccion);
+				duplicateCards(ui.selection);
 			} else if (mod && e.key.toLowerCase() === "a") {
 				e.preventDefault();
-				ui.seleccionar(useDeck.getState().deck?.cards.map((c) => c.id) ?? [], null);
-			} else if (e.key === "Escape" && ui.seleccion.length) {
-				ui.seleccionar([], null);
+				ui.select(useDeck.getState().deck?.cards.map((c) => c.id) ?? [], null);
+			} else if (e.key === "Escape" && ui.selection.length) {
+				ui.select([], null);
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
@@ -565,15 +565,15 @@ function useKeyboardShortcuts() {
  * that of the dragged one) and slightly tilted; with several, a stack with the number.
  */
 function DragPreview({
-	carta: card,
+	card,
 	total,
-	ajustes: settings,
-	ancho: width,
+	settings,
+	width,
 }: {
-	carta: DeckCard | undefined;
+	card: DeckCard | undefined;
 	total: number;
-	ajustes: PrintSettings;
-	ancho: ThumbnailWidth;
+	settings: PrintSettings;
+	width: ThumbnailWidth;
 }) {
 	const { t } = useLang();
 	const url = card?.front

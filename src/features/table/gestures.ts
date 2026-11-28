@@ -34,7 +34,7 @@ export interface DoubleTapDetector {
 	 * double tap, the next one starts from zero (three are not two doubles).
 	 */
 	toque(id: number, tMs: number, x: number, y: number): boolean;
-	olvidar(): void;
+	forget(): void;
 }
 
 export function createDoubleTap(ms = DOUBLE_TAP_MS, px = DOUBLE_TAP_PX): DoubleTapDetector {
@@ -49,7 +49,7 @@ export function createDoubleTap(ms = DOUBLE_TAP_MS, px = DOUBLE_TAP_PX): DoubleT
 			last = { id, t, x, y };
 			return false;
 		},
-		olvidar() {
+		forget() {
 			last = null;
 		},
 	};
@@ -95,22 +95,22 @@ const distance = (a: ScreenPoint, b: ScreenPoint): number => Math.hypot(b.x - a.
  * move). The points are relative to the battlefield's corner.
  */
 export function twoFingerView(
-	initial: { vista: BattlefieldView; a: ScreenPoint; b: ScreenPoint },
+	initial: { view: BattlefieldView; a: ScreenPoint; b: ScreenPoint },
 	now: { a: ScreenPoint; b: ScreenPoint },
 	w: number,
 	h: number,
 ): BattlefieldView {
 	const d0 = distance(initial.a, initial.b);
 	const k = d0 < 1 ? 1 : distance(now.a, now.b) / d0;
-	const s = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, initial.vista.s * k));
-	const actualScale = s / initial.vista.s;
+	const s = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, initial.view.s * k));
+	const actualScale = s / initial.view.s;
 	const m0 = midpoint(initial.a, initial.b);
 	const m1 = midpoint(now.a, now.b);
 	return clampView(
 		{
 			s,
-			tx: m1.x - actualScale * (m0.x - initial.vista.tx),
-			ty: m1.y - actualScale * (m0.y - initial.vista.ty),
+			tx: m1.x - actualScale * (m0.x - initial.view.tx),
+			ty: m1.y - actualScale * (m0.y - initial.view.ty),
 		},
 		w,
 		h,
@@ -137,16 +137,16 @@ export function transformBetween(from: BattlefieldView, a: BattlefieldView): str
 export function withView(d: BoardLayout, v: BattlefieldView): BoardLayout {
 	if (isFullView(v)) return d;
 	const battlefield: Rect = {
-		x: d.campo.x + v.tx,
-		y: d.campo.y + v.ty,
-		w: d.campo.w * v.s,
-		h: d.campo.h * v.s,
+		x: d.battlefield.x + v.tx,
+		y: d.battlefield.y + v.ty,
+		w: d.battlefield.w * v.s,
+		h: d.battlefield.h * v.s,
 	};
 	return {
 		...d,
-		visible: d.campo,
-		campo: battlefield,
-		carta: { w: d.carta.w * v.s, h: d.carta.h * v.s },
+		visible: d.battlefield,
+		battlefield: battlefield,
+		card: { w: d.card.w * v.s, h: d.card.h * v.s },
 	};
 }
 
@@ -156,9 +156,9 @@ export interface ClickAfterMenuFilter {
 	/** A context menu was opened (right click or long press). */
 	menu(): void;
 	/** Another tap or press begins: the next click is its own. */
-	bajar(): void;
+	download(): void;
 	/** A click arrives: `true` if it must be discarded (it is the one closing the long press). */
-	clic(): boolean;
+	click(): boolean;
 }
 
 /**
@@ -173,10 +173,10 @@ export function createClickAfterMenuFilter(): ClickAfterMenuFilter {
 		menu() {
 			pending = true;
 		},
-		bajar() {
+		download() {
 			pending = false;
 		},
-		clic() {
+		click() {
 			const was = pending;
 			pending = false;
 			return was;

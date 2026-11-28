@@ -26,9 +26,9 @@ import { useAnchor, useFilters } from "./preferences";
 import { useLibrary } from "./store";
 
 type Actions = {
-	onNuevaEtiqueta: () => void;
-	onEditarEtiqueta: (t: Tag) => void;
-	onBorrarEtiqueta: (t: Tag) => void;
+	onNewTag: () => void;
+	onEditTag: (t: Tag) => void;
+	onRemoveTag: (t: Tag) => void;
 };
 
 /**
@@ -39,7 +39,7 @@ type Actions = {
  * “Tags” button in the toolbar (`mobile-sidebar.ts`).
  */
 export function Sidebar(actions: Actions) {
-	const { tamano: size } = useFormFactor();
+	const { size } = useFormFactor();
 	const anchor = useAnchor("lateral");
 	if (size === "movil") return <SidebarSheet {...actions} />;
 	return (
@@ -54,11 +54,11 @@ export function Sidebar(actions: Actions) {
 
 function SidebarSheet(actions: Actions) {
 	const { t } = useLang();
-	const isOpen = useMobileSidebar((s) => s.abierto);
-	const update = useMobileSidebar((s) => s.poner);
+	const isOpen = useMobileSidebar((s) => s.isOpen);
+	const update = useMobileSidebar((s) => s.set);
 	return (
-		<MenuSheet abierta={isOpen} onCerrar={() => update(false)} titulo={t("Tags")} sinRelleno>
-			<SidebarContent {...actions} alElegir={() => update(false)} />
+		<MenuSheet isOpen={isOpen} onClose={() => update(false)} title={t("Tags")} noFill>
+			<SidebarContent {...actions} onPick={() => update(false)} />
 		</MenuSheet>
 	);
 }
@@ -68,29 +68,29 @@ function SidebarSheet(actions: Actions) {
  * entry.
  */
 function SidebarContent({
-	onNuevaEtiqueta: onNewTag,
-	onEditarEtiqueta: onEditTag,
-	onBorrarEtiqueta: onDeleteTag,
-	alElegir: onPick,
-}: Actions & { alElegir?: () => void }) {
+	onNewTag,
+	onEditTag,
+	onRemoveTag: onDeleteTag,
+	onPick,
+}: Actions & { onPick?: () => void }) {
 	const { t } = useLang();
-	const { tactil: touch } = useFormFactor();
+	const { touch } = useFormFactor();
 	const decks = useLibrary((s) => s.decks) ?? [];
-	const tags = useLibrary((s) => s.etiquetas);
-	const { filtros: f, ponerFiltros: updateFilters } = useFilters();
+	const tags = useLibrary((s) => s.tags);
+	const { filters: f, setFilters: updateFilters } = useFilters();
 	const n = countDecks(decks);
-	const none = !f.favoritos && !f.sinEtiqueta && f.etiquetas.length === 0;
+	const none = !f.favorites && !f.untagged && f.tags.length === 0;
 	const pickTag = (id: string, e: React.MouseEvent) => {
 		// With a finger there is no Ctrl: tapping adds or removes, and the sheet stays open.
 		const multiple = e.ctrlKey || e.metaKey || touch;
-		const already = f.etiquetas.includes(id);
+		const already = f.tags.includes(id);
 		updateFilters({
-			sinEtiqueta: false,
-			etiquetas: multiple
+			untagged: false,
+			tags: multiple
 				? already
-					? f.etiquetas.filter((x) => x !== id)
-					: [...f.etiquetas, id]
-				: already && f.etiquetas.length === 1
+					? f.tags.filter((x) => x !== id)
+					: [...f.tags, id]
+				: already && f.tags.length === 1
 					? []
 					: [id],
 		});
@@ -98,22 +98,22 @@ function SidebarContent({
 	const body = (
 		<div className="flex flex-col gap-0.5 p-2">
 			<SidebarEntry
-				activa={none}
-				icono={<Icon icon="lucide:layers" className="size-3.5" />}
-				texto={t("All decks")}
-				cuenta={decks.length}
+				isActive={none}
+				icon={<Icon icon="lucide:layers" className="size-3.5" />}
+				text={t("All decks")}
+				count={decks.length}
 				onClick={() => {
-					updateFilters({ favoritos: false, sinEtiqueta: false, etiquetas: [] });
+					updateFilters({ favorites: false, untagged: false, tags: [] });
 					onPick?.();
 				}}
 			/>
 			<SidebarEntry
-				activa={f.favoritos}
-				icono={<Icon icon="lucide:star" className="size-3.5" />}
-				texto={t("Favourites")}
-				cuenta={n.favoritos}
+				isActive={f.favorites}
+				icon={<Icon icon="lucide:star" className="size-3.5" />}
+				text={t("Favourites")}
+				count={n.favorites}
 				onClick={() => {
-					updateFilters({ favoritos: !f.favoritos });
+					updateFilters({ favorites: !f.favorites });
 					onPick?.();
 				}}
 			/>
@@ -142,39 +142,39 @@ function SidebarContent({
 					<TagRow
 						key={tag.id}
 						tag={tag}
-						activa={f.etiquetas.includes(tag.id)}
-						cuenta={n.porEtiqueta.get(tag.id) ?? 0}
+						isActive={f.tags.includes(tag.id)}
+						count={n.byTag.get(tag.id) ?? 0}
 						onClick={(e) => pickTag(tag.id, e)}
-						onEditar={() => onEditTag(tag)}
-						onBorrar={() => onDeleteTag(tag)}
+						onEdit={() => onEditTag(tag)}
+						onRemove={() => onDeleteTag(tag)}
 					/>
 				))
 			)}
 			{tags.length > 0 && (
 				<SidebarEntry
-					activa={f.sinEtiqueta}
-					icono={<Icon icon="lucide:tag" className="size-3.5 opacity-50" />}
-					texto={t("Untagged")}
-					cuenta={n.sinEtiqueta}
+					isActive={f.untagged}
+					icon={<Icon icon="lucide:tag" className="size-3.5 opacity-50" />}
+					text={t("Untagged")}
+					count={n.untagged}
 					onClick={() => {
-						updateFilters({ sinEtiqueta: !f.sinEtiqueta, etiquetas: [] });
+						updateFilters({ untagged: !f.untagged, tags: [] });
 						onPick?.();
 					}}
 				/>
 			)}
-			{f.etiquetas.length > 1 && (
+			{f.tags.length > 1 && (
 				<div className="mt-2 flex flex-col gap-1.5 rounded-lg border bg-card p-2">
 					<span className="text-[10px] text-muted-foreground">
 						{t("With {n} tags selected, show decks that have:", {
-							n: f.etiquetas.length,
+							n: f.tags.length,
 						})}
 					</span>
 					<ToggleGroup
 						type="single"
 						size="sm"
 						variant="outline"
-						value={f.todasLasEtiquetas ? "todas" : "alguna"}
-						onValueChange={(v) => v && updateFilters({ todasLasEtiquetas: v === "todas" })}
+						value={f.allTags ? "todas" : "alguna"}
+						onValueChange={(v) => v && updateFilters({ allTags: v === "todas" })}
 						className="w-full"
 					>
 						<ToggleGroupItem value="alguna" className="flex-1 text-[11px]">
@@ -186,7 +186,7 @@ function SidebarContent({
 					</ToggleGroup>
 				</div>
 			)}
-			{tags.length > 0 && f.etiquetas.length <= 1 && (
+			{tags.length > 0 && f.tags.length <= 1 && (
 				<p className="px-2 pt-2 text-[10px] leading-snug text-muted-foreground">
 					{touch ? t("Tap several to combine them.") : t("Ctrl + click to pick several.")}
 				</p>
@@ -198,16 +198,16 @@ function SidebarContent({
 }
 
 function SidebarEntry({
-	activa: active,
-	icono: icon,
-	texto: text,
-	cuenta: count,
+	isActive: active,
+	icon,
+	text,
+	count,
 	onClick,
 }: {
-	activa: boolean;
-	icono: ReactNode;
-	texto: string;
-	cuenta: number;
+	isActive: boolean;
+	icon: ReactNode;
+	text: string;
+	count: number;
 	onClick: () => void;
 }) {
 	return (
@@ -228,21 +228,21 @@ function SidebarEntry({
 
 function TagRow({
 	tag,
-	activa: active,
-	cuenta: count,
+	isActive: active,
+	count,
 	onClick,
-	onEditar: onEdit,
-	onBorrar: onRemove,
+	onEdit,
+	onRemove,
 }: {
 	tag: Tag;
-	activa: boolean;
-	cuenta: number;
+	isActive: boolean;
+	count: number;
 	onClick: (e: React.MouseEvent) => void;
-	onEditar: () => void;
-	onBorrar: () => void;
+	onEdit: () => void;
+	onRemove: () => void;
 }) {
 	const { t } = useLang();
-	const edit = useLibrary((s) => s.editarEtiqueta);
+	const edit = useLibrary((s) => s.editTag);
 	const [menu, setMenu] = useState(false);
 	return (
 		<div
@@ -256,7 +256,7 @@ function TagRow({
 				onClick={onClick}
 				className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left [[data-tactil]_&]:min-h-11"
 			>
-				<TagDot color={tag.color} icono={tag.icon} className="mx-[3px]" />
+				<TagDot color={tag.color} icon={tag.icon} className="mx-[3px]" />
 				<span className="min-w-0 flex-1 truncate">{tag.name}</span>
 			</button>
 			<span
@@ -292,7 +292,7 @@ function TagRow({
 							{TAG_COLOR_IDS.map((c) => (
 								<DropdownMenuItem key={c} onSelect={() => void edit(tag.id, tag.name, c)}>
 									<TagDot color={c} className="mx-1" />
-									{t(TAG_COLORS[c].nombre)}
+									{t(TAG_COLORS[c].name)}
 								</DropdownMenuItem>
 							))}
 						</DropdownMenuSubContent>

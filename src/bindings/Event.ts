@@ -9,4 +9,4 @@ export type Event = { seq: number, actor: Actor,
 /**
  * The host's time.
  */
-tMs: number, cambio: Change, };
+tMs: number, change: Change, };

@@ -22,24 +22,24 @@ import {
  * nothing can be pressed or closed.
  */
 export function ConfirmDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
-	titulo: title,
-	descripcion: description,
-	accion: submitAction,
-	destructiva: destructive,
-	onConfirmar: onConfirm,
-	accionAlternativa: alternativeAction,
+	isOpen,
+	onClose,
+	title,
+	description,
+	action: submitAction,
+	destructive,
+	onConfirm,
+	alternativeAction,
 	children,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
-	titulo: string;
-	descripcion?: ReactNode;
-	accion: string;
-	destructiva?: boolean;
-	onConfirmar: () => void;
-	accionAlternativa?: { texto: string; onClick: () => Promise<boolean> | boolean };
+	isOpen: boolean;
+	onClose: () => void;
+	title: string;
+	description?: ReactNode;
+	action: string;
+	destructive?: boolean;
+	onConfirm: () => void;
+	alternativeAction?: { text: string; onClick: () => Promise<boolean> | boolean };
 	children?: ReactNode;
 }) {
 	const { t } = useLang();
@@ -55,7 +55,7 @@ export function ConfirmDialog({
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !busy && onClose()}>
-			<DialogContent className="sm:max-w-md" cambiosSinGuardar={false}>
+			<DialogContent className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					{description && <DialogDescription>{description}</DialogDescription>}
@@ -80,7 +80,7 @@ export function ConfirmDialog({
 					{alternativeAction && (
 						<Button size="sm" autoFocus disabled={busy} onClick={() => void runAlternative()}>
 							{busy && <Icon icon="lucide:loader-2" className="animate-spin" />}
-							{alternativeAction.texto}
+							{alternativeAction.text}
 						</Button>
 					)}
 				</DialogFooter>

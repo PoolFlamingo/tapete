@@ -13,7 +13,7 @@ import { perform } from "../actions";
 import { type CommanderInfo, commandersOf, safeDelta, taxOf } from "../commander-damage";
 import { useScreen } from "../screen";
 
-const close = () => useScreen.getState().abrir(null);
+const close = () => useScreen.getState().open(null);
 
 /**
  * **The commander damage table**: who has taken how much from each commander on
@@ -23,14 +23,14 @@ const close = () => useScreen.getState().abrir(null);
  */
 export function CommanderDamageDialog() {
 	const { t } = useLang();
-	const cards = useTable((s) => s.cartas);
+	const cards = useTable((s) => s.cards);
 	// `commandersOf` makes new objects: computed apart from the selector.
 	const commanders = useMemo(() => commandersOf(cards), [cards]);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const limit = useTable((s) => s.opciones?.limiteComandante ?? 21);
+	const seats = useTable(useShallow((s) => s.seats));
+	const limit = useTable((s) => s.options?.commanderDamageLimit ?? 21);
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-4xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-4xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Commander damage")}</DialogTitle>
 					<DialogDescription>
@@ -62,7 +62,7 @@ export function CommanderDamageDialog() {
 							</thead>
 							<tbody>
 								{seats.map((j) => (
-									<PlayerRow key={j} jugador={j} comandantes={commanders} limite={limit} />
+									<PlayerRow key={j} player={j} commanders={commanders} limit={limit} />
 								))}
 							</tbody>
 						</table>
@@ -73,35 +73,35 @@ export function CommanderDamageDialog() {
 	);
 }
 
-function PlayerDot({ jugador: player }: { jugador: PlayerId }) {
-	const color = useTable((s) => s.jugadores[player]?.color ?? "transparent");
+function PlayerDot({ player }: { player: PlayerId }) {
+	const color = useTable((s) => s.players[player]?.color ?? "transparent");
 	return <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
 
 function CommanderHeading({ c }: { c: CommanderInfo }) {
 	const { t } = useLang();
-	const castCount = useTable((s) => s.jugadores[c.dueno]?.lanzamientos[c.id] ?? 0);
-	const tax = useTable((s) => taxOf(s.jugadores[c.dueno], c.id));
+	const castCount = useTable((s) => s.players[c.owner]?.castCount[c.id] ?? 0);
+	const tax = useTable((s) => taxOf(s.players[c.owner], c.id));
 	return (
 		<th className="rounded-md border bg-card/50 p-1.5 align-top font-normal">
 			<div className="flex items-center gap-1 font-medium">
-				<PlayerDot jugador={c.dueno} />
-				<span className="truncate">{c.nombre}</span>
+				<PlayerDot player={c.owner} />
+				<span className="truncate">{c.name}</span>
 			</div>
 			<div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
 				<span>{t("Tax: {coste}", { coste: tax })}</span>
 				<span className="flex items-center gap-0.5">
 					<StepButton
-						etiqueta={t("One less time")}
+						label={t("One less time")}
 						disabled={castCount === 0}
-						onClick={() => void perform({ que: "lanzamientos", comandante: c.id, delta: -1 })}
+						onClick={() => void perform({ type: "castCount", commander: c.id, delta: -1 })}
 					>
 						<Icon icon="lucide:minus" className="size-3" />
 					</StepButton>
 					<b className="min-w-3 text-center tabular-nums">{castCount}</b>
 					<StepButton
-						etiqueta={t("One more time")}
-						onClick={() => void perform({ que: "lanzamientos", comandante: c.id, delta: 1 })}
+						label={t("One more time")}
+						onClick={() => void perform({ type: "castCount", commander: c.id, delta: 1 })}
 					>
 						<Icon icon="lucide:plus" className="size-3" />
 					</StepButton>
@@ -112,51 +112,51 @@ function CommanderHeading({ c }: { c: CommanderInfo }) {
 }
 
 function PlayerRow({
-	jugador: player,
-	comandantes: commanders,
-	limite: limit,
+	player,
+	commanders,
+	limit,
 }: {
-	jugador: PlayerId;
-	comandantes: CommanderInfo[];
-	limite: number;
+	player: PlayerId;
+	commanders: CommanderInfo[];
+	limit: number;
 }) {
-	const name = useTable((s) => s.jugadores[player]?.nombre ?? "");
-	const out = useTable((s) => s.jugadores[player]?.eliminado != null);
+	const name = useTable((s) => s.players[player]?.name ?? "");
+	const out = useTable((s) => s.players[player]?.eliminated != null);
 	return (
 		<tr className={cn(out && "opacity-50")}>
 			<th className="rounded-md border bg-card/50 p-1.5 text-left font-medium">
 				<span className="flex items-center gap-1">
-					<PlayerDot jugador={player} />
+					<PlayerDot player={player} />
 					<span className="truncate">{name}</span>
 				</span>
 			</th>
 			{commanders.map((c) => (
-				<DamageCell key={c.id} jugador={player} comandante={c} limite={limit} />
+				<DamageCell key={c.id} player={player} commander={c} limit={limit} />
 			))}
 		</tr>
 	);
 }
 
 function DamageCell({
-	jugador: player,
-	comandante: commander,
-	limite: limit,
+	player,
+	commander,
+	limit,
 }: {
-	jugador: PlayerId;
-	comandante: CommanderInfo;
-	limite: number;
+	player: PlayerId;
+	commander: CommanderInfo;
+	limit: number;
 }) {
 	const { t } = useLang();
-	const damage = useTable((s) => s.jugadores[player]?.danoComandante[commander.id] ?? 0);
-	const name = useTable((s) => s.jugadores[player]?.nombre ?? "");
+	const damage = useTable((s) => s.players[player]?.commanderDamage[commander.id] ?? 0);
+	const name = useTable((s) => s.players[player]?.name ?? "");
 	// A commander does not deal commander damage to its owner: the cell is disabled
 	// (you can only remove what was already there, in case too much was noted).
-	const own = commander.dueno === player;
+	const own = commander.owner === player;
 	const handleMove = (delta: number) =>
 		void perform({
-			que: "danoComandante",
-			jugador: player,
-			comandante: commander.id as CardId,
+			type: "commanderDamage",
+			player: player,
+			commander: commander.id as CardId,
 			delta: safeDelta(damage, delta),
 		});
 	return (
@@ -169,8 +169,8 @@ function DamageCell({
 		>
 			<span className="flex items-center justify-center gap-1">
 				<StepButton
-					etiqueta={t("Remove {comandante} damage from {jugador}", {
-						comandante: commander.nombre,
+					label={t("Remove {comandante} damage from {jugador}", {
+						comandante: commander.name,
 						jugador: name,
 					})}
 					disabled={damage === 0}
@@ -180,8 +180,8 @@ function DamageCell({
 				</StepButton>
 				<b className="min-w-5 text-sm tabular-nums">{damage}</b>
 				<StepButton
-					etiqueta={t("Deal {comandante} damage to {jugador}", {
-						comandante: commander.nombre,
+					label={t("Deal {comandante} damage to {jugador}", {
+						comandante: commander.name,
 						jugador: name,
 					})}
 					disabled={own}
@@ -195,12 +195,12 @@ function DamageCell({
 }
 
 function StepButton({
-	etiqueta: label,
+	label,
 	disabled,
 	onClick,
 	children,
 }: {
-	etiqueta: string;
+	label: string;
 	disabled?: boolean;
 	onClick: () => void;
 	children: React.ReactNode;

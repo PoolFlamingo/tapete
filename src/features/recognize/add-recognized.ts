@@ -18,16 +18,16 @@ export async function addToDeck(
 	t: T,
 ): Promise<number> {
 	const fresh: DeckCard[] = [];
-	for (const { carta: card, cantidad: quantity } of itemsToAdd(items)) {
+	for (const { card, amount: quantity } of itemsToAdd(items)) {
 		const base = await fetchCard(card);
 		for (let i = 0; i < quantity; i++) fresh.push(i === 0 ? base : { ...base, id: newId() });
 	}
 	if (fresh.length === 0) return 0;
-	const en = mode.tipo === "deck" ? mode.en : undefined;
-	const slot = mode.tipo === "deck" ? mode.hueco : undefined;
+	const en = mode.kind === "deck" ? mode.at : undefined;
+	const slot = mode.kind === "deck" ? mode.slot : undefined;
 	useDeck
 		.getState()
-		.setCartas((cs) => insertCards(slot ? removeEntries(cs, [slot]) : cs, fresh, en));
-	useUi.getState().anunciar(t("{n} cards added to the deck", { n: fresh.length }));
+		.setCards((cs) => insertCards(slot ? removeEntries(cs, [slot]) : cs, fresh, en));
+	useUi.getState().announce(t("{n} cards added to the deck", { n: fresh.length }));
 	return fresh.length;
 }

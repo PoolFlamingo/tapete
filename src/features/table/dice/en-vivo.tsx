@@ -21,17 +21,17 @@ import { backgroundCanvas, backgroundUrl } from "./textures";
  * the table when they stop.
  */
 export function LiveRoll({
-	tirada: roll,
-	estilo: style,
-	sonido: sound = true,
+	roll,
+	style,
+	sound = true,
 	className,
 }: {
-	tirada: DiceRoll;
-	estilo: DiceStyle;
-	sonido?: boolean;
+	roll: DiceRoll;
+	style: DiceStyle;
+	sound?: boolean;
 	className?: string;
 }) {
-	const requested = useUi((s) => s.mesa.dados);
+	const requested = useUi((s) => s.table.dice);
 	const [failed3d, setFailed3d] = useState(false);
 	const noAnimations = useNoAnimations();
 	const level = effectiveLevel(requested, failed3d);
@@ -43,23 +43,21 @@ export function LiveRoll({
 	// The faces' background, once per style.
 	const key = styleKey(style);
 	const [background, setBackground] = useState<{
-		clave: string;
-		lienzo: HTMLCanvasElement;
+		key: string;
+		canvas: HTMLCanvasElement;
 		url: string;
 	} | null>(null);
 	useEffect(() => {
 		let alive = true;
 		void backgroundCanvas(style).then((l) => {
 			if (alive)
-				setBackground((f) =>
-					f?.clave === key ? f : { clave: key, lienzo: l, url: backgroundUrl(l) },
-				);
+				setBackground((f) => (f?.key === key ? f : { key: key, canvas: l, url: backgroundUrl(l) }));
 		});
 		return () => {
 			alive = false;
 		};
 	}, [style, key]);
-	const readyBackground = background?.clave === key ? background : null;
+	const readyBackground = background?.key === key ? background : null;
 
 	// The 3D one: the scene is created the first time (three and Rapier are separate).
 	useEffect(() => {
@@ -73,8 +71,8 @@ export function LiveRoll({
 					if (!alive) return;
 					scene.current = new DiceScene(canvas, "piezas");
 				}
-				if (playSound.current && roll.piezas.some((p) => p.forma === "moneda")) tossCoin();
-				await scene.current.tirar(roll, style, readyBackground.lienzo, (coin, force) => {
+				if (playSound.current && roll.pieces.some((p) => p.shape === "moneda")) tossCoin();
+				await scene.current.tirar(roll, style, readyBackground.canvas, (coin, force) => {
 					if (!playSound.current) return;
 					if (coin) coinHit(force);
 					else dieHit(force);
@@ -112,28 +110,28 @@ export function LiveRoll({
 			{readyBackground && noAnimations && (
 				// With reduced animations, the pieces already still.
 				<div className="absolute inset-0 flex flex-wrap items-center justify-center gap-2">
-					{roll.piezas.map((p, i) => (
-						<StillPiece key={i} p={p} estilo={style} fondo={readyBackground.url} />
+					{roll.pieces.map((p, i) => (
+						<StillPiece key={i} p={p} style={style} background={readyBackground.url} />
 					))}
 				</div>
 			)}
 			{readyBackground && !noAnimations && level === "css" && (
 				<CssDice
 					key={roll.id}
-					tirada={roll}
-					estilo={style}
-					fondo={readyBackground.url}
-					alAcabar={() => {}}
-					sonido={sound}
+					roll={roll}
+					style={style}
+					background={readyBackground.url}
+					onEnd={() => {}}
+					sound={sound}
 				/>
 			)}
 			{readyBackground && !noAnimations && level === "2d" && (
 				<FlatDice
 					key={roll.id}
-					tirada={roll}
-					estilo={style}
-					fondo={readyBackground.url}
-					alAcabar={() => {}}
+					roll={roll}
+					style={style}
+					background={readyBackground.url}
+					onEnd={() => {}}
 				/>
 			)}
 		</div>

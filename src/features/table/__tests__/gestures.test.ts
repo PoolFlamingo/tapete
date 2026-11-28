@@ -40,7 +40,7 @@ describe("double tap", () => {
 		expect(d.toque(2, 100, 0, 0)).toBe(false);
 		expect(d.toque(2, 600, 0, 0)).toBe(false);
 		expect(d.toque(2, 700, 100, 0)).toBe(false);
-		d.olvidar();
+		d.forget();
 		expect(d.toque(2, 710, 100, 0)).toBe(false);
 	});
 });
@@ -52,13 +52,13 @@ describe("moving and zooming the board with two fingers", () => {
 	const b = { x: 500, y: 200 };
 
 	it("without moving the fingers, the view does not change", () => {
-		const v = twoFingerView({ vista: FULL_VIEW, a, b }, { a, b }, W, H);
+		const v = twoFingerView({ view: FULL_VIEW, a, b }, { a, b }, W, H);
 		expect(isFullView(v)).toBe(true);
 	});
 
 	it("spreading the fingers zooms in, around the midpoint of the fingers", () => {
 		const v = twoFingerView(
-			{ vista: FULL_VIEW, a, b },
+			{ view: FULL_VIEW, a, b },
 			{ a: { x: 200, y: 200 }, b: { x: 600, y: 200 } },
 			W,
 			H,
@@ -71,14 +71,14 @@ describe("moving and zooming the board with two fingers", () => {
 
 	it("does not zoom in past the maximum or out below 1", () => {
 		const near = twoFingerView(
-			{ vista: FULL_VIEW, a, b },
+			{ view: FULL_VIEW, a, b },
 			{ a: { x: 0, y: 200 }, b: { x: 800, y: 200 } },
 			W,
 			H,
 		);
 		expect(near.s).toBe(MAX_ZOOM);
 		const far = twoFingerView(
-			{ vista: { s: 2, tx: -100, ty: -50 }, a, b },
+			{ view: { s: 2, tx: -100, ty: -50 }, a, b },
 			{ a: { x: 395, y: 200 }, b: { x: 405, y: 200 } },
 			W,
 			H,
@@ -90,7 +90,7 @@ describe("moving and zooming the board with two fingers", () => {
 	it("moving both fingers pans the battlefield, without leaving a gap at the edges", () => {
 		const base = { s: 2, tx: -400, ty: -200 };
 		const v = twoFingerView(
-			{ vista: base, a, b },
+			{ view: base, a, b },
 			{ a: { x: 350, y: 220 }, b: { x: 550, y: 220 } },
 			W,
 			H,
@@ -99,7 +99,7 @@ describe("moving and zooming the board with two fingers", () => {
 		expect(v.tx).toBe(-350);
 		expect(v.ty).toBe(-180);
 		const out = twoFingerView(
-			{ vista: base, a, b },
+			{ view: base, a, b },
 			{ a: { x: 2000, y: 2000 }, b: { x: 2200, y: 2000 } },
 			W,
 			H,
@@ -130,12 +130,17 @@ describe("the layout with zoom", () => {
 		const d = layoutBoard(1000, 500);
 		expect(withView(d, FULL_VIEW)).toBe(d);
 		const z = withView(d, { s: 2, tx: -200, ty: -50 });
-		expect(z.campo).toEqual({ x: -200, y: -50, w: d.campo.w * 2, h: d.campo.h * 2 });
-		expect(z.visible).toEqual(d.campo);
-		expect(z.carta.w).toBe(d.carta.w * 2);
+		expect(z.battlefield).toEqual({
+			x: -200,
+			y: -50,
+			w: d.battlefield.w * 2,
+			h: d.battlefield.h * 2,
+		});
+		expect(z.visible).toEqual(d.battlefield);
+		expect(z.card.w).toBe(d.card.w * 2);
 		// The hand and the zones are not touched.
-		expect(z.mano).toEqual(d.mano);
-		expect(z.zonas).toEqual(d.zonas);
+		expect(z.hand).toEqual(d.hand);
+		expect(z.zones).toEqual(d.zones);
 	});
 
 	it("dropping on the enlarged battlefield gives the right engine position, and the hand is still the hand", () => {
@@ -143,30 +148,32 @@ describe("the layout with zoom", () => {
 		const z = withView(d, { s: 2, tx: -300, ty: 0 });
 		// Screen point (300, 100) is (600, 100) of the enlarged battlefield: (300, 50) of the whole one.
 		const destinationOf = dropDestination(z, 300, 100);
-		expect(destinationOf?.zona).toEqual({ tipo: "de", zona: "campo" });
-		if (destinationOf?.sitio.tipo !== "enCampo")
+		expect(destinationOf?.zone).toEqual({ type: "owned", zone: "battlefield" });
+		if (destinationOf?.position.type !== "onBattlefield")
 			throw new Error("it is not part of the battlefield");
-		expect(destinationOf.sitio.valor.x).toBe(Math.round((600 / (d.campo.w * 2)) * MAX_POS));
+		expect(destinationOf.position.value.x).toBe(
+			Math.round((600 / (d.battlefield.w * 2)) * MAX_POS),
+		);
 		// A point in the hand does not fall on the battlefield even if the enlarged one covers it.
-		const inHand = dropDestination(z, d.mano.x + 20, d.mano.y + 20);
-		expect(inHand?.zona).toMatchObject({ zona: "mano" });
+		const inHand = dropDestination(z, d.hand.x + 20, d.hand.y + 20);
+		expect(inHand?.zone).toMatchObject({ zone: "hand" });
 	});
 });
 
 describe("the click that arrives on release after opening a menu", () => {
 	it("is discarded once and normal clicks get through", () => {
 		const f = createClickAfterMenuFilter();
-		expect(f.clic()).toBe(false);
+		expect(f.click()).toBe(false);
 		// Long press: finger down, the menu appears, finger up and the click arrives.
-		f.bajar();
+		f.download();
 		f.menu();
-		expect(f.clic()).toBe(true);
-		expect(f.clic()).toBe(false);
+		expect(f.click()).toBe(true);
+		expect(f.click()).toBe(false);
 	});
 	it("another tap in between (choosing a menu option) lets its click through", () => {
 		const f = createClickAfterMenuFilter();
 		f.menu();
-		f.bajar();
-		expect(f.clic()).toBe(false);
+		f.download();
+		expect(f.click()).toBe(false);
 	});
 });

@@ -4,4 +4,4 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Who has already kept their hand.
  */
-export type MulliganState = { decididos: Array<PlayerId>, };
+export type MulliganState = { decided: Array<PlayerId>, };

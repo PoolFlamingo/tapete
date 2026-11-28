@@ -15,33 +15,33 @@ import { cn } from "@/lib/utils";
  */
 
 export interface StackedPart {
-	clave: string;
-	valor: number;
+	key: string;
+	value: number;
 	/** Background class of the part (`bg-emerald-500`). */
-	clase: string;
+	className: string;
 }
 
 export interface StackedColumn {
-	clave: string;
-	etiqueta: string;
-	partes: StackedPart[];
+	key: string;
+	label: string;
+	parts: StackedPart[];
 	/** What shows on mouse hover over the whole bucket. */
-	detalle?: ReactNode;
+	detail?: ReactNode;
 }
 
 export function StackedChart({
-	datos: data,
-	alto: height = "h-48",
-	formatearValor: formatValue = (v: number) => String(Math.round(v)),
+	data,
+	height = "h-48",
+	formatValue = (v: number) => String(Math.round(v)),
 	className,
 }: {
-	datos: StackedColumn[];
-	alto?: string;
-	formatearValor?: (v: number) => string;
+	data: StackedColumn[];
+	height?: string;
+	formatValue?: (v: number) => string;
 	className?: string;
 }) {
 	const ceiling = useMemo(
-		() => niceCeiling(Math.max(0, ...data.map((d) => d.partes.reduce((s, p) => s + p.valor, 0)))),
+		() => niceCeiling(Math.max(0, ...data.map((d) => d.parts.reduce((s, p) => s + p.value, 0)))),
 		[data],
 	);
 	// These are counts: whole divisions.
@@ -76,14 +76,14 @@ export function StackedChart({
 					))}
 					<div className="absolute inset-0 flex items-end gap-1">
 						{data.map((d) => {
-							const total = d.partes.reduce((s, p) => s + p.valor, 0);
+							const total = d.parts.reduce((s, p) => s + p.value, 0);
 							return (
-								<Tooltip key={d.clave}>
+								<Tooltip key={d.key}>
 									<TooltipTrigger asChild>
 										<button
 											type="button"
 											className="group flex h-full min-w-0 flex-1 cursor-help flex-col items-center justify-end rounded-sm transition-colors hover:bg-muted/40"
-											aria-label={`${d.etiqueta}: ${formatValue(total)}`}
+											aria-label={`${d.label}: ${formatValue(total)}`}
 										>
 											<span
 												className="relative w-full max-w-10"
@@ -97,20 +97,23 @@ export function StackedChart({
 													</span>
 												)}
 												<span className="flex size-full flex-col-reverse overflow-hidden rounded-t-[3px]">
-													{d.partes
-														.filter((p) => p.valor > 0)
+													{d.parts
+														.filter((p) => p.value > 0)
 														.map((p) => (
 															<span
-																key={p.clave}
-																className={cn("w-full opacity-85 group-hover:opacity-100", p.clase)}
-																style={{ height: `${(p.valor / total) * 100}%` }}
+																key={p.key}
+																className={cn(
+																	"w-full opacity-85 group-hover:opacity-100",
+																	p.className,
+																)}
+																style={{ height: `${(p.value / total) * 100}%` }}
 															/>
 														))}
 												</span>
 											</span>
 										</button>
 									</TooltipTrigger>
-									<TooltipContent className="text-[11px]">{d.detalle ?? d.etiqueta}</TooltipContent>
+									<TooltipContent className="text-[11px]">{d.detail ?? d.label}</TooltipContent>
 								</Tooltip>
 							);
 						})}
@@ -119,10 +122,10 @@ export function StackedChart({
 				<div className="mt-1.5 flex gap-1">
 					{data.map((d) => (
 						<span
-							key={d.clave}
+							key={d.key}
 							className="flex-1 text-center text-[9px] leading-none text-muted-foreground"
 						>
-							{d.etiqueta}
+							{d.label}
 						</span>
 					))}
 				</div>
@@ -134,14 +137,14 @@ export function StackedChart({
 export function StackedLegend({
 	elementos: items,
 }: {
-	elementos: { clave: string; etiqueta: string; clase: string }[];
+	elementos: { key: string; label: string; className: string }[];
 }) {
 	return (
 		<div className="flex flex-wrap gap-x-3 gap-y-1">
 			{items.map((e) => (
-				<span key={e.clave} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-					<span className={cn("size-2.5 rounded-[3px]", e.clase)} />
-					{e.etiqueta}
+				<span key={e.key} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+					<span className={cn("size-2.5 rounded-[3px]", e.className)} />
+					{e.label}
 				</span>
 			))}
 		</div>

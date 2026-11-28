@@ -8,12 +8,12 @@ import type { WinMethod } from "./WinMethod";
 /**
  * A row of the list of a deck.
  */
-export type GameRow = { id: string, terminada: number, formato: Format, modo: GameMode, jugadores: Array<HistoryPlayer>, ganadores: Array<PlayerId>, como: WinMethod, nota: string, rondas: number, duracionMs: number, 
+export type GameRow = { id: string, finished: number, format: Format, mode: GameMode, players: Array<HistoryPlayer>, winners: Array<PlayerId>, how: WinMethod, note: string, rounds: number, durationMs: number, 
 /**
  * The best placing of this deck in the game.
  */
-puesto: number, gano: boolean, 
+placing: number, won: boolean, 
 /**
  * It can be replayed (it was saved whole and this version understands it).
  */
-repetible: boolean, };
+replayable: boolean, };

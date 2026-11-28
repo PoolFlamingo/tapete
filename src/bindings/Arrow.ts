@@ -3,8 +3,8 @@ import type { ArrowKind } from "./ArrowKind";
 import type { Endpoint } from "./Endpoint";
 import type { PlayerId } from "./PlayerId";
 
-export type Arrow = { de: Endpoint, a: Endpoint, tipo: ArrowKind, 
+export type Arrow = { from: Endpoint, to: Endpoint, kind: ArrowKind, 
 /**
  * In the color of whoever placed it.
  */
-deJugador: PlayerId, };
+ofPlayer: PlayerId, };

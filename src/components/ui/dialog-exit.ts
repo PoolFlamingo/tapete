@@ -12,13 +12,13 @@ export interface DialogExit {
 	 *  in the renders of the action's transition; in any other one (the progress the action
 	 *  itself paints after its first `await`) it goes back to `false`, and the dialog thought
 	 *  nothing was in progress. */
-	empezarProceso: (interrupt: () => void) => () => void;
+	startProcess: (interrupt: () => void) => () => void;
 	/** Is anything in progress or anything typed? */
-	hayQuePreguntar: () => boolean;
+	mustAsk: () => boolean;
 	/** Asks if needed, and then `leave`. */
-	pedirSalida: (leave: () => void) => void;
+	requestExit: (leave: () => void) => void;
 	/** Closes the dialog as the X would. */
-	cerrar: () => void;
+	close: () => void;
 }
 
 export const DialogExitContext = React.createContext<DialogExit | null>(null);
@@ -35,7 +35,7 @@ export function useDialogJob(active: boolean, interrupt?: () => void) {
 	stop.current = interrupt;
 	React.useEffect(() => {
 		if (!active || !dialogExit) return;
-		const finish = dialogExit.empezarProceso(() => stop.current?.());
+		const finish = dialogExit.startProcess(() => stop.current?.());
 		return () => {
 			finish();
 		};

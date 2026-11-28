@@ -27,12 +27,12 @@ export function winRate(games: number, wins: number): number {
  */
 export function DeckGames({
 	deckId,
-	onVerRepeticion: onViewReplay,
+	onWatchReplay: onViewReplay,
 }: {
 	deckId: string;
-	onVerRepeticion?: (id: string) => void;
+	onWatchReplay?: (id: string) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const formatDate = useDateFormat();
 	const [h, setH] = useState<DeckHistory | null>(null);
 	const [remove, setToRemove] = useState<string | null>(null);
@@ -56,8 +56,8 @@ export function DeckGames({
 		load();
 	}, [load]);
 
-	if (h === null) return <LoadState error={error} onReintentar={load} className="h-40" />;
-	if (h.partidas === 0) {
+	if (h === null) return <LoadState error={error} onRetry={load} className="h-40" />;
+	if (h.games === 0) {
 		return (
 			<p className="rounded-lg border p-6 text-center text-xs text-muted-foreground">
 				{t("You haven't finished any game with this deck yet.")}
@@ -68,33 +68,33 @@ export function DeckGames({
 		<div className="flex flex-col gap-2">
 			<p className="text-xs tabular-nums">
 				{t("Games: {partidas} · Wins: {victorias} ({porcentaje}%)", {
-					partidas: h.partidas,
-					victorias: h.victorias,
-					porcentaje: winRate(h.partidas, h.victorias),
+					partidas: h.games,
+					victorias: h.wins,
+					porcentaje: winRate(h.games, h.wins),
 				})}
 			</p>
 			<ScrollArea className="rounded-lg border" viewportClassName="max-h-72">
 				<div className="flex flex-col divide-y">
-					{h.filas.map((f) => (
+					{h.rows.map((f) => (
 						<GameEntry
 							key={f.id}
-							fila={f}
+							row={f}
 							deckId={deckId}
-							fecha={formatDate(f.terminada)}
-							onBorrar={() => setToRemove(f.id)}
-							onVerRepeticion={onViewReplay}
+							date={formatDate(f.finished)}
+							onRemove={() => setToRemove(f.id)}
+							onWatchReplay={onViewReplay}
 						/>
 					))}
 				</div>
 			</ScrollArea>
 			<ConfirmDialog
-				abierto={remove !== null}
-				onCerrar={() => setToRemove(null)}
-				titulo={t("Delete this game from the history?")}
-				descripcion={t("Its replay is deleted too.")}
-				accion={t("Delete")}
-				destructiva
-				onConfirmar={async () => {
+				isOpen={remove !== null}
+				onClose={() => setToRemove(null)}
+				title={t("Delete this game from the history?")}
+				description={t("Its replay is deleted too.")}
+				action={t("Delete")}
+				destructive
+				onConfirm={async () => {
 					if (remove === null) return;
 					try {
 						await call("game_delete", { id: remove });
@@ -109,34 +109,34 @@ export function DeckGames({
 }
 
 function GameEntry({
-	fila: row,
+	row,
 	deckId,
-	fecha: formatDate,
-	onBorrar: onRemove,
-	onVerRepeticion: onViewReplay,
+	date: formatDate,
+	onRemove,
+	onWatchReplay: onViewReplay,
 }: {
-	fila: GameRow;
+	row: GameRow;
 	deckId: string;
-	fecha: string;
-	onBorrar: () => void;
-	onVerRepeticion?: (id: string) => void;
+	date: string;
+	onRemove: () => void;
+	onWatchReplay?: (id: string) => void;
 }) {
 	const { t } = useLang();
 	// The one counted is the first seat with this deck: in a local game with the same deck in several
 	// seats, the others are opponents.
-	const mine = row.jugadores.findIndex((j) => j.deckId === deckId);
-	const opponents = row.jugadores.filter((_, i) => i !== mine).map((j) => j.nombre);
-	const winMethod = WIN_METHODS.find((c) => c.valor === row.como)?.nombre;
+	const mine = row.players.findIndex((j) => j.deckId === deckId);
+	const opponents = row.players.filter((_, i) => i !== mine).map((j) => j.name);
+	const winMethod = WIN_METHODS.find((c) => c.value === row.how)?.name;
 	return (
 		<div className="flex items-center gap-2 p-2 text-xs">
 			<span
 				className={cn(
 					"flex w-20 shrink-0 items-center gap-1 font-medium",
-					row.gano ? "text-primary" : "text-muted-foreground",
+					row.won ? "text-primary" : "text-muted-foreground",
 				)}
 			>
-				{row.gano && <Icon icon="lucide:trophy" className="size-3.5" />}
-				{row.gano ? t("Win") : t("Place {puesto}", { puesto: row.puesto })}
+				{row.won && <Icon icon="lucide:trophy" className="size-3.5" />}
+				{row.won ? t("Win") : t("Place {puesto}", { puesto: row.placing })}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate">
@@ -149,15 +149,15 @@ function GameEntry({
 						formatDate,
 						winMethod ? t(winMethod) : null,
 						t("Rounds: {rondas} · Duration: {duracion}", {
-							rondas: row.rondas,
-							duracion: formatDuration(row.duracionMs),
+							rondas: row.rounds,
+							duracion: formatDuration(row.durationMs),
 						}),
 					]
 						.filter(Boolean)
 						.join(" · ")}
 				</span>
 			</span>
-			{row.repetible && onViewReplay && (
+			{row.replayable && onViewReplay && (
 				<Button size="xs" variant="outline" onClick={() => onViewReplay(row.id)}>
 					{t("Watch replay")}
 				</Button>

@@ -18,4 +18,4 @@ edge: EdgeDarkening, back: boolean, bleedMm: number, bleedMode: BleedMode, fillC
  * Paint the Tapete seal in this language: only the sheet preview asks for it (with the slot
  * language, `Slot.seal`); not the editor, the lists or the table.
  */
-sello?: DesignLang, };
+seal?: DesignLang, };

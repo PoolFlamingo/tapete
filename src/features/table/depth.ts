@@ -12,60 +12,60 @@ import { type RefObject, useEffect, useRef } from "react";
  */
 
 /** How noticeable the effect is (Settings > Table > "3D effect depth"). */
-export type Intensity3d = "suave" | "media" | "intensa" | "extrema";
+export type Intensity3d = "soft" | "medium" | "strong" | "extreme";
 
 /** What each depth level changes. */
 export type Preset3d = {
 	/** Perspective distance, in px: the smaller, the more it distorts when tilting. */
-	perspectiva: number;
+	perspective: number;
 	/** The most the dragged card tilts, in degrees. */
-	inclinacion: number;
+	tilt: number;
 	/** Degrees per px/s of speed. */
-	porVelocidad: number;
+	bySpeed: number;
 	/** How much it grows when picked up (0.07 = 7 %). */
-	escala: number;
+	scale: number;
 	/** Multiplies the length and blur of the shadows. */
-	sombra: number;
+	shadow: number;
 	/** How far back the hand leans, in degrees. */
-	mano: number;
+	hand: number;
 };
 
 export const PRESETS_3D: Record<Intensity3d, Preset3d> = {
-	suave: {
-		perspectiva: 1300,
-		inclinacion: 9,
-		porVelocidad: 0.008,
-		escala: 0.04,
-		sombra: 0.7,
-		mano: 8,
+	soft: {
+		perspective: 1300,
+		tilt: 9,
+		bySpeed: 0.008,
+		scale: 0.04,
+		shadow: 0.7,
+		hand: 8,
 	},
-	media: {
-		perspectiva: 900,
-		inclinacion: 16,
-		porVelocidad: 0.012,
-		escala: 0.07,
-		sombra: 1,
-		mano: 14,
+	medium: {
+		perspective: 900,
+		tilt: 16,
+		bySpeed: 0.012,
+		scale: 0.07,
+		shadow: 1,
+		hand: 14,
 	},
-	intensa: {
-		perspectiva: 650,
-		inclinacion: 24,
-		porVelocidad: 0.017,
-		escala: 0.11,
-		sombra: 1.4,
-		mano: 22,
+	strong: {
+		perspective: 650,
+		tilt: 24,
+		bySpeed: 0.017,
+		scale: 0.11,
+		shadow: 1.4,
+		hand: 22,
 	},
-	extrema: {
-		perspectiva: 450,
-		inclinacion: 32,
-		porVelocidad: 0.022,
-		escala: 0.16,
-		sombra: 1.9,
-		mano: 30,
+	extreme: {
+		perspective: 450,
+		tilt: 32,
+		bySpeed: 0.022,
+		scale: 0.16,
+		shadow: 1.9,
+		hand: 30,
 	},
 };
 
-export const INTENSITIES_3D: Intensity3d[] = ["suave", "media", "intensa", "extrema"];
+export const INTENSITIES_3D: Intensity3d[] = ["soft", "medium", "strong", "extreme"];
 
 /** How much it lifts when picked up (1 = the preset's full scale and shadow). */
 export const HELD_LIFT = 1;
@@ -78,11 +78,11 @@ export const HELD_LIFT = 1;
 export function tiltFor(
 	vx: number,
 	vy: number,
-	p: Preset3d = PRESETS_3D.media,
+	p: Preset3d = PRESETS_3D.medium,
 ): { rx: number; ry: number } {
-	const cap = (v: number) => Math.max(-p.inclinacion, Math.min(p.inclinacion, v));
+	const cap = (v: number) => Math.max(-p.tilt, Math.min(p.tilt, v));
 	// `+ 0` turns the -0 of a zero speed into 0.
-	return { rx: cap(-vy * p.porVelocidad) + 0, ry: cap(vx * p.porVelocidad) + 0 };
+	return { rx: cap(-vy * p.bySpeed) + 0, ry: cap(vx * p.bySpeed) + 0 };
 }
 
 /** A spring step: it gets a fraction closer to its target on each frame. */
@@ -99,8 +99,8 @@ type State = {
 	vy: number;
 	rx: number;
 	ry: number;
-	alto: number;
-	cogida: boolean;
+	height: number;
+	held: boolean;
 	raf: number;
 };
 
@@ -126,8 +126,8 @@ export function useTilt(
 		vy: 0,
 		rx: 0,
 		ry: 0,
-		alto: 0,
-		cogida: held,
+		height: 0,
+		held: held,
 		raf: 0,
 	});
 
@@ -143,33 +143,33 @@ export function useTilt(
 		s.x = x;
 		s.y = y;
 		s.t = now;
-		s.cogida = held;
+		s.held = held;
 		const el0 = ref.current;
 		if (el0) {
-			el0.style.setProperty("--p3d-persp", `${preset.perspectiva}px`);
-			el0.style.setProperty("--p3d-escala", String(preset.escala));
-			el0.style.setProperty("--p3d-sombra", String(preset.sombra));
+			el0.style.setProperty("--p3d-persp", `${preset.perspective}px`);
+			el0.style.setProperty("--p3d-escala", String(preset.scale));
+			el0.style.setProperty("--p3d-sombra", String(preset.shadow));
 		}
 		const step = () => {
 			// Standing still, the speed fades out and the card straightens.
 			s.vx *= 0.82;
 			s.vy *= 0.82;
-			const target = s.cogida ? tiltFor(s.vx, s.vy, preset) : { rx: 0, ry: 0 };
+			const target = s.held ? tiltFor(s.vx, s.vy, preset) : { rx: 0, ry: 0 };
 			s.rx = approach(s.rx, target.rx);
 			s.ry = approach(s.ry, target.ry);
-			s.alto = approach(s.alto, s.cogida ? HELD_LIFT : 0, s.cogida ? 0.25 : 0.35);
+			s.height = approach(s.height, s.held ? HELD_LIFT : 0, s.held ? 0.25 : 0.35);
 			const el = ref.current;
 			if (el) {
 				el.style.setProperty("--rx", s.rx.toFixed(2));
 				el.style.setProperty("--ry", s.ry.toFixed(2));
-				el.style.setProperty("--alto", s.alto.toFixed(3));
+				el.style.setProperty("--alto", s.height.toFixed(3));
 			}
 			const still =
 				Math.abs(s.vx) < 1 &&
 				Math.abs(s.vy) < 1 &&
 				s.rx === target.rx &&
 				s.ry === target.ry &&
-				s.alto === (s.cogida ? HELD_LIFT : 0);
+				s.height === (s.held ? HELD_LIFT : 0);
 			s.raf = still ? 0 : requestAnimationFrame(step);
 		};
 		if (!s.raf) s.raf = requestAnimationFrame(step);
@@ -203,8 +203,8 @@ export const LIFTED_STYLE: React.CSSProperties = {
  */
 export function handVars(p: Preset3d): React.CSSProperties {
 	return {
-		"--mano-persp": `${Math.round(p.perspectiva * 0.78)}px`,
-		"--mano-giro": `${p.mano}deg`,
-		"--mano-sombra": String(p.sombra),
+		"--mano-persp": `${Math.round(p.perspective * 0.78)}px`,
+		"--mano-giro": `${p.hand}deg`,
+		"--mano-sombra": String(p.shadow),
 	} as React.CSSProperties;
 }

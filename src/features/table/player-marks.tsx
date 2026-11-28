@@ -16,31 +16,31 @@ import { commandersOf } from "./commander-damage";
  * miniatures' header.
  */
 export function PlayerMarks({
-	jugador: player,
-	pequeno: small = false,
+	player,
+	small = false,
 	className,
 }: {
-	jugador: PlayerId;
-	pequeno?: boolean;
+	player: PlayerId;
+	small?: boolean;
 	className?: string;
 }) {
 	const { t } = useLang();
-	const j = useTable((s) => s.jugadores[player]);
-	const designations = useTable((s) => s.general?.designaciones);
-	const first = useTable((s) => s.asientos.length > 1 && s.general?.turno.primero === player);
-	const poisonLimit = useTable((s) => s.opciones?.limiteVeneno ?? 10);
-	const commanderLimit = useTable((s) => s.opciones?.limiteComandante ?? 21);
-	const cards = useTable((s) => s.cartas);
+	const j = useTable((s) => s.players[player]);
+	const designations = useTable((s) => s.general?.designations);
+	const first = useTable((s) => s.seats.length > 1 && s.general?.turn.first === player);
+	const poisonLimit = useTable((s) => s.options?.poisonLimit ?? 10);
+	const commanderLimit = useTable((s) => s.options?.commanderDamageLimit ?? 21);
+	const cards = useTable((s) => s.cards);
 	const names = useMemo(
-		() => Object.fromEntries(commandersOf(cards).map((c) => [c.id, c.nombre])),
+		() => Object.fromEntries(commandersOf(cards).map((c) => [c.id, c.name])),
 		[cards],
 	);
 	if (!j) return null;
-	const commanders = Object.entries(j.danoComandante).filter(([, n]) => n > 0);
-	const monarch = designations?.monarca === player;
-	const initiative = designations?.iniciativa === player;
-	const blessing = designations?.bendicion.includes(player) ?? false;
-	if (!j.veneno && commanders.length === 0 && !monarch && !initiative && !blessing && !first) {
+	const commanders = Object.entries(j.commanderDamage).filter(([, n]) => n > 0);
+	const monarch = designations?.monarch === player;
+	const initiative = designations?.initiative === player;
+	const blessing = designations?.blessing.includes(player) ?? false;
+	if (!j.poison && commanders.length === 0 && !monarch && !initiative && !blessing && !first) {
 		return null;
 	}
 	const icon = small ? "size-3" : "size-3.5";
@@ -51,43 +51,43 @@ export function PlayerMarks({
 	return (
 		<span className={cn("flex items-center gap-1", className)}>
 			{first && (
-				<TapHelp ayuda={t("First player")}>
+				<TapHelp help={t("First player")}>
 					<span className={marker}>
 						<Icon icon="lucide:flag" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{monarch && (
-				<TapHelp ayuda={t("Monarch")}>
+				<TapHelp help={t("Monarch")}>
 					<span className={cn(marker, "text-amber-300")}>
 						<Icon icon="game-icons:crown" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{initiative && (
-				<TapHelp ayuda={t("Has the initiative")}>
+				<TapHelp help={t("Has the initiative")}>
 					<span className={cn(marker, "text-sky-300")}>
 						<Icon icon="game-icons:dungeon-gate" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{blessing && (
-				<TapHelp ayuda={t("City's blessing")}>
+				<TapHelp help={t("City's blessing")}>
 					<span className={cn(marker, "text-yellow-200")}>
 						<Icon icon="game-icons:castle" className={icon} />
 					</span>
 				</TapHelp>
 			)}
-			{j.veneno > 0 && (
-				<TapHelp ayuda={t("Poison")}>
-					<span className={cn(marker, j.veneno >= poisonLimit ? "text-rose-400" : "text-lime-300")}>
+			{j.poison > 0 && (
+				<TapHelp help={t("Poison")}>
+					<span className={cn(marker, j.poison >= poisonLimit ? "text-rose-400" : "text-lime-300")}>
 						<Icon icon="game-icons:poison-bottle" className={icon} />
-						{j.veneno}
+						{j.poison}
 					</span>
 				</TapHelp>
 			)}
 			{commanders.map(([id, n]) => (
-				<TapHelp key={id} ayuda={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
+				<TapHelp key={id} help={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
 					<span className={cn(marker, n >= commanderLimit ? "text-rose-400" : "text-orange-200")}>
 						<Icon icon="game-icons:crowned-skull" className={icon} />
 						{n}

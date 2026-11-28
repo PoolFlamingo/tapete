@@ -4,7 +4,7 @@ import type { PlayerId } from "./PlayerId";
 /**
  * How a player's link with the host is going.
  */
-export type PlayerLink = { jugador: PlayerId, 
+export type PlayerLink = { player: PlayerId, 
 /**
  * Round trip, in milliseconds (0 on the host itself).
  */
@@ -12,4 +12,4 @@ rttMs: number,
 /**
  * Direct path (`true`) or through the relay (`false`).
  */
-directo: boolean, };
+direct: boolean, };

@@ -11,23 +11,23 @@ import type { PlayerId } from "@/bindings/PlayerId";
  */
 export function endpointOwner(
 	e: Endpoint,
-	cards: Record<CardId, Pick<CardView, "controlador"> | undefined>,
+	cards: Record<CardId, Pick<CardView, "controller"> | undefined>,
 ): PlayerId | null {
-	if (e.tipo === "jugador") return e.id;
+	if (e.type === "player") return e.id;
 	// The ghost is not a player at the table.
-	if (e.tipo === "fantasma" || e.tipo === "otroFantasma") return null;
-	return cards[e.id]?.controlador ?? null;
+	if (e.type === "ghost" || e.type === "otherGhost") return null;
+	return cards[e.id]?.controller ?? null;
 }
 
 /** How many **attack** arrows (from anyone) point at this player or their cards. */
 export function attackersOf(
 	arrows: readonly Arrow[],
-	cards: Record<CardId, Pick<CardView, "controlador"> | undefined>,
+	cards: Record<CardId, Pick<CardView, "controller"> | undefined>,
 	player: PlayerId,
 ): number {
 	let n = 0;
 	for (const f of arrows) {
-		if (f.tipo === "ataque" && endpointOwner(f.a, cards) === player) n++;
+		if (f.kind === "attack" && endpointOwner(f.to, cards) === player) n++;
 	}
 	return n;
 }

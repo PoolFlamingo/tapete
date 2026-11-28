@@ -3,4 +3,4 @@
 /**
  * The fixed marks of a deck card.
  */
-export type CardMarker = "variante" | "opcional" | "banquillo" | "copia";
+export type CardMarker = "variant" | "optional" | "sideboard" | "copies";

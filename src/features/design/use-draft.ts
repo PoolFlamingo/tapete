@@ -50,7 +50,7 @@ export function useDraft(
 	/** Changes when collections, fonts or packs change: it is painted again. */
 	resources: unknown,
 ) {
-	const { mensaje: message } = useLang();
+	const { message } = useLang();
 	const [design, setDesign] = useState<CardDesign | null>(null);
 	const [original, setOriginal] = useState<CardDesign | null>(null);
 	const [loading, setLoading] = useState(false);
@@ -60,9 +60,9 @@ export function useDraft(
 	const [saving, setSaving] = useState(false);
 	// Goes up when the design is removed: the card asks for a new draft again.
 	const [reloadCount, setReloadCount] = useState(0);
-	const main = group?.cartas[copy] ?? group?.cartas[0] ?? null;
+	const main = group?.cards[copy] ?? group?.cards[0] ?? null;
 	const mainId = main?.id ?? null;
-	const key = group?.clave ?? null;
+	const key = group?.key ?? null;
 	// So as not to overwrite a draft with the answer for a previous card.
 	const generation = useRef(0);
 
@@ -71,7 +71,7 @@ export function useDraft(
 		const ticket = ++generation.current;
 		setFingerprint(null);
 		setNotices([]);
-		if (!group || !main || !group.vinculada) {
+		if (!group || !main || !group.linked) {
 			setDesign(null);
 			setOriginal(null);
 			return;
@@ -96,7 +96,7 @@ export function useDraft(
 				setDesign(b.design);
 				// A freshly made draft is not a change: “Discard” goes back to it.
 				setOriginal(b.design);
-				for (const a of b.avisos) setNotices((v) => [...v, a]);
+				for (const a of b.warnings) setNotices((v) => [...v, a]);
 			})
 			.catch((e) => toast.error(message(e)))
 			.finally(() => generation.current === ticket && setLoading(false));
@@ -115,9 +115,9 @@ export function useDraft(
 
 	// Preview: registered once `VIEW_WAIT_MS` passes without changes (at once if it is another card,
 	// face, language or resources); if several arrive while one is running, only the last one.
-	const queue = useRef<{ enVuelo: boolean; pendiente: (() => void) | null }>({
-		enVuelo: false,
-		pendiente: null,
+	const queue = useRef<{ inFlight: boolean; pending: (() => void) | null }>({
+		inFlight: false,
+		pending: null,
 	});
 	const lastInputs = useRef<unknown[] | null>(null);
 	useEffect(() => {
@@ -129,19 +129,19 @@ export function useDraft(
 		lastInputs.current = inputs;
 		const same = !!before && before.every((v, i) => Object.is(v, inputs[i]));
 		const request = () => {
-			r.enVuelo = true;
+			r.inFlight = true;
 			call("design_register", { design, face: face, lang })
 				.then((h) => generation.current === ticket && setFingerprint({ h, de: design }))
 				.catch((e) => toast.error(message(e)))
 				.finally(() => {
-					r.enVuelo = false;
-					const p = r.pendiente;
-					r.pendiente = null;
+					r.inFlight = false;
+					const p = r.pending;
+					r.pending = null;
 					p?.();
 				});
 		};
 		const launch = () => {
-			if (r.enVuelo) r.pendiente = request;
+			if (r.inFlight) r.pending = request;
 			else request();
 		};
 		if (!same) {
@@ -181,7 +181,7 @@ export function useDraft(
 					design: d,
 					lang: deck.settings.designLang,
 				});
-				useDeck.getState().setCartas((cs) => applyToDeck(cs, group, main.id, created, all));
+				useDeck.getState().setCards((cs) => applyToDeck(cs, group, main.id, created, all));
 				if (d.collection !== undefined) rememberCollection(d.collection ?? null);
 				setDesign(created.design ?? d);
 				setOriginal(created.design ?? d);
@@ -199,8 +199,8 @@ export function useDraft(
 	const remove = useCallback(
 		(all: boolean) => {
 			if (!group || !main) return;
-			const ids = new Set(all ? group.cartas.map((c) => c.id) : [main.id]);
-			useDeck.getState().setCartas((cs) => removeDesign(cs, ids));
+			const ids = new Set(all ? group.cards.map((c) => c.id) : [main.id]);
+			useDeck.getState().setCards((cs) => removeDesign(cs, ids));
 			setReloadCount((n) => n + 1);
 		},
 		[group, main],
@@ -210,16 +210,16 @@ export function useDraft(
 
 	return {
 		design,
-		cambiar: change,
-		cargando: loading,
-		huella: fingerprint?.h ?? null,
+		change: change,
+		loading: loading,
+		fingerprint: fingerprint?.h ?? null,
 		/** The fingerprint is that of the current design (not of an earlier one). */
-		alDia: !!design && fingerprint?.de === design,
-		avisos: notices,
-		guardar: save,
+		upToDate: !!design && fingerprint?.de === design,
+		notices: notices,
+		save: save,
 		guardando: saving,
-		quitar: remove,
+		remove: remove,
 		cambiado: changed,
-		descartar: () => setDesign(original),
+		discard: () => setDesign(original),
 	};
 }

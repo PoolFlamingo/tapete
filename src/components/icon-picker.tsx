@@ -31,19 +31,19 @@ const searches = new Map<string, string[]>();
  * but Rust fetches the data: the view does not go out to the internet.
  */
 export function IconPicker({
-	valor: value,
+	value,
 	onChange,
-	quitable: removable = false,
+	removable = false,
 	className,
 	disabled,
 }: {
-	valor: string | null;
+	value: string | null;
 	onChange: (id: string | null) => void;
-	quitable?: boolean;
+	removable?: boolean;
 	className?: string;
 	disabled?: boolean;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [isOpen, setIsOpen] = useState(false);
 	const [list, setList] = useState<IconCollection[]>(collections ?? []);
 	const [collection, setCollection] = useState(value?.split(":")[0] ?? DEFAULT_COLLECTION);
@@ -122,18 +122,16 @@ export function IconPicker({
 		};
 	}, [isOpen, collection, filter, all]);
 
-	const current = list.find((c) => c.prefijo === collection);
+	const current = list.find((c) => c.prefix === collection);
 	const filtered = useMemo(() => {
 		const q = collectionFilter.trim().toLowerCase();
-		return q
-			? list.filter((c) => c.nombre.toLowerCase().includes(q) || c.prefijo.includes(q))
-			: list;
+		return q ? list.filter((c) => c.name.toLowerCase().includes(q) || c.prefix.includes(q)) : list;
 	}, [list, collectionFilter]);
 
 	const choose = (id: string) => {
 		call("icons_choose", { id })
 			.then((d) => {
-				useIcons.getState().recibir({ [id]: d });
+				useIcons.getState().receive({ [id]: d });
 				onChange(id);
 				setIsOpen(false);
 			})
@@ -167,7 +165,7 @@ export function IconPicker({
 						<PopoverTrigger asChild>
 							<Button variant="outline" size="sm" className="justify-between">
 								<span className="truncate">
-									{all ? t("All collections") : (current?.nombre ?? collection)}
+									{all ? t("All collections") : (current?.name ?? collection)}
 									{!all && current && (
 										<span className="text-muted-foreground"> · {current.total}</span>
 									)}
@@ -184,22 +182,22 @@ export function IconPicker({
 							/>
 							<ScrollArea className="mt-2.5 h-72">
 								<div className="flex flex-col p-1">
-									{[{ prefijo: ALL, nombre: t("All collections"), total: 0 }]
+									{[{ prefix: ALL, name: t("All collections"), total: 0 }]
 										.concat(filtered)
 										.map((c) => (
 											<button
-												key={c.prefijo}
+												key={c.prefix}
 												type="button"
 												className={cn(
 													"flex items-center justify-between gap-2.5 rounded-md px-2 py-1 text-left hover:bg-accent",
-													c.prefijo === collection && "bg-accent",
+													c.prefix === collection && "bg-accent",
 												)}
 												onClick={() => {
-													setCollection(c.prefijo);
+													setCollection(c.prefix);
 													setChoosingCollection(false);
 												}}
 											>
-												<span className="truncate">{c.nombre}</span>
+												<span className="truncate">{c.name}</span>
 												{c.total > 0 && (
 													<span className="shrink-0 text-muted-foreground tabular-nums">
 														{c.total}

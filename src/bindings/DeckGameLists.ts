@@ -5,4 +5,4 @@ import type { GameList } from "./GameList";
  * A deck's game lists and how many of its cards count (to
  * know whether one has to be chosen: more than fit in the format).
  */
-export type DeckGameLists = { listas: Array<GameList>, cuentan: number, };
+export type DeckGameLists = { lists: Array<GameList>, counted: number, };

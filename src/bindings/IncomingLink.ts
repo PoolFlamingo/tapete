@@ -3,4 +3,4 @@
 /**
  * What a link carries.
  */
-export type IncomingLink = { "tipo": "unirse", "codigo": string } | { "tipo": "amigo", "codigo": string };
+export type IncomingLink = { "type": "join", "code": string } | { "type": "friend", "code": string };

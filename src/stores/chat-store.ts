@@ -10,41 +10,37 @@ import type { QuickMessage } from "@/bindings/QuickMessage";
 export type SpeechBubble = {
 	/** The event's `seq`: tells a new message apart from the previous one. */
 	seq: number;
-	texto: string | null;
-	aviso: QuickMessage | null;
+	text: string | null;
+	notice: QuickMessage | null;
 };
 
 type ChatStore = {
-	bocadillos: Record<number, SpeechBubble | undefined>;
-	silenciados: PlayerId[];
+	bubbles: Record<number, SpeechBubble | undefined>;
+	muted: PlayerId[];
 	sinLeer: number;
-	poner: (player: PlayerId, b: SpeechBubble) => void;
+	set: (player: PlayerId, b: SpeechBubble) => void;
 	/** Removes the bubble if it is still that message (not a newer one). */
-	quitar: (player: PlayerId, seq: number) => void;
-	alternarSilencio: (player: PlayerId) => void;
-	sumarSinLeer: () => void;
-	marcarLeido: () => void;
-	limpiar: () => void;
+	remove: (player: PlayerId, seq: number) => void;
+	toggleMute: (player: PlayerId) => void;
+	addUnread: () => void;
+	markRead: () => void;
+	clear: () => void;
 };
 
 export const useChat = create<ChatStore>((set) => ({
-	bocadillos: {},
-	silenciados: [],
+	bubbles: {},
+	muted: [],
 	sinLeer: 0,
-	poner: (player, b) => set((s) => ({ bocadillos: { ...s.bocadillos, [player]: b } })),
-	quitar: (player, seq) =>
+	set: (player, b) => set((s) => ({ bubbles: { ...s.bubbles, [player]: b } })),
+	remove: (player, seq) =>
 		set((s) =>
-			s.bocadillos[player]?.seq === seq
-				? { bocadillos: { ...s.bocadillos, [player]: undefined } }
-				: s,
+			s.bubbles[player]?.seq === seq ? { bubbles: { ...s.bubbles, [player]: undefined } } : s,
 		),
-	alternarSilencio: (player) =>
+	toggleMute: (player) =>
 		set((s) => ({
-			silenciados: s.silenciados.includes(player)
-				? s.silenciados.filter((x) => x !== player)
-				: [...s.silenciados, player],
+			muted: s.muted.includes(player) ? s.muted.filter((x) => x !== player) : [...s.muted, player],
 		})),
-	sumarSinLeer: () => set((s) => ({ sinLeer: s.sinLeer + 1 })),
-	marcarLeido: () => set((s) => (s.sinLeer === 0 ? s : { sinLeer: 0 })),
-	limpiar: () => set({ bocadillos: {}, silenciados: [], sinLeer: 0 }),
+	addUnread: () => set((s) => ({ sinLeer: s.sinLeer + 1 })),
+	markRead: () => set((s) => (s.sinLeer === 0 ? s : { sinLeer: 0 })),
+	clear: () => set({ bubbles: {}, muted: [], sinLeer: 0 }),
 }));

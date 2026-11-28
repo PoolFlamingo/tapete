@@ -7,17 +7,17 @@ import { useLang } from "@/components/language-provider";
  * it to just this line (`plegado`); on desktop, plain text.
  */
 export function PanelHeader({
-	titulo: title,
-	subtitulo: subtitle,
-	plegable: collapsible,
-	plegado: collapsed,
-	onPlegar: onCollapse,
+	title,
+	subtitle,
+	collapsible,
+	collapsed,
+	onCollapse,
 }: {
-	titulo: string;
-	subtitulo: string;
-	plegable: boolean;
-	plegado: boolean;
-	onPlegar: (on: boolean) => void;
+	title: string;
+	subtitle: string;
+	collapsible: boolean;
+	collapsed: boolean;
+	onCollapse: (on: boolean) => void;
 }) {
 	const { t } = useLang();
 	const text = (

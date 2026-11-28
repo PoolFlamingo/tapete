@@ -5,8 +5,8 @@ const states =
 	(m: Record<number, PlayerStatus>) =>
 	(id: number): PlayerStatus | undefined =>
 		m[id];
-const alive = (team: number | null = null): PlayerStatus => ({ eliminado: false, equipo: team });
-const out = (team: number | null = null): PlayerStatus => ({ eliminado: true, equipo: team });
+const alive = (team: number | null = null): PlayerStatus => ({ eliminated: false, team: team });
+const out = (team: number | null = null): PlayerStatus => ({ eliminated: true, team: team });
 
 describe("standingWinners", () => {
 	it("the only one still standing", () => {

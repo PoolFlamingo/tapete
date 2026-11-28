@@ -95,7 +95,7 @@ export function readRequested(root = ROOT) {
 /** The codes of `src/lib/languages.ts` and their locale. */
 export async function readLanguageTable() {
 	const { LANGUAGES } = await importTs(join(ROOT, "src/lib/languages.ts"));
-	return LANGUAGES.map((i) => ({ code: i.codigo, locale: i.locale }));
+	return LANGUAGES.map((i) => ({ code: i.code, locale: i.locale }));
 }
 
 /**

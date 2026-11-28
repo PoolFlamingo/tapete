@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { InstalledTheme } from "@/bindings/InstalledTheme";
 import { protocolRootUrl } from "@/lib/image-url";
 import { call } from "@/lib/ipc";
+import { readUpgraded, upgradeThemes } from "@/lib/stored-prefs";
 import { THEMES } from "@/lib/themes";
 
 /**
@@ -35,7 +36,7 @@ function addToList(themes: InstalledTheme[]) {
 		if (isInstalledTheme(THEMES[i].name)) THEMES.splice(i, 1);
 	}
 	for (const t of themes)
-		THEMES.push({ name: t.id as `tw-${string}`, label: t.nombre, swatch: t.muestra });
+		THEMES.push({ name: t.id as `tw-${string}`, label: t.name, swatch: t.swatch });
 }
 
 function applyThemes(themes: InstalledTheme[]) {
@@ -56,8 +57,8 @@ function remember(themes: InstalledTheme[]) {
 /** Sets the installed themes from last time. Before mounting the screen. */
 export function prepareInstalledThemes() {
 	try {
-		const raw = localStorage.getItem(CACHE_KEY);
-		if (raw) applyThemes(JSON.parse(raw) as InstalledTheme[]);
+		const saved = readUpgraded(CACHE_KEY, upgradeThemes);
+		if (saved) applyThemes(saved as InstalledTheme[]);
 	} catch {
 		// Broken memory: it goes without them until Rust answers.
 	}
@@ -65,40 +66,40 @@ export function prepareInstalledThemes() {
 
 type State = {
 	/** `null` until Rust's first answer. */
-	temas: InstalledTheme[] | null;
-	cargar: () => Promise<void>;
+	themes: InstalledTheme[] | null;
+	load: () => Promise<void>;
 	/** Rejects with Rust's error. */
-	instalar: (id: string) => Promise<InstalledTheme>;
-	quitar: (id: string) => Promise<void>;
+	install: (id: string) => Promise<InstalledTheme>;
+	remove: (id: string) => Promise<void>;
 };
 
 export const useInstalledThemes = create<State>((set, get) => {
 	const update = (themes: InstalledTheme[]) => {
 		applyThemes(themes);
 		remember(themes);
-		set({ temas: themes });
+		set({ themes: themes });
 	};
 	return {
-		temas: null,
-		cargar: async () => {
+		themes: null,
+		load: async () => {
 			try {
 				update(await call("themes_installed", {}));
 			} catch {
-				set({ temas: get().temas ?? [] });
+				set({ themes: get().themes ?? [] });
 			}
 		},
-		instalar: async (id) => {
+		install: async (id) => {
 			const t = await call("theme_install", { id });
 			update(
-				[...(get().temas ?? []).filter((x) => x.id !== t.id), t].sort((a, b) =>
-					a.nombre.localeCompare(b.nombre),
+				[...(get().themes ?? []).filter((x) => x.id !== t.id), t].sort((a, b) =>
+					a.name.localeCompare(b.name),
 				),
 			);
 			return t;
 		},
-		quitar: async (id) => {
+		remove: async (id) => {
 			await call("theme_remove", { id });
-			update((get().temas ?? []).filter((x) => x.id !== id));
+			update((get().themes ?? []).filter((x) => x.id !== id));
 		},
 	};
 });

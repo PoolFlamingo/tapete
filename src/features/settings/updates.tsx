@@ -15,34 +15,26 @@ import { useUpdate } from "@/stores/update-store";
  * automatically (`useAutoUpdate`).
  */
 export function Updates() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const id = useId();
-	const automatic = useUi((s) => s.actualizarSola);
-	const {
-		soportada: supported,
-		actual: current,
-		paso: step,
-		info,
-		progreso: progress,
-		error,
-		instalaElSistema: systemInstalls,
-	} = useUpdate();
+	const automatic = useUi((s) => s.autoUpdate);
+	const { supported, actual: current, step, info, progress, error, systemInstalls } = useUpdate();
 
 	useEffect(() => {
-		void useUpdate.getState().iniciar();
+		void useUpdate.getState().start();
 	}, []);
 
 	const searchRef = async () => {
 		const a = useUpdate.getState();
-		const next = await a.buscar();
+		const next = await a.search();
 		// With “automatic” on it downloads right away, as at startup.
-		if (next && useUi.getState().actualizarSola) await a.bajar();
+		if (next && useUi.getState().autoUpdate) await a.download();
 	};
 	const install = () => {
 		toast.dismiss("actualizacion");
 		useUpdate
 			.getState()
-			.instalar()
+			.install()
 			.catch((e) => toast.error(message(e)));
 	};
 
@@ -86,7 +78,7 @@ export function Updates() {
 						<Switch
 							id={id}
 							checked={automatic}
-							onCheckedChange={(v) => useUi.getState().setPreferencia("actualizarSola", v)}
+							onCheckedChange={(v) => useUi.getState().setPreference("autoUpdate", v)}
 						/>
 					</div>
 					<UpdateStatus />
@@ -95,7 +87,7 @@ export function Updates() {
 							size="xs"
 							variant="outline"
 							className="self-start"
-							onClick={() => void useUpdate.getState().bajar()}
+							onClick={() => void useUpdate.getState().download()}
 						>
 							<Icon icon="lucide:download" />
 							{t("Download {version}", { version: info.version })}
@@ -134,10 +126,10 @@ export function Updates() {
 							{t("Download from GitHub")}
 						</Button>
 					)}
-					{info?.notas && step !== "al-dia" && (
+					{info?.notes && step !== "al-dia" && (
 						<ScrollArea className="rounded-md border" viewportClassName="max-h-40">
 							<p className="p-2.5 font-mono text-[11px] break-words whitespace-pre-wrap text-muted-foreground">
-								{info.notas}
+								{info.notes}
 							</p>
 						</ScrollArea>
 					)}
@@ -161,9 +153,9 @@ function isInstallPermission(e: unknown): boolean {
 /** A line with what is going on. */
 function UpdateStatus() {
 	const { t } = useLang();
-	const step = useUpdate((s) => s.paso);
+	const step = useUpdate((s) => s.step);
 	const info = useUpdate((s) => s.info);
-	const bySystem = useUpdate((s) => s.instalaElSistema);
+	const bySystem = useUpdate((s) => s.systemInstalls);
 	if (!info) return null;
 	const text =
 		step === "disponible"
@@ -175,7 +167,7 @@ function UpdateStatus() {
 						? t("{version} is ready. Android will ask you to confirm the installation.", {
 								version: info.version,
 							})
-						: info.pidePermiso
+						: info.needsPermission
 							? t("{version} is ready. When you restart, your system will ask for your password.", {
 									version: info.version,
 								})
@@ -190,10 +182,10 @@ function UpdateStatus() {
  * In the Settings header, at hand, while there is a downloaded version: restart the app with it.
  */
 export function RestartToUpdate() {
-	const { t, mensaje: message } = useLang();
-	const step = useUpdate((s) => s.paso);
+	const { t, message } = useLang();
+	const step = useUpdate((s) => s.step);
 	const info = useUpdate((s) => s.info);
-	const bySystem = useUpdate((s) => s.instalaElSistema);
+	const bySystem = useUpdate((s) => s.systemInstalls);
 	if ((step !== "lista" && step !== "instalando") || !info) return null;
 	return (
 		<Button
@@ -202,7 +194,7 @@ export function RestartToUpdate() {
 				toast.dismiss("actualizacion");
 				useUpdate
 					.getState()
-					.instalar()
+					.install()
 					.catch((e) => toast.error(message(e)));
 			}}
 			disabled={step === "instalando"}

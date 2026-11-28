@@ -40,19 +40,19 @@ import { SHORTCUTS } from "./shortcuts";
  */
 export function ChatPanel() {
 	const { t, lang } = useLang();
-	const log = useTable((s) => s.registro);
-	const players = useTable((s) => s.jugadores);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const me = useTable((s) => s.yo);
-	const muted = useChat(useShallow((s) => s.silenciados));
-	const toggle = useChat((s) => s.alternarSilencio);
-	const replaying = useReplay((s) => s.activa !== null);
+	const log = useTable((s) => s.log);
+	const players = useTable((s) => s.players);
+	const seats = useTable(useShallow((s) => s.seats));
+	const me = useTable((s) => s.me);
+	const muted = useChat(useShallow((s) => s.muted));
+	const toggle = useChat((s) => s.toggleMute);
+	const replaying = useReplay((s) => s.isActive !== null);
 	const [text, setText] = useState("");
 	const final = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	/** Where the cursor was when leaving the field: without focus, Android's
 	 *  WebView moves it to the end when the text changes. */
-	const cursor = useRef<{ inicio: number | null; fin: number | null } | null>(null);
+	const cursor = useRef<{ start: number | null; fin: number | null } | null>(null);
 	const messages = useMemo(() => chatMessages(log, muted), [log, muted]);
 	const timeLabel = useMemo(
 		() => new Intl.DateTimeFormat(localeOf(lang), { hour: "2-digit", minute: "2-digit" }),
@@ -64,7 +64,7 @@ export function ChatPanel() {
 	useEffect(() => {
 		// After the click on the tab, which keeps the focus if we do not wait.
 		const f = requestAnimationFrame(() => inputRef.current?.focus());
-		useChat.getState().marcarLeido();
+		useChat.getState().markRead();
 		return () => cancelAnimationFrame(f);
 	}, []);
 	useEffect(() => {
@@ -74,24 +74,24 @@ export function ChatPanel() {
 	const send = () => {
 		const clean = text.trim();
 		if (!clean || !canWrite) return;
-		void perform({ que: "chat", texto: clean }).then((ok) => ok && setText(""));
+		void perform({ type: "chat", text: clean }).then((ok) => ok && setText(""));
 	};
 	/** The emoji goes where the cursor was (or replaces the selection). */
 	const insertEmoji = (emoji: string) => {
 		const el = inputRef.current;
 		const hadFocus = el !== null && document.activeElement === el;
 		const sel = hadFocus
-			? { inicio: el.selectionStart, fin: el.selectionEnd }
-			: (cursor.current ?? { inicio: null, fin: null });
-		const r = insertAtCursor(text, sel.inicio, sel.fin, emoji, MAX_CHAT);
+			? { start: el.selectionStart, fin: el.selectionEnd }
+			: (cursor.current ?? { start: null, fin: null });
+		const r = insertAtCursor(text, sel.start, sel.fin, emoji, MAX_CHAT);
 		if (!r) return;
-		setText(r.texto);
-		cursor.current = { inicio: r.cursor, fin: r.cursor };
+		setText(r.text);
+		cursor.current = { start: r.cursor, fin: r.cursor };
 		requestAnimationFrame(() => {
 			const c = inputRef.current;
 			if (!c) return;
 			// On mobile the focus is not returned: it would open the keyboard on top.
-			if (!currentFormFactor().tactil) c.focus();
+			if (!currentFormFactor().touch) c.focus();
 			c.setSelectionRange(r.cursor, r.cursor);
 		});
 	};
@@ -117,7 +117,7 @@ export function ChatPanel() {
 											className="size-2 rounded-full"
 											style={{ background: players[id]?.color }}
 										/>
-										{players[id]?.nombre ?? "?"}
+										{players[id]?.name ?? "?"}
 										{isMuted ? (
 											<Icon icon="lucide:mic-off" className="size-3" />
 										) : (
@@ -136,15 +136,15 @@ export function ChatPanel() {
 							<span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
 								<span
 									className="size-2 rounded-full"
-									style={{ background: players[m.jugador]?.color }}
+									style={{ background: players[m.player]?.color }}
 								/>
-								<b className="font-medium text-foreground">{players[m.jugador]?.nombre ?? "?"}</b>
+								<b className="font-medium text-foreground">{players[m.player]?.name ?? "?"}</b>
 								<span className="tabular-nums">{timeLabel.format(new Date(m.tMs))}</span>
 							</span>
-							{m.texto !== null ? (
-								<span className="break-words whitespace-pre-wrap">{m.texto}</span>
+							{m.text !== null ? (
+								<span className="break-words whitespace-pre-wrap">{m.text}</span>
 							) : (
-								<span className="text-primary italic">{t(quickMessageText(m.aviso ?? "ok"))}</span>
+								<span className="text-primary italic">{t(quickMessageText(m.notice ?? "ok"))}</span>
 							)}
 						</div>
 					))}
@@ -158,13 +158,13 @@ export function ChatPanel() {
 				<div className="flex flex-col gap-1.5">
 					<div className="flex flex-wrap gap-1">
 						{QUICK_MESSAGES.map((a) => (
-							<WithTooltip key={a.tipo} content={a.tecla}>
+							<WithTooltip key={a.kind} content={a.keyName}>
 								<Button
 									size="xs"
 									variant="outline"
-									onClick={() => void perform({ que: "aviso", tipo: a.tipo })}
+									onClick={() => void perform({ type: "quickNotice", kind: a.kind })}
 								>
-									{t(a.texto)}
+									{t(a.text)}
 								</Button>
 							</WithTooltip>
 						))}
@@ -182,12 +182,12 @@ export function ChatPanel() {
 								<div className="flex flex-wrap gap-1.5">
 									{FRIENDLY_MESSAGES.map((a) => (
 										<Button
-											key={a.tipo}
+											key={a.kind}
 											size="xs"
 											variant="secondary"
-											onClick={() => void perform({ que: "aviso", tipo: a.tipo })}
+											onClick={() => void perform({ type: "quickNotice", kind: a.kind })}
 										>
-											{t(a.texto)}
+											{t(a.text)}
 										</Button>
 									))}
 								</div>
@@ -204,7 +204,7 @@ export function ChatPanel() {
 							onChange={(e) => setText(e.target.value)}
 							onBlur={(e) => {
 								cursor.current = {
-									inicio: e.currentTarget.selectionStart,
+									start: e.currentTarget.selectionStart,
 									fin: e.currentTarget.selectionEnd,
 								};
 							}}
@@ -217,7 +217,7 @@ export function ChatPanel() {
 								}
 							}}
 						/>
-						<EmojiButton alElegir={insertEmoji} />
+						<EmojiButton onPick={insertEmoji} />
 						<Button size="icon" onClick={send} disabled={!text.trim()} aria-label={t("Send")}>
 							<Icon icon="lucide:send" className="size-4" />
 						</Button>
@@ -233,15 +233,9 @@ export function ChatPanel() {
 }
 
 /** The speech bubble with the last thing a player said (a few seconds). */
-export function ChatBubble({
-	jugador: player,
-	className,
-}: {
-	jugador: PlayerId;
-	className?: string;
-}) {
+export function ChatBubble({ player, className }: { player: PlayerId; className?: string }) {
 	const { t } = useLang();
-	const b = useChat((s) => s.bocadillos[player]);
+	const b = useChat((s) => s.bubbles[player]);
 	if (!b) return null;
 	return (
 		<div
@@ -250,7 +244,7 @@ export function ChatBubble({
 				className,
 			)}
 		>
-			{b.texto !== null ? b.texto : t(quickMessageText(b.aviso ?? "ok"))}
+			{b.text !== null ? b.text : t(quickMessageText(b.notice ?? "ok"))}
 		</div>
 	);
 }
@@ -261,21 +255,21 @@ export function ChatBubble({
  */
 export function FloatingChatBubbles() {
 	const { config } = useBoardLayout();
-	const seats = useTable(useShallow((s) => s.asientos));
+	const seats = useTable(useShallow((s) => s.seats));
 	const large = useTable(boardOf);
-	const withoutMini = seats.filter((id) => config.modo === "unico" || id === large);
+	const withoutMini = seats.filter((id) => config.mode === "single" || id === large);
 	return (
 		<div className="pointer-events-none absolute top-14 left-3 z-[7600] flex flex-col gap-1.5">
 			{withoutMini.map((id) => (
-				<NamedChatBubble key={id} jugador={id} />
+				<NamedChatBubble key={id} player={id} />
 			))}
 		</div>
 	);
 }
 
-function NamedChatBubble({ jugador: player }: { jugador: PlayerId }) {
-	const speaks = useChat((s) => s.bocadillos[player] !== undefined);
-	const j = useTable((s) => s.jugadores[player]);
+function NamedChatBubble({ player }: { player: PlayerId }) {
+	const speaks = useChat((s) => s.bubbles[player] !== undefined);
+	const j = useTable((s) => s.players[player]);
 	if (!speaks) return null;
 	return (
 		<div className="flex items-end gap-1.5">
@@ -283,35 +277,29 @@ function NamedChatBubble({ jugador: player }: { jugador: PlayerId }) {
 				className="mb-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-white"
 				style={{ background: j?.color }}
 			>
-				{j?.nombre}
+				{j?.name}
 			</span>
-			<ChatBubble jugador={player} />
+			<ChatBubble player={player} />
 		</div>
 	);
 }
 
 const PING_ICONS: Record<Signal, string> = {
-	sinRespuesta: "lucide:circle-check",
-	espera: "lucide:hand",
-	pensando: "lucide:brain",
-	ausente: "lucide:user-x",
+	noResponse: "lucide:circle-check",
+	wait: "lucide:hand",
+	thinking: "lucide:brain",
+	absent: "lucide:user-x",
 };
 
 /** A player's priority signal, next to their name or life. */
-export function PingBadge({
-	jugador: player,
-	className,
-}: {
-	jugador: PlayerId;
-	className?: string;
-}) {
+export function PingBadge({ player, className }: { player: PlayerId; className?: string }) {
 	const { t } = useLang();
-	const ping = useTable((s) => s.jugadores[player]?.senal ?? null);
+	const ping = useTable((s) => s.players[player]?.signal ?? null);
 	if (!ping) return null;
 	const icon = PING_ICONS[ping];
-	const text = PINGS.find((s) => s.senal === ping)?.texto ?? "";
+	const text = PINGS.find((s) => s.signal === ping)?.text ?? "";
 	return (
-		<TapHelp ayuda={t(text)}>
+		<TapHelp help={t(text)}>
 			<span
 				className={cn(
 					"inline-flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground",
@@ -338,14 +326,14 @@ export function useCommunicationShortcuts() {
 			if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) {
 				return;
 			}
-			if (useReplay.getState().activa) return;
-			if (useScreen.getState().dialogo || document.querySelector('[role="dialog"]')) return;
+			if (useReplay.getState().isActive) return;
+			if (useScreen.getState().dialog || document.querySelector('[role="dialog"]')) return;
 			const keyName = communicationKey(e);
 			if (!keyName) return;
-			const shortcut = SHORTCUTS.find((a) => a.contexto === "mesa" && a.tecla === keyName);
+			const shortcut = SHORTCUTS.find((a) => a.context === "mesa" && a.keyName === keyName);
 			if (!shortcut) return;
 			e.preventDefault();
-			shortcut.hacer(null);
+			shortcut.run(null);
 		};
 		window.addEventListener("keydown", handleKey);
 		return () => window.removeEventListener("keydown", handleKey);

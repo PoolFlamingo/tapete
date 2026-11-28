@@ -5,55 +5,55 @@ import { counterBonus, ptOf } from "../pt";
 function card(power: string | null, changes: Partial<CardView> = {}): CardView {
 	return {
 		id: 1,
-		zona: { tipo: "de", jugador: 0, zona: "campo" },
-		dueno: 0,
-		controlador: 0,
-		origen: {
-			cartaDeck: "",
-			nombre: "Oso",
-			caras: [],
-			dorso: { tipo: "generica" },
+		zone: { type: "owned", player: 0, zone: "battlefield" },
+		owner: 0,
+		controller: 0,
+		origin: {
+			deckCard: "",
+			name: "Oso",
+			faces: [],
+			back: { type: "generic" },
 			scryfallId: null,
 			info: {
-				tipo: "Creature",
-				cmcDecimas: 20,
-				coste: null,
-				colores: [],
-				esTierra: false,
-				esCriatura: true,
-				esLegendaria: false,
-				fuerza: power,
-				resistencia: power,
-				lealtad: null,
-				palabrasClave: [],
-				funciones: [],
-				bonoFijo: null,
-				esComandante: false,
+				kind: "Creature",
+				cmcTenths: 20,
+				cost: null,
+				colors: [],
+				isLand: false,
+				isCreature: true,
+				isLegendary: false,
+				power: power,
+				toughness: power,
+				loyalty: null,
+				keywords: [],
+				roles: [],
+				flatBonus: null,
+				isCommander: false,
 			},
 		},
-		dorso: { tipo: "generica" },
-		cara: 0,
-		girada: false,
-		bocaAbajo: false,
-		faseFuera: false,
-		noEndereza: false,
-		contadores: {},
-		palabrasClave: [],
-		etiquetas: [],
-		pt: { otros: [0, 0], hastaFinDeTurno: [0, 0], fijo: null },
-		adjuntaA: null,
-		devolverA: null,
+		back: { type: "generic" },
+		face: 0,
+		tapped: false,
+		faceDown: false,
+		phasedOut: false,
+		doesNotUntap: false,
+		counters: {},
+		keywords: [],
+		labels: [],
+		pt: { others: [0, 0], untilEndOfTurn: [0, 0], fixed: null },
+		attachedTo: null,
+		returnTo: null,
 		pos: null,
 		z: 0,
-		resaltada: null,
-		esFicha: false,
-		copiaDe: null,
-		cantidad: 1,
-		agrupadaBajo: null,
-		llegoEnRonda: 0,
-		habilidad: null,
-		mirada: false,
-		revelada: false,
+		highlighted: null,
+		isToken: false,
+		copyOf: null,
+		amount: 1,
+		groupedUnder: null,
+		enteredRound: 0,
+		ability: null,
+		gaze: false,
+		revealed: false,
 		...changes,
 	};
 }
@@ -65,25 +65,25 @@ describe("power and toughness counters", () => {
 		expect(counterBonus({ "-0/-0": 2, stun: 1 })).toEqual([0, 0]);
 	});
 	it("ptOf uses them", () => {
-		expect(ptOf(card("1", { contadores: { "+2/+2": 1, "+0/+1": 2 } }))).toEqual({
+		expect(ptOf(card("1", { counters: { "+2/+2": 1, "+0/+1": 2 } }))).toEqual({
 			f: 3,
 			r: 5,
-			cambiada: true,
+			changed: true,
 		});
 	});
 });
 
 describe("power and toughness", () => {
 	it("the printed one, unchanged", () => {
-		expect(ptOf(card("2"))).toEqual({ f: 2, r: 2, cambiada: false });
+		expect(ptOf(card("2"))).toEqual({ f: 2, r: 2, changed: false });
 		expect(ptOf(card(null))).toBeNull();
 	});
 	it("counters and rows add up; the fixed one overrides", () => {
 		const c = card("2", {
-			contadores: { "+1/+1": 3, "-1/-1": 1 },
-			pt: { otros: [1, 0], hastaFinDeTurno: [0, 2], fijo: null },
+			counters: { "+1/+1": 3, "-1/-1": 1 },
+			pt: { others: [1, 0], untilEndOfTurn: [0, 2], fixed: null },
 		});
-		expect(ptOf(c)).toEqual({ f: 5, r: 6, cambiada: true });
-		expect(ptOf({ ...c, pt: { ...c.pt, fijo: [0, 1] } })).toEqual({ f: 0, r: 1, cambiada: true });
+		expect(ptOf(c)).toEqual({ f: 5, r: 6, changed: true });
+		expect(ptOf({ ...c, pt: { ...c.pt, fixed: [0, 1] } })).toEqual({ f: 0, r: 1, changed: true });
 	});
 });

@@ -15,16 +15,16 @@ let output: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 /** To avoid saturating: at most this many sounds per 100 ms. */
 const MAX_HITS = 14;
-let rateWindow = { desde: 0, golpes: 0 };
+let rateWindow = { from: 0, hits: 0 };
 
-export type Audio = { ctx: AudioContext; salida: GainNode; ruido: AudioBuffer };
+export type Audio = { ctx: AudioContext; output: GainNode; noise: AudioBuffer };
 
 /** The audio, if the sound type is on and it can play (`null`: it does not play). */
 export function audio(
-	isOn: (m: ReturnType<typeof useUi.getState>["mesa"]) => boolean,
+	isOn: (m: ReturnType<typeof useUi.getState>["table"]) => boolean,
 ): Audio | null {
-	const m = useUi.getState().mesa;
-	if (!isOn(m) || m.volumen <= 0 || document.hidden) return null;
+	const m = useUi.getState().table;
+	if (!isOn(m) || m.volume <= 0 || document.hidden) return null;
 	if (noAudio) return null;
 	if (!context) {
 		const Ctx =
@@ -54,15 +54,15 @@ export function audio(
 	}
 	if (context.state === "suspended") void context.resume();
 	if (!output || !noise) return null;
-	output.gain.value = (m.volumen / 100) ** 1.6;
-	return { ctx: context, salida: output, ruido: noise };
+	output.gain.value = (m.volume / 100) ** 1.6;
+	return { ctx: context, output: output, noise: noise };
 }
 
 export function hasFreeSlot(ctx: AudioContext): boolean {
 	const now = ctx.currentTime;
-	if (now - rateWindow.desde > 0.1) rateWindow = { desde: now, golpes: 0 };
-	if (rateWindow.golpes >= MAX_HITS) return false;
-	rateWindow.golpes++;
+	if (now - rateWindow.from > 0.1) rateWindow = { from: now, hits: 0 };
+	if (rateWindow.hits >= MAX_HITS) return false;
+	rateWindow.hits++;
 	return true;
 }
 

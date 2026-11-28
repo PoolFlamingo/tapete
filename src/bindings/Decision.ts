@@ -3,4 +3,4 @@
 /**
  * What the player decides about a reaction.
  */
-export type Decision = "aceptar" | "teniaRespuesta" | "noAplica";
+export type Decision = "accept" | "hadAnswer" | "notApplicable";

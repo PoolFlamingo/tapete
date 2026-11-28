@@ -51,31 +51,31 @@ import { WindowControls } from "./window-controls";
  * screen (`table-fullscreen.ts`).
  */
 export function AppShell({
-	izquierda: leftPanel,
-	centro: centered,
-	derecha: rightPanel,
-	biblioteca: library,
-	buscar: searchRef,
-	disenar: design,
-	mesa: table,
+	left: leftPanel,
+	center: centered,
+	right: rightPanel,
+	library,
+	search: searchRef,
+	design,
+	table,
 }: {
-	izquierda: ReactNode;
-	centro: ReactNode;
-	derecha: ReactNode;
-	biblioteca: ReactNode;
-	buscar: ReactNode;
-	disenar: ReactNode;
-	mesa: ReactNode;
+	left: ReactNode;
+	center: ReactNode;
+	right: ReactNode;
+	library: ReactNode;
+	search: ReactNode;
+	design: ReactNode;
+	table: ReactNode;
 }) {
 	const lang = useLang();
 	const { t } = lang;
-	const { tamano: size, tactil: touch, horizontal } = useFormFactor();
+	const { size, touch, horizontal } = useFormFactor();
 	const mobile = size === "movil";
 	// The tablet layout (compact header, two panels and Export in a sheet) is for the finger: a
 	// narrow desktop window, with a mouse, keeps the usual three panels.
 	const tablet = size === "tableta" && touch;
-	const view = useUi((s) => s.vista);
-	const setView = useUi((s) => s.setVista);
+	const view = useUi((s) => s.view);
+	const setView = useUi((s) => s.setView);
 	const [settings, setSettingsOpen] = useState(false);
 	const [more, setMoreOpen] = useState(false);
 	const [exportDeck, setExportOpen] = useState(false);
@@ -97,10 +97,10 @@ export function AppShell({
 	const [leaveDesign, setLeaveDesign] = useState<(() => void) | null>(null);
 	const changeView = (v: View) => {
 		if (v === view) return;
-		if (view === "disenar" && useEditing.getState().pendiente) {
+		if (view === "design" && useEditing.getState().pending) {
 			if (mobile) {
 				void (async () => {
-					const ok = (await useEditing.getState().pendiente?.guardar()) ?? true;
+					const ok = (await useEditing.getState().pending?.save()) ?? true;
 					if (ok) setView(v);
 				})();
 				return;
@@ -111,7 +111,7 @@ export function AppShell({
 		setView(v);
 	};
 
-	useIncomingLinks(() => changeView("mesa"));
+	useIncomingLinks(() => changeView("table"));
 	// A .pbdeck that another app opens with this one (Android).
 	useOpenPbdeck();
 
@@ -128,7 +128,7 @@ export function AppShell({
 	useEffect(() => {
 		if (!touch) return;
 		const unlisten = registerBack(() => {
-			const destination = backDestination(useUi.getState().vista);
+			const destination = backDestination(useUi.getState().view);
 			if (!destination) return false;
 			change.current(destination);
 			return true;
@@ -138,7 +138,7 @@ export function AppShell({
 				() => texts.current("Press again to exit"),
 				() => {
 					const p = pendingItems();
-					return p.trabajo !== null || p.actualizando
+					return p.job !== null || p.updating
 						? texts.current("A job is running; wait for it to finish.")
 						: null;
 				},
@@ -159,17 +159,17 @@ export function AppShell({
 			<TransferDialogs />
 			<ConfirmClose />
 			<ConfirmDialog
-				abierto={!!leaveDesign}
-				onCerrar={() => setLeaveDesign(null)}
-				titulo={t("Discard the changes?")}
-				descripcion={t("This card has unsaved changes.")}
-				accion={t("Discard")}
-				destructiva
-				onConfirmar={() => leaveDesign?.()}
-				accionAlternativa={{
-					texto: t("Save and continue"),
+				isOpen={!!leaveDesign}
+				onClose={() => setLeaveDesign(null)}
+				title={t("Discard the changes?")}
+				description={t("This card has unsaved changes.")}
+				action={t("Discard")}
+				destructive
+				onConfirm={() => leaveDesign?.()}
+				alternativeAction={{
+					text: t("Save and continue"),
 					onClick: async () => {
-						const ok = (await useEditing.getState().pendiente?.guardar()) ?? true;
+						const ok = (await useEditing.getState().pending?.save()) ?? true;
 						if (ok) leaveDesign?.();
 						return ok;
 					},
@@ -200,24 +200,24 @@ export function AppShell({
 							<Icon icon="lucide:layers" className="mx-1 size-5 shrink-0 text-primary" />
 							<DeckName className="ml-0 h-10 w-auto min-w-0 flex-1 px-1.5 text-sm font-semibold dark:bg-transparent" />
 							<span className="flex size-10 shrink-0 items-center justify-center">
-								<SaveIndicator compacto />
+								<SaveIndicator compact />
 							</span>
-							{horizontal && <DeckTabs valor={subtab} onCambiar={setSubtab} enCabecera />}
+							{horizontal && <DeckTabs value={subtab} onChange={setSubtab} inHeader />}
 						</header>
 					)}
 					<main ref={mainRef} className="min-h-0 min-w-0 flex-1">
 						{view === "deck" ? (
 							<div className="flex h-full min-h-0 flex-col">
-								{!horizontal && <DeckTabs valor={subtab} onCambiar={setSubtab} />}
+								{!horizontal && <DeckTabs value={subtab} onChange={setSubtab} />}
 								<div className="min-h-0 flex-1">
 									{subtab === "lista" ? leftPanel : subtab === "hojas" ? centered : rightPanel}
 								</div>
 							</div>
-						) : view === "disenar" ? (
+						) : view === "design" ? (
 							design
-						) : view === "mesa" ? (
+						) : view === "table" ? (
 							table
-						) : view === "buscar" ? (
+						) : view === "search" ? (
 							searchRef
 						) : (
 							library
@@ -226,18 +226,18 @@ export function AppShell({
 				</div>
 				{!tableFullscreen && (
 					<MobileBottomBar
-						vista={view}
-						onCambiar={changeView}
+						view={view}
+						onChange={changeView}
 						onMas={() => setMoreOpen(true)}
-						masAbierto={more}
-						lado={horizontal}
+						mostOpen={more}
+						side={horizontal}
 					/>
 				)}
 				<MoreSheet
-					abierta={more}
-					onCerrar={() => setMoreOpen(false)}
-					onAjustes={() => setSettingsOpen(true)}
-					vista={view}
+					isOpen={more}
+					onClose={() => setMoreOpen(false)}
+					onSettings={() => setSettingsOpen(true)}
+					view={view}
 				/>
 				{screenSize}
 			</div>
@@ -270,10 +270,10 @@ export function AppShell({
 					value={view}
 					onValueChange={(v) =>
 						(v === "deck" ||
-							v === "disenar" ||
-							v === "biblioteca" ||
-							v === "buscar" ||
-							v === "mesa") &&
+							v === "design" ||
+							v === "library" ||
+							v === "search" ||
+							v === "table") &&
 						changeView(v)
 					}
 				>
@@ -286,7 +286,7 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Deck")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
-						value="disenar"
+						value="design"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Design")}
 					>
@@ -294,7 +294,7 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Design")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
-						value="biblioteca"
+						value="library"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Library")}
 					>
@@ -302,7 +302,7 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Library")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
-						value="buscar"
+						value="search"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Search")}
 					>
@@ -310,7 +310,7 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Search")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
-						value="mesa"
+						value="table"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
 						aria-label={t("Play")}
 					>
@@ -318,7 +318,7 @@ export function AppShell({
 						<span className="max-[860px]:hidden">{t("Play")}</span>
 					</ToggleGroupItem>
 				</ToggleGroup>
-				{view !== "biblioteca" && view !== "buscar" && view !== "mesa" && <DeckName />}
+				{view !== "library" && view !== "search" && view !== "table" && <DeckName />}
 				<div className={cn("ml-auto flex items-center gap-2.5", tablet && "gap-1.5")}>
 					<SaveIndicator />
 					<UpdateButton />
@@ -339,7 +339,7 @@ export function AppShell({
 							size="icon-sm"
 							variant="ghost"
 							data-tutorial="ayuda"
-							onClick={() => useUi.getState().abrirTutorial(view)}
+							onClick={() => useUi.getState().openTutorial(view)}
 							aria-label={t("Tutorial for this screen")}
 						>
 							<Icon icon="lucide:circle-help" className="size-4" />
@@ -373,11 +373,11 @@ export function AppShell({
 							defaultLayout={tabletLayout.defaultLayout}
 							onLayoutChanged={tabletLayout.onLayoutChanged}
 						>
-							<ResizablePanel id="izquierda" defaultSize="38" minSize={260}>
+							<ResizablePanel id="left" defaultSize="38" minSize={260}>
 								{leftPanel}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
-							<ResizablePanel id="centro" minSize={360}>
+							<ResizablePanel id="center" minSize={360}>
 								{centered}
 							</ResizablePanel>
 						</ResizablePanelGroup>
@@ -387,24 +387,24 @@ export function AppShell({
 							defaultLayout={layout.defaultLayout}
 							onLayoutChanged={layout.onLayoutChanged}
 						>
-							<ResizablePanel id="izquierda" defaultSize="22" minSize={260}>
+							<ResizablePanel id="left" defaultSize="22" minSize={260}>
 								{leftPanel}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
-							<ResizablePanel id="centro" minSize={360}>
+							<ResizablePanel id="center" minSize={360}>
 								{centered}
 							</ResizablePanel>
 							<ResizeHandle withHandle />
-							<ResizablePanel id="derecha" defaultSize="22" minSize={260}>
+							<ResizablePanel id="right" defaultSize="22" minSize={260}>
 								{rightPanel}
 							</ResizablePanel>
 						</ResizablePanelGroup>
 					)
-				) : view === "disenar" ? (
+				) : view === "design" ? (
 					design
-				) : view === "mesa" ? (
+				) : view === "table" ? (
 					table
-				) : view === "buscar" ? (
+				) : view === "search" ? (
 					searchRef
 				) : (
 					library
@@ -415,8 +415,8 @@ export function AppShell({
 			{tablet && (
 				<Dialog open={exportDeck && view === "deck"} onOpenChange={setExportOpen}>
 					<Sheet
-						lado="derecha"
-						cambiosSinGuardar={false}
+						side="derecha"
+						unsavedChanges={false}
 						aria-describedby={undefined}
 						className="gap-0 p-0 pt-[env(safe-area-inset-top)]"
 					>
@@ -442,7 +442,7 @@ function DeckName({ className }: { className?: string }) {
 	const confirm = () => {
 		const clean = text.trim();
 		if (!clean) return setText(name);
-		if (clean !== name) useDeck.getState().setSinHistorial({ name: clean });
+		if (clean !== name) useDeck.getState().setWithoutHistory({ name: clean });
 	};
 	// When going to the background (Android) the field does not lose focus and its text would be
 	// lost: it is committed before `lib/lifecycle.ts` saves the deck (with `capture`, the first to

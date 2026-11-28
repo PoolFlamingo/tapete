@@ -17,46 +17,46 @@ import { useTable } from "@/stores/table-store";
 
 export const FACTORY_APPEARANCE: DiceLook = {
 	color: null,
-	numeros: "#ffffff",
-	acabado: "liso",
-	imagen: null,
-	moneda: "oro",
+	numbers: "#ffffff",
+	finish: "smooth",
+	image: null,
+	coin: "gold",
 };
 
 type State = {
-	vista: DiceLookView | null;
-	cargar: () => Promise<void>;
-	poner: (a: DiceLook) => Promise<void>;
+	view: DiceLookView | null;
+	load: () => Promise<void>;
+	set: (a: DiceLook) => Promise<void>;
 	/** An image from the computer (or none, with `null`). */
-	ponerImagen: (path: string | null) => Promise<void>;
+	setImage: (path: string | null) => Promise<void>;
 };
 
 let loading: Promise<void> | null = null;
 
 export const useDiceAppearance = create<State>((set) => ({
-	vista: null,
-	cargar: () => {
+	view: null,
+	load: () => {
 		loading ??= call("table_dice_get", {})
-			.then((view) => set({ vista: view }))
+			.then((view) => set({ view: view }))
 			.catch(() => {
 				loading = null;
 			});
 		return loading;
 	},
-	poner: async (appearance) => set({ vista: await call("table_dice_set", { look: appearance }) }),
-	ponerImagen: async (path) => set({ vista: await call("table_dice_image", { path: path }) }),
+	set: async (appearance) => set({ view: await call("table_dice_set", { look: appearance }) }),
+	setImage: async (path) => set({ view: await call("table_dice_image", { path: path }) }),
 }));
 
 /** What each level needs to paint a roll. */
 export type DiceStyle = {
 	color: string;
-	numeros: string;
+	numbers: string;
 	/** The stroke around the numbers so that they read on any background. */
-	contorno: string;
-	acabado: DiceFinish;
+	outline: string;
+	finish: DiceFinish;
 	/** The custom image (`data:` URL), which covers the color and the finish. */
-	imagen: string | null;
-	moneda: Metal;
+	image: string | null;
+	coin: Metal;
 };
 
 /** Light or dark (approximate relative luminance of a `#rrggbb`). */
@@ -128,11 +128,11 @@ export function useAppColor(): string {
  */
 export function useRoller(actor: number | null): { color: string; mia: boolean } {
 	const fromSeat = useTable((s) =>
-		actor != null ? (s.jugadores[actor]?.color ?? FALLBACK_COLOR) : FALLBACK_COLOR,
+		actor != null ? (s.players[actor]?.color ?? FALLBACK_COLOR) : FALLBACK_COLOR,
 	);
-	const me = useTable((s) => s.yo);
-	const several = useTable((s) => s.asientos.length > 1);
-	const offline = useNet((s) => s.papel === null);
+	const me = useTable((s) => s.me);
+	const several = useTable((s) => s.seats.length > 1);
+	const offline = useNet((s) => s.role === null);
 	const app = useAppColor();
 	const mine = !(several && offline) && actor !== null && actor === me;
 	return { color: mine ? app : fromSeat, mia: mine };
@@ -148,49 +148,49 @@ export function styleFor(
 	playerColor: string,
 	isMine: boolean,
 ): DiceStyle {
-	const a = isMine && view ? view.aspecto : FACTORY_APPEARANCE;
+	const a = isMine && view ? view.look : FACTORY_APPEARANCE;
 	return {
 		color: a.color ?? playerColor,
-		numeros: a.numeros,
-		contorno: isLight(a.numeros) ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.6)",
-		acabado: a.acabado,
-		imagen: isMine && view ? view.imagen : null,
-		moneda: a.moneda,
+		numbers: a.numbers,
+		outline: isLight(a.numbers) ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.6)",
+		finish: a.finish,
+		image: isMine && view ? view.image : null,
+		coin: a.coin,
 	};
 }
 
 /** A style's key (so as not to repaint its background). */
 export function styleKey(e: DiceStyle): string {
-	return `${e.color}|${e.acabado}|${e.imagen ? e.imagen.length + e.imagen.slice(-32) : ""}`;
+	return `${e.color}|${e.finish}|${e.image ? e.image.length + e.image.slice(-32) : ""}`;
 }
 
 /** The colors of each coin metal. */
 export const METALS: Record<
 	Metal,
-	{ claro: string; oscuro: string; borde: string; canto: string; simbolo: string; trazo: string }
+	{ light: string; dark: string; border: string; edge: string; symbol: string; stroke: string }
 > = {
-	oro: {
-		claro: "#f8d77a",
-		oscuro: "#b8862b",
-		borde: "#9a6f1f",
-		canto: "#c9992f",
-		simbolo: "#ffffff",
-		trazo: "rgba(80,50,0,.55)",
+	gold: {
+		light: "#f8d77a",
+		dark: "#b8862b",
+		border: "#9a6f1f",
+		edge: "#c9992f",
+		symbol: "#ffffff",
+		stroke: "rgba(80,50,0,.55)",
 	},
-	plata: {
-		claro: "#f4f6f8",
-		oscuro: "#99a2ac",
-		borde: "#7b838c",
-		canto: "#b9c0c8",
-		simbolo: "#5d656e",
-		trazo: "rgba(255,255,255,.7)",
+	silver: {
+		light: "#f4f6f8",
+		dark: "#99a2ac",
+		border: "#7b838c",
+		edge: "#b9c0c8",
+		symbol: "#5d656e",
+		stroke: "rgba(255,255,255,.7)",
 	},
-	cobre: {
-		claro: "#f2b48a",
-		oscuro: "#a4532c",
-		borde: "#87411f",
-		canto: "#b8653a",
-		simbolo: "#fff1e6",
-		trazo: "rgba(70,25,0,.55)",
+	copper: {
+		light: "#f2b48a",
+		dark: "#a4532c",
+		border: "#87411f",
+		edge: "#b8653a",
+		symbol: "#fff1e6",
+		stroke: "rgba(70,25,0,.55)",
 	},
 };

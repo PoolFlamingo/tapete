@@ -2,4 +2,4 @@
 import type { CardId } from "./CardId";
 import type { PlayerId } from "./PlayerId";
 
-export type Endpoint = { "tipo": "carta", "id": CardId } | { "tipo": "jugador", "id": PlayerId } | { "tipo": "fantasma" } | { "tipo": "otroFantasma", "id": number };
+export type Endpoint = { "type": "card", "id": CardId } | { "type": "player", "id": PlayerId } | { "type": "ghost" } | { "type": "otherGhost", "id": number };

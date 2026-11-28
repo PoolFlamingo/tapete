@@ -24,16 +24,16 @@ import { MAX_NOTE_LENGTH, splitNotes } from "./note-logic";
  */
 export function NotesPanel() {
 	const { t } = useLang();
-	const notes = useTable((s) => s.general?.notas);
-	const me = useTable((s) => s.yo);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const replaying = useReplay((s) => s.activa !== null);
+	const notes = useTable((s) => s.general?.notes);
+	const me = useTable((s) => s.me);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const replaying = useReplay((s) => s.isActive !== null);
 	const [text, setText] = useState("");
 	const [temporary, setTemporary] = useState(false);
 	const [isPrivate, setIsPrivate] = useState(false);
 	const canWrite = me !== null && !replaying;
-	const { mias: ownNotes, ajenas: others } = useMemo(
+	const { mias: ownNotes, foreignOnes: others } = useMemo(
 		() => splitNotes(notes ?? [], me, seats),
 		[notes, me, seats],
 	);
@@ -41,7 +41,7 @@ export function NotesPanel() {
 	const add = () => {
 		const clean = text.trim();
 		if (!clean || !canWrite) return;
-		void perform({ que: "ponerNota", texto: clean, temporal: temporary, privada: isPrivate }).then(
+		void perform({ type: "addNote", text: clean, temporary: temporary, private: isPrivate }).then(
 			(ok) => ok && setText(""),
 		);
 	};
@@ -57,30 +57,27 @@ export function NotesPanel() {
 						<>
 							<SectionHeading>{t("My notes")}</SectionHeading>
 							{ownNotes.map((n) => (
-								<OwnNote key={n.id} nota={n} puedeEditar={canWrite} />
+								<OwnNote key={n.id} note={n} canEdit={canWrite} />
 							))}
 						</>
 					)}
-					{others.map(({ autor: author, notas: byAuthor }) => (
+					{others.map(({ author, notes: byAuthor }) => (
 						<div key={author} className="flex flex-col gap-1.5">
 							<SectionHeading>
 								<span
 									className="mr-1 inline-block size-2 rounded-full align-middle"
 									style={{ background: players[author]?.color }}
 								/>
-								{players[author]?.nombre ?? "?"}
+								{players[author]?.name ?? "?"}
 							</SectionHeading>
 							{byAuthor.map((n) => (
 								<div
 									key={n.id}
 									className="flex items-start gap-1.5 rounded-lg bg-muted/40 px-2 py-1"
 								>
-									<span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{n.texto}</span>
-									{n.temporal && (
-										<NoteMark
-											icono="game-icons:hourglass"
-											ayuda={t("Cleared when the turn ends")}
-										/>
+									<span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{n.text}</span>
+									{n.temporary && (
+										<NoteMark icon="game-icons:hourglass" help={t("Cleared when the turn ends")} />
 									)}
 								</div>
 							))}
@@ -112,24 +109,24 @@ export function NotesPanel() {
 					</div>
 					<div className="flex flex-wrap gap-1">
 						<Toggle
-							activo={temporary}
+							isActive={temporary}
 							onClick={() => setTemporary((x) => !x)}
-							ayuda={
+							help={
 								temporary
 									? t("Temporary: cleared when the turn ends")
 									: t("Permanent: stays until you delete it")
 							}
-							icono="game-icons:hourglass"
-							etiqueta={temporary ? t("Temporary") : t("Fixed")}
+							icon="game-icons:hourglass"
+							label={temporary ? t("Temporary") : t("Fixed")}
 						/>
 						<Toggle
-							activo={isPrivate}
+							isActive={isPrivate}
 							onClick={() => setIsPrivate((x) => !x)}
-							ayuda={
+							help={
 								isPrivate ? t("Private: only you can see it") : t("Public: everyone can see it")
 							}
-							icono={isPrivate ? "lucide:lock" : "lucide:lock-open"}
-							etiqueta={isPrivate ? t("Private") : t("Public")}
+							icon={isPrivate ? "lucide:lock" : "lucide:lock-open"}
+							label={isPrivate ? t("Private") : t("Public")}
 						/>
 					</div>
 				</div>
@@ -151,9 +148,9 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 /** An icon without action, with its explanation. */
-function NoteMark({ icono: icon, ayuda: help }: { icono: string; ayuda: string }) {
+function NoteMark({ icon, help }: { icon: string; help: string }) {
 	return (
-		<TapHelp ayuda={help}>
+		<TapHelp help={help}>
 			<span className="mt-0.5 shrink-0 text-muted-foreground">
 				<Icon icon={icon} className="size-3.5" />
 			</span>
@@ -162,17 +159,17 @@ function NoteMark({ icono: icon, ayuda: help }: { icono: string; ayuda: string }
 }
 
 function Toggle({
-	activo: active,
+	isActive: active,
 	onClick,
-	ayuda: help,
-	icono: icon,
-	etiqueta: label,
+	help,
+	icon,
+	label,
 }: {
-	activo: boolean;
+	isActive: boolean;
 	onClick: () => void;
-	ayuda: string;
-	icono: string;
-	etiqueta: string;
+	help: string;
+	icon: string;
+	label: string;
 }) {
 	return (
 		<WithTooltip content={help}>
@@ -191,22 +188,22 @@ function Toggle({
 }
 
 /** A note of mine: edited in place, temporary and private are toggled with a click, and deleted. */
-function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar: boolean }) {
+function OwnNote({ note, canEdit }: { note: Note; canEdit: boolean }) {
 	const { t } = useLang();
 	const [editing, setEditing] = useState<string | null>(null);
-	const change = (changes: Partial<Pick<Note, "texto" | "temporal" | "privada">>) =>
+	const change = (changes: Partial<Pick<Note, "text" | "temporary" | "private">>) =>
 		perform({
-			que: "editarNota",
+			type: "editNote",
 			id: note.id,
-			texto: note.texto,
-			temporal: note.temporal,
-			privada: note.privada,
+			text: note.text,
+			temporary: note.temporary,
+			private: note.private,
 			...changes,
 		});
 	const save = () => {
 		const clean = (editing ?? "").trim();
 		setEditing(null);
-		if (clean && clean !== note.texto) void change({ texto: clean });
+		if (clean && clean !== note.text) void change({ text: clean });
 	};
 	return (
 		<div className="flex items-start gap-1 rounded-lg bg-muted/40 px-2 py-1">
@@ -230,14 +227,14 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 				/>
 			) : (
 				<span className="min-w-0 flex-1 self-center break-words whitespace-pre-wrap">
-					{note.texto}
+					{note.text}
 				</span>
 			)}
 			{canEdit && editing === null && (
 				<span className="flex shrink-0 items-center">
 					<WithTooltip
 						content={
-							note.temporal
+							note.temporary
 								? t("Temporary: cleared when the turn ends")
 								: t("Permanent: stays until you delete it")
 						}
@@ -245,29 +242,29 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 						<Button
 							size="icon-sm"
 							variant="ghost"
-							aria-pressed={note.temporal}
+							aria-pressed={note.temporary}
 							aria-label={t("Temporary")}
-							onClick={() => void change({ temporal: !note.temporal })}
+							onClick={() => void change({ temporary: !note.temporary })}
 						>
 							<Icon
 								icon="game-icons:hourglass"
-								className={cn("size-3.5", !note.temporal && "opacity-30")}
+								className={cn("size-3.5", !note.temporary && "opacity-30")}
 							/>
 						</Button>
 					</WithTooltip>
 					<WithTooltip
 						content={
-							note.privada ? t("Private: only you can see it") : t("Public: everyone can see it")
+							note.private ? t("Private: only you can see it") : t("Public: everyone can see it")
 						}
 					>
 						<Button
 							size="icon-sm"
 							variant="ghost"
-							aria-pressed={note.privada}
+							aria-pressed={note.private}
 							aria-label={t("Private")}
-							onClick={() => void change({ privada: !note.privada })}
+							onClick={() => void change({ private: !note.private })}
 						>
-							{note.privada ? (
+							{note.private ? (
 								<Icon icon="lucide:lock" className="size-3.5" />
 							) : (
 								<Icon icon="lucide:lock-open" className="size-3.5 opacity-30" />
@@ -279,7 +276,7 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 							size="icon-sm"
 							variant="ghost"
 							aria-label={t("Edit note")}
-							onClick={() => setEditing(note.texto)}
+							onClick={() => setEditing(note.text)}
 						>
 							<Icon icon="lucide:pencil" className="size-3.5" />
 						</Button>
@@ -289,7 +286,7 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 							size="icon-sm"
 							variant="ghost"
 							aria-label={t("Delete note")}
-							onClick={() => void perform({ que: "quitarNota", id: note.id })}
+							onClick={() => void perform({ type: "removeNote", id: note.id })}
 						>
 							<Icon icon="lucide:trash-2" className="size-3.5" />
 						</Button>

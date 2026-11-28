@@ -4,71 +4,71 @@ import { whoPlays } from "../turn";
 
 const table = (
 	changes: {
-		numero?: number;
-		activo?: number;
-		primero?: number;
+		number?: number;
+		isActive?: number;
+		first?: number;
 		mulligan?: boolean;
-		fin?: boolean;
-		yo?: number | null;
+		end?: boolean;
+		me?: number | null;
 		n?: number;
 	} = {},
 ) => {
 	const {
-		numero: turnNumber = 3,
-		activo: active = 1,
-		primero: first = 0,
+		number: turnNumber = 3,
+		isActive: active = 1,
+		first = 0,
 		mulligan = false,
-		fin: end = false,
-		yo: me = 0,
+		end: ended = false,
+		me = 0,
 	} = changes;
 	const n = changes.n ?? 2;
 	return {
-		asientos: Array.from({ length: n }, (_, i) => i),
-		jugadores: { 0: { nombre: "Ana", color: "#f00" }, 1: { nombre: "Bea", color: "#00f" } },
-		yo: me,
+		seats: Array.from({ length: n }, (_, i) => i),
+		players: { 0: { name: "Ana", color: "#f00" }, 1: { name: "Bea", color: "#00f" } },
+		me: me,
 		general: {
-			turno: { numero: turnNumber, activo: active, primero: first },
-			mulligan: mulligan ? { decididos: [] } : null,
-			fin: end ? {} : null,
-			equipos: [],
+			turn: { number: turnNumber, active: active, first: first },
+			mulligan: mulligan ? { decided: [] } : null,
+			end: ended ? {} : null,
+			teams: [],
 		},
-	} as unknown as Pick<Table, "general" | "jugadores" | "asientos" | "yo">;
+	} as unknown as Pick<Table, "general" | "players" | "seats" | "me">;
 };
 
 describe("who plays", () => {
 	it("in a started game, whoever has the turn", () => {
 		expect(whoPlays(table(), null)).toEqual({
 			id: 1,
-			nombre: "Bea",
+			name: "Bea",
 			color: "#00f",
-			empezando: false,
-			mio: false,
+			starting: false,
+			mine: false,
 		});
 	});
 
 	it("during the mulligan, whoever is going to start", () => {
-		const q = whoPlays(table({ numero: 0, mulligan: true, activo: 1, primero: 0 }), null);
+		const q = whoPlays(table({ number: 0, mulligan: true, isActive: 1, first: 0 }), null);
 		expect(q?.id).toBe(0);
-		expect(q?.empezando).toBe(true);
+		expect(q?.starting).toBe(true);
 	});
 
 	it("«mine» only over the network: in a local game «me» is whoever is being viewed", () => {
-		const m = table({ activo: 0, yo: 0 });
-		expect(whoPlays(m, null)?.mio).toBe(false);
-		expect(whoPlays(m, "anfitrion")?.mio).toBe(true);
-		expect(whoPlays(m, "jugador")?.mio).toBe(true);
-		expect(whoPlays(m, "espectador")?.mio).toBe(false);
+		const m = table({ isActive: 0, me: 0 });
+		expect(whoPlays(m, null)?.mine).toBe(false);
+		expect(whoPlays(m, "host")?.mine).toBe(true);
+		expect(whoPlays(m, "player")?.mine).toBe(true);
+		expect(whoPlays(m, "spectator")?.mine).toBe(false);
 	});
 
 	it("points at nothing in solitaire or once the game is over", () => {
 		expect(whoPlays(table({ n: 1 }), null)).toBeNull();
-		expect(whoPlays(table({ fin: true }), null)).toBeNull();
+		expect(whoPlays(table({ end: true }), null)).toBeNull();
 	});
 
 	it("with teams, the team color", () => {
 		const m = table();
-		(m.jugadores[1] as { equipo?: number }).equipo = 7;
-		(m.general as unknown as { equipos: unknown[] }).equipos = [{ id: 7, color: "#0f0" }];
+		(m.players[1] as { team?: number }).team = 7;
+		(m.general as unknown as { teams: unknown[] }).teams = [{ id: 7, color: "#0f0" }];
 		expect(whoPlays(m, null)?.color).toBe("#0f0");
 	});
 });

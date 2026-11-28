@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FriendMessage } from "@/bindings/FriendMessage";
 import type { FriendView } from "@/bindings/FriendView";
-import type { MensajeAmigo } from "@/bindings/MensajeAmigo";
 import { EmojiButton } from "@/components/emoji/emoji-button";
 import { insertAtCursor } from "@/components/emoji/insert";
 import { Icon } from "@/components/icon";
@@ -37,19 +37,19 @@ export const MAX_MESSAGE = 2000;
  * button and, if this app has a network game open as host, “Invite to a game”.
  */
 export function Conversation({
-	amigo: friend,
+	friend,
 	onError,
 }: {
-	amigo: FriendView;
+	friend: FriendView;
 	onError: (e: unknown) => void;
 }) {
 	const { t, lang } = useLang();
-	const [messages, setMessages] = useState<MensajeAmigo[]>([]);
+	const [messages, setMessages] = useState<FriendMessage[]>([]);
 	const [text, setText] = useState("");
 	const [security, setSecurity] = useState(false);
 	const [report, setReport] = useState(false);
 	const [rename, setRename] = useState(false);
-	const isTyping = useTyping(friend.clave);
+	const isTyping = useTyping(friend.key);
 	const name = friendName(friend);
 	const lastNotice = useRef(0);
 	// “I am typing”, at most every 3 s and only with something written.
@@ -57,57 +57,57 @@ export function Conversation({
 		const now = Date.now();
 		if (!next.trim() || now - lastNotice.current < TYPING_NOTICE_MS) return;
 		lastNotice.current = now;
-		void call("friends_typing", { key: friend.clave }).catch(() => {});
+		void call("friends_typing", { key: friend.key }).catch(() => {});
 	};
 	const field = useRef<HTMLInputElement>(null);
-	const cursor = useRef<{ inicio: number | null; fin: number | null } | null>(null);
+	const cursor = useRef<{ start: number | null; fin: number | null } | null>(null);
 	const final = useRef<HTMLDivElement>(null);
-	const gameCode = useNet((s) => (s.papel === "anfitrion" && !s.empezada ? s.codigo : null));
+	const gameCode = useNet((s) => (s.role === "host" && !s.started ? s.code : null));
 	// Without a game of your own waiting you can still invite (it is created on arriving at “Play”);
 	// not if you are already playing or are a guest in someone else's.
-	const canInvite = useNet((s) => s.papel === null || (s.papel === "anfitrion" && !s.empezada));
+	const canInvite = useNet((s) => s.role === null || (s.role === "host" && !s.started));
 	const timeFormat = new Intl.DateTimeFormat(localeOf(lang), {
 		hour: "2-digit",
 		minute: "2-digit",
 	});
 
 	const load = useCallback(async () => {
-		const v = await call("friends_conversation", { key: friend.clave, before: null });
+		const v = await call("friends_conversation", { key: friend.key, before: null });
 		setMessages(v);
-		await call("friends_mark_read", { key: friend.clave });
-	}, [friend.clave]);
+		await call("friends_mark_read", { key: friend.key });
+	}, [friend.key]);
 
 	// On open: the conversation, “read”, and the `sync` every 10 s while it is visible.
 	useEffect(() => {
 		void load().catch(onError);
 		void call("friends_pace", { chatOpen: true });
 		const unlisten = on("amigos://mensajes", (keys) => {
-			if (keys.includes(friend.clave)) void load().catch(() => {});
+			if (keys.includes(friend.key)) void load().catch(() => {});
 		});
 		return () => {
 			void call("friends_pace", { chatOpen: false });
 			void unlisten.then((f) => f());
 		};
-	}, [friend.clave, load, onError]);
+	}, [friend.key, load, onError]);
 
 	useEffect(() => {
 		const f = requestAnimationFrame(() => final.current?.scrollIntoView({ block: "end" }));
 		return () => cancelAnimationFrame(f);
 	}, [messages]);
 
-	const update = (m: MensajeAmigo) =>
-		setMessages((v) => [...v.filter((x) => x.id !== m.id), m].sort((a, b) => a.orden - b.orden));
+	const update = (m: FriendMessage) =>
+		setMessages((v) => [...v.filter((x) => x.id !== m.id), m].sort((a, b) => a.order - b.order));
 
 	const send = async () => {
 		const clean = text.trim();
 		if (!clean) return;
 		try {
-			const r = await call("friends_send", { key: friend.clave, text: clean });
+			const r = await call("friends_send", { key: friend.key, text: clean });
 			setText("");
 			cursor.current = null;
 			// The next thing typed notifies again straight away.
 			lastNotice.current = 0;
-			update(r.mensaje);
+			update(r.message);
 			if (r.error) onError(r.error);
 		} catch (e) {
 			onError(e);
@@ -116,7 +116,7 @@ export function Conversation({
 	const retry = async (id: number) => {
 		try {
 			const r = await call("friends_retry", { id });
-			update(r.mensaje);
+			update(r.message);
 			if (r.error) onError(r.error);
 		} catch (e) {
 			onError(e);
@@ -125,49 +125,49 @@ export function Conversation({
 	const invite = async () => {
 		if (!gameCode) {
 			// Like in Steam: “Play” creates the game with the chosen deck and sends them the invitation.
-			useFriends.getState().pedirInvitar(friend.clave);
-			useFriends.getState().cerrar();
-			useUi.getState().setVista("mesa");
+			useFriends.getState().requestInvite(friend.key);
+			useFriends.getState().close();
+			useUi.getState().setView("table");
 			return;
 		}
 		try {
-			const r = await call("friends_invite", { key: friend.clave, code: gameCode });
-			update(r.mensaje);
+			const r = await call("friends_invite", { key: friend.key, code: gameCode });
+			update(r.message);
 			if (r.error) onError(r.error);
 		} catch (e) {
 			onError(e);
 		}
 	};
 	const join = (code: string) => {
-		useFriends.getState().pedirUnirse(code);
-		useFriends.getState().cerrar();
-		useUi.getState().setVista("mesa");
+		useFriends.getState().requestJoin(code);
+		useFriends.getState().close();
+		useUi.getState().setView("table");
 	};
 	const insertEmoji = (emoji: string) => {
 		const el = field.current;
 		const hadFocus = el !== null && document.activeElement === el;
 		const sel = hadFocus
-			? { inicio: el.selectionStart, fin: el.selectionEnd }
-			: (cursor.current ?? { inicio: null, fin: null });
-		const r = insertAtCursor(text, sel.inicio, sel.fin, emoji, MAX_MESSAGE);
+			? { start: el.selectionStart, fin: el.selectionEnd }
+			: (cursor.current ?? { start: null, fin: null });
+		const r = insertAtCursor(text, sel.start, sel.fin, emoji, MAX_MESSAGE);
 		if (!r) return;
-		setText(r.texto);
-		cursor.current = { inicio: r.cursor, fin: r.cursor };
+		setText(r.text);
+		cursor.current = { start: r.cursor, fin: r.cursor };
 		requestAnimationFrame(() => {
 			const c = field.current;
 			if (!c) return;
-			if (!currentFormFactor().tactil) c.focus();
+			if (!currentFormFactor().touch) c.focus();
 			c.setSelectionRange(r.cursor, r.cursor);
 		});
 	};
 
 	const remove = () =>
-		void call("friends_remove", { key: friend.clave })
-			.then(() => useFriends.getState().verChat(null))
+		void call("friends_remove", { key: friend.key })
+			.then(() => useFriends.getState().showChat(null))
 			.catch(onError);
 	const block = () =>
-		void call("friends_block", { key: friend.clave, block: true })
-			.then(() => useFriends.getState().verChat(null))
+		void call("friends_block", { key: friend.key, block: true })
+			.then(() => useFriends.getState().showChat(null))
 			.catch(onError);
 
 	return (
@@ -179,7 +179,7 @@ export function Conversation({
 						size="icon-sm"
 						variant="ghost"
 						aria-label={t("Back to the list")}
-						onClick={() => useFriends.getState().verChat(null)}
+						onClick={() => useFriends.getState().showChat(null)}
 					>
 						<Icon icon="lucide:arrow-left" className="size-4" />
 					</Button>
@@ -187,10 +187,10 @@ export function Conversation({
 				<span
 					className={cn(
 						"size-2.5 shrink-0 rounded-full",
-						friend.enLinea ? "bg-emerald-500" : "bg-muted-foreground/40",
+						friend.online ? "bg-emerald-500" : "bg-muted-foreground/40",
 					)}
 					role="img"
-					aria-label={friend.enLinea ? t("Online") : t("Offline")}
+					aria-label={friend.online ? t("Online") : t("Offline")}
 				/>
 				<span className="flex min-w-0 flex-1 flex-col">
 					<span className="truncate text-sm font-semibold">{name}</span>
@@ -198,46 +198,46 @@ export function Conversation({
 						<span className="truncate text-[11px] text-primary">{t("Typing…")}</span>
 					) : (
 						friend.alias && (
-							<span className="truncate text-[11px] text-muted-foreground">{friend.apodo}</span>
+							<span className="truncate text-[11px] text-muted-foreground">{friend.nickname}</span>
 						)
 					)}
 				</span>
 				<FriendMenu
-					titulo={name}
-					acciones={[
+					title={name}
+					actions={[
 						{
-							icono: "lucide:pencil",
-							texto: t("Name and note"),
+							icon: "lucide:pencil",
+							text: t("Name and note"),
 							onClick: () => setRename(true),
 						},
 						{
-							icono: friend.verificado ? "lucide:shield-check" : "lucide:shield",
-							texto: t("Safety number"),
+							icon: friend.verified ? "lucide:shield-check" : "lucide:shield",
+							text: t("Safety number"),
 							onClick: () => setSecurity(true),
 						},
-						{ icono: "lucide:user-minus", texto: t("Remove friend"), onClick: remove },
-						{ icono: "lucide:ban", texto: t("Block"), onClick: block, destructiva: true },
+						{ icon: "lucide:user-minus", text: t("Remove friend"), onClick: remove },
+						{ icon: "lucide:ban", text: t("Block"), onClick: block, destructive: true },
 						{
-							icono: "lucide:flag",
-							texto: t("Report"),
+							icon: "lucide:flag",
+							text: t("Report"),
 							onClick: () => setReport(true),
-							destructiva: true,
+							destructive: true,
 						},
 					]}
 				/>
 			</div>
 
-			{friend.nota && (
+			{friend.note && (
 				<button
 					type="button"
 					onClick={() => setRename(true)}
 					className="flex items-start gap-2 rounded-lg border border-dashed p-2 text-left text-xs text-muted-foreground hover:bg-accent"
 				>
 					<Icon icon="lucide:sticky-note" className="mt-px size-4 shrink-0" />
-					<span className="line-clamp-3 break-words whitespace-pre-wrap">{friend.nota}</span>
+					<span className="line-clamp-3 break-words whitespace-pre-wrap">{friend.note}</span>
 				</button>
 			)}
-			{friend.claveCambio && (
+			{friend.keyChanged && (
 				<button
 					type="button"
 					onClick={() => setSecurity(true)}
@@ -249,7 +249,7 @@ export function Conversation({
 					})}
 				</button>
 			)}
-			{!friend.claveValida && (
+			{!friend.keyValid && (
 				<p className="rounded-lg border border-destructive p-2 text-xs text-destructive">
 					{t("You can't message this person: their key isn't properly signed.")}
 				</p>
@@ -264,9 +264,9 @@ export function Conversation({
 						<Bubble
 							key={m.id}
 							m={m}
-							hora={timeFormat.format(new Date(m.orden))}
-							onReintentar={() => void retry(m.id)}
-							onUnirse={join}
+							time={timeFormat.format(new Date(m.order))}
+							onRetry={() => void retry(m.id)}
+							onJoin={join}
 						/>
 					))}
 					<div ref={final} />
@@ -274,7 +274,7 @@ export function Conversation({
 			</ScrollArea>
 
 			<div className="flex flex-col gap-1.5">
-				{canInvite && friend.claveValida && (
+				{canInvite && friend.keyValid && (
 					<Button size="sm" variant="outline" onClick={() => void invite()}>
 						<Icon icon="lucide:swords" className="size-4" />
 						{gameCode ? t("Invite to your game") : t("Invite to a game")}
@@ -287,14 +287,14 @@ export function Conversation({
 						maxLength={MAX_MESSAGE}
 						placeholder={t("Write a message…")}
 						aria-label={t("Write a message…")}
-						disabled={!friend.claveValida}
+						disabled={!friend.keyValid}
 						onChange={(e) => {
 							setText(e.target.value);
 							notifyTyping(e.target.value);
 						}}
 						onBlur={(e) => {
 							cursor.current = {
-								inicio: e.currentTarget.selectionStart,
+								start: e.currentTarget.selectionStart,
 								fin: e.currentTarget.selectionEnd,
 							};
 						}}
@@ -305,28 +305,28 @@ export function Conversation({
 							}
 						}}
 					/>
-					<EmojiButton alElegir={insertEmoji} disabled={!friend.claveValida} />
+					<EmojiButton onPick={insertEmoji} disabled={!friend.keyValid} />
 					<Button
 						size="icon"
 						onClick={() => void send()}
-						disabled={!text.trim() || !friend.claveValida}
+						disabled={!text.trim() || !friend.keyValid}
 						aria-label={t("Send")}
 					>
 						<Icon icon="lucide:send" className="size-4" />
 					</Button>
 				</div>
 			</div>
-			<Security amigo={friend} abierto={security} onCerrar={() => setSecurity(false)} />
+			<Security friend={friend} isOpen={security} onClose={() => setSecurity(false)} />
 			<NameAndNote
-				amigo={friend}
-				abierto={rename}
-				onCerrar={() => setRename(false)}
+				friend={friend}
+				isOpen={rename}
+				onClose={() => setRename(false)}
 				onError={onError}
 			/>
 			<ReportDialog
-				amigo={friend}
-				abierto={report}
-				onCerrar={() => setReport(false)}
+				friend={friend}
+				isOpen={report}
+				onClose={() => setReport(false)}
 				onError={onError}
 			/>
 		</div>
@@ -335,14 +335,14 @@ export function Conversation({
 
 function Bubble({
 	m,
-	hora: timeFormat,
-	onReintentar: onRetry,
-	onUnirse: onJoin,
+	time: timeFormat,
+	onRetry,
+	onJoin,
 }: {
-	m: MensajeAmigo;
-	hora: string;
-	onReintentar: () => void;
-	onUnirse: (code: string) => void;
+	m: FriendMessage;
+	time: string;
+	onRetry: () => void;
+	onJoin: (code: string) => void;
 }) {
 	const { t } = useLang();
 	const state: Record<string, string> = {
@@ -355,28 +355,28 @@ function Bubble({
 		<div
 			className={cn(
 				"flex max-w-[85%] flex-col gap-0.5 rounded-xl px-2.5 py-1.5",
-				m.mio ? "self-end bg-primary/15" : "self-start bg-muted/60",
+				m.mine ? "self-end bg-primary/15" : "self-start bg-muted/60",
 			)}
 		>
-			{m.tipo === "invitacion" ? (
+			{m.kind === "invitacion" ? (
 				<div className="flex flex-col gap-1.5">
 					<span className="flex items-center gap-1.5 font-medium">
 						<Icon icon="lucide:swords" className="size-4 text-primary" />
-						{m.mio ? t("You sent a game invitation") : t("Invites you to a game")}
+						{m.mine ? t("You sent a game invitation") : t("Invites you to a game")}
 					</span>
-					{!m.mio && (
-						<Button size="sm" onClick={() => onJoin(m.texto)}>
+					{!m.mine && (
+						<Button size="sm" onClick={() => onJoin(m.text)}>
 							{t("Join")}
 						</Button>
 					)}
 				</div>
 			) : (
-				<span className="break-words whitespace-pre-wrap select-text">{m.texto}</span>
+				<span className="break-words whitespace-pre-wrap select-text">{m.text}</span>
 			)}
 			<span className="flex items-center gap-1 self-end text-[10px] text-muted-foreground">
 				<span className="tabular-nums">{timeFormat}</span>
-				{m.mio && <span>· {state[m.estado] ?? m.estado}</span>}
-				{m.mio && m.estado === "fallido" && (
+				{m.mine && <span>· {state[m.status] ?? m.status}</span>}
+				{m.mine && m.status === "fallido" && (
 					<Button size="xs" variant="link" className="h-auto p-0" onClick={onRetry}>
 						{t("Retry")}
 					</Button>
@@ -387,32 +387,26 @@ function Bubble({
 }
 
 type FriendAction = {
-	icono: string;
-	texto: string;
+	icon: string;
+	text: string;
 	onClick: () => void;
-	destructiva?: boolean;
+	destructive?: boolean;
 };
 
 /** A friend's secondary actions: a dropdown on desktop and a sheet that slides up on mobile. */
-function FriendMenu({
-	titulo: title,
-	acciones: actions,
-}: {
-	titulo: string;
-	acciones: FriendAction[];
-}) {
+function FriendMenu({ title, actions }: { title: string; actions: FriendAction[] }) {
 	const { t } = useLang();
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	if (mobile) {
 		return (
-			<MenuButton etiqueta={t("More")} titulo={title}>
+			<MenuButton label={t("More")} title={title}>
 				{actions.map((a) => (
 					<MenuRow
-						key={a.icono}
-						icono={a.icono}
-						texto={a.texto}
+						key={a.icon}
+						icon={a.icon}
+						text={a.text}
 						onClick={a.onClick}
-						destructiva={a.destructiva}
+						destructive={a.destructive}
 					/>
 				))}
 			</MenuButton>
@@ -430,12 +424,12 @@ function FriendMenu({
 			<DropdownMenuContent align="end" className="w-52">
 				{actions.map((a) => (
 					<DropdownMenuItem
-						key={a.icono}
-						variant={a.destructiva ? "destructive" : "default"}
+						key={a.icon}
+						variant={a.destructive ? "destructive" : "default"}
 						onSelect={a.onClick}
 					>
-						<Icon icon={a.icono} className="size-4" />
-						{a.texto}
+						<Icon icon={a.icon} className="size-4" />
+						{a.text}
 					</DropdownMenuItem>
 				))}
 			</DropdownMenuContent>

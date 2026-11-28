@@ -5,6 +5,7 @@ import type { BoardLayoutConfig } from "@/features/table/board-layout";
 import type { Intensity3d } from "@/features/table/depth";
 import { currentFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
+import { readUpgraded, upgradeScreenPrefs } from "@/lib/stored-prefs";
 
 /**
  * Screen state that does not belong to the deck: zoom, selection, open dialogs, the footer's
@@ -15,18 +16,18 @@ type Preferences = {
 	lang: string;
 	imagePolicy: ImagePolicy;
 	addTokens: boolean;
-	calidadVista: ThumbnailWidth;
-	pedirConfirmacionAlCargar: boolean;
+	previewQuality: ThumbnailWidth;
+	confirmOnLoad: boolean;
 	zoom: number;
-	infoCarta: boolean;
+	cardInfo: boolean;
 	/** Look for and download new versions by itself (at startup and every few hours). */
-	actualizarSola: boolean;
+	autoUpdate: boolean;
 	/** In Design, the arrows also go through each card's copies. */
-	disenarCopias: boolean;
+	designCopies: boolean;
 	/** The screens whose tutorial has already appeared (it only appears by itself the first time). */
-	tutorialesVistos: View[];
+	seenTutorials: View[];
 	/** Settings > Table. */
-	mesa: TablePreferences;
+	table: TablePreferences;
 };
 
 /**
@@ -38,99 +39,99 @@ export type DiceLevel = "auto" | "3d" | "css" | "2d";
 /** The game table settings (Settings > Table). */
 export type TablePreferences = {
 	/** Size of the battlefield cards, in % (25–200). */
-	tamanoCartas: number;
+	cardSize: number;
 	/** Image width of the battlefield cards. */
-	calidad: 146 | 244 | 488;
+	quality: 146 | 244 | 488;
 	/** Width of the large view on hover, in px. */
-	vistaGrande: number;
+	largeView: number;
 	/** The status panel next to the large view. */
-	panelEstado: boolean;
-	reducirAnimaciones: boolean;
-	sombras: boolean;
+	statusPanel: boolean;
+	reduceMotion: boolean;
+	shadows: boolean;
 	/** 3D effect: the dragged card lifts and tilts, and the hand has depth. */
-	efecto3d: boolean;
+	effect3d: boolean;
 	/** How noticeable the 3D effect is (`PRESETS_3D` in `features/table/depth.ts`). */
-	intensidad3d: Intensity3d;
+	intensity3d: Intensity3d;
 	/** Frame counter (debugging). */
 	fps: boolean;
 	/** How rolls are painted. */
-	dados: DiceLevel;
+	dice: DiceLevel;
 	/** Volume of the table sounds (0–100). */
-	volumen: number;
+	volume: number;
 	/** Sound on rolling dice and flipping coins. */
-	sonidoDados: boolean;
+	diceSounds: boolean;
 	/** Card sounds: shuffle, draw, tap and play. */
-	sonidoCartas: boolean;
+	cardSounds: boolean;
 	/** Sound on passing the turn and when it is yours. */
-	sonidoTurno: boolean;
+	turnSounds: boolean;
 	/** Sound of chat messages and notices and of the sparring ghost. */
-	sonidoChat: boolean;
+	chatSounds: boolean;
 	/** In a replay, let cards and turn make sounds and show each step's dice. */
-	efectosRepeticion: boolean;
+	replayEffects: boolean;
 	/** The sparring intensity solo play starts with. */
 	sparring: Intensity;
 	/** Whether the sparring «How it works» card has already been shown. */
-	sparringVisto: boolean;
+	sparringSeen: boolean;
 	/** Holding the left button opens the card menu. */
-	clicSostenido: boolean;
+	holdToOpenMenu: boolean;
 	/** When attaching an aura or equipment with a fixed «+N/+N», offer to add it. */
-	ofrecerBono: boolean;
+	offerBonus: boolean;
 	/** The ghost's life in solo play. */
-	fantasma: boolean;
+	ghost: boolean;
 	/** How many imagined opponents a solo game starts with. */
-	rivalesFantasma: number;
+	ghostOpponents: number;
 	/** Online: send the cursor and the dragged card, and see the others'. */
-	movimientoEnVivo: boolean;
+	liveMovement: boolean;
 	/** On a phone, switch to watching the player whose turn it is («Focus the active player»). */
-	seguirTurnoLocal: boolean;
+	followTurnLocal: boolean;
 	/** On desktop, switch to watching the player whose turn it is (off by default). */
-	seguirTurnoEscritorio: boolean;
+	followTurnDesktop: boolean;
 	/** The table's top bar, hidden (a tab remains to bring it back). */
-	barraOculta: boolean;
+	barHidden: boolean;
 	/** With several players, the roulette that shows who got to start. */
-	ruletaEmpieza: boolean;
+	startingRoulette: boolean;
 	/** The player counters shown next to the life total. */
 	trackers: string[];
 	/** How the boards are laid out, remembered by number of players. */
-	disposicion: Record<number, BoardLayoutConfig>;
+	boardLayouts: Record<number, BoardLayoutConfig>;
 	/** Hand-written card counters that are not in the catalogue (latest first). */
-	contadoresPropios: string[];
+	customCounters: string[];
 	/** Favourite card counters (from the catalogue or custom), at the top of «Add counter». */
-	contadoresFavoritos: string[];
+	favoriteCounters: string[];
 };
 
 export const DEFAULT_TABLE_PREFS: TablePreferences = {
-	tamanoCartas: 100,
-	calidad: 244,
-	vistaGrande: 320,
-	panelEstado: true,
-	reducirAnimaciones: false,
-	sombras: true,
-	efecto3d: false,
-	intensidad3d: "media",
+	cardSize: 100,
+	quality: 244,
+	largeView: 320,
+	statusPanel: true,
+	reduceMotion: false,
+	shadows: true,
+	effect3d: false,
+	intensity3d: "medium",
 	fps: false,
-	dados: "auto",
-	volumen: 60,
-	sonidoDados: true,
-	sonidoCartas: true,
-	sonidoTurno: true,
-	sonidoChat: true,
-	efectosRepeticion: true,
-	sparring: "apagado",
-	sparringVisto: false,
-	clicSostenido: false,
-	ofrecerBono: true,
-	fantasma: true,
-	rivalesFantasma: 1,
-	movimientoEnVivo: true,
-	seguirTurnoLocal: true,
-	seguirTurnoEscritorio: false,
-	barraOculta: false,
-	ruletaEmpieza: true,
+	dice: "auto",
+	volume: 60,
+	diceSounds: true,
+	cardSounds: true,
+	turnSounds: true,
+	chatSounds: true,
+	replayEffects: true,
+	sparring: "off",
+	sparringSeen: false,
+	holdToOpenMenu: false,
+	offerBonus: true,
+	ghost: true,
+	ghostOpponents: 1,
+	liveMovement: true,
+	followTurnLocal: true,
+	followTurnDesktop: false,
+	barHidden: false,
+	startingRoulette: true,
 	trackers: [],
-	disposicion: {},
-	contadoresPropios: [],
-	contadoresFavoritos: [],
+	boardLayouts: {},
+	customCounters: [],
+	favoriteCounters: [],
 };
 
 /**
@@ -140,58 +141,58 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
  * the starting point: what the person has saved rules.
  */
 export function defaultTablePrefs(touch: boolean): TablePreferences {
-	return touch ? { ...DEFAULT_TABLE_PREFS, sombras: false, dados: "css" } : DEFAULT_TABLE_PREFS;
+	return touch ? { ...DEFAULT_TABLE_PREFS, shadows: false, dice: "css" } : DEFAULT_TABLE_PREFS;
 }
 
 /** The dialogs opened from the cards or the bars. */
 export type DialogName =
-	| { tipo: "editar"; id: string }
-	| { tipo: "variante"; id: string }
-	| { tipo: "vincular"; id: string }
+	| { kind: "editar"; id: string }
+	| { kind: "variante"; id: string }
+	| { kind: "vincular"; id: string }
 	/** Batch review: of the cards `ids` or, without them, of the whole deck. */
 	/** `ids`: the selection, if there is one; `soloSeleccion`: start limited to it
 	 *  (it can be changed to the whole deck in the dialog). */
-	| { tipo: "vincularLote"; ids?: string[]; soloSeleccion?: boolean }
+	| { kind: "vincularLote"; ids?: string[]; selectionOnly?: boolean }
 	/** `en`: position where it goes in; `hueco`: blank slot the card replaces. */
-	| { tipo: "anadir"; en?: number; hueco?: string; cambiar?: string }
-	| { tipo: "moverA"; ids: string[] }
-	| { tipo: "fichas" }
-	| { tipo: "sets" }
-	| { tipo: "estadisticas" }
+	| { kind: "anadir"; at?: number; slot?: string; change?: string }
+	| { kind: "moverA"; ids: string[] }
+	| { kind: "fichas" }
+	| { kind: "sets" }
+	| { kind: "estadisticas" }
 	/** Card editor: collections; fonts, packs and symbols; crop art. */
-	| { tipo: "colecciones" }
-	| { tipo: "recursosDiseno" }
-	| { tipo: "disenarDeck" }
-	| { tipo: "exportarPng" };
+	| { kind: "colecciones" }
+	| { kind: "recursosDiseno" }
+	| { kind: "disenarDeck" }
+	| { kind: "exportarPng" };
 
-export type View = "deck" | "biblioteca" | "buscar" | "disenar" | "mesa";
+export type View = "deck" | "library" | "search" | "design" | "table";
 
 type UiStore = Preferences & {
-	vista: View;
+	view: View;
 	/** The open tutorial (a screen's), if there is one. */
 	tutorial: View | null;
 	/** Opens a screen's tutorial (and records it as seen) or closes it. */
-	abrirTutorial: (v: View | null) => void;
-	setVista: (v: View) => void;
+	openTutorial: (v: View | null) => void;
+	setView: (v: View) => void;
 	/** The card being designed (a copy's id) in the «Design» view. */
-	disenando: string | null;
-	disenar: (id: string | null) => void;
-	verReversos: boolean;
-	seleccion: string[];
+	designing: string | null;
+	design: (id: string | null) => void;
+	showBacks: boolean;
+	selection: string[];
 	/** Last card clicked, to select a range with Shift. */
-	ancla: string | null;
-	dialogo: DialogName | null;
+	anchor: string | null;
+	dialog: DialogName | null;
 	/** The last thing that happened, for the footer («PDF saved (6 pages)»). */
-	ultimaAccion: string | null;
+	lastAction: string | null;
 	setZoom: (z: number) => void;
-	setVerReversos: (b: boolean) => void;
-	setInfoCarta: (b: boolean) => void;
+	setShowBacks: (b: boolean) => void;
+	setCardInfo: (b: boolean) => void;
 	/** Turns the editor on or off; turning it off leaves «Design» and its dialogs. */
-	seleccionar: (ids: string[], anchor?: string | null) => void;
-	abrir: (d: DialogName | null) => void;
-	anunciar: (text: string | null) => void;
-	setPreferencia: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
-	setMesa: (change: Partial<TablePreferences>) => void;
+	select: (ids: string[], anchor?: string | null) => void;
+	open: (d: DialogName | null) => void;
+	announce: (text: string | null) => void;
+	setPreference: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
+	setTableSettings: (change: Partial<TablePreferences>) => void;
 };
 
 const STORAGE_KEY = "proxybuilder.preferencias";
@@ -203,14 +204,14 @@ const DEFAULTS: Preferences = {
 	lang: "en",
 	imagePolicy: "withImage",
 	addTokens: false,
-	calidadVista: 488,
-	pedirConfirmacionAlCargar: true,
+	previewQuality: 488,
+	confirmOnLoad: true,
 	zoom: 0.8,
-	infoCarta: false,
-	actualizarSola: true,
-	disenarCopias: false,
-	tutorialesVistos: [],
-	mesa: DEFAULT_TABLE_PREFS,
+	cardInfo: false,
+	autoUpdate: true,
+	designCopies: false,
+	seenTutorials: [],
+	table: DEFAULT_TABLE_PREFS,
 };
 
 /**
@@ -218,27 +219,27 @@ const DEFAULTS: Preferences = {
  * handle dozens of 488 px images); if the person has already chosen one, theirs rules.
  */
 export function defaultPreviewQuality(touch: boolean, desktop: boolean): ThumbnailWidth {
-	return touch && !desktop ? 244 : DEFAULTS.calidadVista;
+	return touch && !desktop ? 244 : DEFAULTS.previewQuality;
 }
 
 function readStored(): Preferences {
 	const format = currentFormFactor();
-	const factory = defaultTablePrefs(format.tactil);
+	const factory = defaultTablePrefs(format.touch);
 	const defaults: Preferences = {
 		...DEFAULTS,
-		calidadVista: defaultPreviewQuality(format.tactil, format.tamano === "escritorio"),
+		previewQuality: defaultPreviewQuality(format.touch, format.size === "escritorio"),
 	};
 	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
-		if (!raw) return { ...defaults, mesa: factory };
-		const stored = JSON.parse(raw) as Partial<Preferences>;
+		const saved = readUpgraded(STORAGE_KEY, upgradeScreenPrefs);
+		if (!saved) return { ...defaults, table: factory };
+		const stored = saved as Partial<Preferences>;
 		return {
 			...defaults,
 			...stored,
-			mesa: { ...factory, ...(stored.mesa ?? {}) },
+			table: { ...factory, ...(stored.table ?? {}) },
 		};
 	} catch {
-		return { ...defaults, mesa: factory };
+		return { ...defaults, table: factory };
 	}
 }
 
@@ -247,14 +248,14 @@ function savePrefs(s: Preferences) {
 		lang: s.lang,
 		imagePolicy: s.imagePolicy,
 		addTokens: s.addTokens,
-		calidadVista: s.calidadVista,
-		pedirConfirmacionAlCargar: s.pedirConfirmacionAlCargar,
+		previewQuality: s.previewQuality,
+		confirmOnLoad: s.confirmOnLoad,
 		zoom: s.zoom,
-		infoCarta: s.infoCarta,
-		actualizarSola: s.actualizarSola,
-		disenarCopias: s.disenarCopias,
-		tutorialesVistos: s.tutorialesVistos,
-		mesa: s.mesa,
+		cardInfo: s.cardInfo,
+		autoUpdate: s.autoUpdate,
+		designCopies: s.designCopies,
+		seenTutorials: s.seenTutorials,
+		table: s.table,
 	};
 	try {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
@@ -265,45 +266,45 @@ function savePrefs(s: Preferences) {
 
 export const useUi = create<UiStore>((set, get) => ({
 	...readStored(),
-	vista: "deck",
-	setVista: (view) => set({ vista: view }),
+	view: "deck",
+	setView: (view) => set({ view: view }),
 	tutorial: null,
-	abrirTutorial: (tutorial) => {
-		const seen = get().tutorialesVistos;
+	openTutorial: (tutorial) => {
+		const seen = get().seenTutorials;
 		set({
 			tutorial,
-			...(tutorial && !seen.includes(tutorial) ? { tutorialesVistos: [...seen, tutorial] } : {}),
+			...(tutorial && !seen.includes(tutorial) ? { seenTutorials: [...seen, tutorial] } : {}),
 		});
 		savePrefs(get());
 	},
-	disenando: null,
-	disenar: (id) => {
-		set({ disenando: id, ...(id ? { vista: "disenar" as const } : {}) });
+	designing: null,
+	design: (id) => {
+		set({ designing: id, ...(id ? { view: "design" as const } : {}) });
 	},
-	verReversos: false,
-	seleccion: [],
-	ancla: null,
-	dialogo: null,
-	ultimaAccion: null,
+	showBacks: false,
+	selection: [],
+	anchor: null,
+	dialog: null,
+	lastAction: null,
 	setZoom: (z) => {
 		set({ zoom: Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)) * 100) / 100 });
 		savePrefs(get());
 	},
-	setVerReversos: (showBacks) => set({ verReversos: showBacks }),
-	setInfoCarta: (cardInfo) => {
-		set({ infoCarta: cardInfo });
+	setShowBacks: (showBacks) => set({ showBacks: showBacks }),
+	setCardInfo: (cardInfo) => {
+		set({ cardInfo: cardInfo });
 		savePrefs(get());
 	},
-	seleccionar: (selection, anchor) =>
-		set({ seleccion: selection, ancla: anchor === undefined ? get().ancla : anchor }),
-	abrir: (dialog) => set({ dialogo: dialog }),
-	anunciar: (lastAction) => set({ ultimaAccion: lastAction }),
-	setPreferencia: (k, v) => {
+	select: (selection, anchor) =>
+		set({ selection: selection, anchor: anchor === undefined ? get().anchor : anchor }),
+	open: (dialog) => set({ dialog: dialog }),
+	announce: (lastAction) => set({ lastAction: lastAction }),
+	setPreference: (k, v) => {
 		set({ [k]: v } as Partial<UiStore>);
 		savePrefs(get());
 	},
-	setMesa: (change) => {
-		set({ mesa: { ...get().mesa, ...change } });
+	setTableSettings: (change) => {
+		set({ table: { ...get().table, ...change } });
 		savePrefs(get());
 	},
 }));

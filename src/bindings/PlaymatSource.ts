@@ -3,4 +3,4 @@
 /**
  * Where a new playmat comes from.
  */
-export type PlaymatSource = { "tipo": "fichero", ruta: string, } | { "tipo": "scryfall", scryfallId: string, } | { "tipo": "blob", blob: string, };
+export type PlaymatSource = { "type": "file", path: string, } | { "type": "scryfall", scryfallId: string, } | { "type": "blob", blob: string, };

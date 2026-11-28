@@ -9,4 +9,4 @@ export type Outcome = {
 /**
  * Several = draw or a team.
  */
-ganadores: Array<PlayerId>, como: WinMethod, nota: string, };
+winners: Array<PlayerId>, how: WinMethod, note: string, };

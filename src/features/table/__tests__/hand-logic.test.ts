@@ -2,28 +2,28 @@ import { describe, expect, it } from "vitest";
 import { cardInRow, groupHand, handCardType, handCost, MAX_COST } from "../mobile/hand-logic";
 
 type Info = {
-	tipo: string | null;
-	cmcDecimas: number | null;
-	esTierra: boolean;
-	esCriatura: boolean;
+	kind: string | null;
+	cmcTenths: number | null;
+	isLand: boolean;
+	isCreature: boolean;
 };
 
 function card(id: number, i: Partial<Info>) {
-	const info = { tipo: null, cmcDecimas: 0, esTierra: false, esCriatura: false, ...i };
-	return { id, origen: { info } as never };
+	const info = { kind: null, cmcTenths: 0, isLand: false, isCreature: false, ...i };
+	return { id, origin: { info } as never };
 }
 
 describe("the hand by type", () => {
 	it("groups by type, in the usual order, and without empty groups", () => {
 		const hand = [
-			card(1, { tipo: "Instant", cmcDecimas: 20 }),
-			card(2, { tipo: "Basic Land — Forest", esTierra: true }),
-			card(3, { tipo: "Creature — Elf", esCriatura: true, cmcDecimas: 30 }),
-			card(4, { tipo: "Sorcery", cmcDecimas: 40 }),
-			card(5, { tipo: "Basic Land — Island", esTierra: true }),
+			card(1, { kind: "Instant", cmcTenths: 20 }),
+			card(2, { kind: "Basic Land — Forest", isLand: true }),
+			card(3, { kind: "Creature — Elf", isCreature: true, cmcTenths: 30 }),
+			card(4, { kind: "Sorcery", cmcTenths: 40 }),
+			card(5, { kind: "Basic Land — Island", isLand: true }),
 		];
 		const g = groupHand(hand, "tipo");
-		expect(g.map((x) => [x.clave, x.ids])).toEqual([
+		expect(g.map((x) => [x.key, x.ids])).toEqual([
 			["tierra", [2, 5]],
 			["criatura", [3]],
 			["instantaneo", [1]],
@@ -32,31 +32,31 @@ describe("the hand by type", () => {
 	});
 
 	it("an artifact creature is a creature; a double-faced one counts by its front face", () => {
-		expect(handCardType(card(1, { tipo: "Artifact Creature — Golem", esCriatura: true }))).toBe(
+		expect(handCardType(card(1, { kind: "Artifact Creature — Golem", isCreature: true }))).toBe(
 			"criatura",
 		);
-		expect(handCardType(card(2, { tipo: "Enchantment // Land", esTierra: false }))).toBe(
+		expect(handCardType(card(2, { kind: "Enchantment // Land", isLand: false }))).toBe(
 			"encantamiento",
 		);
-		expect(handCardType(card(3, { tipo: "Planeswalker — Jace" }))).toBe("planeswalker");
-		expect(handCardType(card(4, { tipo: "Battle — Siege" }))).toBe("batalla");
-		expect(handCardType(card(5, { tipo: null }))).toBe("otro");
-		expect(handCardType({ id: 6, origen: null })).toBe("otro");
+		expect(handCardType(card(3, { kind: "Planeswalker — Jace" }))).toBe("planeswalker");
+		expect(handCardType(card(4, { kind: "Battle — Siege" }))).toBe("batalla");
+		expect(handCardType(card(5, { kind: null }))).toBe("otro");
+		expect(handCardType({ id: 6, origin: null })).toBe("otro");
 	});
 });
 
 describe("the hand by cost", () => {
 	it("lands first and then by cost, with a cap", () => {
 		const hand = [
-			card(1, { tipo: "Instant", cmcDecimas: 20 }),
-			card(2, { tipo: "Land", esTierra: true }),
-			card(3, { tipo: "Creature", esCriatura: true, cmcDecimas: 90 }),
-			card(4, { tipo: "Artifact", cmcDecimas: 0 }),
-			card(5, { tipo: "Sorcery", cmcDecimas: 20 }),
-			card(6, { tipo: "Creature", esCriatura: true, cmcDecimas: 70 }),
+			card(1, { kind: "Instant", cmcTenths: 20 }),
+			card(2, { kind: "Land", isLand: true }),
+			card(3, { kind: "Creature", isCreature: true, cmcTenths: 90 }),
+			card(4, { kind: "Artifact", cmcTenths: 0 }),
+			card(5, { kind: "Sorcery", cmcTenths: 20 }),
+			card(6, { kind: "Creature", isCreature: true, cmcTenths: 70 }),
 		];
 		const g = groupHand(hand, "coste");
-		expect(g.map((x) => [x.clave, x.ids])).toEqual([
+		expect(g.map((x) => [x.key, x.ids])).toEqual([
 			["tierras", [2]],
 			[0, [4]],
 			[2, [1, 5]],
@@ -65,9 +65,9 @@ describe("the hand by cost", () => {
 	});
 
 	it("the cost is rounded and lands have none", () => {
-		expect(handCost(card(1, { cmcDecimas: 25 }))).toBe(3);
-		expect(handCost(card(1, { esTierra: true }))).toBeNull();
-		expect(handCost(card(1, { cmcDecimas: null }))).toBe(0);
+		expect(handCost(card(1, { cmcTenths: 25 }))).toBe(3);
+		expect(handCost(card(1, { isLand: true }))).toBeNull();
+		expect(handCost(card(1, { cmcTenths: null }))).toBe(0);
 	});
 
 	it("an empty hand has no groups", () => {

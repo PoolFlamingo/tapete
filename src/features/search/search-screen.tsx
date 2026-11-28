@@ -30,26 +30,26 @@ const NONE = new Set<string>();
  * otherwise. Opening a card shows its details.
  */
 export function SearchScreen() {
-	const { t, mensaje: message } = useLang();
-	const { tamano: size } = useFormFactor();
+	const { t, message } = useLang();
+	const { size } = useFormFactor();
 	const withSidebar = size === "escritorio";
-	const filters = useSearch((s) => s.filtros);
-	const results = useSearch((s) => s.resultados);
+	const filters = useSearch((s) => s.filters);
+	const results = useSearch((s) => s.results);
 	const total = useSearch((s) => s.total);
-	const searching = useSearch((s) => s.buscando);
+	const searching = useSearch((s) => s.searching);
 	const hasMore = useSearch((s) => s.hayMas);
-	const nextPageFailed = useSearch((s) => s.falloAlSeguir);
-	const update = useSearch((s) => s.poner);
+	const nextPageFailed = useSearch((s) => s.followFailure);
+	const update = useSearch((s) => s.set);
 	const [filtersSheet, setFiltersSheet] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const [showSuggestions, setShowSuggestions] = useState(false);
-	const [suggestions] = useSuggestions(filters.exacto ? "" : filters.texto);
+	const [suggestions] = useSuggestions(filters.exact ? "" : filters.text);
 
 	const runSearch = () => {
 		setShowSuggestions(false);
 		useSearch
 			.getState()
-			.buscar()
+			.search()
 			.catch((e) => toast.error(message(e)));
 	};
 
@@ -66,13 +66,13 @@ export function SearchScreen() {
 	}, [key]);
 
 	const orders: SelectOption<CardSort>[] = [
-		{ valor: "nombre", etiqueta: t("Name") },
-		{ valor: "fecha", etiqueta: t("Release date") },
-		{ valor: "coste", etiqueta: t("Mana cost") },
-		{ valor: "rareza", etiqueta: t("Rarity") },
-		{ valor: "fuerza", etiqueta: t("Power") },
-		{ valor: "eur", etiqueta: t("Price (€)") },
-		{ valor: "usd", etiqueta: t("Price ($)") },
+		{ value: "name", label: t("Name") },
+		{ value: "date", label: t("Release date") },
+		{ value: "cost", label: t("Mana cost") },
+		{ value: "rarity", label: t("Rarity") },
+		{ value: "power", label: t("Power") },
+		{ value: "eur", label: t("Price (€)") },
+		{ value: "usd", label: t("Price ($)") },
 	];
 	const filterCount = countFilters(filters);
 
@@ -95,9 +95,9 @@ export function SearchScreen() {
 							className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
 						/>
 						<Input
-							value={filters.texto}
+							value={filters.text}
 							onChange={(e) => {
-								update({ texto: e.target.value, exacto: false });
+								update({ text: e.target.value, exact: false });
 								setShowSuggestions(true);
 							}}
 							onBlur={() => setShowSuggestions(false)}
@@ -123,7 +123,7 @@ export function SearchScreen() {
 										type="button"
 										className="min-h-8 rounded-sm px-2 py-1 text-left text-xs hover:bg-accent"
 										onClick={() => {
-											update({ texto: s, exacto: true });
+											update({ text: s, exact: true });
 											runSearch();
 										}}
 									>
@@ -141,7 +141,7 @@ export function SearchScreen() {
 						)}
 						<span className="max-sm:sr-only">{t("Search")}</span>
 					</Button>
-					<RecognizeButton modo={{ tipo: "buscar" }} conTexto />
+					<RecognizeButton mode={{ kind: "buscar" }} withText />
 					{!withSidebar && (
 						<Button
 							size="sm"
@@ -166,22 +166,22 @@ export function SearchScreen() {
 							{t("{n} results", { n: total })}
 						</span>
 						<SelectField
-							valor={filters.orden}
-							opciones={orders}
-							onChange={(order) => update({ orden: order })}
-							ancho="w-36"
+							value={filters.order}
+							options={orders}
+							onChange={(order) => update({ order: order })}
+							width="w-36"
 							ariaLabel={t("Sort by")}
 						/>
-						<WithTooltip content={filters.descendente ? t("Descending") : t("Ascending")}>
+						<WithTooltip content={filters.descending ? t("Descending") : t("Ascending")}>
 							<Button
 								size="icon-sm"
 								variant="ghost"
-								aria-label={filters.descendente ? t("Descending") : t("Ascending")}
-								onClick={() => update({ descendente: !filters.descendente })}
+								aria-label={filters.descending ? t("Descending") : t("Ascending")}
+								onClick={() => update({ descending: !filters.descending })}
 							>
 								<Icon
 									icon={
-										filters.descendente
+										filters.descending
 											? "lucide:arrow-down-wide-narrow"
 											: "lucide:arrow-up-narrow-wide"
 									}
@@ -197,24 +197,24 @@ export function SearchScreen() {
 				>
 					<ScrollRootContext.Provider value={viewport}>
 						{results === null ? (
-							<EmptyNotice icono="lucide:search">
+							<EmptyNotice icon="lucide:search">
 								{t("Search by name, in any language, or with Scryfall syntax (t:dragon c:r).")}
 							</EmptyNotice>
 						) : results.length === 0 ? (
 							searching ? (
-								<EmptyNotice icono="lucide:loader-2" girando>
+								<EmptyNotice icon="lucide:loader-2" spinning>
 									{t("Searching…")}
 								</EmptyNotice>
 							) : (
-								<EmptyNotice icono="lucide:search-x">{t("No results.")}</EmptyNotice>
+								<EmptyNotice icon="lucide:search-x">{t("No results.")}</EmptyNotice>
 							)
 						) : (
 							<>
 								<CardGrid
-									cartas={results}
-									elegidas={NONE}
-									onElegir={(c) => useSearch.getState().abrirFicha(c.id)}
-									columnas="grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]"
+									cards={results}
+									chosen={NONE}
+									onPick={(c) => useSearch.getState().openDetails(c.id)}
+									columns="grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]"
 								/>
 								{hasMore &&
 									(nextPageFailed ? (
@@ -229,10 +229,7 @@ export function SearchScreen() {
 										</div>
 									) : (
 										// On nearing the end, more are requested.
-										<LoadMore
-											alLlegar={() => void loadNextPage(message)}
-											cuantas={results.length}
-										/>
+										<LoadMore onArrive={() => void loadNextPage(message)} count={results.length} />
 									))}
 							</>
 						)}
@@ -241,10 +238,10 @@ export function SearchScreen() {
 			</div>
 			{!withSidebar && (
 				<MenuSheet
-					abierta={filtersSheet}
-					onCerrar={() => setFiltersSheet(false)}
-					titulo={t("Filters")}
-					pie={<Button onClick={() => setFiltersSheet(false)}>{t("See the results")}</Button>}
+					isOpen={filtersSheet}
+					onClose={() => setFiltersSheet(false)}
+					title={t("Filters")}
+					footer={<Button onClick={() => setFiltersSheet(false)}>{t("See the results")}</Button>}
 				>
 					<FiltersPanel />
 				</MenuSheet>
@@ -256,20 +253,14 @@ export function SearchScreen() {
 
 async function loadNextPage(message: (e: unknown) => string) {
 	try {
-		await useSearch.getState().seguir();
+		await useSearch.getState().follow();
 	} catch (e) {
 		toast.error(message(e));
 	}
 }
 
 /** The end of the list: when it becomes visible, it notifies (and again each time more arrive). */
-function LoadMore({
-	alLlegar: onReach,
-	cuantas: howMany,
-}: {
-	alLlegar: () => void;
-	cuantas: number;
-}) {
+function LoadMore({ onArrive: onReach, count: howMany }: { onArrive: () => void; count: number }) {
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
 	const visible = useVisible(el);
 	const notify = useRef(onReach);
@@ -285,12 +276,12 @@ function LoadMore({
 }
 
 function EmptyNotice({
-	icono: icon,
-	girando: spinning = false,
+	icon,
+	spinning = false,
 	children,
 }: {
-	icono: string;
-	girando?: boolean;
+	icon: string;
+	spinning?: boolean;
 	children: React.ReactNode;
 }) {
 	return (

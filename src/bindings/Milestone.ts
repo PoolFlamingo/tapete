@@ -8,4 +8,4 @@ export type Milestone = {
 /**
  * Position (events applied) right after the turn starts.
  */
-pos: number, turno: number, ronda: number, activo: PlayerId, tMs: number, };
+pos: number, turn: number, round: number, active: PlayerId, tMs: number, };

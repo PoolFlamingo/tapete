@@ -5,4 +5,4 @@ import type { CardSummary } from "./CardSummary";
  * A candidate printing and how far its art is from the photo (0 = identical; 1 = nothing alike;
  * `null` if it was not compared).
  */
-export type ScoredPrinting = { carta: CardSummary, distancia: number | null, };
+export type ScoredPrinting = { card: CardSummary, distance: number | null, };

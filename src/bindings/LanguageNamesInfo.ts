@@ -3,12 +3,12 @@
 /**
  * The state of the index.
  */
-export type LanguageNamesInfo = { descargado: boolean, 
+export type LanguageNamesInfo = { downloaded: boolean, 
 /**
  * When it was downloaded (ms since 1970).
  */
-fecha: number | null, nombres: number, 
+date: number | null, names: number, 
 /**
  * What is downloaded (the zip), in approximate bytes.
  */
-tamano: number, };
+size: number, };

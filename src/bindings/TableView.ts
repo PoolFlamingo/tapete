@@ -16,12 +16,12 @@ version: number,
 /**
  * Who is looking (`None` = spectator or replay).
  */
-yo: PlayerId | null, formato: Format, variantes: Variants, opciones: Options, jugadores: Array<PlayerView>, 
+me: PlayerId | null, format: Format, variants: Variants, options: Options, players: Array<PlayerView>, 
 /**
  * Sorted by id.
  */
-cartas: Array<CardView>, 
+cards: Array<CardView>, 
 /**
  * Sorted by zone.
  */
-zonas: Array<ZoneView>, general: GeneralView, };
+zones: Array<ZoneView>, general: GeneralView, };

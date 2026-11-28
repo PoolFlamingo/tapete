@@ -33,11 +33,11 @@ const { SeatBar } = await import("../mobile/seat-bar");
 
 const player = (id: number, name: string) => ({
 	id,
-	nombre: name,
+	name: name,
 	color: "#fff",
-	vida: 40,
-	eliminado: null,
-	equipo: null,
+	life: 40,
+	eliminated: null,
+	team: null,
 });
 
 describe("the mobile seat bar", () => {
@@ -58,17 +58,17 @@ describe("the mobile seat bar", () => {
 
 	beforeEach(() => {
 		// Without animations, folding removes the bar at once (the animated exit has its own test).
-		useUi.getState().setMesa({ reducirAnimaciones: true });
+		useUi.getState().setTableSettings({ reduceMotion: true });
 		perform.mockClear();
 		viewPlayer.mockClear();
-		useScreen.getState().setModo(null);
+		useScreen.getState().setMode(null);
 		useTable.setState({
-			asientos: [1, 2],
-			yo: 1,
-			mirando: null,
-			cartas: {},
-			jugadores: { 1: player(1, "Ana"), 2: player(2, "Bea") },
-			general: { flechas: [], turno: { activo: 1 } },
+			seats: [1, 2],
+			me: 1,
+			watching: null,
+			cards: {},
+			players: { 1: player(1, "Ana"), 2: player(2, "Bea") },
+			general: { arrows: [], turn: { activo: 1 } },
 		} as never);
 		stage = document.createElement("div");
 		document.body.append(stage);
@@ -88,44 +88,44 @@ describe("the mobile seat bar", () => {
 	});
 
 	it("with an arrow in progress, tapping a player marks them as the target", () => {
-		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
+		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
 		paint();
 		press(row("Bea"));
 		expect(perform).toHaveBeenCalledWith({
-			que: "flecha",
-			de: { tipo: "carta", id: 3 },
-			a: { tipo: "jugador", id: 2 },
-			tipo: "ataque",
+			type: "arrow",
+			from: { type: "card", id: 3 },
+			to: { type: "player", id: 2 },
+			kind: "attack",
 		});
 		expect(viewPlayer).not.toHaveBeenCalled();
-		expect(useScreen.getState().modo).toBeNull();
+		expect(useScreen.getState().mode).toBeNull();
 	});
 
 	it("the eye shows their board without finishing the arrow, to aim at one of their cards", () => {
-		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
+		useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" });
 		paint();
 		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
 		if (!eye) throw new Error("the eye is missing");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
-		expect(useScreen.getState().modo).not.toBeNull();
+		expect(useScreen.getState().mode).not.toBeNull();
 		// The board already being shown does not need it.
 		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
 	it("attaching only accepts cards: tapping still switches boards", () => {
-		useScreen.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
+		useScreen.getState().setMode({ kind: "adjuntar", card: 3 as CardId });
 		paint();
 		press(row("Bea"));
 		expect(viewPlayer).toHaveBeenCalledWith(2);
-		expect(useScreen.getState().modo).not.toBeNull();
+		expect(useScreen.getState().mode).not.toBeNull();
 	});
 
 	it("when folded, the bar leaves with an animation and afterwards only the button remains", () => {
 		vi.useFakeTimers();
 		try {
-			useUi.getState().setMesa({ reducirAnimaciones: false });
+			useUi.getState().setTableSettings({ reduceMotion: false });
 			paint();
 			const collapse = stage.querySelector('[aria-label="Fold the player bar"]');
 			if (!collapse) throw new Error("the fold button is missing");
@@ -149,10 +149,12 @@ describe("the mobile seat bar", () => {
 		if (!collapse) throw new Error("the fold button is missing");
 		press(collapse);
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
-		act(() => useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" }));
+		act(() =>
+			useScreen.getState().setMode({ kind: "flecha", source: 3 as CardId, arrow: "attack" }),
+		);
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(true);
 		// When it ends it goes back to how it was.
-		act(() => useScreen.getState().setModo(null));
+		act(() => useScreen.getState().setMode(null));
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
 		press(stage.querySelector('[aria-label="Show the players"]') as Element);
 	});
@@ -160,15 +162,15 @@ describe("the mobile seat bar", () => {
 	it("shows how many attacks each player has", () => {
 		useTable.setState({
 			general: {
-				flechas: [
+				arrows: [
 					{
-						de: { tipo: "carta", id: 3 },
-						a: { tipo: "jugador", id: 2 },
-						tipo: "ataque",
-						deJugador: 1,
+						from: { type: "card", id: 3 },
+						to: { type: "player", id: 2 },
+						kind: "attack",
+						ofPlayer: 1,
 					},
 				],
-				turno: { activo: 1 },
+				turn: { activo: 1 },
 			},
 		} as never);
 		paint();

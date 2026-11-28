@@ -9,30 +9,30 @@ import type { PlayerId } from "@/bindings/PlayerId";
  * time of arrival, so that it expires.
  */
 export type LiveGhost = {
-	tablero: PlayerId;
+	board: PlayerId;
 	/** The card being dragged (`null`: just the cursor). */
-	carta: CardId | null;
+	card: CardId | null;
 	/** The other cards dragged along with it (in a pile). */
 	mas: CardId[];
 	/** Engine position, 0–10,000. */
 	x: number;
 	y: number;
 	/** `performance.now()` of when it arrived. */
-	visto: number;
+	seen: number;
 	/** Where each dragged card was when the drag was first seen. */
-	origenes: Record<number, Origin>;
+	origins: Record<number, Origin>;
 };
 
 /** Where a card is on the table (zone and position), to know whether it has already moved. */
-export type Origin = { zona: string; x: number | null; y: number | null };
+export type Origin = { zone: string; x: number | null; y: number | null };
 
 /** The spot of a card in the view. */
-export function originOf(c: { zona: unknown; pos: { x: number; y: number } | null }): Origin {
-	return { zona: JSON.stringify(c.zona), x: c.pos?.x ?? null, y: c.pos?.y ?? null };
+export function originOf(c: { zone: unknown; pos: { x: number; y: number } | null }): Origin {
+	return { zone: JSON.stringify(c.zone), x: c.pos?.x ?? null, y: c.pos?.y ?? null };
 }
 
 function sameOrigin(a: Origin, b: Origin): boolean {
-	return a.zona === b.zona && a.x === b.x && a.y === b.y;
+	return a.zone === b.zone && a.x === b.x && a.y === b.y;
 }
 
 /**
@@ -49,26 +49,26 @@ export const DROP_MS = 5000;
  * `x`, `y` like a ghost).
  */
 export type DroppedCard = {
-	hasta: number;
-	origen: Origin;
-	donde?: { tablero: PlayerId; x: number; y: number };
+	until: number;
+	origin: Origin;
+	where?: { board: PlayerId; x: number; y: number };
 };
 
 /** Whether a dropped card is still in its old spot (its move has not arrived yet). */
 export function dropStillHolds(
 	s: DroppedCard,
-	c: { zona: unknown; pos: { x: number; y: number } | null },
+	c: { zone: unknown; pos: { x: number; y: number } | null },
 ) {
-	return sameOrigin(s.origen, originOf(c));
+	return sameOrigin(s.origin, originOf(c));
 }
 
 export type LivePing = {
 	id: number;
-	jugador: PlayerId;
-	carta: CardId | null;
+	player: PlayerId;
+	card: CardId | null;
 	a: PlayerId | null;
 	/** `performance.now()` until which the ring is shown. */
-	hasta: number;
+	until: number;
 };
 
 /** How long a ping's ring is shown. */
@@ -79,37 +79,37 @@ export const CARD_MS = 1000;
 export const CURSOR_MS = 5000;
 
 type LiveStore = {
-	fantasmas: Record<number, LiveGhost>;
-	soltadas: Record<number, DroppedCard>;
-	senales: LivePing[];
+	ghosts: Record<number, LiveGhost>;
+	dropped: Record<number, DroppedCard>;
+	signals: LivePing[];
 	/**
 	 * What `jugador` does. `origins` says where each card they drag is now (only used the first
 	 * time it is seen being dragged).
 	 */
-	fantasma: (
+	ghost: (
 		player: PlayerId,
-		f: Omit<LiveGhost, "visto" | "mas" | "origenes"> & { mas?: CardId[] },
+		f: Omit<LiveGhost, "seen" | "mas" | "origins"> & { mas?: CardId[] },
 		now: number,
 		origins?: Record<number, Origin>,
 	) => void;
 	/** My own cards that I have just dropped: they are hidden in their old spot until they move. */
-	soltar: (origins: Record<number, Origin>, now: number) => void;
-	senal: (player: PlayerId, card: CardId | null, a: PlayerId | null, now: number) => void;
+	drop: (origins: Record<number, Origin>, now: number) => void;
+	signal: (player: PlayerId, card: CardId | null, a: PlayerId | null, now: number) => void;
 	/** Removes what has already expired (and changes nothing if there is nothing). */
-	purgar: (now: number) => void;
+	purge: (now: number) => void;
 	/** The move was not made (rejected): what was dropped is shown again right away. */
-	olvidarSoltadas: () => void;
-	limpiar: () => void;
+	forgetDropped: () => void;
+	clear: () => void;
 };
 
 /** Whether a ghost is no longer valid at time `now`. */
 export function isExpired(f: LiveGhost, now: number): boolean {
-	return now - f.visto > (f.carta === null ? CURSOR_MS : CARD_MS);
+	return now - f.seen > (f.card === null ? CURSOR_MS : CARD_MS);
 }
 
 /** The cards a ghost drags. */
-export function ghostCards(f: Pick<LiveGhost, "carta" | "mas">): CardId[] {
-	return f.carta === null ? [] : [f.carta, ...f.mas];
+export function ghostCards(f: Pick<LiveGhost, "card" | "mas">): CardId[] {
+	return f.card === null ? [] : [f.card, ...f.mas];
 }
 
 /**
@@ -118,71 +118,71 @@ export function ghostCards(f: Pick<LiveGhost, "carta" | "mas">): CardId[] {
  * position. `current` is the card's spot now.
  */
 export function isInFlight(
-	s: Pick<LiveStore, "fantasmas" | "soltadas">,
+	s: Pick<LiveStore, "ghosts" | "dropped">,
 	id: CardId,
 	current: () => Origin,
 ): boolean {
-	for (const f of Object.values(s.fantasmas)) {
-		if (f.carta === id || f.mas.includes(id)) return true;
+	for (const f of Object.values(s.ghosts)) {
+		if (f.card === id || f.mas.includes(id)) return true;
 	}
-	const dropped = s.soltadas[id];
-	return dropped !== undefined && sameOrigin(dropped.origen, current());
+	const dropped = s.dropped[id];
+	return dropped !== undefined && sameOrigin(dropped.origin, current());
 }
 
 let nextNumber = 1;
 
 export const useLive = create<LiveStore>((set, get) => ({
-	fantasmas: {},
-	soltadas: {},
-	senales: [],
-	fantasma: (player, f, now, origins = {}) => {
-		const previous = get().fantasmas[player];
+	ghosts: {},
+	dropped: {},
+	signals: [],
+	ghost: (player, f, now, origins = {}) => {
+		const previous = get().ghosts[player];
 		const next = { ...f, mas: f.mas ?? [] };
 		const cards = ghostCards(next);
 		const placements: Record<number, Origin> = {};
 		for (const id of cards) {
-			const o = previous?.origenes[id] ?? origins[id];
+			const o = previous?.origins[id] ?? origins[id];
 			if (o) placements[id] = o;
 		}
 		// What they stopped dragging (dropped, and the move arrives right away) stays hidden in its
 		// old spot for a moment.
-		const drops = { ...get().soltadas };
+		const drops = { ...get().dropped };
 		for (const id of previous ? ghostCards(previous) : []) {
-			const o = previous?.origenes[id];
+			const o = previous?.origins[id];
 			if (o && previous && !cards.includes(id)) {
 				drops[id] = {
-					hasta: now + DROP_MS,
-					origen: o,
-					donde: { tablero: previous.tablero, x: previous.x, y: previous.y },
+					until: now + DROP_MS,
+					origin: o,
+					where: { board: previous.board, x: previous.x, y: previous.y },
 				};
 			}
 		}
 		for (const id of cards) delete drops[id];
 		set({
-			fantasmas: { ...get().fantasmas, [player]: { ...next, visto: now, origenes: placements } },
-			soltadas: drops,
+			ghosts: { ...get().ghosts, [player]: { ...next, seen: now, origins: placements } },
+			dropped: drops,
 		});
 	},
-	olvidarSoltadas: () => set({ soltadas: {} }),
-	soltar: (origins, now) => {
-		const drops = { ...get().soltadas };
+	forgetDropped: () => set({ dropped: {} }),
+	drop: (origins, now) => {
+		const drops = { ...get().dropped };
 		for (const [id, origin] of Object.entries(origins)) {
-			drops[Number(id)] = { hasta: now + DROP_MS, origen: origin };
+			drops[Number(id)] = { until: now + DROP_MS, origin: origin };
 		}
-		set({ soltadas: drops });
+		set({ dropped: drops });
 	},
-	senal: (player, card, a, now) =>
+	signal: (player, card, a, now) =>
 		set({
-			senales: [
-				...get().senales.filter((s) => s.hasta > now),
-				{ id: nextNumber++, jugador: player, carta: card, a, hasta: now + PING_MS },
+			signals: [
+				...get().signals.filter((s) => s.until > now),
+				{ id: nextNumber++, player: player, card: card, a, until: now + PING_MS },
 			],
 		}),
-	purgar: (now) => {
-		const { fantasmas: ghosts, senales: pings, soltadas: drops } = get();
+	purge: (now) => {
+		const { ghosts, signals: pings, dropped: drops } = get();
 		const liveGhosts = Object.entries(ghosts).filter(([, f]) => !isExpired(f, now));
-		const activePings = pings.filter((s) => s.hasta > now);
-		const activeDrops = Object.entries(drops).filter(([, x]) => x.hasta > now);
+		const activePings = pings.filter((s) => s.until > now);
+		const activeDrops = Object.entries(drops).filter(([, x]) => x.until > now);
 		if (
 			liveGhosts.length === Object.keys(ghosts).length &&
 			activePings.length === pings.length &&
@@ -191,10 +191,10 @@ export const useLive = create<LiveStore>((set, get) => ({
 			return;
 		}
 		set({
-			fantasmas: Object.fromEntries(liveGhosts),
-			senales: activePings,
-			soltadas: Object.fromEntries(activeDrops),
+			ghosts: Object.fromEntries(liveGhosts),
+			signals: activePings,
+			dropped: Object.fromEntries(activeDrops),
 		});
 	},
-	limpiar: () => set({ fantasmas: {}, senales: [], soltadas: {} }),
+	clear: () => set({ ghosts: {}, signals: [], dropped: {} }),
 }));

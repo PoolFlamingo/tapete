@@ -36,12 +36,12 @@ import { TurnAssists } from "./turn-assists";
 export function Boards({ deckIds }: { deckIds: string[] }) {
 	const { n, config } = useBoardLayout();
 	// Each board with its player's playmat (not the first one's).
-	const seats = useTable(useShallow((s) => s.asientos));
+	const seats = useTable(useShallow((s) => s.seats));
 	const viewing = useTable(boardOf);
 	const deckId = boardDeck(deckIds, seats, viewing);
 	// A single board: with one player, in "one board only" and on mobile (where the
 	// others are not painted even as miniatures: the seat bar switches them).
-	if (n < 2 || config.modo === "unico" || config.modo === "movil") {
+	if (n < 2 || config.mode === "single" || config.mode === "mobile") {
 		return (
 			<div className="relative size-full">
 				<Board deckId={deckId} />
@@ -62,20 +62,20 @@ export function Boards({ deckIds }: { deckIds: string[] }) {
 function BoardControls() {
 	const me = useTable(controlsOwner);
 	const viewing = useTable(boardOf);
-	const other = useTable((s) => viewing !== me && s.jugadores[viewing] != null);
+	const other = useTable((s) => viewing !== me && s.players[viewing] != null);
 	// The turn assists are for whoever plays: in a replay there is nobody.
-	const replaying = useReplay((s) => s.activa !== null);
+	const replaying = useReplay((s) => s.isActive !== null);
 	return (
 		<div
 			className="absolute right-3 z-[7000] flex flex-col items-end gap-1.5"
 			style={{ bottom: "calc(min(220px, max(90px, 22%)) + 24px)" }}
 		>
-			<ChatBubble jugador={me} />
+			<ChatBubble player={me} />
 			<PlanarPanel />
 			<SchemesPanel />
 			{!replaying && <TurnAssists />}
-			<PingBadge jugador={me} />
-			{other ? <PlayerLife jugador={viewing} ajena conNombre /> : <PlayerLife jugador={me} />}
+			<PingBadge player={me} />
+			{other ? <PlayerLife player={viewing} foreign withName /> : <PlayerLife player={me} />}
 		</div>
 	);
 }
@@ -87,22 +87,20 @@ const TAB_MARGIN = 16;
 
 function MultipleBoards({ deckId }: { deckId: string | null }) {
 	const { t } = useLang();
-	const { config, cambiar: change } = useBoardLayout();
+	const { config, change } = useBoardLayout();
 	const stage = useRef<HTMLDivElement>(null);
 	const [size, setSize] = useState({ w: 0, h: 0 });
-	const seats = useTable(useShallow((s) => s.asientos));
-	const realMe = useTable((s) => s.yo);
+	const seats = useTable(useShallow((s) => s.seats));
+	const realMe = useTable((s) => s.me);
 	const large = useTable(boardOf);
-	const teamsByPlayer = useTable(
-		useShallow((s) => seats.map((id) => s.jugadores[id]?.equipo ?? null)),
-	);
-	const online = useNet((s) => s.papel !== null);
+	const teamsByPlayer = useTable(useShallow((s) => seats.map((id) => s.players[id]?.team ?? null)));
+	const online = useNet((s) => s.role !== null);
 	// In a replay the bar is its own, which is not hidden.
-	const replaying = useReplay((s) => s.activa !== null);
-	const barHidden = useUi((s) => s.mesa.barraOculta) && !replaying;
+	const replaying = useReplay((s) => s.isActive !== null);
+	const barHidden = useUi((s) => s.table.barHidden) && !replaying;
 	const largeColor = useTable((s) => {
-		const j = s.jugadores[large];
-		const e = j?.equipo != null ? s.general?.equipos.find((x) => x.id === j.equipo) : undefined;
+		const j = s.players[large];
+		const e = j?.team != null ? s.general?.teams.find((x) => x.id === j.team) : undefined;
 		return e?.color ?? j?.color ?? "transparent";
 	});
 
@@ -148,12 +146,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 			if (!r) return;
 			const screen: Rect = { x: 0, y: 0, w: r.width, h: r.height };
 			change({
-				proporcion: ratioFromPointer(
-					screen,
-					ev.clientX - r.left,
-					ev.clientY - r.top,
-					config.vertical,
-				),
+				ratio: ratioFromPointer(screen, ev.clientX - r.left, ev.clientY - r.top, config.vertical),
 			});
 		};
 		const handlePointerUp = () => {
@@ -207,11 +200,11 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 								className="absolute"
 								style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
 							>
-								<MiniBoard jugador={id} w={r.w} h={r.h} />
+								<MiniBoard player={id} w={r.w} h={r.h} />
 							</div>
 						);
 					})}
-				{size.w > 0 && config.modo === "dividido" && rects.length === 2 && (
+				{size.w > 0 && config.mode === "split" && rects.length === 2 && (
 					<div
 						role="separator"
 						tabIndex={0}
@@ -219,7 +212,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 						aria-orientation={config.vertical ? "vertical" : "horizontal"}
 						aria-valuemin={Math.round(MIN_RATIO * 100)}
 						aria-valuemax={Math.round(MAX_RATIO * 100)}
-						aria-valuenow={Math.round(clampRatio(config.proporcion) * 100)}
+						aria-valuenow={Math.round(clampRatio(config.ratio) * 100)}
 						onPointerDown={drag}
 						onKeyDown={(e) => {
 							const step =
@@ -230,7 +223,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 										: 0;
 							if (step === 0) return;
 							e.preventDefault();
-							change({ proporcion: clampRatio(config.proporcion + step) });
+							change({ ratio: clampRatio(config.ratio + step) });
 						}}
 						className="absolute z-[6500] rounded bg-white/0 transition hover:bg-primary/60 focus-visible:bg-primary/60 focus-visible:outline-none"
 						style={

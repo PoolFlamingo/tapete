@@ -37,14 +37,14 @@ import { Toolbar } from "./toolbar";
  * deck away with its images (`.pbdeck`) and free the space of the images nobody uses any more.
  */
 export function LibraryScreen() {
-	const { t, mensaje: message } = useLang();
-	const mobile = useFormFactor().tamano === "movil";
+	const { t, message } = useLang();
+	const mobile = useFormFactor().size === "movil";
 	const current = useDeck((s) => s.deck?.id ?? null);
 	const decks = useLibrary((s) => s.decks);
 	const prefs = usePrefs();
-	const { filtros: filters, ponerFiltros: updateFilters } = useFilters();
+	const { filters, setFilters: updateFilters } = useFilters();
 	const organized = useOrganized();
-	const { enPantalla: onScreen } = organized;
+	const { onScreen } = organized;
 	const tagsUi = useTagsUi();
 	const deckName = useDeckName();
 
@@ -67,7 +67,7 @@ export function LibraryScreen() {
 	useEffect(() => {
 		useLibrary
 			.getState()
-			.cargar()
+			.load()
 			.catch((e) => toast.error(message(e)));
 	}, [message]);
 
@@ -80,22 +80,22 @@ export function LibraryScreen() {
 		);
 	}, [decks]);
 
-	const refresh = () => useLibrary.getState().refrescar();
-	const reload = () => useLibrary.getState().cargar();
+	const refresh = () => useLibrary.getState().refresh();
+	const reload = () => useLibrary.getState().load();
 
 	const open = guarded(async (id: string) => {
 		await openDeck(id);
-		useUi.getState().setVista("deck");
+		useUi.getState().setView("deck");
 	});
 
 	const next = guarded(async () => {
 		await saveNow();
 		const d = await call("deck_create", { name: t("Untitled deck") });
 		// If a tag is being viewed, the new deck is born with it.
-		if (filters.etiquetas.length === 1)
-			await call("deck_tags_set", { decks: [d.id], add: filters.etiquetas, remove: [] });
+		if (filters.tags.length === 1)
+			await call("deck_tags_set", { decks: [d.id], add: filters.tags, remove: [] });
 		await openDeck(d.id);
-		useUi.getState().setVista("deck");
+		useUi.getState().setView("deck");
 	});
 
 	const duplicate = guarded(async (d: DeckSummary) => {
@@ -141,27 +141,27 @@ export function LibraryScreen() {
 		if (!path) return;
 		// Shows what it brings and asks (with proxies or originals only, and whether you already have
 		// it): the same dialog as when receiving from another device.
-		useTransferUi.getState().abrirImportar(path);
+		useTransferUi.getState().openImport(path);
 	});
 
 	const openFreeSpace = () => setFreeing(true);
 
 	const actions: Actions = {
-		abrir: open,
-		propiedades: setPropertiesId,
-		renombrar: setRename,
-		duplicar: duplicate,
-		exportar: exportPackage,
-		borrar: setToRemove,
-		nuevaEtiqueta: (ids) => tagsUi.editar({ tipo: "nueva", para: ids }),
-		seleccion: selection,
+		open: open,
+		properties: setPropertiesId,
+		rename: setRename,
+		duplicate: duplicate,
+		exportDeck: exportPackage,
+		remove: setToRemove,
+		newTag: (ids) => tagsUi.edit({ kind: "nueva", to: ids }),
+		selection: selection,
 	};
 
 	const sel: DeckSelection = {
-		seleccion: selection,
-		casillas: true,
-		abierto: current,
-		pulsar: (id, e) => {
+		selection: selection,
+		slots: true,
+		isOpen: current,
+		press: (id, e) => {
 			const what = clickIntent(selection.length, e);
 			if (what === "tramo") {
 				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
@@ -173,7 +173,7 @@ export function LibraryScreen() {
 				open(id);
 			}
 		},
-		alternar: (id, e) => {
+		toggle: (id, e) => {
 			if (e?.shiftKey) {
 				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
 				return;
@@ -183,15 +183,15 @@ export function LibraryScreen() {
 		},
 		// With a finger: long-pressing a deck enters selection mode with it selected; afterwards taps
 		// add or remove (`pulsar`, with something selected).
-		entrarSeleccion: (id) => {
+		enterSelection: (id) => {
 			setSelection((s) => enterSelection(s, id));
 			anchor.current = id;
 		},
-		marcar: (ids, enabled) =>
+		toggleMark: (ids, enabled) =>
 			setSelection((s) =>
 				enabled ? [...new Set([...s, ...ids])] : s.filter((x) => !ids.includes(x)),
 			),
-		abrir: open,
+		open: open,
 	};
 
 	// Keyboard: Ctrl+F searches, Ctrl+A selects everything visible, Esc releases, Del deletes.
@@ -207,8 +207,8 @@ export function LibraryScreen() {
 				searchRef.current?.focus();
 				searchRef.current?.select();
 			} else if (typing) {
-				if (e.key === "Escape" && el === searchRef.current && filters.texto) {
-					updateFilters({ texto: "" });
+				if (e.key === "Escape" && el === searchRef.current && filters.text) {
+					updateFilters({ text: "" });
 				}
 			} else if (ctrl && e.key.toLowerCase() === "a") {
 				e.preventDefault();
@@ -221,7 +221,7 @@ export function LibraryScreen() {
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [onScreen, selection, filters.texto, updateFilters]);
+	}, [onScreen, selection, filters.text, updateFilters]);
 
 	return (
 		<DeckActionsContext.Provider value={actions}>
@@ -229,8 +229,8 @@ export function LibraryScreen() {
 				<section className="flex h-full min-h-0 flex-col">
 					<Toolbar
 						ref={searchRef}
-						titulo={t("Library")}
-						acciones={
+						title={t("Library")}
+						actions={
 							mobile ? (
 								<Button size="sm" onClick={next}>
 									<Icon icon="lucide:plus" />
@@ -255,14 +255,10 @@ export function LibraryScreen() {
 						}
 						menu={
 							<>
+								<MenuRow icon="lucide:import" text={t("Import .pbdeck")} onClick={importPackage} />
 								<MenuRow
-									icono="lucide:import"
-									texto={t("Import .pbdeck")}
-									onClick={importPackage}
-								/>
-								<MenuRow
-									icono="lucide:hard-drive-download"
-									texto={t("Free up space")}
+									icon="lucide:hard-drive-download"
+									text={t("Free up space")}
 									onClick={openFreeSpace}
 								/>
 							</>
@@ -270,23 +266,23 @@ export function LibraryScreen() {
 					/>
 					<div className="flex min-h-0 flex-1">
 						{/* Mobile: the sidebar is a sheet (opened with “Tags”). */}
-						{(prefs.lateral || mobile) && (
+						{(prefs.sidebar || mobile) && (
 							<Sidebar
-								onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: selection })}
-								onEditarEtiqueta={(tag) => tagsUi.editar({ tipo: "editar", tag })}
-								onBorrarEtiqueta={tagsUi.borrar}
+								onNewTag={() => tagsUi.edit({ kind: "nueva", to: selection })}
+								onEditTag={(tag) => tagsUi.edit({ kind: "editar", tag })}
+								onRemoveTag={tagsUi.remove}
 							/>
 						)}
 						<DecksArea
 							org={organized}
-							flotante={
+							floating={
 								selection.length > 0 && (
 									<SelectionBar
-										seleccion={selection}
+										selection={selection}
 										visibles={onScreen}
-										onTodos={() => setSelection(onScreen)}
-										onSoltar={() => setSelection([])}
-										onBorrar={() => setToRemove(selection)}
+										onAll={() => setSelection(onScreen)}
+										onDrop={() => setSelection([])}
+										onRemove={() => setToRemove(selection)}
 									/>
 								)
 							}
@@ -296,25 +292,25 @@ export function LibraryScreen() {
 
 				<RenameDialog
 					deck={rename}
-					onCerrar={() => setRename(null)}
-					onHecho={guarded(async (id: string, name: string) => {
+					onClose={() => setRename(null)}
+					onDone={guarded(async (id: string, name: string) => {
 						await call("deck_rename", { id, name: name });
 						if (id === useDeck.getState().deck?.id)
-							useDeck.getState().setSinHistorial({ name: name });
+							useDeck.getState().setWithoutHistory({ name: name });
 						await refresh();
 					})}
 				/>
-				<FreeSpaceDialog abierto={freeing} onCerrar={() => setFreeing(false)} />
+				<FreeSpaceDialog isOpen={freeing} onClose={() => setFreeing(false)} />
 				<PropertiesDialog
 					id={propertiesId}
-					onCerrar={() => setPropertiesId(null)}
-					onNuevaEtiqueta={(deckIds) => tagsUi.editar({ tipo: "nueva", para: deckIds })}
+					onClose={() => setPropertiesId(null)}
+					onNewTag={(deckIds) => tagsUi.edit({ kind: "nueva", to: deckIds })}
 				/>
-				{tagsUi.dialogos}
+				{tagsUi.dialogs}
 				<ConfirmDelete
 					ids={remove}
-					onCerrar={() => setToRemove(null)}
-					onConfirmar={guarded(async () => {
+					onClose={() => setToRemove(null)}
+					onConfirm={guarded(async () => {
 						if (!remove) return;
 						const isOpen = useDeck.getState().deck?.id;
 						for (const id of remove) await call("deck_delete", { id });
@@ -333,17 +329,17 @@ export function LibraryScreen() {
 
 /** The strip at the top when there are selected decks. */
 function SelectionBar({
-	seleccion: selection,
+	selection,
 	visibles: visibleList,
-	onTodos: onSelectAll,
-	onSoltar: onClear,
-	onBorrar: onRemove,
+	onAll: onSelectAll,
+	onDrop: onClear,
+	onRemove,
 }: {
-	seleccion: string[];
+	selection: string[];
 	visibles: string[];
-	onTodos: () => void;
-	onSoltar: () => void;
-	onBorrar: () => void;
+	onAll: () => void;
+	onDrop: () => void;
+	onRemove: () => void;
 }) {
 	const { t } = useLang();
 	const decks = useLibrary((s) => s.decks) ?? [];
@@ -351,7 +347,7 @@ function SelectionBar({
 	const first = chosen[0];
 	const allFavorites = chosen.length > 0 && chosen.every((d) => d.pinned);
 	const missing = visibleList.some((id) => !selection.includes(id));
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	const favoriteLabel = allFavorites ? t("Remove from favourites") : t("Add to favourites");
 	return (
 		<div
@@ -384,7 +380,7 @@ function SelectionBar({
 					size={mobile ? "icon-xs" : "xs"}
 					variant="ghost"
 					aria-label={favoriteLabel}
-					onClick={() => void useLibrary.getState().favorito(selection, !allFavorites)}
+					onClick={() => void useLibrary.getState().favorite(selection, !allFavorites)}
 				>
 					<Icon
 						icon="lucide:star"
@@ -420,12 +416,12 @@ function SelectionBar({
 
 function ConfirmDelete({
 	ids,
-	onCerrar: onClose,
-	onConfirmar: onConfirm,
+	onClose,
+	onConfirm,
 }: {
 	ids: string[] | null;
-	onCerrar: () => void;
-	onConfirmar: () => void;
+	onClose: () => void;
+	onConfirm: () => void;
 }) {
 	const { t } = useLang();
 	const decks = useLibrary((s) => s.decks) ?? [];
@@ -433,33 +429,33 @@ function ConfirmDelete({
 	const only = ids?.length === 1 ? decks.find((d) => d.id === ids[0]) : undefined;
 	return (
 		<ConfirmDialog
-			abierto={ids !== null}
-			onCerrar={onClose}
-			titulo={
+			isOpen={ids !== null}
+			onClose={onClose}
+			title={
 				only
 					? t("Delete “{n}”?", { n: deckName(only.name) })
 					: t("Delete {n} decks?", { n: ids?.length ?? 0 })
 			}
-			descripcion={
+			description={
 				only
 					? t("The deck is removed from the library. This can't be undone.")
 					: t("The decks are removed from the library. This can't be undone.")
 			}
-			accion={t("Delete")}
-			destructiva
-			onConfirmar={onConfirm}
+			action={t("Delete")}
+			destructive
+			onConfirm={onConfirm}
 		/>
 	);
 }
 
 function RenameDialog({
 	deck,
-	onCerrar: onClose,
-	onHecho: onDone,
+	onClose,
+	onDone,
 }: {
 	deck: DeckSummary | null;
-	onCerrar: () => void;
-	onHecho: (id: string, name: string) => void;
+	onClose: () => void;
+	onDone: (id: string, name: string) => void;
 }) {
 	const { t } = useLang();
 	const deckName = useDeckName();
@@ -472,7 +468,7 @@ function RenameDialog({
 	};
 	return (
 		<Dialog open={deck !== null} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
+			<AdaptiveDialog compact className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Rename deck")}</DialogTitle>
 				</DialogHeader>

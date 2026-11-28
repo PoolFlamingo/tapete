@@ -68,15 +68,15 @@ export function NetIdentity() {
 				</Button>
 			</div>
 			<ConfirmDialog
-				abierto={path !== null}
-				onCerrar={() => setPath(null)}
-				titulo={t("Change the identity?")}
-				descripcion={t(
+				isOpen={path !== null}
+				onClose={() => setPath(null)}
+				title={t("Change the identity?")}
+				description={t(
 					"This computer will take on the identity in the file. The current one is kept as a backup in the app's data folder.",
 				)}
-				accion={t("Change")}
-				destructiva
-				onConfirmar={() => void importDeck()}
+				action={t("Change")}
+				destructive
+				onConfirm={() => void importDeck()}
 			/>
 		</>
 	);

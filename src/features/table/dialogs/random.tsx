@@ -29,32 +29,32 @@ export function RandomDialog() {
 	const [untilLoss, setUntilLoss] = useState(false);
 	// The last random event (with who rolled, to paint their dice).
 	const last = useTable((s) => {
-		for (let i = s.registro.length - 1; i >= 0; i--) {
-			const ev = s.registro[i];
-			const c = ev?.cambio;
-			if (c && (c.tipo === "dados" || c.tipo === "monedas" || c.tipo === "dadoPlanar")) return ev;
+		for (let i = s.log.length - 1; i >= 0; i--) {
+			const ev = s.log[i];
+			const c = ev?.change;
+			if (c && (c.type === "dice" || c.type === "coins" || c.type === "planarDie")) return ev;
 		}
 		return null;
 	});
 	// Rolling closes it: the roll and its result show over the table (`dice/layer.tsx`).
 	const launch = (a: Parameters<typeof perform>[0]) =>
-		void perform(a).then((ok) => ok && useScreen.getState().abrir(null));
-	const rollDice = (dice: [number, number][]) => launch({ que: "tirarDados", dados: dice });
+		void perform(a).then((ok) => ok && useScreen.getState().open(null));
+	const rollDice = (dice: [number, number][]) => launch({ type: "rollDice", dice: dice });
 	return (
-		<Dialog open onOpenChange={(o) => !o && useScreen.getState().abrir(null)}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+		<Dialog open onOpenChange={(o) => !o && useScreen.getState().open(null)}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Dice and coins")}</DialogTitle>
 					<DialogDescription>{t("The result also appears in the game log.")}</DialogDescription>
 				</DialogHeader>
-				<LastRoll ultimo={last} />
+				<LastRoll last={last} />
 				<section className="flex flex-col gap-1.5">
 					<h4 className="text-xs font-semibold">{t("Coin")}</h4>
 					<div className="flex flex-wrap items-center gap-2.5 text-xs">
 						<Button
 							size="sm"
 							onClick={() =>
-								launch({ que: "moneda", cuantas: 1, hastaPerder: untilLoss, pulgares: thumbs })
+								launch({ type: "coin", count: 1, untilLost: untilLoss, thumbs: thumbs })
 							}
 						>
 							<Icon icon="game-icons:two-coins" className="size-3.5" />
@@ -67,12 +67,12 @@ export function RandomDialog() {
 						<label className="flex items-center gap-1.5">
 							{t("Krark's Thumbs")}
 							<NumberField
-								valor={thumbs}
+								value={thumbs}
 								onChange={(v) => setThumbs(v ?? 0)}
 								min={0}
 								max={4}
-								paso={1}
-								ancho="w-14"
+								step={1}
+								width="w-14"
 							/>
 						</label>
 					</div>
@@ -88,27 +88,27 @@ export function RandomDialog() {
 						<Button size="sm" variant="outline" onClick={() => rollDice([[100, 1]])}>
 							d100
 						</Button>
-						<Button size="sm" variant="outline" onClick={() => launch({ que: "dadoPlanar" })}>
+						<Button size="sm" variant="outline" onClick={() => launch({ type: "planarDie" })}>
 							{t("Planar die")}
 						</Button>
 					</div>
 				</section>
 				<section className="flex items-center gap-2.5 text-xs">
 					<NumberField
-						valor={n}
+						value={n}
 						onChange={(v) => setN(v ?? 1)}
 						min={1}
 						max={100}
-						paso={1}
-						ancho="w-16"
+						step={1}
+						width="w-16"
 						ariaLabel={t("How many dice")}
 					/>
 					<span>{t("dice of")}</span>
 					<SelectField<string>
-						valor={String(faces)}
+						value={String(faces)}
 						onChange={(v) => setFaces(Number(v))}
-						opciones={[...DICE, 100].map((d) => ({ valor: String(d), etiqueta: `d${d}` }))}
-						ancho="w-20"
+						options={[...DICE, 100].map((d) => ({ value: String(d), label: `d${d}` }))}
+						width="w-20"
 					/>
 					<Button size="sm" onClick={() => rollDice([[faces, n]])}>
 						<Icon icon="game-icons:rolling-dices" className="size-3.5" />
@@ -126,34 +126,34 @@ export function RandomDialog() {
  * and, underneath, what is not visible on the pieces: the sum or the face of the
  * planar die.
  */
-function LastRoll({ ultimo: last }: { ultimo: Event | null }) {
+function LastRoll({ last }: { last: Event | null }) {
 	const { t } = useLang();
 	const roll = useMemo(() => (last ? rollFrom(last) : null), [last]);
-	const { estilo: style } = useStyleFor(roll?.actor ?? null);
+	const { style } = useStyleFor(roll?.actor ?? null);
 	if (!roll) return null;
-	const c = roll.cambio;
-	const sum = c.tipo === "dados" ? c.tiradas.reduce((a, x) => a + x.valor, 0) : 0;
+	const c = roll.change;
+	const sum = c.type === "dice" ? c.rolls.reduce((a, x) => a + x.value, 0) : 0;
 	return (
 		<div className="flex flex-col items-center gap-1 rounded-lg bg-muted/50">
-			<LiveRoll tirada={roll} estilo={style} sonido={false} className="h-40 w-full" />
-			{c.tipo === "dados" && (
+			<LiveRoll roll={roll} style={style} sound={false} className="h-40 w-full" />
+			{c.type === "dice" && (
 				<span className="pb-2 text-xs text-muted-foreground">
-					{c.tiradas.length > 1 || c.tiradas.some((x) => x.caras === 100)
-						? `${c.tiradas.map((x) => x.valor).join(" · ")} — ${t("Sum: {n}", { n: sum })}`
-						: c.tiradas.map((x) => x.valor).join(" · ")}
+					{c.rolls.length > 1 || c.rolls.some((x) => x.faces === 100)
+						? `${c.rolls.map((x) => x.value).join(" · ")} — ${t("Sum: {n}", { n: sum })}`
+						: c.rolls.map((x) => x.value).join(" · ")}
 				</span>
 			)}
-			{c.tipo === "dadoPlanar" && (
+			{c.type === "planarDie" && (
 				<span className="pb-2 text-xs">
 					<span className="font-semibold">
-						{c.cara === "planeswalk"
+						{c.face === "planeswalk"
 							? t("Planeswalk")
-							: c.cara === "caos"
+							: c.face === "chaos"
 								? t("Chaos")
 								: t("Blank")}
 					</span>
 					<span className="ml-2 text-muted-foreground">
-						{t("This roll cost {n}", { n: c.coste })}
+						{t("This roll cost {n}", { n: c.cost })}
 					</span>
 				</span>
 			)}

@@ -38,24 +38,24 @@ import {
 import { type TableDialog, useScreen } from "../screen";
 import { prettyKey, SHORTCUTS } from "../shortcuts";
 
-const close = () => useScreen.getState().abrir(null);
+const close = () => useScreen.getState().open(null);
 
 /** Asks for a number (mill N, draw N, damage…). */
-export function NumberDialog({ d }: { d: Extract<TableDialog, { tipo: "numero" }> }) {
+export function NumberDialog({ d }: { d: Extract<TableDialog, { kind: "numero" }> }) {
 	const { t } = useLang();
-	const [text, setText] = useState(String(d.inicial));
+	const [text, setText] = useState(String(d.initial));
 	const n = Number.parseInt(text, 10);
 	const valid = Number.isFinite(n) && n !== 0 && Math.abs(n) <= 1000;
 	const ok = () => {
 		if (!valid) return;
 		close();
-		d.hacer(n);
+		d.run(n);
 	};
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-xs" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-xs" unsavedChanges={false}>
 				<DialogHeader>
-					<DialogTitle>{d.titulo}</DialogTitle>
+					<DialogTitle>{d.title}</DialogTitle>
 				</DialogHeader>
 				<Input
 					autoFocus
@@ -80,19 +80,19 @@ export function NumberDialog({ d }: { d: Extract<TableDialog, { tipo: "numero" }
 }
 
 /** Asks for a text (ability to the stack). */
-export function TextDialog({ d }: { d: Extract<TableDialog, { tipo: "texto" }> }) {
+export function TextDialog({ d }: { d: Extract<TableDialog, { kind: "texto" }> }) {
 	const { t } = useLang();
 	const [text, setText] = useState("");
 	const ok = () => {
 		if (!text.trim()) return;
 		close();
-		d.hacer(text.trim());
+		d.run(text.trim());
 	};
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>{d.titulo}</DialogTitle>
+					<DialogTitle>{d.title}</DialogTitle>
 				</DialogHeader>
 				<Input
 					autoFocus
@@ -117,10 +117,10 @@ export function TextDialog({ d }: { d: Extract<TableDialog, { tipo: "texto" }> }
 
 /** Add a counter: the kind (from the list or typed) and how many. */
 export function CounterDialog({
-	cartas: cards,
+	cards,
 	temporal: initialTemporary = false,
 }: {
-	cartas: CardId[];
+	cards: CardId[];
 	temporal?: boolean;
 }) {
 	const { t, lang } = useLang();
@@ -132,9 +132,9 @@ export function CounterDialog({
 	const [text, setText] = useState("");
 	const [n, setN] = useState(1);
 	const [temporary, setTemporary] = useState(initialTemporary);
-	const custom = useUi((s) => s.mesa.contadoresPropios);
-	const favorites = useUi((s) => s.mesa.contadoresFavoritos);
-	const setTableSettings = useUi((s) => s.setMesa);
+	const custom = useUi((s) => s.table.customCounters);
+	const favorites = useUi((s) => s.table.favoriteCounters);
+	const setTableSettings = useUi((s) => s.setTableSettings);
 	// Typed text that matches one in the catalog ("shield") is that one, not a custom one.
 	const chosen = typedKind(kind, t);
 	const isFavorite = chosen !== "" && favorites.includes(chosen);
@@ -143,53 +143,53 @@ export function CounterDialog({
 		close();
 		// One typed by hand that is not in the catalog is remembered, temporary or not.
 		const added = rememberCustom(custom, chosen);
-		if (added !== custom) setTableSettings({ contadoresPropios: added });
+		if (added !== custom) setTableSettings({ customCounters: added });
 		void perform({
-			que: "contador",
-			cartas: cards,
-			tipo: withTemporary(chosen, temporary),
+			type: "counter",
+			cards: cards,
+			kind: withTemporary(chosen, temporary),
 			delta: n,
 		});
 	};
 	const forget = () => {
 		setTableSettings({
-			contadoresPropios: custom.filter((x) => x !== chosen),
-			contadoresFavoritos: favorites.filter((x) => x !== chosen),
+			customCounters: custom.filter((x) => x !== chosen),
+			favoriteCounters: favorites.filter((x) => x !== chosen),
 		});
 		setKind("+1/+1");
 		setText("");
 	};
 	const withName = (kinds: string[]) =>
-		kinds.map((kind) => ({ tipo: kind, nombre: counterName(kind, t) }));
+		kinds.map((kind) => ({ kind: kind, name: counterName(kind, t) }));
 	const filter = text.trim().toLowerCase();
 	const sections = [
-		{ titulo: t("Favourites"), items: withName(favorites), ordenar: false },
-		{ titulo: t("Your counters"), items: withName(custom), ordenar: false },
-		{ titulo: t("Common##usual"), items: CARD_COUNTERS, ordenar: false, traducir: true },
-		{ titulo: t("Mana"), items: MANA_COUNTERS, ordenar: false, traducir: true },
+		{ title: t("Favourites"), items: withName(favorites), sorted: false },
+		{ title: t("Your counters"), items: withName(custom), sorted: false },
+		{ title: t("Common##usual"), items: CARD_COUNTERS, sorted: false, translate: true },
+		{ title: t("Mana"), items: MANA_COUNTERS, sorted: false, translate: true },
 		{
-			titulo: t("Power and toughness"),
-			items: PT_COUNTERS.map((c) => ({ tipo: c, nombre: c })),
-			ordenar: false,
+			title: t("Power and toughness"),
+			items: PT_COUNTERS.map((c) => ({ kind: c, name: c })),
+			sorted: false,
 		},
-		{ titulo: t("Other counters"), items: OTHER_COUNTERS, ordenar: true, traducir: true },
+		{ title: t("Other counters"), items: OTHER_COUNTERS, sorted: true, translate: true },
 	]
 		.map((section) => ({
 			...section,
 			items: section.items
-				.map((c) => ({ tipo: c.tipo, nombre: section.traducir ? t(c.nombre) : c.nombre }))
-				.sort((a, b) => (section.ordenar ? a.nombre.localeCompare(b.nombre, localeOf(lang)) : 0))
+				.map((c) => ({ kind: c.kind, name: section.translate ? t(c.name) : c.name }))
+				.sort((a, b) => (section.sorted ? a.name.localeCompare(b.name, localeOf(lang)) : 0))
 				.filter(
 					(c) =>
 						filter === "" ||
-						c.tipo.toLowerCase().includes(filter) ||
-						c.nombre.toLowerCase().includes(filter),
+						c.kind.toLowerCase().includes(filter) ||
+						c.name.toLowerCase().includes(filter),
 				),
 		}))
 		.filter((section) => section.items.length > 0);
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Add counter")}</DialogTitle>
 				</DialogHeader>
@@ -212,7 +212,7 @@ export function CounterDialog({
 							aria-label={isFavorite ? t("Remove from favourites") : t("Add to favourites")}
 							aria-pressed={isFavorite}
 							onClick={() =>
-								setTableSettings({ contadoresFavoritos: toggleFavorite(favorites, chosen) })
+								setTableSettings({ favoriteCounters: toggleFavorite(favorites, chosen) })
 							}
 						>
 							<Icon icon={isFavorite ? "lucide:star-off" : "lucide:star"} />
@@ -230,30 +230,30 @@ export function CounterDialog({
 							</Button>
 						</WithTooltip>
 					)}
-					<NumberField valor={n} onChange={(v) => setN(v ?? 0)} paso={1} ariaLabel={t("Amount")} />
+					<NumberField value={n} onChange={(v) => setN(v ?? 0)} step={1} ariaLabel={t("Amount")} />
 				</div>
 				<SwitchRow
-					etiqueta={t("Temporary")}
-					ayuda={t("Lost at the end of the turn.")}
-					valor={temporary}
+					label={t("Temporary")}
+					help={t("Lost at the end of the turn.")}
+					value={temporary}
 					onChange={setTemporary}
 				/>
 				<ScrollArea viewportClassName="max-h-[40vh]">
 					<div className="flex flex-col gap-2.5 p-1">
 						{sections.map((section) => (
-							<div key={section.titulo} className="flex flex-col gap-1.5">
+							<div key={section.title} className="flex flex-col gap-1.5">
 								<span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-									{section.titulo}
+									{section.title}
 								</span>
 								<div className="flex flex-wrap gap-1.5">
 									{section.items.map((c) => (
 										<Button
-											key={c.tipo}
+											key={c.kind}
 											size="sm"
-											variant={chosen === c.tipo ? "default" : "outline"}
-											onClick={() => setKind(c.tipo)}
+											variant={chosen === c.kind ? "default" : "outline"}
+											onClick={() => setKind(c.kind)}
 										>
-											{c.nombre}
+											{c.name}
 										</Button>
 									))}
 								</div>
@@ -274,7 +274,7 @@ export function CounterDialog({
 	);
 }
 
-type CounterRow = { tipo: string; n: number; clave: boolean };
+type CounterRow = { kind: string; n: number; key: boolean };
 
 /**
  * **Edit a card's counters** without removing and adding them again: change the
@@ -282,44 +282,44 @@ type CounterRow = { tipo: string; n: number; clave: boolean };
  * permanent into temporary (lost at the end of the turn) and back. They appear
  * in two groups; the keyword ones have no amount.
  */
-export function EditCountersDialog({ carta: card }: { carta: CardId }) {
+export function EditCountersDialog({ card }: { card: CardId }) {
 	const { t } = useLang();
-	const c = useTable((s) => s.cartas[card]);
+	const c = useTable((s) => s.cards[card]);
 	useEffect(() => {
 		if (!c) close();
 	}, [c]);
 	if (!c) return null;
 	const rows: CounterRow[] = [
-		...Object.entries(c.contadores).map(([kind, n]) => ({ tipo: kind, n, clave: false })),
-		...c.palabrasClave.map((kind) => ({ tipo: kind, n: 1, clave: true })),
+		...Object.entries(c.counters).map(([kind, n]) => ({ kind, n, key: false })),
+		...c.keywords.map((kind) => ({ kind, n: 1, key: true })),
 	];
 	const groups = [
-		{ titulo: t("Permanent counters"), temporal: false },
-		{ titulo: t("Temporary counters"), temporal: true },
+		{ title: t("Permanent counters"), temporal: false },
+		{ title: t("Temporary counters"), temporal: true },
 	]
-		.map((g) => ({ ...g, filas: rows.filter((f) => isTemporary(f.tipo) === g.temporal) }))
+		.map((g) => ({ ...g, filas: rows.filter((f) => isTemporary(f.kind) === g.temporal) }))
 		.filter((g) => g.filas.length > 0);
 	const add = (kind: string, delta: number) =>
-		perform({ que: "contador", cartas: [card], tipo: kind, delta });
+		perform({ type: "counter", cards: [card], kind: kind, delta });
 	const setCount = (kind: string, value: number) =>
-		perform({ que: "fijarContador", carta: card, tipo: kind, valor: value });
+		perform({ type: "setCounter", card: card, kind: kind, value: value });
 	const key = (word: string, on: boolean) =>
-		perform({ que: "contadorClave", cartas: [card], palabra: word, si: on });
+		perform({ type: "keywordCounter", cards: [card], keyword: word, value: on });
 	// The new one is set before removing the old one: if something fails, nothing is lost.
 	const toggle = async (f: CounterRow) => {
-		const next = withTemporary(f.tipo, !isTemporary(f.tipo));
-		if (f.clave) {
-			if (await key(next, true)) await key(f.tipo, false);
+		const next = withTemporary(f.kind, !isTemporary(f.kind));
+		if (f.key) {
+			if (await key(next, true)) await key(f.kind, false);
 		} else if (await add(next, f.n)) {
-			await setCount(f.tipo, 0);
+			await setCount(f.kind, 0);
 		}
 	};
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Edit counters")}</DialogTitle>
-					<DialogDescription>{c.origen?.nombre}</DialogDescription>
+					<DialogDescription>{c.origin?.name}</DialogDescription>
 				</DialogHeader>
 				<ScrollArea viewportClassName="max-h-[55vh]">
 					<div className="flex flex-col gap-3 p-1">
@@ -327,40 +327,40 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 							<p className="text-xs text-muted-foreground">{t("This card has no counters.")}</p>
 						)}
 						{groups.map((g) => (
-							<div key={g.titulo} className="flex flex-col gap-1.5">
+							<div key={g.title} className="flex flex-col gap-1.5">
 								<span className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
 									{g.temporal && <Icon icon="lucide:clock" className="size-3" />}
-									{g.titulo}
+									{g.title}
 								</span>
 								{g.filas.map((f) => (
-									<div key={`${f.clave}${f.tipo}`} className="flex items-center gap-1.5">
+									<div key={`${f.key}${f.kind}`} className="flex items-center gap-1.5">
 										<span className="min-w-0 flex-1 truncate text-xs">
-											{counterName(f.tipo, t)}
+											{counterName(f.kind, t)}
 										</span>
-										{!f.clave && (
+										{!f.key && (
 											<>
 												<Button
 													size="icon-sm"
 													variant="outline"
 													aria-label={t("Remove one")}
-													onClick={() => void add(f.tipo, -1)}
+													onClick={() => void add(f.kind, -1)}
 												>
 													<Icon icon="lucide:minus" />
 												</Button>
 												<NumberField
-													valor={f.n}
-													onChange={(v) => void setCount(f.tipo, v ?? 0)}
+													value={f.n}
+													onChange={(v) => void setCount(f.kind, v ?? 0)}
 													min={-1_000_000}
 													max={1_000_000}
-													paso={1}
-													ancho="w-16"
+													step={1}
+													width="w-16"
 													ariaLabel={t("Amount")}
 												/>
 												<Button
 													size="icon-sm"
 													variant="outline"
 													aria-label={t("Add one")}
-													onClick={() => void add(f.tipo, 1)}
+													onClick={() => void add(f.kind, 1)}
 												>
 													<Icon icon="lucide:plus" />
 												</Button>
@@ -386,7 +386,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 											size="icon-sm"
 											variant="outline"
 											aria-label={t("Remove")}
-											onClick={() => void (f.clave ? key(f.tipo, false) : setCount(f.tipo, 0))}
+											onClick={() => void (f.key ? key(f.kind, false) : setCount(f.kind, 0))}
 										>
 											<Icon icon="lucide:trash-2" />
 										</Button>
@@ -405,49 +405,49 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 }
 
 /** The power and toughness rows of a card (`capturas/playgroup`, §2.2). */
-export function PtDialog({ carta: card }: { carta: CardId }) {
+export function PtDialog({ card }: { card: CardId }) {
 	const { t } = useLang();
-	const c = useTable((s) => s.cartas[card]);
+	const c = useTable((s) => s.cards[card]);
 	if (!c) return null;
 	const row = (name: string, f: PtRow, value: [number, number] | null, isNull: boolean) => (
 		<EditablePtRow
 			key={f}
-			nombre={name}
-			valor={value}
-			nulo={isNull}
-			onCambio={(v) => void perform({ que: "pt", carta: card, fila: f, valor: v })}
+			name={name}
+			value={value}
+			isNull={isNull}
+			onChange={(v) => void perform({ type: "pt", card: card, row: f, value: v })}
 		/>
 	);
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Power and toughness")}</DialogTitle>
 					<DialogDescription>
 						{t("Printed: {f}/{r}", {
-							f: c.origen?.info.fuerza ?? "–",
-							r: c.origen?.info.resistencia ?? "–",
+							f: c.origin?.info.power ?? "–",
+							r: c.origin?.info.toughness ?? "–",
 						})}
 					</DialogDescription>
 				</DialogHeader>
-				{row(t("Other bonuses"), "otros", c.pt.otros, false)}
-				{row(t("Until end of turn"), "hastaFinDeTurno", c.pt.hastaFinDeTurno, false)}
-				{row(t("Set (overrides everything else)"), "fijo", c.pt.fijo, true)}
+				{row(t("Other bonuses"), "others", c.pt.others, false)}
+				{row(t("Until end of turn"), "untilEndOfTurn", c.pt.untilEndOfTurn, false)}
+				{row(t("Set (overrides everything else)"), "fixed", c.pt.fixed, true)}
 			</AdaptiveDialog>
 		</Dialog>
 	);
 }
 
 function EditablePtRow({
-	nombre: name,
-	valor: value,
-	nulo: isNull,
-	onCambio: onChange,
+	name,
+	value,
+	isNull,
+	onChange,
 }: {
-	nombre: string;
-	valor: [number, number] | null;
-	nulo: boolean;
-	onCambio: (v: [number, number] | null) => void;
+	name: string;
+	value: [number, number] | null;
+	isNull: boolean;
+	onChange: (v: [number, number] | null) => void;
 }) {
 	const { t } = useLang();
 	const [f, setF] = useState(String(value?.[0] ?? 0));
@@ -482,31 +482,29 @@ function EditablePtRow({
 	);
 }
 
-export function LabelDialog({ carta: card }: { carta: CardId }) {
+export function LabelDialog({ card }: { card: CardId }) {
 	const { t } = useLang();
-	const c = useTable((s) => s.cartas[card]);
+	const c = useTable((s) => s.cards[card]);
 	const [text, setText] = useState("");
 	const [color, setColor] = useState(0);
 	if (!c) return null;
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Tags")}</DialogTitle>
 					<DialogDescription>{t("Up to 4 per card, 20 characters at most.")}</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-wrap gap-1.5">
-					{c.etiquetas.map((e) => (
+					{c.labels.map((e) => (
 						<button
-							key={e.texto}
+							key={e.text}
 							type="button"
-							onClick={() =>
-								void perform({ que: "etiqueta", carta: card, etiqueta: e, poner: false })
-							}
+							onClick={() => void perform({ type: "label", card: card, label: e, add: false })}
 							className="rounded px-1.5 py-0.5 text-[11px] text-white"
 							style={{ background: LABEL_COLORS[e.color] }}
 						>
-							{e.texto} ✕
+							{e.text} ✕
 						</button>
 					))}
 				</div>
@@ -531,10 +529,10 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 						onKeyDown={(e) => {
 							if (e.key === "Enter" && text.trim()) {
 								void perform({
-									que: "etiqueta",
-									carta: card,
-									etiqueta: { texto: text.trim(), color },
-									poner: true,
+									type: "label",
+									card: card,
+									label: { text: text.trim(), color },
+									add: true,
 								});
 								setText("");
 							}
@@ -543,13 +541,13 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 					/>
 					<Button
 						size="sm"
-						disabled={!text.trim() || c.etiquetas.length >= 4}
+						disabled={!text.trim() || c.labels.length >= 4}
 						onClick={() => {
 							void perform({
-								que: "etiqueta",
-								carta: card,
-								etiqueta: { texto: text.trim(), color },
-								poner: true,
+								type: "label",
+								card: card,
+								label: { text: text.trim(), color },
+								add: true,
 							});
 							setText("");
 						}}
@@ -564,9 +562,9 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 
 /** "Inspect": the card in large and its rules text. */
 export function InspectDialog() {
-	const { t, mensaje: errorMessage } = useLang();
-	const id = useTable((s) => s.inspeccion);
-	const c = useTable((s) => (s.inspeccion !== null ? s.cartas[s.inspeccion] : undefined));
+	const { t, message: errorMessage } = useLang();
+	const id = useTable((s) => s.inspection);
+	const c = useTable((s) => (s.inspection !== null ? s.cards[s.inspection] : undefined));
 	const [rules, setRules] = useState<CardRules | null>(null);
 	useEffect(() => {
 		setRules(null);
@@ -577,32 +575,32 @@ export function InspectDialog() {
 	}, [id, errorMessage]);
 	if (id === null || !c) return null;
 	return (
-		<Dialog open onOpenChange={(o) => !o && useTable.getState().inspeccionar(null)}>
+		<Dialog open onOpenChange={(o) => !o && useTable.getState().inspect(null)}>
 			<AdaptiveDialog className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle>{c.origen?.nombre ?? t("Face-down card")}</DialogTitle>
+					<DialogTitle>{c.origin?.name ?? t("Face-down card")}</DialogTitle>
 				</DialogHeader>
 				<div className="flex gap-2.5">
 					<div className="flex shrink-0 gap-2.5">
-						{(c.origen?.caras ?? [visibleFace(c)]).map((face, i) => (
+						{(c.origin?.faces ?? [visibleFace(c)]).map((face, i) => (
 							<div key={i} className="h-[350px] w-[250px] overflow-hidden rounded-carta">
-								<CardImage imagen={face} ancho={488} nombre={c.origen?.nombre} />
+								<CardImage image={face} width={488} name={c.origin?.name} />
 							</div>
 						))}
 					</div>
 					<ScrollArea className="min-h-0 flex-1" viewportClassName="max-h-[350px]">
 						<div className="flex flex-col gap-2.5 p-1 text-xs select-text">
-							{rules?.caras.map((f) => (
-								<div key={f.nombre} className="flex flex-col gap-1">
+							{rules?.faces.map((f) => (
+								<div key={f.name} className="flex flex-col gap-1">
 									<div className="flex justify-between font-semibold">
-										<span>{f.nombre}</span>
-										<span className="text-muted-foreground">{f.coste}</span>
+										<span>{f.name}</span>
+										<span className="text-muted-foreground">{f.cost}</span>
 									</div>
-									<span className="text-muted-foreground">{f.tipo}</span>
-									{f.texto && <p className="whitespace-pre-wrap">{f.texto}</p>}
-									{(f.fuerza || f.lealtad) && (
+									<span className="text-muted-foreground">{f.kind}</span>
+									{f.text && <p className="whitespace-pre-wrap">{f.text}</p>}
+									{(f.power || f.loyalty) && (
 										<span className="font-semibold">
-											{f.lealtad ?? `${f.fuerza}/${f.resistencia}`}
+											{f.loyalty ?? `${f.power}/${f.toughness}`}
 										</span>
 									)}
 								</div>
@@ -640,11 +638,11 @@ export function ShortcutsDialog() {
 						{CONTEXTS.map(([c, title]) => (
 							<div key={c} className="flex flex-col gap-1">
 								<h4 className="font-semibold">{t(title)}</h4>
-								{SHORTCUTS.filter((a) => a.contexto === c).map((a) => (
-									<div key={a.tecla} className="flex justify-between gap-2">
-										<span>{t(a.nombre)}</span>
+								{SHORTCUTS.filter((a) => a.context === c).map((a) => (
+									<div key={a.keyName} className="flex justify-between gap-2">
+										<span>{t(a.name)}</span>
 										<kbd className="rounded border bg-muted px-1 font-mono text-[10px]">
-											{prettyKey(a.tecla)}
+											{prettyKey(a.keyName)}
 										</kbd>
 									</div>
 								))}
@@ -659,5 +657,5 @@ export function ShortcutsDialog() {
 
 /** What is remembered from Settings > Table so as not to paint the ghost's life. */
 export function useShowGhost() {
-	return useUi((s) => s.mesa.fantasma);
+	return useUi((s) => s.table.ghost);
 }

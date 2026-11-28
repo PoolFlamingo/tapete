@@ -7,8 +7,8 @@ export type LayoutPart = {
 /**
  * The mark on the left (`+1`, `I, II`, `2-6`, `8+`…).
  */
-marca?: string, 
+mark?: string, 
 /**
  * The header (`{1}{U}: Nivel 2`, `Resolver`…).
  */
-cabecera?: string, texto: string, fr?: string, };
+header?: string, text: string, pt?: string, };

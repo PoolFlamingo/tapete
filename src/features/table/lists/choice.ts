@@ -8,16 +8,16 @@ import type { ListWarning } from "@/bindings/ListWarning";
  * (`mesa::list::check`); here it only helps avoid mistakes: in singleton,
  * choosing a design variant removes the others of the same card.
  */
-export type ListChoice = Pick<GameList, "comandantes" | "cartas">;
+export type ListChoice = Pick<GameList, "commanders" | "cards">;
 
 /** What is chosen when creating a list: the unmarked copies (no variant, optional or sideboard). */
 export function defaultChoice(all: ListCard[]): ListChoice {
-	return { comandantes: [], cartas: all.filter((c) => !c.marca).map((c) => c.id) };
+	return { commanders: [], cards: all.filter((c) => !c.mark).map((c) => c.id) };
 }
 
 /** The copies the list holds (commanders included). */
 export function countCards(e: ListChoice): number {
-	return e.comandantes.length + e.cartas.length;
+	return e.commanders.length + e.cards.length;
 }
 
 /** Chooses or removes a copy. */
@@ -27,15 +27,15 @@ export function toggleCard(
 	all: ListCard[],
 	singleton: boolean,
 ): ListChoice {
-	if (e.cartas.includes(c.id)) return { ...e, cartas: e.cartas.filter((x) => x !== c.id) };
+	if (e.cards.includes(c.id)) return { ...e, cards: e.cards.filter((x) => x !== c.id) };
 	// A single copy per card: out with the other variants (and the commander, if it was that one).
 	const siblings =
-		singleton && !c.sinLimite
-			? new Set(all.filter((x) => x.nombre === c.nombre && x.id !== c.id).map((x) => x.id))
+		singleton && !c.unlimited
+			? new Set(all.filter((x) => x.name === c.name && x.id !== c.id).map((x) => x.id))
 			: new Set<string>();
 	return {
-		comandantes: e.comandantes.filter((x) => x !== c.id && !siblings.has(x)),
-		cartas: [...e.cartas.filter((x) => !siblings.has(x)), c.id],
+		commanders: e.commanders.filter((x) => x !== c.id && !siblings.has(x)),
+		cards: [...e.cards.filter((x) => !siblings.has(x)), c.id],
 	};
 }
 
@@ -45,13 +45,13 @@ export function toggleCard(
  * chosen, the new one replaces the second.
  */
 export function toggleCommander(e: ListChoice, c: ListCard, all: ListCard[]): ListChoice {
-	if (e.comandantes.includes(c.id))
-		return { ...e, comandantes: e.comandantes.filter((x) => x !== c.id) };
-	const sameName = new Set(all.filter((x) => x.nombre === c.nombre).map((x) => x.id));
-	const others = e.comandantes.filter((x) => !sameName.has(x)).slice(0, 1);
+	if (e.commanders.includes(c.id))
+		return { ...e, commanders: e.commanders.filter((x) => x !== c.id) };
+	const sameName = new Set(all.filter((x) => x.name === c.name).map((x) => x.id));
+	const others = e.commanders.filter((x) => !sameName.has(x)).slice(0, 1);
 	return {
-		comandantes: [...others, c.id],
-		cartas: e.cartas.filter((x) => !sameName.has(x)),
+		commanders: [...others, c.id],
+		cards: e.cards.filter((x) => !sameName.has(x)),
 	};
 }
 
@@ -60,17 +60,17 @@ export function withCopies(e: ListChoice, group: ListCard[], k: number): ListCho
 	const ids = new Set(group.map((c) => c.id));
 	const n = Math.max(0, Math.min(k, group.length));
 	return {
-		comandantes: e.comandantes,
-		cartas: [...e.cartas.filter((x) => !ids.has(x)), ...group.slice(0, n).map((c) => c.id)],
+		commanders: e.commanders,
+		cards: [...e.cards.filter((x) => !ids.has(x)), ...group.slice(0, n).map((c) => c.id)],
 	};
 }
 
 /** Whether any warning prevents playing (the same as `ListWarning::prevents` in Rust). */
 export function blocksStart(a: ListWarning): boolean {
 	return (
-		a.tipo === "tamano" ||
-		a.tipo === "sinComandante" ||
-		a.tipo === "demasiadosComandantes" ||
-		a.tipo === "repetida"
+		a.type === "size" ||
+		a.type === "noCommander" ||
+		a.type === "tooManyCommanders" ||
+		a.type === "duplicate"
 	);
 }

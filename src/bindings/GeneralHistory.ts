@@ -12,4 +12,4 @@ total: number,
 /**
  * In how many one of your decks won.
  */
-victorias: number, filas: Array<GameRow>, };
+wins: number, rows: Array<GameRow>, };

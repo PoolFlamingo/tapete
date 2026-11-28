@@ -5,4 +5,4 @@ import type { SparringReaction } from "./SparringReaction";
 /**
  * A reaction in this game and what the player decided.
  */
-export type LoggedReaction = { ronda: number, reaccion: SparringReaction, decision: Decision | null, };
+export type LoggedReaction = { round: number, reaction: SparringReaction, decision: Decision | null, };

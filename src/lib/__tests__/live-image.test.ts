@@ -3,13 +3,13 @@ import { LatestLoad } from "@/lib/live-image";
 
 /** A fake loader: it stores the loads and finishes them when told to. */
 function manualLoader() {
-	const pending: { url: string; listo: (ok: boolean) => void }[] = [];
+	const pending: { url: string; ready: (ok: boolean) => void }[] = [];
 	return {
 		pendientes: pending,
-		cargar: (url: string, ready: (ok: boolean) => void) => pending.push({ url, listo: ready }),
+		load: (url: string, ready: (ok: boolean) => void) => pending.push({ url, ready: ready }),
 		acabar(ok = true) {
 			const p = pending.shift();
-			p?.listo(ok);
+			p?.ready(ok);
 			return p?.url;
 		},
 	};
@@ -19,7 +19,7 @@ describe("LatestLoad", () => {
 	it("loads one at a time and, of those requested meanwhile, only the last", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
-		const payload = new LatestLoad(c.cargar, (u) => seenIds.push(u));
+		const payload = new LatestLoad(c.load, (u) => seenIds.push(u));
 		payload.pedir("a");
 		payload.pedir("b");
 		payload.pedir("c");
@@ -36,7 +36,7 @@ describe("LatestLoad", () => {
 	it("an image that fails is not shown, but it goes on with the next one", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
-		const payload = new LatestLoad(c.cargar, (u) => seenIds.push(u));
+		const payload = new LatestLoad(c.load, (u) => seenIds.push(u));
 		payload.pedir("mala");
 		payload.pedir("buena");
 		c.acabar(false);
@@ -46,7 +46,7 @@ describe("LatestLoad", () => {
 
 	it("requesting the one already loading does not repeat it", () => {
 		const c = manualLoader();
-		const payload = new LatestLoad(c.cargar, () => {});
+		const payload = new LatestLoad(c.load, () => {});
 		payload.pedir("a");
 		payload.pedir("b");
 		payload.pedir("a");
@@ -58,7 +58,7 @@ describe("LatestLoad", () => {
 		const c = manualLoader();
 		const states: boolean[] = [];
 		const payload = new LatestLoad(
-			c.cargar,
+			c.load,
 			() => {},
 			(o) => states.push(o),
 		);

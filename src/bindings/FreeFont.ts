@@ -8,8 +8,8 @@ export type FreeFont = { id: string,
 /**
  * The family name it is picked by in collections and packs.
  */
-familia: string, uso: FontUse, 
+family: string, usage: FontUse, 
 /**
  * It brings an italic (for reminder text and flavor text).
  */
-cursiva: boolean, descargada: boolean, bytes: number, };
+italic: boolean, downloaded: boolean, bytes: number, };

@@ -19,10 +19,10 @@ export function useVisibleHeight(active: boolean) {
 		const measure = () => {
 			setHeight(
 				visibleHeight({
-					contenedor: el.clientHeight,
-					arriba: el.getBoundingClientRect().top,
-					visualAlto: vv?.height ?? window.innerHeight,
-					visualArriba: vv?.offsetTop ?? 0,
+					container: el.clientHeight,
+					top: el.getBoundingClientRect().top,
+					visualHeight: vv?.height ?? window.innerHeight,
+					visualTop: vv?.offsetTop ?? 0,
 				}),
 			);
 		};
@@ -66,5 +66,5 @@ export function useVisibleHeight(active: boolean) {
 		};
 	}, [active]);
 
-	return { ref, alto: height, escribiendo: typing };
+	return { ref, height: height, typing: typing };
 }

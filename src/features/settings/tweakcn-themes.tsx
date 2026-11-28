@@ -38,8 +38,8 @@ const FACTORY_THEME: ThemeName = DEFAULT_THEME;
  */
 export function SyncThemes() {
 	const { theme, setTheme } = useTheme();
-	const themes = useInstalledThemes((s) => s.temas);
-	const load = useInstalledThemes((s) => s.cargar);
+	const themes = useInstalledThemes((s) => s.themes);
+	const load = useInstalledThemes((s) => s.load);
 	useEffect(() => {
 		void load();
 	}, [load]);
@@ -52,7 +52,7 @@ export function SyncThemes() {
 }
 
 /** A sample of the theme with its own variables (without applying it to the app). */
-function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
+function ThemeSwatch({ theme: themeEntry }: { theme: CatalogTheme }) {
 	const { t } = useLang();
 	const { resolvedMode } = useTheme();
 	return (
@@ -67,10 +67,10 @@ function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
 				)}
 			>
 				<div className="flex flex-col gap-1 rounded-lg border bg-card p-2.5 text-card-foreground">
-					<span className="text-sm font-semibold">{themeEntry.nombre}</span>
+					<span className="text-sm font-semibold">{themeEntry.name}</span>
 					<span className="text-xs text-muted-foreground">
-						{themeEntry.letra
-							? t("Font: {letra}", { letra: themeEntry.letra })
+						{themeEntry.font
+							? t("Font: {letra}", { letra: themeEntry.font })
 							: t("With the app's fonts")}
 					</span>
 				</div>
@@ -104,18 +104,12 @@ function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
  * theme is open: it is from another origin). Rust downloads it with its fonts; here it is viewed,
  * installed and used.
  */
-export function TweakcnThemes({
-	abierto: isOpen,
-	onCerrar: onClose,
-}: {
-	abierto: boolean;
-	onCerrar: () => void;
-}) {
-	const { t, mensaje: message } = useLang();
+export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+	const { t, message } = useLang();
 	const { theme, setTheme } = useTheme();
-	const installed = useInstalledThemes((s) => s.temas) ?? [];
-	const install = useInstalledThemes((s) => s.instalar);
-	const remove = useInstalledThemes((s) => s.quitar);
+	const installed = useInstalledThemes((s) => s.themes) ?? [];
+	const install = useInstalledThemes((s) => s.install);
+	const remove = useInstalledThemes((s) => s.remove);
 	const [link, setLink] = useState("");
 	const [viewing, setViewing] = useState<CatalogTheme | null>(null);
 	const [catalog, setCatalog] = useState<CatalogTheme[] | null>(null);
@@ -171,7 +165,7 @@ export function TweakcnThemes({
 		try {
 			const i = await install(themeEntry.id);
 			setTheme(i.id as ThemeName);
-			toast.success(t("Theme “{nombre}” installed", { nombre: i.nombre }));
+			toast.success(t("Theme “{nombre}” installed", { nombre: i.name }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -193,7 +187,7 @@ export function TweakcnThemes({
 
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !busy && onClose()}>
-			<AdaptiveDialog className="flex h-[88vh] flex-col sm:max-w-6xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="flex h-[88vh] flex-col sm:max-w-6xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("More tweakcn themes")}</DialogTitle>
 					<DialogDescription>
@@ -255,7 +249,7 @@ export function TweakcnThemes({
 
 							{viewing && (
 								<div className="flex flex-col gap-2">
-									<ThemeSwatch tema={viewing} />
+									<ThemeSwatch theme={viewing} />
 									<div className="flex justify-end">
 										<Button
 											size="sm"
@@ -288,7 +282,7 @@ export function TweakcnThemes({
 												)}
 											>
 												<span className="flex shrink-0">
-													{c.oscuro.slice(0, 3).map((color) => (
+													{c.dark.slice(0, 3).map((color) => (
 														<span
 															key={color}
 															className="-ml-1 size-3.5 rounded-full border first:ml-0"
@@ -296,7 +290,7 @@ export function TweakcnThemes({
 														/>
 													))}
 												</span>
-												<span className="truncate text-xs font-medium">{c.nombre}</span>
+												<span className="truncate text-xs font-medium">{c.name}</span>
 											</button>
 										))}
 									</div>
@@ -316,9 +310,9 @@ export function TweakcnThemes({
 											>
 												<span
 													className="size-3.5 shrink-0 rounded-full border"
-													style={{ background: i.muestra }}
+													style={{ background: i.swatch }}
 												/>
-												<span className="truncate text-xs font-medium">{i.nombre}</span>
+												<span className="truncate text-xs font-medium">{i.name}</span>
 												<span className="ml-auto flex items-center gap-1">
 													{theme === i.id ? (
 														<Icon icon="lucide:check" className="size-3.5 text-primary" />

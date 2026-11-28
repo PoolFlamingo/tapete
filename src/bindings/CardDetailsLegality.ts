@@ -3,4 +3,4 @@
 /**
  * Whether a card is legal in a format (`legal`, `not_legal`, `restricted`, `banned`).
  */
-export type CardDetailsLegality = { formato: string, estado: string, };
+export type CardDetailsLegality = { format: string, status: string, };

@@ -4,8 +4,8 @@ import type { SavedGameSummary } from "./SavedGameSummary";
 /**
  * Whether there is an open game and, if not, whether there is a saved one to resume.
  */
-export type TableState = { abierta: boolean, 
+export type TableState = { open: boolean, 
 /**
  * The decks of the open game (for "Edit this deck").
  */
-deckIds: Array<string>, guardada: SavedGameSummary | null, };
+deckIds: Array<string>, savedGame: SavedGameSummary | null, };

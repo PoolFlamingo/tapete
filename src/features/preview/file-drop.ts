@@ -44,7 +44,7 @@ function cardAtScreenPoint(x: number, y: number): string | undefined {
  * With “Identify by photo” open it does nothing: the photos dropped are for that dialog.
  */
 export function useFileDrop() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	useEffect(() => {
 		let unlisten: (() => void) | null = null;
 		let live = true;
@@ -54,7 +54,7 @@ export function useFileDrop() {
 				.onDragDropEvent((ev) => {
 					if (ev.payload.type !== "drop") return;
 					// With “Identify by photo” open, the photos are for it.
-					if (useRecognize.getState().abierto) return;
+					if (useRecognize.getState().isOpen) return;
 					const outcome = dropFiles(
 						ev.payload.paths,
 						ev.payload.position,

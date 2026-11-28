@@ -20,10 +20,10 @@ import { GhostCardView } from "./ghost-card";
  * from Settings, on the same side as that one and above the notice.
  */
 export function GhostPreview() {
-	const name = useScreen((s) => s.fantasma);
-	const widthSetting = useUi((s) => s.mesa.vistaGrande);
+	const name = useScreen((s) => s.ghost);
+	const widthSetting = useUi((s) => s.table.largeView);
 	const { t } = useLang();
-	const { tactil: isTouch } = useFormFactor();
+	const { touch: isTouch } = useFormFactor();
 	const mobile = useMobileTable();
 	const sidePanel = useScreen((s) => s.panel !== null) && !mobile;
 	useCloseOnOutsideTap(isTouch && name !== null, closeGhost);
@@ -32,10 +32,10 @@ export function GhostPreview() {
 		return (
 			<TopLayer>
 				<MobileEnlargedCard
-					caras={1}
-					cara={() => <GhostCardView nombre={name} ancho={488} className="size-full" contener />}
-					aLaIzquierda={false}
-					onCerrar={closeGhost}
+					faces={1}
+					face={() => <GhostCardView name={name} width={488} className="size-full" contain />}
+					toTheLeft={false}
+					onClose={closeGhost}
 				/>
 			</TopLayer>
 		);
@@ -68,7 +68,7 @@ export function GhostPreview() {
 						isTouch && "pointer-events-auto",
 					)}
 				>
-					<GhostCardView nombre={name} ancho={488} className="size-full" />
+					<GhostCardView name={name} width={488} className="size-full" />
 				</div>
 				{isTouch && (
 					<Button
@@ -89,7 +89,7 @@ export function GhostPreview() {
 }
 
 function closeGhost() {
-	useScreen.getState().setFantasma(null);
+	useScreen.getState().setGhost(null);
 }
 
 /**
@@ -100,7 +100,7 @@ function closeGhost() {
 export function useGhostCardHover(name: string) {
 	useEffect(
 		() => () => {
-			if (useScreen.getState().fantasma === name) useScreen.getState().setFantasma(null);
+			if (useScreen.getState().ghost === name) useScreen.getState().setGhost(null);
 		},
 		[name],
 	);
@@ -115,6 +115,6 @@ export function useGhostCardHover(name: string) {
 
 function applyEnlarge(name: string, enlargeEvent: EnlargeEvent, kind: string) {
 	const screen = useScreen.getState();
-	const next = hoverAfter(screen.fantasma, name, enlargeEvent, kind);
-	if (next !== undefined && next !== screen.fantasma) screen.setFantasma(next);
+	const next = hoverAfter(screen.ghost, name, enlargeEvent, kind);
+	if (next !== undefined && next !== screen.ghost) screen.setGhost(next);
 }

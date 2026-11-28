@@ -58,7 +58,7 @@ describe("opening and saving decks", () => {
 		calls.length = 0;
 		last = null;
 		existing.clear();
-		useDeck.setState({ deck: null, guardado: "saved", version: 0, pasado: [], futuro: [] });
+		useDeck.setState({ deck: null, saved: "saved", version: 0, past: [], future: [] });
 	});
 
 	it("opens the last used deck", async () => {
@@ -86,34 +86,34 @@ describe("opening and saving decks", () => {
 
 	it("saveNow does nothing if it is saved or there is no deck", async () => {
 		await saveNow();
-		useDeck.getState().cargar(makeDeck("d1"));
+		useDeck.getState().load(makeDeck("d1"));
 		await saveNow();
 		expect(orders()).toEqual([]);
 	});
 
 	it("saveNow saves what is pending and marks it saved", async () => {
-		useDeck.getState().cargar(makeDeck("d1"));
-		useDeck.getState().setCartas((c) => [...c, ...emptySlots(2)]);
+		useDeck.getState().load(makeDeck("d1"));
+		useDeck.getState().setCards((c) => [...c, ...emptySlots(2)]);
 		await saveNow();
 		expect(orders()).toEqual(["deck_save"]);
 		expect((calls[0].args.deck as Deck).cards).toHaveLength(2);
-		expect(useDeck.getState().guardado).toBe("saved");
+		expect(useDeck.getState().saved).toBe("saved");
 	});
 
 	it("opening another deck saves the current one first, loads it without history and remembers it", async () => {
 		existing.set("d2", makeDeck("d2", "Goblins"));
-		useDeck.getState().cargar(makeDeck("d1"));
-		useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
+		useDeck.getState().load(makeDeck("d1"));
+		useDeck.getState().setCards((c) => [...c, ...emptySlots(1)]);
 		const d = await openDeck("d2");
 		expect(orders()).toEqual(["deck_save", "deck_open", "app_setting_set"]);
 		expect(d.name).toBe("Goblins");
-		expect(useDeck.getState().pasado).toHaveLength(0);
-		expect(useDeck.getState().guardado).toBe("saved");
+		expect(useDeck.getState().past).toHaveLength(0);
+		expect(useDeck.getState().saved).toBe("saved");
 		expect(last).toBe("d2");
 	});
 
 	it("if opening fails, the current deck stays open", async () => {
-		useDeck.getState().cargar(makeDeck("d1"));
+		useDeck.getState().load(makeDeck("d1"));
 		await expect(openDeck("no-existe")).rejects.toEqual({ code: "NotFound", params: {} });
 		expect(useDeck.getState().deck?.id).toBe("d1");
 	});
@@ -124,29 +124,27 @@ describe("refrescarCartas", () => {
 		({ ...emptySlots(1)[0], id, ...extra }) as DeckCard;
 
 	beforeEach(() => {
-		useDeck.getState().cargar({ ...makeDeck("d1"), cards: [card("a"), card("b"), card("c")] });
+		useDeck.getState().load({ ...makeDeck("d1"), cards: [card("a"), card("b"), card("c")] });
 	});
 
 	it("swaps the cards that are still the same, without entering the history", () => {
 		const before = useDeck.getState().deck?.cards ?? [];
 		const next = card("b", { locked: true });
-		useDeck.getState().refrescarCartas(before, [next]);
+		useDeck.getState().refreshCards(before, [next]);
 		const s = useDeck.getState();
 		expect(s.deck?.cards[1]).toBe(next);
 		expect(s.deck?.cards[0]).toBe(before[0]);
-		expect(s.pasado).toHaveLength(0);
-		expect(s.guardado).toBe("dirty");
+		expect(s.past).toHaveLength(0);
+		expect(s.saved).toBe("dirty");
 		expect(s.version).toBe(1);
 	});
 
 	it("if the user changed the card meanwhile, their change wins", () => {
 		const before = useDeck.getState().deck?.cards ?? [];
-		useDeck
-			.getState()
-			.setCartas((cs) => cs.map((c) => (c.id === "b" ? { ...c, locked: true } : c)));
+		useDeck.getState().setCards((cs) => cs.map((c) => (c.id === "b" ? { ...c, locked: true } : c)));
 		const userCard = useDeck.getState().deck?.cards[1];
 		const version = useDeck.getState().version;
-		useDeck.getState().refrescarCartas(before, [card("b", { meta: {} as DeckCard["meta"] })]);
+		useDeck.getState().refreshCards(before, [card("b", { meta: {} as DeckCard["meta"] })]);
 		expect(useDeck.getState().deck?.cards[1]).toBe(userCard);
 		// Nothing changed: neither version nor save.
 		expect(useDeck.getState().version).toBe(version);
@@ -154,50 +152,50 @@ describe("refrescarCartas", () => {
 
 	it("ignores cards no longer in the deck and empty lists", () => {
 		const before = useDeck.getState().deck?.cards ?? [];
-		useDeck.getState().refrescarCartas(before, [card("z")]);
-		useDeck.getState().refrescarCartas(before, []);
+		useDeck.getState().refreshCards(before, [card("z")]);
+		useDeck.getState().refreshCards(before, []);
 		expect(useDeck.getState().version).toBe(0);
-		expect(useDeck.getState().guardado).toBe("saved");
+		expect(useDeck.getState().saved).toBe("saved");
 	});
 
 	it("without a deck it does nothing", () => {
 		useDeck.setState({ deck: null });
-		expect(() => useDeck.getState().refrescarCartas([], [card("a")])).not.toThrow();
+		expect(() => useDeck.getState().refreshCards([], [card("a")])).not.toThrow();
 	});
 });
 
 describe("history", () => {
 	it("undo and redo with nothing to do change nothing", () => {
-		useDeck.getState().cargar(makeDeck("d1"));
-		useDeck.getState().deshacer();
-		useDeck.getState().rehacer();
+		useDeck.getState().load(makeDeck("d1"));
+		useDeck.getState().undo();
+		useDeck.getState().redo();
 		expect(useDeck.getState().version).toBe(0);
-		expect(useDeck.getState().guardado).toBe("saved");
+		expect(useDeck.getState().saved).toBe("saved");
 	});
 
 	it("changes without a deck are ignored", () => {
 		useDeck.setState({ deck: null, version: 0 });
-		useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
-		useDeck.getState().setSinHistorial({ name: "x" });
+		useDeck.getState().setCards((c) => [...c, ...emptySlots(1)]);
+		useDeck.getState().setWithoutHistory({ name: "x" });
 		expect(useDeck.getState().deck).toBeNull();
 		expect(useDeck.getState().version).toBe(0);
 	});
 
 	it("the history does not grow without limit", () => {
-		useDeck.getState().cargar(makeDeck("d1"));
-		for (let i = 0; i < 500; i++) useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
-		const n = useDeck.getState().pasado.length;
+		useDeck.getState().load(makeDeck("d1"));
+		for (let i = 0; i < 500; i++) useDeck.getState().setCards((c) => [...c, ...emptySlots(1)]);
+		const n = useDeck.getState().past.length;
 		expect(n).toBeGreaterThan(0);
 		expect(n).toBeLessThan(500);
 	});
 
 	it("undo also restores the settings and the back", () => {
-		useDeck.getState().cargar(makeDeck("d1"));
+		useDeck.getState().load(makeDeck("d1"));
 		const settings = useDeck.getState().deck?.settings;
-		useDeck.getState().setAjustes((s) => ({ ...s, fillCorners: true }));
-		useDeck.getState().aplicar(() => ({ defaultBack: { blob: "x" } as Deck["defaultBack"] }));
-		useDeck.getState().deshacer();
-		useDeck.getState().deshacer();
+		useDeck.getState().setSettings((s) => ({ ...s, fillCorners: true }));
+		useDeck.getState().apply(() => ({ defaultBack: { blob: "x" } as Deck["defaultBack"] }));
+		useDeck.getState().undo();
+		useDeck.getState().undo();
 		expect(useDeck.getState().deck?.settings).toBe(settings);
 		expect(useDeck.getState().deck?.defaultBack).toBeNull();
 	});
@@ -214,26 +212,26 @@ describe("lending the open deck to Rust", () => {
 	});
 
 	it("if it is not the open deck, it does nothing", async () => {
-		useDeck.getState().cargar(makeDeck("d1"));
-		expect(await lendDeck("d2", { conservar: false })).toBeNull();
+		useDeck.getState().load(makeDeck("d1"));
+		expect(await lendDeck("d2", { keepExisting: false })).toBeNull();
 		expect(orders()).toEqual([]);
 	});
 
 	it("replace: saves what is pending, does not save during it and reloads Rust's without history", async () => {
-		useDeck.getState().cargar(makeDeck("d1"));
-		useDeck.getState().setCartas((c) => [...c, card("vieja")]);
-		const giveBack = await lendDeck("d1", { conservar: false });
+		useDeck.getState().load(makeDeck("d1"));
+		useDeck.getState().setCards((c) => [...c, card("vieja")]);
+		const giveBack = await lendDeck("d1", { keepExisting: false });
 		expect(orders()).toEqual(["deck_save"]);
 		// While Rust replaces it, neither saveNow nor the autosave overwrite it.
-		useDeck.getState().setCartas((c) => [...c, card("otra")]);
+		useDeck.getState().setCards((c) => [...c, card("otra")]);
 		await saveNow();
 		expect(orders()).toEqual(["deck_save"]);
 		existing.set("d1", { ...makeDeck("d1"), cards: [card("nueva")] });
 		await giveBack?.();
 		const s = useDeck.getState();
 		expect(s.deck?.cards.map((c) => c.id)).toEqual(["nueva"]);
-		expect(s.pasado).toHaveLength(0);
-		expect(s.guardado).toBe("saved");
+		expect(s.past).toHaveLength(0);
+		expect(s.saved).toBe("saved");
 		// Returning twice does nothing more.
 		await giveBack?.();
 		expect(orders()).toEqual(["deck_save", "deck_open"]);
@@ -242,9 +240,9 @@ describe("lending the open deck to Rust", () => {
 	it("the autosave waits while it is lent", async () => {
 		vi.useFakeTimers();
 		const stop = startAutosave(10);
-		useDeck.getState().cargar(makeDeck("d1"));
-		const giveBack = await lendDeck("d1", { conservar: false });
-		useDeck.getState().setCartas((c) => [...c, card("x")]);
+		useDeck.getState().load(makeDeck("d1"));
+		const giveBack = await lendDeck("d1", { keepExisting: false });
+		useDeck.getState().setCards((c) => [...c, card("x")]);
 		await vi.advanceTimersByTimeAsync(50);
 		expect(orders()).not.toContain("deck_save");
 		existing.set("d1", makeDeck("d1"));
@@ -256,11 +254,9 @@ describe("lending the open deck to Rust", () => {
 	});
 
 	it("complete: keeps what the person changed and takes Rust's for the rest", async () => {
-		useDeck.getState().cargar({ ...makeDeck("d1"), cards: [card("a"), card("b")] });
-		const giveBack = await lendDeck("d1", { conservar: true });
-		useDeck
-			.getState()
-			.setCartas((cs) => cs.map((c) => (c.id === "b" ? { ...c, locked: true } : c)));
+		useDeck.getState().load({ ...makeDeck("d1"), cards: [card("a"), card("b")] });
+		const giveBack = await lendDeck("d1", { keepExisting: true });
+		useDeck.getState().setCards((cs) => cs.map((c) => (c.id === "b" ? { ...c, locked: true } : c)));
 		existing.set("d1", {
 			...makeDeck("d1"),
 			cards: [card("a", { meta: { lang: "fr" } as DeckCard["meta"] }), card("b")],

@@ -6,11 +6,11 @@ export const PRESS_MS = 500;
 export const PRESS_TOLERANCE = 8;
 
 export interface PressDetector {
-	empezar(x: number, y: number): void;
+	start(x: number, y: number): void;
 	mover(x: number, y: number): void;
-	cancelar(): void;
+	cancel(): void;
 	/** Has the long press fired and not been consumed yet? */
-	consumir(): boolean;
+	consume(): boolean;
 }
 
 /**
@@ -33,7 +33,7 @@ export function createDetector(
 		timer = null;
 	};
 	return {
-		empezar(x, y) {
+		start(x, y) {
 			stop();
 			x0 = x;
 			y0 = y;
@@ -47,8 +47,8 @@ export function createDetector(
 		mover(x, y) {
 			if (timer !== null && Math.hypot(x - x0, y - y0) > tolerance) stop();
 		},
-		cancelar: stop,
-		consumir() {
+		cancel: stop,
+		consume() {
 			const wasFired = fired;
 			fired = false;
 			return wasFired;
@@ -63,7 +63,7 @@ export function createDetector(
  */
 export function useLongPress(
 	onPress: (x: number, y: number) => void,
-	options?: { ms?: number; tolerancia?: number },
+	options?: { ms?: number; tolerance?: number },
 ) {
 	const last = useRef(onPress);
 	last.current = onPress;
@@ -72,21 +72,21 @@ export function useLongPress(
 			createDetector(
 				(x, y) => last.current(x, y),
 				options?.ms ?? PRESS_MS,
-				options?.tolerancia ?? PRESS_TOLERANCE,
+				options?.tolerance ?? PRESS_TOLERANCE,
 			),
-		[options?.ms, options?.tolerancia],
+		[options?.ms, options?.tolerance],
 	);
-	useEffect(() => () => detector.cancelar(), [detector]);
+	useEffect(() => () => detector.cancel(), [detector]);
 	return {
 		onPointerDown: (e: PointerEvent) => {
 			if (e.pointerType === "mouse") return;
-			detector.empezar(e.clientX, e.clientY);
+			detector.start(e.clientX, e.clientY);
 		},
 		onPointerMove: (e: PointerEvent) => detector.mover(e.clientX, e.clientY),
-		onPointerUp: () => detector.cancelar(),
-		onPointerCancel: () => detector.cancelar(),
+		onPointerUp: () => detector.cancel(),
+		onPointerCancel: () => detector.cancel(),
 		onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
-			if (detector.consumir()) {
+			if (detector.consume()) {
 				e.preventDefault();
 				e.stopPropagation();
 			}

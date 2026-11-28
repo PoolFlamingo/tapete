@@ -11,22 +11,22 @@ export const EXIT_WINDOW_MS = 2000;
  * (clock, notice and exit are passed in) so it can be tested without a screen.
  */
 export function createDoubleTapExit(options: {
-	ahora: () => number;
-	avisar: () => void;
-	salir: () => void;
-	ventana?: number;
+	now: () => number;
+	notify: () => void;
+	exit: () => void;
+	windowSize?: number;
 }) {
-	const windowMs = options.ventana ?? EXIT_WINDOW_MS;
+	const windowMs = options.windowSize ?? EXIT_WINDOW_MS;
 	let latest: number | null = null;
 	return () => {
-		const now = options.ahora();
+		const now = options.now();
 		if (latest !== null && now - latest <= windowMs) {
 			latest = null;
-			options.salir();
+			options.exit();
 			return;
 		}
 		latest = now;
-		options.avisar();
+		options.notify();
 	};
 }
 
@@ -36,7 +36,7 @@ export function createDoubleTapExit(options: {
  * exit with a double tap).
  */
 export function backDestination(view: View): View | null {
-	return view === "disenar" ? "deck" : null;
+	return view === "design" ? "deck" : null;
 }
 
 /**
@@ -49,11 +49,11 @@ export function defaultBackAction(
 	busy: () => string | null = () => null,
 ): () => void {
 	const doubleTap = createDoubleTapExit({
-		ahora: () => Date.now(),
-		avisar: () => {
+		now: () => Date.now(),
+		notify: () => {
 			toast(text(), { duration: EXIT_WINDOW_MS });
 		},
-		salir: () => {
+		exit: () => {
 			// The same that closing on desktop saves; if something fails, it exits anyway.
 			void saveAll().finally(() => void call("app_exit").catch(() => {}));
 		},

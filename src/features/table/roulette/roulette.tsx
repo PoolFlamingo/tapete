@@ -17,26 +17,26 @@ const NAME_START = 16;
  * clicks: with a dialog underneath, one outside would close it.
  */
 export function Roulette() {
-	const spin = useRoulette((s) => s.giro);
+	const spin = useRoulette((s) => s.rotation);
 	if (!spin) return null;
-	return createPortal(<RouletteLayer giro={spin} />, document.body);
+	return createPortal(<RouletteLayer rotation={spin} />, document.body);
 }
 
-function RouletteLayer({ giro: spin }: { giro: Spin }) {
+function RouletteLayer({ rotation: spin }: { rotation: Spin }) {
 	const { t } = useLang();
-	const job = useJob((s) => (s.actual?.tipo === "mesa" ? s.actual : null));
+	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
 	const wheel = useRef<SVGGElement>(null);
-	const { parada: stopInfo, parado: stopped, sectores: sectors } = spin;
+	const { stop: stopInfo, stopped, sectors } = spin;
 
 	// The angle runs on its own, without going through React: it is 60 changes per second.
 	// `parado` launches it again to paint the final angle once.
 	useEffect(() => {
 		let id = 0;
 		const paint = () => {
-			const g = useRoulette.getState().giro;
+			const g = useRoulette.getState().rotation;
 			if (!g || !wheel.current) return;
 			wheel.current.setAttribute("transform", `rotate(${angleOf(g, performance.now())})`);
-			if (!g.parado) id = requestAnimationFrame(paint);
+			if (!g.stopped) id = requestAnimationFrame(paint);
 		};
 		paint();
 		return () => cancelAnimationFrame(id);
@@ -45,7 +45,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 	const n = sectors.length;
 	const letter = n > 6 ? 9 : 11;
 	const maxEm = (NAME_END - NAME_START) / letter;
-	const winner = stopped ? sectors.find((s) => s.id === stopInfo?.ganador) : undefined;
+	const winner = stopped ? sectors.find((s) => s.id === stopInfo?.winner) : undefined;
 	return (
 		<div
 			role="status"
@@ -84,7 +84,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 								strokeWidth={2}
 								paintOrder="stroke"
 							>
-								{truncateName(s.nombre, maxEm)}
+								{truncateName(s.name, maxEm)}
 							</text>
 						</g>
 					))}
@@ -109,15 +109,13 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 							className="max-w-full animate-in truncate rounded-full px-4 py-1.5 text-lg font-semibold text-white shadow-lg duration-300 zoom-in-90 fade-in-0"
 							style={{ background: winner.color }}
 						>
-							{stopInfo?.mio
-								? t("You go first")
-								: t("{quien} goes first", { quien: winner.nombre })}
+							{stopInfo?.mine ? t("You go first") : t("{quien} goes first", { quien: winner.name })}
 						</p>
 					) : (
 						job && (
 							<>
-								<span className="text-xs text-white/70">{job.fase}</span>
-								<Progress value={job.total ? (job.hechas / job.total) * 100 : 0} />
+								<span className="text-xs text-white/70">{job.phase}</span>
+								<Progress value={job.total ? (job.doneCount / job.total) * 100 : 0} />
 							</>
 						)
 					)}

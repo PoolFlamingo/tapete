@@ -12,11 +12,11 @@ const TURN_NOTICE_MS = 1800;
 /** Who is being waited on: whoever has the turn or, before the first, whoever will start. */
 export type ActivePlayerInfo = {
 	id: number;
-	nombre: string;
+	name: string;
 	color: string;
 	/** The first turn has not started yet. */
-	empezando: boolean;
-	mio: boolean;
+	starting: boolean;
+	mine: boolean;
 };
 
 /**
@@ -26,27 +26,27 @@ export type ActivePlayerInfo = {
  * name is said.
  */
 export function whoPlays(
-	m: Pick<Table, "general" | "jugadores" | "asientos" | "yo">,
+	m: Pick<Table, "general" | "players" | "seats" | "me">,
 	netRole: NetRole | null,
 ): ActivePlayerInfo | null {
 	const g = m.general;
-	if (!g || m.asientos.length < 2 || g.fin != null) return null;
-	const starting = g.mulligan != null || g.turno.numero === 0;
-	const id = starting ? g.turno.primero : g.turno.activo;
-	const j = m.jugadores[id];
+	if (!g || m.seats.length < 2 || g.end != null) return null;
+	const starting = g.mulligan != null || g.turn.number === 0;
+	const id = starting ? g.turn.first : g.turn.active;
+	const j = m.players[id];
 	if (!j) return null;
-	const team = j.equipo != null ? g.equipos.find((e) => e.id === j.equipo) : undefined;
+	const team = j.team != null ? g.teams.find((e) => e.id === j.team) : undefined;
 	return {
 		id,
-		nombre: j.nombre,
+		name: j.name,
 		color: team?.color || j.color,
-		empezando: starting,
-		mio: netRole !== null && netRole !== "espectador" && m.yo === id,
+		starting: starting,
+		mine: netRole !== null && netRole !== "spectator" && m.me === id,
 	};
 }
 
 function useWhoPlays(): ActivePlayerInfo | null {
-	const netRole = useNet((s) => s.papel);
+	const netRole = useNet((s) => s.role);
 	return useTable(useShallow((s) => whoPlays(s, netRole)));
 }
 
@@ -54,13 +54,13 @@ function useWhoPlays(): ActivePlayerInfo | null {
 function useTurnText(): (q: ActivePlayerInfo) => string {
 	const { t } = useLang();
 	return (q) =>
-		q.empezando
-			? q.mio
+		q.starting
+			? q.mine
 				? t("You go first")
-				: t("{quien} goes first", { quien: q.nombre })
-			: q.mio
+				: t("{quien} goes first", { quien: q.name })
+			: q.mine
 				? t("Your turn")
-				: t("{quien}'s turn", { quien: q.nombre });
+				: t("{quien}'s turn", { quien: q.name });
 }
 
 /**
@@ -68,7 +68,7 @@ function useTurnText(): (q: ActivePlayerInfo) => string {
  * color when it is yours. `compacto`: the mobile bar, without background except
  * on your turn, so that it fits above the turn number.
  */
-export function TurnChip({ compacto: compact = false }: { compacto?: boolean }) {
+export function TurnChip({ compact = false }: { compact?: boolean }) {
 	const q = useWhoPlays();
 	const text = useTurnText();
 	if (!q) return null;
@@ -79,7 +79,7 @@ export function TurnChip({ compacto: compact = false }: { compacto?: boolean }) 
 				compact
 					? "gap-1 self-start rounded-sm text-[11px]"
 					: "gap-1.5 rounded-md px-1.5 py-0.5 text-xs",
-				q.mio ? "bg-primary px-1 text-primary-foreground" : !compact && "bg-white/10",
+				q.mine ? "bg-primary px-1 text-primary-foreground" : !compact && "bg-white/10",
 			)}
 		>
 			<span
@@ -101,7 +101,7 @@ export function TurnChip({ compacto: compact = false }: { compacto?: boolean }) 
  * advances.
  */
 export function TurnNotice() {
-	const turnNumber = useTable((s) => s.general?.turno.numero ?? 0);
+	const turnNumber = useTable((s) => s.general?.turn.number ?? 0);
 	const q = useWhoPlays();
 	const text = useTurnText();
 	const seen = useRef(turnNumber);
@@ -117,13 +117,13 @@ export function TurnNotice() {
 		const id = window.setTimeout(() => setNotice(null), TURN_NOTICE_MS);
 		return () => window.clearTimeout(id);
 	}, [turnNumber]);
-	if (notice === null || !q || q.empezando) return null;
+	if (notice === null || !q || q.starting) return null;
 	return (
 		<div className="pointer-events-none absolute inset-x-2 top-[18%] z-[7100] flex justify-center">
 			<div
 				key={notice}
 				className="max-w-full animate-[aviso-turno_1.8s_ease-out_forwards] truncate rounded-full border-2 bg-black/80 px-5 py-2 text-base font-semibold sm:text-lg text-white shadow-2xl"
-				style={{ borderColor: q.mio ? "var(--primary)" : q.color }}
+				style={{ borderColor: q.mine ? "var(--primary)" : q.color }}
 			>
 				{text(q)}
 			</div>
@@ -139,7 +139,7 @@ export function TurnNotice() {
 export function TurnRing() {
 	const viewing = useTable(boardOf);
 	const q = useWhoPlays();
-	if (!q || q.empezando || q.id !== viewing) return null;
+	if (!q || q.starting || q.id !== viewing) return null;
 	return (
 		<div
 			className="pointer-events-none absolute inset-0 z-[6600] rounded-md"

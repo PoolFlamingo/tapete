@@ -49,31 +49,31 @@ const BATCH_MS = 700;
  * known whose it is.
  */
 export function PlayerLife({
-	jugador: player,
-	ajena: isOthers = false,
-	conNombre: withName = false,
+	player,
+	foreign: isOthers = false,
+	withName = false,
 }: {
-	jugador: PlayerId;
-	ajena?: boolean;
-	conNombre?: boolean;
+	player: PlayerId;
+	foreign?: boolean;
+	withName?: boolean;
 }) {
 	const { t } = useLang();
-	const j = useTable((s) => s.jugadores[player]);
-	const active = useTable((s) => s.general?.turno.activo === player);
+	const j = useTable((s) => s.players[player]);
+	const active = useTable((s) => s.general?.turn.active === player);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
 	const team = useTable((s) =>
-		j?.equipo != null ? s.general?.equipos.find((e) => e.id === j.equipo) : undefined,
+		j?.team != null ? s.general?.teams.find((e) => e.id === j.team) : undefined,
 	);
-	const trackers = useUi((s) => s.mesa.trackers);
+	const trackers = useUi((s) => s.table.trackers);
 	// On mobile, "Pass turn" is the round button at the top (`mobile/controls.tsx`).
 	const mobile = useMobileTable();
 	// Whoever is only watching sees life and counters, without −/+ or menu: they cannot change them.
-	const viewOnly = useNet((s) => s.papel === "espectador");
+	const viewOnly = useNet((s) => s.role === "spectator");
 	const [pending, setPending] = useState(0);
 	const timer = useRef<number | null>(null);
 	const accumulated = useRef(0);
 	if (!j) return null;
-	const life = team?.vidaCompartida ?? j.vida;
+	const life = team?.sharedLife ?? j.life;
 
 	const add = (d: number) => {
 		accumulated.current += d;
@@ -84,36 +84,36 @@ export function PlayerLife({
 			accumulated.current = 0;
 			timer.current = null;
 			setPending(0);
-			if (n !== 0) void perform({ que: "vida", jugador: player, delta: n });
+			if (n !== 0) void perform({ type: "life", player: player, delta: n });
 		}, BATCH_MS);
 	};
 
 	const visibleItems = PLAYER_COUNTERS.filter(
-		(c) => trackers.includes(c.tipo) || (j.contadores[c.tipo] ?? 0) !== 0,
+		(c) => trackers.includes(c.kind) || (j.counters[c.kind] ?? 0) !== 0,
 	);
 	return (
 		<div
 			className="flex flex-col items-end gap-1.5"
 			data-tutorial={isOthers ? undefined : "mesa-vida"}
 		>
-			<PlayerMarks jugador={player} />
+			<PlayerMarks player={player} />
 			{visibleItems.length > 0 && (
 				<div className="flex flex-wrap justify-end gap-1">
 					{visibleItems.map((c) => (
 						<span
-							key={c.tipo}
+							key={c.kind}
 							className="flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
 						>
-							{t(c.nombre)}
+							{t(c.name)}
 							{!viewOnly && (
 								<button
 									type="button"
 									className={cn("px-0.5", mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH)}
 									onClick={() =>
 										void perform({
-											que: "contadorJugador",
-											jugador: player,
-											tipo: c.tipo,
+											type: "playerCounter",
+											player: player,
+											kind: c.kind,
 											delta: -1,
 										})
 									}
@@ -121,16 +121,16 @@ export function PlayerLife({
 									−
 								</button>
 							)}
-							<b className="tabular-nums">{j.contadores[c.tipo] ?? 0}</b>
+							<b className="tabular-nums">{j.counters[c.kind] ?? 0}</b>
 							{!viewOnly && (
 								<button
 									type="button"
 									className={cn("px-0.5", mobile ? PLUS_MINUS_MOBILE : PLUS_MINUS_TOUCH)}
 									onClick={() =>
 										void perform({
-											que: "contadorJugador",
-											jugador: player,
-											tipo: c.tipo,
+											type: "playerCounter",
+											player: player,
+											kind: c.kind,
 											delta: 1,
 										})
 									}
@@ -148,7 +148,7 @@ export function PlayerLife({
 						className="max-w-32 truncate rounded-full px-2 py-0.5 text-[11px] font-medium text-white shadow"
 						style={{ background: team?.color || j.color }}
 					>
-						{j.nombre}
+						{j.name}
 					</span>
 				)}
 				{active && !mulligan && !isOthers && !mobile && (
@@ -161,7 +161,7 @@ export function PlayerLife({
 						{t("Pass turn")}
 					</Button>
 				)}
-				<PlayerMenu jugador={player} ajena={isOthers}>
+				<PlayerMenu player={player} foreign={isOthers}>
 					<div
 						// The arrows attacking me point there (`arrows.tsx`).
 						data-vida-de={player}
@@ -190,7 +190,7 @@ export function PlayerLife({
 								mobile ? "min-w-9" : "min-w-12",
 							)}
 							// On mobile, tapping the number opens the life screen (with poison and commander).
-							onClick={() => mobile && useScreen.getState().setCapa("vida")}
+							onClick={() => mobile && useScreen.getState().setLayer("vida")}
 						>
 							<span className={cn("font-bold tabular-nums", mobile ? "text-xl" : "text-2xl")}>
 								{life + pending}
@@ -221,40 +221,40 @@ export function PlayerLife({
 }
 
 function PlayerMenu({
-	jugador: player,
-	ajena: isOthers,
+	player,
+	foreign: isOthers,
 	children,
 }: {
-	jugador: PlayerId;
-	ajena: boolean;
+	player: PlayerId;
+	foreign: boolean;
 	children: React.ReactNode;
 }) {
 	const { t } = useLang();
-	const j = useTable((s) => s.jugadores[player]);
-	const designations = useTable((s) => s.general?.designaciones);
+	const j = useTable((s) => s.players[player]);
+	const designations = useTable((s) => s.general?.designations);
 	const commanders = useTable(
-		useShallow((s) => Object.values(s.cartas).filter((c) => c.origen?.info.esComandante)),
+		useShallow((s) => Object.values(s.cards).filter((c) => c.origin?.info.isCommander)),
 	);
-	const trackers = useUi((s) => s.mesa.trackers);
-	const originals = useOriginals((s) => s.modos[player] === true);
+	const trackers = useUi((s) => s.table.trackers);
+	const originals = useOriginals((s) => s.modes[player] === true);
 	// Ending everyone's game is up to the host (as in the bar).
-	const canManage = useNet((s) => s.papel === null || s.papel === "anfitrion");
+	const canManage = useNet((s) => s.role === null || s.role === "host");
 	if (!j) return <>{children}</>;
 	const toggleTracker = (kind: string) =>
-		useUi.getState().setMesa({
+		useUi.getState().setTableSettings({
 			trackers: trackers.includes(kind) ? trackers.filter((x) => x !== kind) : [...trackers, kind],
 		});
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
-				<LifeOptions jugador={player}>
+				<LifeOptions player={player}>
 					{!isOthers && (
 						<>
 							<ContextMenuItem
 								onSelect={() =>
 									askNumber(t("Drain (each opponent loses, you gain)"), 1, (n) =>
-										perform({ que: "drenar", n: Math.abs(n) }),
+										perform({ type: "drain", n: Math.abs(n) }),
 									)
 								}
 							>
@@ -264,7 +264,7 @@ function PlayerMenu({
 							<ContextMenuItem
 								onSelect={() =>
 									askNumber(t("Life to everyone (negative: damage)"), -1, (n) =>
-										perform({ que: "vidaATodos", delta: n, soloOponentes: false }),
+										perform({ type: "lifeToAll", delta: n, opponentsOnly: false }),
 									)
 								}
 							>
@@ -285,25 +285,22 @@ function PlayerMenu({
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(
-											t("Damage from {nombre}", { nombre: c.origen?.nombre ?? "" }),
-											1,
-											(n) =>
-												perform({
-													que: "danoComandante",
-													jugador: player,
-													comandante: c.id,
-													delta: safeDelta(j.danoComandante[c.id] ?? 0, n),
-												}),
+										askNumber(t("Damage from {nombre}", { nombre: c.origin?.name ?? "" }), 1, (n) =>
+											perform({
+												type: "commanderDamage",
+												player: player,
+												commander: c.id,
+												delta: safeDelta(j.commanderDamage[c.id] ?? 0, n),
+											}),
 										)
 									}
 								>
-									{c.origen?.nombre} · {j.danoComandante[c.id] ?? 0}
+									{c.origin?.name} · {j.commanderDamage[c.id] ?? 0}
 								</ContextMenuItem>
 							))}
 							<ContextMenuSeparator />
 							<ContextMenuItem
-								onSelect={() => useScreen.getState().abrir({ tipo: "danoComandante" })}
+								onSelect={() => useScreen.getState().open({ kind: "danoComandante" })}
 							>
 								{t("Commander damage table…")}
 							</ContextMenuItem>
@@ -317,9 +314,9 @@ function PlayerMenu({
 					</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="w-52 text-xs">
 						{PLAYER_COUNTERS.map((c) => (
-							<ContextMenuItem key={c.tipo} onSelect={() => toggleTracker(c.tipo)}>
-								{trackers.includes(c.tipo) ? "✓ " : ""}
-								{t(c.nombre)}
+							<ContextMenuItem key={c.kind} onSelect={() => toggleTracker(c.kind)}>
+								{trackers.includes(c.kind) ? "✓ " : ""}
+								{t(c.name)}
 							</ContextMenuItem>
 						))}
 					</ContextMenuSubContent>
@@ -328,57 +325,57 @@ function PlayerMenu({
 				<ContextMenuItem
 					onSelect={() =>
 						perform({
-							que: "designar",
-							tipo: "monarca",
-							a: designations?.monarca === player ? null : player,
+							type: "designate",
+							kind: "monarch",
+							to: designations?.monarch === player ? null : player,
 						})
 					}
 				>
 					<Icon icon="game-icons:crown" />
-					{designations?.monarca === player ? t("Stop being the monarch") : t("Become the monarch")}
+					{designations?.monarch === player ? t("Stop being the monarch") : t("Become the monarch")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
 						perform({
-							que: "designar",
-							tipo: "iniciativa",
-							a: designations?.iniciativa === player ? null : player,
+							type: "designate",
+							kind: "initiative",
+							to: designations?.initiative === player ? null : player,
 						})
 					}
 				>
 					<Icon icon="game-icons:dungeon-gate" />
-					{designations?.iniciativa === player
+					{designations?.initiative === player
 						? t("Lose the initiative")
 						: t("Take the initiative")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={() => perform({ que: "designar", tipo: "bendicion", a: player })}
+					onSelect={() => perform({ type: "designate", kind: "blessing", to: player })}
 				>
 					<Icon icon="game-icons:castle" />
-					{designations?.bendicion.includes(player)
+					{designations?.blessing.includes(player)
 						? t("Remove the city's blessing")
 						: t("City's blessing")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
 						perform({
-							que: "diaNoche",
-							valor: designations?.diaNoche === "dia" ? "noche" : "dia",
+							type: "dayNight",
+							value: designations?.dayNight === "day" ? "night" : "day",
 						})
 					}
 				>
-					{designations?.diaNoche === "dia" ? (
+					{designations?.dayNight === "day" ? (
 						<Icon icon="game-icons:moon" />
 					) : (
 						<Icon icon="game-icons:sun" />
 					)}
-					{designations?.diaNoche === "dia" ? t("Make it night") : t("Make it day")}
+					{designations?.dayNight === "day" ? t("Make it night") : t("Make it day")}
 				</ContextMenuItem>
 				<ContextMenuSeparator />
 				{!isOthers && (
-					<ContextMenuItem onSelect={() => perform({ que: "revelarMano", si: !j.manoRevelada })}>
-						{j.manoRevelada ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
-						{j.manoRevelada ? t("Hide hand") : t("Reveal hand")}
+					<ContextMenuItem onSelect={() => perform({ type: "revealHand", value: !j.handRevealed })}>
+						{j.handRevealed ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
+						{j.handRevealed ? t("Hide hand") : t("Reveal hand")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem onSelect={() => toggleOriginals(player)}>
@@ -387,7 +384,7 @@ function PlayerMenu({
 					{t("Original cards in my language")}
 				</ContextMenuItem>
 				{!isOthers && canManage && (
-					<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "terminar" })}>
+					<ContextMenuItem onSelect={() => useScreen.getState().open({ kind: "terminar" })}>
 						<Icon icon="game-icons:checkered-flag" />
 						{t("End the game…")}
 					</ContextMenuItem>
@@ -404,20 +401,20 @@ function PlayerMenu({
  * and not to the viewer.
  */
 export function LifeOptions({
-	jugador: player,
+	player,
 	children,
 }: {
-	jugador: PlayerId;
+	player: PlayerId;
 	children?: React.ReactNode;
 }) {
 	const { t } = useLang();
-	const poison = useTable((s) => s.jugadores[player]?.veneno ?? 0);
+	const poison = useTable((s) => s.players[player]?.poison ?? 0);
 	return (
 		<>
 			<ContextMenuItem
 				onSelect={() =>
 					askNumber(t("Damage"), 1, (n) =>
-						perform({ que: "vida", jugador: player, delta: -Math.abs(n) }),
+						perform({ type: "life", player: player, delta: -Math.abs(n) }),
 					)
 				}
 			>
@@ -427,7 +424,7 @@ export function LifeOptions({
 			<ContextMenuItem
 				onSelect={() =>
 					askNumber(t("Lifegain"), 1, (n) =>
-						perform({ que: "vida", jugador: player, delta: Math.abs(n) }),
+						perform({ type: "life", player: player, delta: Math.abs(n) }),
 					)
 				}
 			>
@@ -436,13 +433,13 @@ export function LifeOptions({
 			</ContextMenuItem>
 			{children}
 			<ContextMenuSeparator />
-			<ContextMenuItem onSelect={() => perform({ que: "veneno", jugador: player, delta: 1 })}>
+			<ContextMenuItem onSelect={() => perform({ type: "poison", player: player, delta: 1 })}>
 				<Icon icon="game-icons:poison-bottle" />
 				{t("One more poison")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				disabled={poison === 0}
-				onSelect={() => perform({ que: "veneno", jugador: player, delta: -1 })}
+				onSelect={() => perform({ type: "poison", player: player, delta: -1 })}
 			>
 				<Icon icon="game-icons:poison-bottle" />
 				{t("One less poison")}

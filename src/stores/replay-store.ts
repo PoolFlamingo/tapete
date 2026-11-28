@@ -6,24 +6,24 @@ import type { ReplayView } from "@/bindings/ReplayView";
  * the table screen swaps its bar for the replay one while there is one.
  */
 type State = {
-	activa: ReplayView | null;
+	isActive: ReplayView | null;
 	/**
 	 * How long (ms) the cards' movement lasts when going to the next point. Rust sends the whole
 	 * game of each point, without the movement in between: the screen provides the smoothness. 0:
 	 * no animation (a big jump).
 	 */
-	animarMs: number;
+	animateMs: number;
 	/** How many unanimated jumps there have been: the cards record again where they are. */
-	saltos: number;
-	poner: (v: ReplayView | null) => void;
-	animar: (ms: number) => void;
+	jumps: number;
+	set: (v: ReplayView | null) => void;
+	animate: (ms: number) => void;
 };
 
 export const useReplay = create<State>((set) => ({
-	activa: null,
-	animarMs: 0,
-	saltos: 0,
-	poner: (active) => set(active ? { activa: active } : { activa: active, animarMs: 0 }),
-	animar: (animateMs) =>
-		set((s) => ({ animarMs: animateMs, saltos: animateMs === 0 ? s.saltos + 1 : s.saltos })),
+	isActive: null,
+	animateMs: 0,
+	jumps: 0,
+	set: (active) => set(active ? { isActive: active } : { isActive: active, animateMs: 0 }),
+	animate: (animateMs) =>
+		set((s) => ({ animateMs: animateMs, jumps: animateMs === 0 ? s.jumps + 1 : s.jumps })),
 }));

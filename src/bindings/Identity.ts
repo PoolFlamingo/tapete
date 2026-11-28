@@ -7,7 +7,7 @@ export type Identity = {
 /**
  * The public key (the `EndpointId`), as text.
  */
-id: string, apodo: string, 
+id: string, nickname: string, 
 /**
  * A blob fingerprint (the chosen image), if any.
  */

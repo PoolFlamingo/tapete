@@ -26,36 +26,36 @@ import {
 import { useMobileTable } from "./table-format";
 
 const ICONS: Record<BoardLayoutMode, string> = {
-	unico: "lucide:square",
-	dividido: "lucide:rows-2",
-	foco: "lucide:panel-bottom",
-	rejilla: "lucide:layout-grid",
-	equipos: "lucide:users",
-	movil: "lucide:smartphone",
+	single: "lucide:square",
+	split: "lucide:rows-2",
+	focus: "lucide:panel-bottom",
+	grid: "lucide:layout-grid",
+	teams: "lucide:users",
+	mobile: "lucide:smartphone",
 };
 
 /** The board layout that applies now and how to change it (remembered per number of players). */
 export function useBoardLayout(): {
 	n: number;
-	conEquipos: boolean;
+	withTeams: boolean;
 	config: BoardLayoutConfig;
-	cambiar: (c: Partial<BoardLayoutConfig>) => void;
+	change: (c: Partial<BoardLayoutConfig>) => void;
 } {
 	const mobile = useMobileTable();
-	const n = useTable((s) => s.asientos.length);
-	const saved = useUi((s) => s.mesa.disposicion);
-	const withTeams = useTable((s) => (s.general?.equipos.length ?? 0) > 0);
-	const spectator = useNet((s) => s.papel === "espectador");
+	const n = useTable((s) => s.seats.length);
+	const saved = useUi((s) => s.table.boardLayouts);
+	const withTeams = useTable((s) => (s.general?.teams.length ?? 0) > 0);
+	const spectator = useNet((s) => s.role === "spectator");
 	// On mobile, always one board at a time; what is remembered is for desktop and tablet.
 	const config = mobile ? MOBILE_BOARD_LAYOUT : boardLayoutFor(saved, n, withTeams, spectator);
 	const change = (c: Partial<BoardLayoutConfig>) =>
-		useUi.getState().setMesa({
-			disposicion: {
-				...useUi.getState().mesa.disposicion,
+		useUi.getState().setTableSettings({
+			boardLayouts: {
+				...useUi.getState().table.boardLayouts,
 				[boardLayoutKey(n, spectator)]: { ...config, ...c },
 			},
 		});
-	return { n, conEquipos: withTeams, config, cambiar: change };
+	return { n, withTeams: withTeams, config, change: change };
 }
 
 /**
@@ -65,17 +65,17 @@ export function useBoardLayout(): {
  */
 export function BoardLayoutSelector({ className }: { className?: string }) {
 	const { t } = useLang();
-	const { n, conEquipos: withTeams, config, cambiar: change } = useBoardLayout();
+	const { n, withTeams, config, change } = useBoardLayout();
 	if (n < 2) return null;
 	const label: Record<BoardLayoutMode, string> = {
-		unico: t("A single board"),
-		dividido: t("Two boards"),
-		foco: t("One large, the rest as thumbnails"),
-		rejilla: t("All the same size"),
-		equipos: t("By teams"),
-		movil: t("A single board"),
+		single: t("A single board"),
+		split: t("Two boards"),
+		focus: t("One large, the rest as thumbnails"),
+		grid: t("All the same size"),
+		teams: t("By teams"),
+		mobile: t("A single board"),
 	};
-	const icon = ICONS[config.modo];
+	const icon = ICONS[config.mode];
 	return (
 		<DropdownMenu>
 			<WithTooltip content={t("Board layout")}>
@@ -93,8 +93,8 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 			<DropdownMenuContent align="center" className="z-[9000] w-72">
 				<DropdownMenuLabel>{t("Board layout")}</DropdownMenuLabel>
 				<DropdownMenuRadioGroup
-					value={config.modo}
-					onValueChange={(v) => change({ modo: v as BoardLayoutMode })}
+					value={config.mode}
+					onValueChange={(v) => change({ mode: v as BoardLayoutMode })}
 				>
 					{modesFor(n, withTeams).map((m) => (
 						<DropdownMenuRadioItem key={m} value={m}>
@@ -102,21 +102,21 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>
-				{config.modo === "foco" && (
+				{config.mode === "focus" && (
 					<>
 						<DropdownMenuSeparator />
 						<DropdownMenuLabel>{t("Thumbnail strip")}</DropdownMenuLabel>
 						<DropdownMenuRadioGroup
-							value={config.tira}
-							onValueChange={(v) => change({ tira: v as StripSide })}
+							value={config.strip}
+							onValueChange={(v) => change({ strip: v as StripSide })}
 						>
-							<DropdownMenuRadioItem value="arriba">{t("Top")}</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="derecha">{t("On the right")}</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="abajo">{t("Bottom")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="top">{t("Top")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="right">{t("On the right")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="bottom">{t("Bottom")}</DropdownMenuRadioItem>
 						</DropdownMenuRadioGroup>
 					</>
 				)}
-				{config.modo === "dividido" && (
+				{config.mode === "split" && (
 					<>
 						<DropdownMenuSeparator />
 						<DropdownMenuRadioGroup

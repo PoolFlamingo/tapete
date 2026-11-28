@@ -3,4 +3,4 @@
 /**
  * A rules ruling (Scryfall only has them in English).
  */
-export type CardRuling = { fecha: string, texto: string, };
+export type CardRuling = { date: string, text: string, };

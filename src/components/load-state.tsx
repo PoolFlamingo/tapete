@@ -10,15 +10,15 @@ import { cn } from "@/lib/utils";
  */
 export function LoadState({
 	error,
-	onReintentar: onRetry,
+	onRetry,
 	className,
 }: {
 	/** The error of the last load (`null`: loading). */
 	error: unknown;
-	onReintentar: () => void;
+	onRetry: () => void;
 	className?: string;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	return (
 		<div
 			className={cn(

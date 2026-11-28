@@ -40,7 +40,7 @@ vi.mock("@/components/language-provider", () => ({
 	markForTranslation: (s: string) => s,
 	useLang: () => ({
 		t: (s: string) => s,
-		mensaje: (e: unknown) => `error: ${(e as { code: string }).code}`,
+		message: (e: unknown) => `error: ${(e as { code: string }).code}`,
 	}),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -131,7 +131,7 @@ describe("useFileDrop", () => {
 		tauri.esperar = false;
 		platform.movil = false;
 		effect.limpiar = null;
-		useRecognize.setState({ abierto: false });
+		useRecognize.setState({ isOpen: false });
 		vi.stubGlobal("window", { devicePixelRatio: 2 });
 		vi.stubGlobal("document", {
 			elementFromPoint: (x: number, y: number) =>
@@ -162,7 +162,7 @@ describe("useFileDrop", () => {
 	});
 
 	it("with “Identify by photo” open it adds nothing: the photos are for it", async () => {
-		useRecognize.setState({ abierto: true });
+		useRecognize.setState({ isOpen: true });
 		useFileDrop();
 		await nextTick();
 		drop(["/a/1.png"], 10, 10);

@@ -3,4 +3,4 @@
 /**
  * What the receiver wants from each deck.
  */
-export type EleccionPasar = "no" | "conProxies" | "soloOriginales";
+export type TransferChoice = "no" | "withProxies" | "originalsOnly";

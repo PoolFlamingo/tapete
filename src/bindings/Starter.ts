@@ -2,4 +2,4 @@
 import type { PlayerId } from "./PlayerId";
 import type { StartReason } from "./StartReason";
 
-export type Starter = { jugador: PlayerId, porque: StartReason, };
+export type Starter = { player: PlayerId, reason: StartReason, };

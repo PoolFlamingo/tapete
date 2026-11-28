@@ -40,4 +40,4 @@ bleedFullMm: number,
  * The language of this slot's Tapete seal (`seal::card_language`): used by the
  * thumbnail and the PDF, so the screen decides nothing.
  */
-sello: DesignLang, };
+seal: DesignLang, };

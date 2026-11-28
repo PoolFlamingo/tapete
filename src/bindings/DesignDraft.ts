@@ -5,4 +5,4 @@ import type { DesignWarning } from "./DesignWarning";
 /**
  * What a draft returns: the design and its warnings.
  */
-export type DesignDraft = { design: CardDesign, avisos: Array<DesignWarning>, };
+export type DesignDraft = { design: CardDesign, warnings: Array<DesignWarning>, };

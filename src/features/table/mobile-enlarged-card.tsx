@@ -35,29 +35,23 @@ function useSpaceSize(ref: React.RefObject<HTMLDivElement | null>): { w: number;
  * `cara(i, width, height)` paints each face at the given size; `panel`, the status panel.
  */
 export function MobileEnlargedCard({
-	caras: faces,
-	cara: face,
+	faces,
+	face,
 	panel,
-	aLaIzquierda: onLeft,
-	onCerrar: onClose,
+	toTheLeft: onLeft,
+	onClose,
 }: {
-	caras: number;
-	cara: (i: number, width: number, height: number) => React.ReactNode;
+	faces: number;
+	face: (i: number, width: number, height: number) => React.ReactNode;
 	panel?: React.ReactNode;
-	aLaIzquierda: boolean;
-	onCerrar: () => void;
+	toTheLeft: boolean;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	const space = useRef<HTMLDivElement>(null);
 	const v = useSpaceSize(space);
 	const horizontal = v.w >= v.h;
-	const { ancho: width, alto: height } = mobileEnlargedSize(
-		v.w,
-		v.h,
-		horizontal,
-		faces,
-		panel != null,
-	);
+	const { width, height } = mobileEnlargedSize(v.w, v.h, horizontal, faces, panel != null);
 	const m = MOBILE_ENLARGE_MARGIN;
 	const close = (
 		<Button

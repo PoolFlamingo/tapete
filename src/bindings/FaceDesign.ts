@@ -10,4 +10,4 @@ export type FaceDesign = { art?: ArtRef, texts: ByLang<FaceTexts>,
  * (only on those with two printed faces). Not written if there are none, because of the
  * fingerprint of earlier designs.
  */
-ajustes?: FaceSettings, };
+settings?: FaceSettings, };

@@ -15,7 +15,7 @@ import { call, on } from "@/lib/ipc";
  * which is slow.
  */
 export function LanguageNames() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const [info, setInfo] = useState<LanguageNamesInfo | null>(null);
 	const [progress, setProgress] = useState<number | null>(null);
 	const [reading, setReading] = useState(false);
@@ -32,8 +32,8 @@ export function LanguageNames() {
 		setProgress(0);
 		setReading(false);
 		const unlisten = await on("names://progress", (p) => {
-			if (p.fase === "leyendo") setReading(true);
-			else if (p.total > 0) setProgress(Math.round((p.hecho / p.total) * 100));
+			if (p.phase === "reading") setReading(true);
+			else if (p.total > 0) setProgress(Math.round((p.done / p.total) * 100));
 		});
 		try {
 			setInfo(await call("names_index_download", {}));
@@ -56,7 +56,7 @@ export function LanguageNames() {
 		await load();
 	};
 
-	const mb = Math.round((info?.tamano ?? 0) / (1024 * 1024));
+	const mb = Math.round((info?.size ?? 0) / (1024 * 1024));
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border p-2.5">
 			<div className="flex items-center justify-between gap-2.5">
@@ -65,7 +65,7 @@ export function LanguageNames() {
 					{t("Names in other languages")}
 				</span>
 				<div className="flex items-center gap-1.5">
-					{info?.descargado && progress === null && (
+					{info?.downloaded && progress === null && (
 						<Button size="xs" variant="ghost" onClick={() => setConfirmRemove(true)}>
 							<Icon icon="lucide:trash-2" />
 							{t("Remove")}
@@ -77,7 +77,7 @@ export function LanguageNames() {
 						) : (
 							<Icon icon="lucide:download" />
 						)}
-						{info?.descargado ? t("Update") : t("Download (about {mb} MB)", { mb })}
+						{info?.downloaded ? t("Update") : t("Download (about {mb} MB)", { mb })}
 					</Button>
 				</div>
 			</div>
@@ -92,19 +92,19 @@ export function LanguageNames() {
 					<span>{reading ? t("Preparing the index…") : `${progress} %`}</span>
 				</div>
 			)}
-			{info?.descargado && progress === null && (
+			{info?.downloaded && progress === null && (
 				<p className="text-[11px] text-muted-foreground">
-					{t("{n} names downloaded.", { n: info.nombres })}
+					{t("{n} names downloaded.", { n: info.names })}
 				</p>
 			)}
 			<ConfirmDialog
-				abierto={confirmRemove}
-				onCerrar={() => setConfirmRemove(false)}
-				titulo={t("Remove the names in other languages?")}
-				descripcion={t("To get them back you'll have to download them again ({mb} MB).", { mb })}
-				accion={t("Remove")}
-				destructiva
-				onConfirmar={() => void remove()}
+				isOpen={confirmRemove}
+				onClose={() => setConfirmRemove(false)}
+				title={t("Remove the names in other languages?")}
+				description={t("To get them back you'll have to download them again ({mb} MB).", { mb })}
+				action={t("Remove")}
+				destructive
+				onConfirm={() => void remove()}
 			/>
 		</div>
 	);

@@ -11,8 +11,8 @@ export type SparringReaction = {
 /**
  * The `seq` of the event that brought it.
  */
-id: number, tipo: ReactionKind, objetivo: Array<CardId>, carta: PhantomCard, 
+id: number, kind: ReactionKind, target: Array<CardId>, card: PhantomCard, 
 /**
  * What is removed goes to exile and not to the graveyard ("Farewell").
  */
-exilia: boolean, porQue: Explanation, base: Array<Explanation>, };
+exiles: boolean, reason: Explanation, base: Array<Explanation>, };

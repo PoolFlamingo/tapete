@@ -7,23 +7,23 @@ describe("createDoubleTapExit", () => {
 		const notify = vi.fn();
 		const exit = vi.fn();
 		const goBack = createDoubleTapExit({
-			ahora: () => clock,
-			avisar: notify,
-			salir: exit,
-			ventana: windowMs,
+			now: () => clock,
+			notify: notify,
+			exit: exit,
+			windowSize: windowMs,
 		});
-		return { atras: goBack, avisar: notify, salir: exit, pasar: (ms: number) => (clock += ms) };
+		return { atras: goBack, notify: notify, exit: exit, pasar: (ms: number) => (clock += ms) };
 	};
 
 	it("the first press warns and does not exit", () => {
-		const { atras: goBack, avisar: notify, salir: exit } = mount();
+		const { atras: goBack, notify, exit } = mount();
 		goBack();
 		expect(notify).toHaveBeenCalledTimes(1);
 		expect(exit).not.toHaveBeenCalled();
 	});
 
 	it("the second one within the window exits", () => {
-		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount();
+		const { atras: goBack, notify, exit, pasar: advance } = mount();
 		goBack();
 		advance(1500);
 		goBack();
@@ -32,7 +32,7 @@ describe("createDoubleTapExit", () => {
 	});
 
 	it("past the window it warns again instead of exiting", () => {
-		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount(2000);
+		const { atras: goBack, notify, exit, pasar: advance } = mount(2000);
 		goBack();
 		advance(2500);
 		goBack();
@@ -41,7 +41,7 @@ describe("createDoubleTapExit", () => {
 	});
 
 	it("after exiting, the count starts from zero", () => {
-		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount();
+		const { atras: goBack, notify, exit, pasar: advance } = mount();
 		goBack();
 		advance(100);
 		goBack();
@@ -54,9 +54,9 @@ describe("createDoubleTapExit", () => {
 
 describe("backDestination", () => {
 	it("only Design goes back to Deck", () => {
-		expect(backDestination("disenar")).toBe("deck");
+		expect(backDestination("design")).toBe("deck");
 		expect(backDestination("deck")).toBeNull();
-		expect(backDestination("biblioteca")).toBeNull();
-		expect(backDestination("mesa")).toBeNull();
+		expect(backDestination("library")).toBeNull();
+		expect(backDestination("table")).toBeNull();
 	});
 });

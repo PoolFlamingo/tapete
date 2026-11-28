@@ -7,12 +7,12 @@ import { useUi, type View } from "@/stores/ui-store";
 import { UpdateButton, UpdateDot, useSettingsNotice } from "./auto-update";
 
 /** The screens that have their own tab at the bottom, in this order. */
-export const MOBILE_TABS: { vista: View; icono: string; texto: string }[] = [
-	{ vista: "deck", icono: "lucide:layers", texto: markForTranslation("Deck") },
-	{ vista: "disenar", icono: "lucide:brush", texto: markForTranslation("Design") },
-	{ vista: "biblioteca", icono: "lucide:book-open", texto: markForTranslation("Library") },
-	{ vista: "buscar", icono: "lucide:search", texto: markForTranslation("Search") },
-	{ vista: "mesa", icono: "game-icons:crossed-swords", texto: markForTranslation("Play") },
+export const MOBILE_TABS: { view: View; icon: string; text: string }[] = [
+	{ view: "deck", icon: "lucide:layers", text: markForTranslation("Deck") },
+	{ view: "design", icon: "lucide:brush", text: markForTranslation("Design") },
+	{ view: "library", icon: "lucide:book-open", text: markForTranslation("Library") },
+	{ view: "search", icon: "lucide:search", text: markForTranslation("Search") },
+	{ view: "table", icon: "game-icons:crossed-swords", text: markForTranslation("Play") },
 ];
 
 /**
@@ -25,17 +25,17 @@ export const MOBILE_TABS: { vista: View; icono: string; texto: string }[] = [
  * are only about 360 dp of height and every stacked row counts.
  */
 export function MobileBottomBar({
-	vista: view,
-	onCambiar: onSelect,
+	view,
+	onChange: onSelect,
 	onMas: onMore,
-	masAbierto: moreOpen,
-	lado: side = false,
+	mostOpen: moreOpen,
+	side = false,
 }: {
-	vista: View;
-	onCambiar: (v: View) => void;
+	view: View;
+	onChange: (v: View) => void;
 	onMas: () => void;
-	masAbierto: boolean;
-	lado?: boolean;
+	mostOpen: boolean;
+	side?: boolean;
 }) {
 	const { t } = useLang();
 	const updateNotice = useSettingsNotice();
@@ -49,21 +49,21 @@ export function MobileBottomBar({
 			)}
 		>
 			{MOBILE_TABS.map((p) => {
-				const active = view === p.vista && !moreOpen;
+				const active = view === p.view && !moreOpen;
 				return (
 					<button
-						key={p.vista}
+						key={p.view}
 						type="button"
 						aria-current={active ? "page" : undefined}
-						onClick={() => onSelect(p.vista)}
+						onClick={() => onSelect(p.view)}
 						className={cn(
 							"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium",
 							side ? "min-h-0" : "min-h-14",
 							active ? "text-primary" : "text-muted-foreground",
 						)}
 					>
-						<Icon icon={p.icono} className="size-5" />
-						<span className="max-w-full truncate">{t(p.texto)}</span>
+						<Icon icon={p.icon} className="size-5" />
+						<span className="max-w-full truncate">{t(p.text)}</span>
 					</button>
 				);
 			})}
@@ -96,31 +96,31 @@ export function MobileBottomBar({
  * (if one is downloaded, its restart button).
  */
 export function MoreSheet({
-	abierta: isOpen,
-	onCerrar: onClose,
-	onAjustes: onSettings,
-	vista: view,
+	isOpen,
+	onClose,
+	onSettings,
+	view,
 }: {
-	abierta: boolean;
-	onCerrar: () => void;
-	onAjustes: () => void;
-	vista: View;
+	isOpen: boolean;
+	onClose: () => void;
+	onSettings: () => void;
+	view: View;
 }) {
 	const { t } = useLang();
 	const notice = useSettingsNotice();
 	return (
-		<MenuSheet abierta={isOpen} onCerrar={onClose} titulo={t("More")} sinRelleno>
+		<MenuSheet isOpen={isOpen} onClose={onClose} title={t("More")} noFill>
 			<MenuRow
-				icono="lucide:settings"
-				texto={t("Settings")}
+				icon="lucide:settings"
+				text={t("Settings")}
 				onClick={onSettings}
-				marca={<UpdateDot />}
+				mark={<UpdateDot />}
 			/>
 			<FriendsRow />
 			<MenuRow
-				icono="lucide:circle-help"
-				texto={t("Tutorial for this screen")}
-				onClick={() => useUi.getState().abrirTutorial(view)}
+				icon="lucide:circle-help"
+				text={t("Tutorial for this screen")}
+				onClick={() => useUi.getState().openTutorial(view)}
 			/>
 			{notice && <p className="px-4 py-2 text-xs text-muted-foreground">{notice}</p>}
 			<div className="flex px-4 py-2 empty:hidden">
@@ -133,22 +133,22 @@ export function MoreSheet({
 /** The three tabs inside Deck on mobile. */
 export type DeckSubtab = "lista" | "hojas" | "exportar";
 
-const SUBTABS: { id: DeckSubtab; texto: string; icono: string }[] = [
-	{ id: "lista", texto: markForTranslation("List"), icono: "lucide:list" },
-	{ id: "hojas", texto: markForTranslation("Sheets"), icono: "lucide:files" },
-	{ id: "exportar", texto: markForTranslation("Export"), icono: "lucide:printer" },
+const SUBTABS: { id: DeckSubtab; text: string; icon: string }[] = [
+	{ id: "lista", text: markForTranslation("List"), icon: "lucide:list" },
+	{ id: "hojas", text: markForTranslation("Sheets"), icon: "lucide:files" },
+	{ id: "exportar", text: markForTranslation("Export"), icon: "lucide:printer" },
 ];
 
 /** List, Sheets and Export, under the top bar, on the mobile Deck screen. */
 export function DeckTabs({
-	valor: value,
-	onCambiar: onSelect,
-	enCabecera: inHeader = false,
+	value,
+	onChange: onSelect,
+	inHeader = false,
 }: {
-	valor: DeckSubtab;
-	onCambiar: (v: DeckSubtab) => void;
+	value: DeckSubtab;
+	onChange: (v: DeckSubtab) => void;
 	/** In landscape: inside the header, instead of in one more row. */
-	enCabecera?: boolean;
+	inHeader?: boolean;
 }) {
 	const { t } = useLang();
 	return (
@@ -174,8 +174,8 @@ export function DeckTabs({
 							: "border-transparent text-muted-foreground",
 					)}
 				>
-					<Icon icon={p.icono} className="size-4" />
-					{t(p.texto)}
+					<Icon icon={p.icon} className="size-4" />
+					{t(p.text)}
 				</button>
 			))}
 		</div>

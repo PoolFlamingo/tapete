@@ -80,12 +80,12 @@ function loadCards(cards: DeckCard[]) {
 		defaultBack: null,
 		schemaVersion: 1,
 	};
-	useDeck.getState().cargar(deck);
-	useUi.getState().seleccionar([], null);
-	useUi.getState().anunciar(null);
+	useDeck.getState().load(deck);
+	useUi.getState().select([], null);
+	useUi.getState().announce(null);
 }
 const ids = () => useDeck.getState().deck?.cards.map((c) => c.id);
-const latest = () => useUi.getState().ultimaAccion;
+const latest = () => useUi.getState().lastAction;
 
 type Args = Record<string, unknown>;
 type JobEnd = { result: ResolveResult | null; error: unknown };
@@ -120,7 +120,7 @@ const result = (cards: DeckCard[], notFound: string[] = []): ResolveResult => ({
 
 beforeEach(() => {
 	bus.oyentes.clear();
-	useJob.getState().terminar();
+	useJob.getState().finish();
 	useUi.setState({ lang: "en", imagePolicy: "withImage", addTokens: false });
 	loadCards([makeCard("x"), makeCard("y")]);
 });
@@ -150,10 +150,10 @@ describe("resolve", () => {
 
 	it("tracks the running job with its phases and closes it when done", async () => {
 		const phases: (string | undefined)[] = [];
-		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.fase));
+		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.phase));
 		rust({ fin: { result: result([]), error: null } });
 		const r = resolveDecklist(list(1), t);
-		expect(useJob.getState().actual?.tipo).toBe("resolver");
+		expect(useJob.getState().actual?.kind).toBe("resolver");
 		await r;
 		unlisten();
 		expect(phases).toContain("Looking up cards…");
@@ -162,9 +162,9 @@ describe("resolve", () => {
 	});
 
 	it("with another job running it fails with Busy and does not overwrite it", async () => {
-		useJob.getState().empezar("exportar", "x");
+		useJob.getState().start("exportar", "x");
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Busy", params: {} });
-		expect(useJob.getState().actual?.tipo).toBe("exportar");
+		expect(useJob.getState().actual?.kind).toBe("exportar");
 		expect(call).not.toHaveBeenCalled();
 	});
 
@@ -196,17 +196,17 @@ describe("loadList", () => {
 	});
 
 	it("“Load list” replaces the cards and clears the selection", async () => {
-		useUi.getState().seleccionar(["x"], "x");
+		useUi.getState().select(["x"], "x");
 		rust({
 			parse_decklist: () => list(2),
 			fin: { result: result([makeCard("a"), makeCard("b")]), error: null },
 		});
 		await expect(loadList("2 Sol Ring", "reemplazar", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["a", "b"]);
-		expect(useUi.getState().seleccion).toEqual([]);
+		expect(useUi.getState().selection).toEqual([]);
 		expect(latest()).toBe("2 cards loaded");
 		// It is undone in one go.
-		useDeck.getState().deshacer();
+		useDeck.getState().undo();
 		expect(ids()).toEqual(["x", "y"]);
 	});
 
@@ -237,7 +237,7 @@ describe("loadList", () => {
 		await expect(loadList("Sol Ring", "reemplazar", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["x", "y"]);
 		expect(latest()).toBe("Cancelled: nothing was changed");
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useDeck.getState().past).toHaveLength(0);
 	});
 });
 
@@ -282,7 +282,7 @@ describe("reapplyLanguage", () => {
 	it("cancelled touches nothing", async () => {
 		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(reapplyLanguage(t)).resolves.toBeNull();
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useDeck.getState().past).toHaveLength(0);
 	});
 
 	it("with no deck it does nothing", async () => {
@@ -296,17 +296,17 @@ describe("cancelJob", () => {
 
 	it("with no job, or no id yet, it does nothing", () => {
 		cancelJob();
-		useJob.getState().empezar("resolver", "x");
+		useJob.getState().start("resolver", "x");
 		cancelJob();
 		expect(call).not.toHaveBeenCalled();
 	});
 
 	it("cancels with the command for its kind", () => {
-		useJob.getState().empezar("resolver", "x");
+		useJob.getState().start("resolver", "x");
 		useJob.getState().setId(3);
 		cancelJob();
 		expect(call).toHaveBeenLastCalledWith("job_cancel", { jobId: 3 });
-		useJob.getState().empezar("exportar", "x");
+		useJob.getState().start("exportar", "x");
 		useJob.getState().setId(4);
 		cancelJob();
 		expect(call).toHaveBeenLastCalledWith("export_cancel", { jobId: 4 });
@@ -335,7 +335,7 @@ describe("custom images and backs", () => {
 	it("addCustomImages: remembers the folder, names by the file and inserts where told", async () => {
 		rust({ blob_import_files: (a) => (a.paths as string[]).map((_, i) => img(String(i))) });
 		await addCustomImages(["/fotos/Mi Carta.final.png", "C:\\x\\otra.jpg"], t, 1);
-		expect(remember).toHaveBeenCalledWith("importar", "/fotos/Mi Carta.final.png");
+		expect(remember).toHaveBeenCalledWith("import", "/fotos/Mi Carta.final.png");
 		const cs = useDeck.getState().deck?.cards ?? [];
 		expect(cs.map((c) => c.meta.name)).toEqual(["x", "Mi Carta.final", "otra", "y"]);
 		expect(cs[1].source).toEqual({ kind: "custom" });
@@ -353,7 +353,7 @@ describe("custom images and backs", () => {
 	it("uploadCustomCards puts them at the end; cancelling changes nothing", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(null);
 		await uploadCustomCards(t);
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useDeck.getState().past).toHaveLength(0);
 		vi.mocked(openForImport).mockResolvedValueOnce(["/a/uno.webp"]);
 		rust({ blob_import_files: () => [img("c")] });
 		await uploadCustomCards(t);
@@ -374,7 +374,7 @@ describe("custom images and backs", () => {
 		rust({ blob_import_files: () => [] });
 		await uploadCardBack(t);
 		expect(useDeck.getState().deck?.defaultBack).toBeNull();
-		expect(useDeck.getState().pasado).toHaveLength(0);
+		expect(useDeck.getState().past).toHaveLength(0);
 	});
 
 	it("genericCardBack: sets the app's one and it can be undone", async () => {
@@ -382,7 +382,7 @@ describe("custom images and backs", () => {
 		await genericCardBack(t);
 		expect(useDeck.getState().deck?.defaultBack).toEqual(img("g"));
 		expect(latest()).toBe("Generic back restored");
-		useDeck.getState().deshacer();
+		useDeck.getState().undo();
 		expect(useDeck.getState().deck?.defaultBack).toBeNull();
 	});
 });

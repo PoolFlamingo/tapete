@@ -13,30 +13,29 @@ import { cn } from "@/lib/utils";
  * `ScrollArea` wrapping it has to provide its viewport through `ScrollRootContext`).
  */
 export function CardGrid({
-	cartas: cards,
-	elegidas: chosenCards,
-	onElegir: onPick,
-	onDoble: onDouble,
+	cards,
+	chosen: chosenCards,
+	onPick,
+	onDouble,
 	// `minmax(0, 1fr)`: with plain `1fr` the column does not go below the longest text (a double card
 	// name) and the grid overflows the dialog on a phone.
-	columnas:
-		columns = "grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(120px,1fr))]",
+	columns = "grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(120px,1fr))]",
 }: {
-	cartas: CardSummary[];
-	elegidas: Set<string>;
-	onElegir: (c: CardSummary, e: React.MouseEvent) => void;
-	onDoble?: (c: CardSummary) => void;
-	columnas?: string;
+	cards: CardSummary[];
+	chosen: Set<string>;
+	onPick: (c: CardSummary, e: React.MouseEvent) => void;
+	onDouble?: (c: CardSummary) => void;
+	columns?: string;
 }) {
 	return (
 		<div className={cn("grid gap-2.5 p-1.5", columns)}>
 			{cards.map((c) => (
 				<CardTile
 					key={c.id}
-					carta={c}
-					elegida={chosenCards.has(c.id)}
-					onElegir={onPick}
-					onDoble={onDouble}
+					card={c}
+					chosen={chosenCards.has(c.id)}
+					onPick={onPick}
+					onDouble={onDouble}
 				/>
 			))}
 		</div>
@@ -44,15 +43,15 @@ export function CardGrid({
 }
 
 const CardTile = memo(function CardTile({
-	carta: c,
-	elegida: chosen,
-	onElegir: onPick,
-	onDoble: onDouble,
+	card: c,
+	chosen,
+	onPick,
+	onDouble,
 }: {
-	carta: CardSummary;
-	elegida: boolean;
-	onElegir: (c: CardSummary, e: React.MouseEvent) => void;
-	onDoble?: (c: CardSummary) => void;
+	card: CardSummary;
+	chosen: boolean;
+	onPick: (c: CardSummary, e: React.MouseEvent) => void;
+	onDouble?: (c: CardSummary) => void;
 }) {
 	const { t } = useLang();
 	const [el, setEl] = useState<HTMLButtonElement | null>(null);
@@ -92,14 +91,14 @@ const CardTile = memo(function CardTile({
 					<span className="rounded-[3px] bg-black/75 px-1 font-mono text-[8px] font-bold text-white uppercase">
 						{c.lang}
 					</span>
-					{c.fuente && (
+					{c.source && (
 						<WithTooltip content={t("Token Scryfall doesn't have (Cockatrice token database)")}>
 							<span className="rounded-[3px] bg-sky-600/90 px-1 font-mono text-[8px] font-bold text-white">
 								COCKATRICE
 							</span>
 						</WithTooltip>
 					)}
-					{!c.highres && !c.fuente && (
+					{!c.highres && !c.source && (
 						<WithTooltip content={t("Low-resolution scan")}>
 							<span className="rounded-[3px] bg-amber-500/90 px-1 font-mono text-[8px] font-bold text-black">
 								LOWRES

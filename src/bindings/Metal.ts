@@ -3,4 +3,4 @@
 /**
  * The coin metal.
  */
-export type Metal = "oro" | "plata" | "cobre";
+export type Metal = "gold" | "silver" | "copper";

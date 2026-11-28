@@ -24,13 +24,13 @@ type TurnButton = "enderezar" | "robar" | "rad";
  */
 export function TurnAssists() {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo ?? 0);
-	const turnNumber = useTable((s) => s.general?.turno.numero ?? 0);
-	const active = useTable((s) => s.general?.turno.activo === me);
-	const assists = useTable((s) => s.opciones?.ayudas);
-	const rad = useTable((s) => s.jugadores[me]?.contadores.rad ?? 0);
-	const monarch = useTable((s) => s.general?.designaciones.monarca === me);
-	const end = useTable((s) => s.general?.fin != null);
+	const me = useTable((s) => s.me ?? 0);
+	const turnNumber = useTable((s) => s.general?.turn.number ?? 0);
+	const active = useTable((s) => s.general?.turn.active === me);
+	const assists = useTable((s) => s.options?.assists);
+	const rad = useTable((s) => s.players[me]?.counters.rad ?? 0);
+	const monarch = useTable((s) => s.general?.designations.monarch === me);
+	const end = useTable((s) => s.general?.end != null);
 	const [buttons, setButtons] = useState<TurnButton[]>([]);
 	const seenTurn = useRef(0);
 
@@ -38,8 +38,8 @@ export function TurnAssists() {
 		if (!active || turnNumber === 0 || seenTurn.current === turnNumber || !assists) return;
 		seenTurn.current = turnNumber;
 		const list: TurnButton[] = [];
-		if (!assists.enderezarAlEmpezar) list.push("enderezar");
-		if (!assists.robarAlEmpezar) list.push("robar");
+		if (!assists.untapAtStart) list.push("enderezar");
+		if (!assists.drawAtStart) list.push("robar");
 		if (rad > 0) list.push("rad");
 		setButtons(list);
 	}, [active, turnNumber, assists, rad]);
@@ -90,7 +90,7 @@ export function TurnAssists() {
 					size="sm"
 					variant="secondary"
 					className="rounded-full shadow-lg"
-					onClick={() => void perform({ que: "robar", n: 1 })}
+					onClick={() => void perform({ type: "draw", n: 1 })}
 				>
 					<Icon icon="game-icons:crown" className="size-3.5 text-amber-400" />
 					{t("Draw (monarch)")}

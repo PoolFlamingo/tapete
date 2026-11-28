@@ -25,35 +25,35 @@ import { useGhostCardHover } from "./sparring/ghost-preview";
 import { useMobileTable } from "./table-format";
 
 const ICONS: Record<EventCategory, string> = {
-	mover: "lucide:move",
-	girar: "game-icons:clockwise-rotation",
-	contadores: "game-icons:abacus",
-	vida: "game-icons:hearts",
-	mando: "game-icons:crown",
-	biblioteca: "game-icons:card-draw",
-	turno: "game-icons:hourglass",
-	azar: "game-icons:rolling-dices",
+	move: "lucide:move",
+	tap: "game-icons:clockwise-rotation",
+	counters: "game-icons:abacus",
+	life: "game-icons:hearts",
+	command: "game-icons:crown",
+	library: "game-icons:card-draw",
+	turn: "game-icons:hourglass",
+	random: "game-icons:rolling-dices",
 	chat: "lucide:message-square",
-	fin: "game-icons:checkered-flag",
+	end: "game-icons:checkered-flag",
 	sparring: "game-icons:ghost",
-	deshacer: "lucide:undo-2",
-	otro: "lucide:dot",
+	undo: "lucide:undo-2",
+	other: "lucide:dot",
 };
 
 const COLORS: Record<EventCategory, string> = {
-	mover: "text-sky-400",
-	girar: "text-violet-400",
-	contadores: "text-amber-400",
-	vida: "text-rose-400",
-	mando: "text-orange-400",
-	biblioteca: "text-emerald-400",
-	turno: "text-primary",
-	azar: "text-fuchsia-400",
+	move: "text-sky-400",
+	tap: "text-violet-400",
+	counters: "text-amber-400",
+	life: "text-rose-400",
+	command: "text-orange-400",
+	library: "text-emerald-400",
+	turn: "text-primary",
+	random: "text-fuchsia-400",
 	chat: "text-muted-foreground",
-	fin: "text-primary",
+	end: "text-primary",
 	sparring: "text-purple-300",
-	deshacer: "text-muted-foreground",
-	otro: "text-muted-foreground",
+	undo: "text-muted-foreground",
+	other: "text-muted-foreground",
 };
 
 /**
@@ -73,7 +73,7 @@ export function SidePanel() {
 			style={{ width: PANEL_WIDTH }}
 			data-tutorial="mesa-panel"
 		>
-			<PanelTabs panel={panel} conCerrar />
+			<PanelTabs panel={panel} withClose />
 		</aside>
 	);
 }
@@ -85,26 +85,26 @@ function FullPanel({ panel }: { panel: TablePanel }) {
 		<Dialog open onOpenChange={(o) => !o && useScreen.getState().setPanel(null)}>
 			<AdaptiveDialog
 				className="flex flex-col gap-2 sm:max-w-3xl"
-				cambiosSinGuardar={false}
+				unsavedChanges={false}
 				data-tutorial="mesa-panel"
 			>
 				<DialogTitle className="sr-only">{t("Game log")}</DialogTitle>
 				<DialogDescription className="sr-only">
 					{t("The game log, notes and chat.")}
 				</DialogDescription>
-				<PanelTabs panel={panel} conCerrar={false} />
+				<PanelTabs panel={panel} withClose={false} />
 			</AdaptiveDialog>
 		</Dialog>
 	);
 }
 
-function PanelTabs({ panel, conCerrar: withClose }: { panel: TablePanel; conCerrar: boolean }) {
+function PanelTabs({ panel, withClose }: { panel: TablePanel; withClose: boolean }) {
 	const { t } = useLang();
 	const setPanel = useScreen((s) => s.setPanel);
 	const unread = useChat((s) => s.sinLeer);
 	const change = (p: string) => {
 		setPanel(p as TablePanel);
-		if (p === "chat") useChat.getState().marcarLeido();
+		if (p === "chat") useChat.getState().markRead();
 	};
 	return (
 		<Tabs value={panel} onValueChange={change} className="flex min-h-0 flex-1 flex-col gap-2">
@@ -155,11 +155,11 @@ function PanelTabs({ panel, conCerrar: withClose }: { panel: TablePanel; conCerr
  */
 function LogList() {
 	const { t, lang } = useLang();
-	const log = useTable((s) => s.registro);
-	const cards = useTable((s) => s.cartas);
-	const players = useTable((s) => s.jugadores);
-	const isSolo = useTable((s) => s.asientos.length === 1);
-	const replaying = useReplay((s) => s.activa !== null);
+	const log = useTable((s) => s.log);
+	const cards = useTable((s) => s.cards);
+	const players = useTable((s) => s.players);
+	const isSolo = useTable((s) => s.seats.length === 1);
+	const replaying = useReplay((s) => s.isActive !== null);
 	const timeLabel = useMemo(
 		() =>
 			new Intl.DateTimeFormat(localeOf(lang), {
@@ -180,7 +180,7 @@ function LogList() {
 						i,
 						texto: eventText(
 							ev,
-							{ cartas: cards, jugadores: players },
+							{ cards: cards, players: players },
 							t,
 							true,
 							ms === null ? undefined : formatDuration(ms),
@@ -208,10 +208,10 @@ function LogList() {
 									{textParts(text).map((p, k) =>
 										typeof p === "string" ? (
 											<Fragment key={k}>{p}</Fragment>
-										) : "fantasma" in p ? (
-											<GhostNameLink key={k} nombre={p.fantasma} />
+										) : "ghost" in p ? (
+											<GhostNameLink key={k} name={p.ghost} />
 										) : (
-											<CardNameLink key={k} carta={p.carta} nombre={p.nombre} />
+											<CardNameLink key={k} card={p.card} name={p.name} />
 										),
 									)}
 								</span>
@@ -225,19 +225,19 @@ function LogList() {
 										size="xs"
 										variant="outline"
 										className="opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100"
-										onClick={() => void perform({ que: "apilarDespues", carta: stackedCard })}
+										onClick={() => void perform({ type: "stackAfter", card: stackedCard })}
 									>
 										<Icon icon="lucide:layers" className="size-3" />
 										{t("To stack")}
 									</Button>
 								)}
-								{isSolo && !replaying && ev.cambio.tipo !== "restaurar" && (
+								{isSolo && !replaying && ev.change.type !== "restore" && (
 									<WithTooltip content={t("Undo to here")}>
 										<Button
 											size="icon-sm"
 											variant="ghost"
 											className="opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100"
-											onClick={() => void perform({ que: "deshacer", hasta: Number(ev.seq) })}
+											onClick={() => void perform({ type: "undo", until: Number(ev.seq) })}
 											aria-label={t("Undo to here")}
 										>
 											<Icon icon="lucide:undo-2" className="size-3.5" />
@@ -257,7 +257,7 @@ function LogList() {
 }
 
 /** The ghost card's name in the log: on hover it appears large. */
-function GhostNameLink({ nombre: name }: { nombre: string }) {
+function GhostNameLink({ name }: { name: string }) {
 	const hover = useGhostCardHover(name);
 	return (
 		<span
@@ -270,8 +270,8 @@ function GhostNameLink({ nombre: name }: { nombre: string }) {
 }
 
 /** A card's name in the log: on hover it appears large. */
-function CardNameLink({ carta: card, nombre: name }: { carta: number; nombre: string }) {
-	const exists = useTable((s) => s.cartas[card] !== undefined);
+function CardNameLink({ card, name }: { card: number; name: string }) {
+	const exists = useTable((s) => s.cards[card] !== undefined);
 	if (!exists) return <>{name}</>;
 	return (
 		<span

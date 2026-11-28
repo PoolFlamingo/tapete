@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export interface SectionEntry {
 	id: string;
-	titulo: string;
+	title: string;
 	/** An Iconify id. */
-	icono: string;
-	detalle?: ReactNode;
+	icon: string;
+	detail?: ReactNode;
 }
 
 /**
@@ -17,11 +17,11 @@ export interface SectionEntry {
  * by the dialog with `backOnEscape` (`lib/mobile-section.ts`).
  */
 export function SectionList({
-	secciones: sections,
-	onElegir: onPick,
+	sections,
+	onPick,
 }: {
-	secciones: SectionEntry[];
-	onElegir: (id: string) => void;
+	sections: SectionEntry[];
+	onPick: (id: string) => void;
 }) {
 	return (
 		<ul className="flex flex-col gap-2.5 p-1 landscape:grid landscape:grid-cols-2">
@@ -32,11 +32,11 @@ export function SectionList({
 						onClick={() => onPick(s.id)}
 						className="flex min-h-12 w-full items-center gap-2.5 rounded-lg border bg-card/40 px-3 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<Icon icon={s.icono} className="size-4 shrink-0 text-muted-foreground" />
+						<Icon icon={s.icon} className="size-4 shrink-0 text-muted-foreground" />
 						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="truncate text-xs font-medium">{s.titulo}</span>
-							{s.detalle && (
-								<span className="truncate text-[11px] text-muted-foreground">{s.detalle}</span>
+							<span className="truncate text-xs font-medium">{s.title}</span>
+							{s.detail && (
+								<span className="truncate text-[11px] text-muted-foreground">{s.detail}</span>
 							)}
 						</span>
 						<Icon icon="lucide:chevron-right" className="size-4 shrink-0 text-muted-foreground" />
@@ -48,13 +48,7 @@ export function SectionList({
 }
 
 /** The top row of an open section: back to the list and its title. */
-export function SectionBar({
-	titulo: title,
-	onVolver: onBack,
-}: {
-	titulo: string;
-	onVolver: () => void;
-}) {
+export function SectionBar({ title, onBack }: { title: string; onBack: () => void }) {
 	const { t } = useLang();
 	return (
 		<div className="flex items-center gap-1">

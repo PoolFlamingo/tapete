@@ -5,21 +5,21 @@ import { filterCards, topAfterTaking } from "../dialogs/search";
 function card(id: number, name: string, kind: string, colors: string[]): CardView {
 	return {
 		id,
-		origen: {
+		origin: {
 			cartaDeck: "",
-			nombre: name,
-			caras: [],
-			dorso: { tipo: "generica" },
+			name: name,
+			faces: [],
+			back: { kind: "generica" },
 			scryfallId: null,
 			info: {
-				tipo: kind,
+				kind: kind,
 				cmcDecimas: 0,
 				coste: null,
-				colores: colors,
-				esTierra: kind.includes("Land"),
-				esCriatura: kind.includes("Creature"),
+				colors: colors,
+				isLand: kind.includes("Land"),
+				isCreature: kind.includes("Creature"),
 				esLegendaria: false,
-				fuerza: null,
+				power: null,
 				resistencia: null,
 				lealtad: null,
 				palabrasClave: [],
@@ -40,46 +40,46 @@ const cards = [
 
 describe("library search", () => {
 	it("by name or type, ignoring case", () => {
-		expect(filterCards(cards, { texto: "bolt", tipo: "todo", color: "" }).map((c) => c.id)).toEqual(
-			[3],
-		);
-		expect(filterCards(cards, { texto: "elf", tipo: "todo", color: "" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "bolt", kind: "todo", color: "" }).map((c) => c.id)).toEqual([
+			3,
+		]);
+		expect(filterCards(cards, { text: "elf", kind: "todo", color: "" }).map((c) => c.id)).toEqual([
 			2,
 		]);
 	});
 	it("by type and color", () => {
-		expect(filterCards(cards, { texto: "", tipo: "tierra", color: "" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "", kind: "tierra", color: "" }).map((c) => c.id)).toEqual([
 			1,
 		]);
-		expect(filterCards(cards, { texto: "", tipo: "noTierra", color: "" }).map((c) => c.id)).toEqual(
-			[2, 3, 4],
-		);
-		expect(filterCards(cards, { texto: "", tipo: "todo", color: "G" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "", kind: "noTierra", color: "" }).map((c) => c.id)).toEqual([
+			2, 3, 4,
+		]);
+		expect(filterCards(cards, { text: "", kind: "todo", color: "G" }).map((c) => c.id)).toEqual([
 			2,
 		]);
-		expect(filterCards(cards, { texto: "", tipo: "todo", color: "C" }).map((c) => c.id)).toEqual([
+		expect(filterCards(cards, { text: "", kind: "todo", color: "C" }).map((c) => c.id)).toEqual([
 			1, 4,
 		]);
 	});
 	it("unknown face-down cards do not show up", () => {
-		const hidden = { ...cards[0], origen: null } as unknown as CardView;
-		expect(filterCards([hidden], { texto: "", tipo: "todo", color: "" })).toEqual([]);
+		const hidden = { ...cards[0], origin: null } as unknown as CardView;
+		expect(filterCards([hidden], { text: "", kind: "todo", color: "" })).toEqual([]);
 	});
 });
 
 describe("topAfterTaking", () => {
 	it("what is put on top is noted in order and the last one ends up on the very top", () => {
-		let a = topAfterTaking([], 4, "biblioteca");
-		a = topAfterTaking(a, 9, "biblioteca");
+		let a = topAfterTaking([], 4, "library");
+		a = topAfterTaking(a, 9, "library");
 		expect(a).toEqual([4, 9]);
 	});
 
 	it("putting it on top again leaves it last, without repeating it", () => {
-		expect(topAfterTaking([4, 9], 4, "biblioteca")).toEqual([9, 4]);
+		expect(topAfterTaking([4, 9], 4, "library")).toEqual([9, 4]);
 	});
 
 	it("what is sent to another zone is no longer put back on top", () => {
-		expect(topAfterTaking([4, 9], 4, "mano")).toEqual([9]);
-		expect(topAfterTaking([4, 9], 7, "cementerio")).toEqual([4, 9]);
+		expect(topAfterTaking([4, 9], 4, "hand")).toEqual([9]);
+		expect(topAfterTaking([4, 9], 7, "graveyard")).toEqual([4, 9]);
 	});
 });

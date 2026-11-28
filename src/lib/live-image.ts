@@ -25,8 +25,8 @@ export const loadInBrowser: Loader = (url, ready) => {
 };
 
 export class LatestLoad {
-	private enCurso: string | null = null;
-	private siguiente: string | null = null;
+	private inProgress: string | null = null;
+	private next: string | null = null;
 
 	constructor(
 		private readonly load: Loader,
@@ -36,9 +36,9 @@ export class LatestLoad {
 	) {}
 
 	pedir(url: string) {
-		if (this.enCurso !== null) {
+		if (this.inProgress !== null) {
 			// The one in progress finishes; then only the last one requested goes.
-			this.siguiente = url === this.enCurso ? null : url;
+			this.next = url === this.inProgress ? null : url;
 			return;
 		}
 		this.onBusyChange(true);
@@ -46,19 +46,19 @@ export class LatestLoad {
 	}
 
 	private empezar(url: string) {
-		this.enCurso = url;
+		this.inProgress = url;
 		this.load(url, (ok) => {
 			if (ok) this.onLoad(url);
-			this.enCurso = null;
-			const s = this.siguiente;
-			this.siguiente = null;
+			this.inProgress = null;
+			const s = this.next;
+			this.next = null;
 			if (s !== null) this.empezar(s);
 			else this.onBusyChange(false);
 		});
 	}
 
 	get ocupado() {
-		return this.enCurso !== null;
+		return this.inProgress !== null;
 	}
 }
 
@@ -66,7 +66,7 @@ export class LatestLoad {
 export function useLiveImage(
 	url: string | null,
 	load: Loader = loadInBrowser,
-): { mostrada: string | null; cargando: boolean } {
+): { shown: string | null; loading: boolean } {
 	const [shown, setShown] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 	const alive = useRef(true);
@@ -91,7 +91,7 @@ export function useLiveImage(
 		}
 		payload.current?.pedir(url);
 	}, [url]);
-	return { mostrada: url === null ? null : shown, cargando: loading };
+	return { shown: url === null ? null : shown, loading: loading };
 }
 
 /** `true` while `valor` changes more often than every `ms`; back to `false` when it stops. */

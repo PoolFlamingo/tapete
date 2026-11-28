@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
  * renders its `DialogContent`— and not `DialogContent` itself: `components/ui/` is read-only
  * (inherited from judlex).
  */
-export type DialogState = { enCurso: boolean; sinGuardar: boolean };
+export type DialogState = { inProgress: boolean; unsaved: boolean };
 
 const openRegistry = new Set<() => DialogState>();
 
@@ -28,10 +28,10 @@ export function dialogsState(): DialogState {
 	let unsaved = false;
 	for (const state of openRegistry) {
 		const e = state();
-		running ||= e.enCurso;
-		unsaved ||= e.sinGuardar;
+		running ||= e.inProgress;
+		unsaved ||= e.unsaved;
 	}
-	return { enCurso: running, sinGuardar: unsaved };
+	return { inProgress: running, unsaved: unsaved };
 }
 
 /**

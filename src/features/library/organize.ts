@@ -10,70 +10,70 @@ import type { Tag } from "@/bindings/Tag";
  */
 
 export type SortOrder =
-	| "modificado"
-	| "creado"
-	| "abierto"
-	| "nombre"
-	| "cartas"
-	| "precio"
-	| "coste"
-	| "colores";
-export type GroupBy = "ninguno" | "etiqueta" | "color" | "clase" | "idioma";
+	| "modified"
+	| "created"
+	| "opened"
+	| "name"
+	| "cards"
+	| "price"
+	| "cost"
+	| "colors";
+export type GroupBy = "none" | "tag" | "color" | "kind" | "language";
 /** With the chosen colors: that it has all of them, that they are exactly those, or that it uses
  *  no others (it can be played with them). */
 export type ColorMatchMode = "incluye" | "exacto" | "dentro";
 
 export type Filters = {
-	texto: string;
-	etiquetas: string[];
+	text: string;
+	tags: string[];
 	/** With several tags: that it has all of them (and not just one). */
-	todasLasEtiquetas: boolean;
-	sinEtiqueta: boolean;
-	favoritos: boolean;
+	allTags: boolean;
+	untagged: boolean;
+	favorites: boolean;
 	/** W U B R G and C (colorless). */
-	colores: string[];
-	modoColor: ColorMatchMode;
-	clases: DeckKind[];
+	colors: string[];
+	colorMode: ColorMatchMode;
+	kinds: DeckKind[];
 	/** Legal in this format (`modern`, `commander`…). */
-	formato: string | null;
-	idioma: string | null;
-	conDisenos: boolean;
-	conPropias: boolean;
+	format: string | null;
+	language: string | null;
+	withDesigns: boolean;
+	withCustom: boolean;
 };
 
 export const EMPTY_FILTERS: Filters = {
-	texto: "",
-	etiquetas: [],
-	todasLasEtiquetas: false,
-	sinEtiqueta: false,
-	favoritos: false,
-	colores: [],
-	modoColor: "incluye",
-	clases: [],
-	formato: null,
-	idioma: null,
-	conDisenos: false,
-	conPropias: false,
+	text: "",
+	tags: [],
+	allTags: false,
+	untagged: false,
+	favorites: false,
+	colors: [],
+	colorMode: "incluye",
+	kinds: [],
+	format: null,
+	language: null,
+	withDesigns: false,
+	withCustom: false,
 };
 
 /** The panel filters (the text and the sidebar do not count). */
 export function panelFilterCount(f: Filters): number {
 	return (
-		(f.colores.length > 0 ? 1 : 0) +
-		(f.clases.length > 0 ? 1 : 0) +
-		(f.formato ? 1 : 0) +
-		(f.idioma ? 1 : 0) +
-		(f.conDisenos ? 1 : 0) +
-		(f.conPropias ? 1 : 0)
+		(f.colors.length > 0 ? 1 : 0) +
+		(f.kinds.length > 0 ? 1 : 0) +
+		(f.format ? 1 : 0) +
+		(f.language ? 1 : 0) +
+		(f.withDesigns ? 1 : 0) +
+		(f.withCustom ? 1 : 0)
 	);
 }
 
 export function hasFilters(f: Filters): boolean {
 	return (
-		f.texto.trim() !== "" ||
-		f.etiquetas.length > 0 ||
-		f.sinEtiqueta ||
-		f.favoritos ||
+		f.text.trim() !== "" ||
+		f.tags.length > 0 ||
+		f.untagged ||
+		f.favorites ||
 		panelFilterCount(f) > 0
 	);
 }
@@ -99,9 +99,9 @@ export function normalize(s: string): string {
 }
 
 function matchesColors(id: string[], f: Filters): boolean {
-	const chosen = f.colores.filter((c) => c !== "C");
-	const colorless = f.colores.includes("C");
-	switch (f.modoColor) {
+	const chosen = f.colors.filter((c) => c !== "C");
+	const colorless = f.colors.includes("C");
+	switch (f.colorMode) {
 		case "incluye":
 			return (!colorless || id.length === 0) && chosen.every((c) => id.includes(c));
 		case "exacto":
@@ -139,13 +139,13 @@ export function filterDecks(
 	f: Filters,
 ): DeckSummary[] {
 	const names = new Map(tags.map((t) => [t.id, t.name]));
-	const words = normalize(f.texto).split(/\s+/).filter(Boolean);
+	const words = normalize(f.text).split(/\s+/).filter(Boolean);
 	return decks.filter((d) => {
-		if (f.favoritos && !d.pinned) return false;
-		if (f.sinEtiqueta && d.tags.length > 0) return false;
-		if (f.etiquetas.length > 0) {
+		if (f.favorites && !d.pinned) return false;
+		if (f.untagged && d.tags.length > 0) return false;
+		if (f.tags.length > 0) {
 			const has = (t: string) => d.tags.includes(t);
-			if (f.todasLasEtiquetas ? !f.etiquetas.every(has) : !f.etiquetas.some(has)) return false;
+			if (f.allTags ? !f.tags.every(has) : !f.tags.some(has)) return false;
 		}
 		const x = det[d.id];
 		if (words.length > 0) {
@@ -154,12 +154,12 @@ export function filterDecks(
 		}
 		if (panelFilterCount(f) > 0) {
 			if (!x) return false;
-			if (f.colores.length > 0 && !matchesColors(x.colorIdentity, f)) return false;
-			if (f.clases.length > 0 && !f.clases.includes(x.kind)) return false;
-			if (f.formato && !x.legalFormats.includes(f.formato)) return false;
-			if (f.idioma && !deckLanguages(d, x).includes(f.idioma)) return false;
-			if (f.conDisenos && x.designed === 0) return false;
-			if (f.conPropias && x.custom === 0) return false;
+			if (f.colors.length > 0 && !matchesColors(x.colorIdentity, f)) return false;
+			if (f.kinds.length > 0 && !f.kinds.includes(x.kind)) return false;
+			if (f.format && !x.legalFormats.includes(f.format)) return false;
+			if (f.language && !deckLanguages(d, x).includes(f.language)) return false;
+			if (f.withDesigns && x.designed === 0) return false;
+			if (f.withCustom && x.custom === 0) return false;
 		}
 		return true;
 	});
@@ -182,21 +182,21 @@ export function sortDecks(
 	const value = (d: DeckSummary): number | string | null => {
 		const x = det[d.id];
 		switch (order) {
-			case "modificado":
+			case "modified":
 				return d.updatedAt;
-			case "creado":
+			case "created":
 				return d.createdAt;
-			case "abierto":
+			case "opened":
 				return d.openedAt;
-			case "nombre":
+			case "name":
 				return normalize(d.name);
-			case "cartas":
+			case "cards":
 				return x ? x.deckSize : d.cardCount;
-			case "precio":
+			case "price":
 				return x?.priceEur ?? x?.priceUsd ?? null;
-			case "coste":
+			case "cost":
 				return x && x.deckSize - x.lands - x.unknown > 0 ? x.averageCmc : null;
-			case "colores":
+			case "colors":
 				return x ? colorsKey(x.colorIdentity) : null;
 		}
 	};
@@ -220,15 +220,15 @@ export function sortDecks(
 
 /** What a group is of (the screen supplies the title). */
 export type GroupKey =
-	| { tipo: "todos" }
-	| { tipo: "etiqueta"; tag: Tag }
-	| { tipo: "sinEtiqueta" }
-	| { tipo: "color"; colores: string[] }
-	| { tipo: "clase"; clase: DeckKind }
-	| { tipo: "idioma"; idioma: string }
-	| { tipo: "sinDatos" };
+	| { kind: "todos" }
+	| { kind: "etiqueta"; tag: Tag }
+	| { kind: "sinEtiqueta" }
+	| { kind: "color"; colors: string[] }
+	| { kind: "clase"; deckKind: DeckKind }
+	| { kind: "idioma"; language: string }
+	| { kind: "sinDatos" };
 
-export type Group = { id: string; clave: GroupKey; decks: DeckSummary[] };
+export type Group = { id: string; key: GroupKey; decks: DeckSummary[] };
 
 const DECK_KINDS: DeckKind[] = ["commander", "constructed", "limited"];
 
@@ -242,19 +242,19 @@ export function groupDecks(
 	tags: Tag[],
 	by: GroupBy,
 ): Group[] {
-	if (by === "ninguno") return [{ id: "todos", clave: { tipo: "todos" }, decks }];
-	if (by === "etiqueta") {
+	if (by === "none") return [{ id: "todos", key: { kind: "todos" }, decks }];
+	if (by === "tag") {
 		const groups: Group[] = tags
 			.map((tag) => ({
 				id: `t:${tag.id}`,
-				clave: { tipo: "etiqueta" as const, tag },
+				key: { kind: "etiqueta" as const, tag },
 				decks: decks.filter((d) => d.tags.includes(tag.id)),
 			}))
 			.filter((g) => g.decks.length > 0);
 		const knownTags = new Set(tags.map((t) => t.id));
 		const without = decks.filter((d) => !d.tags.some((t) => knownTags.has(t)));
 		if (without.length > 0)
-			groups.push({ id: "sin-etiqueta", clave: { tipo: "sinEtiqueta" }, decks: without });
+			groups.push({ id: "sin-etiqueta", key: { kind: "sinEtiqueta" }, decks: without });
 		return groups;
 	}
 	const groupMap = new Map<string, Group>();
@@ -262,7 +262,7 @@ export function groupDecks(
 	const addTo = (id: string, key: GroupKey, d: DeckSummary) => {
 		let g = groupMap.get(id);
 		if (!g) {
-			g = { id, clave: key, decks: [] };
+			g = { id, key: key, decks: [] };
 			groupMap.set(id, g);
 			order.push(id);
 		}
@@ -271,30 +271,30 @@ export function groupDecks(
 	for (const d of decks) {
 		const x = det[d.id];
 		// The language chosen by hand does not need the details.
-		if (by === "idioma" && d.langOverride) {
-			addTo(`l:${d.langOverride}`, { tipo: "idioma", idioma: d.langOverride }, d);
+		if (by === "language" && d.langOverride) {
+			addTo(`l:${d.langOverride}`, { kind: "idioma", language: d.langOverride }, d);
 			continue;
 		}
 		if (!x) {
-			addTo("sin-datos", { tipo: "sinDatos" }, d);
+			addTo("sin-datos", { kind: "sinDatos" }, d);
 			continue;
 		}
 		if (by === "color") {
-			addTo(`c:${colorsKey(x.colorIdentity)}`, { tipo: "color", colores: x.colorIdentity }, d);
-		} else if (by === "clase") {
-			addTo(`k:${x.kind}`, { tipo: "clase", clase: x.kind }, d);
+			addTo(`c:${colorsKey(x.colorIdentity)}`, { kind: "color", colors: x.colorIdentity }, d);
+		} else if (by === "kind") {
+			addTo(`k:${x.kind}`, { kind: "clase", deckKind: x.kind }, d);
 		} else {
 			const language = deckLanguages(d, x)[0] ?? "";
-			addTo(`l:${language}`, { tipo: "idioma", idioma: language }, d);
+			addTo(`l:${language}`, { kind: "idioma", language: language }, d);
 		}
 	}
 	// Groups without data or without a language, at the end.
 	const rank = (g: Group): [number, string] => {
-		const c = g.clave;
-		if (c.tipo === "sinDatos") return [2, ""];
-		if (c.tipo === "color") return [0, colorsKey(c.colores)];
-		if (c.tipo === "clase") return [0, String(DECK_KINDS.indexOf(c.clase))];
-		if (c.tipo === "idioma") return c.idioma ? [0, c.idioma] : [1, ""];
+		const c = g.key;
+		if (c.kind === "sinDatos") return [2, ""];
+		if (c.kind === "color") return [0, colorsKey(c.colors)];
+		if (c.kind === "clase") return [0, String(DECK_KINDS.indexOf(c.deckKind))];
+		if (c.kind === "idioma") return c.language ? [0, c.language] : [1, ""];
 		return [0, ""];
 	};
 	return order
@@ -308,9 +308,9 @@ export function groupDecks(
 
 /** How many decks there are with each tag (and with none, and favorites). */
 export function countDecks(decks: DeckSummary[]): {
-	porEtiqueta: Map<string, number>;
-	sinEtiqueta: number;
-	favoritos: number;
+	byTag: Map<string, number>;
+	untagged: number;
+	favorites: number;
 } {
 	const countByTag = new Map<string, number>();
 	let untaggedCount = 0;
@@ -320,7 +320,7 @@ export function countDecks(decks: DeckSummary[]): {
 		if (d.tags.length === 0) untaggedCount++;
 		for (const t of d.tags) countByTag.set(t, (countByTag.get(t) ?? 0) + 1);
 	}
-	return { porEtiqueta: countByTag, sinEtiqueta: untaggedCount, favoritos: favorites };
+	return { byTag: countByTag, untagged: untaggedCount, favorites: favorites };
 }
 
 /**

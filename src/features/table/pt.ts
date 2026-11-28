@@ -33,12 +33,12 @@ export function counterBonus(counters: Record<string, number>): [number, number]
  * card has no P/T nor anything that changes it. `cambiada`: whether it is not
  * the printed one (it is painted highlighted).
  */
-export function ptOf(c: CardView): { f: number; r: number; cambiada: boolean } | null {
-	const base = { f: toNumber(c.origen?.info.fuerza), r: toNumber(c.origen?.info.resistencia) };
-	if (c.pt.fijo) return { f: c.pt.fijo[0], r: c.pt.fijo[1], cambiada: true };
-	const [plusPower, plusToughness] = counterBonus(c.contadores);
-	const df = plusPower + c.pt.otros[0] + c.pt.hastaFinDeTurno[0];
-	const dr = plusToughness + c.pt.otros[1] + c.pt.hastaFinDeTurno[1];
+export function ptOf(c: CardView): { f: number; r: number; changed: boolean } | null {
+	const base = { f: toNumber(c.origin?.info.power), r: toNumber(c.origin?.info.toughness) };
+	if (c.pt.fixed) return { f: c.pt.fixed[0], r: c.pt.fixed[1], changed: true };
+	const [plusPower, plusToughness] = counterBonus(c.counters);
+	const df = plusPower + c.pt.others[0] + c.pt.untilEndOfTurn[0];
+	const dr = plusToughness + c.pt.others[1] + c.pt.untilEndOfTurn[1];
 	if (base.f === null && base.r === null && df === 0 && dr === 0) return null;
-	return { f: (base.f ?? 0) + df, r: (base.r ?? 0) + dr, cambiada: df !== 0 || dr !== 0 };
+	return { f: (base.f ?? 0) + df, r: (base.r ?? 0) + dr, changed: df !== 0 || dr !== 0 };
 }

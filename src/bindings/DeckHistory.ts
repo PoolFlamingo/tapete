@@ -4,4 +4,4 @@ import type { GameRow } from "./GameRow";
 /**
  * The games of a deck and how it has done.
  */
-export type DeckHistory = { partidas: number, victorias: number, filas: Array<GameRow>, };
+export type DeckHistory = { games: number, wins: number, rows: Array<GameRow>, };

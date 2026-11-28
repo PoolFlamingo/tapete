@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
 import type { Options } from "@/bindings/Options";
-import type { RolEnSala } from "@/bindings/RolEnSala";
+import type { RoomRole } from "@/bindings/RoomRole";
 import { AdaptiveDialog } from "@/components/adaptive-dialog";
 import { SelectField, SwitchRow } from "@/components/fields";
 import { Icon } from "@/components/icon";
@@ -61,22 +61,22 @@ import { type AppliedChoice, RoomChoice } from "./room-choice";
 /** What the table's entry brings: the chosen deck and its options. */
 export type Preparation = {
 	deckId: string | null;
-	deckNombre: string | null;
-	lista: string | null;
+	deckName: string | null;
+	list: string | null;
 	/** The deck requires a list and none is chosen. */
-	sinLista: boolean;
+	withoutList: boolean;
 	/** The deck exceeds the format's size: playing with the whole deck is not allowed. */
-	pideLista: boolean;
+	asksForList: boolean;
 	/** The chosen deck's game lists (`null` while being read). */
-	listas: DeckGameLists | null;
+	lists: DeckGameLists | null;
 	/** The chosen deck's lists have been read (or there is no deck). */
-	listo: boolean;
+	ready: boolean;
 	/** Changes the deck and list from the waiting room (they are those of the "Play" entry). */
-	elegirDeck: (id: string) => void;
-	elegirLista: (id: string | null) => void;
-	formato: Format;
-	opciones: Options;
-	nombre: string;
+	chooseDeck: (id: string) => void;
+	chooseList: (id: string | null) => void;
+	format: Format;
+	options: Options;
+	name: string;
 };
 
 /**
@@ -86,16 +86,16 @@ export type Preparation = {
  * with a server arrive in Phase F.
  */
 export function NetDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
-	preparar: prepare,
+	isOpen,
+	onClose,
+	prepare,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
-	preparar: Preparation;
+	isOpen: boolean;
+	onClose: () => void;
+	prepare: Preparation;
 }) {
 	const { t } = useLang();
-	const netRole = useNet((s) => s.papel);
+	const netRole = useNet((s) => s.role);
 	useEffect(() => {
 		if (isOpen) void refreshNet();
 	}, [isOpen]);
@@ -112,57 +112,57 @@ export function NetDialog({
 						{t("No server: whoever creates the game is the host and gives a code to the others.")}
 					</DialogDescription>
 				</DialogHeader>
-				{netRole === null ? <JoinForm preparar={prepare} /> : <WaitingRoom preparar={prepare} />}
+				{netRole === null ? <JoinForm prepare={prepare} /> : <WaitingRoom prepare={prepare} />}
 			</AdaptiveDialog>
 		</Dialog>
 	);
 }
 
-function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
+function JoinForm({ prepare }: { prepare: Preparation }) {
 	const { t } = useLang();
 	// With an invitation from a friend, its code already filled in; since the person already pressed
 	// "Join" on the invitation, it joins by itself as soon as there is a deck (otherwise, the code stays).
-	const [fromInvite] = useState(() => useFriends.getState().unirse !== null);
+	const [fromInvite] = useState(() => useFriends.getState().join !== null);
 	const [code, setCode] = useState(() => {
-		const c = useFriends.getState().unirse ?? "";
-		useFriends.getState().pedirUnirse(null);
+		const c = useFriends.getState().join ?? "";
+		useFriends.getState().requestJoin(null);
 		return c;
 	});
 	// "Invite to a game" from Friends without a game: it is created as soon as there is a deck and, once in
 	// the room, `InviteFriends` sends them the invitation.
-	const inviteTo = useFriends((s) => s.invitarA);
-	const invitedFriend = useFriends((s) => s.estado?.amigos.find((a) => a.clave === s.invitarA));
+	const inviteTo = useFriends((s) => s.inviteTo);
+	const invitedFriend = useFriends((s) => s.state?.friends.find((a) => a.key === s.inviteTo));
 	const autoJoined = useRef(false);
-	const [role, setRole] = useState<RolEnSala>("jugador");
-	const job = useJob((s) => (s.actual?.tipo === "mesa" ? s.actual : null));
+	const [role, setRole] = useState<RoomRole>("player");
+	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
 	const [busy, setBusy] = useState(false);
-	const noDeck = !prepare.deckId || prepare.sinLista;
+	const noDeck = !prepare.deckId || prepare.withoutList;
 
 	const create = async () => {
 		setBusy(true);
-		await createGame(prepare.nombre, prepare.deckNombre);
+		await createGame(prepare.name, prepare.deckName);
 		setBusy(false);
 	};
 	const clean = cleanDirectCode(code);
 	const isCodeValid = clean.startsWith("PB1-") && clean.length > 8;
-	const canJoin = isCodeValid && !(role === "jugador" && noDeck) && !busy && !job;
+	const canJoin = isCodeValid && !(role === "player" && noDeck) && !busy && !job;
 	const join = async () => {
 		if (!canJoin) return;
 		autoJoined.current = true;
 		setBusy(true);
 		await joinGame({
-			codigo: clean,
-			apodo: prepare.nombre,
-			rol: role,
-			deckId: role === "jugador" ? prepare.deckId : null,
-			lista: role === "jugador" ? prepare.lista : null,
-			formato: prepare.formato,
+			code: clean,
+			nickname: prepare.name,
+			role: role,
+			deckId: role === "player" ? prepare.deckId : null,
+			list: role === "player" ? prepare.list : null,
+			format: prepare.format,
 		});
 		setBusy(false);
 	};
 
 	// Only once: join by the invitation or create to invite, as soon as the deck is ready.
-	const ready = prepare.listo && !busy && !job;
+	const ready = prepare.ready && !busy && !job;
 	useEffect(() => {
 		if (autoJoined.current || !ready || noDeck) return;
 		if (fromInvite && isCodeValid) {
@@ -192,9 +192,9 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 						{t("Create a game")}
 					</h3>
 					<p className="text-xs text-muted-foreground">
-						{prepare.deckNombre
+						{prepare.deckName
 							? t("You play with “{deck}”. Give the code to the others.", {
-									deck: prepare.deckNombre,
+									deck: prepare.deckName,
 								})
 							: t("Choose a deck in the list first.")}
 					</p>
@@ -233,12 +233,12 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 							{t("A code starts with “PB1-”: paste all of it, just as you got it.")}
 						</p>
 					)}
-					<SelectField<RolEnSala>
-						valor={role}
+					<SelectField<RoomRole>
+						value={role}
 						onChange={setRole}
-						opciones={[
-							{ valor: "jugador", etiqueta: t("Play") },
-							{ valor: "espectador", etiqueta: t("Just watch") },
+						options={[
+							{ value: "player", label: t("Play") },
+							{ value: "spectator", label: t("Just watch") },
 						]}
 					/>
 					<Button className="mt-auto" disabled={!canJoin} onClick={join}>
@@ -255,20 +255,20 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 	);
 }
 
-function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
+function WaitingRoom({ prepare }: { prepare: Preparation }) {
 	const { t } = useLang();
-	const netRole = useNet((s) => s.papel);
-	const code = useNet((s) => s.codigo);
-	const room = useNet((s) => s.sala);
-	const job = useJob((s) => (s.actual?.tipo === "mesa" ? s.actual : null));
+	const netRole = useNet((s) => s.role);
+	const code = useNet((s) => s.code);
+	const room = useNet((s) => s.room);
+	const job = useJob((s) => (s.actual?.kind === "mesa" ? s.actual : null));
 	const [copied, setCopied] = useState<"codigo" | "enlace" | null>(null);
-	const isHost = netRole === "anfitrion";
+	const isHost = netRole === "host";
 	// The host only says which deck they are seen with (it is prepared on start); a
 	// guest prepares it and sends it to the host.
 	const applyDeck = useCallback(
 		(e: AppliedChoice) => {
 			if (isHost) void changeHostDeck(e.deckId);
-			else void changeGuestDeck(e.deckId, e.lista, e.formato);
+			else void changeGuestDeck(e.deckId, e.list, e.format);
 		},
 		[isHost],
 	);
@@ -276,7 +276,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 	// What the host decides: seats (themselves first), teams and settings.
 	const [settings, setSettings] = useState<LocalSettings>({
 		...DEFAULT_LOCAL_SETTINGS,
-		formato: prepare.formato,
+		format: prepare.format,
 	});
 	// Over the network the others' battlefield is closed by default (see `Options`).
 	const [protectedBattlefield, setProtectedBattlefield] = useState(true);
@@ -291,8 +291,8 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 		if (sameOrder(currentIds.current, r.ids)) return;
 		currentIds.current = r.ids;
 		setIds(r.ids);
-		if (r.quitados.length) {
-			setSettings((a) => r.quitados.reduce((x, i) => settingsAfterRemove(x, i), a));
+		if (r.removed.length) {
+			setSettings((a) => r.removed.reduce((x, i) => settingsAfterRemove(x, i), a));
 		}
 	}, [room]);
 
@@ -326,17 +326,17 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 
 	const nameOf = (id: number) =>
 		id === HOST_ID
-			? prepare.nombre.trim() || t("Host")
-			: room.find((j) => j.id === id)?.apodo || t("Player");
+			? prepare.name.trim() || t("Host")
+			: room.find((j) => j.id === id)?.nickname || t("Player");
 	const seats: LocalSeat[] = ids.map((id) => ({
-		nombre: nameOf(id),
+		name: nameOf(id),
 		deckId: id === HOST_ID ? (prepare.deckId ?? "") : "",
-		equipo: teams[id] ?? null,
-		lista: id === HOST_ID ? (prepare.lista ?? undefined) : undefined,
+		team: teams[id] ?? null,
+		list: id === HOST_ID ? (prepare.list ?? undefined) : undefined,
 	}));
-	const seatName = (i: number) => seats[i]?.nombre || `${t("Player")} ${i + 1}`;
-	const problem = teamsProblem(seats, settings.modo);
-	const byTeams = settings.modo === "equipos";
+	const seatName = (i: number) => seats[i]?.name || `${t("Player")} ${i + 1}`;
+	const problem = teamsProblem(seats, settings.mode);
+	const byTeams = settings.mode === "equipos";
 
 	const start = () => {
 		const config = buildConfig(
@@ -346,12 +346,12 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 			t("Against the archenemy"),
 		);
 		// Without teams, the options chosen when preparing the table apply.
-		const base = settings.modo === "ninguno" ? prepare.opciones : config.opciones;
-		if (base) config.opciones = { ...base, campoAjenoProtegido: protectedBattlefield };
+		const base = settings.mode === "ninguno" ? prepare.options : config.options;
+		if (base) config.options = { ...base, othersBattlefieldProtected: protectedBattlefield };
 		void startNetGame(config, ids.slice(1));
 	};
 
-	const withDeck = room.filter((j) => j.rol === "jugador" && j.deck).length;
+	const withDeck = room.filter((j) => j.role === "player" && j.deck).length;
 	const seatedNow = new Set(ids);
 	const apart = room.filter((j) => !seatedNow.has(j.id));
 	return (
@@ -392,12 +392,12 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 			)}
 			<DialogCuerpo>
 				<div className="flex flex-col gap-2.5 p-1">
-					{isHost && code && <InviteFriends codigo={code} />}
+					{isHost && code && <InviteFriends code={code} />}
 					<RoomChoice
-						preparar={prepare}
-						juega={netRole !== "espectador"}
-						alNombre={changeNickname}
-						aplicar={applyDeck}
+						prepare={prepare}
+						plays={netRole !== "spectator"}
+						toName={changeNickname}
+						apply={applyDeck}
 					/>
 					<div className="flex flex-col gap-1.5">
 						<span className="text-xs font-medium">{t("In the lobby")}</span>
@@ -406,7 +406,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								<ul className="flex flex-col gap-1">
 									{ids.map((id, i) => {
 										const row = room.find((j) => j.id === id);
-										const detail = id === HOST_ID ? (prepare.deckNombre ?? "") : (row?.deck ?? "");
+										const detail = id === HOST_ID ? (prepare.deckName ?? "") : (row?.deck ?? "");
 										const content = (
 											<>
 												<span
@@ -422,7 +422,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 												</span>
 												{byTeams && (
 													<TeamSelector
-														equipo={teams[id] ?? null}
+														team={teams[id] ?? null}
 														onChange={(e) => setTeams((x) => ({ ...x, [id]: e }))}
 													/>
 												)}
@@ -439,7 +439,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 											<li key={id}>
 												<SortableRow
 													i={i}
-													etiqueta={t("Move {jugador}", { jugador: nameOf(id) })}
+													label={t("Move {jugador}", { jugador: nameOf(id) })}
 													alMover={seatButtons(ids.length, i, reorder, 1)}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">
@@ -455,19 +455,19 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 							<ul className="flex flex-col gap-1">
 								{room.map((j, i) => (
 									<RoomRow
-										key={`${i}-${j.apodo}`}
-										nombre={j.apodo || t("Player")}
-										detalle={
-											j.rol === "espectador"
+										key={`${i}-${j.nickname}`}
+										name={j.nickname || t("Player")}
+										detail={
+											j.role === "spectator"
 												? t("Watching")
 												: (j.deck ?? t("Preparing their deck…"))
 										}
-										color={j.rol === "jugador" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
+										color={j.role === "player" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
 										// The host goes first.
-										icono={
+										icon={
 											i === 0 ? (
 												<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
-											) : j.rol === "espectador" ? (
+											) : j.role === "spectator" ? (
 												<Icon icon="lucide:eye" className="size-3.5" />
 											) : null
 										}
@@ -480,15 +480,15 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								{apart.map((j) => (
 									<RoomRow
 										key={j.id}
-										nombre={j.apodo || t("Player")}
-										detalle={
-											j.rol === "espectador"
+										name={j.nickname || t("Player")}
+										detail={
+											j.role === "spectator"
 												? t("Watching")
 												: (j.deck ?? t("Preparing their deck…"))
 										}
 										color={null}
-										icono={
-											j.rol === "espectador" ? (
+										icon={
+											j.role === "spectator" ? (
 												<Icon icon="lucide:eye" className="size-3.5" />
 											) : null
 										}
@@ -520,27 +520,27 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								</div>
 							)}
 							<GameSettings
-								ajustes={settings}
+								settings={settings}
 								onChange={(c) => setSettings((a) => ({ ...a, ...c }))}
-								formato={prepare.formato}
-								asientos={ids.length}
-								nombreDeAsiento={seatName}
+								format={prepare.format}
+								seats={ids.length}
+								seatName={seatName}
 							/>
 							<StartingPlayerRow
-								ajustes={settings}
+								settings={settings}
 								onChange={(c) => setSettings((a) => ({ ...a, ...c }))}
-								asientos={ids.length}
-								nombreDeAsiento={seatName}
+								seats={ids.length}
+								seatName={seatName}
 							/>
 							<SwitchRow
-								etiqueta={t("Protect other players' battlefields")}
-								ayuda={t(
+								label={t("Protect other players' battlefields")}
+								help={t(
 									"On the battlefield you only touch what you control; take someone else's with “Take control”. Graveyard, exile and stack stay open.",
 								)}
-								valor={protectedBattlefield}
+								value={protectedBattlefield}
 								onChange={setProtectedBattlefield}
 							/>
-							<TeamsWarning asientos={seats} modo={settings.modo} />
+							<TeamsWarning seats={seats} mode={settings.mode} />
 						</>
 					)}
 				</div>
@@ -564,7 +564,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 				</Button>
 				{isHost && (
 					<Button
-						disabled={!prepare.deckId || prepare.sinLista || !!job || problem !== null}
+						disabled={!prepare.deckId || prepare.withoutList || !!job || problem !== null}
 						onClick={start}
 					>
 						{job ? (
@@ -581,15 +581,15 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 }
 
 function RoomRow({
-	nombre: name,
-	detalle: detail,
+	name,
+	detail,
 	color,
-	icono: icon,
+	icon,
 }: {
-	nombre: string;
-	detalle: string;
+	name: string;
+	detail: string;
 	color: string | null;
-	icono: React.ReactNode;
+	icon: React.ReactNode;
 }) {
 	return (
 		<li className="flex items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">

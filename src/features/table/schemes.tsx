@@ -18,26 +18,26 @@ import { useMobileTable } from "./table-format";
  * motion.
  */
 export function SchemesPanel() {
-	const archenemy = useTable((s) => s.variantes?.archenemy ?? null);
+	const archenemy = useTable((s) => s.variants?.archenemy ?? null);
 	return archenemy === null ? null : <SchemeList archenemy={archenemy} />;
 }
 
 function SchemeList({ archenemy }: { archenemy: number }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo);
+	const me = useTable((s) => s.me);
 	const mine = isArchenemy(archenemy, me);
-	const inDeck = useTable((s) => countIn(s, zoneOf(archenemy, "planes")));
-	const ongoing = useTable(useShallow((s) => cardsIn(s, zoneOf(archenemy, "planesEnMarcha"))));
-	const turn = useTable((s) => s.general?.turno);
-	const isDue = turn?.activo === archenemy && (turn?.numero ?? 0) > 0;
+	const inDeck = useTable((s) => countIn(s, zoneOf(archenemy, "schemes")));
+	const ongoing = useTable(useShallow((s) => cardsIn(s, zoneOf(archenemy, "ongoingSchemes"))));
+	const turn = useTable((s) => s.general?.turn);
+	const isDue = turn?.active === archenemy && (turn?.number ?? 0) > 0;
 	const notified = useRef(-1);
 	useEffect(() => {
-		if (!mine || !isDue || inDeck === 0 || !turn || notified.current === turn.numero) return;
-		notified.current = turn.numero;
+		if (!mine || !isDue || inDeck === 0 || !turn || notified.current === turn.number) return;
+		notified.current = turn.number;
 		toast.info(t("It's your archenemy turn: set a scheme in motion."), {
 			action: {
 				label: t("Set in motion"),
-				onClick: () => void perform({ que: "ponerEnMarcha" }),
+				onClick: () => void perform({ type: "setInMotion" }),
 			},
 		});
 	}, [mine, isDue, inDeck, turn, t]);
@@ -51,23 +51,23 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 			data-tutorial="mesa-planes"
 		>
 			<PanelHeader
-				titulo={t("Schemes in motion")}
-				subtitulo={t("{cuantos} in the deck", { cuantos: inDeck })}
-				plegable={mobile}
-				plegado={!show}
-				onPlegar={setCollapsed}
+				title={t("Schemes in motion")}
+				subtitle={t("{cuantos} in the deck", { cuantos: inDeck })}
+				collapsible={mobile}
+				collapsed={!show}
+				onCollapse={setCollapsed}
 			/>
 			{show && (
 				<>
 					<ul className="flex max-h-44 flex-col gap-1.5">
 						{ongoing.map((id) => (
-							<SchemeCard key={id} id={id} mio={mine} />
+							<SchemeCard key={id} id={id} mine={mine} />
 						))}
 					</ul>
 					<Button
 						size="sm"
 						disabled={!mine || inDeck === 0}
-						onClick={() => void perform({ que: "ponerEnMarcha" })}
+						onClick={() => void perform({ type: "setInMotion" })}
 					>
 						{t("Set in motion")}
 					</Button>
@@ -77,9 +77,9 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 	);
 }
 
-function SchemeCard({ id, mio: mine }: { id: number; mio: boolean }) {
+function SchemeCard({ id, mine }: { id: number; mine: boolean }) {
 	const { t } = useLang();
-	const c = useTable((s) => s.cartas[id]);
+	const c = useTable((s) => s.cards[id]);
 	if (!c) return null;
 	return (
 		<li className="flex items-center gap-1.5">
@@ -89,17 +89,17 @@ function SchemeCard({ id, mio: mine }: { id: number; mio: boolean }) {
 				// With a finger, the tap only inspects (which already shows it): reading enlarged is
 				// for the mouse, on hover.
 				{...enlargeHandlers(id, false)}
-				onClick={() => useTable.getState().inspeccionar(id)}
-				aria-label={c.origen?.nombre ?? t("Scheme")}
+				onClick={() => useTable.getState().inspect(id)}
+				aria-label={c.origin?.name ?? t("Scheme")}
 			>
-				<CardImage imagen={visibleFace(c)} ancho={146} nombre={c.origen?.nombre} />
+				<CardImage image={visibleFace(c)} width={146} name={c.origin?.name} />
 			</button>
 			<Button
 				size="sm"
 				variant="ghost"
 				className="h-6 px-1.5 text-[11px] text-white hover:bg-white/10 hover:text-white"
 				disabled={!mine}
-				onClick={() => void perform({ que: "abandonarPlan", carta: id })}
+				onClick={() => void perform({ type: "abandonScheme", card: id })}
 			>
 				{t("Abandon")}
 			</Button>

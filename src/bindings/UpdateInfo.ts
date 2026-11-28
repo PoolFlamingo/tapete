@@ -7,17 +7,17 @@ export type UpdateInfo = { version: string,
 /**
  * The version that is running.
  */
-actual: string, 
+current: string, 
 /**
  * The release notes (Markdown, in English).
  */
-notas: string | null, 
+notes: string | null, 
 /**
  * When it was published (RFC 3339), if the release says so.
  */
-fecha: string | null, 
+date: string | null, 
 /**
  * When installing it the system will ask for the password (`.deb` and `.rpm`, through
  * `pkexec`).
  */
-pidePermiso: boolean, };
+needsPermission: boolean, };

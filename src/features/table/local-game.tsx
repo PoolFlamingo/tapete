@@ -52,7 +52,7 @@ const WHOLE_DECK = "*";
 
 /** The deck exceeds the format's size: a list must be chosen (like `DeckRules::requires_list`). */
 const requiresList = (l: DeckGameLists | undefined, format: Format) =>
-	format === "commander" && (l?.cuentan ?? 0) > 100;
+	format === "commander" && (l?.counted ?? 0) > 100;
 
 /**
  * **Local game** (Phase G): 2 to 10 players on this same machine, each with a
@@ -60,34 +60,34 @@ const requiresList = (l: DeckGameLists | undefined, format: Format) =>
  * chips switch from one board to another, with its hand in view.
  */
 export function LocalGameDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
+	isOpen,
+	onClose,
 	decks,
-	deckInicial: initialDeck,
-	hayGuardada: hasSavedGame = false,
+	initialDeck,
+	hasSaved: hasSavedGame = false,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 	decks: DeckSummary[];
-	deckInicial: string | null;
+	initialDeck: string | null;
 	/** There is a game halfway: starting another loses it, so we ask. */
-	hayGuardada?: boolean;
+	hasSaved?: boolean;
 }) {
-	const { t, mensaje: errorMessage } = useLang();
+	const { t, message: errorMessage } = useLang();
 	const [settings, setSettings] = useState<LocalSettings>(DEFAULT_LOCAL_SETTINGS);
 	const [seats, setSeats] = useState<LocalSeat[]>([]);
 	const [starting, setStarting] = useState(false);
 	// The game lists of each deck sitting at the table, and the one being edited.
 	const [lists, setLists] = useState<Record<string, DeckGameLists>>({});
-	const [editing, setEditing] = useState<{ asiento: number; lista: GameList | null } | null>(null);
+	const [editing, setEditing] = useState<{ seat: number; list: GameList | null } | null>(null);
 
 	// On opening: two seats with the deck chosen at the entry, if any.
 	useEffect(() => {
 		if (!isOpen) return;
 		const d = initialDeck ?? decks[0]?.id ?? "";
 		setSeats([
-			{ nombre: `${t("Player")} 1`, deckId: d, equipo: null },
-			{ nombre: `${t("Player")} 2`, deckId: d, equipo: null },
+			{ name: `${t("Player")} 1`, deckId: d, team: null },
+			{ name: `${t("Player")} 2`, deckId: d, team: null },
 		]);
 	}, [isOpen, initialDeck, decks, t]);
 
@@ -108,15 +108,15 @@ export function LocalGameDialog({
 			let handleChange = false;
 			const n = a.map((x) => {
 				const l = lists[x.deckId];
-				if (x.lista === undefined && requiresList(l, settings.formato) && l?.listas[0]) {
+				if (x.list === undefined && requiresList(l, settings.format) && l?.lists[0]) {
 					handleChange = true;
-					return { ...x, lista: l.listas[0].id };
+					return { ...x, list: l.lists[0].id };
 				}
 				return x;
 			});
 			return handleChange ? n : a;
 		});
-	}, [lists, settings.formato]);
+	}, [lists, settings.format]);
 
 	const change = (i: number, c: Partial<LocalSeat>) =>
 		setSeats((a) => a.map((x, k) => (k === i ? { ...x, ...c } : x)));
@@ -136,21 +136,21 @@ export function LocalGameDialog({
 			reorder(orderAfterMove(seats.length, Number(e.active.id), Number(e.over.id)));
 		}
 	};
-	const problem = teamsProblem(seats, settings.modo);
-	const noList = (a: LocalSeat) => requiresList(lists[a.deckId], settings.formato) && !a.lista;
+	const problem = teamsProblem(seats, settings.mode);
+	const noList = (a: LocalSeat) => requiresList(lists[a.deckId], settings.format) && !a.list;
 	const complete =
-		seats.length >= 2 && seats.every((a) => a.deckId && a.nombre.trim() && !noList(a)) && !problem;
-	const format = settings.formato;
+		seats.length >= 2 && seats.every((a) => a.deckId && a.name.trim() && !noList(a)) && !problem;
+	const format = settings.format;
 	const teamName = (n: number) => t("Team {n}", { n });
-	const seatName = (i: number) => seats[i]?.nombre.trim() || `${t("Player")} ${i + 1}`;
-	const byTeams = settings.modo === "equipos";
+	const seatName = (i: number) => seats[i]?.name.trim() || `${t("Player")} ${i + 1}`;
+	const byTeams = settings.mode === "equipos";
 
 	const [replace, setReplace] = useState(false);
 	// Why it cannot start (the button says so on hover).
 	const whyNot =
 		seats.length < 2
 			? t("At least 2 players are needed.")
-			: seats.some((a) => !a.deckId || !a.nombre.trim())
+			: seats.some((a) => !a.deckId || !a.name.trim())
 				? t("A player is missing a deck or a name.")
 				: seats.some(noList)
 					? t("A player still has to choose a list.")
@@ -183,24 +183,24 @@ export function LocalGameDialog({
 				{/* Everything in between scrolls: the buttons, always in view. */}
 				<DialogCuerpo>
 					<div className="flex flex-col gap-2.5">
-						<Row etiqueta={t("Format")}>
+						<Row label={t("Format")}>
 							<SelectField<Format>
-								valor={format}
-								onChange={(f) => changeSettings({ formato: f })}
-								opciones={[
-									{ valor: "commander", etiqueta: "Commander" },
-									{ valor: "constructed", etiqueta: t("60 cards") },
-									{ valor: "limited", etiqueta: t("Limited") },
-									{ valor: "libre", etiqueta: t("Free") },
+								value={format}
+								onChange={(f) => changeSettings({ format: f })}
+								options={[
+									{ value: "commander", label: "Commander" },
+									{ value: "constructed", label: t("60 cards") },
+									{ value: "limited", label: t("Limited") },
+									{ value: "free", label: t("Free") },
 								]}
 							/>
 						</Row>
 						<GameSettings
-							ajustes={settings}
+							settings={settings}
 							onChange={changeSettings}
-							formato={format}
-							asientos={seats.length}
-							nombreDeAsiento={seatName}
+							format={format}
+							seats={seats.length}
+							seatName={seatName}
 						/>
 						<div>
 							<DndContext sensors={sensors} onDragEnd={onRelease}>
@@ -209,8 +209,8 @@ export function LocalGameDialog({
 										<SortableRow
 											key={i}
 											i={i}
-											etiqueta={t("Move {jugador}", {
-												jugador: a.nombre.trim() || `${t("Player")} ${i + 1}`,
+											label={t("Move {jugador}", {
+												jugador: a.name.trim() || `${t("Player")} ${i + 1}`,
 											})}
 											alMover={seatButtons(seats.length, i, reorder)}
 										>
@@ -219,36 +219,36 @@ export function LocalGameDialog({
 												style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}
 											/>
 											<Input
-												value={a.nombre}
-												onChange={(e) => change(i, { nombre: e.target.value })}
+												value={a.name}
+												onChange={(e) => change(i, { name: e.target.value })}
 												className="h-7 w-36 text-xs"
 												aria-label={t("Name")}
 											/>
 											<SelectField<string>
-												valor={a.deckId}
-												onChange={(v) => change(i, { deckId: v, lista: undefined })}
-												ancho="min-w-[8rem] flex-1"
-												opciones={decks.map((d) => ({ valor: d.id, etiqueta: d.name }))}
+												value={a.deckId}
+												onChange={(v) => change(i, { deckId: v, list: undefined })}
+												width="min-w-[8rem] flex-1"
+												options={decks.map((d) => ({ value: d.id, label: d.name }))}
 											/>
-											{(lists[a.deckId]?.listas.length ?? 0) > 0 ||
+											{(lists[a.deckId]?.lists.length ?? 0) > 0 ||
 											requiresList(lists[a.deckId], format) ? (
 												<SeatGameList
-													lista={lists[a.deckId]}
-													valor={a.lista}
-													obligatoria={requiresList(lists[a.deckId], format)}
-													onChange={(list) => change(i, { lista: list })}
-													onEditar={() =>
+													list={lists[a.deckId]}
+													value={a.list}
+													required={requiresList(lists[a.deckId], format)}
+													onChange={(list) => change(i, { list: list })}
+													onEdit={() =>
 														setEditing({
-															asiento: i,
-															lista: lists[a.deckId]?.listas.find((l) => l.id === a.lista) ?? null,
+															seat: i,
+															list: lists[a.deckId]?.lists.find((l) => l.id === a.list) ?? null,
 														})
 													}
 												/>
 											) : null}
 											{byTeams && (
 												<TeamSelector
-													equipo={a.equipo}
-													onChange={(team) => change(i, { equipo: team })}
+													team={a.team}
+													onChange={(team) => change(i, { team: team })}
 												/>
 											)}
 											<Button
@@ -267,10 +267,10 @@ export function LocalGameDialog({
 							</DndContext>
 						</div>
 						<StartingPlayerRow
-							ajustes={settings}
+							settings={settings}
 							onChange={changeSettings}
-							asientos={seats.length}
-							nombreDeAsiento={seatName}
+							seats={seats.length}
+							seatName={seatName}
 						/>
 						<p className="text-xs text-muted-foreground">
 							{t("Play goes by seat, from top to bottom: drag the players to change the order.")}
@@ -284,9 +284,9 @@ export function LocalGameDialog({
 									setSeats((x) => [
 										...x,
 										{
-											nombre: `${t("Player")} ${x.length + 1}`,
+											name: `${t("Player")} ${x.length + 1}`,
 											deckId: x[x.length - 1]?.deckId ?? decks[0]?.id ?? "",
-											equipo: null,
+											team: null,
 										},
 									])
 								}
@@ -317,15 +317,15 @@ export function LocalGameDialog({
 								)}
 							</p>
 						)}
-						{editing && seats[editing.asiento] && (
+						{editing && seats[editing.seat] && (
 							<GameListDialog
-								abierto
-								onCerrar={() => setEditing(null)}
-								deckId={seats[editing.asiento]?.deckId ?? ""}
-								formato={format}
-								lista={editing.lista}
-								onGuardada={(l) => {
-									const deck = seats[editing.asiento]?.deckId ?? "";
+								isOpen
+								onClose={() => setEditing(null)}
+								deckId={seats[editing.seat]?.deckId ?? ""}
+								format={format}
+								list={editing.list}
+								onSaved={(l) => {
+									const deck = seats[editing.seat]?.deckId ?? "";
 									setLists((x) => {
 										const current = x[deck];
 										return current
@@ -333,31 +333,31 @@ export function LocalGameDialog({
 													...x,
 													[deck]: {
 														...current,
-														listas: [...current.listas.filter((y) => y.id !== l.id), l].sort(
-															(a, b) => a.nombre.localeCompare(b.nombre),
+														lists: [...current.lists.filter((y) => y.id !== l.id), l].sort((a, b) =>
+															a.name.localeCompare(b.name),
 														),
 													},
 												}
 											: x;
 									});
-									change(editing.asiento, { lista: l.id });
+									change(editing.seat, { list: l.id });
 								}}
-								onBorrada={(id) => {
-									const deck = seats[editing.asiento]?.deckId ?? "";
+								onRemoved={(id) => {
+									const deck = seats[editing.seat]?.deckId ?? "";
 									setLists((x) => {
 										const current = x[deck];
 										return current
 											? {
 													...x,
-													[deck]: { ...current, listas: current.listas.filter((y) => y.id !== id) },
+													[deck]: { ...current, lists: current.lists.filter((y) => y.id !== id) },
 												}
 											: x;
 									});
-									setSeats((a) => a.map((y) => (y.lista === id ? { ...y, lista: undefined } : y)));
+									setSeats((a) => a.map((y) => (y.list === id ? { ...y, list: undefined } : y)));
 								}}
 							/>
 						)}
-						<TeamsWarning asientos={seats} modo={settings.modo} />
+						<TeamsWarning seats={seats} mode={settings.mode} />
 					</div>
 				</DialogCuerpo>
 				<DialogFooter>
@@ -388,13 +388,13 @@ export function LocalGameDialog({
 				</DialogFooter>
 			</AdaptiveDialog>
 			<ConfirmDialog
-				abierto={replace}
-				onCerrar={() => setReplace(false)}
-				titulo={t("Start another game?")}
-				descripcion={t("The unfinished game will be lost.")}
-				accion={t("Start another")}
-				destructiva
-				onConfirmar={() => void beginGame()}
+				isOpen={replace}
+				onClose={() => setReplace(false)}
+				title={t("Start another game?")}
+				description={t("The unfinished game will be lost.")}
+				action={t("Start another")}
+				destructive
+				onConfirm={() => void beginGame()}
 			/>
 		</Dialog>
 	);
@@ -406,36 +406,36 @@ export function LocalGameDialog({
  * player has their own.
  */
 function SeatGameList({
-	lista: list,
-	valor: value,
-	obligatoria: required,
+	list,
+	value,
+	required,
 	onChange,
-	onEditar: onEdit,
+	onEdit,
 }: {
-	lista: DeckGameLists | undefined;
-	valor: string | undefined;
-	obligatoria: boolean;
+	list: DeckGameLists | undefined;
+	value: string | undefined;
+	required: boolean;
 	onChange: (id: string | undefined) => void;
-	onEditar: () => void;
+	onEdit: () => void;
 }) {
 	const { t } = useLang();
 	return (
 		<>
 			<SelectField<string>
-				valor={value ?? WHOLE_DECK}
+				value={value ?? WHOLE_DECK}
 				onChange={(v) => onChange(v === WHOLE_DECK ? undefined : v)}
-				ancho="w-36"
+				width="w-36"
 				ariaLabel={t("Game list")}
-				opciones={[
+				options={[
 					...(required
 						? []
 						: [
 								{
-									valor: WHOLE_DECK,
-									etiqueta: t("Whole deck ({n})", { n: list?.cuentan ?? 0 }),
+									value: WHOLE_DECK,
+									label: t("Whole deck ({n})", { n: list?.counted ?? 0 }),
 								},
 							]),
-					...(list?.listas ?? []).map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+					...(list?.lists ?? []).map((l) => ({ value: l.id, label: l.name })),
 				]}
 			/>
 			<WithTooltip content={value ? t("Edit the list…") : t("New list…")}>

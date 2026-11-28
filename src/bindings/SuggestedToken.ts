@@ -4,4 +4,4 @@ import type { CardSummary } from "./CardSummary";
 /**
  * A token missing from the deck and the card that creates it.
  */
-export type SuggestedToken = { carta: CardSummary, creadaPor: string, };
+export type SuggestedToken = { card: CardSummary, createdBy: string, };

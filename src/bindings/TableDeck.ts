@@ -5,4 +5,4 @@ import type { TableCard } from "./TableCard";
 /**
  * A deck ready for the table (with its images already prepared by the app).
  */
-export type TableDeck = { nombre: string, cartas: Array<TableCard>, tapete: ImageRef | null, dorso: ImageRef, };
+export type TableDeck = { name: string, cards: Array<TableCard>, playmat: ImageRef | null, back: ImageRef, };

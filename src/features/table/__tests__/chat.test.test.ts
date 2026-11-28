@@ -12,27 +12,27 @@ import {
 } from "../chat-logic";
 import { SHORTCUTS } from "../shortcuts";
 
-const ev = (seq: number, id: number, change: Event["cambio"]): Event => ({
+const ev = (seq: number, id: number, change: Event["change"]): Event => ({
 	seq,
 	tMs: seq * 1000,
-	actor: { tipo: "jugador", id },
-	cambio: change,
+	actor: { type: "player", id },
+	change: change,
 });
 const chat = (seq: number, id: number, text: string) =>
-	ev(seq, id, { tipo: "accion", accion: { que: "chat", texto: text } });
+	ev(seq, id, { type: "action", action: { type: "chat", text: text } });
 
 describe("chat messages", () => {
 	const log: Event[] = [
 		chat(1, 0, "hola"),
-		ev(2, 1, { tipo: "accion", accion: { que: "aviso", tipo: "espera" } }),
-		ev(3, 1, { tipo: "accion", accion: { que: "robar", n: 1 } }),
+		ev(2, 1, { type: "action", action: { type: "quickNotice", kind: "wait" } }),
+		ev(3, 1, { type: "action", action: { type: "draw", n: 1 } }),
 		chat(4, 2, "ruido"),
-		{ ...chat(5, 0, "de la mesa"), actor: { tipo: "mesa" } },
+		{ ...chat(5, 0, "de la mesa"), actor: { type: "table" } },
 	];
 	it("only chat and player quick messages show up", () => {
 		expect(chatMessages(log, []).map((m) => m.seq)).toEqual([1, 2, 4]);
 		expect(eventMessage(log[2] as Event)).toBeNull();
-		expect(eventMessage(log[1] as Event)?.aviso).toBe("espera");
+		expect(eventMessage(log[1] as Event)?.notice).toBe("wait");
 	});
 	it("muting someone hides their messages and quick messages", () => {
 		expect(chatMessages(log, [1]).map((m) => m.seq)).toEqual([1, 4]);
@@ -60,29 +60,29 @@ describe("quick message and ping keys", () => {
 		expect(communicationKey(e("KeyA", { altKey: true }))).toBeNull();
 	});
 	it("each quick message and each ping has its shortcut in the table, without repeats", () => {
-		const keys = SHORTCUTS.filter((a) => a.contexto === "mesa").map((a) => a.tecla);
-		for (const a of QUICK_MESSAGES) expect(keys).toContain(a.tecla);
-		for (const s of PINGS) expect(keys).toContain(s.tecla);
+		const keys = SHORTCUTS.filter((a) => a.context === "mesa").map((a) => a.keyName);
+		for (const a of QUICK_MESSAGES) expect(keys).toContain(a.keyName);
+		for (const s of PINGS) expect(keys).toContain(s.keyName);
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 });
 
 describe("friendly phrases", () => {
 	it("each one is a different quick message, with text, and reads like the usual ones", () => {
-		const kinds = FRIENDLY_MESSAGES.map((a) => a.tipo);
+		const kinds = FRIENDLY_MESSAGES.map((a) => a.kind);
 		expect(new Set(kinds).size).toBe(kinds.length);
 		for (const a of FRIENDLY_MESSAGES) {
-			expect(a.texto).not.toBe("");
-			expect(quickMessageText(a.tipo)).toBe(a.texto);
-			expect(QUICK_MESSAGES.some((x) => x.tipo === a.tipo)).toBe(false);
+			expect(a.text).not.toBe("");
+			expect(quickMessageText(a.kind)).toBe(a.text);
+			expect(QUICK_MESSAGES.some((x) => x.kind === a.kind)).toBe(false);
 		}
 	});
 });
 
 describe("pings", () => {
 	it("the same one again removes it", () => {
-		expect(pingAfterChoosing(null, "espera")).toBe("espera");
-		expect(pingAfterChoosing("espera", "espera")).toBeNull();
-		expect(pingAfterChoosing("espera", "pensando")).toBe("pensando");
+		expect(pingAfterChoosing(null, "wait")).toBe("wait");
+		expect(pingAfterChoosing("wait", "wait")).toBeNull();
+		expect(pingAfterChoosing("wait", "thinking")).toBe("thinking");
 	});
 });

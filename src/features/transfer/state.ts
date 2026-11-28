@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { EquipoCerca } from "@/bindings/EquipoCerca";
+import type { NearbyDevice } from "@/bindings/NearbyDevice";
 import type { ReceiverState } from "@/bindings/ReceiverState";
 import type { SenderState } from "@/bindings/SenderState";
 import { type Events, on } from "@/lib/ipc";
@@ -37,6 +37,6 @@ export function useSender(): SenderState | null {
 }
 
 /** The devices on the local network waiting for a deck. */
-export function useNearbyDevices(): EquipoCerca[] {
-	return useRustEvent<"pasar://cerca", EquipoCerca[]>("pasar://cerca") ?? [];
+export function useNearbyDevices(): NearbyDevice[] {
+	return useRustEvent<"pasar://cerca", NearbyDevice[]>("pasar://cerca") ?? [];
 }

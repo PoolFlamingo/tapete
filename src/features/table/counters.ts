@@ -18,7 +18,7 @@ export const withTemporary = (kind: string, on: boolean) =>
 	on ? `${TEMP_PREFIX}${withoutTemporary(kind)}` : withoutTemporary(kind);
 
 /** A card's mana counters (`mana-W`…): the same kinds as the player ones. */
-export const MANA_COUNTERS = PLAYER_COUNTERS.filter((c) => c.tipo.startsWith("mana-"));
+export const MANA_COUNTERS = PLAYER_COUNTERS.filter((c) => c.kind.startsWith("mana-"));
 
 /** The colors the mana markers are painted with. */
 export const MANA_COLORS: Record<string, string> = {
@@ -37,10 +37,7 @@ export function manaOf(kind: string): string | null {
 }
 
 const KNOWN = new Map(
-	[...CARD_COUNTERS, ...MANA_COUNTERS, ...OTHER_COUNTERS, ...KEYWORDS].map((c) => [
-		c.tipo,
-		c.nombre,
-	]),
+	[...CARD_COUNTERS, ...MANA_COUNTERS, ...OTHER_COUNTERS, ...KEYWORDS].map((c) => [c.kind, c.name]),
 );
 
 /**
@@ -70,9 +67,9 @@ const CARD_COUNTER_NAMES = new Map(
 	[
 		...CARD_COUNTERS,
 		...MANA_COUNTERS,
-		...PT_COUNTERS.map((c) => ({ tipo: c, nombre: c })),
+		...PT_COUNTERS.map((c) => ({ kind: c, name: c })),
 		...OTHER_COUNTERS,
-	].map((c) => [c.tipo, c.nombre]),
+	].map((c) => [c.kind, c.name]),
 );
 
 /** Whether a kind (without the temporary prefix) is one of the catalog's card counters. */

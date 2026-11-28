@@ -4,17 +4,17 @@ import { columnsThatFit, gridClasses, type ListColumn, listTemplate } from "../l
 const COLS: ListColumn[] = [
 	{ id: "nombre", px: 240 },
 	{ id: "colores", px: 96 },
-	{ id: "clase", px: 104, quitar: 5 },
-	{ id: "cartas", px: 64, movil: true },
-	{ id: "coste", px: 96, quitar: 4 },
-	{ id: "precio", px: 80, quitar: 6 },
-	{ id: "idioma", px: 120, quitar: 2 },
-	{ id: "propias", px: 64, quitar: 1 },
+	{ id: "clase", px: 104, remove: 5 },
+	{ id: "cartas", px: 64, mobile: true },
+	{ id: "coste", px: 96, remove: 4 },
+	{ id: "precio", px: 80, remove: 6 },
+	{ id: "idioma", px: 120, remove: 2 },
+	{ id: "propias", px: 64, remove: 1 },
 	{ id: "modificado", px: 112 },
-	{ id: "abierto", px: 112, quitar: 3 },
+	{ id: "abierto", px: 112, remove: 3 },
 ];
 
-const desktop = { casillas: true, movil: false, tactil: false };
+const desktop = { slots: true, mobile: false, touch: false };
 const ids = (c: ListColumn[]) => c.map((x) => x.id);
 
 describe("gridClasses", () => {
@@ -56,12 +56,12 @@ describe("columnsThatFit", () => {
 	});
 
 	it("mobile keeps name and cards", () => {
-		const mobile = { casillas: true, movil: true, tactil: true };
+		const mobile = { slots: true, mobile: true, touch: true };
 		expect(ids(columnsThatFit(COLS, 391, mobile))).toEqual(["nombre", "cartas"]);
 	});
 
 	it("on a very narrow phone, only the name", () => {
-		const mobile = { casillas: true, movil: true, tactil: true };
+		const mobile = { slots: true, mobile: true, touch: true };
 		expect(ids(columnsThatFit(COLS, 250, mobile))).toEqual(["nombre"]);
 	});
 });
@@ -73,13 +73,13 @@ describe("listTemplate", () => {
 	});
 
 	it("without checkboxes there is no checkbox column", () => {
-		expect(listTemplate(COLS.slice(0, 1), { ...desktop, casillas: false })).toBe(
+		expect(listTemplate(COLS.slice(0, 1), { ...desktop, slots: false })).toBe(
 			"40px minmax(240px,1fr) 32px",
 		);
 	});
 
 	it("on mobile the name shrinks all the way and the menu grows for the finger", () => {
-		const mobile = { casillas: true, movil: true, tactil: true };
+		const mobile = { slots: true, mobile: true, touch: true };
 		expect(listTemplate([COLS[0], COLS[3]], mobile)).toBe("28px 40px minmax(0,1fr) 64px 56px");
 	});
 });

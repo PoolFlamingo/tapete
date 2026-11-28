@@ -34,8 +34,8 @@ function load(k: number) {
 		defaultBack: null,
 		schemaVersion: 1,
 	};
-	useDeck.getState().cargar(deck);
-	useUi.getState().seleccionar([], null);
+	useDeck.getState().load(deck);
+	useUi.getState().select([], null);
 }
 const ids = () => useDeck.getState().deck?.cards.map((c) => c.id);
 
@@ -69,7 +69,7 @@ describe("actions on cards", () => {
 
 	it("it is undone with the deck history", () => {
 		dropOnto(["c0"], "c11");
-		useDeck.getState().deshacer();
+		useDeck.getState().undo();
 		expect(ids()?.[0]).toBe("c0");
 	});
 
@@ -77,9 +77,9 @@ describe("actions on cards", () => {
 		const sin = { ctrlKey: false, metaKey: false, shiftKey: false };
 		selectWithClick("c2", sin);
 		selectWithClick("c5", { ...sin, shiftKey: true });
-		expect(useUi.getState().seleccion).toEqual(["c2", "c3", "c4", "c5"]);
+		expect(useUi.getState().selection).toEqual(["c2", "c3", "c4", "c5"]);
 		selectWithClick("c3", { ...sin, ctrlKey: true });
-		expect(useUi.getState().seleccion).toEqual(["c2", "c4", "c5"]);
+		expect(useUi.getState().selection).toEqual(["c2", "c4", "c5"]);
 		expect(targetIds("c4")).toEqual(["c2", "c4", "c5"]);
 		expect(targetIds("c9")).toEqual(["c9"]);
 	});

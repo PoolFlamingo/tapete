@@ -3,4 +3,4 @@
 /**
  * One roll of a die.
  */
-export type Roll = { caras: number, valor: number, };
+export type Roll = { faces: number, value: number, };

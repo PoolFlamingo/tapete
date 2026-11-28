@@ -53,7 +53,7 @@ async function countries() {
 	const { LANGUAGES } = await import(
 		`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`
 	);
-	return LANGUAGES.map((i) => i.pais);
+	return LANGUAGES.map((i) => i.country);
 }
 
 async function read(path, from) {

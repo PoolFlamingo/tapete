@@ -38,23 +38,23 @@ import { useTransferUi } from "./store";
  * (`package_read`) and imports it with what was chosen (`package_import`).
  */
 export function ImportDialog() {
-	const d = useTransferUi((s) => (s.dialogo?.tipo === "importar" ? s.dialogo : null));
-	const close = useTransferUi((s) => s.cerrar);
+	const d = useTransferUi((s) => (s.dialog?.kind === "importar" ? s.dialog : null));
+	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
-			{d && <Content key={d.ruta} ruta={d.ruta} onCerrar={close} />}
+			{d && <Content key={d.path} path={d.path} onClose={close} />}
 		</Dialog>
 	);
 }
 
-function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: () => void }) {
-	const { t, mensaje: message } = useLang();
+function Content({ path, onClose }: { path: string; onClose: () => void }) {
+	const { t, message } = useLang();
 	const [loadedPackage, setLoadedPackage] = useState<ReadPackage | null>(null);
 	const [failure, setFailure] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<Choice[]>([]);
 	const [importing, setImporting] = useState(false);
-	const [done, setDone] = useState<{ id: string; nombre: string } | null>(null);
-	const { avance: progressValue, fallidas: failedCount, pedir: fetchNow } = useImageDownload();
+	const [done, setDone] = useState<{ id: string; name: string } | null>(null);
+	const { progress: progressValue, failed: failedCount, request: fetchNow } = useImageDownload();
 
 	useEffect(() => {
 		let alive = true;
@@ -62,7 +62,7 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 			.then((p) => {
 				if (!alive) return;
 				setLoadedPackage(p);
-				setChosen(initialChoices([{ deck: p.deck, conflicto: p.conflicto }]));
+				setChosen(initialChoices([{ deck: p.deck, conflict: p.conflict }]));
 			})
 			.catch((e) => alive && setFailure(errorText(e, t, message)));
 		return () => {
@@ -71,31 +71,31 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 	}, [path, t, message]);
 
 	const offer = loadedPackage
-		? [{ deck: loadedPackage.deck, conflicto: loadedPackage.conflicto }]
+		? [{ deck: loadedPackage.deck, conflict: loadedPackage.conflict }]
 		: [];
 	const ready = loadedPackage !== null && canRespond(offer, chosen) && anythingLeft(chosen);
 
 	const importDeck = async () => {
 		if (!loadedPackage) return;
 		const [dec] = toDecisions(offer, chosen);
-		if (!dec || dec.eleccion === "no") return;
+		if (!dec || dec.choice === "no") return;
 		setImporting(true);
 		// If it replaces the open deck: pending changes are saved first and, at the end, the screen
 		// reads it again from Rust (without overwriting it).
 		const [replacedId] = replacedDecks(offer, chosen);
 		let giveBack: ReturnDeck | null = null;
 		try {
-			if (replacedId) giveBack = await lendDeck(replacedId, { conservar: false });
+			if (replacedId) giveBack = await lendDeck(replacedId, { keepExisting: false });
 			const r = await call("package_import", {
 				path: path,
-				choice: dec.eleccion,
-				resolution: dec.resolucion,
+				choice: dec.choice,
+				resolution: dec.resolution,
 			});
-			await useLibrary.getState().refrescar();
-			setDone({ id: r.deckId, nombre: r.nombre });
-			if (r.faltanImagenes > 0) fetchNow([r.deckId]);
+			await useLibrary.getState().refresh();
+			setDone({ id: r.deckId, name: r.name });
+			if (r.missingImages > 0) fetchNow([r.deckId]);
 			else
-				toast.success(t("“{nombre}” imported", { nombre: r.nombre }), {
+				toast.success(t("“{nombre}” imported", { nombre: r.name }), {
 					action: { label: t("Open"), onClick: () => void open(r.deckId) },
 				});
 		} catch (e) {
@@ -108,7 +108,7 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 	const open = async (id: string) => {
 		try {
 			await openDeck(id);
-			useUi.getState().setVista("deck");
+			useUi.getState().setView("deck");
 			onClose();
 		} catch (e) {
 			toast.error(message(e));
@@ -116,7 +116,7 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 	};
 
 	return (
-		<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false}>
+		<AdaptiveDialog className="text-xs sm:max-w-lg" unsavedChanges={false}>
 			<DialogHeader>
 				<DialogTitle>{t("Import a deck")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -133,14 +133,14 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 					</div>
 				) : done ? (
 					<div className="flex flex-col gap-2 p-1">
-						<p className="font-medium">{t("“{nombre}” imported", { nombre: done.nombre })}</p>
-						<ImagesProgressBar avance={progressValue} fallidas={failedCount} />
+						<p className="font-medium">{t("“{nombre}” imported", { nombre: done.name })}</p>
+						<ImagesProgressBar progress={progressValue} failed={failedCount} />
 					</div>
 				) : (
 					<DeckOffer
-						oferta={offer}
-						elegidos={chosen}
-						onCambio={(i, e) => setChosen((v) => v.map((x, j) => (j === i ? e : x)))}
+						offer={offer}
+						chosen={chosen}
+						onChange={(i, e) => setChosen((v) => v.map((x, j) => (j === i ? e : x)))}
 					/>
 				)}
 			</DialogCuerpo>

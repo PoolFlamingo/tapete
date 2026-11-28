@@ -16,7 +16,7 @@ export function useOpenPbdeck() {
 	useEffect(() => {
 		let alive = true;
 		let unlisten: (() => void) | undefined;
-		const receive = (uri: string) => useTransferUi.getState().abrirImportar(uri);
+		const receive = (uri: string) => useTransferUi.getState().openImport(uri);
 		void on("pbdeck://abierto", (uri) => {
 			// We already got the notification: what is stored in Rust must not be repeated.
 			void call("pbdeck_pending").catch(() => {});

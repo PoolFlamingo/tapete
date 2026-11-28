@@ -3,4 +3,4 @@
 /**
  * The notification texts, already translated. `{apodo}` is replaced with the friend's.
  */
-export type NoticeTexts = { titulo: string, mensajeDe: string, invitacionDe: string, };
+export type NoticeTexts = { title: string, messageFrom: string, invitationFrom: string, };

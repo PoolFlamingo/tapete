@@ -3,4 +3,4 @@
 /**
  * What optimizing these decks would free, counting what is shared.
  */
-export type OptimizeEstimate = { imagenes: number, libera: number, };
+export type OptimizeEstimate = { images: number, freed: number, };

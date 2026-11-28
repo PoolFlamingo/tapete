@@ -12,46 +12,46 @@ import type { TableOriginal } from "@/bindings/TableOriginal";
  */
 type OriginalsStore = {
 	/** The players whose cards are shown this way. */
-	modos: Record<number, true>;
+	modes: Record<number, true>;
 	/** The Scryfall printings of cards without their own image (a replay that saved it without it):
 	 *  they are shown with their original, whoever they belong to. */
-	sinImagen: Record<string, true>;
+	withoutImage: Record<string, true>;
 	/** The faces in my language for each Scryfall printing (empty: there is no other). */
-	caras: Record<string, ImageRef[]>;
+	faces: Record<string, ImageRef[]>;
 	/** The (card) language of `caras`; if the interface changes, it is redone. */
-	idioma: string | null;
-	activar: (player: PlayerId, enabled: boolean) => void;
-	recibir: (o: TableOriginal) => void;
-	ponerSinImagen: (ids: string[]) => void;
+	language: string | null;
+	activate: (player: PlayerId, enabled: boolean) => void;
+	receive: (o: TableOriginal) => void;
+	setWithoutImage: (ids: string[]) => void;
 	/** Discards what was resolved (another language). */
-	olvidarCaras: (language: string) => void;
-	limpiar: () => void;
+	forgetFaces: (language: string) => void;
+	clear: () => void;
 };
 
 export const useOriginals = create<OriginalsStore>((set, get) => ({
-	modos: {},
-	sinImagen: {},
-	caras: {},
-	idioma: null,
-	activar: (player, enabled) => {
-		const modes = { ...get().modos };
+	modes: {},
+	withoutImage: {},
+	faces: {},
+	language: null,
+	activate: (player, enabled) => {
+		const modes = { ...get().modes };
 		if (enabled) modes[player] = true;
 		else delete modes[player];
-		set({ modos: modes });
+		set({ modes: modes });
 	},
-	recibir: (o) => set({ caras: { ...get().caras, [o.scryfallId]: o.caras } }),
-	ponerSinImagen: (ids) => set({ sinImagen: Object.fromEntries(ids.map((id) => [id, true])) }),
-	olvidarCaras: (language) => set({ caras: {}, idioma: language }),
-	limpiar: () => set({ modos: {}, sinImagen: {}, caras: {}, idioma: null }),
+	receive: (o) => set({ faces: { ...get().faces, [o.scryfallId]: o.faces } }),
+	setWithoutImage: (ids) => set({ withoutImage: Object.fromEntries(ids.map((id) => [id, true])) }),
+	forgetFaces: (language) => set({ faces: {}, language: language }),
+	clear: () => set({ modes: {}, withoutImage: {}, faces: {}, language: null }),
 }));
 
 /** Whether this card is shown with its original: because of its owner's mode or because it lacks its image. */
 export function wantsOriginal(
 	c: CardView,
-	o: Pick<OriginalsStore, "modos" | "sinImagen">,
+	o: Pick<OriginalsStore, "modes" | "withoutImage">,
 ): boolean {
-	const id = c.origen?.scryfallId;
-	return id != null && (o.modos[c.dueno] === true || o.sinImagen[id] === true);
+	const id = c.origin?.scryfallId;
+	return id != null && (o.modes[c.owner] === true || o.withoutImage[id] === true);
 }
 
 /**
@@ -61,13 +61,13 @@ export function wantsOriginal(
  */
 export function withOriginals(
 	c: CardView,
-	o: Pick<OriginalsStore, "modos" | "sinImagen" | "caras">,
+	o: Pick<OriginalsStore, "modes" | "withoutImage" | "faces">,
 ): CardView {
-	const id = c.origen?.scryfallId;
-	if (!c.origen || !id || !wantsOriginal(c, o)) return c;
-	const fresh = o.caras[id];
+	const id = c.origin?.scryfallId;
+	if (!c.origin || !id || !wantsOriginal(c, o)) return c;
+	const fresh = o.faces[id];
 	if (!fresh || fresh.length === 0) return c;
-	const faces = c.origen.caras.map((base, i) => fresh[i] ?? base);
-	if (faces.every((x, i) => x === c.origen?.caras[i])) return c;
-	return { ...c, origen: { ...c.origen, caras: faces } };
+	const faces = c.origin.faces.map((base, i) => fresh[i] ?? base);
+	if (faces.every((x, i) => x === c.origin?.faces[i])) return c;
+	return { ...c, origin: { ...c.origin, faces: faces } };
 }

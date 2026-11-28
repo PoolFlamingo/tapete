@@ -14,63 +14,63 @@ import {
 } from "../local-config";
 
 const seat = (i: number, team: number | null = null): LocalSeat => ({
-	nombre: ` J${i} `,
+	name: ` J${i} `,
 	deckId: `d${i}`,
-	equipo: team,
+	team: team,
 });
 const name = (n: number) => `Equipo ${n}`;
 
 describe("buildConfig", () => {
 	it("without teams sends none", () => {
 		const c = buildConfig([seat(1), seat(2, 0)], DEFAULT_LOCAL_SETTINGS, name);
-		expect(c.variantes.equipos).toEqual({ tipo: "ninguno" });
-		expect(c.equipos).toEqual([]);
+		expect(c.variants.teams).toEqual({ type: "none" });
+		expect(c.teams).toEqual([]);
 		// Even if the seat had a team noted down, without the mode it does not count.
-		expect(c.jugadores.every((j) => j.equipo === undefined)).toBe(true);
-		expect(c.jugadores[0].nombre).toBe("J1");
-		expect(c.opciones?.vidaInicial).toBe(40);
+		expect(c.players.every((j) => j.team === undefined)).toBe(true);
+		expect(c.players[0].name).toBe("J1");
+		expect(c.options?.startingLife).toBe(40);
 	});
 
 	it("by teams: creates only those with people and distributes them", () => {
 		const seats = [seat(1, 0), seat(2, 0), seat(3, 2), seat(4, 2), seat(5)];
 		const c = buildConfig(
 			seats,
-			{ ...DEFAULT_LOCAL_SETTINGS, modo: "equipos", fuegoAmigo: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "equipos", friendlyFire: true },
 			name,
 		);
-		expect(c.variantes.equipos).toEqual({ tipo: "equipos", fuegoAmigo: true });
-		expect(c.equipos.map((e) => [e.id, e.nombre])).toEqual([
+		expect(c.variants.teams).toEqual({ type: "teams", friendlyFire: true });
+		expect(c.teams.map((e) => [e.id, e.name])).toEqual([
 			[0, "Equipo 1"],
 			[2, "Equipo 3"],
 		]);
-		expect(c.equipos.every((e) => e.vidaCompartida === null)).toBe(true);
-		expect(c.jugadores.map((j) => j.equipo)).toEqual([0, 0, 2, 2, undefined]);
+		expect(c.teams.every((e) => e.sharedLife === null)).toBe(true);
+		expect(c.players.map((j) => j.team)).toEqual([0, 0, 2, 2, undefined]);
 	});
 
 	it("with shared life, each team gets the starting life", () => {
 		const c = buildConfig(
 			[seat(1, 0), seat(2, 0), seat(3, 1), seat(4, 1)],
-			{ ...DEFAULT_LOCAL_SETTINGS, formato: "libre", modo: "equipos", vidaCompartida: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, format: "free", mode: "equipos", sharedLife: true },
 			name,
 		);
-		expect(c.opciones?.vidaInicial).toBe(20);
-		expect(c.equipos.map((e) => e.vidaCompartida)).toEqual([20, 20]);
+		expect(c.options?.startingLife).toBe(20);
+		expect(c.teams.map((e) => e.sharedLife)).toEqual([20, 20]);
 	});
 
 	it("Two-Headed Giant: 30 life and the engine sets up the teams", () => {
 		const c = buildConfig(
 			[seat(1), seat(2), seat(3), seat(4)],
-			{ ...DEFAULT_LOCAL_SETTINGS, modo: "dosCabezas" },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "dosCabezas" },
 			name,
 		);
-		expect(c.variantes.equipos).toEqual({ tipo: "dosCabezas" });
-		expect(c.opciones?.vidaInicial).toBe(30);
-		expect(c.equipos).toEqual([]);
+		expect(c.variants.teams).toEqual({ type: "twoHeadedGiant" });
+		expect(c.options?.startingLife).toBe(30);
+		expect(c.teams).toEqual([]);
 	});
 
 	it("each player gets a color in order", () => {
 		const c = buildConfig([seat(1), seat(2), seat(3)], DEFAULT_LOCAL_SETTINGS, name);
-		expect(new Set(c.jugadores.map((j) => j.color)).size).toBe(3);
+		expect(new Set(c.players.map((j) => j.color)).size).toBe(3);
 	});
 });
 
@@ -98,47 +98,47 @@ describe("Archenemy and Planechase", () => {
 	it("one archenemy against everyone: the others are a team without friendly fire", () => {
 		const c = buildConfig(
 			four,
-			{ ...DEFAULT_LOCAL_SETTINGS, modo: "archienemigo", archienemigo: 2, fuegoAmigo: true },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archienemigo", archenemy: 2, friendlyFire: true },
 			name,
 			"Héroes",
 		);
-		expect(c.variantes.archenemy).toBe(2);
+		expect(c.variants.archenemy).toBe(2);
 		// The friendly fire of the "by teams" mode does not count here.
-		expect(c.variantes.equipos).toEqual({ tipo: "equipos", fuegoAmigo: false });
-		expect(c.equipos).toHaveLength(1);
-		expect(c.equipos[0].nombre).toBe("Héroes");
-		expect(c.jugadores.map((j) => j.equipo)).toEqual([0, 0, undefined, 0]);
+		expect(c.variants.teams).toEqual({ type: "teams", friendlyFire: false });
+		expect(c.teams).toHaveLength(1);
+		expect(c.teams[0].name).toBe("Héroes");
+		expect(c.players.map((j) => j.team)).toEqual([0, 0, undefined, 0]);
 	});
 
 	it("the archenemy's seat stays within the existing ones", () => {
 		const c = buildConfig(
 			[seat(1), seat(2)],
-			{ ...DEFAULT_LOCAL_SETTINGS, modo: "archienemigo", archienemigo: 7 },
+			{ ...DEFAULT_LOCAL_SETTINGS, mode: "archienemigo", archenemy: 7 },
 			name,
 		);
-		expect(c.variantes.archenemy).toBe(1);
+		expect(c.variants.archenemy).toBe(1);
 	});
 
 	it("outside the mode, there is no archenemy", () => {
-		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, archienemigo: 3 }, name);
-		expect(c.variantes.archenemy).toBeNull();
+		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, archenemy: 3 }, name);
+		expect(c.variants.archenemy).toBeNull();
 	});
 
 	it("Planechase is turned on by itself and works with any mode", () => {
-		expect(buildConfig(four, DEFAULT_LOCAL_SETTINGS, name).variantes.planechase).toBe(false);
+		expect(buildConfig(four, DEFAULT_LOCAL_SETTINGS, name).variants.planechase).toBe(false);
 		for (const mode of ["ninguno", "equipos", "dosCabezas", "archienemigo"] as const) {
 			const c = buildConfig(
 				four,
-				{ ...DEFAULT_LOCAL_SETTINGS, modo: mode, planechase: true },
+				{ ...DEFAULT_LOCAL_SETTINGS, mode: mode, planechase: true },
 				name,
 			);
-			expect(c.variantes.planechase).toBe(true);
+			expect(c.variants.planechase).toBe(true);
 		}
 	});
 
 	it("Two-Headed Giant starts with 30 life", () => {
-		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, modo: "dosCabezas" }, name);
-		expect(c.opciones?.vidaInicial).toBe(30);
+		const c = buildConfig(four, { ...DEFAULT_LOCAL_SETTINGS, mode: "dosCabezas" }, name);
+		expect(c.options?.startingLife).toBe(30);
 	});
 });
 
@@ -168,42 +168,40 @@ describe("seat order", () => {
 		expect(applyOrder(["a", "b", "c"], [2, 0, 1])).toEqual(["c", "a", "b"]);
 	});
 
-	const base: LocalSettings = { ...DEFAULT_LOCAL_SETTINGS, primero: 0, archienemigo: 2 };
+	const base: LocalSettings = { ...DEFAULT_LOCAL_SETTINGS, first: 0, archenemy: 2 };
 
 	it("the first player and the archenemy are still the same players", () => {
 		// The player at position 0 moves to 2, and the others go up one.
 		const a = settingsAfterReorder(base, orderAfterMove(4, 0, 2));
-		expect(a.primero).toBe(2);
-		expect(a.archienemigo).toBe(1);
+		expect(a.first).toBe(2);
+		expect(a.archenemy).toBe(1);
 	});
 
 	it("with no first player chosen it is still drawn at random", () => {
-		expect(settingsAfterReorder({ ...base, primero: null }, [1, 0, 2, 3]).primero).toBeNull();
+		expect(settingsAfterReorder({ ...base, first: null }, [1, 0, 2, 3]).first).toBeNull();
 	});
 
 	it("removing a seat relocates or clears whatever pointed to it", () => {
-		expect(settingsAfterRemove(base, 1)).toMatchObject({ primero: 0, archienemigo: 1 });
-		expect(settingsAfterRemove(base, 0)).toMatchObject({ primero: null, archienemigo: 1 });
-		expect(settingsAfterRemove(base, 2)).toMatchObject({ primero: 0, archienemigo: 0 });
+		expect(settingsAfterRemove(base, 1)).toMatchObject({ first: 0, archenemy: 1 });
+		expect(settingsAfterRemove(base, 0)).toMatchObject({ first: null, archenemy: 1 });
+		expect(settingsAfterRemove(base, 2)).toMatchObject({ first: 0, archenemy: 0 });
 	});
 
 	it("the first player goes in the configuration, and only if it exists", () => {
 		const two = [seat(1), seat(2)];
-		expect(buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, primero: 1 }, name).primero).toBe(1);
+		expect(buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, first: 1 }, name).first).toBe(1);
 		expect(
-			buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, primero: null }, name).primero,
+			buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, first: null }, name).first,
 		).toBeUndefined();
-		expect(
-			buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, primero: 5 }, name).primero,
-		).toBeUndefined();
+		expect(buildConfig(two, { ...DEFAULT_LOCAL_SETTINGS, first: 5 }, name).first).toBeUndefined();
 	});
 });
 
 describe("teammates' hands", () => {
 	it("visible by default; turned off, the team hand is private", () => {
-		expect(variantsFrom(DEFAULT_LOCAL_SETTINGS).manoPrivadaEnEquipo).toBe(false);
+		expect(variantsFrom(DEFAULT_LOCAL_SETTINGS).privateHandsInTeam).toBe(false);
 		expect(
-			variantsFrom({ ...DEFAULT_LOCAL_SETTINGS, manoDelCompanero: false }).manoPrivadaEnEquipo,
+			variantsFrom({ ...DEFAULT_LOCAL_SETTINGS, teammateHand: false }).privateHandsInTeam,
 		).toBe(true);
 	});
 });
@@ -231,14 +229,14 @@ describe("moving a seat up and down with the buttons", () => {
 		const { seatButtons } = await import("../seat-buttons");
 		const order: number[][] = [];
 		const b = seatButtons(3, 1, (o) => order.push(o));
-		b.subir?.();
-		b.bajar?.();
+		b.upload?.();
+		b.download?.();
 		expect(order).toEqual([
 			[1, 0, 2],
 			[0, 2, 1],
 		]);
 		const first = seatButtons(3, 0, () => {});
-		expect(first.subir).toBeNull();
-		expect(first.bajar).not.toBeNull();
+		expect(first.upload).toBeNull();
+		expect(first.download).not.toBeNull();
 	});
 });

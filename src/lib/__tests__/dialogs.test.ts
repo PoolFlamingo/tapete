@@ -59,10 +59,10 @@ describe("file dialogs", () => {
 		expect(r).toEqual(["/a/uno.png", "/a/dos.png"]);
 		expect(calls[0]).toEqual({
 			cmd: "folder_initial",
-			args: { kind: "importar", name: null },
+			args: { kind: "import", name: null },
 		});
 		expect(open).toHaveBeenCalledWith({ multiple: true, defaultPath: "/inicio" });
-		expect(remembered()).toEqual([{ kind: "importar", path: "/a/uno.png" }]);
+		expect(remembered()).toEqual([{ kind: "import", path: "/a/uno.png" }]);
 	});
 
 	it("import with a single path returns it in a list", async () => {
@@ -98,9 +98,9 @@ describe("file dialogs", () => {
 		saveResponse = "/otra/deck.pdf";
 		const r = await saveForExport({ filters: [] }, "deck.pdf");
 		expect(r).toBe("/otra/deck.pdf");
-		expect(calls[0].args).toEqual({ kind: "exportar", name: "deck.pdf" });
+		expect(calls[0].args).toEqual({ kind: "export", name: "deck.pdf" });
 		expect(save).toHaveBeenCalledWith({ filters: [], defaultPath: "/salida/deck.pdf" });
-		expect(remembered()).toEqual([{ kind: "exportar", path: "/otra/deck.pdf" }]);
+		expect(remembered()).toEqual([{ kind: "export", path: "/otra/deck.pdf" }]);
 	});
 
 	it("if Rust does not answer, export proposes at least the name", async () => {
@@ -118,14 +118,14 @@ describe("file dialogs", () => {
 			multiple: false,
 			defaultPath: "/inicio",
 		});
-		expect(remembered()).toEqual([{ kind: "exportar", path: "/png" }]);
+		expect(remembered()).toEqual([{ kind: "export", path: "/png" }]);
 	});
 
 	it("remembering does not break if Rust fails", async () => {
 		rememberFails = true;
-		expect(() => remember("importar", "/a")).not.toThrow();
+		expect(() => remember("import", "/a")).not.toThrow();
 		await Promise.resolve();
-		expect(remembered()).toEqual([{ kind: "importar", path: "/a" }]);
+		expect(remembered()).toEqual([{ kind: "import", path: "/a" }]);
 	});
 
 	describe("on Android", () => {
@@ -169,7 +169,7 @@ describe("file dialogs", () => {
 
 		it("images with per-language folders come out as a ZIP", async () => {
 			saveResponse = "content://docs/zip";
-			const r = await chooseImagesDestination({ titulo: "PNG", nombre: "deck.zip" });
+			const r = await chooseImagesDestination({ title: "PNG", name: "deck.zip" });
 			expect(r).toBe("content://docs/zip");
 			expect(save).toHaveBeenCalledWith({
 				title: "PNG",
@@ -181,7 +181,7 @@ describe("file dialogs", () => {
 
 	it("on desktop images come out in a folder", async () => {
 		openResponse = ["/png"];
-		expect(await chooseImagesDestination({ titulo: "PNG", nombre: "deck.zip" })).toBe("/png");
+		expect(await chooseImagesDestination({ title: "PNG", name: "deck.zip" })).toBe("/png");
 		expect(save).not.toHaveBeenCalled();
 	});
 });

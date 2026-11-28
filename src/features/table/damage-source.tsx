@@ -10,33 +10,32 @@ import { useNet } from "@/stores/net-store";
 import { useTable } from "@/stores/table-store";
 import { DAMAGE_SETTLE_MS, lifeLost, PROMPT_MS, shouldAskDamage } from "./death-logic";
 
-type DamagePrompt = { jugador: PlayerId; dano: number };
+type DamagePrompt = { player: PlayerId; damage: number };
 
 /**
  * What is known about who dealt the last damage to each player (only on this
  * screen: it serves to note down who eliminated them) and the open question.
  */
 export const useDamageSource = create<{
-	ultimo: Record<number, PlayerId>;
-	pregunta: DamagePrompt | null;
-	apuntar: (player: PlayerId, who: PlayerId) => void;
-	preguntar: (p: DamagePrompt | null) => void;
-	limpiar: () => void;
+	last: Record<number, PlayerId>;
+	question: DamagePrompt | null;
+	note: (player: PlayerId, who: PlayerId) => void;
+	ask: (p: DamagePrompt | null) => void;
+	clear: () => void;
 }>((set) => ({
-	ultimo: {},
-	pregunta: null,
-	apuntar: (player, who) =>
-		set((s) => ({ ultimo: { ...s.ultimo, [player]: who }, pregunta: null })),
-	preguntar: (prompt) => set({ pregunta: prompt }),
-	limpiar: () => set({ ultimo: {}, pregunta: null }),
+	last: {},
+	question: null,
+	note: (player, who) => set((s) => ({ last: { ...s.last, [player]: who }, question: null })),
+	ask: (prompt) => set({ question: prompt }),
+	clear: () => set({ last: {}, question: null }),
 }));
 
 /** Each seat's counted life (the team's if it is shared). */
 function livesOf(s: ReturnType<typeof useTable.getState>): number[] {
-	return s.asientos.map((id) => {
-		const j = s.jugadores[id];
-		const e = j?.equipo != null ? s.general?.equipos.find((x) => x.id === j.equipo) : undefined;
-		return e?.vidaCompartida ?? j?.vida ?? 0;
+	return s.seats.map((id) => {
+		const j = s.players[id];
+		const e = j?.team != null ? s.general?.teams.find((x) => x.id === j.team) : undefined;
+		return e?.sharedLife ?? j?.life ?? 0;
 	});
 }
 
@@ -48,7 +47,7 @@ function livesOf(s: ReturnType<typeof useTable.getState>): number[] {
 export function DamageSourcePrompt() {
 	const { t } = useLang();
 	const lives = useTable(useShallow(livesOf));
-	const prompt = useDamageSource((s) => s.pregunta);
+	const prompt = useDamageSource((s) => s.question);
 	const previous = useRef<number[] | null>(null);
 	const accumulated = useRef<Record<number, number>>({});
 	const timer = useRef<number | null>(null);
@@ -56,11 +55,11 @@ export function DamageSourcePrompt() {
 	// A new game: the previous one's data is forgotten. Also when restarting or in
 	// the next one of a match, which stay on the same table and start with the
 	// mulligan.
-	const isActive = useTable((s) => s.activa);
+	const isActive = useTable((s) => s.isActive);
 	const inMulligan = useTable((s) => s.general?.mulligan != null);
 	useEffect(() => {
 		if (!isActive || inMulligan) {
-			useDamageSource.getState().limpiar();
+			useDamageSource.getState().clear();
 			previous.current = null;
 			accumulated.current = {};
 		}
@@ -88,14 +87,14 @@ export function DamageSourcePrompt() {
 			const m = useTable.getState();
 			const total = accumulated.current;
 			accumulated.current = {};
-			const active = m.general?.turno.activo ?? 0;
-			const living = m.asientos.filter((id) => m.jugadores[id]?.eliminado == null);
-			const online = useNet.getState().papel !== null;
-			const me = m.yo ?? 0;
+			const active = m.general?.turn.active ?? 0;
+			const living = m.seats.filter((id) => m.players[id]?.eliminated == null);
+			const online = useNet.getState().role !== null;
+			const me = m.me ?? 0;
 			const seen = new Set<number>();
-			for (const [i, id] of m.asientos.entries()) {
+			for (const [i, id] of m.seats.entries()) {
 				const damage = total[i] ?? 0;
-				const team = m.jugadores[id]?.equipo;
+				const team = m.players[id]?.team;
 				// With shared life, one question per team is enough.
 				if (team != null) {
 					if (seen.has(team)) continue;
@@ -104,14 +103,14 @@ export function DamageSourcePrompt() {
 				if (
 					shouldAskDamage({
 						total: damage,
-						jugador: id,
-						activo: active,
-						vivos: living,
-						controlado: !online || id === me,
-						terminada: m.general?.fin != null || m.general?.mulligan != null,
+						player: id,
+						isActive: active,
+						alive: living,
+						controlled: !online || id === me,
+						finished: m.general?.end != null || m.general?.mulligan != null,
 					})
 				) {
-					useDamageSource.getState().preguntar({ jugador: id, dano: damage });
+					useDamageSource.getState().ask({ player: id, damage: damage });
 					return;
 				}
 			}
@@ -128,18 +127,18 @@ export function DamageSourcePrompt() {
 	// Unanswered, the question goes away by itself.
 	useEffect(() => {
 		if (!prompt) return;
-		const id = window.setTimeout(() => useDamageSource.getState().preguntar(null), PROMPT_MS);
+		const id = window.setTimeout(() => useDamageSource.getState().ask(null), PROMPT_MS);
 		return () => window.clearTimeout(id);
 	}, [prompt]);
 
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const active = useTable((s) => s.general?.turno.activo ?? 0);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const active = useTable((s) => s.general?.turn.active ?? 0);
 	if (!prompt) return null;
-	const who = players[prompt.jugador];
+	const who = players[prompt.player];
 	if (!who) return null;
 	const candidates = seats
-		.filter((id) => id !== prompt.jugador && players[id]?.eliminado == null)
+		.filter((id) => id !== prompt.player && players[id]?.eliminated == null)
 		.sort((a, b) => Number(b === active) - Number(a === active));
 	return (
 		<div className="absolute top-14 left-1/2 z-[7500] flex max-w-[90%] -translate-x-1/2 flex-col gap-1.5 rounded-xl border border-white/15 bg-black/85 p-2.5 text-xs text-white shadow-lg backdrop-blur-md">
@@ -147,15 +146,15 @@ export function DamageSourcePrompt() {
 				<Icon icon="game-icons:crossed-swords" className="size-3.5 text-amber-400" />
 				<span>
 					{t("{quien} took {dano} damage during someone else's turn. Who dealt it?", {
-						quien: who.nombre,
-						dano: prompt.dano,
+						quien: who.name,
+						dano: prompt.damage,
 					})}
 				</span>
 				<button
 					type="button"
 					aria-label={t("Close")}
 					className="ml-auto rounded p-0.5 text-white/60 hover:bg-white/10 [[data-tactil]_&]:flex [[data-tactil]_&]:size-11 [[data-tactil]_&]:items-center [[data-tactil]_&]:justify-center"
-					onClick={() => useDamageSource.getState().preguntar(null)}
+					onClick={() => useDamageSource.getState().ask(null)}
 				>
 					<Icon icon="lucide:x" className="size-3.5" />
 				</button>
@@ -167,20 +166,20 @@ export function DamageSourcePrompt() {
 						size="sm"
 						variant={id === active ? "default" : "secondary"}
 						className={cn("gap-1.5", id !== active && "text-foreground")}
-						onClick={() => useDamageSource.getState().apuntar(prompt.jugador, id)}
+						onClick={() => useDamageSource.getState().note(prompt.player, id)}
 					>
 						<span
 							className="size-2 rounded-full"
 							style={{ background: players[id]?.color ?? "transparent" }}
 						/>
-						{players[id]?.nombre}
+						{players[id]?.name}
 					</Button>
 				))}
 				<Button
 					size="sm"
 					variant="ghost"
 					className="text-white/70"
-					onClick={() => useDamageSource.getState().preguntar(null)}
+					onClick={() => useDamageSource.getState().ask(null)}
 				>
 					{t("Never mind")}
 				</Button>

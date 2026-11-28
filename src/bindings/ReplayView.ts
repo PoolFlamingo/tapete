@@ -9,8 +9,8 @@ export type ReplayView = {
 /**
  * Events that count.
  */
-total: number, pos: number, como: PlayerId | null, hitos: Array<Milestone>, 
+total: number, pos: number, asPlayer: PlayerId | null, milestones: Array<Milestone>, 
 /**
  * The time (the host's) of each event, for the playback pace.
  */
-tMs: Array<number>, desdeHistorial: boolean, };
+tMs: Array<number>, fromHistory: boolean, };

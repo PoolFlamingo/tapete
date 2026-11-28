@@ -13,20 +13,20 @@ describe("3D effect of the dragged card", () => {
 		expect(tiltFor(0, -500).rx).toBeGreaterThan(0);
 		for (const i of INTENSITIES_3D) {
 			const p = PRESETS_3D[i];
-			expect(tiltFor(1e6, -1e6, p)).toEqual({ rx: p.inclinacion, ry: p.inclinacion });
-			expect(tiltFor(-1e6, 1e6, p)).toEqual({ rx: -p.inclinacion, ry: -p.inclinacion });
+			expect(tiltFor(1e6, -1e6, p)).toEqual({ rx: p.tilt, ry: p.tilt });
+			expect(tiltFor(-1e6, 1e6, p)).toEqual({ rx: -p.tilt, ry: -p.tilt });
 		}
 	});
 
 	it("each level is more noticeable than the previous one", () => {
 		for (let k = 1; k < INTENSITIES_3D.length; k++) {
-			const before = PRESETS_3D[INTENSITIES_3D[k - 1] ?? "media"];
-			const now = PRESETS_3D[INTENSITIES_3D[k] ?? "media"];
-			expect(now.perspectiva).toBeLessThan(before.perspectiva);
-			expect(now.inclinacion).toBeGreaterThan(before.inclinacion);
-			expect(now.escala).toBeGreaterThan(before.escala);
-			expect(now.sombra).toBeGreaterThan(before.sombra);
-			expect(now.mano).toBeGreaterThan(before.mano);
+			const before = PRESETS_3D[INTENSITIES_3D[k - 1] ?? "medium"];
+			const now = PRESETS_3D[INTENSITIES_3D[k] ?? "medium"];
+			expect(now.perspective).toBeLessThan(before.perspective);
+			expect(now.tilt).toBeGreaterThan(before.tilt);
+			expect(now.scale).toBeGreaterThan(before.scale);
+			expect(now.shadow).toBeGreaterThan(before.shadow);
+			expect(now.hand).toBeGreaterThan(before.hand);
 			expect(tiltFor(300, 0, now).ry).toBeGreaterThan(tiltFor(300, 0, before).ry);
 		}
 	});

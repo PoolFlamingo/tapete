@@ -20,14 +20,14 @@ import { useMobileTable } from "../table-format";
 export function Absentees() {
 	const { t } = useLang();
 	const mobile = useMobileTable();
-	const absentees = useNet((s) => s.ausentes);
-	const netRole = useNet((s) => s.papel);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const active = useTable((s) => s.general?.turno.activo ?? 0);
-	const me = useTable((s) => s.yo ?? 0);
+	const absentees = useNet((s) => s.absentees);
+	const netRole = useNet((s) => s.role);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const active = useTable((s) => s.general?.turn.active ?? 0);
+	const me = useTable((s) => s.me ?? 0);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
-	const end = useTable((s) => s.general?.fin != null);
+	const end = useTable((s) => s.general?.end != null);
 	const [now, setNow] = useState(() => Date.now());
 	// Each notice folds into a pill (it covers the battlefield and whoever left may take a while to return).
 	const [collapsedIds, setCollapsedIds] = useState<number[]>([]);
@@ -36,12 +36,12 @@ export function Absentees() {
 		const id = window.setInterval(() => setNow(Date.now()), 1000);
 		return () => window.clearInterval(id);
 	}, [absentees.length]);
-	const rows = absentees.filter((a) => players[a.jugador] && players[a.jugador]?.eliminado == null);
+	const rows = absentees.filter((a) => players[a.player] && players[a.player]?.eliminated == null);
 	if (netRole === null || end || rows.length === 0) return null;
 	// The next one still in the game and connected skips it (if the one after also
 	// left, nobody could).
 	const living = seats.filter(
-		(id) => players[id]?.eliminado == null && !absentees.some((a) => a.jugador === id),
+		(id) => players[id]?.eliminated == null && !absentees.some((a) => a.player === id),
 	);
 	const next = nextAlive(seats, living, active);
 	return (
@@ -53,19 +53,19 @@ export function Absentees() {
 			)}
 		>
 			{rows.map((a) => {
-				const who = players[a.jugador]?.nombre ?? "";
-				const secs = secondsAbsent(a.haceMs, a.visto, now);
-				const isTheirTurn = a.jugador === active && !mulligan;
+				const who = players[a.player]?.name ?? "";
+				const secs = secondsAbsent(a.agoMs, a.seen, now);
+				const isTheirTurn = a.player === active && !mulligan;
 				const canSkip = isTheirTurn && secs * 1000 >= SKIP_WAIT_MS;
 				// If it is my job to skip their turn, the notice opens even if it was folded.
-				const canSkipToMe = canSkip && next === me && netRole !== "espectador";
-				if (collapsedIds.includes(a.jugador) && !canSkipToMe) {
+				const canSkipToMe = canSkip && next === me && netRole !== "spectator";
+				if (collapsedIds.includes(a.player) && !canSkipToMe) {
 					return (
 						<button
-							key={a.jugador}
+							key={a.player}
 							type="button"
 							aria-label={t("{quien} is disconnected.", { quien: who })}
-							onClick={() => setCollapsedIds(collapsedIds.filter((x) => x !== a.jugador))}
+							onClick={() => setCollapsedIds(collapsedIds.filter((x) => x !== a.player))}
 							className="flex h-8 items-center gap-1.5 self-end rounded-full border border-amber-500/40 bg-black/85 px-2.5 text-[11px] text-white shadow-lg backdrop-blur-md"
 						>
 							<Icon icon="lucide:user-x" className="size-3.5 shrink-0 text-amber-400" />
@@ -75,7 +75,7 @@ export function Absentees() {
 				}
 				return (
 					<div
-						key={a.jugador}
+						key={a.player}
 						className="flex flex-col gap-1.5 rounded-xl border border-amber-500/40 bg-black/85 p-2.5 text-xs text-white shadow-lg backdrop-blur-md"
 					>
 						<div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export function Absentees() {
 							<button
 								type="button"
 								aria-label={t("Collapse the notice")}
-								onClick={() => setCollapsedIds([...collapsedIds, a.jugador])}
+								onClick={() => setCollapsedIds([...collapsedIds, a.player])}
 								className="-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
 							>
 								<Icon icon="lucide:minus" className="size-4" />
@@ -109,7 +109,7 @@ export function Absentees() {
 							(canSkipToMe ? (
 								<Button
 									size="sm"
-									onClick={() => void perform({ que: "saltarTurno", jugador: a.jugador })}
+									onClick={() => void perform({ type: "skipTurn", player: a.player })}
 								>
 									{t("Skip {quien}'s turn", { quien: who })}
 								</Button>
@@ -117,7 +117,7 @@ export function Absentees() {
 								next !== null && (
 									<p className="text-white/70">
 										{t("{quien} can skip their turn.", {
-											quien: players[next]?.nombre ?? "",
+											quien: players[next]?.name ?? "",
 										})}
 									</p>
 								)

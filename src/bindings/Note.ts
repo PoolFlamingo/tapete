@@ -6,18 +6,18 @@ import type { PlayerId } from "./PlayerId";
  * A note a player writes down to remember something: the mana left by sacrificing a
  * treasure, an effect until end of turn…
  */
-export type Note = { id: number, autor: PlayerId, texto: string, 
+export type Note = { id: number, author: PlayerId, text: string, 
 /**
  * Deleted by itself at the end of the turn (like `~` counters).
  */
-temporal: boolean, 
+temporary: boolean, 
 /**
  * Only its author sees it.
  */
-privada: boolean, 
+private: boolean, 
 /**
  * The battlefield card it is attached to (it comes loose by itself if the card leaves
  * the battlefield). Catalogue v4; `skip_serializing_if` so that earlier games do not
  * change fingerprint.
  */
-carta?: CardId | null, };
+card?: CardId | null, };

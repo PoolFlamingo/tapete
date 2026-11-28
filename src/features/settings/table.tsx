@@ -12,10 +12,10 @@ import { NetIdentity } from "./net-identity";
 
 /** The name of each level of the 3D effect (source strings for `t()`). */
 const NAMES_3D: Record<Intensity3d, string> = {
-	suave: markForTranslation("Soft"),
-	media: markForTranslation("Medium##average"),
-	intensa: markForTranslation("Strong##intensity"),
-	extrema: markForTranslation("Extreme"),
+	soft: markForTranslation("Soft"),
+	medium: markForTranslation("Medium##average"),
+	strong: markForTranslation("Strong##intensity"),
+	extreme: markForTranslation("Extreme"),
 };
 
 /**
@@ -23,178 +23,174 @@ const NAMES_3D: Record<Intensity3d, string> = {
  * `dice-look.tsx`), sounds (each kind with its switch, plus a volume) and performance.
  */
 export function TableSettings({
-	fija: fixed = false,
-	enPartida: inGame = false,
+	fixed = false,
+	inGame = false,
 }: {
-	fija?: boolean;
+	fixed?: boolean;
 	/** Inside the game (`table/dialogs/settings.tsx`): without the network identity, which cannot
 	 *  be changed with a game open. */
-	enPartida?: boolean;
+	inGame?: boolean;
 }) {
 	const { t } = useLang();
-	const m = useUi((s) => s.mesa);
-	const set = useUi((s) => s.setMesa);
+	const m = useUi((s) => s.table);
+	const set = useUi((s) => s.setTableSettings);
 	const mobile = useMobileTable();
 	const performanceMode = () => set(PERFORMANCE_MODE);
 	return (
 		<FieldSection
 			id="ajustes-mesa"
-			titulo={t("Game table")}
-			icono={<Icon icon="lucide:swords" className="size-3.5" />}
-			abiertaAlPrincipio={false}
-			fija={fixed}
+			title={t("Game table")}
+			icon={<Icon icon="lucide:swords" className="size-3.5" />}
+			openAtStart={false}
+			fixed={fixed}
 		>
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Play")}</h4>
 			<SwitchRow
-				etiqueta={t("Offer the aura and equipment bonus when attaching them")}
-				valor={m.ofrecerBono}
-				onChange={(v) => set({ ofrecerBono: v })}
+				label={t("Offer the aura and equipment bonus when attaching them")}
+				value={m.offerBonus}
+				onChange={(v) => set({ offerBonus: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Show the ghost's life in solo games")}
-				valor={m.fantasma}
-				onChange={(v) => set({ fantasma: v })}
+				label={t("Show the ghost's life in solo games")}
+				value={m.ghost}
+				onChange={(v) => set({ ghost: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("In online games, see how the others move and show them my cursor")}
-				valor={m.movimientoEnVivo}
-				onChange={(v) => set({ movimientoEnVivo: v })}
+				label={t("In online games, see how the others move and show them my cursor")}
+				value={m.liveMovement}
+				onChange={(v) => set({ liveMovement: v })}
 			/>
 			{/* One setting per form factor: on mobile, on by default; on desktop, off. */}
 			<SwitchRow
-				etiqueta={mobile ? t("Follow the active player") : t("Follow the player whose turn it is")}
-				valor={mobile ? m.seguirTurnoLocal : m.seguirTurnoEscritorio}
-				onChange={(v) => set(mobile ? { seguirTurnoLocal: v } : { seguirTurnoEscritorio: v })}
+				label={mobile ? t("Follow the active player") : t("Follow the player whose turn it is")}
+				value={mobile ? m.followTurnLocal : m.followTurnDesktop}
+				onChange={(v) => set(mobile ? { followTurnLocal: v } : { followTurnDesktop: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Wheel when drawing who goes first")}
-				valor={m.ruletaEmpieza}
-				onChange={(v) => set({ ruletaEmpieza: v })}
+				label={t("Wheel when drawing who goes first")}
+				value={m.startingRoulette}
+				onChange={(v) => set({ startingRoulette: v })}
 			/>
-			<Row etiqueta={t("Sparring when starting solo")}>
+			<Row label={t("Sparring when starting solo")}>
 				<SelectField<Intensity>
-					valor={m.sparring}
+					value={m.sparring}
 					onChange={(v) => set({ sparring: v })}
-					opciones={INTENSITIES.map((i) => ({ valor: i.valor, etiqueta: t(i.nombre) }))}
+					options={INTENSITIES.map((i) => ({ value: i.value, label: t(i.name) }))}
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Long press opens the card menu")}
-				valor={m.clicSostenido}
-				onChange={(v) => set({ clicSostenido: v })}
+				label={t("Long press opens the card menu")}
+				value={m.holdToOpenMenu}
+				onChange={(v) => set({ holdToOpenMenu: v })}
 			/>
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Board")}</h4>
 			<SliderRow
-				etiqueta={t("Size of battlefield cards")}
-				valor={m.tamanoCartas}
-				onChange={(v) => set({ tamanoCartas: v })}
+				label={t("Size of battlefield cards")}
+				value={m.cardSize}
+				onChange={(v) => set({ cardSize: v })}
 				min={25}
 				max={200}
-				paso={5}
-				sufijo=" %"
+				step={5}
+				suffix=" %"
 			/>
 			<SliderRow
-				etiqueta={t("Size of the large view")}
-				valor={m.vistaGrande}
-				onChange={(v) => set({ vistaGrande: v })}
+				label={t("Size of the large view")}
+				value={m.largeView}
+				onChange={(v) => set({ largeView: v })}
 				min={200}
 				max={500}
-				paso={10}
-				sufijo=" px"
+				step={10}
+				suffix=" px"
 			/>
 			<SwitchRow
-				etiqueta={t("Status panel next to the large view")}
-				valor={m.panelEstado}
-				onChange={(v) => set({ panelEstado: v })}
+				label={t("Status panel next to the large view")}
+				value={m.statusPanel}
+				onChange={(v) => set({ statusPanel: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("3D effect: dragged cards lift off and your hand has depth")}
-				valor={m.efecto3d}
-				onChange={(v) => set({ efecto3d: v })}
+				label={t("3D effect: dragged cards lift off and your hand has depth")}
+				value={m.effect3d}
+				onChange={(v) => set({ effect3d: v })}
 			/>
-			{m.efecto3d && (
-				<Row etiqueta={t("3D effect depth")}>
+			{m.effect3d && (
+				<Row label={t("3D effect depth")}>
 					<SelectField<Intensity3d>
-						valor={m.intensidad3d}
-						onChange={(v) => set({ intensidad3d: v })}
-						opciones={INTENSITIES_3D.map((i) => ({ valor: i, etiqueta: t(NAMES_3D[i]) }))}
+						value={m.intensity3d}
+						onChange={(v) => set({ intensity3d: v })}
+						options={INTENSITIES_3D.map((i) => ({ value: i, label: t(NAMES_3D[i]) }))}
 					/>
 				</Row>
 			)}
 			<DiceSettings />
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Sounds")}</h4>
 			<SwitchRow
-				etiqueta={t("Dice and coin sounds")}
-				valor={m.sonidoDados}
-				onChange={(v) => set({ sonidoDados: v })}
+				label={t("Dice and coin sounds")}
+				value={m.diceSounds}
+				onChange={(v) => set({ diceSounds: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Card sounds (shuffle, draw, tap, play)")}
-				valor={m.sonidoCartas}
-				onChange={(v) => set({ sonidoCartas: v })}
+				label={t("Card sounds (shuffle, draw, tap, play)")}
+				value={m.cardSounds}
+				onChange={(v) => set({ cardSounds: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sound when the turn passes and when it's yours")}
-				valor={m.sonidoTurno}
-				onChange={(v) => set({ sonidoTurno: v })}
+				label={t("Sound when the turn passes and when it's yours")}
+				value={m.turnSounds}
+				onChange={(v) => set({ turnSounds: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sound for messages and the sparring ghost")}
-				valor={m.sonidoChat}
-				onChange={(v) => set({ sonidoChat: v })}
+				label={t("Sound for messages and the sparring ghost")}
+				value={m.chatSounds}
+				onChange={(v) => set({ chatSounds: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sounds and dice in replays")}
-				valor={m.efectosRepeticion}
-				onChange={(v) => set({ efectosRepeticion: v })}
+				label={t("Sounds and dice in replays")}
+				value={m.replayEffects}
+				onChange={(v) => set({ replayEffects: v })}
 			/>
 			<SliderRow
-				etiqueta={t("Volume")}
-				valor={m.volumen}
-				onChange={(v) => set({ volumen: v })}
+				label={t("Volume")}
+				value={m.volume}
+				onChange={(v) => set({ volume: v })}
 				min={0}
 				max={100}
-				paso={5}
-				sufijo=" %"
+				step={5}
+				suffix=" %"
 			/>
 			{!inGame && <NetIdentity />}
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
 				{t("Performance")}
 			</h4>
-			<Row etiqueta={t("Battlefield image quality")}>
+			<Row label={t("Battlefield image quality")}>
 				<SelectField<string>
-					valor={String(m.calidad)}
-					onChange={(v) => set({ calidad: Number(v) as 146 | 244 | 488 })}
-					opciones={[
-						{ valor: "146", etiqueta: t("Low") },
-						{ valor: "244", etiqueta: t("Medium##average") },
-						{ valor: "488", etiqueta: t("High") },
+					value={String(m.quality)}
+					onChange={(v) => set({ quality: Number(v) as 146 | 244 | 488 })}
+					options={[
+						{ value: "146", label: t("Low") },
+						{ value: "244", label: t("Medium##average") },
+						{ value: "488", label: t("High") },
 					]}
 				/>
 			</Row>
-			<Row etiqueta={t("Dice and coins")}>
+			<Row label={t("Dice and coins")}>
 				<SelectField<DiceLevel>
-					valor={m.dados}
-					onChange={(v) => set({ dados: v })}
-					opciones={[
-						{ valor: "auto", etiqueta: t("Automatic") },
-						{ valor: "3d", etiqueta: t("3D with physics") },
-						{ valor: "css", etiqueta: t("Light 3D") },
-						{ valor: "2d", etiqueta: t("2D") },
+					value={m.dice}
+					onChange={(v) => set({ dice: v })}
+					options={[
+						{ value: "auto", label: t("Automatic") },
+						{ value: "3d", label: t("3D with physics") },
+						{ value: "css", label: t("Light 3D") },
+						{ value: "2d", label: t("2D") },
 					]}
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Reduce animations")}
-				valor={m.reducirAnimaciones}
-				onChange={(v) => set({ reducirAnimaciones: v })}
+				label={t("Reduce animations")}
+				value={m.reduceMotion}
+				onChange={(v) => set({ reduceMotion: v })}
 			/>
-			<SwitchRow etiqueta={t("Shadows")} valor={m.sombras} onChange={(v) => set({ sombras: v })} />
-			<SwitchRow
-				etiqueta={t("Frame rate counter")}
-				valor={m.fps}
-				onChange={(v) => set({ fps: v })}
-			/>
+			<SwitchRow label={t("Shadows")} value={m.shadows} onChange={(v) => set({ shadows: v })} />
+			<SwitchRow label={t("Frame rate counter")} value={m.fps} onChange={(v) => set({ fps: v })} />
 			<button
 				type="button"
 				onClick={performanceMode}

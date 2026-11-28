@@ -9,73 +9,73 @@ import { useJob } from "@/stores/job-store";
 import { useUpdate } from "@/stores/update-store";
 
 afterEach(() => {
-	useJob.getState().terminar();
-	useEditing.getState().poner(null);
-	useUpdate.setState({ paso: "inactiva" });
+	useJob.getState().finish();
+	useEditing.getState().set(null);
+	useUpdate.setState({ step: "inactiva" });
 });
 
 describe("pending work when closing the app", () => {
 	it("with nothing running or unsaved, it closes without asking", () => {
 		const p = pendingItems();
 		expect(p).toEqual({
-			trabajo: null,
-			actualizando: false,
-			dialogoEnCurso: false,
-			dialogoSinGuardar: false,
-			edicion: false,
+			job: null,
+			updating: false,
+			dialogInProgress: false,
+			dialogUnsaved: false,
+			edition: false,
 			deck: false,
-			partida: false,
+			game: false,
 		});
 		expect(hasPendingWork(p)).toBe(false);
 	});
 
 	it("a long job in progress asks, with its phase (also without text)", () => {
-		useJob.getState().empezar("exportar", "Preparando imágenes…");
-		expect(pendingItems().trabajo).toBe("Preparando imágenes…");
+		useJob.getState().start("exportar", "Preparando imágenes…");
+		expect(pendingItems().job).toBe("Preparando imágenes…");
 		expect(hasPendingWork(pendingItems())).toBe(true);
-		useJob.getState().terminar();
-		useJob.getState().empezar("resolver", "");
+		useJob.getState().finish();
+		useJob.getState().start("resolver", "");
 		expect(hasPendingWork(pendingItems())).toBe(true);
 	});
 
 	it("the unsaved card being designed asks, and saving stops counting it", () => {
-		useEditing.getState().poner({ guardar: async () => true });
-		expect(pendingItems().edicion).toBe(true);
+		useEditing.getState().set({ save: async () => true });
+		expect(pendingItems().edition).toBe(true);
 		expect(hasPendingWork(pendingItems())).toBe(true);
-		useEditing.getState().poner(null);
-		expect(pendingItems().edicion).toBe(false);
+		useEditing.getState().set(null);
+		expect(pendingItems().edition).toBe(false);
 	});
 
 	it("an update downloading or installing asks; checking or having it ready, does not", () => {
 		for (const step of ["bajando", "instalando"] as const) {
-			useUpdate.setState({ paso: step });
-			expect(pendingItems().actualizando).toBe(true);
+			useUpdate.setState({ step: step });
+			expect(pendingItems().updating).toBe(true);
 		}
 		for (const step of ["inactiva", "buscando", "al-dia", "disponible", "lista"] as const) {
-			useUpdate.setState({ paso: step });
-			expect(pendingItems().actualizando).toBe(false);
+			useUpdate.setState({ step: step });
+			expect(pendingItems().updating).toBe(false);
 		}
 	});
 
 	it("open dialogs say whether they have a process or something unsaved", () => {
-		let state = { enCurso: false, sinGuardar: false };
+		let state = { inProgress: false, unsaved: false };
 		const remove = registerDialog(() => state);
 		expect(hasPendingWork(pendingItems())).toBe(false);
-		state = { enCurso: true, sinGuardar: false };
-		expect(pendingItems()).toMatchObject({ dialogoEnCurso: true, dialogoSinGuardar: false });
-		state = { enCurso: false, sinGuardar: true };
-		expect(pendingItems()).toMatchObject({ dialogoEnCurso: false, dialogoSinGuardar: true });
+		state = { inProgress: true, unsaved: false };
+		expect(pendingItems()).toMatchObject({ dialogInProgress: true, dialogUnsaved: false });
+		state = { inProgress: false, unsaved: true };
+		expect(pendingItems()).toMatchObject({ dialogInProgress: false, dialogUnsaved: true });
 		// A dialog that closes no longer counts.
 		remove();
 		expect(hasPendingWork(pendingItems())).toBe(false);
 	});
 
 	it("several dialogs add up: it is enough for one to say so", () => {
-		const removeA = registerDialog(() => ({ enCurso: false, sinGuardar: false }));
-		const removeB = registerDialog(() => ({ enCurso: true, sinGuardar: false }));
-		expect(pendingItems().dialogoEnCurso).toBe(true);
+		const removeA = registerDialog(() => ({ inProgress: false, unsaved: false }));
+		const removeB = registerDialog(() => ({ inProgress: true, unsaved: false }));
+		expect(pendingItems().dialogInProgress).toBe(true);
 		removeB();
-		expect(pendingItems().dialogoEnCurso).toBe(false);
+		expect(pendingItems().dialogInProgress).toBe(false);
 		removeA();
 	});
 

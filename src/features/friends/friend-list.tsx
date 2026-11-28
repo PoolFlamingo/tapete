@@ -24,23 +24,23 @@ import { YourName } from "./names";
 
 /** The list: my code, add, requests, friends and leave. */
 export function FriendList({
-	estado: state,
+	state,
 	onError,
-	onAviso: onNotice,
+	onNotice,
 }: {
-	estado: FriendsState;
+	state: FriendsState;
 	onError: (e: unknown) => void;
-	onAviso: (text: string) => void;
+	onNotice: (text: string) => void;
 }) {
 	const { t, lang } = useLang();
 	// With a friend link, its code is already filled in (the person presses to request).
 	const [code, setCode] = useState("");
-	const addCards = useFriends((s) => s.anadir);
+	const addCards = useFriends((s) => s.add);
 	// Also if the link arrives with the list already open.
 	useEffect(() => {
 		if (!addCards) return;
 		setCode(addCards);
-		useFriends.getState().pedirAnadir(null);
+		useFriends.getState().requestAdd(null);
 	}, [addCards]);
 	const canShare = useCanShare();
 	const [qr, setQr] = useState<string | null>(null);
@@ -51,11 +51,11 @@ export function FriendList({
 	// The QR is requested when it is shown, and again if the code changes.
 	const showingQr = qr !== null;
 	useEffect(() => {
-		if (showingQr && state.codigo)
+		if (showingQr && state.code)
 			void call("friends_qr")
 				.then((svg) => setQr(svg ?? ""))
 				.catch(onError);
-	}, [showingQr, state.codigo, onError]);
+	}, [showingQr, state.code, onError]);
 	const [busy, wrap] = useBusy();
 	const [exit, setExit] = useState(false);
 
@@ -72,11 +72,11 @@ export function FriendList({
 			);
 		});
 	const copyCode = async () => {
-		if (state.codigo && (await copyText(state.codigo))) onNotice(t("Code copied"));
+		if (state.code && (await copyText(state.code))) onNotice(t("Code copied"));
 	};
 	// The web link: it opens the app with the code filled in or leads to downloading it.
 	const link = async () =>
-		state.codigo ? await call("deep_link_friend", { code: state.codigo }).catch(() => null) : null;
+		state.code ? await call("deep_link_friend", { code: state.code }).catch(() => null) : null;
 	const shareLink = async () => {
 		const e = await link();
 		if (!e) return;
@@ -87,10 +87,10 @@ export function FriendList({
 	// Someone else's QR: their friend link (or the bare code); Rust extracts the code.
 	const scan = async () => {
 		const r = await scanQr();
-		if (r.tipo === "leido") {
-			setCode(r.texto);
-			await fetchNow(r.texto);
-		} else if (r.tipo === "sin-permiso") {
+		if (r.kind === "leido") {
+			setCode(r.text);
+			await fetchNow(r.text);
+		} else if (r.kind === "sin-permiso") {
 			toast.error(t("No permission to use the camera."), {
 				action: { label: t("Settings"), onClick: () => void openCameraSettings() },
 			});
@@ -100,16 +100,16 @@ export function FriendList({
 	return (
 		<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 			<div className="flex flex-col gap-2.5 p-1 text-xs">
-				{state.avisos.map((a) => (
+				{state.notices.map((a) => (
 					<div
 						key={a.id}
 						className={cn(
 							"rounded-lg border p-2.5",
-							a.nivel === "critical" && "border-destructive text-destructive",
-							a.nivel === "warning" && "border-amber-500/60",
+							a.level === "critical" && "border-destructive text-destructive",
+							a.level === "warning" && "border-amber-500/60",
 						)}
 					>
-						{a.textos[lang] ?? a.textos.en ?? a.textos.es ?? ""}
+						{a.texts[lang] ?? a.texts.en ?? a.texts.es ?? ""}
 					</div>
 				))}
 
@@ -120,7 +120,7 @@ export function FriendList({
 					{/* The whole code on one line; the buttons drop down if they do not fit (mobile). */}
 					<div className="flex flex-wrap items-center gap-1.5">
 						<span className="flex-1 font-mono text-base tracking-wider whitespace-nowrap select-text">
-							{state.codigo ?? "…"}
+							{state.code ?? "…"}
 						</span>
 						<div className="ml-auto flex gap-1.5">
 							<WithTooltip content={t("Copy")}>
@@ -128,7 +128,7 @@ export function FriendList({
 									size="icon-sm"
 									variant="outline"
 									aria-label={t("Copy")}
-									disabled={!state.codigo}
+									disabled={!state.code}
 									onClick={() => void copyCode()}
 								>
 									<Icon icon="lucide:copy" className="size-4" />
@@ -139,7 +139,7 @@ export function FriendList({
 									size="icon-sm"
 									variant="outline"
 									aria-label={canShare ? t("Share") : t("Copy link")}
-									disabled={!state.codigo}
+									disabled={!state.code}
 									onClick={() => void shareLink()}
 								>
 									<Icon icon={canShare ? "lucide:share-2" : "lucide:link"} className="size-4" />
@@ -151,7 +151,7 @@ export function FriendList({
 									variant={showingQr ? "secondary" : "outline"}
 									aria-label={showingQr ? t("Hide QR code") : t("Show QR code")}
 									aria-pressed={showingQr}
-									disabled={!state.codigo}
+									disabled={!state.code}
 									onClick={() => setQr(showingQr ? null : "")}
 								>
 									<Icon icon="lucide:qr-code" className="size-4" />
@@ -217,10 +217,10 @@ export function FriendList({
 					</div>
 				</section>
 
-				{state.recibidas.length > 0 && (
+				{state.incoming.length > 0 && (
 					<section className="flex flex-col gap-1.5">
 						<h3 className="px-1 font-medium">{t("Friend requests")}</h3>
-						{state.recibidas.map((s) => (
+						{state.incoming.map((s) => (
 							<RequestRow key={s.id} s={s}>
 								<Button
 									size="sm"
@@ -248,20 +248,20 @@ export function FriendList({
 
 				<section className="flex flex-col gap-1.5">
 					<h3 className="px-1 font-medium">{t("Friends")}</h3>
-					{state.amigos.length === 0 && (
+					{state.friends.length === 0 && (
 						<p className="px-1 text-muted-foreground">
 							{t("You don't have any friends here yet. Share your code or ask someone for theirs.")}
 						</p>
 					)}
-					{state.amigos.map((a) => (
-						<FriendRow key={a.clave} a={a} />
+					{state.friends.map((a) => (
+						<FriendRow key={a.key} a={a} />
 					))}
 				</section>
 
-				{state.enviadas.length > 0 && (
+				{state.outgoing.length > 0 && (
 					<section className="flex flex-col gap-1.5">
 						<h3 className="px-1 font-medium">{t("Waiting for a reply")}</h3>
-						{state.enviadas.map((s) => (
+						{state.outgoing.map((s) => (
 							<RequestRow key={s.id} s={s}>
 								<Button
 									size="sm"
@@ -285,7 +285,7 @@ export function FriendList({
 					</Button>
 				</div>
 			</div>
-			<LeaveDialog abierto={exit} onCerrar={() => setExit(false)} onError={onError} />
+			<LeaveDialog isOpen={exit} onClose={() => setExit(false)} onError={onError} />
 		</ScrollArea>
 	);
 }
@@ -294,7 +294,7 @@ function RequestRow({ s, children }: { s: RequestView; children: React.ReactNode
 	return (
 		<div className="flex items-center gap-2 rounded-lg border p-2">
 			<Icon icon="lucide:user-round" className="size-4 shrink-0 text-muted-foreground" />
-			<span className="min-w-0 flex-1 truncate font-medium">{s.apodo}</span>
+			<span className="min-w-0 flex-1 truncate font-medium">{s.nickname}</span>
 			{children}
 		</div>
 	);
@@ -302,26 +302,26 @@ function RequestRow({ s, children }: { s: RequestView; children: React.ReactNode
 
 function FriendRow({ a }: { a: FriendView }) {
 	const { t, lang } = useLang();
-	const seen = a.enLinea ? null : seenAgo(a.visto, localeOf(lang));
-	const isTyping = useTyping(a.clave);
+	const seen = a.online ? null : seenAgo(a.seen, localeOf(lang));
+	const isTyping = useTyping(a.key);
 	// Under the name: “typing…”; otherwise, their name (if I gave them another) and when they were
 	// seen.
-	const below = [a.alias ? a.apodo : null, seen ? t("Seen {cuando}", { cuando: seen }) : null]
+	const below = [a.alias ? a.nickname : null, seen ? t("Seen {cuando}", { cuando: seen }) : null]
 		.filter(Boolean)
 		.join(" · ");
 	return (
 		<button
 			type="button"
-			onClick={() => useFriends.getState().verChat(a.clave)}
+			onClick={() => useFriends.getState().showChat(a.key)}
 			className="flex min-h-11 items-center gap-2 rounded-lg border p-2 text-left hover:bg-accent active:bg-accent"
 		>
 			<span
 				className={cn(
 					"size-2.5 shrink-0 rounded-full",
-					a.enLinea ? "bg-emerald-500" : "bg-muted-foreground/40",
+					a.online ? "bg-emerald-500" : "bg-muted-foreground/40",
 				)}
 				role="img"
-				aria-label={a.enLinea ? t("Online") : t("Offline")}
+				aria-label={a.online ? t("Online") : t("Offline")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate font-medium">{friendName(a)}</span>
@@ -331,30 +331,30 @@ function FriendRow({ a }: { a: FriendView }) {
 					below && <span className="truncate text-[11px] text-muted-foreground">{below}</span>
 				)}
 			</span>
-			{a.nota && (
+			{a.note && (
 				<Icon
 					icon="lucide:sticky-note"
 					className="size-4 shrink-0 text-muted-foreground"
 					aria-label={t("Has a note")}
 				/>
 			)}
-			{a.claveCambio && (
+			{a.keyChanged && (
 				<Icon
 					icon="lucide:shield-alert"
 					className="size-4 shrink-0 text-amber-500"
 					aria-label={t("Their key has changed")}
 				/>
 			)}
-			{a.verificado && !a.claveCambio && (
+			{a.verified && !a.keyChanged && (
 				<Icon
 					icon="lucide:shield-check"
 					className="size-4 shrink-0 text-emerald-500"
 					aria-label={t("Verified")}
 				/>
 			)}
-			{a.sinLeer > 0 && (
+			{a.unread > 0 && (
 				<span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground tabular-nums">
-					{a.sinLeer}
+					{a.unread}
 				</span>
 			)}
 			<Icon icon="lucide:chevron-right" className="size-4 shrink-0 text-muted-foreground" />
@@ -364,12 +364,12 @@ function FriendRow({ a }: { a: FriendView }) {
 
 /** Stop using the server; optionally, have it delete this key and what is here. */
 function LeaveDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
+	isOpen,
+	onClose,
 	onError,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 	onError: (e: unknown) => void;
 }) {
 	const { t } = useLang();
@@ -377,17 +377,17 @@ function LeaveDialog({
 	const [deleteLocal, setDeleteLocal] = useState(false);
 	return (
 		<ConfirmDialog
-			abierto={isOpen}
-			onCerrar={onClose}
-			titulo={t("Stop using friends?")}
-			descripcion={t(
+			isOpen={isOpen}
+			onClose={onClose}
+			title={t("Stop using friends?")}
+			description={t(
 				"The app stops contacting the Tapete server. The rest of the app stays the same, and you can come back whenever you like.",
 			)}
-			accion={t("Stop using it")}
-			destructiva
-			onConfirmar={() =>
+			action={t("Stop using it")}
+			destructive
+			onConfirm={() =>
 				void call("friends_disable", { deleteServer: deleteOnServer, deleteLocal: deleteLocal })
-					.then((e) => useFriends.getState().poner(e))
+					.then((e) => useFriends.getState().set(e))
 					.catch(onError)
 			}
 		>

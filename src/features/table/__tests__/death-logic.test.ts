@@ -10,52 +10,52 @@ import {
 } from "../death-logic";
 
 const base = {
-	jugador: 0,
-	activo: 1,
-	ultimoDano: undefined,
-	vivos: [0, 1, 2],
+	player: 0,
+	isActive: 1,
+	lastDamage: undefined,
+	alive: [0, 1, 2],
 } as const;
 
 describe("defaultEliminator", () => {
 	it("by commander, the commander's owner", () => {
-		expect(defaultEliminator({ ...base, causa: { tipo: "comandante", de: 2, carta: 9 } })).toBe(2);
+		expect(defaultEliminator({ ...base, cause: { type: "commander", from: 2, card: 9 } })).toBe(2);
 	});
 	it("before the turn player, whoever was said to have dealt the damage", () => {
-		expect(defaultEliminator({ ...base, causa: { tipo: "vida" }, ultimoDano: 2 })).toBe(2);
+		expect(defaultEliminator({ ...base, cause: { type: "life" }, lastDamage: 2 })).toBe(2);
 	});
 	it("otherwise, the turn player", () => {
-		expect(defaultEliminator({ ...base, causa: { tipo: "veneno" } })).toBe(1);
+		expect(defaultEliminator({ ...base, cause: { type: "poison" } })).toBe(1);
 	});
 	it("on your own turn or with the active player out, nobody in particular", () => {
-		expect(defaultEliminator({ ...base, activo: 0, causa: { tipo: "vida" } })).toBeNull();
-		expect(defaultEliminator({ ...base, vivos: [0, 2], causa: { tipo: "vida" } })).toBeNull();
+		expect(defaultEliminator({ ...base, isActive: 0, cause: { type: "life" } })).toBeNull();
+		expect(defaultEliminator({ ...base, alive: [0, 2], cause: { type: "life" } })).toBeNull();
 	});
 	it("you are not credited yourself even if the commander says so", () => {
-		expect(defaultEliminator({ ...base, causa: { tipo: "comandante", de: 0, carta: 3 } })).toBe(1);
+		expect(defaultEliminator({ ...base, cause: { type: "commander", from: 0, card: 3 } })).toBe(1);
 	});
 });
 
 describe("shouldAskDamage", () => {
 	const ok = {
 		total: MIN_DAMAGE,
-		jugador: 0,
-		activo: 1,
-		vivos: [0, 1, 2],
-		controlado: true,
-		terminada: false,
+		player: 0,
+		isActive: 1,
+		alive: [0, 1, 2],
+		controlled: true,
+		finished: false,
 	};
 	it("asks with 5 or more on someone else's turn", () => {
 		expect(shouldAskDamage(ok)).toBe(true);
 		expect(shouldAskDamage({ ...ok, total: MIN_DAMAGE - 1 })).toBe(false);
 	});
 	it("not on your own turn, nor if the active player is out, nor once the game is over", () => {
-		expect(shouldAskDamage({ ...ok, activo: 0 })).toBe(false);
-		expect(shouldAskDamage({ ...ok, vivos: [0, 2] })).toBe(false);
-		expect(shouldAskDamage({ ...ok, terminada: true })).toBe(false);
+		expect(shouldAskDamage({ ...ok, isActive: 0 })).toBe(false);
+		expect(shouldAskDamage({ ...ok, alive: [0, 2] })).toBe(false);
+		expect(shouldAskDamage({ ...ok, finished: true })).toBe(false);
 	});
 	it("only whoever can be answered for, and if still alive", () => {
-		expect(shouldAskDamage({ ...ok, controlado: false })).toBe(false);
-		expect(shouldAskDamage({ ...ok, vivos: [1, 2] })).toBe(false);
+		expect(shouldAskDamage({ ...ok, controlled: false })).toBe(false);
+		expect(shouldAskDamage({ ...ok, alive: [1, 2] })).toBe(false);
 	});
 });
 
@@ -65,10 +65,10 @@ describe("small sums", () => {
 		expect(lifeLost(33, 40)).toBe(0);
 	});
 	it("switching commander changes the key", () => {
-		expect(causeKey({ tipo: "comandante", de: 1, carta: 4 })).not.toBe(
-			causeKey({ tipo: "comandante", de: 1, carta: 5 }),
+		expect(causeKey({ type: "commander", from: 1, card: 4 })).not.toBe(
+			causeKey({ type: "commander", from: 1, card: 5 }),
 		);
-		expect(causeKey({ tipo: "vida" })).toBe("vida");
+		expect(causeKey({ type: "life" })).toBe("life");
 	});
 });
 

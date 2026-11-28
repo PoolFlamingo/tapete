@@ -22,7 +22,7 @@ export function effectivePack(d: CardDesign, collections: Collection[]): string 
 
 /** A pack's own styles. */
 export function ownStylesOf(packs: PackInfo[], pack: string): PackStyle[] {
-	return packs.find((p) => p.id === pack)?.estilosPropios ?? [];
+	return packs.find((p) => p.id === pack)?.packStyles ?? [];
 }
 
 /**
@@ -39,15 +39,15 @@ export function nameInLanguage(
 
 export function styleOptions(t: T, lang: string, own: PackStyle[], current?: string) {
 	const options = [
-		...STYLES.map((e) => ({ valor: e.valor as string, etiqueta: t(e.etiqueta) })),
+		...STYLES.map((e) => ({ value: e.value as string, label: t(e.label) })),
 		...own.map((e) => ({
-			valor: `${PREFIX}${e.id}`,
-			etiqueta: nameInLanguage(e.nombres, lang, e.id),
+			value: `${PREFIX}${e.id}`,
+			label: nameInLanguage(e.names, lang, e.id),
 		})),
 	];
 	// A custom one this pack does not have (the pack was changed): it stays visible.
-	if (current && !options.some((o) => o.valor === current)) {
-		options.push({ valor: current, etiqueta: current.slice(PREFIX.length) });
+	if (current && !options.some((o) => o.value === current)) {
+		options.push({ value: current, label: current.slice(PREFIX.length) });
 	}
 	return options;
 }
@@ -59,7 +59,7 @@ export function styleOptions(t: T, lang: string, own: PackStyle[], current?: str
  */
 export function styleValue(style: DesignStyle, packStyle?: string | null, pack?: PackInfo): string {
 	if (packStyle) return `${PREFIX}${packStyle}`;
-	const substitute = pack?.sustitutos[style];
+	const substitute = pack?.substitutes[style];
 	return substitute ? `${PREFIX}${substitute}` : style;
 }
 

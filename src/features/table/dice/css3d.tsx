@@ -244,32 +244,24 @@ function paintCoin(svg: SVGSVGElement, fi: number) {
 }
 
 /** A mounted die: all its faces in SVG; `paintDie` places them. */
-function CssDie({
-	p,
-	estilo: style,
-	fondo: background,
-}: {
-	p: RollPiece;
-	estilo: DiceStyle;
-	fondo: string;
-}) {
+function CssDie({ p, style, background }: { p: RollPiece; style: DiceStyle; background: string }) {
 	const id = useId();
 	const t = dieTypeOf(p) ?? 6;
 	const g = geometry(t);
 	const radius = Math.max(...g.vertices.map((v) => Math.hypot(...v))) * SCALE;
-	const ink = { fill: style.numeros, stroke: style.contorno, paintOrder: "stroke" as const };
+	const ink = { fill: style.numbers, stroke: style.outline, paintOrder: "stroke" as const };
 	return (
 		<svg
 			className="absolute overflow-visible"
 			style={{ left: -radius, top: -radius, width: radius * 2, height: radius * 2 }}
 			viewBox={`${-radius} ${-radius} ${radius * 2} ${radius * 2}`}
-			opacity={style.acabado === "translucido" && !style.imagen ? 0.88 : undefined}
+			opacity={style.finish === "translucent" && !style.image ? 0.88 : undefined}
 			aria-hidden
 		>
-			{g.caras.map((_, i) => {
+			{g.faces.map((_, i) => {
 				const pl = facePlane(g, i);
 				const d = pl.radio * 2 * SCALE;
-				const points = pl.puntos.map(([x, y]) => `${x * SCALE},${-y * SCALE}`).join(" ");
+				const points = pl.dots.map(([x, y]) => `${x * SCALE},${-y * SCALE}`).join(" ");
 				// This face's piece of the background, as in the 3D one (`scene3d.ts::dieMesh`): a
 				// square centered on the face, with the same scale on both axes, in which the
 				// face's radius is 46 % of the side. Stretched to the polygon's box, a custom
@@ -279,8 +271,8 @@ function CssDie({
 				const scale = cell / fl;
 				const clipId = `${id}-${i}`;
 				let inner: React.ReactNode = null;
-				if (p.forma === "planar") {
-					const s = symbolValues(g.valores[i]);
+				if (p.shape === "planar") {
+					const s = symbolValues(g.values[i]);
 					if (s)
 						inner = (
 							<path
@@ -290,10 +282,10 @@ function CssDie({
 								{...ink}
 							/>
 						);
-				} else if (p.forma === "dado" && t === 4) {
-					const corners = d4Corners(g, g.valores, i);
+				} else if (p.shape === "dado" && t === 4) {
+					const corners = d4Corners(g, g.values, i);
 					const size = d * 0.17;
-					inner = pl.puntos.map(([x, y], k) => (
+					inner = pl.dots.map(([x, y], k) => (
 						<text
 							key={k}
 							x={0}
@@ -309,8 +301,8 @@ function CssDie({
 							{corners[k]}
 						</text>
 					));
-				} else if (p.forma === "dado") {
-					const text = faceText(t, g.valores[i], p.decenas);
+				} else if (p.shape === "dado") {
+					const text = faceText(t, g.values[i], p.tens);
 					const size =
 						d * (t === 10 ? 0.2 : t >= 12 || t === 8 ? 0.26 : 0.34) * (text.length > 2 ? 0.78 : 1);
 					inner = (
@@ -371,20 +363,20 @@ function CssDie({
 const symbolValues = (v: number) => (v === 1 ? PLANESWALK : v === 6 ? CHAOS : null);
 
 /** The coin: two faces and the edge between them; `paintCoin` places it. */
-function CssCoin({ estilo: style }: { estilo: DiceStyle }) {
+function CssCoin({ style }: { style: DiceStyle }) {
 	const id = useId();
-	const metal = METALS[style.moneda];
+	const metal = METALS[style.coin];
 	const r = COIN / 2;
 	const shine = `${id}-brillo`;
 	const face = (k: "cara" | "cruz", symbol: string) => (
 		<g data-moneda={k} display="none">
-			<circle r={r} fill={`url(#${CSS.escape(shine)})`} stroke={metal.borde} strokeWidth={3} />
-			<circle r={r - 8} fill="none" stroke={metal.borde} strokeOpacity={0.35} strokeWidth={1.5} />
+			<circle r={r} fill={`url(#${CSS.escape(shine)})`} stroke={metal.border} strokeWidth={3} />
+			<circle r={r - 8} fill="none" stroke={metal.border} strokeOpacity={0.35} strokeWidth={1.5} />
 			<path
 				d={symbol}
 				transform={`translate(${-0.31 * COIN},${-0.31 * COIN}) scale(${(0.62 * COIN) / 100})`}
-				fill={metal.simbolo}
-				stroke={metal.trazo}
+				fill={metal.symbol}
+				stroke={metal.stroke}
 				strokeWidth={5}
 				paintOrder="stroke"
 			/>
@@ -400,12 +392,12 @@ function CssCoin({ estilo: style }: { estilo: DiceStyle }) {
 		>
 			<defs>
 				<radialGradient id={shine} cx="40%" cy="35%" r="70%">
-					<stop offset="0" stopColor={metal.claro} />
-					<stop offset="1" stopColor={metal.oscuro} />
+					<stop offset="0" stopColor={metal.light} />
+					<stop offset="1" stopColor={metal.dark} />
 				</radialGradient>
 			</defs>
-			<ellipse data-moneda="trasera" rx={r} ry={r} fill={metal.oscuro} />
-			<rect data-moneda="canto" width={COIN} fill={metal.canto} />
+			<ellipse data-moneda="trasera" rx={r} ry={r} fill={metal.dark} />
+			<rect data-moneda="canto" width={COIN} fill={metal.edge} />
 			{face("cara", HEADS)}
 			{face("cruz", TAILS)}
 		</svg>
@@ -417,25 +409,25 @@ function CssCoin({ estilo: style }: { estilo: DiceStyle }) {
  * tumble and stay in the middle of the table.
  */
 export function CssDice({
-	tirada: roll,
-	estilo: style,
-	fondo: background,
-	alAcabar: onDone,
-	sonido: sound = true,
+	roll,
+	style,
+	background,
+	onEnd: onDone,
+	sound = true,
 }: {
-	tirada: DiceRoll;
-	estilo: DiceStyle;
+	roll: DiceRoll;
+	style: DiceStyle;
 	/** The faces' background (`data:` URL from `textures.backgroundUrl`). */
-	fondo: string;
-	alAcabar: () => void;
-	sonido?: boolean;
+	background: string;
+	onEnd: () => void;
+	sound?: boolean;
 }) {
 	const stage = useRef<HTMLDivElement>(null);
 	const finish = useRef(onDone);
 	finish.current = onDone;
 	const pieces = useMemo(() => {
-		const r = generator(roll.semilla);
-		return roll.piezas.map((p, i, all) => {
+		const r = generator(roll.seed);
+		return roll.pieces.map((p, i, all) => {
 			const perRow = Math.min(8, all.length);
 			const row = Math.floor(i / perRow);
 			const col = i % perRow;
@@ -450,17 +442,17 @@ export function CssDice({
 				giros: [randomRotation(r), randomRotation(r), randomRotation(r)] as Q[],
 				vueltas: 3 + Math.floor(r() * 3),
 				azarSonido: r(),
-				final: p.forma === "moneda" ? null : finalRotation(p, between(r, -0.25, 0.25)),
+				final: p.shape === "moneda" ? null : finalRotation(p, between(r, -0.25, 0.25)),
 				caras:
 					t === null
 						? []
-						: geometry(t).caras.map((_, k) => {
+						: geometry(t).faces.map((_, k) => {
 								const pl = facePlane(geometry(t), k);
 								return { n: pl.n, u: pl.u, w: pl.w, c: pl.c } as PaintedFace;
 							}),
 			};
 		});
-	}, [roll.piezas, roll.semilla]);
+	}, [roll.pieces, roll.seed]);
 
 	useEffect(() => {
 		const root = stage.current;
@@ -489,7 +481,7 @@ export function CssDice({
 				if (x.final === null) {
 					// The coin spins on its axis and ends up heads or tails.
 					const turns =
-						(x.vueltas * 360 + (x.p.forma === "moneda" && x.p.cara ? 0 : 180)) *
+						(x.vueltas * 360 + (x.p.shape === "moneda" && x.p.face ? 0 : 180)) *
 						mix([0, 0.62, 0.86, 1, 1], k, f);
 					paintCoin(svg, (turns * Math.PI) / 180 + TILT_ANGLE);
 				} else {
@@ -502,7 +494,7 @@ export function CssDice({
 		paint(0);
 		pieces.forEach((x, i) => {
 			if (!sound) return;
-			const coin = x.p.forma === "moneda";
+			const coin = x.p.shape === "moneda";
 			if (coin && i === 0) tossCoin();
 			for (const [m, force] of BOUNCES) {
 				const s = (delay(i) + timeFor(KEYFRAME_TIMES[m]) * DURATION) / 1000;
@@ -536,10 +528,10 @@ export function CssDice({
 			))}
 			{pieces.map((x, i) => (
 				<div key={i} data-lugar={i} className="absolute size-0">
-					{x.p.forma === "moneda" ? (
-						<CssCoin estilo={style} />
+					{x.p.shape === "moneda" ? (
+						<CssCoin style={style} />
 					) : (
-						<CssDie p={x.p} estilo={style} fondo={background} />
+						<CssDie p={x.p} style={style} background={background} />
 					)}
 				</div>
 			))}

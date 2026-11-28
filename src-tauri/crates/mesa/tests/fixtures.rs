@@ -34,7 +34,7 @@ fn sample_view_and_patches() {
     }
     assert_eq!(v, end);
     if std::env::var("PB_FIXTURES").is_ok() {
-        let j = serde_json::json!({ "inicial": initial, "parches": patches, "final": end });
+        let j = serde_json::json!({ "initial": initial, "patches": patches, "final": end });
         let path = format!(
             "{}/../../../src/stores/__tests__/fixtures/mesa-parches.json",
             env!("CARGO_MANIFEST_DIR")

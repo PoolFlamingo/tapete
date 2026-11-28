@@ -28,17 +28,17 @@ const NOBODY = "nadie";
 /** The cause, with the figure behind it (the one the player's table sees). */
 function useReason() {
 	const { t } = useLang();
-	const players = useTable((s) => s.jugadores);
+	const players = useTable((s) => s.players);
 	return (id: PlayerId, c: Cause): string => {
 		const j = players[id];
-		switch (c.tipo) {
-			case "vida":
+		switch (c.type) {
+			case "life":
 				return t("Life at 0 or less.");
-			case "veneno":
-				return t("Poison: {cuantos}", { cuantos: j?.veneno ?? 0 });
-			case "comandante":
+			case "poison":
+				return t("Poison: {cuantos}", { cuantos: j?.poison ?? 0 });
+			case "commander":
 				return t("Commander damage: {cuantos}", {
-					cuantos: j?.danoComandante[c.carta] ?? 0,
+					cuantos: j?.commanderDamage[c.card] ?? 0,
 				});
 		}
 	};
@@ -53,9 +53,9 @@ function useReason() {
  * "Warn at 0 life" assist turned off, none of this happens.
  */
 export function Eliminations() {
-	const notify = useTable((s) => s.opciones?.ayudas.avisarVidaCero ?? false);
-	const end = useTable((s) => s.general?.fin != null);
-	const spectator = useNet((s) => s.papel === "espectador");
+	const notify = useTable((s) => s.options?.assists.warnZeroLife ?? false);
+	const end = useTable((s) => s.general?.end != null);
+	const spectator = useNet((s) => s.role === "spectator");
 	if (!notify || end || spectator) return null;
 	return (
 		<>
@@ -67,9 +67,9 @@ export function Eliminations() {
 }
 
 function useControlled(): PlayerId[] {
-	const seats = useTable(useShallow((s) => s.asientos));
-	const me = useTable((s) => s.yo ?? 0);
-	const online = useNet((s) => s.papel !== null);
+	const seats = useTable(useShallow((s) => s.seats));
+	const me = useTable((s) => s.me ?? 0);
+	const online = useNet((s) => s.role !== null);
 	return online ? seats.filter((id) => id === me) : seats;
 }
 
@@ -77,21 +77,21 @@ function ConfirmElimination() {
 	const { t } = useLang();
 	const reasonFor = useReason();
 	const controlledPlayers = useControlled();
-	const players = useTable((s) => s.jugadores);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const active = useTable((s) => s.general?.turno.activo ?? 0);
-	const me = useTable((s) => s.yo ?? 0);
-	const last = useDamageSource((s) => s.ultimo);
+	const players = useTable((s) => s.players);
+	const seats = useTable(useShallow((s) => s.seats));
+	const active = useTable((s) => s.general?.turn.active ?? 0);
+	const me = useTable((s) => s.me ?? 0);
+	const last = useDamageSource((s) => s.last);
 	// "I'm still in": the same thing is not asked again (until the cause changes).
 	const [dismissed, setDismissed] = useState<Record<number, string>>({});
-	const [chosen, setChosen] = useState<{ jugador: PlayerId; por: PlayerId | null } | null>(null);
+	const [chosen, setChosen] = useState<{ player: PlayerId; by: PlayerId | null } | null>(null);
 
 	useEffect(() => {
 		setDismissed((d) => {
 			let handleChange = false;
 			const n = { ...d };
 			for (const id of Object.keys(d).map(Number)) {
-				if (players[id]?.fueraDeJuego == null) {
+				if (players[id]?.outOfGame == null) {
 					delete n[id];
 					handleChange = true;
 				}
@@ -101,24 +101,24 @@ function ConfirmElimination() {
 	}, [players]);
 
 	const pending = controlledPlayers.find((id) => {
-		const c = players[id]?.fueraDeJuego;
-		return c != null && players[id]?.eliminado == null && dismissed[id] !== causeKey(c);
+		const c = players[id]?.outOfGame;
+		return c != null && players[id]?.eliminated == null && dismissed[id] !== causeKey(c);
 	});
 	if (pending === undefined) return null;
 	const j = players[pending];
-	const cause = j?.fueraDeJuego;
+	const cause = j?.outOfGame;
 	if (!j || !cause) return null;
-	const living = seats.filter((id) => players[id]?.eliminado == null);
+	const living = seats.filter((id) => players[id]?.eliminated == null);
 	const fallback = defaultEliminator({
-		causa: cause,
-		jugador: pending,
-		activo: active,
-		ultimoDano: last[pending],
-		vivos: living,
+		cause: cause,
+		player: pending,
+		isActive: active,
+		lastDamage: last[pending],
+		alive: living,
 	});
-	const by = chosen?.jugador === pending ? chosen.por : fallback;
+	const by = chosen?.player === pending ? chosen.by : fallback;
 	const others = living.filter((id) => id !== pending);
-	const isMe = pending === me && useNet.getState().papel !== null;
+	const isMe = pending === me && useNet.getState().role !== null;
 	return (
 		<Dialog
 			open
@@ -126,13 +126,13 @@ function ConfirmElimination() {
 				if (!o) setDismissed((d) => ({ ...d, [pending]: causeKey(cause) }));
 			}}
 		>
-			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Icon icon="game-icons:death-skull" className="size-4 text-rose-400" />
 						{isMe
 							? t("Are you out of the game?")
-							: t("Is {quien} out of the game?", { quien: j.nombre })}
+							: t("Is {quien} out of the game?", { quien: j.name })}
 					</DialogTitle>
 					<DialogDescription>{reasonFor(pending, cause)}</DialogDescription>
 				</DialogHeader>
@@ -140,18 +140,16 @@ function ConfirmElimination() {
 					<div className="flex items-center justify-between gap-2.5 text-xs">
 						<span>{t("Eliminated by")}</span>
 						<SelectField<string>
-							valor={by === null ? NOBODY : String(by)}
-							onChange={(v) =>
-								setChosen({ jugador: pending, por: v === NOBODY ? null : Number(v) })
-							}
-							opciones={[
-								{ valor: NOBODY, etiqueta: t("Nobody in particular") },
+							value={by === null ? NOBODY : String(by)}
+							onChange={(v) => setChosen({ player: pending, by: v === NOBODY ? null : Number(v) })}
+							options={[
+								{ value: NOBODY, label: t("Nobody in particular") },
 								...others.map((id) => ({
-									valor: String(id),
-									etiqueta: players[id]?.nombre ?? "",
+									value: String(id),
+									label: players[id]?.name ?? "",
 								})),
 							]}
-							ancho="w-44"
+							width="w-44"
 						/>
 					</div>
 				)}
@@ -164,7 +162,7 @@ function ConfirmElimination() {
 					</Button>
 					<Button
 						variant="destructive"
-						onClick={() => void perform({ que: "eliminar", jugador: pending, por: by })}
+						onClick={() => void perform({ type: "eliminate", player: pending, by: by })}
 					>
 						<Icon icon="game-icons:death-skull" className="size-4" />
 						{isMe ? t("I'm out") : t("They're out")}
@@ -183,22 +181,22 @@ function ConfirmElimination() {
 function OthersNotices() {
 	const { t } = useLang();
 	const reasonFor = useReason();
-	const online = useNet((s) => s.papel !== null);
-	const me = useTable((s) => s.yo ?? 0);
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const active = useTable((s) => s.general?.turno.activo ?? 0);
+	const online = useNet((s) => s.role !== null);
+	const me = useTable((s) => s.me ?? 0);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const active = useTable((s) => s.general?.turn.active ?? 0);
 	const timers = useRef<Map<number, number>>(new Map());
 	const notifiedPlayers = useRef<Map<number, string>>(new Map());
 
 	useEffect(() => {
 		if (!online) return;
-		const living = seats.filter((id) => players[id]?.eliminado == null);
+		const living = seats.filter((id) => players[id]?.eliminated == null);
 		for (const id of seats) {
 			if (id === me) continue;
 			const j = players[id];
-			const c = j?.fueraDeJuego;
-			const key = c && j?.eliminado == null ? causeKey(c) : null;
+			const c = j?.outOfGame;
+			const key = c && j?.eliminated == null ? causeKey(c) : null;
 			if (key === null || !c || !j) {
 				if (notifiedPlayers.current.has(id)) {
 					notifiedPlayers.current.delete(id);
@@ -213,7 +211,7 @@ function OthersNotices() {
 			notifiedPlayers.current.set(id, key);
 			toast.warning(
 				t("{quien} has hit a limit. {motivo}", {
-					quien: j.nombre,
+					quien: j.name,
 					motivo: reasonFor(id, c),
 				}),
 				{ id: `muerte-${id}`, duration: LOG_WAIT_MS },
@@ -225,20 +223,20 @@ function OthersNotices() {
 				window.setTimeout(() => {
 					const m = useTable.getState();
 					const by = defaultEliminator({
-						causa: c,
-						jugador: id,
-						activo: m.general?.turno.activo ?? active,
-						ultimoDano: undefined,
-						vivos: living,
+						cause: c,
+						player: id,
+						isActive: m.general?.turn.active ?? active,
+						lastDamage: undefined,
+						alive: living,
 					});
 					toast.warning(
-						t("{quien} hasn't confirmed whether they're out. Mark them out?", { quien: j.nombre }),
+						t("{quien} hasn't confirmed whether they're out. Mark them out?", { quien: j.name }),
 						{
 							id: `muerte-${id}`,
 							duration: Number.POSITIVE_INFINITY,
 							action: {
 								label: t("Mark as out"),
-								onClick: () => void perform({ que: "eliminar", jugador: id, por: by }),
+								onClick: () => void perform({ type: "eliminate", player: id, by: by }),
 							},
 						},
 					);
@@ -264,16 +262,16 @@ function OthersNotices() {
  */
 function LastStanding() {
 	const { t } = useLang();
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
 	// Ending everyone's game is up to the host (and the local game).
-	const canManage = useNet((s) => s.papel === null || s.papel === "anfitrion");
+	const canManage = useNet((s) => s.role === null || s.role === "host");
 	const notified = useRef<string>("");
 	useEffect(() => {
 		if (!canManage) return;
 		const wins = standingWinners(seats, (id) => {
 			const j = players[id];
-			return j ? { eliminado: j.eliminado != null, equipo: j.equipo } : undefined;
+			return j ? { eliminated: j.eliminated != null, team: j.team } : undefined;
 		});
 		const key = wins.join(",");
 		if (key === notified.current) return;
@@ -284,14 +282,14 @@ function LastStanding() {
 		}
 		toast(
 			t("Only {quien} is left standing. End the game?", {
-				quien: wins.map((id) => players[id]?.nombre ?? "?").join(", "),
+				quien: wins.map((id) => players[id]?.name ?? "?").join(", "),
 			}),
 			{
 				id: "solo-queda",
 				duration: Number.POSITIVE_INFINITY,
 				action: {
 					label: t("End the game"),
-					onClick: () => useScreen.getState().abrir({ tipo: "terminar" }),
+					onClick: () => useScreen.getState().open({ kind: "terminar" }),
 				},
 				cancel: { label: t("Keep playing"), onClick: () => {} },
 			},

@@ -15,99 +15,100 @@ import { backgroundCanvas, backgroundUrl } from "./textures";
  */
 
 /** The style of `actor`'s pieces and their faces' background (`null` while it is painted). */
-export function useStyleFor(actor: number | null): { estilo: DiceStyle; fondo: string | null } {
+export function useStyleFor(actor: number | null): {
+	style: DiceStyle;
+	background: string | null;
+} {
 	const { color, mia: mine } = useRoller(actor);
-	const view = useDiceAppearance((s) => s.vista);
+	const view = useDiceAppearance((s) => s.view);
 	useEffect(() => {
-		void useDiceAppearance.getState().cargar();
+		void useDiceAppearance.getState().load();
 	}, []);
 	const style = useMemo(() => styleFor(view, color, mine), [view, color, mine]);
 	const key = styleKey(style);
-	const [background, setBackground] = useState<{ clave: string; url: string } | null>(null);
+	const [background, setBackground] = useState<{ key: string; url: string } | null>(null);
 	useEffect(() => {
 		let alive = true;
 		void backgroundCanvas(style).then((l) => {
-			if (alive) setBackground({ clave: key, url: backgroundUrl(l) });
+			if (alive) setBackground({ key: key, url: backgroundUrl(l) });
 		});
 		return () => {
 			alive = false;
 		};
 	}, [style, key]);
-	return { estilo: style, fondo: background?.clave === key ? background.url : null };
+	return { style: style, background: background?.key === key ? background.url : null };
 }
 
 /** The dice of a roll of `faces` (the d100, its two d10; a die without a model, the d6 with its number). */
 function diceFor(faces: number, value: number): RollPiece[] {
 	const hasModel = [4, 6, 8, 10, 12, 20, 100].includes(faces);
 	return diceForRoll(faces, value).map((d) => ({
-		forma: "dado" as const,
+		shape: "dado" as const,
 		...d,
-		valor: hasModel ? d.valor : value,
+		value: hasModel ? d.value : value,
 	}));
 }
 
 function Pieces({
-	piezas: pieces,
-	estilo: style,
-	fondo: background,
+	pieces,
+	style,
+	background,
 }: {
-	piezas: RollPiece[];
-	estilo: DiceStyle;
-	fondo: string;
+	pieces: RollPiece[];
+	style: DiceStyle;
+	background: string;
 }) {
 	return (
 		<div className="flex flex-wrap items-center justify-center gap-2">
 			{pieces.map((p, i) => (
-				<StillPiece key={i} p={p} estilo={style} fondo={background} />
+				<StillPiece key={i} p={p} style={style} background={background} />
 			))}
 		</div>
 	);
 }
 
 export function RandomResult({
-	cambio: change,
+	change,
 	actor,
 }: {
-	cambio: RandomChange | null;
+	change: RandomChange | null;
 	/** Who rolled (their dice); `null`, the table. */
 	actor: number | null;
 }) {
 	const { t } = useLang();
-	const { estilo: style, fondo: background } = useStyleFor(actor);
+	const { style, background } = useStyleFor(actor);
 	if (!change) return null;
 	// While the faces' background is painted (an instant), the gap.
 	if (!background) return <div className="h-16" />;
-	if (change.tipo === "dados") {
-		const sum = change.tiradas.reduce((a, x) => a + x.valor, 0);
-		const pieces = change.tiradas.flatMap((x) => diceFor(x.caras, x.valor));
-		const d100 = change.tiradas.some((x) => x.caras === 100);
+	if (change.type === "dice") {
+		const sum = change.rolls.reduce((a, x) => a + x.value, 0);
+		const pieces = change.rolls.flatMap((x) => diceFor(x.faces, x.value));
+		const d100 = change.rolls.some((x) => x.faces === 100);
 		return (
 			<div className="flex flex-col items-center gap-1.5 rounded-lg bg-muted/50 p-2.5">
-				<Pieces piezas={pieces.slice(0, MAX_PIECES)} estilo={style} fondo={background} />
+				<Pieces pieces={pieces.slice(0, MAX_PIECES)} style={style} background={background} />
 				{/* The ones that do not fit as pieces, as numbers. */}
 				{pieces.length > MAX_PIECES && (
 					<span className="text-center text-xs text-muted-foreground">
-						{change.tiradas.map((x) => x.valor).join(" · ")}
+						{change.rolls.map((x) => x.value).join(" · ")}
 					</span>
 				)}
-				{(change.tiradas.length > 1 || d100) && (
+				{(change.rolls.length > 1 || d100) && (
 					<span className="text-xs text-muted-foreground">{t("Sum: {n}", { n: sum })}</span>
 				)}
 			</div>
 		);
 	}
-	if (change.tipo === "monedas") {
+	if (change.type === "coins") {
 		// With "until you lose", one row per batch.
 		return (
 			<div className="flex flex-col items-center gap-1.5 rounded-lg bg-muted/50 p-2.5">
-				{change.lanzamientos.map((l, i) => (
+				{change.castCount.map((l, i) => (
 					<Pieces
 						key={i}
-						piezas={l
-							.slice(0, MAX_PIECES)
-							.map((face) => ({ forma: "moneda" as const, cara: face }))}
-						estilo={style}
-						fondo={background}
+						pieces={l.slice(0, MAX_PIECES).map((face) => ({ shape: "moneda" as const, face }))}
+						style={style}
+						background={background}
 					/>
 				))}
 			</div>
@@ -115,15 +116,19 @@ export function RandomResult({
 	}
 	return (
 		<div className="flex items-center justify-center gap-2.5 rounded-lg bg-muted/50 p-2.5">
-			<StillPiece p={{ forma: "planar", cara: change.cara }} estilo={style} fondo={background} />
+			<StillPiece
+				p={{ shape: "planar", face: change.face }}
+				style={style}
+				background={background}
+			/>
 			<div className="flex flex-col text-sm font-semibold">
-				{change.cara === "planeswalk"
+				{change.face === "planeswalk"
 					? t("Planeswalk")
-					: change.cara === "caos"
+					: change.face === "chaos"
 						? t("Chaos")
 						: t("Blank")}
 				<span className="text-xs font-normal text-muted-foreground">
-					{t("This roll cost {n}", { n: change.coste })}
+					{t("This roll cost {n}", { n: change.cost })}
 				</span>
 			</div>
 		</div>

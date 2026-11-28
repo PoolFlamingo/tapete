@@ -34,10 +34,10 @@ function withRow(list: Offset[], i: number, o: Offset, rows: number): Offset[] {
  * ones are given in the FRONT's frame of reference (what you see looking at the sheet against the
  * light from the front); Rust applies them before mirroring.
  */
-export function AlignRows({ filas: rows }: { filas: number }) {
+export function AlignRows({ rows }: { rows: number }) {
 	const { t } = useLang();
 	const offsets = useDeck((s) => s.deck?.settings.rowOffsets);
-	const setSettings = useDeck((s) => s.setAjustes);
+	const setSettings = useDeck((s) => s.setSettings);
 	const [measure, setMeasure] = useState(false);
 	if (!offsets) return null;
 
@@ -60,23 +60,23 @@ export function AlignRows({ filas: rows }: { filas: number }) {
 					<div key={i} className="grid grid-cols-[2rem_1fr_1fr] items-center gap-1.5">
 						<span className="font-mono text-[11px] text-muted-foreground">R{i + 1}</span>
 						<NumberField
-							valor={o.xMm}
+							value={o.xMm}
 							onChange={(v) => put(face, i, { ...o, xMm: v ?? 0 })}
 							min={-20}
 							max={20}
-							paso={0.1}
-							sufijo="mm"
-							ancho="w-full"
+							step={0.1}
+							suffix="mm"
+							width="w-full"
 							ariaLabel={`${title} R${i + 1} X`}
 						/>
 						<NumberField
-							valor={o.yMm}
+							value={o.yMm}
 							onChange={(v) => put(face, i, { ...o, yMm: v ?? 0 })}
 							min={-20}
 							max={20}
-							paso={0.1}
-							sufijo="mm"
-							ancho="w-full"
+							step={0.1}
+							suffix="mm"
+							width="w-full"
 							ariaLabel={`${title} R${i + 1} Y`}
 						/>
 					</div>
@@ -105,7 +105,7 @@ export function AlignRows({ filas: rows }: { filas: number }) {
 					{t("Reset")}
 				</Button>
 			</div>
-			<CorrectFromMeasurements abierto={measure} onCerrar={() => setMeasure(false)} filas={rows} />
+			<CorrectFromMeasurements isOpen={measure} onClose={() => setMeasure(false)} rows={rows} />
 		</div>
 	);
 }
@@ -115,18 +115,18 @@ export function AlignRows({ filas: rows }: { filas: number }) {
  * downwards being positive) and its opposite is added to the back offset of each row.
  */
 function CorrectFromMeasurements({
-	abierto: isOpen,
-	onCerrar: onClose,
-	filas: rows,
+	isOpen,
+	onClose,
+	rows,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
-	filas: number;
+	isOpen: boolean;
+	onClose: () => void;
+	rows: number;
 }) {
 	const { t } = useLang();
 	const [measurements, setMeasurements] = useState<Offset[]>([]);
 	const apply = () => {
-		useDeck.getState().setAjustes((s) => {
+		useDeck.getState().setSettings((s) => {
 			const back = Array.from({ length: Math.max(rows, s.rowOffsets.back.length) }, (_, i) => {
 				const a = rowAt(s.rowOffsets.back, i);
 				const m = rowAt(measurements, i);
@@ -159,25 +159,25 @@ function CorrectFromMeasurements({
 								<div key={i} className="grid grid-cols-[2rem_1fr_1fr] items-center gap-1.5">
 									<span className="font-mono text-[11px] text-muted-foreground">R{i + 1}</span>
 									<NumberField
-										valor={m.xMm}
+										value={m.xMm}
 										onChange={(v) =>
 											setMeasurements((l) => withRow(l, i, { ...m, xMm: v ?? 0 }, rows))
 										}
 										min={-20}
 										max={20}
-										sufijo="mm"
-										ancho="w-full"
+										suffix="mm"
+										width="w-full"
 										ariaLabel={`R${i + 1} X`}
 									/>
 									<NumberField
-										valor={m.yMm}
+										value={m.yMm}
 										onChange={(v) =>
 											setMeasurements((l) => withRow(l, i, { ...m, yMm: v ?? 0 }, rows))
 										}
 										min={-20}
 										max={20}
-										sufijo="mm"
-										ancho="w-full"
+										suffix="mm"
+										width="w-full"
 										ariaLabel={`R${i + 1} Y`}
 									/>
 								</div>

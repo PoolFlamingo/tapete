@@ -16,22 +16,22 @@ export const KEYBOARD_THRESHOLD = 120;
 
 export interface ViewportMeasurements {
 	/** `window.innerWidth`. */
-	ancho: number;
+	width: number;
 	/** `window.innerHeight`. */
-	altoVentana: number;
+	windowHeight: number;
 	/** `visualViewport.height`. */
-	altoVisual: number;
+	visualHeight: number;
 	/** `visualViewport.offsetTop`. */
-	arriba: number;
+	top: number;
 	/** Whether a text field has focus (without it there can be no keyboard).
 	 *  Without data, as if there were one. */
-	editando?: boolean;
+	editing?: boolean;
 }
 
 export interface ViewportState {
-	abierto: boolean;
+	isOpen: boolean;
 	/** The height left in view, in px. */
-	altoVisible: number;
+	visibleHeight: number;
 }
 
 /**
@@ -47,19 +47,19 @@ export function createKeyboardWatcher() {
 		// Rotating (the width changes) measures again. If the window height changes with nothing to
 		// type into (split screen, floating window), too: with a field focused it may be the
 		// keyboard itself shrinking it.
-		const windowChanged = m.altoVentana !== lastWindowHeight && m.editando === false;
-		if (m.ancho !== width || windowChanged) {
-			width = m.ancho;
-			lastWindowHeight = m.altoVentana;
+		const windowChanged = m.windowHeight !== lastWindowHeight && m.editing === false;
+		if (m.width !== width || windowChanged) {
+			width = m.width;
+			lastWindowHeight = m.windowHeight;
 			tallest = 0;
 		}
-		tallest = Math.max(tallest, m.altoVentana, m.altoVisual + m.arriba);
-		const covered = tallest - (m.altoVisual + m.arriba);
-		const isOpen = covered > KEYBOARD_THRESHOLD && m.editando !== false;
+		tallest = Math.max(tallest, m.windowHeight, m.visualHeight + m.top);
+		const covered = tallest - (m.visualHeight + m.top);
+		const isOpen = covered > KEYBOARD_THRESHOLD && m.editing !== false;
 		return {
-			abierto: isOpen,
+			isOpen: isOpen,
 			// With the keyboard, from the top down to where it starts; without it, everything.
-			altoVisible: isOpen ? Math.max(0, m.altoVisual + m.arriba) : m.altoVentana,
+			visibleHeight: isOpen ? Math.max(0, m.visualHeight + m.top) : m.windowHeight,
 		};
 	};
 }
@@ -83,22 +83,22 @@ export function hookKeyboard(): () => void {
 	const measure = () => {
 		frame = 0;
 		const e = watcher({
-			ancho: window.innerWidth,
-			altoVentana: window.innerHeight,
-			altoVisual: viewport.height,
-			arriba: viewport.offsetTop,
-			editando:
+			width: window.innerWidth,
+			windowHeight: window.innerHeight,
+			visualHeight: viewport.height,
+			top: viewport.offsetTop,
+			editing:
 				document.activeElement instanceof HTMLElement &&
 				document.activeElement.matches("input, textarea, select, [contenteditable='true']"),
 		});
-		root.style.setProperty("--alto-visible", `${e.altoVisible}px`);
-		if (e.abierto) root.dataset.teclado = "";
+		root.style.setProperty("--alto-visible", `${e.visibleHeight}px`);
+		if (e.isOpen) root.dataset.teclado = "";
 		else delete root.dataset.teclado;
 		// When the keyboard opens, the field being typed into is brought into view, and keeps being
 		// brought for half a second: React sets the dialogs' height (`use-visible-height.ts`) and it
 		// shrinks with a ~200 ms transition; with only the first time, a field in a landscape dialog
 		// (~150 dp in view) stayed under the keyboard.
-		if (e.abierto && !wasOpen) {
+		if (e.isOpen && !wasOpen) {
 			const field = document.activeElement;
 			if (field instanceof HTMLElement && field.matches(FIELD)) {
 				const target = performance.now() + 500;
@@ -110,7 +110,7 @@ export function hookKeyboard(): () => void {
 				bringIntoView();
 			}
 		}
-		wasOpen = e.abierto;
+		wasOpen = e.isOpen;
 	};
 	const fetchNow = () => {
 		if (frame === 0) frame = requestAnimationFrame(measure);

@@ -4,8 +4,8 @@ import type { Newer } from "./Newer";
 /**
  * The local deck that is already the same as the incoming one (same lineage).
  */
-export type ConflictoPasar = { deckId: string, nombre: string, 
+export type TransferConflict = { deckId: string, name: string, 
 /**
  * The time (ms) of the local version.
  */
-actualizado: number, masReciente: Newer, };
+updatedAt: number, newer: Newer, };

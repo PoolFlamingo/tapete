@@ -14,28 +14,28 @@ import { cn } from "@/lib/utils";
  * (Settings) and by the designed cards' language.
  */
 export function LanguagePicker({
-	valor: value,
-	onCambio: onValueChange,
-	idiomas: languages = LANGUAGES,
-	ancho: width = "w-44",
+	value,
+	onChange: onValueChange,
+	languages = LANGUAGES,
+	width = "w-44",
 	ariaLabel,
-	soloBandera: flagOnly = false,
+	flagOnly = false,
 }: {
-	valor: Lang;
-	onCambio: (l: Lang) => void;
-	idiomas?: readonly Language[];
-	ancho?: string;
+	value: Lang;
+	onChange: (l: Lang) => void;
+	languages?: readonly Language[];
+	width?: string;
 	ariaLabel?: string;
 	/** Closed, only the flag (where the name does not fit: next to the card on a phone). */
-	soloBandera?: boolean;
+	flagOnly?: boolean;
 }) {
-	const picked = languages.find((i) => i.codigo === value);
+	const picked = languages.find((i) => i.code === value);
 	return (
 		<Select value={value} onValueChange={(v) => onValueChange(v as Lang)}>
 			<SelectTrigger size="sm" className={cn("h-7 text-xs", width)} aria-label={ariaLabel}>
 				{flagOnly && picked ? (
 					<SelectValue>
-						<Flag pais={picked.pais} alt="" />
+						<Flag country={picked.country} alt="" />
 					</SelectValue>
 				) : (
 					<SelectValue />
@@ -43,9 +43,9 @@ export function LanguagePicker({
 			</SelectTrigger>
 			<SelectContent>
 				{languages.map((i) => (
-					<SelectItem key={i.codigo} value={i.codigo} className="text-xs" lang={i.locale}>
-						<Flag pais={i.pais} alt="" />
-						{i.nativo}
+					<SelectItem key={i.code} value={i.code} className="text-xs" lang={i.locale}>
+						<Flag country={i.country} alt="" />
+						{i.native}
 					</SelectItem>
 				))}
 			</SelectContent>

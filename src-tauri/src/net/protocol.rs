@@ -62,7 +62,7 @@ pub fn app_version() -> String {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "RolEnSala")]
+#[ts(export)]
 pub enum RoomRole {
     #[serde(alias = "jugador")]
     Player,

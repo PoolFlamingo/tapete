@@ -3,8 +3,8 @@
 /**
  * The state of the symbols.
  */
-export type SymbolsInfo = { cargados: number, 
+export type SymbolsInfo = { loaded: number, 
 /**
  * When they were downloaded (ms), if they were downloaded.
  */
-fecha: number | null, };
+date: number | null, };

@@ -46,8 +46,8 @@ let rejoinListener: Promise<UnlistenFn> | null = null;
 
 export function listenRejoin(): Promise<UnlistenFn> {
 	rejoinListener ??= listen("ciclo://vuelta", () => {
-		if (useNet.getState().papel !== null) {
-			useNet.getState().poner({ volviendoHasta: Date.now() + REJOIN_MS });
+		if (useNet.getState().role !== null) {
+			useNet.getState().set({ returningUntil: Date.now() + REJOIN_MS });
 			void refreshNet();
 		}
 	});
@@ -56,59 +56,59 @@ export function listenRejoin(): Promise<UnlistenFn> {
 
 function onNetNotice(a: NetNotice) {
 	const r = useNet.getState();
-	switch (a.tipo) {
-		case "sala":
-			r.poner({ sala: a.jugadores });
+	switch (a.type) {
+		case "room":
+			r.set({ room: a.players });
 			break;
-		case "empezada":
-			r.poner({ empezada: true, conexion: "conectada", intento: 0 });
+		case "started":
+			r.set({ started: true, connection: "conectada", attempt: 0 });
 			if (!isSubscribed()) {
 				awaitStartingPick();
 				void subscribe();
 			}
 			break;
-		case "reconectando":
-			r.poner({ conexion: "reconectando", intento: a.intento });
+		case "reconnecting":
+			r.set({ connection: "reconectando", attempt: a.attempt });
 			break;
-		case "conectada":
-			r.poner({ conexion: "conectada", intento: 0, candidato: null });
+		case "connected":
+			r.set({ connection: "conectada", attempt: 0, candidate: null });
 			break;
-		case "buscandoAnfitrion":
-			r.poner({ conexion: "buscando", candidato: a.candidato });
+		case "searchingHost":
+			r.set({ connection: "buscando", candidate: a.candidate });
 			break;
-		case "nuevoAnfitrion":
-			r.poner({ conexion: "conectada", intento: 0, candidato: null });
+		case "newHost":
+			r.set({ connection: "conectada", attempt: 0, candidate: null });
 			toast(
-				a.soyYo
+				a.isMe
 					? standaloneTranslation(
 							markForTranslation("You are now the host: the game goes on with your copy."),
 						)
 					: standaloneTranslation(markForTranslation("{nombre} is the new host."), {
-							nombre: useTable.getState().jugadores[a.jugador]?.nombre ?? "?",
+							nombre: useTable.getState().players[a.player]?.name ?? "?",
 						}),
 			);
 			// The role (and the code, if it is now the host) change.
 			void refreshNet();
 			break;
-		case "mayoria":
-			r.poner({
-				mayoria: { activa: a.activa, conectados: a.conectados, total: a.total },
+		case "majority":
+			r.set({
+				majority: { isActive: a.active, connected: a.connected, total: a.total },
 			});
 			break;
-		case "perdida":
-			r.poner({ conexion: "perdida" });
+		case "lost":
+			r.set({ connection: "perdida" });
 			break;
-		case "enlaces":
-			r.poner({ desfaseMs: a.desfaseMs, enlaces: a.filas });
+		case "links":
+			r.set({ offsetMs: a.offsetMs, links: a.rows });
 			break;
-		case "ausentes":
-			r.poner({ ausentes: a.filas.map((f) => ({ ...f, visto: Date.now() })) });
+		case "absentPlayers":
+			r.set({ absentees: a.rows.map((f) => ({ ...f, seen: Date.now() })) });
 			break;
-		case "fantasma":
-			if (useUi.getState().mesa.movimientoEnVivo) {
-				const cards = a.carta === null ? [] : [a.carta, ...a.mas];
+		case "ghost":
+			if (useUi.getState().table.liveMovement) {
+				const cards = a.card === null ? [] : [a.card, ...a.more];
 				// Where each one is now: if it already moved, its previous place is not hidden.
-				const table = useTable.getState().cartas;
+				const table = useTable.getState().cards;
 				const origins: Record<number, Origin> = {};
 				for (const id of cards) {
 					const c = table[id];
@@ -118,24 +118,24 @@ function onNetNotice(a: NetNotice) {
 				markDragged(cards);
 				useLive
 					.getState()
-					.fantasma(
-						a.jugador,
-						{ tablero: a.tablero, carta: a.carta, mas: a.mas, x: a.x, y: a.y },
+					.ghost(
+						a.player,
+						{ board: a.board, card: a.card, mas: a.more, x: a.x, y: a.y },
 						performance.now(),
 						origins,
 					);
 			}
 			break;
-		case "senal":
-			useLive.getState().senal(a.jugador, a.carta, a.a, performance.now());
+		case "signal":
+			useLive.getState().signal(a.player, a.card, a.to, performance.now());
 			break;
-		case "cerrada":
+		case "closed":
 			toast(standaloneTranslation(markForTranslation("The host has closed the game.")));
 			void leaveNet();
 			break;
-		case "rechazada":
+		case "refused":
 			toast.error(
-				errorMessage({ code: "Rejected", params: { motivo: a.motivo } }, standaloneTranslation),
+				errorMessage({ code: "Rejected", params: { motivo: a.reason } }, standaloneTranslation),
 			);
 			void leaveNet();
 			break;
@@ -146,14 +146,14 @@ function onNetNotice(a: NetNotice) {
 export async function refreshNet() {
 	try {
 		const e = await call("net_state");
-		useNet.getState().poner({
-			papel: e.papel,
-			codigo: e.codigo,
+		useNet.getState().set({
+			role: e.role,
+			code: e.code,
 			// The guest learns about the room from the notices (Rust does not keep it).
-			...(e.papel === "anfitrion" || e.papel === null ? { sala: e.sala } : {}),
-			empezada: e.empezada,
+			...(e.role === "host" || e.role === null ? { room: e.room } : {}),
+			started: e.started,
 		});
-		if (e.papel) await startListening();
+		if (e.role) await startListening();
 	} catch {
 		/* no network */
 	}
@@ -227,7 +227,7 @@ export async function rejoinNet(): Promise<boolean> {
 	);
 	if (ok) {
 		// With the table open "started" does not arrive: the connection just comes back.
-		useNet.getState().poner({ conexion: "conectada", intento: 0, candidato: null });
+		useNet.getState().set({ connection: "conectada", attempt: 0, candidate: null });
 		await refreshNet();
 	}
 	return ok;
@@ -238,7 +238,7 @@ export async function startNetGame(config: TableConfig, invited: number[]): Prom
 	const ok = await withRoulette(config, () =>
 		withProgress(() => call("net_start", { config, guests: invited })),
 	);
-	if (ok) useNet.getState().poner({ empezada: true });
+	if (ok) useNet.getState().set({ started: true });
 	return ok;
 }
 
@@ -249,6 +249,6 @@ export async function leaveNet() {
 	} catch {
 		/* already gone */
 	}
-	useNet.getState().olvidar();
-	useLive.getState().limpiar();
+	useNet.getState().forget();
+	useLive.getState().clear();
 }

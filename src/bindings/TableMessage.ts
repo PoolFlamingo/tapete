@@ -6,9 +6,9 @@ import type { ViewPatch } from "./ViewPatch";
 /**
  * What reaches the screen through the table channel.
  */
-export type TableMessage = { "tipo": "vista", vista: TableView, registro: Array<Event>, 
+export type TableMessage = { "type": "view", view: TableView, log: Array<Event>, 
 /**
  * It comes from starting another game ("Another game", the next one of a
  * match) and not from undoing: the screen shows who starts.
  */
-nueva: boolean, } | { "tipo": "parche", parche: ViewPatch, evento: Event, } | { "tipo": "cerrada" } | { "tipo": "rechazo", motivo: string, };
+isNew: boolean, } | { "type": "patch", patch: ViewPatch, event: Event, } | { "type": "closed" } | { "type": "rejection", reason: string, };

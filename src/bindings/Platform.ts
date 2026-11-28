@@ -3,4 +3,4 @@
 /**
  * Which system the app runs on (`app_platform`; the screen, in `lib/platform.ts`).
  */
-export type Platform = "escritorio" | "android" | "ios";
+export type Platform = "desktop" | "android" | "ios";

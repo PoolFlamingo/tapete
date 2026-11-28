@@ -3,4 +3,4 @@
 /**
  * What was done on importing a package.
  */
-export type ImportedPackage = { deckId: string, nombre: string, faltanImagenes: number, reemplazado: boolean, };
+export type ImportedPackage = { deckId: string, name: string, missingImages: number, replaced: boolean, };

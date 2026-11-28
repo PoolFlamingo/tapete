@@ -16,22 +16,22 @@ const PAUSE_MS = 1100;
 
 export type SpinStop = {
 	/** Who starts (Rust has decided it). */
-	ganador: number;
+	winner: number;
 	/** Whether it is me (over the network; in a local game the name is said). */
-	mio: boolean;
+	mine: boolean;
 	/** When it started braking (`performance.now()`). */
-	empieza: number;
-	frenado: Braking;
+	starter: number;
+	braked: Braking;
 };
 
 export type Spin = {
-	sectores: Sector[];
+	sectors: Sector[];
 	/** When it started spinning (`performance.now()`). */
-	inicio: number;
+	start: number;
 	/** The person asked for less motion: the wheel does not spin, it only shows the result. */
-	calma: boolean;
-	parada: SpinStop | null;
-	parado: boolean;
+	still: boolean;
+	stop: SpinStop | null;
+	stopped: boolean;
 };
 
 /**
@@ -41,7 +41,7 @@ export type Spin = {
  * whoever it should. The timers live here and not in the component: even if the
  * "Play" tab is not visible, the table opens all the same.
  */
-export const useRoulette = create<{ giro: Spin | null }>(() => ({ giro: null }));
+export const useRoulette = create<{ rotation: Spin | null }>(() => ({ rotation: null }));
 
 let timer: number | null = null;
 let onFinish: (() => void) | null = null;
@@ -51,23 +51,23 @@ const prefersReducedMotion = () =>
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const newSpin = (sectors: Sector[]): Spin => ({
-	sectores: sectors,
-	inicio: performance.now(),
-	calma: prefersReducedMotion(),
-	parada: null,
-	parado: false,
+	sectors: sectors,
+	start: performance.now(),
+	still: prefersReducedMotion(),
+	stop: null,
+	stopped: false,
 });
 
 /** The wheel's angle at this moment. */
 export function angleOf(g: Spin, now: number): number {
-	if (g.parada) return brakingAngle(g.parada.frenado, now - g.parada.empieza);
-	return g.calma ? 0 : (SPIN_SPEED * (now - g.inicio)) / 1000;
+	if (g.stop) return brakingAngle(g.stop.braked, now - g.stop.starter);
+	return g.still ? 0 : (SPIN_SPEED * (now - g.start)) / 1000;
 }
 
-const isEnabled = () => useUi.getState().mesa.ruletaEmpieza;
+const isEnabled = () => useUi.getState().table.startingRoulette;
 
 /** Should the roulette be shown with this view? Turned off in Settings, never (the draw is the same). */
-export function needsRoulette(v: Pick<TableView, "jugadores" | "general">): boolean {
+export function needsRoulette(v: Pick<TableView, "players" | "general">): boolean {
 	return isEnabled() && isGameNotStarted(v);
 }
 
@@ -78,7 +78,7 @@ export function needsRoulette(v: Pick<TableView, "jugadores" | "general">): bool
 export function startSpin(sectors: Sector[]) {
 	if (sectors.length < 2 || !isEnabled()) return;
 	close();
-	useRoulette.setState({ giro: newSpin(sectors) });
+	useRoulette.setState({ rotation: newSpin(sectors) });
 }
 
 /**
@@ -86,23 +86,23 @@ export function startSpin(sectors: Sector[]) {
  * result has been seen: the caller opens the table and then calls `close`.
  */
 export function stop(winner: number, sectors: Sector[], mine: boolean): Promise<void> {
-	const before = useRoulette.getState().giro;
-	const spin = before ? { ...before, sectores: sectors } : newSpin(sectors);
+	const before = useRoulette.getState().rotation;
+	const spin = before ? { ...before, sectors: sectors } : newSpin(sectors);
 	const now = performance.now();
 	const i = Math.max(
 		0,
 		sectors.findIndex((s) => s.id === winner),
 	);
 	const f = braking(angleOf(spin, now), i, sectors.length, Math.random());
-	const plan = spin.calma ? { ...f, desde: f.objetivo, ms: 0 } : f;
+	const plan = spin.still ? { ...f, from: f.target, ms: 0 } : f;
 	useRoulette.setState({
-		giro: { ...spin, parada: { ganador: winner, mio: mine, empieza: now, frenado: plan } },
+		rotation: { ...spin, stop: { winner: winner, mine: mine, starter: now, braked: plan } },
 	});
 	return new Promise((resolve) => {
 		onFinish = resolve;
 		timer = window.setTimeout(() => {
-			const g = useRoulette.getState().giro;
-			if (g) useRoulette.setState({ giro: { ...g, parado: true } });
+			const g = useRoulette.getState().rotation;
+			if (g) useRoulette.setState({ rotation: { ...g, stopped: true } });
 			playSound(mine ? "tuTurno" : "turno");
 			timer = window.setTimeout(() => {
 				timer = null;
@@ -120,5 +120,5 @@ export function close() {
 	const end = onFinish;
 	onFinish = null;
 	end?.();
-	useRoulette.setState({ giro: null });
+	useRoulette.setState({ rotation: null });
 }

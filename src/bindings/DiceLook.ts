@@ -10,8 +10,8 @@ color: string | null,
 /**
  * `#rrggbb` of the numbers and symbols.
  */
-numeros: string, acabado: DiceFinish, 
+numbers: string, finish: DiceFinish, 
 /**
  * The fingerprint of the already prepared own image; it covers the color and the finish.
  */
-imagen: string | null, moneda: Metal, };
+image: string | null, coin: Metal, };

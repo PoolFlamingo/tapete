@@ -24,37 +24,37 @@ export const MENU_SHEET_CLASSES = cn(
 const CloseSheetContext = createContext<(() => void) | null>(null);
 
 export function MenuSheet({
-	abierta: isOpen,
-	onCerrar: onClose,
-	titulo: title,
+	isOpen,
+	onClose,
+	title,
 	children,
-	pie: footer,
+	footer,
 	className,
-	cuerpoClassName: bodyClassName,
-	sinRelleno: noPadding = false,
+	bodyClassName,
+	noFill: noPadding = false,
 }: {
-	abierta: boolean;
-	onCerrar: () => void;
-	titulo: ReactNode;
+	isOpen: boolean;
+	onClose: () => void;
+	title: ReactNode;
 	children: ReactNode;
 	/** What stays fixed at the bottom (buttons), outside the scroll. */
-	pie?: ReactNode;
+	footer?: ReactNode;
 	className?: string;
-	cuerpoClassName?: string;
+	bodyClassName?: string;
 	/** Without the body's 1 rem padding (a list that adds its own). */
-	sinRelleno?: boolean;
+	noFill?: boolean;
 }) {
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<Sheet
-				cambiosSinGuardar={false}
+				unsavedChanges={false}
 				aria-describedby={undefined}
 				// No focus on open: the first button would show its tooltip on receiving it.
 				onOpenAutoFocus={(e) => e.preventDefault()}
 				className={cn(MENU_SHEET_CLASSES, className)}
 			>
 				<CloseSheetContext.Provider value={onClose}>
-					<SheetHeader titulo={title} />
+					<SheetHeader title={title} />
 					<DialogCuerpo className="mr-0" viewportClassName="pr-0">
 						<div
 							className={cn(
@@ -84,12 +84,12 @@ export function MenuSheet({
  * `MenuSheet` (a body with its own scroll).
  */
 export function SheetHeader({
-	titulo: title,
-	descripcion: description,
+	title,
+	description,
 }: {
-	titulo: ReactNode;
+	title: ReactNode;
 	/** For the screen reader (not visible). */
-	descripcion?: string;
+	description?: string;
 }) {
 	return (
 		<div className="flex h-12 shrink-0 items-center border-b pr-12 pl-4">
@@ -104,30 +104,30 @@ export function SheetHeader({
  * count, a switch). Pressing it closes the sheet (unless `mantener`).
  */
 export function MenuRow({
-	icono: icon,
-	texto: text,
+	icon,
+	text,
 	onClick,
-	destructiva: destructive,
+	destructive,
 	disabled,
-	activa: active,
-	mantener: keepOpen = false,
-	marca: mark,
+	isActive: active,
+	keep: keepOpen = false,
+	mark,
 	extra,
-	detalle: detail,
+	detail,
 }: {
-	icono?: string;
-	texto: ReactNode;
+	icon?: string;
+	text: ReactNode;
 	/** What the tooltip says on desktop, below the text. */
-	detalle?: ReactNode;
+	detail?: ReactNode;
 	onClick: () => void;
-	destructiva?: boolean;
+	destructive?: boolean;
 	disabled?: boolean;
 	/** Selected (a sort order, a filter): in the app's colour. */
-	activa?: boolean;
+	isActive?: boolean;
 	/** Do not close the sheet when pressed. */
-	mantener?: boolean;
+	keep?: boolean;
 	/** Something attached to the icon (the update dot). */
-	marca?: ReactNode;
+	mark?: ReactNode;
 	extra?: ReactNode;
 }) {
 	const close = useContext(CloseSheetContext);
@@ -172,18 +172,18 @@ export function MenuRow({
  * actions (`MenuRow`).
  */
 export function MenuButton({
-	etiqueta: label,
-	titulo: title,
+	label,
+	title,
 	children,
-	icono: icon = "lucide:more-horizontal",
+	icon = "lucide:more-horizontal",
 	className,
 }: {
 	/** The button's `aria-label` (and what it shows on long press). */
-	etiqueta: string;
+	label: string;
 	/** The sheet's title (by default, `etiqueta`). */
-	titulo?: ReactNode;
+	title?: ReactNode;
 	children: ReactNode;
-	icono?: string;
+	icon?: string;
 	className?: string;
 }) {
 	const [isOpen, setIsOpen] = useState(false);
@@ -200,12 +200,7 @@ export function MenuButton({
 			>
 				<Icon icon={icon} />
 			</Button>
-			<MenuSheet
-				abierta={isOpen}
-				onCerrar={() => setIsOpen(false)}
-				titulo={title ?? label}
-				sinRelleno
-			>
+			<MenuSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={title ?? label} noFill>
 				{children}
 			</MenuSheet>
 		</>

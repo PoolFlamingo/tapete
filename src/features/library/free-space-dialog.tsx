@@ -30,23 +30,17 @@ import { useLibrary } from "./store";
  * `optimize.rs`), which replaces this device's originals and cannot be undone: you choose the decks
  * and confirm.
  */
-export function FreeSpaceDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
-}: {
-	abierto: boolean;
-	onCerrar: () => void;
-}) {
+export function FreeSpaceDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			{isOpen && <Content onCerrar={onClose} />}
+			{isOpen && <Content onClose={onClose} />}
 		</Dialog>
 	);
 }
 
-function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
-	const { t, mensaje: message } = useLang();
-	const inDesign = useUi((s) => s.vista === "disenar");
+function Content({ onClose }: { onClose: () => void }) {
+	const { t, message } = useLang();
+	const inDesign = useUi((s) => s.view === "design");
 	const [decks, setDecks] = useState<OptimizableDeck[] | null>(null);
 	const [ids, setIds] = useState<string[]>([]);
 	const [freeable, setFreeable] = useState(0);
@@ -55,7 +49,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 	const [progressValue, setProgressValue] = useState<number | null>(null);
 	const job = useRef<number | null>(null);
 	const isRunning = progressValue !== null;
-	useCloseGuardState({ enCurso: isRunning, sinGuardar: false });
+	useCloseGuardState({ inProgress: isRunning, unsaved: false });
 
 	const reload = () =>
 		call("optimize_decks", {})
@@ -79,7 +73,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 			return;
 		}
 		call("optimize_estimate", { ids })
-			.then((e) => alive && setFreeable(e.libera))
+			.then((e) => alive && setFreeable(e.freed))
 			.catch(() => {});
 		return () => {
 			alive = false;
@@ -113,26 +107,26 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 		let giveBack: ReturnDeck | null = null;
 		try {
 			if (isOpen && ids.includes(isOpen)) {
-				giveBack = await lendDeck(isOpen, { conservar: false });
+				giveBack = await lendDeck(isOpen, { keepExisting: false });
 			}
 			const j = await runJob(
 				"optimizar://progress",
 				"optimizar://done",
 				() => call("optimize_start", { ids }),
-				(p) => setProgressValue(p.total > 0 ? Math.round((p.hechas / p.total) * 100) : 0),
+				(p) => setProgressValue(p.total > 0 ? Math.round((p.done / p.total) * 100) : 0),
 			);
 			job.current = j.jobId;
 			const finished = await j.fin;
 			if (finished.error) toast.error(message(finished.error));
-			else if (finished.cancelado) toast.info(t("Optimization canceled: nothing has changed."));
-			else toast.success(t("Images optimized: {mb} freed", { mb: megabytes(finished.libera) }));
+			else if (finished.cancelled) toast.info(t("Optimization canceled: nothing has changed."));
+			else toast.success(t("Images optimized: {mb} freed", { mb: megabytes(finished.freed) }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
 			job.current = null;
 			await giveBack?.();
 			setProgressValue(null);
-			void useLibrary.getState().refrescar();
+			void useLibrary.getState().refresh();
 			void reload();
 		}
 	};
@@ -141,7 +135,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 		setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
 
 	return (
-		<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false} ocupado={isRunning}>
+		<AdaptiveDialog className="text-xs sm:max-w-lg" unsavedChanges={false} busy={isRunning}>
 			<DialogHeader>
 				<DialogTitle>{t("Free up space")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -188,9 +182,9 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 														disabled={isRunning}
 														onCheckedChange={() => toggle(d.id)}
 													/>
-													<span className="min-w-0 flex-1 truncate">{d.nombre}</span>
+													<span className="min-w-0 flex-1 truncate">{d.name}</span>
 													<span className="shrink-0 text-muted-foreground">
-														{t("≈ {mb} less", { mb: megabytes(d.ahorro) })}
+														{t("≈ {mb} less", { mb: megabytes(d.savings) })}
 													</span>
 												</label>
 											</li>
@@ -251,15 +245,15 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 				</Button>
 			</DialogFooter>
 			<ConfirmDialog
-				abierto={confirm}
-				onCerrar={() => setConfirm(false)}
-				titulo={t("Optimize the images?")}
-				descripcion={t(
+				isOpen={confirm}
+				onClose={() => setConfirm(false)}
+				title={t("Optimize the images?")}
+				description={t(
 					"The images of the chosen decks will be compressed and the originals deleted from this device. This can't be undone.",
 				)}
-				accion={t("Optimize and delete originals")}
-				destructiva
-				onConfirmar={() => void optimize()}
+				action={t("Optimize and delete originals")}
+				destructive
+				onConfirm={() => void optimize()}
 			/>
 		</AdaptiveDialog>
 	);

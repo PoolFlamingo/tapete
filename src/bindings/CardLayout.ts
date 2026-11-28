@@ -3,4 +3,4 @@
 /**
  * How the whole card is composed.
  */
-export type CardLayout = "normal" | "ficha" | "planeswalker" | "saga" | "clase" | "caso" | "partida" | "fusionar" | "secuela" | "habitacion" | "aventura" | "preparar" | "flip" | "transformable" | "mdfc" | "batalla" | "meld" | "reversible" | "fichaDosCaras" | "leveler" | "prototipo" | "mutar" | "estacion" | "emblema" | "mazmorra" | "plano" | "plan" | "vanguard";
+export type CardLayout = "normal" | "token" | "planeswalker" | "saga" | "class" | "case" | "split" | "fuse" | "aftermath" | "room" | "adventure" | "prepare" | "flip" | "transform" | "mdfc" | "battle" | "meld" | "reversible" | "doubleFacedToken" | "leveler" | "prototype" | "mutate" | "station" | "emblem" | "dungeon" | "plane" | "scheme" | "vanguard";

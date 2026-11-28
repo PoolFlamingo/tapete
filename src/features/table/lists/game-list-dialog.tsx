@@ -41,44 +41,44 @@ type T = (source: string, vars?: Record<string, string | number>) => string;
 
 /** A warning from the check, in words. */
 export function warningText(a: ListWarning, t: T): string {
-	switch (a.tipo) {
-		case "tamano":
-			return a.hasta === null
+	switch (a.type) {
+		case "size":
+			return a.until === null
 				? t("It has {n} cards and the format requires at least {desde}.", {
-						n: a.hay,
-						desde: a.desde,
+						n: a.has,
+						desde: a.fromSide,
 					})
-				: a.hasta === a.desde
-					? t("It has {n} cards and the format requires {desde}.", { n: a.hay, desde: a.desde })
+				: a.until === a.fromSide
+					? t("It has {n} cards and the format requires {desde}.", { n: a.has, desde: a.fromSide })
 					: t("It has {n} cards and the format requires {desde} to {hasta}.", {
-							n: a.hay,
-							desde: a.desde,
-							hasta: a.hasta,
+							n: a.has,
+							desde: a.fromSide,
+							hasta: a.until,
 						});
-		case "sinComandante":
+		case "noCommander":
 			return t("The commander is missing.");
-		case "demasiadosComandantes":
+		case "tooManyCommanders":
 			return t("At most two commanders.");
-		case "noPuedeSerComandante":
-			return t("{carta} can't be a commander.", { carta: a.nombre });
-		case "sinPareja":
+		case "cannotBeCommander":
+			return t("{carta} can't be a commander.", { carta: a.name });
+		case "noPartner":
 			return t("Two commanders only with Partner or a Background.");
-		case "repetida":
+		case "duplicate":
 			return t(
 				"{carta} appears {veces} times. If they are copies that act as tokens, mark them in the deck (right click › Mark › Copy).",
-				{ carta: a.nombre, veces: a.veces },
+				{ carta: a.name, veces: a.times },
 			);
-		case "fueraDeIdentidad":
-			return t("{carta} is outside the commander's color identity.", { carta: a.nombre });
-		case "yaNoEstan":
+		case "outsideColorIdentity":
+			return t("{carta} is outside the commander's color identity.", { carta: a.name });
+		case "noLongerThere":
 			return t("{n} cards in the list are no longer in the deck.", { n: a.n });
 	}
 }
 
 const MARKS: Record<string, string> = {
-	variante: "Variant",
-	opcional: "Optional",
-	banquillo: "Sideboard",
+	variant: "Variant",
+	optional: "Optional",
+	sideboard: "Sideboard",
 };
 
 /**
@@ -93,24 +93,24 @@ const MARKS: Record<string, string> = {
  * warnings in a sheet.
  */
 export function GameListDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
+	isOpen,
+	onClose,
 	deckId,
-	formato: format,
-	lista: list,
-	onGuardada: onSaved,
-	onBorrada: onDeleted,
+	format,
+	list,
+	onSaved,
+	onRemoved: onDeleted,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 	deckId: string;
-	formato: Format;
+	format: Format;
 	/** The one being edited, or `null` for a new one. */
-	lista: GameList | null;
-	onGuardada: (l: GameList) => void;
-	onBorrada: (id: string) => void;
+	list: GameList | null;
+	onSaved: (l: GameList) => void;
+	onRemoved: (id: string) => void;
 }) {
-	const { t, mensaje: errorMessage } = useLang();
+	const { t, message: errorMessage } = useLang();
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const side = mobile && horizontal;
@@ -118,7 +118,7 @@ export function GameListDialog({
 	const [showWarnings, setShowWarnings] = useState(false);
 	const [all, setAll] = useState<ListCard[] | null>(null);
 	const [name, setName] = useState("");
-	const [choice, setChoice] = useState<ListChoice>({ comandantes: [], cartas: [] });
+	const [choice, setChoice] = useState<ListChoice>({ commanders: [], cards: [] });
 	const [warnings, setWarnings] = useState<ListWarning[]>([]);
 	const [filter, setFilter] = useState("");
 	const [onlyChosen, setOnlyChosen] = useState(false);
@@ -140,13 +140,13 @@ export function GameListDialog({
 			.then((c) => {
 				if (!alive) return;
 				const initial = list
-					? { comandantes: list.comandantes, cartas: list.cartas }
+					? { commanders: list.commanders, cards: list.cards }
 					: defaultChoice(c);
-				atOpen.current = JSON.stringify([list?.nombre ?? "", initial]);
+				atOpen.current = JSON.stringify([list?.name ?? "", initial]);
 				setAll(c);
-				setName(list?.nombre ?? "");
+				setName(list?.name ?? "");
 				setChoice(initial);
-				setTab(initial.comandantes.length === 0 ? "comandante" : "cartas");
+				setTab(initial.commanders.length === 0 ? "comandante" : "cartas");
 			})
 			.catch((e) => {
 				toast.error(errorMessage(e));
@@ -164,7 +164,7 @@ export function GameListDialog({
 			call("table_list_check", {
 				deck: deckId,
 				format: format,
-				list: { id: list?.id ?? "", nombre: name, ...choice },
+				list: { id: list?.id ?? "", name: name, ...choice },
 			})
 				.then(setWarnings)
 				.catch(() => setWarnings([]));
@@ -174,13 +174,13 @@ export function GameListDialog({
 
 	const groups = useMemo(() => {
 		const f = filter.trim().toLowerCase();
-		const picked = new Set([...choice.comandantes, ...choice.cartas]);
+		const picked = new Set([...choice.commanders, ...choice.cards]);
 		const m = new Map<string, ListCard[]>();
 		for (const c of all ?? []) {
-			if (f && !c.nombre.toLowerCase().includes(f) && !(c.tipo ?? "").toLowerCase().includes(f))
+			if (f && !c.name.toLowerCase().includes(f) && !(c.kind ?? "").toLowerCase().includes(f))
 				continue;
 			if (onlyChosen && !picked.has(c.id)) continue;
-			m.set(c.nombre, [...(m.get(c.nombre) ?? []), c]);
+			m.set(c.name, [...(m.get(c.name) ?? []), c]);
 		}
 		return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 	}, [all, filter, onlyChosen, choice]);
@@ -189,22 +189,22 @@ export function GameListDialog({
 		const f = mobile ? filter.trim().toLowerCase() : "";
 		return (all ?? []).filter(
 			(c) =>
-				c.puedeSerComandante &&
-				(!f || c.nombre.toLowerCase().includes(f) || (c.tipo ?? "").toLowerCase().includes(f)),
+				c.canBeCommander &&
+				(!f || c.name.toLowerCase().includes(f) || (c.kind ?? "").toLowerCase().includes(f)),
 		);
 	}, [all, filter, mobile]);
 	const n = countCards(choice);
 	const requiredCount = commander ? 100 : null;
 	const blocked = warnings.some(blocksStart);
 	const unsaved = all !== null && JSON.stringify([name, choice]) !== atOpen.current;
-	useCloseGuardState({ enCurso: saving, sinGuardar: unsaved });
+	useCloseGuardState({ inProgress: saving, unsaved: unsaved });
 
 	const save = async () => {
 		setSaving(true);
 		try {
 			const l = await call("table_list_save", {
 				deck: deckId,
-				list: { id: list?.id ?? "", nombre: name, ...choice },
+				list: { id: list?.id ?? "", name: name, ...choice },
 			});
 			onSaved(l);
 			onClose();
@@ -238,18 +238,18 @@ export function GameListDialog({
 				chosen ? "ring-2 ring-primary" : "opacity-45 hover:opacity-80",
 			)}
 			aria-pressed={chosen}
-			aria-label={c.nombre}
+			aria-label={c.name}
 		>
-			{c.imagen ? (
+			{c.image ? (
 				<img
-					src={thumbnailUrl(c.imagen, COVER_WIDTH, mobile ? 244 : 146)}
+					src={thumbnailUrl(c.image, COVER_WIDTH, mobile ? 244 : 146)}
 					alt=""
 					loading="lazy"
 					className="size-full object-cover"
 					draggable={false}
 				/>
 			) : (
-				<span className="flex size-full items-center p-1 text-center text-[9px]">{c.nombre}</span>
+				<span className="flex size-full items-center p-1 text-center text-[9px]">{c.name}</span>
 			)}
 			{chosen && (
 				<span className="absolute top-0.5 right-0.5 rounded-full bg-primary p-0.5 text-primary-foreground">
@@ -260,9 +260,9 @@ export function GameListDialog({
 					)}
 				</span>
 			)}
-			{c.marca && MARKS[c.marca] && (
+			{c.mark && MARKS[c.mark] && (
 				<span className="absolute inset-x-0 bottom-0 bg-violet-600/85 text-center text-[8px] text-white">
-					{t(MARKS[c.marca])}
+					{t(MARKS[c.mark])}
 				</span>
 			)}
 		</button>
@@ -280,7 +280,7 @@ export function GameListDialog({
 	) => (
 		<div key={c.id} className="flex flex-col items-center gap-1" style={{ width: cardWidth }}>
 			{thumbnail(c, chosen, onPress, crown)}
-			<span className="w-full truncate text-center text-[10px]">{c.nombre}</span>
+			<span className="w-full truncate text-center text-[10px]">{c.name}</span>
 			{counter}
 		</div>
 	);
@@ -295,7 +295,7 @@ export function GameListDialog({
 			{candidates.map((c) =>
 				cell(
 					c,
-					choice.comandantes.includes(c.id),
+					choice.commanders.includes(c.id),
 					() => setChoice((e) => toggleCommander(e, c, all ?? [])),
 					true,
 				),
@@ -306,11 +306,11 @@ export function GameListDialog({
 		<div className="grid content-start justify-center gap-x-2.5 gap-y-2 p-2" style={gridStyle}>
 			{groups.flatMap(([cardName, copies]) => {
 				const picked = copies.filter(
-					(c) => choice.cartas.includes(c.id) || choice.comandantes.includes(c.id),
+					(c) => choice.cards.includes(c.id) || choice.commanders.includes(c.id),
 				).length;
 				const first = copies[0];
 				// The basics (no limit): one cell with how many.
-				if (first?.sinLimite && copies.length > 1)
+				if (first?.unlimited && copies.length > 1)
 					return [
 						cell(
 							first,
@@ -345,9 +345,9 @@ export function GameListDialog({
 				return copies.map((c) =>
 					cell(
 						c,
-						choice.cartas.includes(c.id) || choice.comandantes.includes(c.id),
+						choice.cards.includes(c.id) || choice.commanders.includes(c.id),
 						() => setChoice((e) => toggleCard(e, c, all ?? [], singleton)),
-						choice.comandantes.includes(c.id),
+						choice.commanders.includes(c.id),
 					),
 				);
 			})}
@@ -360,7 +360,7 @@ export function GameListDialog({
 		<ul className="flex flex-col gap-0.5 p-1 text-xs">
 			{warnings.map((a, i) => (
 				<li
-					key={`${a.tipo}-${i}`}
+					key={`${a.type}-${i}`}
 					className={cn(
 						"flex items-center gap-1.5",
 						blocksStart(a) ? "text-destructive" : "text-amber-600 dark:text-amber-400",
@@ -496,16 +496,16 @@ export function GameListDialog({
 					>
 						<Icon icon="lucide:list-checks" />
 					</Button>
-					<MenuButton etiqueta={t("More actions")} titulo={t("Game list")}>
+					<MenuButton label={t("More actions")} title={t("Game list")}>
 						<MenuRow
-							icono="lucide:list-restart"
-							texto={t("As in the deck")}
+							icon="lucide:list-restart"
+							text={t("As in the deck")}
 							onClick={() => setChoice(defaultChoice(all))}
 						/>
 						<MenuRow
-							icono="lucide:eraser"
-							texto={t("None##feminine")}
-							onClick={() => setChoice({ comandantes: [], cartas: [] })}
+							icon="lucide:eraser"
+							text={t("None##feminine")}
+							onClick={() => setChoice({ commanders: [], cards: [] })}
 						/>
 					</MenuButton>
 				</div>
@@ -551,8 +551,8 @@ export function GameListDialog({
 			<Dialog open={isOpen} onOpenChange={(o) => !o && !saving && onClose()}>
 				<AdaptiveDialog
 					className={cn("flex flex-col gap-2 py-2", side && "flex-row")}
-					cambiosSinGuardar={unsaved}
-					ocupado={saving}
+					unsavedChanges={unsaved}
+					busy={saving}
 				>
 					{side ? (
 						<>
@@ -576,9 +576,9 @@ export function GameListDialog({
 						</>
 					)}
 					<MenuSheet
-						abierta={showWarnings && warnings.length > 0}
-						onCerrar={() => setShowWarnings(false)}
-						titulo={t("Warnings")}
+						isOpen={showWarnings && warnings.length > 0}
+						onClose={() => setShowWarnings(false)}
+						title={t("Warnings")}
 					>
 						{warningList}
 						{blocked && <p className="text-xs text-muted-foreground">{blockingText}</p>}
@@ -592,8 +592,8 @@ export function GameListDialog({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !saving && onClose()}>
 			<AdaptiveDialog
 				className="flex h-[88vh] flex-col sm:max-w-6xl"
-				cambiosSinGuardar={unsaved}
-				ocupado={saving}
+				unsavedChanges={unsaved}
+				busy={saving}
 			>
 				{header}
 				{!all ? (
@@ -631,7 +631,7 @@ export function GameListDialog({
 							<Button
 								size="sm"
 								variant="outline"
-								onClick={() => setChoice({ comandantes: [], cartas: [] })}
+								onClick={() => setChoice({ commanders: [], cards: [] })}
 							>
 								{t("None##feminine")}
 							</Button>

@@ -17,26 +17,26 @@ import { useMobileTable } from "./table-format";
 /** How many go to the bottom on keeping (the same as the engine, `KeepHand`). */
 export function bottomCount(mode: MulliganMode, mulligans: number, inHand: number): number | null {
 	switch (mode) {
-		case "londres":
+		case "london":
 			return Math.min(mulligans, inHand);
-		case "londresPrimeroGratis":
+		case "londonFirstFree":
 			return Math.min(Math.max(0, mulligans - 1), inHand);
-		case "amistoso":
+		case "friendly":
 			return 0;
-		case "libre":
+		case "free":
 			return null;
 	}
 }
 
 const RULES: Record<MulliganMode, string> = {
-	londres: markForTranslation(
+	london: markForTranslation(
 		"London: draw seven again and put one on the bottom for each mulligan.",
 	),
-	londresPrimeroGratis: markForTranslation(
+	londonFirstFree: markForTranslation(
 		"London with the first one free: the first mulligan doesn't cost a card.",
 	),
-	amistoso: markForTranslation("Friendly: draw seven again and don't put any on the bottom."),
-	libre: markForTranslation("Free: put as many as you want on the bottom."),
+	friendly: markForTranslation("Friendly: draw seven again and don't put any on the bottom."),
+	free: markForTranslation("Free: put as many as you want on the bottom."),
 };
 
 /**
@@ -46,19 +46,19 @@ const RULES: Record<MulliganMode, string> = {
  */
 export function Mulligan() {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo ?? 0);
-	const decided = useTable((s) => s.general?.mulligan?.decididos.includes(me) ?? true);
+	const me = useTable((s) => s.me ?? 0);
+	const decided = useTable((s) => s.general?.mulligan?.decided.includes(me) ?? true);
 	const has = useTable((s) => s.general?.mulligan != null);
-	const hand = useTable((s) => cardsIn(s, zoneOf(me, "mano")));
-	const cards = useTable((s) => s.cartas);
-	const mulligans = useTable((s) => s.jugadores[me]?.mulligans ?? 0);
-	const mode = useTable((s) => s.opciones?.mulligan ?? "londres");
-	const multiplayer = useTable((s) => s.asientos.length > 1);
+	const hand = useTable((s) => cardsIn(s, zoneOf(me, "hand")));
+	const cards = useTable((s) => s.cards);
+	const mulligans = useTable((s) => s.players[me]?.mulligans ?? 0);
+	const mode = useTable((s) => s.options?.mulligan ?? "london");
+	const multiplayer = useTable((s) => s.seats.length > 1);
 	const first = useTable((s) =>
-		s.general ? (s.jugadores[s.general.turno.primero]?.nombre ?? null) : null,
+		s.general ? (s.players[s.general.turn.first]?.name ?? null) : null,
 	);
 	const firstColor = useTable((s) =>
-		s.general ? s.jugadores[s.general.turno.primero]?.color : undefined,
+		s.general ? s.players[s.general.turn.first]?.color : undefined,
 	);
 	const currentMatch = useMatch();
 	const mobile = useMobileTable();
@@ -111,9 +111,9 @@ export function Mulligan() {
 						/>
 						<Icon icon="lucide:flag" className="size-3.5 shrink-0" />
 						<span className={cn("min-w-0", inRow && "truncate")}>
-							{currentMatch?.empieza?.porque === "perdio"
+							{currentMatch?.starter?.reason === "lost"
 								? t("{quien} goes first, having lost the previous game", { quien: first })
-								: currentMatch?.empieza?.porque === "elegido"
+								: currentMatch?.starter?.reason === "chosen"
 									? t("{quien} goes first", { quien: first })
 									: t("Chosen at random: {quien} goes first", { quien: first })}
 						</span>
@@ -160,7 +160,7 @@ export function Mulligan() {
 							)}
 							style={inRow ? { width: card.w, height: card.h } : undefined}
 						>
-							<CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />
+							<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
 							{chosen && (
 								<span className="absolute inset-x-0 bottom-2 text-center text-xs font-semibold text-amber-300">
 									{t("To the bottom")}
@@ -175,7 +175,7 @@ export function Mulligan() {
 					variant="outline"
 					onClick={() => {
 						setBottom([]);
-						void perform({ que: "mulligan" });
+						void perform({ type: "mulligan" });
 					}}
 				>
 					<Icon icon="lucide:refresh-cw" className="size-4" />
@@ -184,7 +184,7 @@ export function Mulligan() {
 				<Button
 					disabled={!ready}
 					onClick={() => {
-						void perform({ que: "quedarseCon", alFondo: bottom }).then(() => setBottom([]));
+						void perform({ type: "keepHand", toBottom: bottom }).then(() => setBottom([]));
 					}}
 				>
 					<Icon icon="lucide:check" className="size-4" />

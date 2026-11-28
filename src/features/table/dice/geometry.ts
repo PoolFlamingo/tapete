@@ -19,14 +19,14 @@ export type V3 = [number, number, number];
 export type DieType = 4 | 6 | 8 | 10 | 12 | 20;
 
 export type Geometry = {
-	tipo: DieType;
+	kind: DieType;
 	vertices: V3[];
 	/** Indices of each face's vertices, counterclockwise as seen from outside. */
-	caras: number[][];
+	faces: number[][];
 	/** Each face's normal, outward and of unit length. */
-	normales: V3[];
+	normal: V3[];
 	/** Each face's number (on the d4, that of the face that ends up at the **bottom**). */
-	valores: number[];
+	values: number[];
 };
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -45,7 +45,7 @@ export const normalize = (a: V3): V3 => scale(a, 1 / (length(a) || 1));
 
 /** The center of a face. */
 export function center(g: Geometry, face: number): V3 {
-	const vs = g.caras[face].map((i) => g.vertices[i]);
+	const vs = g.faces[face].map((i) => g.vertices[i]);
 	return scale(vs.reduce(sum, [0, 0, 0] as V3), 1 / vs.length);
 }
 
@@ -71,11 +71,11 @@ function polyhedron(kind: DieType, vertices: V3[], directions: V3[]): Geometry {
 		return sortFace(vertices, idx, n);
 	});
 	return {
-		tipo: kind,
+		kind: kind,
 		vertices: scaleVertices(vertices),
-		caras: faces,
-		normales: normals,
-		valores: numberFaces(normals),
+		faces: faces,
+		normal: normals,
+		values: numberFaces(normals),
 	};
 }
 
@@ -183,7 +183,7 @@ function dual(kind: DieType, vertices: V3[], other: V3[], sides: number): Geomet
 	];
 	for (const rotate of rotations) {
 		const g = polyhedron(kind, vertices, other.map(rotate));
-		if (g.caras.every((c) => c.length === sides)) return g;
+		if (g.faces.every((c) => c.length === sides)) return g;
 	}
 	return polyhedron(kind, vertices, other);
 }
@@ -225,11 +225,11 @@ function d10(): Geometry {
 	// 0–9: opposite faces add up to 9 (like real ones).
 	const values = numberFaces(normals).map((v) => v - 1);
 	return {
-		tipo: 10,
+		kind: 10,
 		vertices: scaleVertices(vertices),
-		caras: sorted,
-		normales: normals,
-		valores: values,
+		faces: sorted,
+		normal: normals,
+		values: values,
 	};
 }
 
@@ -253,18 +253,18 @@ export const isReadAtBottom = (kind: DieType) => kind === 4;
  * the one facing up the most (+Y), or down on the d4. Also returns how much it
  * faces (1 = flat; below 0.9, the die ended up on edge).
  */
-export function readFace(g: Geometry, rotate: (v: V3) => V3): { cara: number; plana: number } {
+export function readFace(g: Geometry, rotate: (v: V3) => V3): { face: number; flat: number } {
 	let best = 0;
 	let y = Number.NEGATIVE_INFINITY;
-	const sign = isReadAtBottom(g.tipo) ? -1 : 1;
-	g.normales.forEach((n, i) => {
+	const sign = isReadAtBottom(g.kind) ? -1 : 1;
+	g.normal.forEach((n, i) => {
 		const yy = rotate(n)[1] * sign;
 		if (yy > y) {
 			y = yy;
 			best = i;
 		}
 	});
-	return { cara: best, plana: y };
+	return { face: best, flat: y };
 }
 
 /**
@@ -272,7 +272,7 @@ export function readFace(g: Geometry, rotate: (v: V3) => V3): { cara: number; pl
  * up on top) shows `value`: it is swapped with the face that had it.
  */
 export function withResult(g: Geometry, face: number, value: number): number[] {
-	const values = [...g.valores];
+	const values = [...g.values];
 	const holderIndex = values.indexOf(value);
 	if (holderIndex < 0 || holderIndex === face) return values;
 	[values[face], values[holderIndex]] = [values[holderIndex], values[face]];
@@ -284,8 +284,8 @@ export function withResult(g: Geometry, face: number, value: number): number[] {
  * vertex (the one that ends up at the bottom when the vertex points up).
  */
 export function d4Corners(g: Geometry, values: number[], face: number): number[] {
-	return g.caras[face].map((v) => {
-		const opposite = g.caras.findIndex((c) => !c.includes(v));
+	return g.faces[face].map((v) => {
+		const opposite = g.faces.findIndex((c) => !c.includes(v));
 		return values[opposite] ?? 0;
 	});
 }
@@ -314,7 +314,7 @@ export type M3 = [number, number, number, number, number, number, number, number
  */
 export function faceRotation(g: Geometry, face: number, lean: number): M3 {
 	const { w, u, n } = facePlane(g, face);
-	const s = isReadAtBottom(g.tipo) ? -1 : 1;
+	const s = isReadAtBottom(g.kind) ? -1 : 1;
 	const base: M3 = [s * w[0], s * w[1], s * w[2], u[0], u[1], u[2], s * n[0], s * n[1], s * n[2]];
 	const c = Math.cos(lean);
 	const sine = Math.sin(lean);
@@ -339,19 +339,19 @@ export function faceText(kind: DieType, value: number, tens = false): string {
 export function diceForRoll(
 	faces: number,
 	value: number,
-): { tipo: DieType; valor: number; decenas?: boolean }[] {
+): { kind: DieType; value: number; tens?: boolean }[] {
 	if (faces === 100) {
 		// 100 = "00" and "0"; otherwise, tens and units.
 		const v = value % 100;
 		return [
-			{ tipo: 10, valor: Math.floor(v / 10), decenas: true },
-			{ tipo: 10, valor: v % 10 },
+			{ kind: 10, value: Math.floor(v / 10), tens: true },
+			{ kind: 10, value: v % 10 },
 		];
 	}
-	if (faces === 10) return [{ tipo: 10, valor: value % 10 }];
+	if (faces === 10) return [{ kind: 10, value: value % 10 }];
 	const kind = ([4, 6, 8, 12, 20] as const).find((t) => t === faces);
 	// A die without a model (d3, d2…): a d6 is painted with the engine's number.
-	return [{ tipo: kind ?? 6, valor: kind ? value : Math.min(6, Math.max(1, value)) }];
+	return [{ kind: kind ?? 6, value: kind ? value : Math.min(6, Math.max(1, value)) }];
 }
 
 /**
@@ -361,15 +361,15 @@ export function diceForRoll(
  */
 export function facePlane(g: Geometry, i: number) {
 	const c = center(g, i);
-	const n = g.normales[i];
-	const [a, b] = g.caras[i].map((k) => g.vertices[k]);
+	const n = g.normal[i];
+	const [a, b] = g.faces[i].map((k) => g.vertices[k]);
 	const u = normalize(subtract(scale(sum(a, b), 0.5), c));
 	// w = u × n: with u "up" and n towards the viewer, w ends up on the right.
 	const w = cross(u, n);
-	const points = g.caras[i].map((k) => {
+	const points = g.faces[i].map((k) => {
 		const p = subtract(g.vertices[k], c);
 		return [dot(p, w), dot(p, u)] as [number, number];
 	});
 	const radius = Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
-	return { c, n, u, w, puntos: points, radio: radius };
+	return { c, n, u, w, dots: points, radio: radius };
 }

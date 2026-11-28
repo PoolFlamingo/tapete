@@ -65,8 +65,8 @@ describe("the tables cover what Rust sends", () => {
 			].sort(),
 		);
 		for (const [k, f] of Object.entries(ROLES)) {
-			expect(f.nombre, k).toBeTruthy();
-			expect(f.ayuda, k).toBeTruthy();
+			expect(f.name, k).toBeTruthy();
+			expect(f.help, k).toBeTruthy();
 		}
 	});
 
@@ -82,9 +82,9 @@ describe("the tables cover what Rust sends", () => {
 			"Land",
 			"Other",
 		])
-			expect(TYPES[k]?.nombre, k).toBeTruthy();
+			expect(TYPES[k]?.name, k).toBeTruthy();
 		// Each type with its own color in the curve.
-		const classNames = Object.values(TYPES).map((x) => x.clase);
+		const classNames = Object.values(TYPES).map((x) => x.className);
 		expect(new Set(classNames).size).toBe(classNames.length);
 	});
 
@@ -97,9 +97,9 @@ describe("the tables cover what Rust sends", () => {
 	it("mana colors (WUBRG and colorless)", () => {
 		expect(Object.keys(COLORS)).toEqual(["W", "U", "B", "R", "G", "C"]);
 		for (const [k, c] of Object.entries(COLORS)) {
-			expect(c.nombre, k).toBeTruthy();
+			expect(c.name, k).toBeTruthy();
 			expect(c.chip, k).toBeTruthy();
-			expect(c.barra, k).toBeTruthy();
+			expect(c.bar, k).toBeTruthy();
 		}
 	});
 
@@ -116,8 +116,8 @@ describe("the tables cover what Rust sends", () => {
 	it("brackets: the ones Rust can deduce (2, 3 and 4)", () => {
 		expect(Object.keys(BRACKETS).map(Number)).toEqual([2, 3, 4]);
 		for (const b of Object.values(BRACKETS)) {
-			expect(b.nombre).toBeTruthy();
-			expect(b.ayuda).toBeTruthy();
+			expect(b.name).toBeTruthy();
+			expect(b.help).toBeTruthy();
 		}
 	});
 });

@@ -12,23 +12,23 @@ import { useTable } from "@/stores/table-store";
  */
 
 /** The copies of a same card (same name), with each one's id. */
-export type CardGroup = { nombre: string; ids: string[] };
+export type CardGroup = { name: string; ids: string[] };
 
 /** How many copies of each card (by name) are swapped. */
 export type NameCounts = Record<string, number>;
 
 /** What a player swaps: what leaves the deck and what comes in from the sideboard. */
-export type PlayerSideboarding = { sale: NameCounts; entra: NameCounts };
+export type PlayerSideboarding = { leaves: NameCounts; enters: NameCounts };
 
-export const NO_SIDEBOARDING: PlayerSideboarding = { sale: {}, entra: {} };
+export const NO_SIDEBOARDING: PlayerSideboarding = { leaves: {}, enters: {} };
 
 /** Groups cards of the same name, in the order they arrive. */
 export function group(cards: SideboardCard[]): CardGroup[] {
 	const by = new Map<string, CardGroup>();
 	for (const c of cards) {
-		const g = by.get(c.nombre);
+		const g = by.get(c.name);
 		if (g) g.ids.push(c.id);
-		else by.set(c.nombre, { nombre: c.nombre, ids: [c.id] });
+		else by.set(c.name, { name: c.name, ids: [c.id] });
 	}
 	return [...by.values()];
 }
@@ -46,21 +46,21 @@ export function total(counts: NameCounts): number {
 
 /** The ids of the copies being swapped: the first ones of each group. */
 export function idsFor(groups: CardGroup[], counts: NameCounts): string[] {
-	return groups.flatMap((g) => g.ids.slice(0, counts[g.nombre] ?? 0));
+	return groups.flatMap((g) => g.ids.slice(0, counts[g.name] ?? 0));
 }
 
 /** As many cards go out as come in (Rust checks it again). */
 export function isValidSideboarding(c: PlayerSideboarding): boolean {
-	return total(c.sale) === total(c.entra);
+	return total(c.leaves) === total(c.enters);
 }
 
 export function hasSideboardChange(c: PlayerSideboarding): boolean {
-	return total(c.sale) > 0 || total(c.entra) > 0;
+	return total(c.leaves) > 0 || total(c.enters) > 0;
 }
 
 /** How the game and match are going, up to date: it changes when the game ends and the next starts. */
 export function useMatch(): MatchView | null {
-	const end = useTable((s) => s.general?.fin ?? null);
+	const end = useTable((s) => s.general?.end ?? null);
 	const [v, setV] = useState<MatchView | null>(null);
 	useEffect(() => {
 		let alive = true;

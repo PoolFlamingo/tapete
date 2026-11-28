@@ -16,18 +16,18 @@ import {
  * works" in the panel.
  */
 export function HowItWorks({
-	abierto: isOpen,
-	primeraVez: firstTime,
-	onCerrar: onClose,
+	isOpen,
+	firstTime,
+	onClose,
 }: {
-	abierto: boolean;
-	primeraVez: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	firstTime: boolean;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Icon icon="game-icons:ghost" className="size-4 text-primary" />

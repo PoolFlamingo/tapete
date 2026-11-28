@@ -8,4 +8,4 @@ export type Problem = {
 /**
  * `copies` (too many copies of a card) or `size` (size).
  */
-code: string, cards: Array<CardCount>, expected: number | null, actual: number | null, };
+code: string, cards: Array<CardCount>, expected: number | null, current: number | null, };

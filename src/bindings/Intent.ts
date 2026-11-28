@@ -5,4 +5,4 @@ import type { PlayerId } from "./PlayerId";
 /**
  * What a player asks for.
  */
-export type Intent = { actor: PlayerId, accion: Action, };
+export type Intent = { actor: PlayerId, action: Action, };

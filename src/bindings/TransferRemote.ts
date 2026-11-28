@@ -3,8 +3,8 @@
 /**
  * The other device.
  */
-export type RemotoPasar = { apodo: string, 
+export type TransferRemote = { nickname: string, 
 /**
  * The first characters of its key, to tell it apart.
  */
-huella: string, };
+fingerprint: string, };

@@ -44,24 +44,24 @@ import {
  * otherwise, only on that card (and selects it).
  */
 export function SlotMenu({ id, children }: { id: string; children: ReactNode }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const attempt = (f: () => Promise<void>) => () => {
 		f().catch((e) => toast.error(message(e)));
 	};
 	const onMenuOpenChange = (isOpen: boolean) => {
 		if (!isOpen) return;
 		const ui = useUi.getState();
-		if (!ui.seleccion.includes(id)) ui.seleccionar([id], id);
+		if (!ui.selection.includes(id)) ui.select([id], id);
 	};
 	const ids = () => targetIds(id);
 	const card = cardById(id);
-	const several = useUi((s) => s.seleccion.length > 1 && s.seleccion.includes(id));
+	const several = useUi((s) => s.selection.length > 1 && s.selection.includes(id));
 	const isScryfall = card?.source.kind === "scryfall" || card?.source.kind === "token";
 	const pinned = card?.locked ?? false;
 	const designable = !!card && sePuedeDisenar(card);
 	const removeDesigns = () => {
 		const remove = new Set(ids());
-		useDeck.getState().setCartas((cs) => removeDesign(cs, remove));
+		useDeck.getState().setCards((cs) => removeDesign(cs, remove));
 	};
 
 	return (
@@ -84,28 +84,28 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !card?.front}
-					onSelect={() => useUi.getState().abrir({ tipo: "editar", id })}
+					onSelect={() => useUi.getState().open({ kind: "editar", id })}
 				>
 					<Icon icon="lucide:sliders-horizontal" />
 					{t("Edit card")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !isScryfall}
-					onSelect={() => useUi.getState().abrir({ tipo: "variante", id })}
+					onSelect={() => useUi.getState().open({ kind: "variante", id })}
 				>
 					<Icon icon="lucide:palette" />
 					{t("Change printing")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !isScryfall}
-					onSelect={() => useUi.getState().abrir({ tipo: "anadir", cambiar: id })}
+					onSelect={() => useUi.getState().open({ kind: "anadir", change: id })}
 				>
 					<Icon icon="lucide:repeat-2" />
 					{t("Change card…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					disabled={several || !designable}
-					onSelect={() => useUi.getState().disenar(id)}
+					onSelect={() => useUi.getState().design(id)}
 				>
 					<Icon icon="lucide:brush" />
 					{card?.design ? t("Edit design") : t("Design proxy")}
@@ -119,7 +119,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				{several && (
 					<ContextMenuItem
 						onSelect={() =>
-							useUi.getState().abrir({ tipo: "vincularLote", ids: ids(), soloSeleccion: true })
+							useUi.getState().open({ kind: "vincularLote", ids: ids(), selectionOnly: true })
 						}
 					>
 						<Icon icon="lucide:link-2" />
@@ -129,7 +129,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 				{card?.source.kind === "custom" && !several && (
 					<ContextMenuItem
 						disabled={!card.front}
-						onSelect={() => useUi.getState().abrir({ tipo: "vincular", id })}
+						onSelect={() => useUi.getState().open({ kind: "vincular", id })}
 					>
 						<Icon icon="lucide:link-2" />
 						{isLinked(card) ? t("Change the link…") : t("Link to a card…")}
@@ -164,13 +164,13 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="max-w-64 text-xs">
 							<ContextMenuRadioGroup
-								value={card.marca ?? ""}
+								value={card.mark ?? ""}
 								onValueChange={(v) => markCards(ids(), (v || null) as CardMarker | null)}
 							>
 								<ContextMenuRadioItem value="">{t("None##feminine")}</ContextMenuRadioItem>
 								{(Object.keys(MARKS) as CardMarker[]).map((m) => (
 									<ContextMenuRadioItem key={m} value={m}>
-										{t(MARKS[m].nombre)}
+										{t(MARKS[m].name)}
 									</ContextMenuRadioItem>
 								))}
 							</ContextMenuRadioGroup>
@@ -234,7 +234,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 					<Icon icon="lucide:arrow-right" />
 					{t("Move later")}
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => useUi.getState().abrir({ tipo: "moverA", ids: ids() })}>
+				<ContextMenuItem onSelect={() => useUi.getState().open({ kind: "moverA", ids: ids() })}>
 					<Icon icon="lucide:hash" />
 					{t("Move to position…")}
 				</ContextMenuItem>

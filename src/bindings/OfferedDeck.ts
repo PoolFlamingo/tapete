@@ -4,7 +4,7 @@
  * A deck of the offer (what the sender says about it, and what the
  * receiver shows). Outside input: it is validated and cleaned on receiving it.
  */
-export type OfferedDeck = { nombre: string, cartas: number, 
+export type OfferedDeck = { name: string, cards: number, 
 /**
  * Has custom images, designs or own backs.
  */
@@ -12,21 +12,21 @@ proxies: boolean,
 /**
  * What the package weighs as it would be sent (bytes).
  */
-tamano: number, 
+size: number, 
 /**
  * What it would weigh with the original cards only (bytes).
  */
-tamanoOriginales: number, linaje: string | null, 
+originalsSize: number, lineage: string | null, 
 /**
  * The time (ms) of this version of the deck, on the device where it was changed.
  */
-actualizado: number | null, 
+updatedAt: number | null, 
 /**
  * The cover: a small JPEG in base64 (without the `data:` prefix).
  */
-portada: string | null, 
+cover: string | null, 
 /**
  * Its images are compressed (`package::Mode::Optimized`) and `size`
  * is an estimate. A device with an older version does not say it.
  */
-optimizado: boolean, };
+optimized: boolean, };

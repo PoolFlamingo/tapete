@@ -49,7 +49,7 @@ function SelectContent({
 	children,
 	position = "item-aligned",
 	align = "center",
-	pie: footer,
+	footer,
 	...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
 	/**
@@ -58,7 +58,7 @@ function SelectContent({
 	 * (`deslizador-esfuerzo.tsx`): inside the list, with a short window, it was left hidden
 	 * under the “there is more” arrow and nobody knew it existed (Claudio, 2026-09-26).
 	 */
-	pie?: React.ReactNode;
+	footer?: React.ReactNode;
 }) {
 	return (
 		<SelectPrimitive.Portal>

@@ -9,8 +9,8 @@ export type CardOrigin = {
 /**
  * The id of the deck's `DeckCard` (empty for free tokens).
  */
-cartaDeck: string, nombre: string, 
+deckCard: string, name: string, 
 /**
  * One image per face.
  */
-caras: Array<ImageRef>, dorso: ImageRef, scryfallId: string | null, info: CardInfo, };
+faces: Array<ImageRef>, back: ImageRef, scryfallId: string | null, info: CardInfo, };

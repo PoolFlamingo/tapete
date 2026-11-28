@@ -5,15 +5,15 @@ export type Turn = {
 /**
  * 0 while the mulligan lasts.
  */
-numero: number, ronda: number, activo: PlayerId, 
+number: number, round: number, active: PlayerId, 
 /**
  * The one who started (when it is their turn again, the round goes up).
  */
-primero: PlayerId, 
+first: PlayerId, 
 /**
  * The host's time at the start of the turn.
  */
-desdeMs: number, 
+sinceMs: number, 
 /**
  * Pending extra turns, in order.
  */
@@ -21,4 +21,4 @@ extra: Array<PlayerId>,
 /**
  * Planar die rolls this turn (the next one costs that).
  */
-tiradasPlanar: number, };
+planarRolls: number, };

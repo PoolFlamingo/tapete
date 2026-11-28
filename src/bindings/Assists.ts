@@ -3,4 +3,4 @@
 /**
  * The helpers the table does on its own (they can be turned off: they are not rules).
  */
-export type Assists = { robarAlEmpezar: boolean, enderezarAlEmpezar: boolean, impuestoAutomatico: boolean, contadoresAlEntrar: boolean, avisarVidaCero: boolean, };
+export type Assists = { drawAtStart: boolean, untapAtStart: boolean, automaticTax: boolean, countersOnEnter: boolean, warnZeroLife: boolean, };

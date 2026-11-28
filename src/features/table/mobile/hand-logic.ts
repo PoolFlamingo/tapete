@@ -26,16 +26,16 @@ export type HandCardType = (typeof TYPES)[number];
 /** From this mana value, they all go to the same group ("7 or more"). */
 export const MAX_COST = 7;
 
-type HandCard = Pick<CardView, "id" | "origen">;
+type HandCard = Pick<CardView, "id" | "origin">;
 
 /** A card's group by type: the first that fits (an artifact creature is a creature). */
 export function handCardType(c: HandCard): HandCardType {
-	const i = c.origen?.info;
+	const i = c.origin?.info;
 	if (!i) return "otro";
 	// Of a double-faced card the front one counts.
-	const t = (i.tipo ?? "").toLowerCase().split(" // ")[0] ?? "";
-	if (i.esTierra) return "tierra";
-	if (i.esCriatura) return "criatura";
+	const t = (i.kind ?? "").toLowerCase().split(" // ")[0] ?? "";
+	if (i.isLand) return "tierra";
+	if (i.isCreature) return "criatura";
 	if (t.includes("planeswalker")) return "planeswalker";
 	if (t.includes("instant")) return "instantaneo";
 	if (t.includes("sorcery")) return "conjuro";
@@ -47,15 +47,15 @@ export function handCardType(c: HandCard): HandCardType {
 
 /** A card's converted mana cost, capped at `MAX_COST`; lands, apart (`null`). */
 export function handCost(c: HandCard): number | null {
-	const i = c.origen?.info;
-	if (!i || i.esTierra) return null;
-	const cmc = Math.round((i.cmcDecimas ?? 0) / 10);
+	const i = c.origin?.info;
+	if (!i || i.isLand) return null;
+	const cmc = Math.round((i.cmcTenths ?? 0) / 10);
 	return Math.min(MAX_COST, Math.max(0, cmc));
 }
 
 export type HandGroup =
-	| { por: "tipo"; clave: HandCardType; ids: CardId[] }
-	| { por: "coste"; clave: number | "tierras"; ids: CardId[] };
+	| { by: "tipo"; key: HandCardType; ids: CardId[] }
+	| { by: "coste"; key: number | "tierras"; ids: CardId[] };
 
 /** The hand's groups (without the empty ones), in order. */
 export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
@@ -67,7 +67,7 @@ export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 		}
 		return TYPES.flatMap((key) => {
 			const ids = groups.get(key);
-			return ids ? [{ por: "tipo" as const, clave: key, ids }] : [];
+			return ids ? [{ by: "tipo" as const, key: key, ids }] : [];
 		});
 	}
 	const lands: CardId[] = [];
@@ -79,8 +79,8 @@ export function groupHand(cards: HandCard[], by: HandGrouping): HandGroup[] {
 	}
 	const groups: HandGroup[] = [...costs.entries()]
 		.sort((a, b) => a[0] - b[0])
-		.map(([key, ids]) => ({ por: "coste" as const, clave: key, ids }));
-	return lands.length > 0 ? [{ por: "coste", clave: "tierras", ids: lands }, ...groups] : groups;
+		.map(([key, ids]) => ({ by: "coste" as const, key: key, ids }));
+	return lands.length > 0 ? [{ by: "coste", key: "tierras", ids: lands }, ...groups] : groups;
 }
 
 /**

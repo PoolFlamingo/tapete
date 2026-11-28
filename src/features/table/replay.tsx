@@ -34,10 +34,10 @@ const EVERYTHING = "todo";
 export async function viewHistoryReplay(id: string): Promise<boolean> {
 	try {
 		const v = await call("replay_open", { id });
-		useReplay.getState().poner(v);
+		useReplay.getState().set(v);
 		if (!isSubscribed()) await subscribe();
 		void originalsWithoutImage();
-		useUi.getState().setVista("mesa");
+		useUi.getState().setView("table");
 		return true;
 	} catch (e) {
 		toast.error(errorMessage(e, standaloneTranslation));
@@ -48,7 +48,7 @@ export async function viewHistoryReplay(id: string): Promise<boolean> {
 /** Replays the game that just finished, without leaving the table. */
 export async function viewCurrentReplay(): Promise<boolean> {
 	try {
-		useReplay.getState().poner(await call("replay_current"));
+		useReplay.getState().set(await call("replay_current"));
 		void originalsWithoutImage();
 		return true;
 	} catch (e) {
@@ -63,18 +63,18 @@ export async function leaveReplay() {
 	} catch (e) {
 		toast.error(errorMessage(e, standaloneTranslation));
 	}
-	const fromHistory = useReplay.getState().activa?.desdeHistorial ?? false;
-	useReplay.getState().poner(null);
-	if (fromHistory) useTable.getState().cerrar();
+	const fromHistory = useReplay.getState().isActive?.fromHistory ?? false;
+	useReplay.getState().set(null);
+	if (fromHistory) useTable.getState().close();
 }
 
 /** The bottom bar: time, play, jumps, speed and "view as". */
 export function ReplayBar() {
 	const { t } = useLang();
-	const rep = useReplay((s) => s.activa);
-	const put = useReplay((s) => s.poner);
-	const players = useTable((s) => s.jugadores);
-	const seats = useTable((s) => s.asientos);
+	const rep = useReplay((s) => s.isActive);
+	const put = useReplay((s) => s.set);
+	const players = useTable((s) => s.players);
+	const seats = useTable((s) => s.seats);
 	const [playing, setPlaying] = useState(false);
 	const [speed, setSpeed] = useState(1);
 	// Only the last destination is requested while dragging: they are not queued.
@@ -96,12 +96,12 @@ export function ReplayBar() {
 					// need to know whether they slide to their new place and for how long.
 					const now = useReplay.getState();
 					const ms =
-						p.como === (now.activa?.como ?? null)
-							? moveDuration(now.activa?.pos ?? p.pos, p.pos, currentSpeed.current)
+						p.como === (now.isActive?.asPlayer ?? null)
+							? moveDuration(now.isActive?.pos ?? p.pos, p.pos, currentSpeed.current)
 							: 0;
 					// A jump does not slide: what came before is not where the cards come from.
 					if (ms === 0) forgetPositions();
-					now.animar(ms);
+					now.animate(ms);
 					put(await call("replay_seek", { pos: p.pos, asPlayer: p.como }));
 				}
 			} catch (e) {
@@ -116,7 +116,7 @@ export function ReplayBar() {
 
 	const pos = rep?.pos ?? 0;
 	const total = rep?.total ?? 0;
-	const how = rep?.como ?? null;
+	const how = rep?.asPlayer ?? null;
 
 	// Playing: the next event arrives after the real gap, clamped and sped up.
 	useEffect(() => {
@@ -141,7 +141,7 @@ export function ReplayBar() {
 			else if (e.code === "ArrowRight") void goTo(Math.min(total, pos + 1), how);
 			else if (e.code === "ArrowLeft") void goTo(Math.max(0, pos - 1), how);
 			else if (e.code === "Home") void goTo(0, how);
-			else if (e.code === "Finish##end") void goTo(total, how);
+			else if (e.code === "End") void goTo(total, how);
 			else return;
 			e.preventDefault();
 		};
@@ -150,10 +150,10 @@ export function ReplayBar() {
 	}, [goTo, pos, total, how]);
 
 	if (!rep) return null;
-	const milestone = [...rep.hitos].reverse().find((h) => h.pos <= pos);
+	const milestone = [...rep.milestones].reverse().find((h) => h.pos <= pos);
 	const start = rep.tMs[0] ?? 0;
 	const now = pos === 0 ? start : (rep.tMs[pos - 1] ?? start);
-	const name = (id: number) => players[id]?.nombre ?? "?";
+	const name = (id: number) => players[id]?.name ?? "?";
 
 	return (
 		<div
@@ -164,9 +164,9 @@ export function ReplayBar() {
 				<span className="font-medium">{t("Replay")}</span>
 				<span className="truncate text-white/70">
 					{milestone
-						? t("Turn {n} · round {r}", { n: milestone.turno, r: milestone.ronda }) +
+						? t("Turn {n} · round {r}", { n: milestone.turn, r: milestone.round }) +
 							" · " +
-							name(milestone.activo)
+							name(milestone.active)
 						: t("Before the first turn")}
 				</span>
 				<span className="ml-auto text-white/60 tabular-nums">
@@ -182,7 +182,7 @@ export function ReplayBar() {
 					onValueChange={([v]) => void goTo(v ?? 0, how)}
 					aria-label={t("Timeline")}
 				/>
-				{rep.hitos.map((h) => (
+				{rep.milestones.map((h) => (
 					<span
 						key={h.pos}
 						className="pointer-events-none absolute top-1/2 h-2.5 w-px -translate-y-1/2 bg-white/40"
@@ -191,17 +191,17 @@ export function ReplayBar() {
 				))}
 			</div>
 			<div className="flex flex-wrap items-center gap-1">
-				<ControlButton ayuda={t("To the start")} onClick={() => void goTo(0, how)}>
+				<ControlButton help={t("To the start")} onClick={() => void goTo(0, how)}>
 					<Icon icon="lucide:skip-back" className="size-4" />
 				</ControlButton>
 				<ControlButton
-					ayuda={t("Previous turn")}
-					onClick={() => void goTo(previousMilestone(rep.hitos, pos), how)}
+					help={t("Previous turn")}
+					onClick={() => void goTo(previousMilestone(rep.milestones, pos), how)}
 				>
 					<Icon icon="lucide:chevrons-left" className="size-4" />
 				</ControlButton>
 				<ControlButton
-					ayuda={playing ? t("Pause") : t("Play##replay")}
+					help={playing ? t("Pause") : t("Play##replay")}
 					onClick={() => {
 						if (!playing && pos >= total) void goTo(0, how);
 						setPlaying((r) => !r);
@@ -214,12 +214,12 @@ export function ReplayBar() {
 					)}
 				</ControlButton>
 				<ControlButton
-					ayuda={t("Next turn")}
-					onClick={() => void goTo(nextMilestone(rep.hitos, pos, total), how)}
+					help={t("Next turn")}
+					onClick={() => void goTo(nextMilestone(rep.milestones, pos, total), how)}
 				>
 					<Icon icon="lucide:chevrons-right" className="size-4" />
 				</ControlButton>
-				<ControlButton ayuda={t("To the end")} onClick={() => void goTo(total, how)}>
+				<ControlButton help={t("To the end")} onClick={() => void goTo(total, how)}>
 					<Icon icon="lucide:skip-forward" className="size-4" />
 				</ControlButton>
 				<span className="mx-1 whitespace-nowrap text-[11px] text-white/60 tabular-nums">
@@ -228,21 +228,21 @@ export function ReplayBar() {
 				<span className="ml-auto flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap text-[11px]">
 					<span className="text-white/60">{t("Speed")}</span>
 					<SelectField<string>
-						valor={String(speed)}
+						value={String(speed)}
 						onChange={(v) => setSpeed(Number(v))}
-						opciones={SPEEDS.map((v) => ({ valor: String(v), etiqueta: `${v}×` }))}
-						ancho="w-20"
+						options={SPEEDS.map((v) => ({ value: String(v), label: `${v}×` }))}
+						width="w-20"
 						ariaLabel={t("Speed")}
 					/>
 					<span className="text-white/60">{t("View as")}</span>
 					<SelectField<string>
-						valor={how === null ? EVERYTHING : String(how)}
+						value={how === null ? EVERYTHING : String(how)}
 						onChange={(v) => void goTo(pos, v === EVERYTHING ? null : Number(v))}
-						opciones={[
-							{ valor: EVERYTHING, etiqueta: t("Everything visible") },
-							...seats.map((id) => ({ valor: String(id), etiqueta: name(id) })),
+						options={[
+							{ value: EVERYTHING, label: t("Everything visible") },
+							...seats.map((id) => ({ value: String(id), label: name(id) })),
 						]}
-						ancho="w-44"
+						width="w-44"
 						ariaLabel={t("View as")}
 					/>
 					<Button
@@ -261,11 +261,11 @@ export function ReplayBar() {
 }
 
 function ControlButton({
-	ayuda: help,
+	help,
 	onClick,
 	children,
 }: {
-	ayuda: string;
+	help: string;
 	onClick: () => void;
 	children: React.ReactNode;
 }) {

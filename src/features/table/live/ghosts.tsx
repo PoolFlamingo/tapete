@@ -14,7 +14,7 @@ import { CardImage, GenericCardBack, visibleFace } from "../card-image";
  */
 export function usePurgeLive() {
 	useEffect(() => {
-		const i = window.setInterval(() => useLive.getState().purgar(performance.now()), 500);
+		const i = window.setInterval(() => useLive.getState().purge(performance.now()), 500);
 		return () => window.clearInterval(i);
 	}, []);
 }
@@ -28,48 +28,48 @@ export function usePurgeLive() {
  */
 export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 	const { t } = useLang();
-	const active = useUi((s) => s.mesa.movimientoEnVivo);
+	const active = useUi((s) => s.table.liveMovement);
 	const viewing = useTable(boardOf);
 	// The store's records are selected (same reference while they do not change) and
 	// the list is derived apart: not even `useShallow` fixes a selector that returns new
 	// tuples on each read, and React loops (#185).
-	const liveGhosts = useLive((s) => s.fantasmas);
-	const liveDropped = useLive((s) => s.soltadas);
+	const liveGhosts = useLive((s) => s.ghosts);
+	const liveDropped = useLive((s) => s.dropped);
 	const ghosts = useMemo(() => Object.entries(liveGhosts), [liveGhosts]);
 	const dropped = useMemo(
-		() => Object.entries(liveDropped).filter(([, x]) => x.donde?.tablero === viewing),
+		() => Object.entries(liveDropped).filter(([, x]) => x.where?.board === viewing),
 		[liveDropped, viewing],
 	);
-	const pings = useLive((s) => s.senales);
-	const players = useTable((s) => s.jugadores);
-	const cards = useTable((s) => s.cartas);
-	const reduceMotion = useUi((s) => s.mesa.reducirAnimaciones);
+	const pings = useLive((s) => s.signals);
+	const players = useTable((s) => s.players);
+	const cards = useTable((s) => s.cards);
+	const reduceMotion = useUi((s) => s.table.reduceMotion);
 
 	if (!active) return null;
 	const transition = reduceMotion ? undefined : "transform 100ms linear";
 	return (
 		<div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 8500 }}>
 			{pings.map((s) => {
-				const c = s.carta === null ? undefined : cards[s.carta];
+				const c = s.card === null ? undefined : cards[s.card];
 				if (
 					!c?.pos ||
-					c.zona.tipo !== "de" ||
-					c.zona.zona !== "campo" ||
-					c.zona.jugador !== viewing
+					c.zone.type !== "owned" ||
+					c.zone.zone !== "battlefield" ||
+					c.zone.player !== viewing
 				) {
 					return null;
 				}
-				const p = posToPx(layout.campo, c.pos);
-				const color = players[s.jugador]?.color ?? "#e11d48";
+				const p = posToPx(layout.battlefield, c.pos);
+				const color = players[s.player]?.color ?? "#e11d48";
 				return (
 					<div
 						key={s.id}
 						className="absolute animate-ping rounded-xl border-4"
 						style={{
-							left: p.x - layout.carta.w * 0.7,
-							top: p.y - layout.carta.h * 0.6,
-							width: layout.carta.w * 1.4,
-							height: layout.carta.h * 1.2,
+							left: p.x - layout.card.w * 0.7,
+							top: p.y - layout.card.h * 0.6,
+							width: layout.card.w * 1.4,
+							height: layout.card.h * 1.2,
 							borderColor: color,
 						}}
 					/>
@@ -80,17 +80,17 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 					key={id}
 					id={Number(id)}
 					s={x}
-					campo={layout.campo}
-					w={layout.carta.w}
-					h={layout.carta.h}
+					battlefield={layout.battlefield}
+					w={layout.card.w}
+					h={layout.card.h}
 				/>
 			))}
 			{ghosts.map(([key, f]) => {
 				const player = Number(key);
-				if (f.tablero !== viewing) return null;
-				const p = posToPx(layout.campo, f);
+				if (f.board !== viewing) return null;
+				const p = posToPx(layout.battlefield, f);
 				const color = players[player]?.color ?? "#e11d48";
-				const name = players[player]?.nombre ?? t("Player");
+				const name = players[player]?.name ?? t("Player");
 				return (
 					<div
 						key={key}
@@ -101,8 +101,8 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 							<FlyingCard
 								key={id}
 								id={id}
-								w={layout.carta.w}
-								h={layout.carta.h}
+								w={layout.card.w}
+								h={layout.card.h}
 								// Stacked: the first one, below the pointer.
 								dx={i * 12}
 								dy={i * 6}
@@ -132,16 +132,16 @@ function FlyingCard({
 	h,
 	dx,
 	dy,
-	ancho: width = 244,
+	width = 244,
 }: {
 	id: number;
 	w: number;
 	h: number;
 	dx: number;
 	dy: number;
-	ancho?: TableWidth;
+	width?: TableWidth;
 }) {
-	const card = useTable((s) => s.cartas[id]);
+	const card = useTable((s) => s.cards[id]);
 	return (
 		<div
 			className="absolute opacity-80 shadow-xl"
@@ -150,10 +150,10 @@ function FlyingCard({
 				height: h,
 				left: -w / 2 + dx,
 				top: -h / 2 + dy,
-				transform: card?.girada ? "rotate(90deg)" : undefined,
+				transform: card?.tapped ? "rotate(90deg)" : undefined,
 			}}
 		>
-			{card ? <CardImage imagen={visibleFace(card)} ancho={width} /> : <GenericCardBack />}
+			{card ? <CardImage image={visibleFace(card)} width={width} /> : <GenericCardBack />}
 		</div>
 	);
 }
@@ -164,30 +164,30 @@ function FlyingCard({
  * rectangle of the battlefield within the miniature.
  */
 export function MiniLiveGhosts({
-	jugador: player,
-	campo: battlefield,
-	ancho: width,
-	alto: height,
+	player,
+	battlefield,
+	width,
+	height,
 }: {
-	jugador: number;
-	campo: Rect;
-	ancho: number;
-	alto: number;
+	player: number;
+	battlefield: Rect;
+	width: number;
+	height: number;
 }) {
 	const { t } = useLang();
-	const active = useUi((s) => s.mesa.movimientoEnVivo);
-	const liveGhosts = useLive((s) => s.fantasmas);
-	const liveDropped = useLive((s) => s.soltadas);
+	const active = useUi((s) => s.table.liveMovement);
+	const liveGhosts = useLive((s) => s.ghosts);
+	const liveDropped = useLive((s) => s.dropped);
 	const ghosts = useMemo(
-		() => Object.entries(liveGhosts).filter(([, f]) => f.tablero === player),
+		() => Object.entries(liveGhosts).filter(([, f]) => f.board === player),
 		[liveGhosts, player],
 	);
 	const dropped = useMemo(
-		() => Object.entries(liveDropped).filter(([, x]) => x.donde?.tablero === player),
+		() => Object.entries(liveDropped).filter(([, x]) => x.where?.board === player),
 		[liveDropped, player],
 	);
-	const players = useTable((s) => s.jugadores);
-	const reduceMotion = useUi((s) => s.mesa.reducirAnimaciones);
+	const players = useTable((s) => s.players);
+	const reduceMotion = useUi((s) => s.table.reduceMotion);
 	if (!active || (ghosts.length === 0 && dropped.length === 0)) return null;
 	const transition = reduceMotion ? undefined : "transform 100ms linear";
 	return (
@@ -197,16 +197,16 @@ export function MiniLiveGhosts({
 					key={id}
 					id={Number(id)}
 					s={x}
-					campo={battlefield}
+					battlefield={battlefield}
 					w={width}
 					h={height}
-					ancho={146}
+					width={146}
 				/>
 			))}
 			{ghosts.map(([key, f]) => {
 				const p = posToPx(battlefield, f);
 				const color = players[Number(key)]?.color ?? "#e11d48";
-				const name = players[Number(key)]?.nombre ?? t("Player");
+				const name = players[Number(key)]?.name ?? t("Player");
 				return (
 					<div
 						key={key}
@@ -214,7 +214,7 @@ export function MiniLiveGhosts({
 						style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: transition }}
 					>
 						{ghostCards(f).map((id, i) => (
-							<FlyingCard key={id} id={id} w={width} h={height} dx={i * 3} dy={i * 2} ancho={146} />
+							<FlyingCard key={id} id={id} w={width} h={height} dx={i * 3} dy={i * 2} width={146} />
 						))}
 						{/* As on the big board: small, a dot without a name could not be seen. */}
 						<span
@@ -242,24 +242,24 @@ export function MiniLiveGhosts({
 function DroppedCardView({
 	id,
 	s,
-	campo: battlefield,
+	battlefield,
 	w,
 	h,
-	ancho: width,
+	width,
 }: {
 	id: number;
 	s: DroppedCard;
-	campo: Rect;
+	battlefield: Rect;
 	w: number;
 	h: number;
-	ancho?: TableWidth;
+	width?: TableWidth;
 }) {
-	const card = useTable((m) => m.cartas[id]);
-	if (!card || !s.donde || !dropStillHolds(s, card)) return null;
-	const p = posToPx(battlefield, s.donde);
+	const card = useTable((m) => m.cards[id]);
+	if (!card || !s.where || !dropStillHolds(s, card)) return null;
+	const p = posToPx(battlefield, s.where);
 	return (
 		<div className="absolute top-0 left-0" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-			<FlyingCard id={id} w={w} h={h} dx={0} dy={0} ancho={width} />
+			<FlyingCard id={id} w={w} h={h} dx={0} dy={0} width={width} />
 		</div>
 	);
 }

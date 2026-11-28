@@ -13,12 +13,12 @@ import { useTransferUi } from "./store";
  */
 export function TransferDialog() {
 	const { t } = useLang();
-	const d = useTransferUi((s) => (s.dialogo?.tipo === "pasar" ? s.dialogo : null));
-	const close = useTransferUi((s) => s.cerrar);
+	const d = useTransferUi((s) => (s.dialog?.kind === "pasar" ? s.dialog : null));
+	const close = useTransferUi((s) => s.close);
 	return (
 		<Dialog open={d !== null} onOpenChange={(o) => !o && close()}>
 			{d && (
-				<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false}>
+				<AdaptiveDialog className="text-xs sm:max-w-lg" unsavedChanges={false}>
 					<DialogHeader>
 						<DialogTitle>{t("Transfer decks")}</DialogTitle>
 						<DialogDescription className="text-xs">
@@ -27,7 +27,7 @@ export function TransferDialog() {
 							)}
 						</DialogDescription>
 					</DialogHeader>
-					<Tabs defaultValue={d.pestana} className="flex min-h-0 flex-1 flex-col gap-3">
+					<Tabs defaultValue={d.tab} className="flex min-h-0 flex-1 flex-col gap-3">
 						<TabsList className="w-full">
 							<TabsTrigger value="enviar" className="text-xs">
 								{t("Send")}
@@ -37,10 +37,10 @@ export function TransferDialog() {
 							</TabsTrigger>
 						</TabsList>
 						<TabsContent value="enviar" className="flex min-h-0 flex-1 flex-col gap-3">
-							<SendPanel idsIniciales={d.ids} onCerrar={close} />
+							<SendPanel initialIds={d.ids} onClose={close} />
 						</TabsContent>
 						<TabsContent value="recibir" className="flex min-h-0 flex-1 flex-col gap-3">
-							<ReceivePanel onCerrar={close} />
+							<ReceivePanel onClose={close} />
 						</TabsContent>
 					</Tabs>
 				</AdaptiveDialog>

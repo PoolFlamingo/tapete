@@ -13,14 +13,14 @@ type DesignUpdater = (f: (d: CardDesign) => CardDesign) => void;
 
 /** Does this face have its own tweaks? */
 export const hasSettings = (d: CardDesign, face: number): boolean =>
-	d.faces[face]?.ajustes !== undefined;
+	d.faces[face]?.settings !== undefined;
 
 /** What a face can carry on its own, out of the card's settings. */
 export function cardFaceSettings(d: CardDesign): FaceSettings {
 	return {
 		style: d.style,
-		estiloPack: d.estiloPack,
-		variantePack: d.variantePack,
+		packStyle: d.packStyle,
+		packVariant: d.packVariant,
 		frame: d.frame,
 		emblem: d.emblem,
 		options: d.options,
@@ -29,7 +29,7 @@ export function cardFaceSettings(d: CardDesign): FaceSettings {
 
 /** The design as the face sees it: with its tweaks in place of the card's. */
 export function project(d: CardDesign, face: number): CardDesign {
-	const a = d.faces[face]?.ajustes;
+	const a = d.faces[face]?.settings;
 	return a ? { ...d, ...a } : d;
 }
 
@@ -47,7 +47,7 @@ export function updateOnFace(change: DesignUpdater, face: number): DesignUpdater
 			return {
 				...replacement,
 				...cardFaceSettings(d),
-				faces: replacement.faces.map((x, i) => (i === face ? { ...x, ajustes: settings } : x)),
+				faces: replacement.faces.map((x, i) => (i === face ? { ...x, settings: settings } : x)),
 			};
 		});
 }
@@ -57,7 +57,7 @@ export function withOwnSettings(d: CardDesign, face: number, own: boolean): Card
 	return {
 		...d,
 		faces: d.faces.map((f, i) =>
-			i === face ? { ...f, ajustes: own ? cardFaceSettings(d) : undefined } : f,
+			i === face ? { ...f, settings: own ? cardFaceSettings(d) : undefined } : f,
 		),
 	};
 }

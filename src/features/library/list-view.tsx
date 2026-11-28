@@ -29,44 +29,44 @@ import { ascendingByDefault, usePrefs } from "./preferences";
 import { useLibrary } from "./store";
 
 type ListViewColumn = ListColumn & {
-	titulo: string;
-	orden?: SortOrder;
-	derecha?: boolean;
+	title: string;
+	sort?: SortOrder;
+	right?: boolean;
 };
 
 /** The list columns. `orden`: what pressing its header sorts by. */
 const COLUMNS: ListViewColumn[] = [
-	{ id: "nombre", titulo: markForTranslation("Name"), px: 240, orden: "nombre", movil: true },
-	{ id: "colores", titulo: markForTranslation("Colours"), px: 96, orden: "colores" },
-	{ id: "clase", titulo: markForTranslation("Class"), px: 104, quitar: 5 },
+	{ id: "nombre", title: markForTranslation("Name"), px: 240, sort: "name", mobile: true },
+	{ id: "colores", title: markForTranslation("Colours"), px: 96, sort: "colors" },
+	{ id: "clase", title: markForTranslation("Class"), px: 104, remove: 5 },
 	{
 		id: "cartas",
-		titulo: markForTranslation("Cards"),
+		title: markForTranslation("Cards"),
 		px: 64,
-		orden: "cartas",
-		derecha: true,
-		movil: true,
+		sort: "cards",
+		right: true,
+		mobile: true,
 	},
 	{
 		id: "coste",
-		titulo: markForTranslation("Average cost"),
+		title: markForTranslation("Average cost"),
 		px: 96,
-		orden: "coste",
-		derecha: true,
-		quitar: 4,
+		sort: "cost",
+		right: true,
+		remove: 4,
 	},
 	{
 		id: "precio",
-		titulo: markForTranslation("Price"),
+		title: markForTranslation("Price"),
 		px: 80,
-		orden: "precio",
-		derecha: true,
-		quitar: 6,
+		sort: "price",
+		right: true,
+		remove: 6,
 	},
-	{ id: "idioma", titulo: markForTranslation("Language"), px: 120, quitar: 2 },
-	{ id: "propias", titulo: markForTranslation("Custom##own cards"), px: 64, quitar: 1 },
-	{ id: "modificado", titulo: markForTranslation("Modified"), px: 112, orden: "modificado" },
-	{ id: "abierto", titulo: markForTranslation("Opened"), px: 112, orden: "abierto", quitar: 3 },
+	{ id: "idioma", title: markForTranslation("Language"), px: 120, remove: 2 },
+	{ id: "propias", title: markForTranslation("Custom##own cards"), px: 64, remove: 1 },
+	{ id: "modificado", title: markForTranslation("Modified"), px: 112, sort: "modified" },
+	{ id: "abierto", title: markForTranslation("Opened"), px: 112, sort: "opened", remove: 3 },
 ];
 
 export function ListView({ decks }: { decks: DeckSummary[] }) {
@@ -80,11 +80,11 @@ export function ListView({ decks }: { decks: DeckSummary[] }) {
 		setWidth(el.clientWidth);
 		return () => ro.disconnect();
 	}, [el]);
-	const { casillas: checkboxes } = useDeckSelection();
-	const { tamano: size, tactil: touch } = useFormFactor();
+	const { slots: checkboxes } = useDeckSelection();
+	const { size, touch } = useFormFactor();
 	const mobile = size === "movil";
 	const o = useMemo<ListOptions>(
-		() => ({ casillas: checkboxes, movil: mobile, tactil: touch }),
+		() => ({ slots: checkboxes, mobile: mobile, touch: touch }),
 		[checkboxes, mobile, touch],
 	);
 	const cols = useMemo(() => columnsThatFit(COLUMNS, width, o), [width, o]);
@@ -111,19 +111,19 @@ function ListHeader({
 }) {
 	const { t } = useLang();
 	const sel = useDeckSelection();
-	const { orden: order, ascendente: ascending, poner: update } = usePrefs();
-	const all = decks.length > 0 && decks.every((d) => sel.seleccion.includes(d.id));
-	const some = decks.some((d) => sel.seleccion.includes(d.id));
+	const { sort: order, ascending, set: update } = usePrefs();
+	const all = decks.length > 0 && decks.every((d) => sel.selection.includes(d.id));
+	const some = decks.some((d) => sel.selection.includes(d.id));
 	return (
 		<div
 			className="grid items-center gap-3 rounded-t-lg border-b bg-card px-2 py-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase [&>*]:min-w-0"
 			style={{ gridTemplateColumns: listTemplate(cols, o) }}
 		>
-			{sel.casillas && (
+			{sel.slots && (
 				<Checkbox
 					checked={all ? true : some ? "indeterminate" : false}
 					onCheckedChange={() =>
-						sel.marcar(
+						sel.toggleMark(
 							decks.map((d) => d.id),
 							!all,
 						)
@@ -133,26 +133,26 @@ function ListHeader({
 			)}
 			<span />
 			{cols.map((c) => (
-				<div key={c.id} className={cn("flex", c.derecha && "justify-end")}>
-					{c.orden ? (
+				<div key={c.id} className={cn("flex", c.right && "justify-end")}>
+					{c.sort ? (
 						<button
 							type="button"
 							className={cn(
 								"inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap uppercase hover:text-foreground",
-								order === c.orden && "text-foreground",
+								order === c.sort && "text-foreground",
 							)}
 							onClick={() => {
-								const o = c.orden;
+								const o = c.sort;
 								if (!o) return;
 								update(
 									order === o
-										? { ascendente: !ascending }
-										: { orden: o, ascendente: ascendingByDefault(o) },
+										? { ascending: !ascending }
+										: { sort: o, ascending: ascendingByDefault(o) },
 								);
 							}}
 						>
-							{t(c.titulo)}
-							{order === c.orden &&
+							{t(c.title)}
+							{order === c.sort &&
 								(ascending ? (
 									<Icon icon="lucide:arrow-up" className="size-3" />
 								) : (
@@ -160,7 +160,7 @@ function ListHeader({
 								))}
 						</button>
 					) : (
-						<span className="truncate">{t(c.titulo)}</span>
+						<span className="truncate">{t(c.title)}</span>
 					)}
 				</div>
 			))}
@@ -181,16 +181,16 @@ function GameRow({
 	const { t } = useLang();
 	const deckName = useDeckName();
 	const sel = useDeckSelection();
-	const det = useLibrary((s) => s.detalles[d.id]);
-	const tags = useLibrary((s) => s.etiquetas);
+	const det = useLibrary((s) => s.details[d.id]);
+	const tags = useLibrary((s) => s.tags);
 	const formatDate = useDateFormat();
 	const timeAgo = useTimeAgo();
 	const [ref, setRef] = useState<HTMLDivElement | null>(null);
 	const visible = useVisible(ref);
-	const selected = sel.seleccion.includes(d.id);
+	const selected = sel.selection.includes(d.id);
 	// With a finger and checkboxes, long-pressing selects the row (the menu is the “⋯”).
-	const selectsOnHold = o.tactil && sel.casillas && !!sel.entrarSeleccion;
-	const longPress = useLongPress(() => sel.entrarSeleccion?.(d.id));
+	const selectsOnHold = o.touch && sel.slots && !!sel.enterSelection;
+	const longPress = useLongPress(() => sel.enterSelection?.(d.id));
 	const cell = (id: string) => {
 		switch (id) {
 			case "nombre":
@@ -205,7 +205,7 @@ function GameRow({
 							)}
 							<button
 								type="button"
-								onClick={(e) => sel.pulsar(d.id, e)}
+								onClick={(e) => sel.press(d.id, e)}
 								className="truncate text-left font-semibold hover:underline"
 							>
 								{deckName(d.name)}
@@ -220,20 +220,20 @@ function GameRow({
 							)}
 						</div>
 						<div className="flex min-w-0 items-center gap-1.5">
-							{o.movil && det && det.deckSize > 0 && (
-								<ColorIdentityPips colores={det.colorIdentity} />
+							{o.mobile && det && det.deckSize > 0 && (
+								<ColorIdentityPips colors={det.colorIdentity} />
 							)}
 							{d.coverName && (
 								<span className="truncate text-[10px] text-muted-foreground">{d.coverName}</span>
 							)}
-							<TagChips ids={d.tags} etiquetas={tags} max={4} className="flex-nowrap" />
+							<TagChips ids={d.tags} tags={tags} max={4} className="flex-nowrap" />
 						</div>
 					</div>
 				);
 			case "colores":
 				if (!det) return <Loading />;
 				return det.deckSize > 0 ? (
-					<ColorIdentityPips colores={det.colorIdentity} />
+					<ColorIdentityPips colors={det.colorIdentity} />
 				) : (
 					<EmptyLibrary />
 				);
@@ -286,32 +286,32 @@ function GameRow({
 		return null;
 	};
 	return (
-		<DeckContextMenu deck={d} deshabilitado={selectsOnHold}>
+		<DeckContextMenu deck={d} disabled={selectsOnHold}>
 			<div
 				ref={setRef}
 				{...(selectsOnHold ? longPress : {})}
 				data-pulsacion-larga={selectsOnHold ? "" : undefined}
-				onDoubleClick={() => (sel.alDobleClic ?? sel.abrir)(d.id)}
+				onDoubleClick={() => (sel.onDoubleClick ?? sel.open)(d.id)}
 				className={cn(
 					"group grid items-center gap-3 px-2 py-1.5 text-xs hover:bg-accent/50 [&>*]:min-w-0",
 					selected && "bg-primary/10 hover:bg-primary/15",
-					d.id === sel.abierto && "shadow-[inset_3px_0_0_var(--primary)]",
+					d.id === sel.isOpen && "shadow-[inset_3px_0_0_var(--primary)]",
 				)}
 				style={{ gridTemplateColumns: listTemplate(cols, o) }}
 			>
-				{sel.casillas && (
+				{sel.slots && (
 					<Checkbox
 						checked={selected}
 						onClick={(e) => {
 							e.preventDefault();
-							sel.alternar(d.id, e);
+							sel.toggle(d.id, e);
 						}}
 						aria-label={t("Select")}
 					/>
 				)}
 				<button
 					type="button"
-					onClick={(e) => sel.pulsar(d.id, e)}
+					onClick={(e) => sel.press(d.id, e)}
 					className="flex aspect-[63/88] w-8 items-center justify-center overflow-hidden rounded-[3px] bg-muted"
 				>
 					{d.thumbnail && visible ? (
@@ -327,7 +327,7 @@ function GameRow({
 					)}
 				</button>
 				{cols.map((c) => (
-					<div key={c.id} className={cn("flex min-w-0", c.derecha && "justify-end")}>
+					<div key={c.id} className={cn("flex min-w-0", c.right && "justify-end")}>
 						{cell(c.id)}
 					</div>
 				))}

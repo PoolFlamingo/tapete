@@ -24,18 +24,18 @@ import { useUi } from "@/stores/ui-store";
 import { applyEdits, copiesOf, type Scope } from "./propagate";
 
 /** The eleven adjustments, in fabricard's order. */
-const ADJUSTMENTS: { k: keyof Adjustments; nombre: string; min: number }[] = [
-	{ k: "brightness", nombre: markForTranslation("Brightness"), min: -100 },
-	{ k: "exposure", nombre: markForTranslation("Exposure"), min: -100 },
-	{ k: "contrast", nombre: markForTranslation("Contrast"), min: -100 },
-	{ k: "saturation", nombre: markForTranslation("Saturation"), min: -100 },
-	{ k: "warmth", nombre: markForTranslation("Warmth"), min: -100 },
-	{ k: "vibrance", nombre: markForTranslation("Vibrance"), min: -100 },
-	{ k: "sharpness", nombre: markForTranslation("Sharpness"), min: 0 },
-	{ k: "clarity", nombre: markForTranslation("Clarity"), min: 0 },
-	{ k: "noiseReduction", nombre: markForTranslation("Noise reduction"), min: 0 },
-	{ k: "vignette", nombre: markForTranslation("Vignette"), min: 0 },
-	{ k: "fade", nombre: markForTranslation("Fade##faded"), min: 0 },
+const ADJUSTMENTS: { k: keyof Adjustments; name: string; min: number }[] = [
+	{ k: "brightness", name: markForTranslation("Brightness"), min: -100 },
+	{ k: "exposure", name: markForTranslation("Exposure"), min: -100 },
+	{ k: "contrast", name: markForTranslation("Contrast"), min: -100 },
+	{ k: "saturation", name: markForTranslation("Saturation"), min: -100 },
+	{ k: "warmth", name: markForTranslation("Warmth"), min: -100 },
+	{ k: "vibrance", name: markForTranslation("Vibrance"), min: -100 },
+	{ k: "sharpness", name: markForTranslation("Sharpness"), min: 0 },
+	{ k: "clarity", name: markForTranslation("Clarity"), min: 0 },
+	{ k: "noiseReduction", name: markForTranslation("Noise reduction"), min: 0 },
+	{ k: "vignette", name: markForTranslation("Vignette"), min: 0 },
+	{ k: "fade", name: markForTranslation("Fade##faded"), min: 0 },
 ];
 
 const ROTATIONS: Rotation[] = ["r0", "r90", "r180", "r270"];
@@ -46,12 +46,12 @@ const ROTATIONS: Rotation[] = ["r0", "r90", "r180", "r270"];
  * requested from Rust, which is what ends up on screen: the same render that will go into the PDF.
  */
 export function CardEditorDialog() {
-	const dialog = useUi((s) => s.dialogo);
-	const id = dialog?.tipo === "editar" ? dialog.id : null;
+	const dialog = useUi((s) => s.dialog);
+	const id = dialog?.kind === "editar" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
-		<Dialog open={!!card?.front} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{card?.front && <Content carta={card} />}
+		<Dialog open={!!card?.front} onOpenChange={(o) => !o && useUi.getState().open(null)}>
+			{card?.front && <Content card={card} />}
 		</Dialog>
 	);
 }
@@ -63,7 +63,7 @@ function approximateFilter(draft: Adjustments, painted: Adjustments): string {
 	return `brightness(${brightness.toFixed(3)}) contrast(${(1 + d("contrast")).toFixed(3)}) saturate(${(1 + d("saturation") + d("vibrance") * 0.5).toFixed(3)})`;
 }
 
-function Content({ carta: card }: { carta: DeckCard }) {
+function Content({ card }: { card: DeckCard }) {
 	const { t } = useLang();
 	const settings = useDeck((s) => s.deck?.settings);
 	const copies = useDeck((s) => (s.deck ? copiesOf(s.deck.cards, card).length : 0));
@@ -84,7 +84,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				: null,
 		[front, settings, painted, burst],
 	);
-	const { mostrada: shown, cargando: loading } = useLiveImage(url);
+	const { shown, loading } = useLiveImage(url);
 	// Adjustments not yet visible are approximated with CSS over the current image: for that, we
 	// remember which adjustments each URL was requested with.
 	const byUrl = useRef(new Map<string, CardEdits>());
@@ -107,17 +107,17 @@ function Content({ carta: card }: { carta: DeckCard }) {
 		}));
 
 	const save = (scope: Scope) => {
-		useDeck.getState().setCartas((cs) => applyEdits(cs, card, draft, scope));
+		useDeck.getState().setCards((cs) => applyEdits(cs, card, draft, scope));
 		useUi
 			.getState()
-			.anunciar(
+			.announce(
 				scope === "todas"
 					? t("Edits applied to all cards")
 					: scope === "copias"
 						? t("Card and its {n} copies edited", { n: copies })
 						: t("Card edited"),
 			);
-		useUi.getState().abrir(null);
+		useUi.getState().open(null);
 	};
 
 	// Dragging the image moves the framing (if zoomed).
@@ -217,36 +217,36 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							</Button>
 						</div>
 						<SliderRow
-							etiqueta={t("Zoom")}
-							valor={draft.crop.zoom}
+							label={t("Zoom")}
+							value={draft.crop.zoom}
 							min={1}
 							max={2}
-							paso={0.01}
-							sufijo="×"
+							step={0.01}
+							suffix="×"
 							onChange={(v) => framing({ zoom: v })}
 						/>
 						<SliderRow
-							etiqueta={t("Horizontal framing")}
-							valor={draft.crop.offsetX}
+							label={t("Horizontal framing")}
+							value={draft.crop.offsetX}
 							min={-1}
 							max={1}
-							paso={0.01}
+							step={0.01}
 							onChange={(v) => framing({ offsetX: v })}
 						/>
 						<SliderRow
-							etiqueta={t("Vertical framing")}
-							valor={draft.crop.offsetY}
+							label={t("Vertical framing")}
+							value={draft.crop.offsetY}
 							min={-1}
 							max={1}
-							paso={0.01}
+							step={0.01}
 							onChange={(v) => framing({ offsetY: v })}
 						/>
 						<div className="h-px bg-border" />
 						{ADJUSTMENTS.map((r) => (
 							<SliderRow
 								key={r.k}
-								etiqueta={t(r.nombre)}
-								valor={draft.adjust[r.k]}
+								label={t(r.name)}
+								value={draft.adjust[r.k]}
 								min={r.min}
 								max={100}
 								onChange={(v) => adjust(r.k, v)}

@@ -20,7 +20,7 @@ import { perform } from "../actions";
 import { ghostName } from "../mobile/life-logic";
 import { useScreen } from "../screen";
 
-const close = () => useScreen.getState().abrir(null);
+const close = () => useScreen.getState().open(null);
 
 /**
  * **My arrows** (right click on the empty battlefield): each attack or target
@@ -30,42 +30,42 @@ const close = () => useScreen.getState().abrir(null);
  */
 export function MyArrowsDialog() {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo);
-	const all = useTable((s) => s.general?.flechas ?? NONE);
-	const cards = useTable((s) => s.cartas);
-	const players = useTable((s) => s.jugadores);
-	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE).length;
-	const highlighted = useScreen((s) => s.flechaResaltada);
-	const highlight = useScreen((s) => s.setFlechaResaltada);
+	const me = useTable((s) => s.me);
+	const all = useTable((s) => s.general?.arrows ?? NONE);
+	const cards = useTable((s) => s.cards);
+	const players = useTable((s) => s.players);
+	const others = useTable((s) => s.general?.extraGhosts ?? NONE).length;
+	const highlighted = useScreen((s) => s.highlightedArrow);
+	const highlight = useScreen((s) => s.setHighlightedArrow);
 	// The place of each one in `general.flechas`, which is what the table paints.
 	const ownNotes = useMemo(
-		() => all.flatMap((f, i) => (me !== null && f.deJugador === me ? [{ f, i }] : [])),
+		() => all.flatMap((f, i) => (me !== null && f.ofPlayer === me ? [{ f, i }] : [])),
 		[all, me],
 	);
 	// On close, none highlighted.
 	useEffect(() => () => highlight(null), [highlight]);
 
 	const name = (e: Endpoint): string => {
-		switch (e.tipo) {
-			case "carta":
-				return cards[e.id]?.origen?.nombre ?? t("a card");
-			case "jugador":
-				return e.id === me ? t("You") : (players[e.id]?.nombre ?? "?");
-			case "fantasma":
+		switch (e.type) {
+			case "card":
+				return cards[e.id]?.origin?.name ?? t("a card");
+			case "player":
+				return e.id === me ? t("You") : (players[e.id]?.name ?? "?");
+			case "ghost":
 				return ghostName(t, null, others);
-			case "otroFantasma":
+			case "otherGhost":
 				return ghostName(t, e.id, others);
 		}
 	};
 	const remove = (f: Arrow) => {
 		// The places change when one is removed: the highlighted one would no longer be that one.
 		highlight(null);
-		void perform({ que: "quitarFlecha", de: f.de, a: f.a, tipo: f.tipo });
+		void perform({ type: "removeArrow", from: f.from, to: f.to, kind: f.kind });
 	};
 
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-md" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("My arrows")}</DialogTitle>
 					<DialogDescription>
@@ -82,7 +82,7 @@ export function MyArrowsDialog() {
 					) : (
 						<ul className="flex flex-col gap-1 p-1">
 							{ownNotes.map(({ f, i }) => {
-								const isAttack = f.tipo === "ataque";
+								const isAttack = f.kind === "attack";
 								return (
 									<li
 										key={i}
@@ -106,7 +106,7 @@ export function MyArrowsDialog() {
 											/>
 											<span className="flex min-w-0 flex-1 flex-col">
 												<span className="truncate font-medium">
-													{name(f.de)} → {name(f.a)}
+													{name(f.from)} → {name(f.to)}
 												</span>
 												<span className="text-[10px] text-muted-foreground">
 													{isAttack ? t("Attack") : t("Target")}
@@ -136,7 +136,7 @@ export function MyArrowsDialog() {
 						variant="outline"
 						disabled={ownNotes.length === 0}
 						onClick={() => {
-							void perform({ que: "quitarFlechas", de: null });
+							void perform({ type: "removeArrows", from: null });
 							close();
 						}}
 					>

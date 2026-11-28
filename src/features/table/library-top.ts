@@ -9,11 +9,11 @@ import type { Table } from "@/stores/table-store";
  * Looking at it (look, scry) does not show it on the table.
  */
 export function revealedTopCard(
-	m: Pick<Table, "jugadores" | "zonas" | "cartas">,
+	m: Pick<Table, "players" | "zones" | "cards">,
 	player: PlayerId,
 ): CardView | null {
-	const id = m.zonas[`${player}:biblioteca`]?.visibles?.find(([i]) => i === 0)?.[1];
-	const c = id === undefined ? undefined : m.cartas[id];
+	const id = m.zones[`${player}:library`]?.visible?.find(([i]) => i === 0)?.[1];
+	const c = id === undefined ? undefined : m.cards[id];
 	if (!c) return null;
-	return m.jugadores[player]?.deArribaRevelada || c.revelada ? c : null;
+	return m.players[player]?.topRevealed || c.revealed ? c : null;
 }

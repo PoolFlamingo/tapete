@@ -32,21 +32,21 @@ let savedCollapsed = false;
  */
 export function SeatBar() {
 	const { t } = useLang();
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
 	const viewing = useTable(boardOf);
-	const me = useTable((s) => s.yo);
-	const active = useTable((s) => s.general?.turno.activo ?? null);
-	const first = useTable((s) => s.general?.turno.primero ?? null);
-	const ghost = useTable((s) => s.general?.fantasma ?? null);
-	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE);
-	const showGhost = useUi((s) => s.mesa.fantasma);
+	const me = useTable((s) => s.me);
+	const active = useTable((s) => s.general?.turn.active ?? null);
+	const first = useTable((s) => s.general?.turn.first ?? null);
+	const ghost = useTable((s) => s.general?.ghost ?? null);
+	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
+	const showGhost = useUi((s) => s.table.ghost);
 	const [follow, setFollow] = useFollowSetting();
-	const teams = useTable((s) => s.general?.equipos);
-	const online = useNet((s) => s.papel !== null);
-	const arrows = useTable((s) => s.general?.flechas ?? NONE);
-	const cards = useTable((s) => s.cartas);
-	const isTargeting = useScreen((s) => s.modo?.tipo === "flecha");
+	const teams = useTable((s) => s.general?.teams);
+	const online = useNet((s) => s.role !== null);
+	const arrows = useTable((s) => s.general?.arrows ?? NONE);
+	const cards = useTable((s) => s.cards);
+	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
 	const [collapsed, setCollapsed] = useState(savedCollapsed);
 	const isOpen = !collapsed || isTargeting;
 	// When folding, the bar shrinks towards its corner and leaves to the left while the
@@ -62,21 +62,20 @@ export function SeatBar() {
 	};
 	const colorOf = (id: number) => {
 		const j = players[id];
-		const e = j?.equipo != null ? teams?.find((x) => x.id === j.equipo) : undefined;
+		const e = j?.team != null ? teams?.find((x) => x.id === j.team) : undefined;
 		return e?.color || j?.color || "transparent";
 	};
 
 	const activeColor = active === null ? "transparent" : colorOf(active);
-	const collapsedButton = button.montado && (
+	const collapsedButton = button.mounted && (
 		<button
 			type="button"
 			aria-label={t("Show the players")}
 			onClick={() => collapse(false)}
 			className={cn(
 				"absolute top-12 left-1 z-[7000] flex size-10 origin-top-left items-center justify-center rounded-xl border border-white/10 bg-black/60 text-white shadow-lg backdrop-blur-md duration-200",
-				button.animar && !button.saliendo && "animate-in fade-in zoom-in-50",
-				button.saliendo &&
-					"pointer-events-none animate-out fade-out zoom-out-50 fill-mode-forwards",
+				button.animate && !button.exiting && "animate-in fade-in zoom-in-50",
+				button.exiting && "pointer-events-none animate-out fade-out zoom-out-50 fill-mode-forwards",
 			)}
 			data-tutorial={isOpen ? undefined : "mesa-asientos"}
 		>
@@ -87,7 +86,7 @@ export function SeatBar() {
 			/>
 		</button>
 	);
-	if (!panel.montado) return collapsedButton;
+	if (!panel.mounted) return collapsedButton;
 
 	return (
 		<>
@@ -98,8 +97,8 @@ export function SeatBar() {
 				className={cn(
 					"absolute top-12 left-1 z-[7000] flex origin-top-left flex-col gap-1 rounded-xl border border-white/10 bg-black/60 p-1 text-white shadow-lg backdrop-blur-md duration-200",
 					isTargeting ? "w-[9.5rem]" : "w-[6.5rem]",
-					panel.animar && !panel.saliendo && "animate-in fade-in zoom-in-50 slide-in-from-left-8",
-					panel.saliendo &&
+					panel.animate && !panel.exiting && "animate-in fade-in zoom-in-50 slide-in-from-left-8",
+					panel.exiting &&
 						"pointer-events-none animate-out fade-out zoom-out-50 slide-out-to-left-8 fill-mode-forwards",
 				)}
 				data-tutorial={isOpen ? "mesa-asientos" : undefined}
@@ -121,7 +120,7 @@ export function SeatBar() {
 										className={cn(
 											"flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs",
 											viewing === id && "bg-white/20",
-											j.eliminado && "opacity-50",
+											j.eliminated && "opacity-50",
 											active === id && "ring-2 ring-primary",
 											isTargeting && "bg-primary/30",
 										)}
@@ -132,7 +131,7 @@ export function SeatBar() {
 										/>
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">
 											<span className="truncate font-medium">
-												{id === me && online ? t("{nombre} (you)", { nombre: j.nombre }) : j.nombre}
+												{id === me && online ? t("{nombre} (you)", { nombre: j.name }) : j.name}
 											</span>
 											{/* Below the name, so as not to take room from it in this very narrow bar. */}
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
@@ -159,7 +158,7 @@ export function SeatBar() {
 														role="img"
 														className="ml-auto flex items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold text-white"
 														aria-label={t("Attacks on {nombre}: {cuantos}", {
-															nombre: j.nombre,
+															nombre: j.name,
 															cuantos: attackers,
 														})}
 													>
@@ -173,7 +172,7 @@ export function SeatBar() {
 									{isTargeting && viewing !== id && (
 										<button
 											type="button"
-											aria-label={t("See {nombre}'s board", { nombre: j.nombre })}
+											aria-label={t("See {nombre}'s board", { nombre: j.name })}
 											onClick={() => void viewPlayer(id)}
 											className="flex w-9 shrink-0 items-center justify-center rounded-lg bg-white/10"
 										>
@@ -193,7 +192,7 @@ export function SeatBar() {
 										type="button"
 										aria-label={ghostName(t, other, others.length)}
 										onClick={() => {
-											if (!chooseGhost(t, other)) useScreen.getState().setCapa("vida");
+											if (!chooseGhost(t, other)) useScreen.getState().setLayer("vida");
 										}}
 										className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs"
 									>
@@ -205,7 +204,7 @@ export function SeatBar() {
 											</span>
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
 												<Icon icon="game-icons:hearts" className="size-3" />
-												{f.vida}
+												{f.life}
 											</span>
 										</span>
 									</button>

@@ -122,11 +122,11 @@ export function tableUrl(
 	ref: import("@/bindings/ImageRef").ImageRef,
 	width: TableWidth,
 ): string | null {
-	switch (ref.tipo) {
-		case "propia":
+	switch (ref.type) {
+		case "custom":
 			return `${protocolRoot()}m/${ref.sha256}/${width}`;
 		case "scryfall":
-			return `${protocolRoot()}m/s/${ref.id}/${ref.cara}/${width}`;
+			return `${protocolRoot()}m/s/${ref.id}/${ref.face}/${width}`;
 		default:
 			return null;
 	}

@@ -13,7 +13,7 @@ export const HOST_ID = 0;
 /** Those who would sit now: the host and the players with a deck. */
 export function seatedIds(room: RoomMember[]): number[] {
 	return room
-		.filter((j) => j.id === HOST_ID || (j.rol === "jugador" && j.deck !== null))
+		.filter((j) => j.id === HOST_ID || (j.role === "player" && j.deck !== null))
 		.map((j) => j.id);
 }
 
@@ -23,10 +23,7 @@ export function seatedIds(room: RoomMember[]): number[] {
  * are the previous positions of those who left, highest to lowest (to adjust
  * "who starts" and the archenemy).
  */
-export function syncSeats(
-	previous: number[],
-	now: number[],
-): { ids: number[]; quitados: number[] } {
+export function syncSeats(previous: number[], now: number[]): { ids: number[]; removed: number[] } {
 	const has = new Set(now);
 	const removed = previous
 		.map((id, i) => (has.has(id) ? -1 : i))
@@ -39,7 +36,7 @@ export function syncSeats(
 	const withoutHost = ids.filter((id) => id !== HOST_ID);
 	return {
 		ids: ids.includes(HOST_ID) ? [HOST_ID, ...withoutHost] : withoutHost,
-		quitados: removed,
+		removed: removed,
 	};
 }
 

@@ -20,10 +20,10 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
 export function Icon({ icon, size, width, height, ...rest }: IconProps) {
 	const id = icon?.trim() ?? "";
 	const bundled = id ? BUNDLED[id] : undefined;
-	const downloaded = useIcons((s) => (id && !bundled ? s.datos[id] : undefined));
+	const downloaded = useIcons((s) => (id && !bundled ? s.data[id] : undefined));
 	if (!id) return null;
 	const data = bundled ?? downloaded;
-	if (!data && !bundled) useIcons.getState().pedir(id);
+	if (!data && !bundled) useIcons.getState().request(id);
 	return (
 		<svg
 			xmlns="http://www.w3.org/2000/svg"

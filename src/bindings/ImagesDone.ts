@@ -5,8 +5,8 @@ export type ImagesDone = { jobId: number,
 /**
  * The deck with its images already in place.
  */
-bajadas: number, 
+downloaded: number, 
 /**
  * Those that could not be downloaded.
  */
-fallidas: number, cancelado: boolean, error: AppError | null, };
+failed: number, cancelled: boolean, error: AppError | null, };

@@ -8,30 +8,30 @@ import { languageInfo } from "@/lib/languages";
 
 type T = (es: string, p?: Record<string, string | number>) => string;
 
-export const STYLES: { valor: DesignStyle; etiqueta: string }[] = [
-	{ valor: "borderless", etiqueta: markForTranslation("Borderless") },
-	{ valor: "extended", etiqueta: markForTranslation("Extended frame") },
-	{ valor: "classic", etiqueta: markForTranslation("Classic frame") },
-	{ valor: "fullArt", etiqueta: markForTranslation("Full art (basic lands)") },
+export const STYLES: { value: DesignStyle; label: string }[] = [
+	{ value: "borderless", label: markForTranslation("Borderless") },
+	{ value: "extended", label: markForTranslation("Extended frame") },
+	{ value: "classic", label: markForTranslation("Classic frame") },
+	{ value: "fullArt", label: markForTranslation("Full art (basic lands)") },
 ];
 
-export const PALETTES: { valor: Palette; etiqueta: string; muestra: string }[] = [
-	{ valor: "W", etiqueta: markForTranslation("White"), muestra: "#e3dcc4" },
-	{ valor: "U", etiqueta: markForTranslation("Blue"), muestra: "#1f6fb5" },
-	{ valor: "B", etiqueta: markForTranslation("Black"), muestra: "#4a4446" },
-	{ valor: "R", etiqueta: markForTranslation("Red"), muestra: "#c0392b" },
-	{ valor: "G", etiqueta: markForTranslation("Green"), muestra: "#2f8a4a" },
-	{ valor: "gold", etiqueta: markForTranslation("Gold (multicolour)"), muestra: "#d9ab3c" },
-	{ valor: "artifact", etiqueta: markForTranslation("Artifact"), muestra: "#a9b0b7" },
-	{ valor: "land", etiqueta: markForTranslation("Land"), muestra: "#9a8461" },
-	{ valor: "colorless", etiqueta: markForTranslation("Colourless"), muestra: "#b5b5b5" },
+export const PALETTES: { value: Palette; label: string; swatch: string }[] = [
+	{ value: "W", label: markForTranslation("White"), swatch: "#e3dcc4" },
+	{ value: "U", label: markForTranslation("Blue"), swatch: "#1f6fb5" },
+	{ value: "B", label: markForTranslation("Black"), swatch: "#4a4446" },
+	{ value: "R", label: markForTranslation("Red"), swatch: "#c0392b" },
+	{ value: "G", label: markForTranslation("Green"), swatch: "#2f8a4a" },
+	{ value: "gold", label: markForTranslation("Gold (multicolour)"), swatch: "#d9ab3c" },
+	{ value: "artifact", label: markForTranslation("Artifact"), swatch: "#a9b0b7" },
+	{ value: "land", label: markForTranslation("Land"), swatch: "#9a8461" },
+	{ value: "colorless", label: markForTranslation("Colourless"), swatch: "#b5b5b5" },
 ];
 
-export const ORIGINAL_NAMES: { valor: OriginalName; etiqueta: string }[] = [
-	{ valor: "auto", etiqueta: markForTranslation("Whatever the collection says") },
-	{ valor: "ribbon", etiqueta: markForTranslation("On a ribbon under the title") },
-	{ valor: "footer", etiqueta: markForTranslation("In the footer") },
-	{ valor: "hidden", etiqueta: markForTranslation("Not shown") },
+export const ORIGINAL_NAMES: { value: OriginalName; label: string }[] = [
+	{ value: "auto", label: markForTranslation("Whatever the collection says") },
+	{ value: "ribbon", label: markForTranslation("On a ribbon under the title") },
+	{ value: "footer", label: markForTranslation("In the footer") },
+	{ value: "hidden", label: markForTranslation("Not shown") },
 ];
 
 export const RARITIES: Record<string, string> = {
@@ -46,65 +46,65 @@ export const RARITIES: Record<string, string> = {
 /** An engine warning, in words. */
 export function warningText(a: DesignWarning, t: T): string {
 	switch (a.kind) {
-		case "sinTextoOficial":
+		case "noOfficialText":
 			return t(
 				"This card has no printing in the design language: its rules are the English text. You can write them by hand.",
 			);
-		case "textoNoCabe":
+		case "textDoesNotFit":
 			return t("The rules text doesn't fit even at the smallest size: {mm} mm too long.", {
-				mm: Math.round(a.sobra * 10) / 10,
+				mm: Math.round(a.excess * 10) / 10,
 			});
-		case "tituloReducido":
-			return a.hueco === "tipo"
+		case "titleShrunk":
+			return a.slot === "tipo"
 				? t("The type line didn't fit even squeezed, so the font was made smaller.")
 				: t("The title didn't fit even squeezed, so the font was made smaller.");
-		case "reglasEditadas":
+		case "rulesEdited":
 			// The language, by its own name and in parentheses: that way the sentence works in any
 			// interface language.
 			return t("Rules written by hand ({idioma}).", {
-				idioma: languageInfo(a.lang).nativo,
+				idioma: languageInfo(a.lang).native,
 			});
-		case "faltaNombre":
+		case "missingName":
 			return t("Missing themed name ({idioma}): the original is used.", {
-				idioma: languageInfo(a.lang).nativo,
+				idioma: languageInfo(a.lang).native,
 			});
-		case "letraNoEncontrada":
+		case "fontNotFound":
 			return t("The font “{familia}” is missing: the built-in one is used.", {
-				familia: a.familia,
+				familia: a.family,
 			});
-		case "faltanSimbolos":
+		case "missingSymbols":
 			return t(
 				"Mana symbols are missing ({lista}). Download them in “Fonts, frames and symbols”.",
 				{
-					lista: a.simbolos.join(", "),
+					lista: a.symbols.join(", "),
 				},
 			);
-		case "estiloNoEnElPack":
+		case "styleNotInPack":
 			return t("The frame pack doesn't have the “{estilo}” style: its standard style is used.", {
-				estilo: a.estilo,
+				estilo: a.style,
 			});
-		case "packSinLayout":
+		case "packWithoutLayout":
 			return t("The frame pack has no design for “{layout}”: the normal one is used.", {
 				layout: a.layout,
 			});
-		case "layoutDesconocido":
+		case "unknownLayout":
 			return t("A card type the app can't lay out yet ({layout}): the normal one is used.", {
 				layout: a.layout,
 			});
-		case "coleccionPerdida":
+		case "collectionLost":
 			return t("This card's collection no longer exists: the defaults are used.");
-		case "sinCinta":
+		case "noRibbon":
 			return t("This style's frame has no ribbon: the original name goes in the footer.");
-		case "faltanLetras":
+		case "missingFonts":
 			return t("The {idioma} fonts are missing: without them, its characters show as boxes.", {
-				idioma: languageInfo(a.lang).nativo,
+				idioma: languageInfo(a.lang).native,
 			});
 	}
 }
 
 /** The warnings that prevent calling the card good without looking at it. */
 export function isSevere(a: DesignWarning): boolean {
-	return a.kind === "textoNoCabe" || a.kind === "faltanSimbolos" || a.kind === "faltanLetras";
+	return a.kind === "textDoesNotFit" || a.kind === "missingSymbols" || a.kind === "missingFonts";
 }
 
 /**
@@ -115,38 +115,38 @@ export type WarningLevel = "error" | "aviso" | "info";
 
 export function warningLevel(a: DesignWarning): WarningLevel {
 	if (isSevere(a)) return "error";
-	return a.kind === "sinTextoOficial" || a.kind === "reglasEditadas" ? "info" : "aviso";
+	return a.kind === "noOfficialText" || a.kind === "rulesEdited" ? "info" : "aviso";
 }
 
 /** What each layout is called in the editor. */
 export const CARD_LAYOUTS: Record<CardLayout, string> = {
 	normal: markForTranslation("Normal"),
-	ficha: markForTranslation("Token"),
+	token: markForTranslation("Token"),
 	planeswalker: markForTranslation("Planeswalker"),
 	saga: markForTranslation("Saga"),
-	clase: markForTranslation("Class"),
-	caso: markForTranslation("Case"),
-	partida: markForTranslation("Split##split card"),
-	fusionar: markForTranslation("Split with Fuse"),
-	secuela: markForTranslation("Aftermath"),
-	habitacion: markForTranslation("Room"),
-	aventura: markForTranslation("Adventure"),
-	preparar: markForTranslation("Prepare"),
+	class: markForTranslation("Class"),
+	case: markForTranslation("Case"),
+	split: markForTranslation("Split##split card"),
+	fuse: markForTranslation("Split with Fuse"),
+	aftermath: markForTranslation("Aftermath"),
+	room: markForTranslation("Room"),
+	adventure: markForTranslation("Adventure"),
+	prepare: markForTranslation("Prepare"),
 	flip: markForTranslation("Flip (Kamigawa)"),
-	transformable: markForTranslation("Transform (two faces)"),
+	transform: markForTranslation("Transform (two faces)"),
 	mdfc: markForTranslation("Modal double-faced"),
-	batalla: markForTranslation("Battle (two faces)"),
+	battle: markForTranslation("Battle (two faces)"),
 	meld: markForTranslation("Meld (two faces)"),
 	reversible: markForTranslation("Reversible (two faces)"),
-	fichaDosCaras: markForTranslation("Double-faced token"),
+	doubleFacedToken: markForTranslation("Double-faced token"),
 	leveler: markForTranslation("Leveler"),
-	prototipo: markForTranslation("Prototype"),
-	mutar: markForTranslation("Mutate"),
-	estacion: markForTranslation("Station"),
-	emblema: markForTranslation("Emblem"),
-	mazmorra: markForTranslation("Dungeon"),
-	plano: markForTranslation("Plane (large card)"),
-	plan: markForTranslation("Scheme (large card)"),
+	prototype: markForTranslation("Prototype"),
+	mutate: markForTranslation("Mutate"),
+	station: markForTranslation("Station"),
+	emblem: markForTranslation("Emblem"),
+	dungeon: markForTranslation("Dungeon"),
+	plane: markForTranslation("Plane (large card)"),
+	scheme: markForTranslation("Scheme (large card)"),
 	vanguard: markForTranslation("Vanguard (large card)"),
 };
 

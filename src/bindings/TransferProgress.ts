@@ -3,8 +3,8 @@
 /**
  * How far along a deck is.
  */
-export type ProgresoPasar = { indice: number, nombre: string, hechos: number, total: number, 
+export type TransferProgress = { index: number, name: string, doneCount: number, total: number, 
 /**
  * Decks already finished and how many there are in total.
  */
-decksHechos: number, decksTotal: number, };
+decksDone: number, decksTotal: number, };

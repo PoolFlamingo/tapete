@@ -6,4 +6,4 @@ import type { RecognizedCard } from "./RecognizedCard";
 /**
  * What the scanner tells the frontend.
  */
-export type ScannerState = { "tipo": "viendo", esquinas: [Point, Point, Point, Point] | null, ancho: number, alto: number, leyendo: boolean, } | { "tipo": "reconocida", reconocida: RecognizedCard, } | { "tipo": "fallo", error: AppError, };
+export type ScannerState = { "type": "watching", corners: [Point, Point, Point, Point] | null, width: number, height: number, isReading: boolean, } | { "type": "recognized", recognized: RecognizedCard, } | { "type": "failure", error: AppError, };

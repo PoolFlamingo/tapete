@@ -65,7 +65,7 @@ pub enum Newer {
 /// The local deck that is already the same as the incoming one (same lineage).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ConflictoPasar")]
+#[ts(export, rename = "TransferConflict")]
 pub struct Conflict {
     pub deck_id: String,
     pub name: String,
@@ -87,7 +87,7 @@ pub struct ReviewedDeck {
 /// What the receiver wants from each deck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "EleccionPasar")]
+#[ts(export, rename = "TransferChoice")]
 pub enum Choice {
     No,
     #[serde(alias = "conProxies")]
@@ -99,7 +99,7 @@ pub enum Choice {
 /// What to do with a deck that already exists here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ResolucionPasar")]
+#[ts(export, rename = "TransferResolution")]
 pub enum Resolution {
     /// "Replace the one here".
     #[serde(alias = "reemplazar")]
@@ -112,7 +112,7 @@ pub enum Resolution {
 /// The receiver's decision on a deck of the offer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "DecisionPasar")]
+#[ts(export, rename = "TransferDecision")]
 pub struct Decision {
     #[serde(alias = "indice")]
     pub index: u32,
@@ -127,7 +127,7 @@ pub struct Decision {
 /// The other device.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "RemotoPasar")]
+#[ts(export, rename = "TransferRemote")]
 pub struct RemoteDevice {
     pub nickname: String,
     /// The first characters of its key, to tell it apart.
@@ -137,7 +137,7 @@ pub struct RemoteDevice {
 /// How far along a deck is.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ProgresoPasar")]
+#[ts(export, rename = "TransferProgress")]
 pub struct Progress {
     pub index: u32,
     pub name: String,
@@ -163,7 +163,7 @@ pub enum OpStatus {
 /// What happened with each deck.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ResultadoPasar")]
+#[ts(export, rename = "TransferResult")]
 pub struct OpResult {
     pub name: String,
     /// The just saved deck (receiver).
@@ -261,7 +261,7 @@ pub struct SenderState {
 /// A device on the local network that is waiting for a deck.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "EquipoCerca")]
+#[ts(export)]
 pub struct NearbyDevice {
     /// Its full key.
     pub id: String,
@@ -272,7 +272,7 @@ pub struct NearbyDevice {
 /// Who it is sent to.
 #[derive(Debug, Clone, PartialEq, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
-#[ts(export, rename = "DestinoPasar")]
+#[ts(export, rename = "TransferTarget")]
 pub enum SendTarget {
     /// One from the list of devices nearby.
     Nearby { id: String },

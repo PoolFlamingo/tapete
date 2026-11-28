@@ -46,24 +46,24 @@ export function mobileSide(r: Rect | null, vh: number): "arriba" | "abajo" {
  * out in the center).
  */
 export interface BaseStep {
-	ancla?: string;
-	titulo: string;
-	texto: string;
-	tactil?: { ancla?: string; titulo?: string; texto?: string };
+	anchor?: string;
+	title: string;
+	text: string;
+	touch?: { anchor?: string; title?: string; text?: string };
 }
 
 export function applyFormFactor<T extends BaseStep>(
 	steps: T[],
 	touch: boolean,
-): Omit<T, "tactil">[] {
+): Omit<T, "touch">[] {
 	return steps.map((p) => {
-		const { tactil: alt, ...rest } = p;
+		const { touch: alt, ...rest } = p;
 		if (!touch || !alt) return rest;
 		return {
 			...rest,
-			ancla: alt.ancla === undefined ? p.ancla : alt.ancla || undefined,
-			titulo: alt.titulo ?? p.titulo,
-			texto: alt.texto ?? p.texto,
+			anchor: alt.anchor === undefined ? p.anchor : alt.anchor || undefined,
+			title: alt.title ?? p.title,
+			text: alt.text ?? p.text,
 		};
 	});
 }

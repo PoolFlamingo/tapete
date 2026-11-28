@@ -5,4 +5,4 @@ import type { PlayerId } from "./PlayerId";
  * Who generates an event: a player or the table itself (the sparring reaction, the
  * turn helpers).
  */
-export type Actor = { "tipo": "jugador", "id": PlayerId } | { "tipo": "mesa" };
+export type Actor = { "type": "player", "id": PlayerId } | { "type": "table" };

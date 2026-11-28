@@ -6,9 +6,9 @@ import type { Position } from "./Position";
 /**
  * Where a card goes when moved.
  */
-export type Destination = { zona: DestinationZone, 
+export type Destination = { zone: DestinationZone, 
 /**
  * Whose zone it is. It only matters on the battlefield (the new controller); the other
  * zones are always the owner's.
  */
-jugador: PlayerId | null, sitio: Position, };
+player: PlayerId | null, position: Position, };

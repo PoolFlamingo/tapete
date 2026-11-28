@@ -39,19 +39,19 @@ export function stopwatch(start: number, now: number): string {
 }
 
 function ControlButton({
-	ayuda: help,
+	help,
 	onClick,
 	children,
-	activo: active,
-	deshabilitado: isDisabled,
+	isActive: active,
+	disabled: isDisabled,
 	insignia: badge,
 	className,
 }: {
-	ayuda: string;
+	help: string;
 	onClick: () => void;
 	children: React.ReactNode;
-	activo?: boolean;
-	deshabilitado?: boolean;
+	isActive?: boolean;
+	disabled?: boolean;
 	/** A number in a corner (the unread messages). */
 	insignia?: number;
 	className?: string;
@@ -91,25 +91,20 @@ export function TableBar(props: BarProps) {
 type BarProps = {
 	/** To animate its entrance and exit when hiding it (`table-screen.tsx`). */
 	className?: string;
-	onSalir: () => void;
-	onEditarDeck: () => void;
-	onReiniciar: () => void;
+	onExit: () => void;
+	onEditDeck: () => void;
+	onRestart: () => void;
 };
 
-function DesktopBar({
-	className,
-	onSalir: onLeave,
-	onEditarDeck: onEditDeck,
-	onReiniciar: onRestart,
-}: BarProps) {
+function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarProps) {
 	const { t } = useLang();
-	const turn = useTable((s) => s.general?.turno ?? null);
-	const paused = useTable((s) => s.general?.pausada ?? false);
+	const turn = useTable((s) => s.general?.turn ?? null);
+	const paused = useTable((s) => s.general?.paused ?? false);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
-	const commander = useTable((s) => s.formato === "commander");
+	const commander = useTable((s) => s.format === "commander");
 	// The turn counts from the host's time: here it is corrected with the offset
 	// Rust measures (0 in solitaire and on the host itself).
-	const offset = useNet((s) => s.desfaseMs);
+	const offset = useNet((s) => s.offsetMs);
 	const [now, setNow] = useState(Date.now() + offset);
 	useEffect(() => {
 		setNow(Date.now() + offset);
@@ -117,22 +112,22 @@ function DesktopBar({
 		const i = window.setInterval(() => setNow(Date.now() + offset), 1000);
 		return () => window.clearInterval(i);
 	}, [paused, offset]);
-	const open = useScreen((s) => s.abrir);
+	const open = useScreen((s) => s.open);
 	const viewing = useTable(boardOf);
 	const panel = useScreen((s) => s.panel);
 	const setPanel = useScreen((s) => s.setPanel);
 	const unread = useChat((s) => s.sinLeer);
-	const noteCount = useTable((s) => s.general?.notas.length ?? 0);
-	const dayNight = useTable((s) => s.general?.designaciones.diaNoche ?? null);
-	const several = useTable((s) => s.asientos.length > 1);
+	const noteCount = useTable((s) => s.general?.notes.length ?? 0);
+	const dayNight = useTable((s) => s.general?.designations.dayNight ?? null);
+	const several = useTable((s) => s.seats.length > 1);
 	// Over the network: no sparring, restart and end belong to the host, and
 	// whoever is watching touches nothing of the game.
-	const netRole = useNet((s) => s.papel);
+	const netRole = useNet((s) => s.role);
 	const online = netRole !== null;
-	const canManage = netRole === null || netRole === "anfitrion";
-	const plays = netRole !== "espectador";
+	const canManage = netRole === null || netRole === "host";
+	const plays = netRole !== "spectator";
 	const spectators = useNet(
-		useShallow((s) => s.sala.filter((x) => x.rol === "espectador").map((x) => x.apodo)),
+		useShallow((s) => s.room.filter((x) => x.role === "spectator").map((x) => x.nickname)),
 	);
 	// On Android (also on a tablet) the app is already always full screen.
 	const onAndroid = useIsMobile();
@@ -154,25 +149,25 @@ function DesktopBar({
 			)}
 			<TurnChip />
 			<span className="px-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
-				{mulligan || !turn || turn.numero === 0
+				{mulligan || !turn || turn.number === 0
 					? t("Mulligan")
-					: t("Turn {n} · round {r}", { n: turn.numero, r: turn.ronda })}
+					: t("Turn {n} · round {r}", { n: turn.number, r: turn.round })}
 			</span>
-			{turn && turn.numero > 0 && (
+			{turn && turn.number > 0 && (
 				<span className="text-[11px] text-white/60 tabular-nums">
-					{stopwatch(Number(turn.desdeMs), now)}
+					{stopwatch(Number(turn.sinceMs), now)}
 				</span>
 			)}
 			{dayNight && (
-				<WithTooltip content={dayNight === "dia" ? t("It's day") : t("It's night")}>
+				<WithTooltip content={dayNight === "day" ? t("It's day") : t("It's night")}>
 					<span
 						className={cn(
 							"flex items-center rounded-md px-1 py-0.5",
-							dayNight === "dia" ? "text-amber-300" : "text-indigo-300",
+							dayNight === "day" ? "text-amber-300" : "text-indigo-300",
 						)}
 					>
 						<Icon
-							icon={dayNight === "dia" ? "game-icons:sun" : "game-icons:moon"}
+							icon={dayNight === "day" ? "game-icons:sun" : "game-icons:moon"}
 							className="size-4"
 						/>
 					</span>
@@ -181,9 +176,9 @@ function DesktopBar({
 			{plays && (
 				<>
 					<ControlButton
-						ayuda={paused ? t("Resume") : t("Pause")}
-						onClick={() => void perform({ que: "pausar", si: !paused })}
-						activo={paused}
+						help={paused ? t("Resume") : t("Pause")}
+						onClick={() => void perform({ type: "pause", value: !paused })}
+						isActive={paused}
 					>
 						{paused ? (
 							<Icon icon="lucide:play" className="size-4" />
@@ -193,31 +188,31 @@ function DesktopBar({
 					</ControlButton>
 					<RespondButton />
 					<span className="mx-0.5 h-5 w-px bg-white/15" />
-					<ControlButton ayuda={t("Undo (Ctrl+Z)")} onClick={() => void op.undo()}>
+					<ControlButton help={t("Undo (Ctrl+Z)")} onClick={() => void op.undo()}>
 						<Icon icon="lucide:undo-2" className="size-4" />
 					</ControlButton>
-					<ControlButton ayuda={t("Redo (Ctrl+Y)")} onClick={() => void op.redo()}>
+					<ControlButton help={t("Redo (Ctrl+Y)")} onClick={() => void op.redo()}>
 						<Icon icon="lucide:redo-2" className="size-4" />
 					</ControlButton>
 					<span className="mx-0.5 h-5 w-px bg-white/15" />
-					<ControlButton ayuda={t("Dice and coins")} onClick={() => open({ tipo: "azar" })}>
+					<ControlButton help={t("Dice and coins")} onClick={() => open({ kind: "azar" })}>
 						<Icon icon="game-icons:rolling-dices" className="size-4" />
 					</ControlButton>
 					{commander && (
 						<ControlButton
-							ayuda={t("Commander damage")}
-							onClick={() => open({ tipo: "danoComandante" })}
+							help={t("Commander damage")}
+							onClick={() => open({ kind: "danoComandante" })}
 						>
 							<Icon icon="game-icons:crown" className="size-4" />
 						</ControlButton>
 					)}
-					<ControlButton ayuda={t("Create token")} onClick={() => open({ tipo: "fichas" })}>
+					<ControlButton help={t("Create token")} onClick={() => open({ kind: "fichas" })}>
 						<Icon icon="lucide:square-stack" className="size-4" />
 					</ControlButton>
 				</>
 			)}
 			{spectators.length > 0 && (
-				<TapHelp ayuda={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
+				<TapHelp help={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
 					<span
 						className="flex items-center gap-1 px-1 text-[11px] text-white/70 tabular-nums"
 						role="img"
@@ -229,21 +224,21 @@ function DesktopBar({
 				</TapHelp>
 			)}
 			<ControlButton
-				ayuda={t("Graveyards and exile")}
-				onClick={() => open({ tipo: "zona", jugador: viewing, zona: "cementerio" })}
+				help={t("Graveyards and exile")}
+				onClick={() => open({ kind: "zona", player: viewing, zone: "graveyard" })}
 			>
 				<Icon icon="game-icons:tombstone" className="size-4" />
 			</ControlButton>
 			<ControlButton
-				ayuda={t("Game log")}
-				activo={panel === "registro"}
+				help={t("Game log")}
+				isActive={panel === "registro"}
 				onClick={() => setPanel(panel === "registro" ? null : "registro")}
 			>
 				<Icon icon="lucide:history" className="size-4" />
 			</ControlButton>
 			<ControlButton
-				ayuda={t("Notes")}
-				activo={panel === "notas"}
+				help={t("Notes")}
+				isActive={panel === "notas"}
 				insignia={panel === "notas" ? 0 : noteCount}
 				onClick={() => setPanel(panel === "notas" ? null : "notas")}
 			>
@@ -251,8 +246,8 @@ function DesktopBar({
 			</ControlButton>
 			{(online || several) && (
 				<ControlButton
-					ayuda={t("Chat")}
-					activo={panel === "chat"}
+					help={t("Chat")}
+					isActive={panel === "chat"}
 					insignia={panel === "chat" ? 0 : unread}
 					onClick={() => setPanel(panel === "chat" ? null : "chat")}
 				>
@@ -260,31 +255,31 @@ function DesktopBar({
 				</ControlButton>
 			)}
 			{plays && (
-				<ControlButton ayuda={t("Playmat")} onClick={() => open({ tipo: "tapete" })}>
+				<ControlButton help={t("Playmat")} onClick={() => open({ kind: "tapete" })}>
 					<Icon icon="lucide:image" className="size-4" />
 				</ControlButton>
 			)}
-			<ControlButton ayuda={t("Table settings")} onClick={() => open({ tipo: "ajustes" })}>
+			<ControlButton help={t("Table settings")} onClick={() => open({ kind: "ajustes" })}>
 				<Icon icon="lucide:settings-2" className="size-4" />
 			</ControlButton>
 			{/* With a finger there is no keyboard: the shortcuts button is not shown. */}
 			<ControlButton
-				ayuda={t("Keyboard shortcuts (?)")}
-				onClick={() => open({ tipo: "atajos" })}
+				help={t("Keyboard shortcuts (?)")}
+				onClick={() => open({ kind: "atajos" })}
 				className="[[data-tactil]_&]:hidden"
 			>
 				<Icon icon="lucide:keyboard" className="size-4" />
 			</ControlButton>
 			{!onAndroid && (
-				<ControlButton ayuda={t("Full screen (F11)")} onClick={() => void toggleFullscreen()}>
+				<ControlButton help={t("Full screen (F11)")} onClick={() => void toggleFullscreen()}>
 					<Icon icon="lucide:expand" className="size-4" />
 				</ControlButton>
 			)}
 			<BoardLayoutSelector className="text-white hover:bg-white/10 hover:text-white" />
 			{several && (
 				<ControlButton
-					ayuda={t("Follow the player whose turn it is")}
-					activo={follow}
+					help={t("Follow the player whose turn it is")}
+					isActive={follow}
 					onClick={() => setFollow(!follow)}
 				>
 					<Icon icon="lucide:crosshair" className="size-4" />
@@ -294,23 +289,23 @@ function DesktopBar({
 			<span className="mx-0.5 h-5 w-px bg-white/15" />
 			{canManage && (
 				<>
-					<ControlButton ayuda={t("Restart (same list, new game)")} onClick={onRestart}>
+					<ControlButton help={t("Restart (same list, new game)")} onClick={onRestart}>
 						<Icon icon="lucide:rotate-ccw" className="size-4" />
 					</ControlButton>
-					<ControlButton ayuda={t("End the game")} onClick={() => open({ tipo: "terminar" })}>
+					<ControlButton help={t("End the game")} onClick={() => open({ kind: "terminar" })}>
 						<Icon icon="game-icons:checkered-flag" className="size-4" />
 					</ControlButton>
 				</>
 			)}
 			{!online && (
-				<ControlButton ayuda={t("Edit this deck")} onClick={onEditDeck}>
+				<ControlButton help={t("Edit this deck")} onClick={onEditDeck}>
 					<Icon icon="lucide:pencil" className="size-4" />
 				</ControlButton>
 			)}
-			<ControlButton ayuda={t("Leave the table")} onClick={onLeave}>
+			<ControlButton help={t("Leave the table")} onClick={onLeave}>
 				<Icon icon="lucide:log-out" className="size-4" />
 			</ControlButton>
-			<ControlButton ayuda={t("Hide the bar")} onClick={() => hideBar(true)}>
+			<ControlButton help={t("Hide the bar")} onClick={() => hideBar(true)}>
 				<Icon icon="lucide:chevron-up" className="size-4" />
 			</ControlButton>
 		</div>
@@ -318,7 +313,7 @@ function DesktopBar({
 }
 
 function hideBar(on: boolean) {
-	useUi.getState().setMesa({ barraOculta: on });
+	useUi.getState().setTableSettings({ barHidden: on });
 }
 
 /**
@@ -357,18 +352,13 @@ export function BarTab({ className }: { className?: string }) {
 const MOBILE_BUTTON = "size-9 !min-h-9 !min-w-9";
 
 /** What the mobile bar shows: the turn and the most used buttons; the rest, in "⋯". */
-function MobileBar({
-	className,
-	onSalir: onLeave,
-	onEditarDeck: onEditDeck,
-	onReiniciar: onRestart,
-}: BarProps) {
+function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarProps) {
 	const { t } = useLang();
-	const turn = useTable((s) => s.general?.turno ?? null);
-	const paused = useTable((s) => s.general?.pausada ?? false);
+	const turn = useTable((s) => s.general?.turn ?? null);
+	const paused = useTable((s) => s.general?.paused ?? false);
 	const mulligan = useTable((s) => s.general?.mulligan != null);
-	const commander = useTable((s) => s.formato === "commander");
-	const offset = useNet((s) => s.desfaseMs);
+	const commander = useTable((s) => s.format === "commander");
+	const offset = useNet((s) => s.offsetMs);
 	const [now, setNow] = useState(Date.now() + offset);
 	useEffect(() => {
 		setNow(Date.now() + offset);
@@ -376,20 +366,20 @@ function MobileBar({
 		const i = window.setInterval(() => setNow(Date.now() + offset), 1000);
 		return () => window.clearInterval(i);
 	}, [paused, offset]);
-	const open = useScreen((s) => s.abrir);
+	const open = useScreen((s) => s.open);
 	const viewing = useTable(boardOf);
 	const panel = useScreen((s) => s.panel);
 	const setPanel = useScreen((s) => s.setPanel);
 	const unread = useChat((s) => s.sinLeer);
-	const noteCount = useTable((s) => s.general?.notas.length ?? 0);
-	const several = useTable((s) => s.asientos.length > 1);
-	const dayNight = useTable((s) => s.general?.designaciones.diaNoche ?? null);
-	const netRole = useNet((s) => s.papel);
+	const noteCount = useTable((s) => s.general?.notes.length ?? 0);
+	const several = useTable((s) => s.seats.length > 1);
+	const dayNight = useTable((s) => s.general?.designations.dayNight ?? null);
+	const netRole = useNet((s) => s.role);
 	const online = netRole !== null;
-	const canManage = netRole === null || netRole === "anfitrion";
-	const plays = netRole !== "espectador";
+	const canManage = netRole === null || netRole === "host";
+	const plays = netRole !== "spectator";
 	const spectators = useNet(
-		useShallow((s) => s.sala.filter((x) => x.rol === "espectador").map((x) => x.apodo)),
+		useShallow((s) => s.room.filter((x) => x.role === "spectator").map((x) => x.nickname)),
 	);
 	const onAndroid = useIsMobile();
 	// Upright (~390 dp wide) the bar goes in a single row stuck to the left, up to
@@ -409,42 +399,42 @@ function MobileBar({
 			)}
 			data-tutorial="mesa-barra"
 		>
-			<ControlButton className={MOBILE_BUTTON} ayuda={t("Leave the table")} onClick={onLeave}>
+			<ControlButton className={MOBILE_BUTTON} help={t("Leave the table")} onClick={onLeave}>
 				<Icon icon="lucide:log-out" className="size-[1.125rem]" />
 			</ControlButton>
 			{/* In two lines: whose turn it is does not fit beside the number without taking room from the buttons. */}
 			<span className="flex min-w-16 flex-col justify-center gap-px px-1.5 leading-tight">
-				<TurnChip compacto />
+				<TurnChip compact />
 				<span
 					className={cn(
 						"min-w-0 truncate whitespace-nowrap tabular-nums",
 						several ? "text-[10px] text-white/70" : "text-xs font-medium",
 					)}
 				>
-					{mulligan || !turn || turn.numero === 0
+					{mulligan || !turn || turn.number === 0
 						? t("Mulligan")
-						: t("Turn {n} · round {r}", { n: turn.numero, r: turn.ronda })}
-					{turn && turn.numero > 0 && (
+						: t("Turn {n} · round {r}", { n: turn.number, r: turn.round })}
+					{turn && turn.number > 0 && (
 						<span className={cn("ml-1.5", several ? "text-[10px]" : "text-[11px] text-white/60")}>
-							{stopwatch(Number(turn.desdeMs), now)}
+							{stopwatch(Number(turn.sinceMs), now)}
 						</span>
 					)}
 				</span>
 			</span>
 			{dayNight && (
 				<span
-					className={cn("px-1", dayNight === "dia" ? "text-amber-300" : "text-indigo-300")}
+					className={cn("px-1", dayNight === "day" ? "text-amber-300" : "text-indigo-300")}
 					role="img"
-					aria-label={dayNight === "dia" ? t("It's day") : t("It's night")}
+					aria-label={dayNight === "day" ? t("It's day") : t("It's night")}
 				>
 					<Icon
-						icon={dayNight === "dia" ? "game-icons:sun" : "game-icons:moon"}
+						icon={dayNight === "day" ? "game-icons:sun" : "game-icons:moon"}
 						className="size-4"
 					/>
 				</span>
 			)}
 			{spectators.length > 0 && (
-				<TapHelp ayuda={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
+				<TapHelp help={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
 					<span
 						className="flex items-center gap-1 px-1 text-[11px] text-white/70 tabular-nums"
 						role="img"
@@ -457,18 +447,18 @@ function MobileBar({
 			)}
 			{plays && (
 				<>
-					<ControlButton className={MOBILE_BUTTON} ayuda={t("Undo")} onClick={() => void op.undo()}>
+					<ControlButton className={MOBILE_BUTTON} help={t("Undo")} onClick={() => void op.undo()}>
 						<Icon icon="lucide:undo-2" className="size-[1.125rem]" />
 					</ControlButton>
-					<ControlButton className={MOBILE_BUTTON} ayuda={t("Redo")} onClick={() => void op.redo()}>
+					<ControlButton className={MOBILE_BUTTON} help={t("Redo")} onClick={() => void op.redo()}>
 						<Icon icon="lucide:redo-2" className="size-[1.125rem]" />
 					</ControlButton>
-					<RespondButton compacto={!horizontal} className="!min-h-9 !min-w-9" />
+					<RespondButton compact={!horizontal} className="!min-h-9 !min-w-9" />
 					{horizontal && (
 						<ControlButton
 							className={MOBILE_BUTTON}
-							ayuda={t("Hand")}
-							onClick={() => useScreen.getState().setCapa("mano")}
+							help={t("Hand")}
+							onClick={() => useScreen.getState().setLayer("mano")}
 						>
 							<Icon icon="lucide:hand" className="size-[1.125rem]" />
 						</ControlButton>
@@ -479,14 +469,14 @@ function MobileBar({
 				<>
 					<ControlButton
 						className={MOBILE_BUTTON}
-						ayuda={t("Life")}
-						onClick={() => useScreen.getState().setCapa("vida")}
+						help={t("Life")}
+						onClick={() => useScreen.getState().setLayer("vida")}
 					>
 						<Icon icon="game-icons:hearts" className="size-[1.125rem]" />
 					</ControlButton>
 					<ControlButton
 						className={MOBILE_BUTTON}
-						ayuda={t("Game log")}
+						help={t("Game log")}
 						onClick={() => setPanel(panel === "registro" ? null : "registro")}
 					>
 						<Icon icon="lucide:history" className="size-[1.125rem]" />
@@ -496,14 +486,14 @@ function MobileBar({
 			{horizontal && (online || several) && (
 				<ControlButton
 					className={MOBILE_BUTTON}
-					ayuda={t("Chat")}
+					help={t("Chat")}
 					insignia={panel === "chat" ? 0 : unread}
 					onClick={() => setPanel(panel === "chat" ? null : "chat")}
 				>
 					<Icon icon="lucide:message-square" className="size-[1.125rem]" />
 				</ControlButton>
 			)}
-			{!online && <SparringButton compacto />}
+			{!online && <SparringButton compact />}
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					<Button
@@ -520,12 +510,12 @@ function MobileBar({
 					{!horizontal && (
 						<>
 							{plays && (
-								<DropdownMenuItem onSelect={() => useScreen.getState().setCapa("mano")}>
+								<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("mano")}>
 									<Icon icon="lucide:hand" />
 									{t("Hand")}
 								</DropdownMenuItem>
 							)}
-							<DropdownMenuItem onSelect={() => useScreen.getState().setCapa("vida")}>
+							<DropdownMenuItem onSelect={() => useScreen.getState().setLayer("vida")}>
 								<Icon icon="game-icons:hearts" />
 								{t("Life")}
 							</DropdownMenuItem>
@@ -545,28 +535,28 @@ function MobileBar({
 					)}
 					{plays && (
 						<>
-							<DropdownMenuItem onSelect={() => void perform({ que: "pausar", si: !paused })}>
+							<DropdownMenuItem onSelect={() => void perform({ type: "pause", value: !paused })}>
 								<Icon icon={paused ? "lucide:play" : "lucide:pause"} />
 								{paused ? t("Resume") : t("Pause")}
 							</DropdownMenuItem>
-							<DropdownMenuItem onSelect={() => open({ tipo: "azar" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "azar" })}>
 								<Icon icon="game-icons:rolling-dices" />
 								{t("Dice and coins")}
 							</DropdownMenuItem>
 							{commander && (
-								<DropdownMenuItem onSelect={() => open({ tipo: "danoComandante" })}>
+								<DropdownMenuItem onSelect={() => open({ kind: "danoComandante" })}>
 									<Icon icon="game-icons:crown" />
 									{t("Commander damage")}
 								</DropdownMenuItem>
 							)}
-							<DropdownMenuItem onSelect={() => open({ tipo: "fichas" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "fichas" })}>
 								<Icon icon="lucide:square-stack" />
 								{t("Create token")}
 							</DropdownMenuItem>
 						</>
 					)}
 					<DropdownMenuItem
-						onSelect={() => open({ tipo: "zona", jugador: viewing, zona: "cementerio" })}
+						onSelect={() => open({ kind: "zona", player: viewing, zone: "graveyard" })}
 					>
 						<Icon icon="game-icons:tombstone" />
 						{t("Graveyards and exile")}
@@ -577,12 +567,12 @@ function MobileBar({
 						{noteCount > 0 && <span className="ml-auto tabular-nums">{noteCount}</span>}
 					</DropdownMenuItem>
 					{plays && (
-						<DropdownMenuItem onSelect={() => open({ tipo: "tapete" })}>
+						<DropdownMenuItem onSelect={() => open({ kind: "tapete" })}>
 							<Icon icon="lucide:image" />
 							{t("Playmat")}
 						</DropdownMenuItem>
 					)}
-					<DropdownMenuItem onSelect={() => open({ tipo: "ajustes" })}>
+					<DropdownMenuItem onSelect={() => open({ kind: "ajustes" })}>
 						<Icon icon="lucide:settings-2" />
 						{t("Table settings")}
 					</DropdownMenuItem>
@@ -604,7 +594,7 @@ function MobileBar({
 								<Icon icon="lucide:rotate-ccw" />
 								{t("Restart (same list, new game)")}
 							</DropdownMenuItem>
-							<DropdownMenuItem onSelect={() => open({ tipo: "terminar" })}>
+							<DropdownMenuItem onSelect={() => open({ kind: "terminar" })}>
 								<Icon icon="game-icons:checkered-flag" />
 								{t("End the game")}
 							</DropdownMenuItem>

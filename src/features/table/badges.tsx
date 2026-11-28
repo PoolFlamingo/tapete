@@ -21,27 +21,27 @@ function shortLabel(kind: string): string {
  * toughness, labels, keywords, stack count and the "Stolen" and "Copy" badges
  * (a token that copies another card).
  */
-export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
+export function Badges({ c, me }: { c: CardView; me: number | null }) {
 	const { t } = useLang();
 	const pt = ptOf(c);
-	const players = useTable((s) => s.jugadores);
-	const counters = Object.entries(c.contadores);
-	const stolen = c.controlador !== c.dueno;
-	const isCopy = c.esFicha && c.copiaDe !== null;
+	const players = useTable((s) => s.players);
+	const counters = Object.entries(c.counters);
+	const stolen = c.controller !== c.owner;
+	const isCopy = c.isToken && c.copyOf !== null;
 	const notes = useTable(
-		useShallow((s) => (s.general?.notas ?? NONE).filter((n) => n.carta === c.id)),
+		useShallow((s) => (s.general?.notes ?? NONE).filter((n) => n.card === c.id)),
 	);
 	return (
 		<>
-			{c.etiquetas.length > 0 && (
+			{c.labels.length > 0 && (
 				<div className="pointer-events-none absolute inset-x-0.5 top-[14%] flex flex-col items-center gap-0.5">
-					{c.etiquetas.map((e) => (
+					{c.labels.map((e) => (
 						<span
-							key={e.texto}
+							key={e.text}
 							className="max-w-full truncate rounded px-1 text-[9px] font-semibold text-white shadow"
 							style={{ background: LABEL_COLORS[e.color] ?? "#78716c" }}
 						>
-							{e.texto}
+							{e.text}
 						</span>
 					))}
 				</div>
@@ -82,9 +82,9 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 			)}
 			{(stolen ||
 				isCopy ||
-				c.devolverA !== null ||
-				c.noEndereza ||
-				c.faseFuera ||
+				c.returnTo !== null ||
+				c.doesNotUntap ||
+				c.phasedOut ||
 				notes.length > 0) && (
 				// The two top corners, in a layer that measures the same as the card: `@max-…`
 				// removes the text on a small card and `cqw` splits the width so that those on
@@ -96,36 +96,36 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 						<div className="absolute top-0.5 left-0.5 flex max-w-[50cqw] flex-col items-start gap-0.5">
 							{stolen && (
 								<StatusLabel
-									icono="lucide:hand"
-									texto={c.controlador === me ? t("Stolen") : t("Lent")}
+									icon="lucide:hand"
+									text={c.controller === me ? t("Stolen") : t("Lent")}
 									className="bg-rose-600/90 text-white"
 								/>
 							)}
 							{isCopy && (
 								<StatusLabel
-									icono="lucide:copy"
-									texto={t("Copy##noun")}
+									icon="lucide:copy"
+									text={t("Copy##noun")}
 									className="bg-violet-600/90 text-white"
 								/>
 							)}
 						</div>
 					)}
-					{(c.devolverA !== null || c.noEndereza || c.faseFuera || notes.length > 0) && (
+					{(c.returnTo !== null || c.doesNotUntap || c.phasedOut || notes.length > 0) && (
 						// On the right, what lasts on the card: borrowed control, that it does not
 						// untap, that it is phased out, and its notes.
 						<div className="absolute top-0.5 right-0.5 flex max-w-[45cqw] flex-col items-end gap-0.5">
-							{c.devolverA !== null && (
+							{c.returnTo !== null && (
 								<StatusLabel
-									icono="lucide:clock"
-									texto={players[c.devolverA]?.nombre ?? ""}
+									icon="lucide:clock"
+									text={players[c.returnTo]?.name ?? ""}
 									className="bg-black/80 text-amber-300 ring-1 ring-amber-300/80"
 								/>
 							)}
 							<div className="flex flex-wrap justify-end gap-0.5">
-								{c.noEndereza && (
-									<StatusBadge icono="game-icons:padlock" ayuda={t("Doesn't untap")} />
+								{c.doesNotUntap && (
+									<StatusBadge icon="game-icons:padlock" help={t("Doesn't untap")} />
 								)}
-								{c.faseFuera && <StatusBadge icono="game-icons:portal" ayuda={t("Phase out")} />}
+								{c.phasedOut && <StatusBadge icon="game-icons:portal" help={t("Phase out")} />}
 								{notes.length > 0 && (
 									<Tooltip>
 										<TooltipTrigger asChild>
@@ -139,9 +139,9 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 												<p key={n.id} className="break-words whitespace-pre-wrap">
 													<span
 														className="mr-1 inline-block size-2 rounded-full align-middle"
-														style={{ background: players[n.autor]?.color }}
+														style={{ background: players[n.author]?.color }}
 													/>
-													{n.texto}
+													{n.text}
 												</p>
 											))}
 										</TooltipContent>
@@ -152,9 +152,9 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 					)}
 				</div>
 			)}
-			{c.palabrasClave.length > 0 && (
+			{c.keywords.length > 0 && (
 				<div className="pointer-events-none absolute right-0.5 bottom-[22%] flex max-w-[70%] flex-wrap justify-end gap-0.5">
-					{c.palabrasClave.map((p) => (
+					{c.keywords.map((p) => (
 						<span
 							key={p}
 							className={cn(
@@ -172,20 +172,20 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 				<span
 					className={cn(
 						"pointer-events-none absolute right-0.5 bottom-0.5 rounded px-1 text-[11px] font-bold tabular-nums",
-						pt.cambiada ? "bg-amber-400 text-black" : "bg-black/75 text-white",
+						pt.changed ? "bg-amber-400 text-black" : "bg-black/75 text-white",
 					)}
 				>
 					{pt.f}/{pt.r}
 				</span>
 			)}
-			{c.cantidad > 1 && (
+			{c.amount > 1 && (
 				<span className="pointer-events-none absolute -top-2 -right-2 rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground shadow">
-					×{c.cantidad}
+					×{c.amount}
 				</span>
 			)}
-			{c.habilidad && (
+			{c.ability && (
 				<span className="pointer-events-none absolute inset-x-1 bottom-1 line-clamp-3 rounded bg-black/80 px-1 text-[9px] text-white">
-					{c.habilidad}
+					{c.ability}
 				</span>
 			)}
 		</>
@@ -193,15 +193,7 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 }
 
 /** A label with symbol and text; with a small card, only the symbol. */
-function StatusLabel({
-	icono: icon,
-	texto: text,
-	className,
-}: {
-	icono: string;
-	texto: string;
-	className: string;
-}) {
+function StatusLabel({ icon, text, className }: { icon: string; text: string; className: string }) {
 	return (
 		<span
 			role="img"
@@ -218,7 +210,7 @@ function StatusLabel({
 }
 
 /** A lasting state of the card (does not untap, phased out), with its explanation. */
-function StatusBadge({ icono: icon, ayuda: help }: { icono: string; ayuda: string }) {
+function StatusBadge({ icon, help }: { icon: string; help: string }) {
 	return (
 		<WithTooltip content={help}>
 			<span className="pointer-events-auto flex size-4 items-center justify-center rounded-full bg-black/80 text-amber-300 shadow ring-1 ring-amber-300/80">

@@ -19,18 +19,18 @@ import { useDeck } from "@/stores/deck-store";
  */
 export function SuggestedTranslation({
 	design,
-	cara: face,
-	cambiar: change,
+	face,
+	change,
 }: {
 	design: CardDesign;
-	cara: number;
-	cambiar: (f: (d: CardDesign) => CardDesign) => void;
+	face: number;
+	change: (f: (d: CardDesign) => CardDesign) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const lang = useDeck((st) => st.deck?.settings.designLang ?? "es");
 	const [s, setS] = useState<Suggestion | null>(null);
 	const [searching, setSearching] = useState(false);
-	const key = `${design.card.scryfallId || design.card.externa?.id}:${face}:${lang}`;
+	const key = `${design.card.scryfallId || design.card.external?.id}:${face}:${lang}`;
 	const currentKey = useRef(key);
 	// When the card or face changes, the previous suggestion is no longer valid.
 	useEffect(() => {
@@ -39,11 +39,11 @@ export function SuggestedTranslation({
 	}, [key]);
 	const data = design.card.faces[face];
 	if (!data) return null;
-	if (lang === "en" || !languageInfo(lang).impresas) return null;
+	if (lang === "en" || !languageInfo(lang).printed) return null;
 	const typeValue = byLanguage(data.typeLine, lang);
 	const typeMissing = typeValue === data.typeLine.en && data.typeLine.en !== "";
 	if (!lacksTextIn(design.card, lang) && !typeMissing) return null;
-	const name = languageInfo(lang).nativo;
+	const name = languageInfo(lang).native;
 
 	const search = async () => {
 		setSearching(true);
@@ -109,13 +109,13 @@ export function SuggestedTranslation({
 			)}
 			{s && (
 				<>
-					{s.tipo && s.tipo !== typeValue && (
+					{s.kind && s.kind !== typeValue && (
 						<div className="flex items-center gap-2 text-xs">
 							<span className="min-w-0 flex-1">
 								<span className="text-muted-foreground">{t("Type")}: </span>
-								{s.tipo}
+								{s.kind}
 							</span>
-							<Button size="xs" variant="ghost" onClick={() => s.tipo && applyTypeLine(s.tipo)}>
+							<Button size="xs" variant="ghost" onClick={() => s.kind && applyTypeLine(s.kind)}>
 								{t("Use")}
 							</Button>
 						</div>
@@ -124,22 +124,22 @@ export function SuggestedTranslation({
 						<>
 							<p className="text-[11px] text-muted-foreground">
 								{t("{n} of {total} phrases found; the highlighted ones stay in English.", {
-									n: s.traducidas,
+									n: s.translated,
 									total: s.total,
 								})}
 							</p>
 							<ul className="flex flex-col gap-1">
-								{s.frases.map((f, i) => (
+								{s.sentences.map((f, i) => (
 									<li
 										key={i}
 										className={cn(
 											"rounded px-1.5 py-0.5 text-[11px]",
-											f.traducida
+											f.translated
 												? "bg-emerald-500/10"
 												: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
 										)}
 									>
-										{f.traducida ?? f.en}
+										{f.translated ?? f.en}
 									</li>
 								))}
 							</ul>
@@ -147,7 +147,7 @@ export function SuggestedTranslation({
 								size="xs"
 								variant="outline"
 								className="self-end"
-								onClick={() => applyRules(s.reglas)}
+								onClick={() => applyRules(s.rules)}
 							>
 								{t("Use as rules in {idioma}", { idioma: name })}
 							</Button>

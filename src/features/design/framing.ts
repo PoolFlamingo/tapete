@@ -108,13 +108,13 @@ export const coversHole = (f: ArtFraming) => f.zoom >= 1;
 /** Where the art goes within its slot, for CSS. */
 export type ArtGeometry = {
 	/** Width and height of the image, in % of the slot. */
-	ancho: number;
-	alto: number;
+	width: number;
+	height: number;
 	/** Offset from the slot's corner, in % of the image size (what `translate` asks for). */
 	tx: number;
 	ty: number;
 	/** Rotation in degrees around its center. */
-	giro: number;
+	rotation: number;
 };
 
 /**
@@ -136,10 +136,10 @@ export function artGeometry(
 	const leftEdge = w / 2 - dx - rw / 2;
 	const topEdge = h / 2 - dy - rh / 2;
 	return {
-		ancho: (rw / w) * 100,
-		alto: (rh / h) * 100,
+		width: (rw / w) * 100,
+		height: (rh / h) * 100,
 		tx: (leftEdge / rw) * 100,
 		ty: (topEdge / rh) * 100,
-		giro: f.rotation,
+		rotation: f.rotation,
 	};
 }

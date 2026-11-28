@@ -41,13 +41,13 @@ const PAGE_SIZE = 100;
  * is already loaded.
  */
 export function GeneralHistoryDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
+	isOpen,
+	onClose,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 }) {
-	const { t, mensaje: errorMessage } = useLang();
+	const { t, message: errorMessage } = useLang();
 	const formatDate = useDateFormat();
 	const [rows, setRows] = useState<GameRow[] | null>(null);
 	const [total, setTotal] = useState(0);
@@ -63,9 +63,9 @@ export function GeneralHistoryDialog({
 			setError(null);
 			try {
 				const h = await call("all_games", { limit: PAGE_SIZE, from: start });
-				setRows((old) => (start === 0 ? h.filas : [...(old ?? []), ...h.filas]));
+				setRows((old) => (start === 0 ? h.rows : [...(old ?? []), ...h.rows]));
 				setTotal(h.total);
-				setWins(h.victorias);
+				setWins(h.wins);
 			} catch (e) {
 				// The first page, in its place (with "Retry"); the others, a notice.
 				if (start === 0) setError(e);
@@ -102,40 +102,40 @@ export function GeneralHistoryDialog({
 							className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
 						/>
 						<Input
-							value={filter.texto}
-							onChange={(e) => setFilter({ ...filter, texto: e.target.value })}
+							value={filter.text}
+							onChange={(e) => setFilter({ ...filter, text: e.target.value })}
 							placeholder={t("Search by deck, list, player or note…")}
 							aria-label={t("Search by deck, list, player or note…")}
 							className="h-7 pl-7 text-xs"
 						/>
 					</div>
 					<SelectField<OutcomeFilter>
-						valor={filter.resultado}
-						onChange={(result) => setFilter({ ...filter, resultado: result })}
-						ancho="w-48"
+						value={filter.result}
+						onChange={(result) => setFilter({ ...filter, result: result })}
+						width="w-48"
 						ariaLabel={t("Result")}
-						opciones={[
-							{ valor: "todas", etiqueta: t("All results") },
-							{ valor: "ganadas", etiqueta: t("Wins") },
-							{ valor: "perdidas", etiqueta: t("Losses") },
+						options={[
+							{ value: "todas", label: t("All results") },
+							{ value: "ganadas", label: t("Wins") },
+							{ value: "perdidas", label: t("Losses") },
 						]}
 					/>
 					<SelectField<Format | "todos">
-						valor={filter.formato}
-						onChange={(format) => setFilter({ ...filter, formato: format })}
-						ancho="w-44"
+						value={filter.format}
+						onChange={(format) => setFilter({ ...filter, format: format })}
+						width="w-44"
 						ariaLabel={t("Format")}
-						opciones={[
-							{ valor: "todos", etiqueta: t("All formats") },
-							{ valor: "commander", etiqueta: "Commander" },
-							{ valor: "constructed", etiqueta: t("60 cards") },
-							{ valor: "limited", etiqueta: t("Limited") },
-							{ valor: "libre", etiqueta: t("Free") },
+						options={[
+							{ value: "todos", label: t("All formats") },
+							{ value: "commander", label: "Commander" },
+							{ value: "constructed", label: t("60 cards") },
+							{ value: "limited", label: t("Limited") },
+							{ value: "free", label: t("Free") },
 						]}
 					/>
 				</div>
 				{rows === null ? (
-					<LoadState error={error} onReintentar={() => void load(0)} className="h-56" />
+					<LoadState error={error} onRetry={() => void load(0)} className="h-56" />
 				) : total === 0 ? (
 					<p className="rounded-lg border p-6 text-center text-xs text-muted-foreground">
 						{t("You haven't finished any game yet.")}
@@ -156,12 +156,10 @@ export function GeneralHistoryDialog({
 								{visibleItems.map((f) => (
 									<HistoryRow
 										key={f.id}
-										fila={f}
-										fecha={formatDate(f.terminada)}
-										onBorrar={() => setToDelete(f.id)}
-										onVerRepeticion={(id) =>
-											void viewHistoryReplay(id).then((ok) => ok && onClose())
-										}
+										row={f}
+										date={formatDate(f.finished)}
+										onRemove={() => setToDelete(f.id)}
+										onWatchReplay={(id) => void viewHistoryReplay(id).then((ok) => ok && onClose())}
 									/>
 								))}
 								{visibleItems.length === 0 && (
@@ -193,13 +191,13 @@ export function GeneralHistoryDialog({
 					</>
 				)}
 				<ConfirmDialog
-					abierto={toDelete !== null}
-					onCerrar={() => setToDelete(null)}
-					titulo={t("Delete this game from the history?")}
-					descripcion={t("Its replay is deleted too.")}
-					accion={t("Delete")}
-					destructiva
-					onConfirmar={async () => {
+					isOpen={toDelete !== null}
+					onClose={() => setToDelete(null)}
+					title={t("Delete this game from the history?")}
+					description={t("Its replay is deleted too.")}
+					action={t("Delete")}
+					destructive
+					onConfirm={async () => {
 						if (toDelete === null) return;
 						try {
 							await call("game_delete", { id: toDelete });
@@ -215,34 +213,38 @@ export function GeneralHistoryDialog({
 }
 
 function HistoryRow({
-	fila: row,
-	fecha: formatDate,
-	onBorrar: onDelete,
-	onVerRepeticion: onViewReplay,
+	row,
+	date: formatDate,
+	onRemove: onDelete,
+	onWatchReplay: onViewReplay,
 }: {
-	fila: GameRow;
-	fecha: string;
-	onBorrar: () => void;
-	onVerRepeticion: (id: string) => void;
+	row: GameRow;
+	date: string;
+	onRemove: () => void;
+	onWatchReplay: (id: string) => void;
 }) {
 	const { t } = useLang();
-	const how = WIN_METHODS.find((c) => c.valor === row.como)?.nombre;
-	const seats = row.jugadores.slice(0, MAX_ROW_SEATS);
-	const rest = row.jugadores.length - seats.length;
+	const how = WIN_METHODS.find((c) => c.value === row.how)?.name;
+	const seats = row.players.slice(0, MAX_ROW_SEATS);
+	const rest = row.players.length - seats.length;
 	return (
 		<div className="flex items-start gap-2 p-2 text-xs">
 			<span
 				className={cn(
 					"flex w-20 shrink-0 items-center gap-1 pt-0.5 font-medium",
-					row.gano ? "text-primary" : "text-muted-foreground",
+					row.won ? "text-primary" : "text-muted-foreground",
 				)}
 			>
-				{row.gano && <Icon icon="game-icons:trophy-cup" className="size-3.5" />}
-				{row.gano ? t("Win") : row.puesto === 0 ? "—" : t("Place {puesto}", { puesto: row.puesto })}
+				{row.won && <Icon icon="game-icons:trophy-cup" className="size-3.5" />}
+				{row.won
+					? t("Win")
+					: row.placing === 0
+						? "—"
+						: t("Place {puesto}", { puesto: row.placing })}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				{seats.map((j) => (
-					<HistorySeat key={j.jugador} j={j} solo={row.jugadores.length === 1} />
+					<HistorySeat key={j.player} j={j} solo={row.players.length === 1} />
 				))}
 				{rest > 0 && (
 					<span className="text-[11px] text-muted-foreground">
@@ -254,15 +256,15 @@ function HistoryRow({
 						formatDate,
 						how ? t(how) : null,
 						t("Rounds: {rondas} · Duration: {duracion}", {
-							rondas: row.rondas,
-							duracion: formatDuration(row.duracionMs),
+							rondas: row.rounds,
+							duracion: formatDuration(row.durationMs),
 						}),
 					]
 						.filter(Boolean)
 						.join(" · ")}
 				</span>
 			</span>
-			{row.repetible && (
+			{row.replayable && (
 				<Button size="xs" variant="outline" onClick={() => onViewReplay(row.id)}>
 					{t("Watch replay")}
 				</Button>
@@ -282,21 +284,21 @@ function HistorySeat({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 	return (
 		<span className="flex min-w-0 items-center gap-1.5">
 			<span className="size-2 shrink-0 rounded-full" style={{ background: j.color }} />
-			{!solo && <span className="shrink-0 font-medium">{j.nombre}</span>}
+			{!solo && <span className="shrink-0 font-medium">{j.name}</span>}
 			<span className="truncate">{j.deck || t("Another player's deck")}</span>
-			{j.lista !== "" && (
+			{j.listName !== "" && (
 				<span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
-					{t("List: {lista} · {n} cards", { lista: j.lista, n: j.cartasLista })}
+					{t("List: {lista} · {n} cards", { lista: j.listName, n: j.listCards })}
 				</span>
 			)}
-			{j.lista === "" && j.listaId !== "" && (
+			{j.listName === "" && j.listId !== "" && (
 				<span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
 					{t("List deleted")}
 				</span>
 			)}
-			{!solo && j.puesto > 0 && (
+			{!solo && j.placing > 0 && (
 				<span className="ml-auto shrink-0 text-[10px] text-muted-foreground tabular-nums">
-					{t("Place {puesto}", { puesto: j.puesto })}
+					{t("Place {puesto}", { puesto: j.placing })}
 				</span>
 			)}
 		</span>

@@ -41,17 +41,17 @@ import { useLibrary } from "./store";
  */
 export function PropertiesDialog({
 	id,
-	onCerrar: onClose,
-	onNuevaEtiqueta: onNewTag,
+	onClose,
+	onNewTag,
 }: {
 	id: string | null;
-	onCerrar: () => void;
-	onNuevaEtiqueta: (deckIds: string[]) => void;
+	onClose: () => void;
+	onNewTag: (deckIds: string[]) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const deck = useLibrary((s) => s.decks?.find((d) => d.id === id) ?? null);
-	const det = useLibrary((s) => (id ? s.detalles[id] : undefined));
-	const tags = useLibrary((s) => s.etiquetas);
+	const det = useLibrary((s) => (id ? s.details[id] : undefined));
+	const tags = useLibrary((s) => s.tags);
 	const formatDate = useDateFormat();
 	const money = useMoney();
 	const deckName = useDeckName();
@@ -96,12 +96,12 @@ export function PropertiesDialog({
 			if (clean && clean !== deck.name) {
 				await call("deck_rename", { id: deck.id, name: clean });
 				if (deck.id === useDeck.getState().deck?.id)
-					useDeck.getState().setSinHistorial({ name: clean });
+					useDeck.getState().setWithoutHistory({ name: clean });
 			}
 			if (notes.trim() !== deck.notes) await call("deck_notes_set", { id: deck.id, notes: notes });
 			const next = cover === firstId ? null : cover;
 			if (next !== deck.coverCardId) await call("deck_cover_set", { id: deck.id, card: next });
-			await b.refrescar();
+			await b.refresh();
 			onClose();
 		} catch (e) {
 			toast.error(message(e));
@@ -110,7 +110,7 @@ export function PropertiesDialog({
 
 	return (
 		<Dialog open={id !== null} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog className="sm:max-w-2xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-2xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Deck properties")}</DialogTitle>
 				</DialogHeader>
@@ -147,7 +147,7 @@ export function PropertiesDialog({
 														onClick={() =>
 															void useLibrary
 																.getState()
-																.etiquetar([deck.id], has ? [] : [tag.id], has ? [tag.id] : [])
+																.tag([deck.id], has ? [] : [tag.id], has ? [tag.id] : [])
 														}
 														className={cn(
 															"rounded-full transition-opacity",
@@ -197,9 +197,9 @@ export function PropertiesDialog({
 														{options.map((c) => (
 															<CoverOption
 																key={c.id}
-																carta={c}
-																elegida={c.id === chosen}
-																onElegir={() => setCover(c.id)}
+																card={c}
+																chosen={c.id === chosen}
+																onPick={() => setCover(c.id)}
 															/>
 														))}
 													</div>
@@ -209,7 +209,7 @@ export function PropertiesDialog({
 									</div>
 								</div>
 								<Overview
-									filas={[
+									rows={[
 										[
 											t("Cards"),
 											det
@@ -224,7 +224,7 @@ export function PropertiesDialog({
 													key="colores"
 													className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5"
 												>
-													<ColorIdentityPips colores={det.colorIdentity} />
+													<ColorIdentityPips colors={det.colorIdentity} />
 													{t(colorsName(det.colorIdentity))}
 												</span>
 											) : (
@@ -275,7 +275,7 @@ export function PropertiesDialog({
 					<TabsContent value="partidas" className="flex min-h-0 flex-1 flex-col gap-3">
 						<DeckGames
 							deckId={deck.id}
-							onVerRepeticion={(game) => void viewHistoryReplay(game).then((ok) => ok && onClose())}
+							onWatchReplay={(game) => void viewHistoryReplay(game).then((ok) => ok && onClose())}
 						/>
 						<DialogFooter>
 							<Button size="sm" variant="outline" onClick={onClose}>
@@ -289,7 +289,7 @@ export function PropertiesDialog({
 	);
 }
 
-function Overview({ filas: rows }: { filas: [string, React.ReactNode][] }) {
+function Overview({ rows }: { rows: [string, React.ReactNode][] }) {
 	return (
 		<dl className="flex flex-col gap-1.5 rounded-lg border bg-card/40 p-2.5 text-xs">
 			{rows.map(([k, v]) => (
@@ -303,13 +303,13 @@ function Overview({ filas: rows }: { filas: [string, React.ReactNode][] }) {
 }
 
 function CoverOption({
-	carta: card,
-	elegida: chosen,
-	onElegir: onChoose,
+	card,
+	chosen,
+	onPick: onChoose,
 }: {
-	carta: DeckCard;
-	elegida: boolean;
-	onElegir: () => void;
+	card: DeckCard;
+	chosen: boolean;
+	onPick: () => void;
 }) {
 	const [ref, setRef] = useState<HTMLButtonElement | null>(null);
 	const visible = useVisible(ref);

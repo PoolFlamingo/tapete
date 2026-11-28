@@ -19,7 +19,7 @@ function symbolBackground(symbol: string): string {
 }
 
 /** A Scryfall symbol without the braces (`T`, `2`, `W/U`…), sized to the text. */
-export function ManaSymbol({ simbolo: symbol }: { simbolo: string }) {
+export function ManaSymbol({ symbol }: { symbol: string }) {
 	return (
 		<span
 			role="img"
@@ -41,12 +41,12 @@ export function ManaSymbol({ simbolo: symbol }: { simbolo: string }) {
 }
 
 /** A rules text or a cost, with its symbols painted. */
-export function TextWithSymbols({ texto: text }: { texto: string }) {
+export function TextWithSymbols({ text }: { text: string }) {
 	return (
 		<>
 			{splitSymbols(text).map((t, i) => (
 				// The same text always splits the same way: its position is a stable key.
-				<Fragment key={i}>{t.simbolo ? <ManaSymbol simbolo={t.texto} /> : t.texto}</Fragment>
+				<Fragment key={i}>{t.symbol ? <ManaSymbol symbol={t.text} /> : t.text}</Fragment>
 			))}
 		</>
 	);

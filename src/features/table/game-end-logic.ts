@@ -8,7 +8,7 @@ import type { TeamId } from "@/bindings/TeamId";
  */
 
 /** The minimum from each player needed to know whether there is a winner left. */
-export type PlayerStatus = { eliminado: boolean; equipo: TeamId | null };
+export type PlayerStatus = { eliminated: boolean; team: TeamId | null };
 
 /**
  * Those who would win if it ended now: the only one still standing or, with
@@ -20,12 +20,12 @@ export function standingWinners(
 	state: (id: PlayerId) => PlayerStatus | undefined,
 ): PlayerId[] {
 	if (seats.length < 2) return [];
-	const living = seats.filter((id) => state(id)?.eliminado === false);
+	const living = seats.filter((id) => state(id)?.eliminated === false);
 	if (living.length === 0) return [];
 	if (living.length === 1) return living;
-	const first = state(living[0] ?? 0)?.equipo ?? null;
+	const first = state(living[0] ?? 0)?.team ?? null;
 	if (first === null) return [];
-	return living.every((id) => state(id)?.equipo === first) ? living : [];
+	return living.every((id) => state(id)?.team === first) ? living : [];
 }
 
 /** `1:05` or `1:02:03`: the time of a game. */

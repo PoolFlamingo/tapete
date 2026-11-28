@@ -3,4 +3,4 @@
 /**
  * The card the ghost reacts with.
  */
-export type PhantomCard = { nombre: string, scryfallId: string, coste: string, };
+export type PhantomCard = { name: string, scryfallId: string, cost: string, };

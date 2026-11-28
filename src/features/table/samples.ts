@@ -64,13 +64,13 @@ export function preload(ctx: AudioContext, names: readonly string[]) {
 
 /** Loads the samples of the sounds that are on when opening the table. */
 export function preloadSamples() {
-	const cards = audioMesa((m) => m.sonidoCartas);
+	const cards = audioMesa((m) => m.cardSounds);
 	if (cards) {
 		for (const g of ["barajar", "robar", "girar", "jugar", "mover"] as const) {
 			preload(cards.ctx, SAMPLES[g]);
 		}
 	}
-	const dice = audioMesa((m) => m.sonidoDados);
+	const dice = audioMesa((m) => m.diceSounds);
 	if (dice) {
 		preload(dice.ctx, SAMPLES.golpeDado);
 		preload(dice.ctx, SAMPLES.agitarDados);
@@ -85,7 +85,7 @@ export function preloadSamples() {
 export function playSample(
 	a: Audio,
 	names: readonly string[],
-	o: { t: number; volumen: number; tono?: number; desde?: number; dura?: number },
+	o: { t: number; volume: number; tone?: number; from?: number; lasts?: number },
 ): boolean {
 	preload(a.ctx, names);
 	const lists = names.filter((n) => buffers.has(n));
@@ -93,14 +93,14 @@ export function playSample(
 	if (!buffer) return false;
 	const source = a.ctx.createBufferSource();
 	source.buffer = buffer;
-	source.playbackRate.value = o.tono ?? random(0.96, 1.05);
+	source.playbackRate.value = o.tone ?? random(0.96, 1.05);
 	const gain = a.ctx.createGain();
-	gain.gain.setValueAtTime(o.volumen, o.t);
-	if (o.dura !== undefined) {
-		gain.gain.setValueAtTime(o.volumen, o.t + Math.max(0, o.dura - 0.08));
-		gain.gain.linearRampToValueAtTime(0, o.t + o.dura);
+	gain.gain.setValueAtTime(o.volume, o.t);
+	if (o.lasts !== undefined) {
+		gain.gain.setValueAtTime(o.volume, o.t + Math.max(0, o.lasts - 0.08));
+		gain.gain.linearRampToValueAtTime(0, o.t + o.lasts);
 	}
-	source.connect(gain).connect(a.salida);
-	source.start(o.t, o.desde ?? 0, o.dura);
+	source.connect(gain).connect(a.output);
+	source.start(o.t, o.from ?? 0, o.lasts);
 	return true;
 }

@@ -3,4 +3,4 @@
 /**
  * How many copies are left out of the deck counts because of their mark.
  */
-export type SetAside = { variantes: number, opcionales: number, banquillo: number, copias: number, };
+export type SetAside = { variants: number, optionalOnes: number, sideboard: number, copies: number, };

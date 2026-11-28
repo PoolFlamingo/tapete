@@ -3,4 +3,4 @@
 /**
  * Which of the two copies is more recent.
  */
-export type Newer = "aqui" | "llega" | "igual" | "desconocido";
+export type Newer = "here" | "incoming" | "same" | "unknown";

@@ -14,7 +14,7 @@ use crate::friends::encryption::{Content, Letter};
 /// A message of the conversation, as the frontend paints it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "MensajeAmigo")]
+#[ts(export, rename = "FriendMessage")]
 pub struct Message {
     #[ts(type = "number")]
     pub id: i64,

@@ -4,21 +4,21 @@ import type { PackStyle } from "./PackStyle";
 /**
  * An available frame pack.
  */
-export type PackInfo = { id: string, nombre: string, 
+export type PackInfo = { id: string, name: string, 
 /**
  * `false` for the house one (it cannot be removed).
  */
-importado: boolean, estilos: Array<string>, 
+imported: boolean, styles: Array<string>, 
 /**
  * The pack's own styles (those that are not built in), for picking them.
  */
-estilosPropios: Array<PackStyle>, 
+packStyles: Array<PackStyle>, 
 /**
  * Built-in style the pack does not bring → the own one it is painted with
  * (`Pack::substitute_for`), so that the selector shows the real one.
  */
-sustitutos: { [key in string]: string }, 
+substitutes: { [key in string]: string }, 
 /**
  * Where its images come from, if it says so.
  */
-origen: string | null, };
+origin: string | null, };

@@ -12,9 +12,9 @@ import { call } from "@/lib/ipc";
 export type DeviceSize = "escritorio" | "tableta" | "movil";
 
 export interface FormFactor {
-	tamano: DeviceSize;
+	size: DeviceSize;
 	/** Touched with a finger (there is no hovering mouse or right click). */
-	tactil: boolean;
+	touch: boolean;
 	horizontal: boolean;
 }
 
@@ -33,12 +33,12 @@ export function forcedFormFactor(value: string | undefined): DeviceSize | null {
 }
 
 export interface Measurements {
-	ancho: number;
-	alto: number;
+	width: number;
+	height: number;
 	/** `(pointer: coarse)`: the primary pointer is a finger. */
-	puntero_grueso: boolean;
-	plataforma: Platform | null;
-	forzado: DeviceSize | null;
+	coarsePointer: boolean;
+	platform: Platform | null;
+	forced: DeviceSize | null;
 }
 
 /**
@@ -49,14 +49,14 @@ export interface Measurements {
 export const MOBILE_SHORT_SIDE = 600;
 
 export function formFactorFor(m: Measurements): FormFactor {
-	const realMobile = m.plataforma === "android" || m.plataforma === "ios";
-	const touch = m.puntero_grueso || realMobile || m.forzado !== null;
-	const phoneSized = touch && Math.min(m.ancho, m.alto) < MOBILE_SHORT_SIDE;
-	const size = m.forzado ?? (phoneSized ? "movil" : sizeForWidth(m.ancho));
+	const realMobile = m.platform === "android" || m.platform === "ios";
+	const touch = m.coarsePointer || realMobile || m.forced !== null;
+	const phoneSized = touch && Math.min(m.width, m.height) < MOBILE_SHORT_SIDE;
+	const size = m.forced ?? (phoneSized ? "movil" : sizeForWidth(m.width));
 	return {
-		tamano: size,
-		tactil: touch,
-		horizontal: m.ancho >= m.alto,
+		size: size,
+		touch: touch,
+		horizontal: m.width >= m.height,
 	};
 }
 
@@ -71,11 +71,11 @@ let isBound = false;
 function measure(): FormFactor {
 	const w = typeof window === "undefined" ? undefined : window;
 	return formFactorFor({
-		ancho: w?.innerWidth ?? TABLET_BREAKPOINT,
-		alto: w?.innerHeight ?? 0,
-		puntero_grueso: w?.matchMedia?.("(pointer: coarse)").matches ?? false,
-		plataforma: platform,
-		forzado: import.meta.env.DEV ? forcedFormFactor(import.meta.env.VITE_PB_FORMATO) : null,
+		width: w?.innerWidth ?? TABLET_BREAKPOINT,
+		height: w?.innerHeight ?? 0,
+		coarsePointer: w?.matchMedia?.("(pointer: coarse)").matches ?? false,
+		platform: platform,
+		forced: import.meta.env.DEV ? forcedFormFactor(import.meta.env.VITE_PB_FORMATO) : null,
 	});
 }
 
@@ -83,8 +83,8 @@ function refresh() {
 	const n = measure();
 	if (
 		current &&
-		n.tamano === current.tamano &&
-		n.tactil === current.tactil &&
+		n.size === current.size &&
+		n.touch === current.touch &&
 		n.horizontal === current.horizontal
 	) {
 		return;
@@ -96,8 +96,8 @@ function refresh() {
 function markHtml(f: FormFactor) {
 	if (typeof document === "undefined") return;
 	const root = document.documentElement;
-	root.dataset.formato = f.tamano;
-	if (f.tactil) root.dataset.tactil = "";
+	root.dataset.formato = f.size;
+	if (f.touch) root.dataset.tactil = "";
 	else delete root.dataset.tactil;
 }
 

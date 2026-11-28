@@ -34,27 +34,27 @@ import { completeLanguage, rebuildThumbnails } from "./renumber";
  * come out once. A language the cards are missing is completed first.
  */
 export function PngDialog() {
-	const isOpen = useUi((s) => s.dialogo?.tipo === "exportarPng");
+	const isOpen = useUi((s) => s.dialog?.kind === "exportarPng");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
 }
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	// On Android there are no folders to choose: a ZIP comes out.
 	const mobile = useIsMobile();
 	const cards = useDeck((s) => s.deck?.cards ?? []);
 	const deckLang = useDeck((s) => s.deck?.settings.designLang ?? "es");
-	const selection = useUi((s) => s.seleccion);
+	const selection = useUi((s) => s.selection);
 	const [scope, setScope] = useState<"todo" | "seleccion">(
 		selection.length > 1 ? "seleccion" : "todo",
 	);
 	const [ppi, setPpi] = useState("600");
 	const [languages, setLanguages] = useState<DesignLang[]>([deckLang]);
-	const [progress, setProgress] = useState<{ hechas: number; total: number } | null>(null);
+	const [progress, setProgress] = useState<{ doneCount: number; total: number } | null>(null);
 	const jobId = useRef<number | null>(null);
 
 	const chosenCards = useMemo(() => {
@@ -66,13 +66,13 @@ function Content() {
 		// Android has no folder picker: a ZIP comes out with the same per-language folders, which is
 		// saved or shared.
 		const folder = await chooseImagesDestination({
-			titulo: t("Export images"),
-			nombre: safeName(useDeck.getState().deck?.name ?? "deck", "zip"),
+			title: t("Export images"),
+			name: safeName(useDeck.getState().deck?.name ?? "deck", "zip"),
 		});
 		if (!folder) return;
 		// In the order of the table, not of the clicks.
-		const langs = LANGUAGES.map((i) => i.codigo).filter((l) => languages.includes(l));
-		setProgress({ hechas: 0, total: 0 });
+		const langs = LANGUAGES.map((i) => i.code).filter((l) => languages.includes(l));
+		setProgress({ doneCount: 0, total: 0 });
 		try {
 			// The languages other than Spanish and English, completed first.
 			const ids = new Set(chosenCards.map((c) => c.id));
@@ -91,7 +91,7 @@ function Content() {
 						dpi: Number(ppi),
 						langs,
 					}),
-				(p) => setProgress({ hechas: p.done, total: p.total }),
+				(p) => setProgress({ doneCount: p.done, total: p.total }),
 			);
 			jobId.current = id;
 			const final = await end;
@@ -101,7 +101,7 @@ function Content() {
 				setProgress(null);
 				return;
 			}
-			useUi.getState().anunciar(t("{n} images exported", { n: final.files }));
+			useUi.getState().announce(t("{n} images exported", { n: final.files }));
 			if (folder.startsWith("content://")) {
 				toast.success(t("{n} images exported", { n: final.files }), {
 					action: {
@@ -110,7 +110,7 @@ function Content() {
 					},
 				});
 			}
-			if (useUi.getState().dialogo?.tipo === "exportarPng") useUi.getState().abrir(null);
+			if (useUi.getState().dialog?.kind === "exportarPng") useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setProgress(null);
@@ -122,9 +122,9 @@ function Content() {
 	};
 
 	const running = progress !== null;
-	useCloseGuardState({ enCurso: running, sinGuardar: false });
+	useCloseGuardState({ inProgress: running, unsaved: false });
 	return (
-		<AdaptiveDialog className="sm:max-w-md" ocupado={running} alInterrumpir={cancel}>
+		<AdaptiveDialog className="sm:max-w-md" busy={running} onInterrupt={cancel}>
 			<DialogHeader>
 				<DialogTitle>{t("Export images")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -150,7 +150,7 @@ function Content() {
 						</ToggleGroupItem>
 					</ToggleGroup>
 				)}
-				<Row etiqueta={t("Quality")}>
+				<Row label={t("Quality")}>
 					<ToggleGroup type="single" size="sm" value={ppi} onValueChange={(v) => v && setPpi(v)}>
 						{["300", "600", "900"].map((v) => (
 							<ToggleGroupItem key={v} value={v} className="px-2.5 text-xs">
@@ -164,21 +164,21 @@ function Content() {
 					<div className="grid grid-cols-3 gap-1 p-1">
 						{LANGUAGES.map((i) => (
 							<label
-								key={i.codigo}
+								key={i.code}
 								className="flex min-w-0 items-center gap-1.5 text-xs"
 								lang={i.locale}
 							>
 								<Checkbox
-									checked={languages.includes(i.codigo)}
+									checked={languages.includes(i.code)}
 									disabled={running}
 									onCheckedChange={(v) =>
 										setLanguages((ls) =>
-											v === true ? [...ls, i.codigo] : ls.filter((l) => l !== i.codigo),
+											v === true ? [...ls, i.code] : ls.filter((l) => l !== i.code),
 										)
 									}
 								/>
-								<Flag pais={i.pais} alt="" />
-								<span className="truncate">{i.nativo}</span>
+								<Flag country={i.country} alt="" />
+								<span className="truncate">{i.native}</span>
 							</label>
 						))}
 					</div>
@@ -188,7 +188,7 @@ function Content() {
 						? t("There are no designed cards.")
 						: t("{n} designed cards", { n: chosenCards.length })}
 				</p>
-				{progress && <Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />}
+				{progress && <Progress value={(progress.doneCount * 100) / Math.max(1, progress.total)} />}
 			</div>
 			<DialogFooter>
 				{running ? (

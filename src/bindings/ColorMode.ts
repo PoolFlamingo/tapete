@@ -3,4 +3,4 @@
 /**
  * What the chosen colors mean.
  */
-export type ColorMode = "incluye" | "exactos" | "identidad";
+export type ColorMode = "includes" | "exactly" | "identity";

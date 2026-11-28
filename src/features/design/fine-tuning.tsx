@@ -58,10 +58,10 @@ type OffsetField = "title" | "cost" | "typeLine" | "emblem" | "rules" | "pt" | "
  * bottom of the art.
  */
 export function FineTuningFields({
-	valor: value,
+	value,
 	onChange,
 }: {
-	valor: FineTuning;
+	value: FineTuning;
 	onChange: (f: FineTuning) => void;
 }) {
 	const { t } = useLang();
@@ -92,11 +92,11 @@ export function FineTuningFields({
 				)}
 			</p>
 			<SwitchRow
-				etiqueta={t("Rules: automatic size")}
-				ayuda={t(
+				label={t("Rules: automatic size")}
+				help={t(
 					"The text shrinks just enough to fit and, in frames whose box grows, a little before it eats the art. Off, rules text uses the size you choose and the box grows as needed.",
 				)}
-				valor={value.rulesSize === undefined}
+				value={value.rulesSize === undefined}
 				onChange={(v) => put({ rulesSize: v ? undefined : 1 })}
 			/>
 			{sizes
@@ -104,33 +104,33 @@ export function FineTuningFields({
 				.map(([k, label]) => (
 					<SliderRow
 						key={k}
-						etiqueta={label}
-						valor={Math.round((value[k] ?? 1) * 100)}
+						label={label}
+						value={Math.round((value[k] ?? 1) * 100)}
 						min={50}
 						max={160}
-						paso={5}
-						sufijo="%"
+						step={5}
+						suffix="%"
 						// 100 % is the frame's: it is not stored (except for the rules, where no value means
 						// “automatic”).
 						onChange={(v) => put({ [k]: v === 100 && k !== "rulesSize" ? undefined : v / 100 })}
 					/>
 				))}
 			<SliderRow
-				etiqueta={t("Rules line spacing")}
-				valor={Math.round((value.rulesLineSpacing ?? 1) * 100)}
+				label={t("Rules line spacing")}
+				value={Math.round((value.rulesLineSpacing ?? 1) * 100)}
 				min={70}
 				max={160}
-				paso={5}
-				sufijo="%"
+				step={5}
+				suffix="%"
 				onChange={(v) => put({ rulesLineSpacing: v === 100 ? undefined : v / 100 })}
 			/>
 			<SliderRow
-				etiqueta={t("Footer line spacing")}
-				valor={Math.round((value.footerLineSpacing ?? 1) * 100)}
+				label={t("Footer line spacing")}
+				value={Math.round((value.footerLineSpacing ?? 1) * 100)}
 				min={70}
 				max={160}
-				paso={5}
-				sufijo="%"
+				step={5}
+				suffix="%"
 				onChange={(v) => put({ footerLineSpacing: v === 100 ? undefined : v / 100 })}
 			/>
 			<p className="pt-1 text-xs font-semibold">{t("Position")}</p>
@@ -140,12 +140,12 @@ export function FineTuningFields({
 			{positions.map(([k, label]) => (
 				<SliderRow
 					key={k}
-					etiqueta={label}
-					valor={value[k]}
+					label={label}
+					value={value[k]}
 					min={-3}
 					max={3}
-					paso={0.05}
-					sufijo=" mm"
+					step={0.05}
+					suffix=" mm"
 					onChange={(v) => put({ [k]: v })}
 				/>
 			))}
@@ -156,57 +156,57 @@ export function FineTuningFields({
 				)}
 			</p>
 			<Row
-				apilarEnMovil
-				etiqueta={t("Height follows the text")}
-				ayuda={t(
+				stackOnMobile
+				label={t("Height follows the text")}
+				help={t(
 					"Dynamic: the box grows or shrinks with the text, so cards with little text stay uncluttered. Fixed: always the frame's maximum height. By frame: whatever each frame decides (built-in Classic and Extended are fixed).",
 				)}
 			>
 				<SelectField
-					valor={heightModeOf(value)}
-					opciones={[
-						{ valor: "marco", etiqueta: t("By frame") },
-						{ valor: "dinamica", etiqueta: t("Dynamic") },
-						{ valor: "fija", etiqueta: t("Fixed") },
+					value={heightModeOf(value)}
+					options={[
+						{ value: "marco", label: t("By frame") },
+						{ value: "dinamica", label: t("Dynamic") },
+						{ value: "fija", label: t("Fixed") },
 					]}
 					onChange={(v) => put({ rulesBoxDynamic: v === "marco" ? undefined : v === "dinamica" })}
-					ancho="w-36"
+					width="w-36"
 				/>
 			</Row>
 			<SliderRow
-				etiqueta={t("Rules box height")}
-				valor={value.rulesBoxHeight ?? 0}
+				label={t("Rules box height")}
+				value={value.rulesBoxHeight ?? 0}
 				min={-10}
 				max={10}
-				paso={0.5}
-				sufijo=" mm"
+				step={0.5}
+				suffix=" mm"
 				onChange={(v) => put({ rulesBoxHeight: v === 0 ? undefined : v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Custom art corner radius")}
-				ayuda={t(
+				label={t("Custom art corner radius")}
+				help={t(
 					"The bottom corners of the art window, in the borderless style (Original frames included). At 0 mm, square.",
 				)}
-				valor={value.artRadius !== undefined}
+				value={value.artRadius !== undefined}
 				onChange={(v) => put({ artRadius: v ? 6 : undefined })}
 			/>
 			{value.artRadius !== undefined && (
 				<SliderRow
-					etiqueta={t("Art corner radius")}
-					valor={value.artRadius}
+					label={t("Art corner radius")}
+					value={value.artRadius}
 					min={0}
 					max={20}
-					paso={0.5}
-					sufijo=" mm"
+					step={0.5}
+					suffix=" mm"
 					onChange={(artRadius) => put({ artRadius })}
 				/>
 			)}
 			<SwitchRow
-				etiqueta={t("Custom art fade")}
-				ayuda={t(
+				label={t("Custom art fade")}
+				help={t(
 					"Fades the bottom edge of the art into black. Untouched, the frame's (12 mm with a 7 mm extension on extended). At 0 mm, no fade. The extension lets the art continue below its window as it fades out: it shows wherever the frame doesn't cover it (on extended, beside and below the box).",
 				)}
-				valor={value.artFade !== undefined}
+				value={value.artFade !== undefined}
 				onChange={(v) =>
 					put(
 						v
@@ -218,41 +218,41 @@ export function FineTuningFields({
 			{value.artFade !== undefined && (
 				<>
 					<SliderRow
-						etiqueta={t("Art fade")}
-						valor={value.artFade}
+						label={t("Art fade")}
+						value={value.artFade}
 						min={0}
 						max={25}
-						paso={0.5}
-						sufijo=" mm"
+						step={0.5}
+						suffix=" mm"
 						onChange={(artFade) => put({ artFade })}
 					/>
 					<SliderRow
-						etiqueta={t("Fade extension")}
-						valor={value.artFadeExtension ?? 0}
+						label={t("Fade extension")}
+						value={value.artFadeExtension ?? 0}
 						min={0}
 						max={35}
-						paso={0.5}
-						sufijo=" mm"
+						step={0.5}
+						suffix=" mm"
 						onChange={(v) => put({ artFadeExtension: v === 0 ? undefined : v })}
 					/>
 				</>
 			)}
 			<SwitchRow
-				etiqueta={t("Custom card corners")}
-				ayuda={t(
+				label={t("Custom card corners")}
+				help={t(
 					"Left alone, the card shows rounded and prints with square corners. Custom, it shows and prints the same: at 0 mm, square corners (for sleeves).",
 				)}
-				valor={value.cardRadius !== undefined}
+				value={value.cardRadius !== undefined}
 				onChange={(v) => put({ cardRadius: v ? 0 : undefined })}
 			/>
 			{value.cardRadius !== undefined && (
 				<SliderRow
-					etiqueta={t("Card corner radius")}
-					valor={value.cardRadius}
+					label={t("Card corner radius")}
+					value={value.cardRadius}
 					min={0}
 					max={6}
-					paso={0.25}
-					sufijo=" mm"
+					step={0.25}
+					suffix=" mm"
 					onChange={(cardRadius) => put({ cardRadius })}
 				/>
 			)}

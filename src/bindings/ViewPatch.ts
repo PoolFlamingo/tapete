@@ -8,4 +8,4 @@ import type { ZoneView } from "./ZoneView";
 /**
  * Only what changed.
  */
-export type ViewPatch = { version: number, cartas: Array<CardView>, quitadas: Array<CardId>, zonas: Array<ZoneView>, jugadores: Array<PlayerView>, general: GeneralView | null, };
+export type ViewPatch = { version: number, cards: Array<CardView>, removed: Array<CardId>, zones: Array<ZoneView>, players: Array<PlayerView>, general: GeneralView | null, };

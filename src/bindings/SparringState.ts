@@ -2,4 +2,4 @@
 import type { Intensity } from "./Intensity";
 import type { LoggedReaction } from "./LoggedReaction";
 
-export type SparringState = { intensidad: Intensity, reacciones: Array<LoggedReaction>, };
+export type SparringState = { intensity: Intensity, reactions: Array<LoggedReaction>, };

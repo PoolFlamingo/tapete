@@ -4,4 +4,4 @@ import type { CardOrigin } from "./CardOrigin";
 /**
  * Where a new token comes from.
  */
-export type TokenSource = { "tipo": "delDeck", indice: number, } | { "tipo": "carta", origen: CardOrigin, } | { "tipo": "libre", nombre: string, fuerza: string | null, resistencia: string | null, colores: Array<string>, };
+export type TokenSource = { "type": "fromDeck", index: number, } | { "type": "card", origin: CardOrigin, } | { "type": "free", name: string, power: string | null, toughness: string | null, colors: Array<string>, };

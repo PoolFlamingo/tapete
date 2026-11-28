@@ -10,7 +10,7 @@ export type PackStyle = { id: string,
  * The name by language code, as the pack brings it (the frontend picks that of the interface
  * or, if it is not there, English; otherwise, the id).
  */
-nombres: { [key in string]: string }, 
+names: { [key in string]: string }, 
 /**
  * The built-in one it inherits from (and the one it falls back to without the pack).
  */
@@ -18,4 +18,4 @@ base: DesignStyle,
 /**
  * The variants that can be picked.
  */
-variantes: Array<PackVariant>, };
+variants: Array<PackVariant>, };

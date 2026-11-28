@@ -12,11 +12,11 @@ export const EXIT_DURATION = 200;
  * without animation.
  */
 export function useExitTransition(visible: boolean): {
-	montado: boolean;
-	saliendo: boolean;
-	animar: boolean;
+	mounted: boolean;
+	exiting: boolean;
+	animate: boolean;
 } {
-	const reduceMotion = useUi((s) => s.mesa.reducirAnimaciones);
+	const reduceMotion = useUi((s) => s.table.reduceMotion);
 	const [mounted, setMounted] = useState(visible);
 	const [animate, setAnimate] = useState(false);
 	const before = useRef(visible);
@@ -32,8 +32,8 @@ export function useExitTransition(visible: boolean): {
 		return () => window.clearTimeout(t);
 	}, [visible, reduceMotion]);
 	return {
-		montado: mounted || visible,
-		saliendo: !visible && mounted,
-		animar: animate && !reduceMotion,
+		mounted: mounted || visible,
+		exiting: !visible && mounted,
+		animate: animate && !reduceMotion,
 	};
 }

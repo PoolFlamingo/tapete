@@ -18,21 +18,21 @@ export const MAX_POS = 10_000;
 export type ScreenZone = "biblioteca" | "cementerio" | "exilio" | "mando" | "banquillo";
 
 export type BoardLayout = {
-	tablero: Rect;
+	board: Rect;
 	/**
 	 * Where engine positions are converted to pixels. Without zoom it is the
 	 * battlefield area; with it (`gestures.ts::withView`) it is the enlarged
 	 * battlefield.
 	 */
-	campo: Rect;
+	battlefield: Rect;
 	/** With zoom, the area of the battlefield that is actually visible. */
 	visible?: Rect;
-	mano: Rect;
-	zonas: Record<ScreenZone, Rect>;
+	hand: Rect;
+	zones: Record<ScreenZone, Rect>;
 	/** Size of a battlefield card (untapped). */
-	carta: { w: number; h: number };
+	card: { w: number; h: number };
 	/** Size of a card in the hand and in the zones. */
-	cartaPequena: { w: number; h: number };
+	smallCard: { w: number; h: number };
 };
 
 /**
@@ -78,12 +78,12 @@ export function layoutBoard(
 	// On the battlefield, the card looks somewhat bigger than in the strip.
 	const fh = Math.round(Math.min(battlefield.h * 0.24, 240) * scale);
 	return {
-		tablero: { x: 0, y: 0, w, h },
-		campo: battlefield,
-		mano: hand,
-		zonas: zones,
-		carta: { w: Math.round(fh * ASPECT_RATIO), h: fh },
-		cartaPequena: { w: cw, h: ch },
+		board: { x: 0, y: 0, w, h },
+		battlefield: battlefield,
+		hand: hand,
+		zones: zones,
+		card: { w: Math.round(fh * ASPECT_RATIO), h: fh },
+		smallCard: { w: cw, h: ch },
 	};
 }
 
@@ -116,7 +116,7 @@ export function fan(
 	hand: Rect,
 	n: number,
 	card: { w: number; h: number },
-): { x: number; y: number; giro: number }[] {
+): { x: number; y: number; rotation: number }[] {
 	if (n === 0) return [];
 	const step = n > 1 ? Math.min(card.w * 0.92, (hand.w - card.w) / (n - 1)) : 0;
 	const total = step * (n - 1) + card.w;
@@ -127,7 +127,7 @@ export function fan(
 		return {
 			x: x0 + i * step,
 			y: hand.y + hand.h / 2 + Math.abs(d) * 6,
-			giro: d * Math.min(8, n),
+			rotation: d * Math.min(8, n),
 		};
 	});
 }
@@ -145,40 +145,40 @@ export function fan(
  *   are not painted (not even miniatures); you switch from the seat bar. It is
  *   neither chosen nor remembered: on a phone it is forced (`useBoardLayout`).
  */
-export type BoardLayoutMode = "unico" | "dividido" | "foco" | "rejilla" | "equipos" | "movil";
+export type BoardLayoutMode = "single" | "split" | "focus" | "grid" | "teams" | "mobile";
 
-export type StripSide = "arriba" | "derecha" | "abajo";
+export type StripSide = "top" | "right" | "bottom";
 
 export type BoardLayoutConfig = {
-	modo: BoardLayoutMode;
+	mode: BoardLayoutMode;
 	/** Where the miniature strip goes in `foco`. */
-	tira: StripSide;
+	strip: StripSide;
 	/** In `dividido`, the share the first one gets (0.2–0.8). */
-	proporcion: number;
+	ratio: number;
 	/** In `dividido`, side by side (vertical) or one above the other. */
 	vertical: boolean;
 };
 
 /** The layout forced on mobile: it does not depend on the settings or on how many play. */
 export const MOBILE_BOARD_LAYOUT: BoardLayoutConfig = {
-	modo: "movil",
-	tira: "abajo",
-	proporcion: 0.7,
+	mode: "mobile",
+	strip: "bottom",
+	ratio: 0.7,
 	vertical: true,
 };
 
 export const FACTORY_BOARD_LAYOUT: BoardLayoutConfig = {
-	modo: "unico",
-	tira: "abajo",
-	proporcion: 0.7,
+	mode: "single",
+	strip: "bottom",
+	ratio: 0.7,
 	vertical: true,
 };
 
 /** The modes that make sense with `n` boards (and the teams one, only if there are teams). */
 export function modesFor(n: number, withTeams = false): BoardLayoutMode[] {
-	if (n <= 1) return ["unico"];
-	if (n === 2) return ["unico", "dividido", "foco", "rejilla"];
-	return withTeams ? ["unico", "foco", "rejilla", "equipos"] : ["unico", "foco", "rejilla"];
+	if (n <= 1) return ["single"];
+	if (n === 2) return ["single", "split", "focus", "grid"];
+	return withTeams ? ["single", "focus", "grid", "teams"] : ["single", "focus", "grid"];
 }
 
 /** Gap between boards, in pixels. */
@@ -192,10 +192,10 @@ export function clampRatio(p: number): number {
 }
 
 /** Splits `total` pixels into `n` pieces separated by `GAP`, without overshooting or overlapping. */
-function slices(total: number, n: number): { inicio: number; largo: number }[] {
+function slices(total: number, n: number): { start: number; length: number }[] {
 	const free = Math.max(0, total - GAP * (n - 1));
 	const base = Math.floor(free / n);
-	return Array.from({ length: n }, (_, i) => ({ inicio: i * (base + GAP), largo: base }));
+	return Array.from({ length: n }, (_, i) => ({ start: i * (base + GAP), length: base }));
 }
 
 /** The grid of `n` cells inside `r`: the one that leaves the cells biggest. */
@@ -217,14 +217,14 @@ function gridRects(n: number, r: Rect): Rect[] {
 		const row = Math.floor(i / cols);
 		const inRow = row === rows - 1 ? n - row * cols : cols;
 		// The last row, if not full, is centered.
-		const shift = Math.floor(((cols - inRow) * (xs[0].largo + GAP)) / 2);
+		const shift = Math.floor(((cols - inRow) * (xs[0].length + GAP)) / 2);
 		const x = xs[i % cols];
 		const y = ys[row];
 		cells.push({
-			x: r.x + x.inicio + (row === rows - 1 ? shift : 0),
-			y: r.y + y.inicio,
-			w: x.largo,
-			h: y.largo,
+			x: r.x + x.start + (row === rows - 1 ? shift : 0),
+			y: r.y + y.start,
+			w: x.length,
+			h: y.length,
 		});
 	}
 	return cells;
@@ -246,12 +246,12 @@ export function distribute(
 	teams: (number | null)[] = [],
 ): Rect[] {
 	if (n <= 0) return [];
-	if (c.modo === "movil") return distributeMobile(n, r, large);
-	if (n === 1 || c.modo === "unico") return [r, ...Array.from({ length: n - 1 }, () => EMPTY)];
-	const mode = c.modo === "dividido" && n !== 2 ? "rejilla" : c.modo;
+	if (c.mode === "mobile") return distributeMobile(n, r, large);
+	if (n === 1 || c.mode === "single") return [r, ...Array.from({ length: n - 1 }, () => EMPTY)];
+	const mode = c.mode === "split" && n !== 2 ? "grid" : c.mode;
 	switch (mode) {
-		case "dividido": {
-			const p = clampRatio(c.proporcion);
+		case "split": {
+			const p = clampRatio(c.ratio);
 			if (c.vertical) {
 				const free = r.w - GAP;
 				const a = Math.floor(free * p);
@@ -267,11 +267,11 @@ export function distribute(
 				{ x: r.x, y: r.y + a + GAP, w: r.w, h: free - a },
 			];
 		}
-		case "foco": {
+		case "focus": {
 			const g = Math.max(0, Math.min(n - 1, large));
 			const others = Array.from({ length: n }, (_, i) => i).filter((i) => i !== g);
 			const output: Rect[] = new Array(n);
-			const horizontal = c.tira === "arriba" || c.tira === "abajo";
+			const horizontal = c.strip === "top" || c.strip === "bottom";
 			const side = horizontal ? r.h : r.w;
 			// The strip never takes more than 40 % of the screen.
 			const thickness = Math.floor(
@@ -284,10 +284,10 @@ export function distribute(
 			);
 			let body: Rect;
 			let strip: Rect;
-			if (c.tira === "arriba") {
+			if (c.strip === "top") {
 				strip = { x: r.x, y: r.y, w: r.w, h: thickness };
 				body = { x: r.x, y: r.y + thickness + GAP, w: r.w, h: r.h - thickness - GAP };
-			} else if (c.tira === "abajo") {
+			} else if (c.strip === "bottom") {
 				body = { x: r.x, y: r.y, w: r.w, h: r.h - thickness - GAP };
 				strip = { x: r.x, y: r.y + body.h + GAP, w: r.w, h: thickness };
 			} else {
@@ -298,12 +298,12 @@ export function distribute(
 			const parts = slices(horizontal ? strip.w : strip.h, others.length);
 			others.forEach((i, k) => {
 				output[i] = horizontal
-					? { x: strip.x + parts[k].inicio, y: strip.y, w: parts[k].largo, h: strip.h }
-					: { x: strip.x, y: strip.y + parts[k].inicio, w: strip.w, h: parts[k].largo };
+					? { x: strip.x + parts[k].start, y: strip.y, w: parts[k].length, h: strip.h }
+					: { x: strip.x, y: strip.y + parts[k].start, w: strip.w, h: parts[k].length };
 			});
 			return output;
 		}
-		case "equipos": {
+		case "teams": {
 			// Teammates together: first your own team and then the others by team; those
 			// without a team go at the end, each in its own order.
 			const mine = teams[0] ?? null;
@@ -344,8 +344,8 @@ export const EMPTY: Rect = { x: 0, y: 0, w: 0, h: 0 };
 /** The layout a game of `n` players starts with. */
 export function defaultBoardLayout(n: number, spectator = false): BoardLayoutConfig {
 	// Whoever is only watching has no board of their own: to begin with, all the same size.
-	if (spectator && n >= 2) return { ...FACTORY_BOARD_LAYOUT, modo: "rejilla" };
-	return { ...FACTORY_BOARD_LAYOUT, modo: n <= 1 ? "unico" : n === 2 ? "dividido" : "foco" };
+	if (spectator && n >= 2) return { ...FACTORY_BOARD_LAYOUT, mode: "grid" };
+	return { ...FACTORY_BOARD_LAYOUT, mode: n <= 1 ? "single" : n === 2 ? "split" : "focus" };
 }
 
 /**
@@ -362,8 +362,8 @@ export function boardLayoutFor(
 	spectator = false,
 ): BoardLayoutConfig {
 	const g = saved?.[boardLayoutKey(n, spectator)];
-	if (!g || !modesFor(n, withTeams).includes(g.modo)) return defaultBoardLayout(n, spectator);
-	return { ...FACTORY_BOARD_LAYOUT, ...g, proporcion: clampRatio(g.proporcion) };
+	if (!g || !modesFor(n, withTeams).includes(g.mode)) return defaultBoardLayout(n, spectator);
+	return { ...FACTORY_BOARD_LAYOUT, ...g, ratio: clampRatio(g.ratio) };
 }
 
 /**
@@ -380,6 +380,6 @@ export function boardOrder(seats: number[], me: number | null, local: boolean): 
 /** The ratio corresponding to a pointer at `(x, y)` when dragging the `dividido` separator. */
 export function ratioFromPointer(r: Rect, x: number, y: number, vertical: boolean): number {
 	const length = (vertical ? r.w : r.h) - GAP;
-	if (length <= 0) return FACTORY_BOARD_LAYOUT.proporcion;
+	if (length <= 0) return FACTORY_BOARD_LAYOUT.ratio;
 	return clampRatio(((vertical ? x - r.x : y - r.y) - GAP / 2) / length);
 }

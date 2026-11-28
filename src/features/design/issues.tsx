@@ -11,32 +11,32 @@ import { type WarningLevel, warningLevel, warningText } from "./texts";
 
 /** What changes from one level to another: icon, color and texts. */
 const LEVELS: {
-	nivel: WarningLevel;
-	icono: string;
+	level: WarningLevel;
+	icon: string;
 	color: string;
-	titulo: string;
-	vacio: string;
+	title: string;
+	empty: string;
 }[] = [
 	{
-		nivel: "error",
-		icono: "lucide:octagon-alert",
+		level: "error",
+		icon: "lucide:octagon-alert",
 		color: "text-destructive",
-		titulo: markForTranslation("Errors"),
-		vacio: markForTranslation("There are no errors to show."),
+		title: markForTranslation("Errors"),
+		empty: markForTranslation("There are no errors to show."),
 	},
 	{
-		nivel: "aviso",
-		icono: "lucide:triangle-alert",
+		level: "aviso",
+		icon: "lucide:triangle-alert",
 		color: "text-amber-700 dark:text-amber-400",
-		titulo: markForTranslation("Warnings"),
-		vacio: markForTranslation("There are no warnings to show."),
+		title: markForTranslation("Warnings"),
+		empty: markForTranslation("There are no warnings to show."),
 	},
 	{
-		nivel: "info",
-		icono: "lucide:info",
+		level: "info",
+		icon: "lucide:info",
 		color: "text-muted-foreground",
-		titulo: markForTranslation("Information"),
-		vacio: markForTranslation("There is no information to show."),
+		title: markForTranslation("Information"),
+		empty: markForTranslation("There is no information to show."),
 	},
 ];
 
@@ -56,22 +56,28 @@ const withMouse = (e: { pointerType?: string }) => e.pointerType === "mouse";
  * with no strip, so that the card gets that height.
  */
 export function Issues({
-	avisos: notices,
+	notices,
 	setLang,
-	compacta: compact = false,
+	compact = false,
 }: {
-	avisos: DesignWarning[];
+	notices: DesignWarning[];
 	setLang: (l: DesignLang) => void;
-	compacta?: boolean;
+	compact?: boolean;
 }) {
 	if (compact)
 		return (
 			<div className="flex flex-col items-end" data-tutorial="disenar-incidencias">
 				{LEVELS.map((n) => {
-					const ofThisLevel = notices.filter((a) => warningLevel(a) === n.nivel);
+					const ofThisLevel = notices.filter((a) => warningLevel(a) === n.level);
 					if (ofThisLevel.length === 0) return null;
 					return (
-						<CountBadge key={n.nivel} {...n} avisos={ofThisLevel} setLang={setLang} lado="bottom" />
+						<CountBadge
+							key={n.level}
+							{...n}
+							notices={ofThisLevel}
+							setLang={setLang}
+							side="bottom"
+						/>
 					);
 				})}
 			</div>
@@ -83,9 +89,9 @@ export function Issues({
 		>
 			{LEVELS.map((n) => (
 				<CountBadge
-					key={n.nivel}
+					key={n.level}
 					{...n}
-					avisos={notices.filter((a) => warningLevel(a) === n.nivel)}
+					notices={notices.filter((a) => warningLevel(a) === n.level)}
 					setLang={setLang}
 				/>
 			))}
@@ -94,17 +100,17 @@ export function Issues({
 }
 
 function CountBadge({
-	icono: icon,
+	icon,
 	color,
-	titulo: title,
-	vacio: empty,
-	avisos: notices,
+	title,
+	empty,
+	notices,
 	setLang,
-	lado: side = "top",
+	side = "top",
 }: (typeof LEVELS)[number] & {
-	avisos: DesignWarning[];
+	notices: DesignWarning[];
 	setLang: (l: DesignLang) => void;
-	lado?: "top" | "bottom";
+	side?: "top" | "bottom";
 }) {
 	const { t } = useLang();
 	const [isOpen, setIsOpen] = useState(false);
@@ -186,7 +192,7 @@ function CountBadge({
 								>
 									<Icon icon={icon} className={cn("mt-px size-3.5 shrink-0", color)} />
 									<span className="min-w-0 flex-1">{warningText(a, t)}</span>
-									{a.kind === "faltanLetras" && (
+									{a.kind === "missingFonts" && (
 										<Button size="xs" variant="outline" onClick={() => setLang(a.lang)}>
 											<Icon icon="lucide:download" />
 											{t("Download the fonts")}

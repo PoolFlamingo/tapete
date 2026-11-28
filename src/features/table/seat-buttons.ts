@@ -10,11 +10,11 @@ export function seatButtons(
 	i: number,
 	reorder: (order: number[]) => void,
 	first = 0,
-): { subir: (() => void) | null; bajar: (() => void) | null } {
+): { upload: (() => void) | null; download: (() => void) | null } {
 	const moveUp = orderAfterShift(n, i, -1, first);
 	const moveDown = orderAfterShift(n, i, 1, first);
 	return {
-		subir: moveUp ? () => reorder(moveUp) : null,
-		bajar: moveDown ? () => reorder(moveDown) : null,
+		upload: moveUp ? () => reorder(moveUp) : null,
+		download: moveDown ? () => reorder(moveDown) : null,
 	};
 }

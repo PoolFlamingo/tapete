@@ -9,10 +9,10 @@ import { saveNow, useDeck } from "@/stores/deck-store";
  * “Saved / Saving… / Unsaved / Error saving”, in the top bar. `compacto` (mobile): only the icon;
  * the text is left for the screen reader.
  */
-export function SaveIndicator({ compacto: compact = false }: { compacto?: boolean }) {
-	const { t, mensaje: message } = useLang();
-	const saved = useDeck((s) => s.guardado);
-	const error = useDeck((s) => s.errorGuardado);
+export function SaveIndicator({ compact = false }: { compact?: boolean }) {
+	const { t, message } = useLang();
+	const saved = useDeck((s) => s.saved);
+	const error = useDeck((s) => s.saveError);
 	const name = useDeck((s) => s.deck?.name);
 	if (!name) return null;
 
@@ -20,19 +20,19 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 		saved: (
 			<>
 				<Icon icon="lucide:check" className="size-3.5 text-primary" />
-				<IndicatorText compacto={compact}>{t("Saved")}</IndicatorText>
+				<IndicatorText compact={compact}>{t("Saved")}</IndicatorText>
 			</>
 		),
 		saving: (
 			<>
 				<Icon icon="lucide:loader-2" className="size-3.5 animate-spin" />
-				<IndicatorText compacto={compact}>{t("Saving…")}</IndicatorText>
+				<IndicatorText compact={compact}>{t("Saving…")}</IndicatorText>
 			</>
 		),
 		dirty: compact ? (
 			<>
 				<Icon icon="lucide:circle-dot" className="size-3.5" />
-				<IndicatorText compacto>{t("Unsaved")}</IndicatorText>
+				<IndicatorText compact>{t("Unsaved")}</IndicatorText>
 			</>
 		) : (
 			t("Unsaved")
@@ -40,7 +40,7 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 		error: (
 			<>
 				<Icon icon="lucide:alert-triangle" className="size-3.5 text-destructive" />
-				<IndicatorText compacto={compact}>{t("Couldn't save")}</IndicatorText>
+				<IndicatorText compact={compact}>{t("Couldn't save")}</IndicatorText>
 			</>
 		),
 	}[saved];
@@ -70,6 +70,6 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 	);
 }
 
-function IndicatorText({ compacto: compact, children }: { compacto: boolean; children: string }) {
+function IndicatorText({ compact, children }: { compact: boolean; children: string }) {
 	return compact ? <span className="sr-only">{children}</span> : children;
 }

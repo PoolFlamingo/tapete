@@ -4,8 +4,8 @@ export type TableProgressEvent = { jobId: number,
 /**
  * Which deck is being prepared (of `decks`).
  */
-mazo: number, mazos: number, 
+deck: number, decks: number, 
 /**
  * Cards prepared from that deck.
  */
-hechas: number, total: number, };
+doneCount: number, total: number, };

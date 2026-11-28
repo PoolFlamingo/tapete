@@ -14,15 +14,15 @@ import { useDeck } from "@/stores/deck-store";
 const isCustom = (c: DeckCard) => c.source.kind === "custom";
 
 /** The card to link with: a Scryfall id or one from another source. */
-export type LinkTarget = string | { id: string; fuente?: CardSourceKind | null };
+export type LinkTarget = string | { id: string; source?: CardSourceKind | null };
 
 /**
  * Does linking `c` with `destination` change its card? Then its design (made with the previous
  * one's data) is no longer valid.
  */
 export function changesCard(c: DeckCard, destination: LinkTarget): boolean {
-	const d = typeof destination === "string" ? { id: destination, fuente: null } : destination;
-	return d.fuente ? externalRefOf(c) !== `${d.fuente}:${d.id}` : scryfallIdOf(c) !== d.id;
+	const d = typeof destination === "string" ? { id: destination, source: null } : destination;
+	return d.source ? externalRefOf(c) !== `${d.source}:${d.id}` : scryfallIdOf(c) !== d.id;
 }
 
 /**
@@ -37,15 +37,15 @@ export async function link(
 	destination: LinkTarget,
 	imageLanguage?: string | null,
 ): Promise<string> {
-	const d = typeof destination === "string" ? { id: destination, fuente: null } : destination;
-	const meta = d.fuente
-		? await call("card_link_external", { source: d.fuente, id: d.id })
+	const d = typeof destination === "string" ? { id: destination, source: null } : destination;
+	const meta = d.source
+		? await call("card_link_external", { source: d.source, id: d.id })
 		: await call("card_link", { scryfallId: d.id });
-	const source: CardSource = d.fuente
-		? { kind: "custom", externa: { fuente: d.fuente, id: d.id } }
+	const source: CardSource = d.source
+		? { kind: "custom", external: { source: d.source, id: d.id } }
 		: { kind: "custom", scryfallId: d.id };
 	const blob = useDeck.getState().deck?.cards.find((c) => c.id === id)?.front?.blob;
-	useDeck.getState().setCartas((cs) =>
+	useDeck.getState().setCards((cs) =>
 		cs.map((c) =>
 			isCustom(c) && (c.id === id || (blob && c.front?.blob === blob))
 				? {
@@ -73,7 +73,7 @@ export function unlink(id: string) {
 	const blob = useDeck.getState().deck?.cards.find((c) => c.id === id)?.front?.blob;
 	useDeck
 		.getState()
-		.setCartas((cs) =>
+		.setCards((cs) =>
 			cs.map((c) =>
 				isCustom(c) && (c.id === id || (blob && c.front?.blob === blob))
 					? { ...c, source: { kind: "custom" } }
@@ -94,4 +94,4 @@ export function customCardsByImage(ids?: string[]): DeckCard[] {
 }
 
 export const isLinked = (c: DeckCard) =>
-	c.source.kind === "custom" && (!!c.source.scryfallId || !!c.source.externa);
+	c.source.kind === "custom" && (!!c.source.scryfallId || !!c.source.external);

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { CardView } from "@/bindings/CardView";
 import { revealedTopCard } from "../library-top";
 
-const card = (id: number, revealed: boolean) => ({ id, revelada: revealed }) as unknown as CardView;
+const card = (id: number, revealed: boolean) => ({ id, revealed: revealed }) as unknown as CardView;
 
 function table(visible: boolean, revealed: boolean, always = false) {
 	return {
-		jugadores: { 0: { deArribaRevelada: always } },
-		zonas: { "0:biblioteca": { visibles: visible ? [[0, 7]] : [] } },
-		cartas: { 7: card(7, revealed) },
+		players: { 0: { topRevealed: always } },
+		zones: { "0:library": { visible: visible ? [[0, 7]] : [] } },
+		cards: { 7: card(7, revealed) },
 	} as never;
 }
 

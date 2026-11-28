@@ -3,4 +3,4 @@
 /**
  * How it was played.
  */
-export type GameMode = "solitario" | "local" | "enLinea";
+export type GameMode = "solo" | "local" | "online";

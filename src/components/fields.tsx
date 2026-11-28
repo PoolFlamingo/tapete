@@ -23,22 +23,22 @@ import { cn } from "@/lib/utils";
 /** A collapsible section; it remembers whether it was open. */
 export function FieldSection({
 	id,
-	titulo: title,
-	icono: icon,
+	title,
+	icon,
 	children,
-	abiertaAlPrincipio: openAtStart = true,
+	openAtStart = true,
 	extra,
-	fija: fixed = false,
+	fixed = false,
 }: {
 	id: string;
-	titulo: string;
-	icono?: ReactNode;
+	title: string;
+	icon?: ReactNode;
 	children: ReactNode;
-	abiertaAlPrincipio?: boolean;
+	openAtStart?: boolean;
 	extra?: ReactNode;
 	/** Always open and without a collapse button (it is already inside its own screen: the
 	 *  Settings section on a phone). */
-	fija?: boolean;
+	fixed?: boolean;
 }) {
 	const key = `proxybuilder.seccion.${id}`;
 	const [isOpen, setIsOpen] = useState(() => {
@@ -94,19 +94,19 @@ export function FieldSection({
  * instead of being cut off with “…”. Nothing changes on desktop.
  */
 export function Row({
-	etiqueta: label,
-	ayuda: help,
+	label,
+	help,
 	children,
 	htmlFor,
 	className,
-	apilarEnMovil: stackOnMobile = false,
+	stackOnMobile = false,
 }: {
-	etiqueta: string;
-	ayuda?: string;
+	label: string;
+	help?: string;
 	children: ReactNode;
 	htmlFor?: string;
 	className?: string;
-	apilarEnMovil?: boolean;
+	stackOnMobile?: boolean;
 }) {
 	const text = (
 		<label
@@ -144,28 +144,28 @@ export function Row({
  * Enter; anything that is not a number or is out of range reverts to what was there.
  */
 export function NumberField({
-	valor: value,
+	value,
 	onChange,
 	min,
 	max,
-	paso: step = 0.1,
-	sufijo: suffix,
-	ancho: width = "w-20",
+	step = 0.1,
+	suffix,
+	width = "w-20",
 	id,
-	vacioEsNulo: emptyIsNull,
+	emptyIsNull,
 	placeholder,
 	ariaLabel,
 }: {
-	valor: number | null;
+	value: number | null;
 	onChange: (v: number | null) => void;
 	min?: number;
 	max?: number;
-	paso?: number;
-	sufijo?: string;
-	ancho?: string;
+	step?: number;
+	suffix?: string;
+	width?: string;
 	id?: string;
 	/** Leaving it empty means `null` (e.g. “Split every N sheets”). */
-	vacioEsNulo?: boolean;
+	emptyIsNull?: boolean;
 	placeholder?: string;
 	ariaLabel?: string;
 }) {
@@ -221,44 +221,44 @@ export function NumberField({
 }
 
 export function SwitchRow({
-	etiqueta: label,
-	ayuda: help,
-	valor: value,
+	label,
+	help,
+	value,
 	onChange,
-	deshabilitado: isDisabled,
+	disabled: isDisabled,
 }: {
-	etiqueta: string;
-	ayuda?: string;
-	valor: boolean;
+	label: string;
+	help?: string;
+	value: boolean;
 	onChange: (v: boolean) => void;
-	deshabilitado?: boolean;
+	disabled?: boolean;
 }) {
 	const id = useId();
 	return (
-		<Row etiqueta={label} ayuda={help} htmlFor={id}>
+		<Row label={label} help={help} htmlFor={id}>
 			<Switch id={id} checked={value} onCheckedChange={onChange} disabled={isDisabled} />
 		</Row>
 	);
 }
 
-export type SelectOption<V extends string> = { valor: V; etiqueta: string; grupo?: string };
+export type SelectOption<V extends string> = { value: V; label: string; group?: string };
 
 export function SelectField<V extends string>({
-	valor: value,
-	opciones: options,
+	value,
+	options,
 	onChange,
-	ancho: width = "w-36",
+	width = "w-36",
 	ariaLabel,
 }: {
-	valor: V;
-	opciones: SelectOption<V>[];
+	value: V;
+	options: SelectOption<V>[];
 	onChange: (v: V) => void;
-	ancho?: string;
+	width?: string;
 	ariaLabel?: string;
 }) {
 	const groups = new Map<string, SelectOption<V>[]>();
 	for (const o of options) {
-		const g = o.grupo ?? "";
+		const g = o.group ?? "";
 		groups.set(g, [...(groups.get(g) ?? []), o]);
 	}
 	return (
@@ -271,8 +271,8 @@ export function SelectField<V extends string>({
 					<SelectGroup key={g || "_"}>
 						{g && <SelectLabel className="text-[10px] uppercase">{g}</SelectLabel>}
 						{ops.map((o) => (
-							<SelectItem key={o.valor} value={o.valor} className="text-xs">
-								{o.etiqueta}
+							<SelectItem key={o.value} value={o.value} className="text-xs">
+								{o.label}
 							</SelectItem>
 						))}
 					</SelectGroup>
@@ -284,24 +284,24 @@ export function SelectField<V extends string>({
 
 /** A slider with its number beside it. */
 export function SliderRow({
-	etiqueta: label,
-	valor: value,
+	label,
+	value,
 	onChange,
-	onSoltar: onRelease,
+	onDrop: onRelease,
 	min,
 	max,
-	paso: step = 1,
-	sufijo: suffix = "",
+	step = 1,
+	suffix = "",
 }: {
-	etiqueta: string;
-	valor: number;
+	label: string;
+	value: number;
 	onChange: (v: number) => void;
 	/** When the slider is released (for the expensive stuff: requesting a render). */
-	onSoltar?: (v: number) => void;
+	onDrop?: (v: number) => void;
 	min: number;
 	max: number;
-	paso?: number;
-	sufijo?: string;
+	step?: number;
+	suffix?: string;
 }) {
 	return (
 		<div className="flex flex-col gap-1.5">

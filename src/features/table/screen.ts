@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ArrowKind } from "@/bindings/ArrowKind";
 import type { CardId } from "@/bindings/CardId";
 import type { Note } from "@/bindings/Note";
 import type { PlayerId } from "@/bindings/PlayerId";
@@ -12,28 +13,34 @@ import type { Zone } from "@/bindings/Zone";
  */
 
 export type TableDialog =
-	| { tipo: "numero"; titulo: string; inicial: number; hacer: (n: number) => void }
-	| { tipo: "texto"; titulo: string; max: number; hacer: (text: string) => void }
-	| { tipo: "contador"; cartas: CardId[]; temporal?: boolean }
-	| { tipo: "editarContadores"; carta: CardId }
-	| { tipo: "pt"; carta: CardId }
-	| { tipo: "etiqueta"; carta: CardId }
-	| { tipo: "mirar"; de: PlayerId; n: number; desde: Side; modo: "mirar" | "escrutar" | "vigilar" }
-	| { tipo: "buscar"; de: PlayerId; filtro: "todo" | "tierra" }
-	| { tipo: "revelar"; preset?: "descubrir" | "cascada" }
-	| { tipo: "zona"; jugador: PlayerId; zona: Zone }
-	| { tipo: "fichas"; para?: PlayerId }
-	| { tipo: "azar" }
-	| { tipo: "terminar" }
-	| { tipo: "danoComandante" }
-	| { tipo: "atajos" }
+	| { kind: "numero"; title: string; initial: number; run: (n: number) => void }
+	| { kind: "texto"; title: string; max: number; run: (text: string) => void }
+	| { kind: "contador"; cards: CardId[]; temporal?: boolean }
+	| { kind: "editarContadores"; card: CardId }
+	| { kind: "pt"; card: CardId }
+	| { kind: "etiqueta"; card: CardId }
+	| {
+			kind: "mirar";
+			source: PlayerId;
+			n: number;
+			from: Side;
+			mode: "mirar" | "escrutar" | "vigilar";
+	  }
+	| { kind: "buscar"; source: PlayerId; filter: "todo" | "tierra" }
+	| { kind: "revelar"; preset?: "descubrir" | "cascada" }
+	| { kind: "zona"; player: PlayerId; zone: Zone }
+	| { kind: "fichas"; to?: PlayerId }
+	| { kind: "azar" }
+	| { kind: "terminar" }
+	| { kind: "danoComandante" }
+	| { kind: "atajos" }
 	/** Write a note (loose or attached to `carta`) or change `nota`. */
-	| { tipo: "nota"; carta: CardId | null; nota?: Note }
-	| { tipo: "tapete" }
+	| { kind: "nota"; card: CardId | null; note?: Note }
+	| { kind: "tapete" }
 	/** The table settings without leaving the game. */
-	| { tipo: "ajustes" }
+	| { kind: "ajustes" }
 	/** My arrows, to remove just one (right click on the empty battlefield). */
-	| { tipo: "flechas" };
+	| { kind: "flechas" };
 
 /** The side panel's width, in px (the large view moves out of its way). */
 export const PANEL_WIDTH = 320;
@@ -46,23 +53,23 @@ export type MobileLayer = "mano" | "vida";
 
 /** Choose with the next click the card (or player) to attach or point to. */
 export type TargetingMode =
-	| { tipo: "adjuntar"; carta: CardId }
+	| { kind: "adjuntar"; card: CardId }
 	| {
-			tipo: "flecha";
-			de: CardId;
-			flecha: "ataque" | "objetivo";
+			kind: "flecha";
+			source: CardId;
+			arrow: ArrowKind;
 			/** "Together": the other chosen ones, each with its arrow to the same target. */
-			con?: CardId[];
+			others?: CardId[];
 	  }
 	/** Attach this note to the battlefield card that gets clicked. */
-	| { tipo: "nota"; nota: number };
+	| { kind: "nota"; note: number };
 
 export type Drag = {
 	ids: CardId[];
 	/** What goes with them without the pointer carrying it: their attached and stacked cards. */
-	con: CardId[];
+	others: CardId[];
 	/** Where they come from (to return them to their place if not dropped anywhere). */
-	desde: "campo" | "mano" | "zona";
+	from: "campo" | "mano" | "zona";
 	/** The pointer now, relative to the board. */
 	x: number;
 	y: number;
@@ -74,77 +81,77 @@ export type Drag = {
 	 * reaches its place (the move goes to Rust and back), so that it neither
 	 * disappears for a moment nor appears in the previous one.
 	 */
-	soltado?: boolean;
+	dropped?: boolean;
 	/** It was dropped on the battlefield (painted at a battlefield card's size). */
-	alCampo?: boolean;
+	toBattlefield?: boolean;
 };
 
 type ScreenState = {
-	dialogo: TableDialog | null;
-	modo: TargetingMode | null;
-	arrastre: Drag | null;
+	dialog: TableDialog | null;
+	mode: TargetingMode | null;
+	dragging: Drag | null;
 	/** The zone under the mouse (library, graveyard…), for the shortcuts. */
-	zonaSobre: Zone | null;
+	zoneOver: Zone | null;
 	/** Increases every time the playmat changes, so that the board rereads it. */
-	tapeteCambiado: number;
+	playmatChanged: number;
 	/** The open side panel (log, chat or notes). */
 	panel: TablePanel | null;
 	/** On mobile, the open full screen (hand or life). */
-	capa: MobileLayer | null;
+	layer: MobileLayer | null;
 	/**
 	 * In a local game, the player whose hand has been uncovered with the curtain
 	 * (the one responding outside their turn). Switching players covers it again.
 	 */
-	manoMostrada: PlayerId | null;
+	shownHand: PlayerId | null;
 	/** The ghost's card (by name) being pointed at, to see it large. */
-	fantasma: string | null;
+	ghost: string | null;
 	/** The arrow (its place in `general.flechas`) pointed at in "My arrows": highlighted on the table. */
-	flechaResaltada: number | null;
-	setFlechaResaltada: (i: number | null) => void;
+	highlightedArrow: number | null;
+	setHighlightedArrow: (i: number | null) => void;
 	/**
 	 * The board is changing size (the window, the split between tables, a panel): the
 	 * cards go to their new place without sliding, or they lag behind the table and
 	 * seem to tremble.
 	 */
-	redimensionando: boolean;
-	setRedimensionando: (on: boolean) => void;
-	avisarTapete: () => void;
-	setFantasma: (name: string | null) => void;
-	abrir: (d: TableDialog | null) => void;
+	resizing: boolean;
+	setResizing: (on: boolean) => void;
+	notifyPlaymat: () => void;
+	setGhost: (name: string | null) => void;
+	open: (d: TableDialog | null) => void;
 	setPanel: (p: TablePanel | null) => void;
-	setCapa: (c: MobileLayer | null) => void;
-	mostrarMano: (j: PlayerId | null) => void;
-	setModo: (m: TargetingMode | null) => void;
-	setArrastre: (a: Drag | null) => void;
-	setZonaSobre: (z: Zone | null) => void;
+	setLayer: (c: MobileLayer | null) => void;
+	showHand: (j: PlayerId | null) => void;
+	setMode: (m: TargetingMode | null) => void;
+	setDragging: (a: Drag | null) => void;
+	setZoneOver: (z: Zone | null) => void;
 };
 
 export const useScreen = create<ScreenState>((set) => ({
-	dialogo: null,
-	modo: null,
-	arrastre: null,
-	zonaSobre: null,
-	tapeteCambiado: 0,
+	dialog: null,
+	mode: null,
+	dragging: null,
+	zoneOver: null,
+	playmatChanged: 0,
 	panel: null,
-	capa: null,
-	manoMostrada: null,
-	fantasma: null,
-	flechaResaltada: null,
-	setFlechaResaltada: (highlightedArrow) => set({ flechaResaltada: highlightedArrow }),
-	redimensionando: false,
-	setRedimensionando: (resizing) => set({ redimensionando: resizing }),
-	setFantasma: (ghost) => set({ fantasma: ghost }),
-	avisarTapete: () => set((s) => ({ tapeteCambiado: s.tapeteCambiado + 1 })),
-	abrir: (dialog) => set({ dialogo: dialog }),
+	layer: null,
+	shownHand: null,
+	ghost: null,
+	highlightedArrow: null,
+	setHighlightedArrow: (highlightedArrow) => set({ highlightedArrow: highlightedArrow }),
+	resizing: false,
+	setResizing: (resizing) => set({ resizing: resizing }),
+	setGhost: (ghost) => set({ ghost: ghost }),
+	notifyPlaymat: () => set((s) => ({ playmatChanged: s.playmatChanged + 1 })),
+	open: (dialog) => set({ dialog: dialog }),
 	setPanel: (panel) => set({ panel }),
-	setCapa: (layer) => set({ capa: layer }),
-	mostrarMano: (shownHand) => set({ manoMostrada: shownHand }),
-	setModo: (mode) => set({ modo: mode }),
-	setArrastre: (drag) => set({ arrastre: drag }),
-	setZonaSobre: (hoveredZone) => set({ zonaSobre: hoveredZone }),
+	setLayer: (layer) => set({ layer: layer }),
+	showHand: (shownHand) => set({ shownHand: shownHand }),
+	setMode: (mode) => set({ mode: mode }),
+	setDragging: (drag) => set({ dragging: drag }),
+	setZoneOver: (hoveredZone) => set({ zoneOver: hoveredZone }),
 }));
 
 /** Asks for a number with a small dialog and does something with it. */
 export function askNumber(title: string, initial: number, perform: (n: number) => void) {
-	useScreen.getState().abrir({ tipo: "numero", titulo: title, inicial: initial, hacer: perform });
+	useScreen.getState().open({ kind: "numero", title: title, initial: initial, run: perform });
 }

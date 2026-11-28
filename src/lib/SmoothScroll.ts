@@ -143,7 +143,7 @@ export class SmoothScroll {
 
 	private readonly arrowKeys: ArrowKeys = { 37: 1, 38: 1, 39: 1, 40: 1 };
 
-	private que: ScrollQueueItem[] = [];
+	private what: ScrollQueueItem[] = [];
 	private pending = false;
 	private lastScroll = Date.now();
 
@@ -358,7 +358,7 @@ export class SmoothScroll {
 			this.lastScroll = Date.now();
 		}
 
-		this.que.push({
+		this.what.push({
 			x: left,
 			y: top,
 			lastX: left < 0 ? 0.99 : -0.99,
@@ -383,8 +383,8 @@ export class SmoothScroll {
 			let scrollX = 0;
 			let scrollY = 0;
 
-			for (let i = 0; i < this.que.length; i++) {
-				const item = this.que[i];
+			for (let i = 0; i < this.what.length; i++) {
+				const item = this.what[i];
 				const elapsed = now - item.start;
 				const finished = elapsed >= this.options.animationTime;
 
@@ -404,7 +404,7 @@ export class SmoothScroll {
 				item.lastY += y;
 
 				if (finished) {
-					this.que.splice(i, 1);
+					this.what.splice(i, 1);
 					i--;
 				}
 			}
@@ -417,10 +417,10 @@ export class SmoothScroll {
 			}
 
 			if (!left && !top) {
-				this.que = [];
+				this.what = [];
 			}
 
-			if (this.que.length) {
+			if (this.what.length) {
 				this.requestFrame(step, elem, 1000 / this.options.frameRate + 1);
 			} else {
 				this.pending = false;
@@ -755,7 +755,7 @@ export class SmoothScroll {
 		if (this.direction.x !== newX || this.direction.y !== newY) {
 			this.direction.x = newX;
 			this.direction.y = newY;
-			this.que = [];
+			this.what = [];
 			this.lastScroll = 0;
 		}
 	}

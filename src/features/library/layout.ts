@@ -33,17 +33,17 @@ export interface ListColumn {
 	/** Width in px (the name: the minimum; it takes whatever is left over). */
 	px: number;
 	/** If not everything fits, the lowest-numbered ones are removed first. */
-	quitar?: number;
+	remove?: number;
 	/** The ones that stay on mobile, if they fit. */
-	movil?: boolean;
+	mobile?: boolean;
 }
 
 export interface ListOptions {
 	/** There is a checkbox to select. */
-	casillas: boolean;
-	movil: boolean;
+	slots: boolean;
+	mobile: boolean;
 	/** With a finger, the “⋯” button takes more room. */
-	tactil: boolean;
+	touch: boolean;
 }
 
 const CHECKBOX_WIDTH = 28;
@@ -61,20 +61,20 @@ const MIN_MOBILE_NAME = 120;
  * not fit, only the name.
  */
 export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o: ListOptions): C[] {
-	const menu = o.tactil ? TOUCH_MENU : MENU;
+	const menu = o.touch ? TOUCH_MENU : MENU;
 	const measure = (c: C[]) =>
 		COVER_WIDTH +
 		menu +
-		(o.casillas ? CHECKBOX_WIDTH : 0) +
+		(o.slots ? CHECKBOX_WIDTH : 0) +
 		ROW_PADDING +
-		c.reduce((a, x) => a + (o.movil && x.id === "nombre" ? MIN_MOBILE_NAME : x.px), 0) +
+		c.reduce((a, x) => a + (o.mobile && x.id === "nombre" ? MIN_MOBILE_NAME : x.px), 0) +
 		GAP * (c.length + 2);
-	if (o.movil) {
-		const few = all.filter((c) => c.movil || c.id === "nombre");
+	if (o.mobile) {
+		const few = all.filter((c) => c.mobile || c.id === "nombre");
 		return measure(few) <= width ? few : all.filter((c) => c.id === "nombre");
 	}
 	let cols = all;
-	const turn = all.filter((c) => c.quitar).sort((a, b) => (a.quitar ?? 0) - (b.quitar ?? 0));
+	const turn = all.filter((c) => c.remove).sort((a, b) => (a.remove ?? 0) - (b.remove ?? 0));
 	for (const c of turn) {
 		if (measure(cols) <= width) break;
 		cols = cols.filter((x) => x !== c);
@@ -84,8 +84,8 @@ export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o:
 
 /** The `grid-template-columns` of the header and of each row. */
 export function listTemplate(cols: ListColumn[], o: ListOptions): string {
-	const name = (c: ListColumn) => (o.movil ? "minmax(0,1fr)" : `minmax(${c.px}px,1fr)`);
-	return `${o.casillas ? "28px " : ""}40px ${cols
+	const name = (c: ListColumn) => (o.mobile ? "minmax(0,1fr)" : `minmax(${c.px}px,1fr)`);
+	return `${o.slots ? "28px " : ""}40px ${cols
 		.map((c) => (c.id === "nombre" ? name(c) : `${c.px}px`))
-		.join(" ")} ${o.tactil ? `${TOUCH_MENU}px` : `${MENU}px`}`;
+		.join(" ")} ${o.touch ? `${TOUCH_MENU}px` : `${MENU}px`}`;
 }

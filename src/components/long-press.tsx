@@ -7,17 +7,17 @@ import { useLongPress } from "@/lib/long-press";
  * already does this, at 700 ms); this is for everything else.
  */
 export function LongPress({
-	alPulsar: onPress,
+	onPress,
 	ms,
-	tolerancia: tolerance,
+	tolerance,
 	children,
 	...rest
 }: Omit<ComponentProps<"div">, "onPointerDown" | "onPointerMove" | "onPointerUp"> & {
-	alPulsar: (x: number, y: number) => void;
+	onPress: (x: number, y: number) => void;
 	ms?: number;
-	tolerancia?: number;
+	tolerance?: number;
 }) {
-	const handlers = useLongPress(onPress, { ms, tolerancia: tolerance });
+	const handlers = useLongPress(onPress, { ms, tolerance: tolerance });
 	return (
 		<div {...rest} {...handlers}>
 			{children}

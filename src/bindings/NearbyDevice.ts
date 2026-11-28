@@ -3,8 +3,8 @@
 /**
  * A device on the local network that is waiting for a deck.
  */
-export type EquipoCerca = { 
+export type NearbyDevice = { 
 /**
  * Its full key.
  */
-id: string, apodo: string, huella: string, };
+id: string, nickname: string, fingerprint: string, };

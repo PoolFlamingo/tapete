@@ -8,8 +8,8 @@ export type Suggestion = {
 /**
  * The type line in the requested language, if some card has it identical.
  */
-tipo: string | null, 
+kind: string | null, 
 /**
  * The rules with what was found in that language and the rest in English.
  */
-reglas: string, frases: Array<SuggestedSentence>, traducidas: number, total: number, };
+rules: string, sentences: Array<SuggestedSentence>, translated: number, total: number, };

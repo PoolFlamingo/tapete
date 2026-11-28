@@ -42,9 +42,9 @@ type LifeTab = "vida" | "veneno" | "comandante";
  * and confirmed by the person.
  */
 export function LifeScreen() {
-	const isOpen = useScreen((s) => s.capa === "vida");
+	const isOpen = useScreen((s) => s.layer === "vida");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setCapa(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setLayer(null)}>
 			{isOpen && <LifeContent />}
 		</Dialog>
 	);
@@ -52,43 +52,43 @@ export function LifeScreen() {
 
 function LifeContent() {
 	const { t } = useLang();
-	const seats = useTable(useShallow((s) => s.asientos));
-	const players = useTable((s) => s.jugadores);
-	const ghost = useTable((s) => s.general?.fantasma ?? null);
-	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE);
-	const showGhost = useUi((s) => s.mesa.fantasma);
-	const teams = useTable((s) => s.general?.equipos);
-	const cards = useTable((s) => s.cartas);
+	const seats = useTable(useShallow((s) => s.seats));
+	const players = useTable((s) => s.players);
+	const ghost = useTable((s) => s.general?.ghost ?? null);
+	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
+	const showGhost = useUi((s) => s.table.ghost);
+	const teams = useTable((s) => s.general?.teams);
+	const cards = useTable((s) => s.cards);
 	const viewing = useTable(boardOf);
 	const commanders = useMemo(() => commandersOf(cards), [cards]);
 	const hasGhost = ghost?.visible === true && showGhost;
-	const [selected, setSelected] = useState<LifeTarget[]>([{ tipo: "jugador", id: viewing }]);
+	const [selected, setSelected] = useState<LifeTarget[]>([{ kind: "jugador", id: viewing }]);
 	const [tab, setTab] = useState<LifeTab>("vida");
 	const [commander, setCommander] = useState<number | null>(null);
 	const [, repaint] = useState(0);
-	const tallyRef = useRef<StatKind>({ que: "vida" });
+	const tallyRef = useRef<StatKind>({ what: "vida" });
 	const targets = useRef(new Map<string, { o: LifeTarget; c: StatKind }>());
 	const currentCommander = commander ?? commanders[0]?.id ?? null;
 	const tally: StatKind =
 		tab === "comandante" && currentCommander !== null
-			? { que: "comandante", comandante: currentCommander }
-			: { que: tab === "veneno" ? "veneno" : "vida" };
+			? { what: "comandante", commander: currentCommander }
+			: { what: tab === "veneno" ? "veneno" : "vida" };
 	tallyRef.current = tally;
 
 	// What a target already has in a count (for commander damage, which does not go below 0).
 	const valueFor = (o: LifeTarget, c: StatKind): number => {
-		if (o.tipo === "fantasma" || o.tipo === "otroFantasma") {
-			const f = o.tipo === "fantasma" ? ghost : others[o.i];
+		if (o.kind === "fantasma" || o.kind === "otroFantasma") {
+			const f = o.kind === "fantasma" ? ghost : others[o.i];
 			if (!f) return 0;
-			if (c.que === "vida") return f.vida;
-			if (c.que === "veneno") return f.veneno ?? 0;
-			return f.danoComandante[c.comandante] ?? 0;
+			if (c.what === "vida") return f.life;
+			if (c.what === "veneno") return f.poison ?? 0;
+			return f.commanderDamage[c.commander] ?? 0;
 		}
 		const j = players[o.id];
 		if (!j) return 0;
-		if (c.que === "vida") return lifeOf(j, teams);
-		if (c.que === "veneno") return j.veneno;
-		return j.danoComandante[c.comandante] ?? 0;
+		if (c.what === "vida") return lifeOf(j, teams);
+		if (c.what === "veneno") return j.poison;
+		return j.commanderDamage[c.commander] ?? 0;
 	};
 	const valueRef = useRef(valueFor);
 	valueRef.current = valueFor;
@@ -106,7 +106,7 @@ function LifeContent() {
 		);
 	}
 	// On closing, whatever was tapped and not sent gets sent.
-	useEffect(() => () => accumulator.current?.vaciar(), []);
+	useEffect(() => () => accumulator.current?.empty(), []);
 
 	const apply = (delta: number) => {
 		// With shared life, a team is a single target even if both are chosen.
@@ -114,25 +114,25 @@ function LifeContent() {
 		for (const o of countedTargets(selected, c, players, teams)) {
 			const key = keyFor(o, c);
 			targets.current.set(key, { o, c });
-			accumulator.current?.sumar(key, delta);
+			accumulator.current?.add(key, delta);
 		}
 	};
 	const pendingFor = (o: LifeTarget) =>
-		accumulator.current?.pendiente(keyFor(countedTarget(o, tally, players, teams), tally)) ?? 0;
+		accumulator.current?.pending(keyFor(countedTarget(o, tally, players, teams), tally)) ?? 0;
 
 	const solo = selected.length === 1 ? selected[0] : undefined;
 	const nameOf = (o: LifeTarget) =>
-		o.tipo === "fantasma"
+		o.kind === "fantasma"
 			? ghostName(t, null, others.length)
-			: o.tipo === "otroFantasma"
+			: o.kind === "otroFantasma"
 				? ghostName(t, o.i, others.length)
-				: (players[o.id]?.nombre ?? "");
+				: (players[o.id]?.name ?? "");
 	const title = tab === "vida" ? t("Life") : tab === "veneno" ? t("Poison") : t("Commander damage");
 
 	return (
 		<AdaptiveDialog
 			className="flex flex-col gap-2.5 sm:max-w-3xl"
-			cambiosSinGuardar={false}
+			unsavedChanges={false}
 			data-tutorial="mesa-pantalla-vida"
 		>
 			<DialogTitle className="sr-only">{title}</DialogTitle>
@@ -178,7 +178,7 @@ function LifeContent() {
 								)}
 							>
 								<Icon icon="game-icons:crown" className="size-4" />
-								{c.nombre}
+								{c.name}
 							</button>
 						))}
 					</div>
@@ -193,7 +193,7 @@ function LifeContent() {
 						{seats.map((id) => {
 							const j = players[id];
 							if (!j) return null;
-							const o: LifeTarget = { tipo: "jugador", id };
+							const o: LifeTarget = { kind: "jugador", id };
 							const sel = selected.some((x) => sameTarget(x, o));
 							const p = pendingFor(o);
 							return (
@@ -205,22 +205,22 @@ function LifeContent() {
 									className={cn(
 										"flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1 text-left text-xs",
 										sel ? "border-primary bg-primary/15" : "bg-muted/40",
-										j.eliminado && "opacity-50",
+										j.eliminated && "opacity-50",
 									)}
 								>
 									<span className="size-3 shrink-0 rounded-full" style={{ background: j.color }} />
 									<span className="flex min-w-0 flex-1 flex-col leading-tight">
-										<span className="truncate font-medium">{j.nombre}</span>
-										<PlayerMarks jugador={id} pequeno />
+										<span className="truncate font-medium">{j.name}</span>
+										<PlayerMarks player={id} small />
 									</span>
-									<StatValue valor={valueFor(o, tally)} pendiente={p} />
+									<StatValue value={valueFor(o, tally)} pending={p} />
 								</button>
 							);
 						})}
 						{hasGhost &&
 							[null, ...others.map((_, i) => i)].map((other) => {
 								const o: LifeTarget =
-									other === null ? { tipo: "fantasma" } : { tipo: "otroFantasma", i: other };
+									other === null ? { kind: "fantasma" } : { kind: "otroFantasma", i: other };
 								const chosen = selected.some((x) => sameTarget(x, o));
 								return (
 									<button
@@ -235,14 +235,14 @@ function LifeContent() {
 									>
 										<Icon icon="game-icons:ghost" className="size-4 shrink-0 opacity-80" />
 										<span className="min-w-0 flex-1 truncate font-medium">{nameOf(o)}</span>
-										<StatValue valor={valueFor(o, tally)} pendiente={pendingFor(o)} />
+										<StatValue value={valueFor(o, tally)} pending={pendingFor(o)} />
 									</button>
 								);
 							})}
 					</div>
 				</ScrollArea>
 				<div className="flex min-w-0 flex-1 items-center justify-center gap-4">
-					<AddButton signo={-1} alSumar={apply} />
+					<AddButton sign={-1} onAdd={apply} />
 					<div className="flex min-w-24 flex-col items-center text-center leading-tight">
 						{solo ? (
 							<>
@@ -268,7 +268,7 @@ function LifeContent() {
 							</>
 						)}
 					</div>
-					<AddButton signo={1} alSumar={apply} />
+					<AddButton sign={1} onAdd={apply} />
 				</div>
 			</div>
 		</AdaptiveDialog>
@@ -276,7 +276,7 @@ function LifeContent() {
 }
 
 /** A player's number in the list, with what is still unsent. */
-function StatValue({ valor: value, pendiente: pending }: { valor: number; pendiente: number }) {
+function StatValue({ value, pending }: { value: number; pending: number }) {
 	return (
 		<span className="flex flex-col items-end leading-none tabular-nums">
 			<b className="text-base">{value + pending}</b>
@@ -295,13 +295,7 @@ function StatValue({ valor: value, pendiente: pending }: { valor: number; pendie
  * The click arriving on release does nothing more (it all goes through the
  * pointer events, which are not lost even if the finger leaves the button).
  */
-function AddButton({
-	signo: sign,
-	alSumar: onAdd,
-}: {
-	signo: 1 | -1;
-	alSumar: (delta: number) => void;
-}) {
+function AddButton({ sign, onAdd }: { sign: 1 | -1; onAdd: (delta: number) => void }) {
 	const { t } = useLang();
 	const last = useRef(onAdd);
 	last.current = onAdd;
@@ -309,19 +303,19 @@ function AddButton({
 	if (holder.current === null) {
 		holder.current = createHoldRepeater(() => last.current(sign * LONG_STEP));
 	}
-	useEffect(() => () => holder.current?.cancelar(), []);
+	useEffect(() => () => holder.current?.cancel(), []);
 	return (
 		<button
 			type="button"
 			aria-label={sign > 0 ? t("Add##sum") : t("Subtract")}
 			onPointerDown={(e) => {
 				e.currentTarget.setPointerCapture(e.pointerId);
-				holder.current?.bajar();
+				holder.current?.download();
 			}}
 			onPointerUp={() => {
-				if (holder.current?.subir()) last.current(sign * TAP_STEP);
+				if (holder.current?.upload()) last.current(sign * TAP_STEP);
 			}}
-			onPointerCancel={() => holder.current?.cancelar()}
+			onPointerCancel={() => holder.current?.cancel()}
 			// touch: holding the finger does not open the system menu (adding ten at a time goes through the pointer).
 			onContextMenu={(e) => e.preventDefault()}
 			className="flex size-24 shrink-0 touch-none items-center justify-center rounded-full border-2 bg-muted/40 text-5xl leading-none font-light select-none active:bg-primary/20"

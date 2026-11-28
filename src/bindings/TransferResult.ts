@@ -5,16 +5,16 @@ import type { OpStatus } from "./OpStatus";
 /**
  * What happened with each deck.
  */
-export type ResultadoPasar = { nombre: string, 
+export type TransferResult = { name: string, 
 /**
  * The just saved deck (receiver).
  */
-deckId: string | null, estado: OpStatus, error: AppError | null, 
+deckId: string | null, state: OpStatus, error: AppError | null, 
 /**
  * Cards still missing their image download (originals only).
  */
-faltanImagenes: number, 
+missingImages: number, 
 /**
  * One that already existed was replaced.
  */
-reemplazado: boolean, };
+replaced: boolean, };

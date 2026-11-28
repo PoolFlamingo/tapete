@@ -4,7 +4,7 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Who played each seat and how they ended up.
  */
-export type HistoryPlayer = { jugador: PlayerId, nombre: string, color: string, 
+export type HistoryPlayer = { player: PlayerId, name: string, color: string, 
 /**
  * The library deck (empty if unknown: a guest online).
  */
@@ -16,12 +16,12 @@ deck: string,
 /**
  * The game list that was used (its id; empty if it was the whole deck).
  */
-listaId: string, 
+listId: string, 
 /**
  * What the list was called then (empty if it was the whole deck).
  */
-lista: string, 
+listName: string, 
 /**
  * How many cards the list had, commanders included (0 if it was the whole deck).
  */
-cartasLista: number, puesto: number, };
+listCards: number, placing: number, };

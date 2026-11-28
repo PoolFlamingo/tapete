@@ -20,4 +20,4 @@ best: string | null, confidence: Confidence,
  * The set, number and language read in the footer (with OCR). The
  * language is the image's: it is saved on linking.
  */
-pie: FooterReading | null, };
+footer: FooterReading | null, };

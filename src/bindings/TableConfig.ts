@@ -10,25 +10,25 @@ import type { Variants } from "./Variants";
 /**
  * What the screen chooses on starting.
  */
-export type TableConfig = { jugadores: Array<TablePlayer>, formato: Format, variantes: Variants, 
+export type TableConfig = { players: Array<TablePlayer>, format: Format, variants: Variants, 
 /**
  * `None`: the format's factory ones.
  */
-opciones: Options | null, intensidad: Intensity, 
+options: Options | null, intensity: Intensity, 
 /**
  * The game's teams (Phase G); the 2HG ones are set up by the engine itself.
  */
-equipos: Array<Team>, 
+teams: Array<Team>, 
 /**
  * "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
  * `None`, a single game.
  */
-alMejorDe?: number, 
+bestOf?: number, 
 /**
  * Who starts the first game (by seat); `None`, it is drawn.
  */
-primero?: PlayerId, 
+first?: PlayerId, 
 /**
  * The extra imagined rivals in solo play, apart from the first.
  */
-fantasmasExtra?: number, };
+extraGhosts?: number, };

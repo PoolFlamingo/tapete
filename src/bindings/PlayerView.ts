@@ -8,13 +8,13 @@ import type { PlayerId } from "./PlayerId";
 import type { Signal } from "./Signal";
 import type { TeamId } from "./TeamId";
 
-export type PlayerView = { id: PlayerId, nombre: string, color: string, equipo: TeamId | null, vida: number, veneno: number, contadores: { [key in string]: number }, danoComandante: { [key in CardId]: number }, lanzamientos: { [key in CardId]: number }, sinCosteExtra: Array<CardId>, tapete: ImageRef | null, mulligans: number, eliminado: Elimination | null, 
+export type PlayerView = { id: PlayerId, name: string, color: string, team: TeamId | null, life: number, poison: number, counters: { [key in string]: number }, commanderDamage: { [key in CardId]: number }, castCount: { [key in CardId]: number }, noExtraCost: Array<CardId>, playmat: ImageRef | null, mulligans: number, eliminated: Elimination | null, 
 /**
  * Has reached a limit (life, poison, commander) and has not been eliminated: the table
  * warns and the person confirms it (G8).
  */
-fueraDeJuego: Cause | null, manoRevelada: boolean, deArribaRevelada: boolean, senal: Signal | null, 
+outOfGame: Cause | null, handRevealed: boolean, topRevealed: boolean, signal: Signal | null, 
 /**
  * The tokens of their deck (only the viewer's).
  */
-fichas: Array<CardOrigin>, dorso: ImageRef, };
+tokens: Array<CardOrigin>, back: ImageRef, };

@@ -4,20 +4,20 @@ import type { Comparison } from "./Comparison";
 /**
  * A card filter (search, dig, at random from the graveyard).
  */
-export type Filter = { noTierra: boolean, 
+export type Filter = { nonLand: boolean, 
 /**
  * `Legendary`, `Basic`, `Snow`…
  */
-supertipo: string | null, 
+supertype: string | null, 
 /**
  * Type or subtype (`Creature`, `Forest`, `Equipment`…).
  */
-tipo: string | null, cmc: [Comparison, number] | null, 
+kind: string | null, cmc: [Comparison, number] | null, 
 /**
  * Any of these colors (`W`, `U`, `B`, `R`, `G`; `C` = colorless).
  */
-colores: Array<string>, 
+colors: Array<string>, 
 /**
  * That the name contains this.
  */
-nombre: string | null, };
+name: string | null, };

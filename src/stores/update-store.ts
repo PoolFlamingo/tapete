@@ -12,17 +12,17 @@ type Step = "inactiva" | "buscando" | "al-dia" | "disponible" | "bajando" | "lis
 
 type UpdateStore = {
 	/** `null` until Rust is asked; `false` in development. */
-	soportada: boolean | null;
+	supported: boolean | null;
 	actual: string | null;
 	/**
 	 * Android: the system installer installs it, which asks for confirmation and relaunches the
 	 * app (there is no «restart»): the texts change.
 	 */
-	instalaElSistema: boolean;
-	paso: Step;
+	systemInstalls: boolean;
+	step: Step;
 	info: UpdateInfo | null;
 	/** 0–100 while downloading; `null` if the size is unknown. */
-	progreso: number | null;
+	progress: number | null;
 	/** The last error (an `AppError`), until the next attempt. */
 	error: unknown;
 	/**
@@ -30,107 +30,107 @@ type UpdateStore = {
 	 * (`useUpdateNotices` launches it). Restarting mid-game would cut it off, and online, for
 	 * everyone.
 	 */
-	alSalirDeLaMesa: boolean;
+	onLeaveTable: boolean;
 	/** Asks Rust whether this computer can update (once). */
-	iniciar: () => Promise<boolean>;
+	start: () => Promise<boolean>;
 	/** Looks for a new version; returns the one found. */
-	buscar: () => Promise<UpdateInfo | null>;
+	search: () => Promise<UpdateInfo | null>;
 	/** Downloads the one found; `true` if it is ready to install. */
-	bajar: () => Promise<boolean>;
+	download: () => Promise<boolean>;
 	/**
 	 * Saves the deck, installs and restarts (on Android, opens the system installer and the step
 	 * goes back to «ready» in case it is cancelled). Throws the error if it fails. With the table
 	 * open it does not install: it leaves it for when you leave it.
 	 */
-	instalar: () => Promise<void>;
+	install: () => Promise<void>;
 };
 
 const BUSY_STEPS: Step[] = ["buscando", "bajando", "instalando"];
 
 export const useUpdate = create<UpdateStore>((set, get) => ({
-	soportada: null,
+	supported: null,
 	actual: null,
-	instalaElSistema: false,
-	paso: "inactiva",
+	systemInstalls: false,
+	step: "inactiva",
 	info: null,
-	progreso: null,
+	progress: null,
 	error: null,
-	alSalirDeLaMesa: false,
+	onLeaveTable: false,
 
-	iniciar: async () => {
-		const { soportada: supported } = get();
+	start: async () => {
+		const { supported } = get();
 		if (supported !== null) return supported;
 		try {
 			const e = await call("update_status", {});
 			set({
-				soportada: e.soportada,
-				actual: e.actual,
-				instalaElSistema: e.instalaElSistema,
+				supported: e.supported,
+				actual: e.current,
+				systemInstalls: e.systemInstalls,
 			});
-			return e.soportada;
+			return e.supported;
 		} catch {
-			set({ soportada: false });
+			set({ supported: false });
 			return false;
 		}
 	},
 
-	buscar: async () => {
-		const { paso: step, info } = get();
+	search: async () => {
+		const { step, info } = get();
 		if (BUSY_STEPS.includes(step)) return null;
 		// Already downloaded: it is not downloaded again until restarting.
 		if (step === "lista") return info;
-		set({ paso: "buscando", error: null });
+		set({ step: "buscando", error: null });
 		try {
 			const next = await call("update_check", {});
-			set({ paso: next ? "disponible" : "al-dia", info: next });
+			set({ step: next ? "disponible" : "al-dia", info: next });
 			return next;
 		} catch (e) {
-			set({ paso: info ? "disponible" : "inactiva", error: e });
+			set({ step: info ? "disponible" : "inactiva", error: e });
 			return null;
 		}
 	},
 
-	bajar: async () => {
-		const { paso: step, info } = get();
+	download: async () => {
+		const { step, info } = get();
 		if (step !== "disponible" || !info) return step === "lista";
-		set({ paso: "bajando", progreso: null, error: null });
+		set({ step: "bajando", progress: null, error: null });
 		const unlisten = await on("update://progress", (p) => {
-			if (p.total > 0) set({ progreso: Math.min(100, Math.round((p.hecho / p.total) * 100)) });
+			if (p.total > 0) set({ progress: Math.min(100, Math.round((p.done / p.total) * 100)) });
 		});
 		try {
 			await call("update_download", { version: info.version });
-			set({ paso: "lista" });
+			set({ step: "lista" });
 			return true;
 		} catch (e) {
-			set({ paso: "disponible", error: e });
+			set({ step: "disponible", error: e });
 			return false;
 		} finally {
 			unlisten();
-			set({ progreso: null });
+			set({ progress: null });
 		}
 	},
 
-	instalar: async () => {
-		const { paso: step, info } = get();
+	install: async () => {
+		const { step, info } = get();
 		if (step !== "lista" || !info) return;
-		if (useTable.getState().activa) {
-			set({ alSalirDeLaMesa: true });
+		if (useTable.getState().isActive) {
+			set({ onLeaveTable: true });
 			return;
 		}
-		set({ paso: "instalando", error: null, alSalirDeLaMesa: false });
+		set({ step: "instalando", error: null, onLeaveTable: false });
 		try {
 			await saveNow();
 			// If it goes well, the app restarts and this does not return.
 			await call("update_install", { version: info.version });
 			// Android: the system installer is open; if the person cancels it, it can be pressed again.
-			if (get().instalaElSistema) set({ paso: "lista" });
+			if (get().systemInstalls) set({ step: "lista" });
 		} catch (e) {
 			// Rust watches for it too: a game the screen did not know about.
 			if (waitsForGame(e)) {
-				set({ paso: "lista", alSalirDeLaMesa: true });
+				set({ step: "lista", onLeaveTable: true });
 				return;
 			}
-			set({ paso: "lista", error: e });
+			set({ step: "lista", error: e });
 			throw e;
 		}
 	},

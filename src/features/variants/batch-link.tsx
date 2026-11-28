@@ -41,32 +41,32 @@ import { customCardsByImage, isLinked, link } from "./link";
  * are selected). Copies with the same image go together (one row per image).
  */
 export function BatchLinkDialog() {
-	const dialog = useUi((s) => s.dialogo);
-	const isOpen = dialog?.tipo === "vincularLote";
-	const ids = dialog?.tipo === "vincularLote" ? dialog.ids : undefined;
-	const selectionOnly = dialog?.tipo === "vincularLote" && !!dialog.soloSeleccion;
+	const dialog = useUi((s) => s.dialog);
+	const isOpen = dialog?.kind === "vincularLote";
+	const ids = dialog?.kind === "vincularLote" ? dialog.ids : undefined;
+	const selectionOnly = dialog?.kind === "vincularLote" && !!dialog.selectionOnly;
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{isOpen && <Content ids={ids} soloSeleccion={selectionOnly} />}
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
+			{isOpen && <Content ids={ids} selectionOnly={selectionOnly} />}
 		</Dialog>
 	);
 }
 
 type LinkRow = {
-	carta: DeckCard;
-	resultado: CardIdentify | null;
-	elegida: string | null;
-	marcada: boolean;
+	card: DeckCard;
+	result: CardIdentify | null;
+	chosen: string | null;
+	marked: boolean;
 };
 
 type Phase = "elegir" | "leyendo" | "revisar" | "aplicando";
 
 const NONE = "__ninguna";
 
-const CONFIDENCE: Record<Confidence, { texto: string; clase: string }> = {
-	exact: { texto: markForTranslation("Exact"), clase: "bg-green-600/90 text-white" },
-	probable: { texto: markForTranslation("Probable"), clase: "bg-amber-500/90 text-black" },
-	none: { texto: markForTranslation("No match"), clase: "bg-muted text-muted-foreground" },
+const CONFIDENCE: Record<Confidence, { text: string; className: string }> = {
+	exact: { text: markForTranslation("Exact"), className: "bg-green-600/90 text-white" },
+	probable: { text: markForTranslation("Probable"), className: "bg-amber-500/90 text-black" },
+	none: { text: markForTranslation("No match"), className: "bg-muted text-muted-foreground" },
 };
 
 /** “~45 s”, “~3 min”. */
@@ -79,14 +79,8 @@ function remainingTime(
 	return t("~{n} min left", { n: Math.round(seconds / 60) });
 }
 
-function Content({
-	ids,
-	soloSeleccion: selectionOnly,
-}: {
-	ids?: string[];
-	soloSeleccion: boolean;
-}) {
-	const { t, mensaje: message } = useLang();
+function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolean }) {
+	const { t, message } = useLang();
 	const fromDeck = useMemo(() => customCardsByImage(), []);
 	const fromSelection = useMemo(() => (ids ? customCardsByImage(ids) : []), [ids]);
 	// The selection only counts if it has some custom card.
@@ -141,7 +135,7 @@ function Content({
 					const sure = r?.confidence === "exact" || r?.confidence === "probable";
 					setRows((fs) => [
 						...fs,
-						{ carta: card, resultado: r, elegida: r?.best ?? null, marcada: !!(sure && r?.best) },
+						{ card: card, result: r, chosen: r?.best ?? null, marked: !!(sure && r?.best) },
 					]);
 				},
 			);
@@ -160,7 +154,7 @@ function Content({
 		if (jobId.current !== null) void call("job_cancel", { jobId: jobId.current });
 	};
 
-	const toLink = rows.filter((f) => f.marcada && f.elegida);
+	const toLink = rows.filter((f) => f.marked && f.chosen);
 	const apply = async () => {
 		setPhase("aplicando");
 		stop.current = false;
@@ -169,15 +163,15 @@ function Content({
 		try {
 			for (const f of toLink) {
 				if (stop.current) break;
-				if (f.elegida) {
-					const c = f.resultado?.candidates.find((x) => x.id === f.elegida);
-					await link(f.carta.id, c ?? f.elegida, f.resultado?.pie?.idioma);
+				if (f.chosen) {
+					const c = f.result?.candidates.find((x) => x.id === f.chosen);
+					await link(f.card.id, c ?? f.chosen, f.result?.footer?.language);
 				}
 				completed++;
 				setProgress({ hechas: completed, total: toLink.length });
 			}
-			useUi.getState().anunciar(t("{n} custom cards linked", { n: completed }));
-			useUi.getState().abrir(null);
+			useUi.getState().announce(t("{n} custom cards linked", { n: completed }));
+			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setPhase("revisar");
@@ -185,27 +179,27 @@ function Content({
 	};
 
 	const change = (blob: string, patch: Partial<LinkRow>) =>
-		setRows((fs) => fs.map((f) => (f.carta.front?.blob === blob ? { ...f, ...patch } : f)));
+		setRows((fs) => fs.map((f) => (f.card.front?.blob === blob ? { ...f, ...patch } : f)));
 
-	const countOf = (c: Confidence) => rows.filter((f) => f.resultado?.confidence === c).length;
-	const visibleItems = filter === "todas" ? rows : rows.filter((f) => !f.marcada);
+	const countOf = (c: Confidence) => rows.filter((f) => f.result?.confidence === c).length;
+	const visibleItems = filter === "todas" ? rows : rows.filter((f) => !f.marked);
 	const seconds =
 		progress.hechas > 0
 			? ((performance.now() - start.current) / 1000 / progress.hechas) *
 				(progress.total - progress.hechas)
 			: Number.NaN;
 	const working = phase === "leyendo" || phase === "aplicando";
-	useCloseGuardState({ enCurso: working, sinGuardar: phase === "revisar" && rows.length > 0 });
+	useCloseGuardState({ inProgress: working, unsaved: phase === "revisar" && rows.length > 0 });
 
 	return (
 		<AdaptiveDialog
 			className="flex max-h-[90vh] flex-col sm:max-w-4xl"
-			ocupado={working}
-			alInterrumpir={() => {
+			busy={working}
+			onInterrupt={() => {
 				cancelReading();
 				stop.current = true;
 			}}
-			cambiosSinGuardar={phase === "revisar" && rows.length > 0}
+			unsavedChanges={phase === "revisar" && rows.length > 0}
 		>
 			<DialogHeader>
 				<DialogTitle>{t("Bulk link")}</DialogTitle>
@@ -240,20 +234,20 @@ function Content({
 					<p className="text-xs font-medium">{t("Which cards do you want to read?")}</p>
 					<div className="grid gap-2 sm:grid-cols-2">
 						<Choice
-							activa={scope === "faltan"}
+							isActive={scope === "faltan"}
 							onClick={() => setScope("faltan")}
-							titulo={t("Only the missing ones")}
-							detalle={t("{n} not linked", { n: missing.length })}
-							deshabilitada={missing.length === 0}
+							title={t("Only the missing ones")}
+							detail={t("{n} not linked", { n: missing.length })}
+							disabled={missing.length === 0}
 						/>
 						<Choice
-							activa={scope === "todas"}
+							isActive={scope === "todas"}
 							onClick={() => setScope("todas")}
-							titulo={t("All of them again")}
-							detalle={t("{n} images, including the ones already linked", {
+							title={t("All of them again")}
+							detail={t("{n} images, including the ones already linked", {
 								n: customCards.length,
 							})}
-							deshabilitada={customCards.length === 0}
+							disabled={customCards.length === 0}
 						/>
 					</div>
 					<label className="flex items-center gap-2 text-xs">
@@ -303,7 +297,7 @@ function Content({
 					</span>
 					<span className="rounded bg-muted px-1.5 py-0.5">
 						{t("No match: {n}", {
-							n: countOf("none") + rows.filter((f) => !f.resultado).length,
+							n: countOf("none") + rows.filter((f) => !f.result).length,
 						})}
 					</span>
 					<ToggleGroup
@@ -330,11 +324,11 @@ function Content({
 						<div className="flex flex-col divide-y">
 							{visibleItems.map((f) => (
 								<LinkRowItem
-									key={f.carta.front?.blob ?? f.carta.id}
-									fila={f}
-									bloqueada={phase === "aplicando"}
-									onAmpliar={enlarge}
-									onCambiar={(c) => f.carta.front && change(f.carta.front.blob, c)}
+									key={f.card.front?.blob ?? f.card.id}
+									row={f}
+									locked={phase === "aplicando"}
+									onEnlarge={enlarge}
+									onChange={(c) => f.card.front && change(f.card.front.blob, c)}
 								/>
 							))}
 						</div>
@@ -371,24 +365,24 @@ function Content({
 			<EnlargeCards
 				blob={enlarged?.blob ?? null}
 				original={enlarged?.original ?? null}
-				onCerrar={() => setEnlarged(null)}
+				onClose={() => setEnlarged(null)}
 			/>
 		</AdaptiveDialog>
 	);
 }
 
 function Choice({
-	activa: active,
+	isActive: active,
 	onClick,
-	titulo: title,
-	detalle: detail,
-	deshabilitada: isDisabled,
+	title,
+	detail,
+	disabled: isDisabled,
 }: {
-	activa: boolean;
+	isActive: boolean;
 	onClick: () => void;
-	titulo: string;
-	detalle: string;
-	deshabilitada?: boolean;
+	title: string;
+	detail: string;
+	disabled?: boolean;
 }) {
 	return (
 		<button
@@ -408,28 +402,28 @@ function Choice({
 }
 
 const LinkRowItem = memo(function LinkRowItem({
-	fila: row,
-	bloqueada: blocked,
-	onAmpliar: onEnlarge,
-	onCambiar: onUpdate,
+	row,
+	locked: blocked,
+	onEnlarge,
+	onChange: onUpdate,
 }: {
-	fila: LinkRow;
-	bloqueada: boolean;
-	onAmpliar: (blob: string, original: CardSummary | null) => void;
-	onCambiar: (c: Partial<LinkRow>) => void;
+	row: LinkRow;
+	locked: boolean;
+	onEnlarge: (blob: string, original: CardSummary | null) => void;
+	onChange: (c: Partial<LinkRow>) => void;
 }) {
 	const { t } = useLang();
 	const settings = useDeck((s) => s.deck?.settings);
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
 	const visible = useVisible(el);
-	const { carta: card, resultado: r } = row;
+	const { card, result: r } = row;
 	const confidence = r?.confidence ?? "none";
-	const chosen = r?.candidates.find((c) => c.id === row.elegida) ?? null;
+	const chosen = r?.candidates.find((c) => c.id === row.chosen) ?? null;
 	const options: SelectOption<string>[] = [
-		{ valor: NONE, etiqueta: t("Don't link") },
+		{ value: NONE, label: t("Don't link") },
 		...(r?.candidates ?? []).map((c) => ({
-			valor: c.id,
-			etiqueta: `${c.printedName ?? c.name} · ${c.set.toUpperCase()} ${c.collectorNumber}${c.lang !== "en" ? ` · ${c.lang}` : ""}`,
+			value: c.id,
+			label: `${c.printedName ?? c.name} · ${c.set.toUpperCase()} ${c.collectorNumber}${c.lang !== "en" ? ` · ${c.lang}` : ""}`,
 		})),
 	];
 	const readText = [card.meta.name, ...(r?.lines ?? [])].filter(Boolean).join(" · ");
@@ -440,9 +434,9 @@ const LinkRowItem = memo(function LinkRowItem({
 	return (
 		<div ref={setEl} className="flex items-center gap-2.5 py-1.5">
 			<Checkbox
-				checked={row.marcada}
-				disabled={blocked || !row.elegida}
-				onCheckedChange={(v) => onUpdate({ marcada: v === true })}
+				checked={row.marked}
+				disabled={blocked || !row.chosen}
+				onCheckedChange={(v) => onUpdate({ marked: v === true })}
 				aria-label={t("Link this one")}
 			/>
 			<button type="button" className={thumbnail} onClick={enlarge} aria-label={t("View large")}>
@@ -463,23 +457,21 @@ const LinkRowItem = memo(function LinkRowItem({
 				<div className="truncate text-[11px] text-muted-foreground">{readText || "—"}</div>
 				<div className="mt-1 flex items-center gap-1.5">
 					<SelectField
-						valor={row.elegida ?? NONE}
-						opciones={options}
+						value={row.chosen ?? NONE}
+						options={options}
 						onChange={(v) =>
-							onUpdate(
-								v === NONE ? { elegida: null, marcada: false } : { elegida: v, marcada: true },
-							)
+							onUpdate(v === NONE ? { chosen: null, marked: false } : { chosen: v, marked: true })
 						}
-						ancho="w-full max-w-md"
+						width="w-full max-w-md"
 						ariaLabel={t("Scryfall card")}
 					/>
 					<span
 						className={cn(
 							"shrink-0 rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold",
-							CONFIDENCE[confidence].clase,
+							CONFIDENCE[confidence].className,
 						)}
 					>
-						{t(CONFIDENCE[confidence].texto)}
+						{t(CONFIDENCE[confidence].text)}
 					</span>
 				</div>
 			</div>

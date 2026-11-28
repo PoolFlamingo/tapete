@@ -20,13 +20,13 @@ function sampleRoll(seed: number): DiceRoll {
 	return {
 		id: seed,
 		actor: null,
-		semilla: seed,
-		piezas: [
-			{ forma: "dado", tipo: 20, valor: 20 },
-			{ forma: "dado", tipo: 6, valor: 6 },
-			{ forma: "moneda", cara: true },
+		seed: seed,
+		pieces: [
+			{ shape: "dado", kind: 20, value: 20 },
+			{ shape: "dado", kind: 6, value: 6 },
+			{ shape: "moneda", face: true },
 		],
-		cambio: { tipo: "monedas", lanzamientos: [[true]], hastaPerder: false, semillaAnimacion: 0 },
+		change: { type: "coins", castCount: [[true]], untilLost: false, animationSeed: 0 },
 	};
 }
 
@@ -37,9 +37,9 @@ function sampleRoll(seed: number): DiceRoll {
  * changing).
  */
 export function DiceSettings() {
-	const { t, mensaje: message } = useLang();
-	const view = useDiceAppearance((s) => s.vista);
-	const [local, setLocal] = useState<DiceLook>(view?.aspecto ?? FACTORY_APPEARANCE);
+	const { t, message } = useLang();
+	const view = useDiceAppearance((s) => s.view);
+	const [local, setLocal] = useState<DiceLook>(view?.look ?? FACTORY_APPEARANCE);
 	const [seed, setSeed] = useState(1);
 	const [playSound, setPlaySound] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -48,10 +48,10 @@ export function DiceSettings() {
 	const appColor = useAppColor();
 
 	useEffect(() => {
-		void useDiceAppearance.getState().cargar();
+		void useDiceAppearance.getState().load();
 	}, []);
 	useEffect(() => {
-		if (view) setLocal(view.aspecto);
+		if (view) setLocal(view.look);
 	}, [view]);
 	useEffect(() => () => window.clearTimeout(wait.current), []);
 
@@ -62,7 +62,7 @@ export function DiceSettings() {
 		wait.current = window.setTimeout(() => {
 			useDiceAppearance
 				.getState()
-				.poner(next)
+				.set(next)
 				.catch((e) => toast.error(message(e)));
 		}, 250);
 	};
@@ -79,7 +79,7 @@ export function DiceSettings() {
 		}
 		setBusy(true);
 		try {
-			await useDiceAppearance.getState().ponerImagen(path);
+			await useDiceAppearance.getState().setImage(path);
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -89,11 +89,7 @@ export function DiceSettings() {
 
 	const style = useMemo(
 		() =>
-			styleFor(
-				{ aspecto: local, imagen: local.imagen ? (view?.imagen ?? null) : null },
-				appColor,
-				true,
-			),
+			styleFor({ look: local, image: local.image ? (view?.image ?? null) : null }, appColor, true),
 		[local, view, appColor],
 	);
 	const roll = useMemo(() => sampleRoll(seed), [seed]);
@@ -105,7 +101,7 @@ export function DiceSettings() {
 			</h4>
 			<div className="relative h-52 overflow-hidden rounded-xl border bg-muted/30">
 				{/* As at the table: 3D with physics and shadows (or the level from Settings). */}
-				<LiveRoll tirada={roll} estilo={style} sonido={playSound} className="absolute inset-0" />
+				<LiveRoll roll={roll} style={style} sound={playSound} className="absolute inset-0" />
 				<Button
 					size="sm"
 					variant="outline"
@@ -120,15 +116,15 @@ export function DiceSettings() {
 				</Button>
 			</div>
 			<SwitchRow
-				etiqueta={t("Player's colour")}
-				ayuda={t(
+				label={t("Player's colour")}
+				help={t(
 					"In solo and online games, your dice use the app's colour; in a local game with several players, each player rolls with their seat colour.",
 				)}
-				valor={local.color === null}
+				value={local.color === null}
 				onChange={(v) => change({ color: v ? null : appColor })}
 			/>
 			{local.color !== null && (
-				<Row etiqueta={t("Die colour")}>
+				<Row label={t("Die colour")}>
 					<input
 						type="color"
 						value={local.color}
@@ -138,41 +134,41 @@ export function DiceSettings() {
 					/>
 				</Row>
 			)}
-			<Row etiqueta={t("Number colour")}>
+			<Row label={t("Number colour")}>
 				<input
 					type="color"
-					value={local.numeros}
-					onChange={(e) => change({ numeros: e.target.value })}
+					value={local.numbers}
+					onChange={(e) => change({ numbers: e.target.value })}
 					aria-label={t("Number colour")}
 					className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5"
 				/>
 			</Row>
-			<Row etiqueta={t("Finish")}>
-				<SelectField<DiceLook["acabado"]>
-					valor={local.acabado}
-					onChange={(v) => change({ acabado: v })}
-					opciones={[
-						{ valor: "liso", etiqueta: t("Plain") },
-						{ valor: "nacarado", etiqueta: t("Pearl") },
-						{ valor: "marmol", etiqueta: t("Marble") },
-						{ valor: "purpurina", etiqueta: t("Glitter") },
-						{ valor: "translucido", etiqueta: t("Translucent") },
+			<Row label={t("Finish")}>
+				<SelectField<DiceLook["finish"]>
+					value={local.finish}
+					onChange={(v) => change({ finish: v })}
+					options={[
+						{ value: "smooth", label: t("Plain") },
+						{ value: "pearl", label: t("Pearl") },
+						{ value: "marble", label: t("Marble") },
+						{ value: "glitter", label: t("Glitter") },
+						{ value: "translucent", label: t("Translucent") },
 					]}
 				/>
 			</Row>
 			<Row
-				etiqueta={t("Custom image")}
-				ayuda={t("Shown on every face, under the numbers, instead of the colour and finish.")}
+				label={t("Custom image")}
+				help={t("Shown on every face, under the numbers, instead of the colour and finish.")}
 			>
 				<div className="flex items-center gap-1.5">
-					{view?.imagen && local.imagen && (
-						<img src={view.imagen} alt="" className="size-7 rounded-md border object-cover" />
+					{view?.image && local.image && (
+						<img src={view.image} alt="" className="size-7 rounded-md border object-cover" />
 					)}
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => void image(false)}>
 						<Icon icon="lucide:image-plus" className="size-3.5" />
 						{t("Choose…")}
 					</Button>
-					{local.imagen && (
+					{local.image && (
 						<Button
 							size="sm"
 							variant="ghost"
@@ -185,14 +181,14 @@ export function DiceSettings() {
 					)}
 				</div>
 			</Row>
-			<Row etiqueta={t("Coin")}>
-				<SelectField<DiceLook["moneda"]>
-					valor={local.moneda}
-					onChange={(v) => change({ moneda: v })}
-					opciones={[
-						{ valor: "oro", etiqueta: t("Gold") },
-						{ valor: "plata", etiqueta: t("Silver") },
-						{ valor: "cobre", etiqueta: t("Copper") },
+			<Row label={t("Coin")}>
+				<SelectField<DiceLook["coin"]>
+					value={local.coin}
+					onChange={(v) => change({ coin: v })}
+					options={[
+						{ value: "gold", label: t("Gold") },
+						{ value: "silver", label: t("Silver") },
+						{ value: "copper", label: t("Copper") },
 					]}
 				/>
 			</Row>

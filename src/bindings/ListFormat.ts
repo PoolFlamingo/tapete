@@ -3,4 +3,4 @@
 /**
  * What it is exported to.
  */
-export type ListFormat = "moxfield" | "arena" | "mtgo" | "texto";
+export type ListFormat = "moxfield" | "arena" | "mtgo" | "text";

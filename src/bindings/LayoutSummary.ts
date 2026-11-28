@@ -5,14 +5,14 @@ import type { LayoutPart } from "./LayoutPart";
 /**
  * How a face is going to be laid out, for the editor.
  */
-export type LayoutSummary = { maquetacion: CardLayout, carasImpresas: number, 
+export type LayoutSummary = { cardLayout: CardLayout, printedFaces: number, 
 /**
  * The text split into abilities, chapters, levels… (empty if it is
  * normal text or does not follow the pattern).
  */
-partes: Array<LayoutPart>, 
+parts: Array<LayoutPart>, 
 /**
  * Whether this face (or part) has its own art; if not, it shows that of
  * the first one (the second part of an adventure or a flip).
  */
-artePropio: boolean, };
+ownArt: boolean, };

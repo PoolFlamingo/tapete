@@ -17,7 +17,7 @@ function CountBadge({ n }: { n: number }) {
 /** The entry to “Friends” in the top bar (desktop), with what is there to look at. */
 export function FriendsButton() {
 	const { t } = useLang();
-	const n = useFriends((s) => pendingItems(s.estado));
+	const n = useFriends((s) => pendingItems(s.state));
 	const label = n > 0 ? `${t("Friends")}: ${n}` : t("Friends");
 	return (
 		<WithTooltip content={label}>
@@ -27,7 +27,7 @@ export function FriendsButton() {
 				className="relative"
 				aria-label={label}
 				data-tutorial="amigos"
-				onClick={() => useFriends.getState().abrir()}
+				onClick={() => useFriends.getState().open()}
 			>
 				<Icon icon="lucide:users" className="size-4" />
 				<CountBadge n={n} />
@@ -39,12 +39,12 @@ export function FriendsButton() {
 /** The entry to “Friends” in the mobile “More” sheet. */
 export function FriendsRow() {
 	const { t } = useLang();
-	const n = useFriends((s) => pendingItems(s.estado));
+	const n = useFriends((s) => pendingItems(s.state));
 	return (
 		<MenuRow
-			icono="lucide:users"
-			texto={t("Friends")}
-			onClick={() => useFriends.getState().abrir()}
+			icon="lucide:users"
+			text={t("Friends")}
+			onClick={() => useFriends.getState().open()}
 			extra={
 				n > 0 ? (
 					<span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground tabular-nums">
@@ -58,7 +58,7 @@ export function FriendsRow() {
 
 /** The dot on the mobile “More” when there is something about friends to look at. */
 export function FriendsDot() {
-	const n = useFriends((s) => pendingItems(s.estado));
+	const n = useFriends((s) => pendingItems(s.state));
 	if (n === 0) return null;
 	return <span className="absolute -top-0.5 -left-1 size-2 rounded-full bg-primary" />;
 }

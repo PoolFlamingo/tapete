@@ -40,7 +40,7 @@ function rgb(color: string): [number, number, number] | null {
 }
 
 /** The colours of the theme on screen right now, read from the app's tokens. */
-function themeColors(): { variables: Record<string, string>; oscuro: boolean } {
+function themeColors(): { variables: Record<string, string>; dark: boolean } {
 	const probe = document.createElement("div");
 	probe.style.display = "none";
 	document.body.appendChild(probe);
@@ -75,16 +75,16 @@ function themeColors(): { variables: Record<string, string>; oscuro: boolean } {
 	const dark = background
 		? 0.2126 * background[0] + 0.7152 * background[1] + 0.0722 * background[2] < 128
 		: true;
-	return { variables: v, oscuro: dark };
+	return { variables: v, dark: dark };
 }
 
 export default function EmojiPicker({
-	alElegir: onPick,
-	ancho: width,
+	onPick,
+	width,
 }: {
-	alElegir: (emoji: string) => void;
+	onPick: (emoji: string) => void;
 	/** `"lleno"`: the container's width (the phone sheet); otherwise, its own. */
-	ancho?: "lleno";
+	width?: "lleno";
 }) {
 	const { lang } = useLang();
 	const bounds = useRef<HTMLDivElement>(null);
@@ -98,7 +98,7 @@ export default function EmojiPicker({
 		const language = pickerLanguage(lang);
 		void Promise.all([nativeData(), pickerTranslation(language)]).then(([data, i18n]) => {
 			if (!live || !bounds.current) return;
-			const { variables, oscuro: dark } = themeColors();
+			const { variables, dark } = themeColors();
 			el = new Picker({
 				data,
 				i18n,

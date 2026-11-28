@@ -10,8 +10,8 @@ const RETRY_MS = 4000;
 
 /** The visible face of a card: its own, or the back if it is face down or unknown. */
 export function visibleFace(c: CardView, showFaceDown = false): ImageRef {
-	if (!c.origen || (c.bocaAbajo && !showFaceDown)) return c.dorso;
-	return c.origen.caras[c.cara] ?? c.origen.caras[0] ?? c.dorso;
+	if (!c.origin || (c.faceDown && !showFaceDown)) return c.back;
+	return c.origin.faces[c.face] ?? c.origin.faces[0] ?? c.back;
 }
 
 /** The app's card back, painted (it is not an image). */
@@ -30,14 +30,14 @@ export function GenericCardBack({ className }: { className?: string }) {
 
 /** The image of a face (or the generic back). */
 export function CardImage({
-	imagen: image,
-	ancho: width,
-	nombre: name,
+	image,
+	width,
+	name,
 	className,
 }: {
-	imagen: ImageRef;
-	ancho: TableWidth;
-	nombre?: string;
+	image: ImageRef;
+	width: TableWidth;
+	name?: string;
 	className?: string;
 }) {
 	const url = tableUrl(image, width);

@@ -7,11 +7,11 @@ export type FriendView = {
 /**
  * Their identity (ed25519 key in hex).
  */
-clave: string, 
+key: string, 
 /**
  * The name they introduce themselves with (theirs, the same for everyone).
  */
-apodo: string, 
+nickname: string, 
 /**
  * The one I gave them, only for me (`amigos_alias`). The screen shows it before `apodo`.
  */
@@ -19,28 +19,28 @@ alias: string | null,
 /**
  * A note of mine about them (as in LoL), only for me.
  */
-nota: string | null, 
+note: string | null, 
 /**
  * Seen less than 2.5 minutes ago, or with the app open right now.
  */
-enLinea: boolean, 
+online: boolean, 
 /**
  * When they were last seen (ISO), if known.
  */
-visto: string | null, 
+seen: string | null, 
 /**
  * Their encryption key comes signed by their identity: they can be written to.
  */
-claveValida: boolean, 
+keyValid: boolean, 
 /**
  * The safety number was checked.
  */
-verificado: boolean, 
+verified: boolean, 
 /**
  * Their key changed since last time: a warning is shown until it is looked at (plan D3).
  */
-claveCambio: boolean, 
+keyChanged: boolean, 
 /**
  * 12 digits, the same on both devices («1234 5678 9012»).
  */
-numeroSeguridad: string, sinLeer: number, };
+safetyNumber: string, unread: number, };

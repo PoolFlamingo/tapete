@@ -35,7 +35,7 @@ function useEverySecond(active: boolean, onMeasure: (fps: number) => void) {
  * or at high quality.
  */
 export function FpsCounter() {
-	const active = useUi((s) => s.mesa.fps);
+	const active = useUi((s) => s.table.fps);
 	const [fps, setFps] = useState(0);
 	useEverySecond(active, setFps);
 	if (!active) return null;
@@ -59,14 +59,14 @@ export function FpsWatcher() {
 		if (document.hidden || notified.current) return;
 		slowCount.current = fps < MIN_FPS ? slowCount.current + 1 : 0;
 		if (slowCount.current < SLOW_SECONDS) return;
-		const m = useUi.getState().mesa;
-		if (m.calidad === 146 && !m.sombras && !m.efecto3d && m.reducirAnimaciones) return;
+		const m = useUi.getState().table;
+		if (m.quality === 146 && !m.shadows && !m.effect3d && m.reduceMotion) return;
 		notified.current = true;
 		toast(t("The table is running slowly on this computer."), {
 			duration: 15_000,
 			action: {
 				label: t("Lower the quality"),
-				onClick: () => useUi.getState().setMesa(PERFORMANCE_MODE),
+				onClick: () => useUi.getState().setTableSettings(PERFORMANCE_MODE),
 			},
 		});
 	});
@@ -75,16 +75,16 @@ export function FpsWatcher() {
 
 /** Everything on the table at the minimum (Settings > Table > Performance mode). */
 export const PERFORMANCE_MODE = {
-	calidad: 146,
-	sombras: false,
-	efecto3d: false,
-	reducirAnimaciones: true,
-	panelEstado: false,
+	quality: 146,
+	shadows: false,
+	effect3d: false,
+	reduceMotion: true,
+	statusPanel: false,
 } as const;
 
 /** Whether to skip animations: the setting or the system asks for it. */
 export function useNoAnimations(): boolean {
-	const setting = useUi((s) => s.mesa.reducirAnimaciones);
+	const setting = useUi((s) => s.table.reduceMotion);
 	const [system, setSystem] = useState(
 		() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 	);

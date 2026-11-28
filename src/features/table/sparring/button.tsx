@@ -15,7 +15,7 @@ import { INTENSITIES, intensityName, summary } from "./texts";
 const NONE: never[] = [];
 
 /** The name of a reaction's card: on hover it appears large. */
-function PointableName({ nombre: name }: { nombre: string }) {
+function PointableName({ name }: { name: string }) {
 	const hover = useGhostCardHover(name);
 	return (
 		<p className="w-fit max-w-full cursor-zoom-in truncate font-medium" {...hover}>
@@ -33,26 +33,26 @@ function PointableName({ nombre: name }: { nombre: string }) {
  * `compacto` (the mobile bar): only the ghost, in color if on; the intensity is
  * read on opening it.
  */
-export function SparringButton({ compacto: compact = false }: { compacto?: boolean }) {
+export function SparringButton({ compact = false }: { compact?: boolean }) {
 	const { t } = useLang();
-	const solo = useTable((s) => s.asientos.length === 1);
-	const intensity = useTable((s) => s.general?.sparring.intensidad ?? "apagado");
-	const reactions = useTable((s) => s.general?.sparring.reacciones ?? NONE);
-	const cards = useTable((s) => s.cartas);
+	const solo = useTable((s) => s.seats.length === 1);
+	const intensity = useTable((s) => s.general?.sparring.intensity ?? "off");
+	const reactions = useTable((s) => s.general?.sparring.reactions ?? NONE);
+	const cards = useTable((s) => s.cards);
 	const [howItWorks, setHowItWorks] = useState<"no" | "ver" | "primera">("no");
 	if (!solo) return null;
 
 	const choose = (i: Intensity) => {
-		void perform({ que: "intensidadSparring", intensidad: i });
+		void perform({ type: "sparringIntensity", intensity: i });
 		const ui = useUi.getState();
-		if (i !== "apagado" && !ui.mesa.sparringVisto) {
-			ui.setMesa({ sparringVisto: true });
+		if (i !== "off" && !ui.table.sparringSeen) {
+			ui.setTableSettings({ sparringSeen: true });
 			setHowItWorks("primera");
 		}
 	};
-	const isOn = intensity !== "apagado";
+	const isOn = intensity !== "off";
 	const name = (id: number | undefined) =>
-		id === undefined ? "" : (cards[id]?.origen?.nombre ?? t("a card"));
+		id === undefined ? "" : (cards[id]?.origin?.name ?? t("a card"));
 
 	return (
 		<>
@@ -96,17 +96,17 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 					<div className="flex flex-wrap gap-1.5">
 						{INTENSITIES.map((i) => (
 							<button
-								key={i.valor}
+								key={i.value}
 								type="button"
-								onClick={() => choose(i.valor)}
+								onClick={() => choose(i.value)}
 								className={cn(
 									"rounded-full border px-2.5 py-1",
-									i.valor === intensity
+									i.value === intensity
 										? "border-primary bg-primary/15 font-semibold text-primary"
 										: "hover:bg-muted",
 								)}
 							>
-								{t(i.nombre)}
+								{t(i.name)}
 							</button>
 						))}
 					</div>
@@ -122,29 +122,29 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 							<ul className="flex flex-col gap-1.5 p-1">
 								{[...reactions].reverse().map((r) => (
 									<li
-										key={r.reaccion.id}
+										key={r.reaction.id}
 										className="flex items-center gap-2 rounded-md border bg-muted/40 px-2 py-1.5"
 									>
 										<div className="min-w-0 flex-1">
-											<PointableName nombre={r.reaccion.carta.nombre} />
+											<PointableName name={r.reaction.card.name} />
 											<p className="truncate text-muted-foreground">
-												{summary(r.reaccion, name(r.reaccion.objetivo[0]), t)}
+												{summary(r.reaction, name(r.reaction.target[0]), t)}
 											</p>
 										</div>
 										<span className="rounded border px-1 font-mono text-[10px]">
-											{t("R{ronda}", { ronda: r.ronda })}
+											{t("R{ronda}", { ronda: r.round })}
 										</span>
 										<span
 											className={cn(
 												"text-[10px] font-semibold uppercase",
-												r.decision === "aceptar" ? "text-orange-500" : "text-muted-foreground",
+												r.decision === "accept" ? "text-orange-500" : "text-muted-foreground",
 											)}
 										>
-											{r.decision === "aceptar"
+											{r.decision === "accept"
 												? t("Resolved")
-												: r.decision === "teniaRespuesta"
+												: r.decision === "hadAnswer"
 													? t("You had an answer")
-													: r.decision === "noAplica"
+													: r.decision === "notApplicable"
 														? t("Didn't apply")
 														: t("Pending")}
 										</span>
@@ -163,9 +163,9 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 				</PopoverContent>
 			</Popover>
 			<HowItWorks
-				abierto={howItWorks !== "no"}
-				primeraVez={howItWorks === "primera"}
-				onCerrar={() => setHowItWorks("no")}
+				isOpen={howItWorks !== "no"}
+				firstTime={howItWorks === "primera"}
+				onClose={() => setHowItWorks("no")}
 			/>
 		</>
 	);

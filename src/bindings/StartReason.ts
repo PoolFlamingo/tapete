@@ -3,4 +3,4 @@
 /**
  * Why whoever starts the current game starts it.
  */
-export type StartReason = "elegido" | "perdio";
+export type StartReason = "chosen" | "lost";

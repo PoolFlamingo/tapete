@@ -8,21 +8,21 @@ import type { Pos } from "./Pos";
 import type { Pt } from "./Pt";
 import type { ZoneRef } from "./ZoneRef";
 
-export type CardView = { id: CardId, zona: ZoneRef, dueno: PlayerId, controlador: PlayerId, 
+export type CardView = { id: CardId, zone: ZoneRef, owner: PlayerId, controller: PlayerId, 
 /**
  * `None`: face down and not known to them.
  */
-origen: CardOrigin | null, dorso: ImageRef, cara: number, girada: boolean, bocaAbajo: boolean, faseFuera: boolean, noEndereza: boolean, contadores: { [key in string]: number }, palabrasClave: Array<string>, etiquetas: Array<Label>, pt: Pt, adjuntaA: CardId | null, 
+origin: CardOrigin | null, back: ImageRef, face: number, tapped: boolean, faceDown: boolean, phasedOut: boolean, doesNotUntap: boolean, counters: { [key in string]: number }, keywords: Array<string>, labels: Array<Label>, pt: Pt, attachedTo: CardId | null, 
 /**
  * With control stolen until end of turn: whom it goes back to.
  */
-devolverA: PlayerId | null, pos: Pos | null, z: number, resaltada: number | null, esFicha: boolean, copiaDe: CardId | null, cantidad: number, agrupadaBajo: CardId | null, llegoEnRonda: number, habilidad: string | null, 
+returnTo: PlayerId | null, pos: Pos | null, z: number, highlighted: number | null, isToken: boolean, copyOf: CardId | null, amount: number, groupedUnder: CardId | null, enteredRound: number, ability: string | null, 
 /**
  * The viewer is looking at it (scry, search): so the screen knows what to show in the
  * dialog.
  */
-mirada: boolean, 
+gaze: boolean, 
 /**
  * Revealed to everyone (in a hidden zone).
  */
-revelada: boolean, };
+revealed: boolean, };

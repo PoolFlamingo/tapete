@@ -6,8 +6,8 @@ import type { Size } from "./Size";
 /**
  * A "Place marker": a colored marker at a point on the battlefield.
  */
-export type Marker = { id: number, campoDe: PlayerId, pos: Pos, 
+export type Marker = { id: number, battlefieldOf: PlayerId, pos: Pos, 
 /**
  * One of 16 colors.
  */
-color: number, tamano: Size, };
+color: number, size: Size, };

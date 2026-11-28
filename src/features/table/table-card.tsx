@@ -54,13 +54,13 @@ export const TableCardView = memo(function TableCardView({
 	y,
 	w,
 	h,
-	giro: spin = 0,
+	rotation: spin = 0,
 	z,
-	alPulsar: onPress,
-	alDobleClic: onDoubleClick,
+	onPress,
+	onDoubleClick,
 	insignias: badges = true,
-	levantar: lift = false,
-	profundidad: depth = false,
+	lift = false,
+	depth = false,
 }: {
 	id: CardId;
 	x: number;
@@ -68,62 +68,62 @@ export const TableCardView = memo(function TableCardView({
 	w: number;
 	h: number;
 	/** Extra rotation (the hand fan), in degrees. */
-	giro?: number;
+	rotation?: number;
 	z?: number;
-	alPulsar: PressHandler;
-	alDobleClic?: (c: CardView) => void;
+	onPress: PressHandler;
+	onDoubleClick?: (c: CardView) => void;
 	insignias?: boolean;
 	/** Lifts on hover (the hand). */
-	levantar?: boolean;
+	lift?: boolean;
 	/** With the 3D effect (the hand): perspective and shadow, and on lifting it rises towards the viewer. */
-	profundidad?: boolean;
+	depth?: boolean;
 }) {
-	const c = useTable((s) => s.cartas[id]);
-	const me = useTable((s) => s.yo);
-	const chosen = useTable((s) => s.seleccion.includes(id));
+	const c = useTable((s) => s.cards[id]);
+	const me = useTable((s) => s.me);
+	const chosen = useTable((s) => s.selection.includes(id));
 	// The only chosen one carries the menu's "⋯" button (with a finger there is no right click).
-	const isOnlySelected = useTable((s) => s.seleccion.length === 1 && s.seleccion[0] === id);
-	const { tactil: isTouch } = useFormFactor();
+	const isOnlySelected = useTable((s) => s.selection.length === 1 && s.selection[0] === id);
+	const { touch: isTouch } = useFormFactor();
 	// With a finger, reading enlarged is a tap (handled by `board.tsx`); entering and leaving, mouse.
 	const enlarge = useEnlarge(id, false);
 	const pointerKind = useRef("mouse");
-	const quality = useUi((s) => s.mesa.calidad);
+	const quality = useUi((s) => s.table.quality);
 	const reduceMotion = useNoAnimations();
 	// In a replay, how long sliding to the new point lasts (0: right now, without animation).
-	const isReplay = useReplay((s) => s.activa !== null);
-	const replayAnimationMs = useReplay((s) => s.animarMs);
-	const jumps = useReplay((s) => s.saltos);
-	const shadows = useUi((s) => s.mesa.sombras);
-	const preset3d = useUi((s) => PRESETS_3D[s.mesa.intensidad3d] ?? PRESETS_3D.media);
+	const isReplay = useReplay((s) => s.isActive !== null);
+	const replayAnimationMs = useReplay((s) => s.animateMs);
+	const jumps = useReplay((s) => s.jumps);
+	const shadows = useUi((s) => s.table.shadows);
+	const preset3d = useUi((s) => PRESETS_3D[s.table.intensity3d] ?? PRESETS_3D.medium);
 	// While carried in the hand. Once dropped, `othersInFlight` hides it until it arrives.
 	const isDragging = useScreen(
-		(s) => !s.arrastre?.soltado && (s.arrastre?.ids.includes(id) ?? false),
+		(s) => !s.dragging?.dropped && (s.dragging?.ids.includes(id) ?? false),
 	);
 	// It goes with a dragged one (attached or stacked): it is seen in the drag until
 	// its card arrives, and then it is placed next to it without sliding.
-	const accompanies = useScreen((s) => s.arrastre?.con.includes(id) ?? false);
+	const accompanies = useScreen((s) => s.dragging?.others.includes(id) ?? false);
 	// Just dropped (here or by someone else): it lands without sliding from where it was.
-	const lands = useLive((s) => s.soltadas[id] !== undefined) || accompanies;
+	const lands = useLive((s) => s.dropped[id] !== undefined) || accompanies;
 	// Someone else is dragging it (or it was just dropped and its move has not arrived):
 	// it is not painted in its previous place, the drag is seen and nothing else.
 	const othersInFlight = useLive((s) =>
 		isInFlight(s, id, () => {
-			const c = useTable.getState().cartas[id];
-			return originOf(c ?? { zona: null, pos: null });
+			const c = useTable.getState().cards[id];
+			return originOf(c ?? { zone: null, pos: null });
 		}),
 	);
-	const resizing = useScreen((s) => s.redimensionando);
+	const resizing = useScreen((s) => s.resizing);
 	const ref = useRef<HTMLDivElement>(null);
 	useFlip(
 		id,
 		ref,
 		!reduceMotion && !resizing && (!isReplay || replayAnimationMs > 0),
-		`${c?.zona.tipo}${JSON.stringify(c?.zona)}${x}|${y}|${jumps}`,
-		isReplay ? { duracion: replayAnimationMs, sinCaducidad: true } : undefined,
+		`${c?.zone.type}${JSON.stringify(c?.zone)}${x}|${y}|${jumps}`,
+		isReplay ? { duration: replayAnimationMs, noExpiry: true } : undefined,
 	);
 	if (!c) return null;
 	const width = cardImageWidth(w, quality);
-	const known = c.origen !== null && !c.bocaAbajo;
+	const known = c.origin !== null && !c.faceDown;
 	return (
 		<CardMenu c={c}>
 			<div
@@ -160,7 +160,7 @@ export const TableCardView = memo(function TableCardView({
 						"size-full",
 						!reduceMotion && "transition-[transform] duration-150 ease-out",
 					)}
-					style={{ transform: `rotate(${(c.girada ? 90 : 0) + spin}deg)` }}
+					style={{ transform: `rotate(${(c.tapped ? 90 : 0) + spin}deg)` }}
 				>
 					<div
 						className={cn(
@@ -176,24 +176,24 @@ export const TableCardView = memo(function TableCardView({
 										lift && "group-hover:-translate-y-[35%] group-hover:scale-110",
 										shadows && "shadow-[0_3px_10px_rgba(0,0,0,0.55)]",
 									),
-							c.faseFuera && "opacity-40",
+							c.phasedOut && "opacity-40",
 							chosen && "ring-2 ring-primary ring-offset-1 ring-offset-black/40",
 						)}
 						style={
-							c.resaltada !== null
+							c.highlighted !== null
 								? {
-										boxShadow: `0 0 0 3px ${COLORS[c.resaltada] ?? "#fff"}, 0 0 14px ${COLORS[c.resaltada] ?? "#fff"}`,
+										boxShadow: `0 0 0 3px ${COLORS[c.highlighted] ?? "#fff"}, 0 0 14px ${COLORS[c.highlighted] ?? "#fff"}`,
 									}
 								: undefined
 						}
 					>
 						<CardImage
-							imagen={visibleFace(c)}
-							ancho={width}
-							nombre={known ? c.origen?.nombre : undefined}
+							image={visibleFace(c)}
+							width={width}
+							name={known ? c.origin?.name : undefined}
 						/>
 						{badges &&
-							(c.girada ? (
+							(c.tapped ? (
 								// Tapped, the badges go upright over the visible landscape box, so that they can
 								// be read.
 								<div
@@ -204,24 +204,24 @@ export const TableCardView = memo(function TableCardView({
 										transform: "translate(-50%, -50%) rotate(-90deg)",
 									}}
 								>
-									<Badges c={c} yo={me} />
+									<Badges c={c} me={me} />
 								</div>
 							) : (
-								<Badges c={c} yo={me} />
+								<Badges c={c} me={me} />
 							))}
-						{c.revelada && c.zona.tipo === "de" && c.zona.zona === "mano" && (
+						{c.revealed && c.zone.type === "owned" && c.zone.zone === "hand" && (
 							<span className="pointer-events-none absolute top-1 right-1 rounded-full bg-amber-400 p-0.5 text-black shadow">
 								<Icon icon="lucide:eye" className="size-3" />
 							</span>
 						)}
-						{c.bocaAbajo && c.origen && (
+						{c.faceDown && c.origin && (
 							<span className="pointer-events-none absolute right-1 bottom-1 rounded bg-black/70 p-0.5 text-white">
 								<Icon icon="lucide:eye" className="size-2.5" />
 							</span>
 						)}
 					</div>
 				</div>
-				{isOnlySelected && <CardMenuButton carta={ref} />}
+				{isOnlySelected && <CardMenuButton card={ref} />}
 			</div>
 		</CardMenu>
 	);
@@ -232,7 +232,7 @@ export const TableCardView = memo(function TableCardView({
  * It is only visible with a finger (`[data-tactil]`). It is small on the card
  * but its touch area measures 44 px.
  */
-function CardMenuButton({ carta: card }: { carta: React.RefObject<HTMLDivElement | null> }) {
+function CardMenuButton({ card }: { card: React.RefObject<HTMLDivElement | null> }) {
 	const { t } = useLang();
 	return (
 		<button

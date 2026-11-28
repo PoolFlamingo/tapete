@@ -37,7 +37,7 @@ export function textsFor(v: ByLang<FaceTexts>, lang: DesignLang): FaceTexts {
 
 /** Whether the `lang` text is the English Oracle (like `CardData::is_textless_in`). */
 export function lacksTextIn(c: CardData, lang: DesignLang): boolean {
-	if (lang === "es") return c.sinTextoEs;
+	if (lang === "es") return c.textlessEs;
 	if (lang === "en") return false;
-	return (c.sinTexto ?? []).includes(lang) || c.faces.some((f) => !hasLanguage(f.rules, lang));
+	return (c.textless ?? []).includes(lang) || c.faces.some((f) => !hasLanguage(f.rules, lang));
 }

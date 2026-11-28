@@ -3,4 +3,4 @@
 /**
  * An image of a face.
  */
-export type ImageRef = { "tipo": "scryfall", id: string, cara: number, url: string, } | { "tipo": "propia", sha256: string, ancho: number, alto: number, } | { "tipo": "generica" };
+export type ImageRef = { "type": "scryfall", id: string, face: number, url: string, } | { "type": "custom", sha256: string, width: number, height: number, } | { "type": "generic" };

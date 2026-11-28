@@ -5,4 +5,4 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Why they are out.
  */
-export type Cause = { "tipo": "vida" } | { "tipo": "veneno" } | { "tipo": "comandante", de: PlayerId, carta: CardId, };
+export type Cause = { "type": "life" } | { "type": "poison" } | { "type": "commander", from: PlayerId, card: CardId, };

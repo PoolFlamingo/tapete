@@ -7,7 +7,7 @@ export type InstalledTheme = {
 /**
  * That of `data-theme` (`tw-<id>`).
  */
-id: string, nombre: string, 
+id: string, name: string, 
 /**
  * The theme variables and its `@font-face` (with `{{PBIMG}}` in the URLs).
  */
@@ -15,4 +15,4 @@ css: string,
 /**
  * The color of the selector swatch (the primary in dark).
  */
-muestra: string, };
+swatch: string, };

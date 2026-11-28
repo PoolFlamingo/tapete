@@ -30,9 +30,9 @@ import { isReading, total } from "./logic";
 import { Tray } from "./tray";
 
 export function RecognizeDialog() {
-	const isOpen = useRecognize((s) => s.abierto);
+	const isOpen = useRecognize((s) => s.isOpen);
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useRecognize.getState().cerrar()}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useRecognize.getState().close()}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
@@ -53,7 +53,7 @@ export async function choosePhotos(filterName: string): Promise<void> {
 	if (!paths?.length) return;
 	await useRecognize
 		.getState()
-		.leer(paths.map((path) => ({ ruta: path, nombre: nameFromPath(path) })));
+		.leer(paths.map((path) => ({ path: path, name: nameFromPath(path) })));
 }
 
 /**
@@ -74,8 +74,8 @@ function useDropPhotos(mobile: boolean): boolean {
 				else if (p.type === "drop") {
 					setIsOver(false);
 					const photos = imagesOnly(p.paths).map((path) => ({
-						ruta: path,
-						nombre: nameFromPath(path),
+						path: path,
+						name: nameFromPath(path),
 					}));
 					if (photos.length > 0) void useRecognize.getState().leer(photos);
 				}
@@ -96,10 +96,10 @@ function useDropPhotos(mobile: boolean): boolean {
 }
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const mobile = useIsMobile();
 	const items = useRecognize((s) => s.items);
-	const mode = useRecognize((s) => s.modo);
+	const mode = useRecognize((s) => s.mode);
 	const [adding, setAdding] = useState(false);
 	const isOver = useDropPhotos(mobile);
 	const n = total(items);
@@ -110,7 +110,7 @@ function Content() {
 	const addCards = async () => {
 		setAdding(true);
 		try {
-			if ((await addToDeck(items, mode, t)) > 0) useRecognize.getState().cerrar();
+			if ((await addToDeck(items, mode, t)) > 0) useRecognize.getState().close();
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -121,13 +121,13 @@ function Content() {
 	return (
 		<AdaptiveDialog
 			className="flex max-h-[85vh] flex-col sm:max-w-2xl"
-			ocupado={running || adding}
-			cambiosSinGuardar={mode.tipo === "deck" && n > 0}
+			busy={running || adding}
+			unsavedChanges={mode.kind === "deck" && n > 0}
 		>
 			<DialogHeader>
 				<DialogTitle>{t("Identify from a photo")}</DialogTitle>
 				<DialogDescription>
-					{mode.tipo === "deck"
+					{mode.kind === "deck"
 						? t(
 								"Take or choose photos of real cards: each card and its printing are recognised so you can add them to the deck.",
 							)
@@ -148,7 +148,7 @@ function Content() {
 				)}
 				<div className="flex flex-wrap justify-center gap-1.5">
 					{mobile && (
-						<Button size="sm" onClick={() => useRecognize.getState().verVivo(true)}>
+						<Button size="sm" onClick={() => useRecognize.getState().showLive(true)}>
 							<Icon icon="lucide:camera" />
 							{t("Scan with the camera")}
 						</Button>
@@ -171,11 +171,11 @@ function Content() {
 					{running ? t("Reading…") : items.length > 0 ? t("{n} cards recognised", { n }) : ""}
 				</span>
 				{items.length > 0 && (
-					<Button size="sm" variant="outline" onClick={() => useRecognize.getState().vaciar()}>
+					<Button size="sm" variant="outline" onClick={() => useRecognize.getState().empty()}>
 						{t("Clear##empty")}
 					</Button>
 				)}
-				{mode.tipo === "deck" && (
+				{mode.kind === "deck" && (
 					<Button size="sm" onClick={() => void addCards()} disabled={n === 0 || adding}>
 						{adding ? (
 							<Icon icon="lucide:loader-2" className="animate-spin" />

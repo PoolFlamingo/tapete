@@ -6,4 +6,4 @@ import type { Zone } from "./Zone";
 /**
  * A player's zone or one of the table's.
  */
-export type ZoneRef = { "tipo": "de", jugador: PlayerId, zona: Zone, } | { "tipo": "comun", zona: SharedZone, };
+export type ZoneRef = { "type": "owned", player: PlayerId, zone: Zone, } | { "type": "common", zone: SharedZone, };

@@ -7,8 +7,8 @@ import { SCRYFALL_LANGUAGES } from "@/lib/languages";
 export function useFilterLanguages(): SelectOption<string>[] {
 	const { t } = useLang();
 	return [
-		{ valor: "any", etiqueta: t("Any language") },
-		...SCRYFALL_LANGUAGES.map((i) => ({ valor: i.codigo, etiqueta: i.nativo })),
+		{ value: "any", label: t("Any language") },
+		...SCRYFALL_LANGUAGES.map((i) => ({ value: i.code, label: i.native })),
 	];
 }
 
@@ -28,10 +28,10 @@ export function SearchFilters({
 	return (
 		<div className="flex flex-wrap items-center gap-2.5">
 			<SelectField
-				valor={lang}
-				opciones={languages}
+				value={lang}
+				options={languages}
 				onChange={onLang}
-				ancho="w-40"
+				width="w-40"
 				ariaLabel={t("Language")}
 			/>
 			<label className="flex items-center gap-2 text-xs">

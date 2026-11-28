@@ -23,7 +23,7 @@ const COPY_FORMATS: [ListFormat, string][] = [
 	["moxfield", markForTranslation("For Moxfield")],
 	["arena", markForTranslation("For Arena")],
 	["mtgo", markForTranslation("For MTGO")],
-	["texto", markForTranslation("Plain text")],
+	["text", markForTranslation("Plain text")],
 ];
 
 /**
@@ -31,8 +31,8 @@ const COPY_FORMATS: [ListFormat, string][] = [
  * `.txt` for other sites and clients, and the whole deck with its images (`.pbdeck`). Rust writes
  * the list (`proxy_core::decklist::export_list`).
  */
-export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boolean }) {
-	const { t, mensaje: message } = useLang();
+export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
+	const { t, message } = useLang();
 	// Sharing exists only on mobile; “Show in folder”, only outside it.
 	const mobile = useIsMobile();
 

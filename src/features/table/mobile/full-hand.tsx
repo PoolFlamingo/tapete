@@ -30,9 +30,9 @@ let savedGrouping: HandGrouping = "tipo";
  * the hand: what is done with it is sent to Rust as always.
  */
 export function FullHand() {
-	const isOpen = useScreen((s) => s.capa === "mano");
+	const isOpen = useScreen((s) => s.layer === "mano");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setCapa(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useScreen.getState().setLayer(null)}>
 			{isOpen && <HandContent />}
 		</Dialog>
 	);
@@ -43,15 +43,15 @@ function HandContent() {
 	// Always your own hand, even when viewing another board (with "Focus the active
 	// player" the view jumps to the opponent on their turn). The spectator has no hand:
 	// that of the board being viewed.
-	const me = useTable((s) => s.yo ?? boardOf(s));
-	const ids = useTable(useShallow((s) => cardsIn(s, zoneOf(me, "mano"))));
-	const cards = useTable((s) => s.cartas);
-	const online = useNet((s) => s.papel !== null);
-	const shown = useScreen((s) => s.manoMostrada);
+	const me = useTable((s) => s.me ?? boardOf(s));
+	const ids = useTable(useShallow((s) => cardsIn(s, zoneOf(me, "hand"))));
+	const cards = useTable((s) => s.cards);
+	const online = useNet((s) => s.role !== null);
+	const shown = useScreen((s) => s.shownHand);
 	const isPrivate = useTable((s) => handHiddenByTurn(s, me, online, shown));
-	const name = useTable((s) => s.jugadores[me]?.nombre ?? "");
-	const own = useTable((s) => s.yo === me);
-	const chosen = useTable((s) => (s.seleccion.length === 1 ? (s.seleccion[0] ?? null) : null));
+	const name = useTable((s) => s.players[me]?.name ?? "");
+	const own = useTable((s) => s.me === me);
+	const chosen = useTable((s) => (s.selection.length === 1 ? (s.selection[0] ?? null) : null));
 	const [by, setBy] = useState<HandGrouping>(savedGrouping);
 	const visibleItems = isPrivate ? NONE : ids;
 	const groups = useMemo(
@@ -72,7 +72,7 @@ function HandContent() {
 	return (
 		<AdaptiveDialog
 			className="flex flex-col gap-2.5 sm:max-w-3xl"
-			cambiosSinGuardar={false}
+			unsavedChanges={false}
 			data-tutorial="mesa-mano-completa"
 		>
 			<DialogTitle className="flex items-center gap-2 pr-10 text-sm">
@@ -109,7 +109,7 @@ function HandContent() {
 					{isPrivate && (
 						<Button
 							variant="outline"
-							onClick={() => useScreen.getState().mostrarMano(me)}
+							onClick={() => useScreen.getState().showHand(me)}
 							className="self-start"
 						>
 							<Icon icon="lucide:eye" className="size-4" />
@@ -122,7 +122,7 @@ function HandContent() {
 						</p>
 					)}
 					{groups.map((g) => (
-						<section key={`${g.por}:${g.clave}`} className="flex flex-col gap-1.5">
+						<section key={`${g.by}:${g.key}`} className="flex flex-col gap-1.5">
 							<h3 className="text-xs font-semibold text-muted-foreground">
 								{title(g)} · {g.ids.length}
 							</h3>
@@ -141,8 +141,8 @@ function HandContent() {
 }
 
 function groupTitle(g: HandGroup, t: (s: string, v?: Record<string, string | number>) => string) {
-	if (g.por === "tipo") {
-		switch (g.clave) {
+	if (g.by === "tipo") {
+		switch (g.key) {
 			case "tierra":
 				return t("Lands");
 			case "criatura":
@@ -163,29 +163,27 @@ function groupTitle(g: HandGroup, t: (s: string, v?: Record<string, string | num
 				return t("Other##feminine");
 		}
 	}
-	if (g.clave === "tierras") return t("Lands");
-	return g.clave >= MAX_COST
-		? t("Cost {n} or more", { n: MAX_COST })
-		: t("Cost {n}", { n: g.clave });
+	if (g.key === "tierras") return t("Lands");
+	return g.key >= MAX_COST ? t("Cost {n} or more", { n: MAX_COST }) : t("Cost {n}", { n: g.key });
 }
 
 /** A card in the hand: a tap chooses and reads it; holding it opens its menu. */
 function HandCardTile({ id }: { id: CardId }) {
-	const c = useTable((s) => s.cartas[id]);
-	const chosen = useTable((s) => s.seleccion.length === 1 && s.seleccion[0] === id);
+	const c = useTable((s) => s.cards[id]);
+	const chosen = useTable((s) => s.selection.length === 1 && s.selection[0] === id);
 	if (!c) return null;
 	return (
 		<CardMenu c={c}>
 			<div
 				data-carta-mano={id}
 				{...enlargeHandlers(id)}
-				onClick={() => useTable.getState().seleccionar([id])}
+				onClick={() => useTable.getState().select([id])}
 				className={cn(
 					"relative h-40 w-28 shrink-0 overflow-hidden rounded-carta shadow-lg",
 					chosen && "ring-3 ring-primary ring-offset-2 ring-offset-background",
 				)}
 			>
-				<CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />
+				<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
 			</div>
 		</CardMenu>
 	);
@@ -194,9 +192,9 @@ function HandCardTile({ id }: { id: CardId }) {
 /** What is most done with the chosen hand card, at hand. */
 function SelectedCardActions({ id }: { id: CardId }) {
 	const { t } = useLang();
-	const c = useTable((s) => s.cartas[id]);
+	const c = useTable((s) => s.cards[id]);
 	const noPermission = useTable((s) => (c ? othersBattlefield(s, c) : true));
-	const looking = useNet((s) => s.papel === "espectador");
+	const looking = useNet((s) => s.role === "spectator");
 	if (!c || looking) return null;
 	const openMenu = () => {
 		const el = document.querySelector<HTMLElement>(`[data-carta-mano="${id}"]`);
@@ -213,12 +211,12 @@ function SelectedCardActions({ id }: { id: CardId }) {
 	return (
 		<div className="flex shrink-0 items-center justify-between gap-2">
 			<span className="min-w-0 flex-1 truncate text-xs font-medium">
-				{c.origen?.nombre ?? t("Card")}
+				{c.origin?.name ?? t("Card")}
 			</span>
 			<div className="flex shrink-0 gap-1.5">
 				<Button
 					disabled={noPermission}
-					onClick={() => void moveCards([id], destination("campo", positions.arriba, c.dueno))}
+					onClick={() => void moveCards([id], destination("battlefield", positions.top, c.owner))}
 				>
 					<Icon icon="lucide:play" className="size-4" />
 					{t("Play")}
@@ -226,7 +224,7 @@ function SelectedCardActions({ id }: { id: CardId }) {
 				<Button
 					variant="outline"
 					disabled={noPermission}
-					onClick={() => void op.moveToZone(id, "cementerio")}
+					onClick={() => void op.moveToZone(id, "graveyard")}
 				>
 					<Icon icon="game-icons:tombstone" className="size-4" />
 					{t("To graveyard")}

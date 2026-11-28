@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import type { Action } from "@/bindings/Action";
 import type { CardId } from "@/bindings/CardId";
 import type { Destination } from "@/bindings/Destination";
+import type { MoveStyle } from "@/bindings/MoveStyle";
 import type { PlayerId } from "@/bindings/PlayerId";
 import type { Pos } from "@/bindings/Pos";
 import type { Position } from "@/bindings/Position";
@@ -33,9 +34,9 @@ function warnViewOnly() {
 
 export async function perform(action: Action): Promise<boolean> {
 	// A replay is only watched: nothing touched reaches the game.
-	if (useReplay.getState().activa) return false;
+	if (useReplay.getState().isActive) return false;
 	// Whoever is only watching does not play (the host would reject it too).
-	if (useNet.getState().papel === "espectador") {
+	if (useNet.getState().role === "spectator") {
 		warnViewOnly();
 		return false;
 	}
@@ -44,8 +45,8 @@ export async function perform(action: Action): Promise<boolean> {
 		return true;
 	} catch (e) {
 		// What was dropped without moving goes back to its place right away, without waiting.
-		useLive.getState().olvidarSoltadas();
-		useScreen.getState().setArrastre(null);
+		useLive.getState().forgetDropped();
+		useScreen.getState().setDragging(null);
 		// Touching what is not yours does nothing, without a notice (the screen no longer
 		// offers it; this covers the shortcuts on someone else's card).
 		if (!isNotPermitted(e)) toast.error(errorMessage(e, standaloneTranslation));
@@ -55,52 +56,52 @@ export async function perform(action: Action): Promise<boolean> {
 
 /** Whether an error is the rejection for touching someone else's things. */
 function isNotPermitted(e: unknown): boolean {
-	return isAppError(e) && e.code === "Rejected" && e.params.motivo === "SinPermiso";
+	return isAppError(e) && e.code === "Rejected" && e.params.motivo === "NotPermitted";
 }
 
 export const positions = {
-	arriba: { tipo: "arriba" } as Position,
-	abajo: { tipo: "abajo" } as Position,
-	alAzar: { tipo: "alAzar" } as Position,
-	barajar: { tipo: "barajarDentro" } as Position,
-	indice: (n: number): Position => ({ tipo: "indice", valor: n }),
-	xDesdeArriba: (n: number): Position => ({ tipo: "xDesdeArriba", valor: n }),
-	campo: (p: Pos): Position => ({ tipo: "enCampo", valor: p }),
+	top: { type: "top" } as Position,
+	abajo: { type: "bottom" } as Position,
+	alAzar: { type: "random" } as Position,
+	barajar: { type: "shuffleIn" } as Position,
+	index: (n: number): Position => ({ type: "index", value: n }),
+	xDesdeArriba: (n: number): Position => ({ type: "xFromTop", value: n }),
+	battlefield: (p: Pos): Position => ({ type: "onBattlefield", value: p }),
 };
 
 export function destination(
 	zone: Zone,
-	s: Position = positions.arriba,
+	s: Position = positions.top,
 	player: PlayerId | null = null,
 ): Destination {
-	return { zona: { tipo: "de", zona: zone }, jugador: player, sitio: s };
+	return { zone: { type: "owned", zone: zone }, player: player, position: s };
 }
 
-export function sharedDestination(zone: SharedZone, s: Position = positions.arriba): Destination {
-	return { zona: { tipo: "comun", zona: zone }, jugador: null, sitio: s };
+export function sharedDestination(zone: SharedZone, s: Position = positions.top): Destination {
+	return { zone: { type: "common", zone: zone }, player: null, position: s };
 }
 
-export function moveCards(cards: CardId[], a: Destination, how: "lanzar" | "poner" | null = null) {
-	return perform({ que: "mover", cartas: cards, a, como: how });
+export function moveCards(cards: CardId[], a: Destination, how: MoveStyle | null = null) {
+	return perform({ type: "move", cards: cards, to: a, how: how });
 }
 
 /** Several cards to `player`'s battlefield, each at its point (a single event). */
 export function place(cards: [CardId, Pos][], player: PlayerId | null) {
-	return perform({ que: "colocar", cartas: cards, jugador: player });
+	return perform({ type: "place", cards: cards, player: player });
 }
 
 export const zoneOf = (player: PlayerId, zone: Zone): ZoneRef => ({
-	tipo: "de",
-	jugador: player,
-	zona: zone,
+	type: "owned",
+	player: player,
+	zone: zone,
 });
-export const sharedZone = (zone: SharedZone): ZoneRef => ({ tipo: "comun", zona: zone });
+export const sharedZone = (zone: SharedZone): ZoneRef => ({ type: "common", zone: zone });
 
 /**
  * The cards a menu or a shortcut acts on: the selection if the card is in it;
  * otherwise, just that card.
  */
 export function actionTargets(id: CardId): CardId[] {
-	const sel = useTable.getState().seleccion;
+	const sel = useTable.getState().selection;
 	return sel.includes(id) ? sel : [id];
 }

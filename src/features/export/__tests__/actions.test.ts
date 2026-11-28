@@ -60,8 +60,8 @@ function load(name = "Mi deck") {
 		defaultBack: null,
 		schemaVersion: 1,
 	};
-	useDeck.getState().cargar(deck);
-	useUi.getState().anunciar(null);
+	useDeck.getState().load(deck);
+	useUi.getState().announce(null);
 }
 
 type Args = Record<string, unknown>;
@@ -92,13 +92,13 @@ const outcome = (paths: string[], pages = 6): ExportResult => ({
 /** The options of the last `toast.success`. */
 function lastToast() {
 	const c = vi.mocked(toast.success).mock.calls.at(-1);
-	return { texto: c?.[0], opciones: c?.[1] as Record<string, unknown> | undefined };
+	return { text: c?.[0], options: c?.[1] as Record<string, unknown> | undefined };
 }
 
 beforeEach(() => {
 	mobilePlatform.movil = false;
 	bus.oyentes.clear();
-	useJob.getState().terminar();
+	useJob.getState().finish();
 	load();
 });
 
@@ -157,8 +157,8 @@ describe("exportTo", () => {
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		const r = await exportTo("/tmp/a.pdf", t);
 		expect(r?.pages).toBe(6);
-		expect(useUi.getState().ultimaAccion).toBe("PDF saved (6 pages)");
-		const { texto: text, opciones: options } = lastToast();
+		expect(useUi.getState().lastAction).toBe("PDF saved (6 pages)");
+		const { text, options } = lastToast();
 		expect(text).toBe("PDF saved (6 pages)");
 		expect(options?.description).toBe("12 MB · /tmp/a.pdf");
 		(options?.action as { onClick: () => void }).onClick();
@@ -171,13 +171,13 @@ describe("exportTo", () => {
 	it("split into several files it says so and opens the first one", async () => {
 		rust({ result: outcome(["/tmp/a-1.pdf", "/tmp/a-2.pdf"], 40), error: null });
 		await exportTo("/tmp/a.pdf", t);
-		expect(useUi.getState().ultimaAccion).toBe("PDF saved in 2 files (40 pages)");
-		expect(lastToast().opciones?.description).toBe("12 MB · /tmp/a-1.pdf");
+		expect(useUi.getState().lastAction).toBe("PDF saved in 2 files (40 pages)");
+		expect(lastToast().options?.description).toBe("12 MB · /tmp/a-1.pdf");
 	});
 
 	it("goes through the three phases", async () => {
 		const phases: (string | undefined)[] = [];
-		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.fase));
+		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.phase));
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		await exportTo("/tmp/a.pdf", t);
 		unlisten();
@@ -189,16 +189,16 @@ describe("exportTo", () => {
 	it("cancelled: announces it, returns null and does not show the done notice", async () => {
 		rust({ result: null, error: { code: "Cancelled", params: {} } });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
-		expect(useUi.getState().ultimaAccion).toBe("Export cancelled");
+		expect(useUi.getState().lastAction).toBe("Export cancelled");
 		expect(toast.success).not.toHaveBeenCalled();
 		expect(useJob.getState().actual).toBeNull();
 	});
 
 	it("a Rust error is thrown and the job is closed", async () => {
-		rust({ result: null, error: { code: "Io", params: { ruta: "/x" } } });
+		rust({ result: null, error: { code: "Io", params: { path: "/x" } } });
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({
 			code: "Io",
-			params: { ruta: "/x" },
+			params: { path: "/x" },
 		});
 		expect(useJob.getState().actual).toBeNull();
 	});
@@ -210,9 +210,9 @@ describe("exportTo", () => {
 	});
 
 	it("with another job running it fails with Busy", async () => {
-		useJob.getState().empezar("resolver", "x");
+		useJob.getState().start("resolver", "x");
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({ code: "Busy", params: {} });
-		expect(useJob.getState().actual?.tipo).toBe("resolver");
+		expect(useJob.getState().actual?.kind).toBe("resolver");
 		expect(call).not.toHaveBeenCalled();
 	});
 
@@ -248,8 +248,8 @@ describe("exportCalibration", () => {
 		const texts = args.texts as { title: string; instructions: string[] };
 		expect(texts.title).toBe("Duplex calibration sheet");
 		expect(texts.instructions).toHaveLength(4);
-		expect(useUi.getState().ultimaAccion).toBe("Calibration sheet saved");
-		const { opciones: options } = lastToast();
+		expect(useUi.getState().lastAction).toBe("Calibration sheet saved");
+		const { options } = lastToast();
 		(options?.action as { onClick: () => void }).onClick();
 		expect(call).toHaveBeenLastCalledWith("export_open", { path: "/tmp/cal.pdf" });
 	});
@@ -296,7 +296,7 @@ describe("on Android", () => {
 	it("when done it offers to share, with no path or folder", async () => {
 		rust({ result: outcome(["content://docs/1"]), error: null });
 		await exportTo("content://docs/1", t);
-		const { opciones: options } = lastToast();
+		const { options } = lastToast();
 		expect(options?.description).toBe("12 MB");
 		expect(options?.cancel).toBeUndefined();
 		const submitAction = options?.action as { label: string; onClick: () => void };
@@ -341,7 +341,7 @@ describe("on Android", () => {
 		await shareList();
 		const [, write, share] = vi.mocked(call).mock.calls;
 		expect(write[0]).toBe("deck_list_save");
-		expect(write[1]).toMatchObject({ format: "texto", path: "/cache/fichero/y/Mi deck.txt" });
+		expect(write[1]).toMatchObject({ format: "text", path: "/cache/fichero/y/Mi deck.txt" });
 		expect(share).toEqual(["file_share", { path: "/cache/fichero/y/Mi deck.txt" }]);
 	});
 
@@ -356,7 +356,7 @@ describe("on Android", () => {
 		vi.mocked(saveForExport).mockResolvedValueOnce("content://docs/cal");
 		rust(null, { export_calibration: "content://docs/cal" });
 		await exportCalibration(t);
-		const { opciones: options } = lastToast();
+		const { options } = lastToast();
 		(options?.action as { onClick: () => void }).onClick();
 		expect(call).toHaveBeenLastCalledWith("file_share", { path: "content://docs/cal" });
 	});

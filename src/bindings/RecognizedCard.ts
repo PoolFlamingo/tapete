@@ -13,24 +13,24 @@ export type RecognizedCard = {
  * Where the card was in the photo, in fractions of its width and height (`null`: it was not
  * seen and the whole photo was used).
  */
-esquinas: [Point, Point, Point, Point] | null, 
+corners: [Point, Point, Point, Point] | null, 
 /**
  * The rectified card, small (`data:image/jpeg;base64,…`).
  */
-miniatura: string, 
+thumbnail: string, 
 /**
  * What was read: the footer names and then the title.
  */
-lectura: Array<string>, 
+readLines: Array<string>, 
 /**
  * Proposed cards (names), the most likely first.
  */
-candidatas: Array<CardSummary>, 
+candidates: Array<CardSummary>, 
 /**
  * The proposed printing (Scryfall id).
  */
-mejor: string | null, confianza: Confidence, 
+best: string | null, confidence: Confidence, 
 /**
  * The printings of the proposed name, the most likely first.
  */
-impresiones: Array<ScoredPrinting>, por: MatchedBy, };
+printings: Array<ScoredPrinting>, matchedBy: MatchedBy, };

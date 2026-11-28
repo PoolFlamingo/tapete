@@ -23,7 +23,7 @@ function anchorRect(anchor: string | undefined): Rect | null {
 	return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
-const close = () => useUi.getState().abrirTutorial(null);
+const close = () => useUi.getState().openTutorial(null);
 
 /**
  * **A screen's tutorial**: darkens everything except each step's zone and, next to it, a card that
@@ -34,12 +34,12 @@ const close = () => useUi.getState().abrirTutorial(null);
 export function Tutorial() {
 	const view = useUi((s) => s.tutorial);
 	if (!view) return null;
-	return <Tour key={view} vista={view} />;
+	return <Tour key={view} view={view} />;
 }
 
-function Tour({ vista: view }: { vista: View }) {
+function Tour({ view }: { view: View }) {
 	const { t } = useLang();
-	const { tamano: size, tactil: touch } = useFormFactor();
+	const { size, touch } = useFormFactor();
 	const mobile = size === "movil";
 	const steps = useMemo(() => applyFormFactor(STEPS[view], touch), [view, touch]);
 	const [i, setI] = useState(0);
@@ -53,8 +53,8 @@ function Tour({ vista: view }: { vista: View }) {
 	// The zone is measured again on changing step, size or when something moves (the panels can be
 	// resized).
 	useLayoutEffect(() => {
-		const measure = () => setRect(anchorRect(step?.ancla));
-		const el = step?.ancla ? document.querySelector(`[data-tutorial="${step.ancla}"]`) : null;
+		const measure = () => setRect(anchorRect(step?.anchor));
+		const el = step?.anchor ? document.querySelector(`[data-tutorial="${step.anchor}"]`) : null;
 		// On tablet and mobile the zone may be off screen (inside a scrolling panel): it is brought
 		// into view before measuring it.
 		if (touch) el?.scrollIntoView({ block: "center", inline: "nearest" });
@@ -66,7 +66,7 @@ function Tour({ vista: view }: { vista: View }) {
 			ro.disconnect();
 			window.removeEventListener("resize", measure);
 		};
-	}, [step?.ancla, size]);
+	}, [step?.anchor, size]);
 
 	useLayoutEffect(() => {
 		if (card.current) setHeight(card.current.offsetHeight);
@@ -141,7 +141,7 @@ function Tour({ vista: view }: { vista: View }) {
 			>
 				<div className="flex items-start gap-2">
 					<h2 id={titleId} className="flex-1 text-sm font-semibold">
-						{t(step.titulo)}
+						{t(step.title)}
 					</h2>
 					<Button
 						size="icon-xs"
@@ -154,10 +154,10 @@ function Tour({ vista: view }: { vista: View }) {
 				</div>
 				{mobile ? (
 					<ScrollArea viewportClassName="max-h-[36dvh]">
-						<p className="leading-relaxed text-muted-foreground">{t(step.texto)}</p>
+						<p className="leading-relaxed text-muted-foreground">{t(step.text)}</p>
 					</ScrollArea>
 				) : (
-					<p className="leading-relaxed text-muted-foreground">{t(step.texto)}</p>
+					<p className="leading-relaxed text-muted-foreground">{t(step.text)}</p>
 				)}
 				<div className="flex items-center gap-1.5">
 					<span className="flex-1 text-[11px] text-muted-foreground">
@@ -185,15 +185,15 @@ function Tour({ vista: view }: { vista: View }) {
  * it is painted, and if there is no dialog open on top.
  */
 export function useInitialTutorial() {
-	const view = useUi((s) => s.vista);
+	const view = useUi((s) => s.view);
 	useEffect(() => {
 		const ui = useUi.getState();
-		if (ui.tutorialesVistos.includes(view) || ui.tutorial) return;
+		if (ui.seenTutorials.includes(view) || ui.tutorial) return;
 		const id = setTimeout(() => {
 			const now = useUi.getState();
-			if (now.vista !== view || now.tutorial || now.dialogo) return;
+			if (now.view !== view || now.tutorial || now.dialog) return;
 			if (document.querySelector('[role="dialog"],[role="alertdialog"]')) return;
-			now.abrirTutorial(view);
+			now.openTutorial(view);
 		}, 700);
 		return () => clearTimeout(id);
 	}, [view]);

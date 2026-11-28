@@ -11,7 +11,7 @@ import {
 const enlargeEvent = (pointerType: string) => ({ pointerType }) as never;
 
 describe("reading a card enlarged", () => {
-	afterEach(() => useTable.setState({ sobre: null }));
+	afterEach(() => useTable.setState({ over: null }));
 
 	it("mouse and pen have «hover»; a finger does not", () => {
 		expect(hasHover("mouse")).toBe(true);
@@ -40,20 +40,20 @@ describe("reading a card enlarged", () => {
 	it("the handlers write to the store", () => {
 		const m = enlargeHandlers(3);
 		m.onPointerEnter(enlargeEvent("mouse"));
-		expect(useTable.getState().sobre).toBe(3);
+		expect(useTable.getState().over).toBe(3);
 		m.onPointerLeave(enlargeEvent("mouse"));
-		expect(useTable.getState().sobre).toBeNull();
+		expect(useTable.getState().over).toBeNull();
 		m.onPointerEnter(enlargeEvent("touch"));
 		m.onPointerUp(enlargeEvent("touch"));
-		expect(useTable.getState().sobre).toBe(3);
+		expect(useTable.getState().over).toBe(3);
 		m.onPointerLeave(enlargeEvent("touch"));
-		expect(useTable.getState().sobre).toBe(3);
+		expect(useTable.getState().over).toBe(3);
 	});
 
 	it("without its own tap, lifting the finger does not read it (the card gesture does that)", () => {
 		const m = enlargeHandlers(3, false);
 		m.onPointerUp(enlargeEvent("touch"));
-		expect(useTable.getState().sobre).toBeNull();
+		expect(useTable.getState().over).toBeNull();
 		expect(m["data-lee"]).toBe("");
 	});
 });
@@ -71,25 +71,25 @@ describe("the width of the large view", () => {
 
 describe("the enlarged card on a phone", () => {
 	const inner = (
-		r: { ancho: number; alto: number },
+		r: { width: number; height: number },
 		w: number,
 		h: number,
 		faces: number,
 		horizontal: boolean,
 	) => {
-		expect(Math.abs(r.alto / r.ancho - 88 / 63)).toBeLessThan(0.02);
+		expect(Math.abs(r.height / r.width - 88 / 63)).toBeLessThan(0.02);
 		if (horizontal) {
-			expect(r.alto).toBeLessThanOrEqual(h - 16);
-			expect(faces * r.ancho + (faces - 1) * 8 + 48 + 16).toBeLessThanOrEqual(w);
+			expect(r.height).toBeLessThanOrEqual(h - 16);
+			expect(faces * r.width + (faces - 1) * 8 + 48 + 16).toBeLessThanOrEqual(w);
 		} else {
-			expect(faces * r.ancho + (faces - 1) * 8).toBeLessThanOrEqual(w - 16);
-			expect(r.alto + 48 + 16).toBeLessThanOrEqual(h);
+			expect(faces * r.width + (faces - 1) * 8).toBeLessThanOrEqual(w - 16);
+			expect(r.height + 48 + 16).toBeLessThanOrEqual(h);
 		}
 	};
 
 	it("sideways it takes the full height and leaves room for the X beside it", () => {
 		const r = mobileEnlargedSize(873, 392, true, 1, false);
-		expect(r.alto).toBeGreaterThan(360);
+		expect(r.height).toBeGreaterThan(360);
 		inner(r, 873, 392, 1, true);
 	});
 
@@ -100,11 +100,11 @@ describe("the enlarged card on a phone", () => {
 
 	it("upright it takes the width and leaves the X underneath", () => {
 		const r = mobileEnlargedSize(392, 873, false, 1, true);
-		expect(r.ancho).toBe(376);
+		expect(r.width).toBe(376);
 		inner(r, 392, 873, 1, false);
 		inner(mobileEnlargedSize(392, 600, false, 2, false), 392, 600, 2, false);
 		// Very short: the height rules.
 		const short = mobileEnlargedSize(392, 420, false, 1, true);
-		expect(short.alto).toBeLessThanOrEqual(420 - 16 - 48 - 120);
+		expect(short.height).toBeLessThanOrEqual(420 - 16 - 48 - 120);
 	});
 });

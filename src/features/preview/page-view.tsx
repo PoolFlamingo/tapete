@@ -24,32 +24,32 @@ const PX_TO_MM = 25.4 / 96;
  * drag targets); the images only while the sheet is near the view.
  */
 export const PageView = memo(function PageView({
-	pagina: page,
-	numero: cardNumber,
+	page,
+	number: cardNumber,
 	total,
-	escala: scale,
-	cartas: cards,
-	ajustes: settings,
-	dorsoDeck: deckBack,
-	ancho: width,
-	celdas: cells,
-	huecosLibres: freeSlots,
-	tactil: isTouch,
-	onBorrar: onDelete,
+	scale,
+	cards,
+	settings,
+	deckBack,
+	width,
+	cells,
+	freeSlots,
+	touch: isTouch,
+	onRemove: onDelete,
 }: {
-	pagina: Page;
-	numero: number;
+	page: Page;
+	number: number;
 	total: number;
-	escala: number;
-	cartas: Map<string, DeckCard>;
-	ajustes: PrintSettings;
-	dorsoDeck: FaceImage | null;
-	ancho: ThumbnailWidth;
+	scale: number;
+	cards: Map<string, DeckCard>;
+	settings: PrintSettings;
+	deckBack: FaceImage | null;
+	width: ThumbnailWidth;
 	/** Empty slots on this sheet (only the last one has any). */
-	celdas: RectMm[];
-	huecosLibres: boolean;
-	tactil: boolean;
-	onBorrar: (page: Page) => void;
+	cells: RectMm[];
+	freeSlots: boolean;
+	touch: boolean;
+	onRemove: (page: Page) => void;
 }) {
 	const { t } = useLang();
 	const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
@@ -84,17 +84,17 @@ export const PageView = memo(function PageView({
 					<SlotView
 						key={`${s.cardId}:${s.face}`}
 						slot={s}
-						carta={cards.get(s.cardId)}
-						escala={e}
-						ajustes={settings}
-						dorsoDeck={deckBack}
-						conImagen={visible}
-						ancho={width}
-						tactil={isTouch}
+						card={cards.get(s.cardId)}
+						scale={e}
+						settings={settings}
+						deckBack={deckBack}
+						withImage={visible}
+						width={width}
+						touch={isTouch}
 					/>
 				))}
 				{cells.map((c, i) => (
-					<EmptyCell key={`${c.x}:${c.y}`} celda={c} escala={e} primera={i === 0 && freeSlots} />
+					<EmptyCell key={`${c.x}:${c.y}`} cell={c} scale={e} first={i === 0 && freeSlots} />
 				))}
 				{guides.enabled && page.guides.length > 0 && (
 					<svg
@@ -123,15 +123,7 @@ export const PageView = memo(function PageView({
 });
 
 /** A slot without a card; a click opens “Add card”. The first one labels it. */
-function EmptyCell({
-	celda: cell,
-	escala: scale,
-	primera: first,
-}: {
-	celda: RectMm;
-	escala: number;
-	primera: boolean;
-}) {
+function EmptyCell({ cell, scale, first }: { cell: RectMm; scale: number; first: boolean }) {
 	const { t } = useLang();
 	const drop = useDroppable({ id: `vacia:${cell.x}:${cell.y}` });
 	const e = scale;
@@ -147,7 +139,7 @@ function EmptyCell({
 			<button
 				type="button"
 				aria-label={t("Add card")}
-				onClick={() => useUi.getState().abrir({ tipo: "anadir" })}
+				onClick={() => useUi.getState().open({ kind: "anadir" })}
 				className="flex size-full flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider text-black/40 uppercase hover:bg-black/5 hover:text-black/70"
 			>
 				<Icon icon="lucide:plus" className="size-5" />

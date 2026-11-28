@@ -10,18 +10,17 @@ import type { PlayerView } from "@/bindings/PlayerView";
  * tax).
  */
 
-export type CommanderInfo = { id: CardId; nombre: string; dueno: PlayerId };
+export type CommanderInfo = { id: CardId; name: string; owner: PlayerId };
 
 /** The commanders visible on the table, by owner and then by card. */
 export function commandersOf(
-	cards: Record<number, Pick<CardView, "id" | "dueno" | "origen">>,
+	cards: Record<number, Pick<CardView, "id" | "owner" | "origin">>,
 ): CommanderInfo[] {
 	const out: CommanderInfo[] = [];
 	for (const c of Object.values(cards)) {
-		if (c.origen?.info.esComandante)
-			out.push({ id: c.id, nombre: c.origen.nombre, dueno: c.dueno });
+		if (c.origin?.info.isCommander) out.push({ id: c.id, name: c.origin.name, owner: c.owner });
 	}
-	return out.sort((a, b) => a.dueno - b.dueno || a.id - b.id);
+	return out.sort((a, b) => a.owner - b.owner || a.id - b.id);
 }
 
 /**
@@ -33,20 +32,20 @@ export function safeDelta(current: number, delta: number): number {
 }
 
 /** The highest damage received from a single commander. */
-export function maxDamage(j: Pick<PlayerView, "danoComandante">): number {
-	return Math.max(0, ...Object.values(j.danoComandante));
+export function maxDamage(j: Pick<PlayerView, "commanderDamage">): number {
+	return Math.max(0, ...Object.values(j.commanderDamage));
 }
 
 /** Has it received lethal damage from one same commander? */
-export function isLethal(j: Pick<PlayerView, "danoComandante">, limit: number): boolean {
+export function isLethal(j: Pick<PlayerView, "commanderDamage">, limit: number): boolean {
 	return maxDamage(j) >= limit;
 }
 
 /** The tax for casting a commander again: 2 per time, unless it does not carry it. */
 export function taxOf(
-	owner: Pick<PlayerView, "lanzamientos" | "sinCosteExtra"> | undefined,
+	owner: Pick<PlayerView, "castCount" | "noExtraCost"> | undefined,
 	commander: CardId,
 ): number {
-	if (!owner || owner.sinCosteExtra.includes(commander)) return 0;
-	return (owner.lanzamientos[commander] ?? 0) * 2;
+	if (!owner || owner.noExtraCost.includes(commander)) return 0;
+	return (owner.castCount[commander] ?? 0) * 2;
 }

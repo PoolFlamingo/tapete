@@ -11,8 +11,8 @@ import {
 describe("language table", () => {
 	it("has all 15, without repeats, in the order of LANGS", () => {
 		expect(LANGUAGES).toHaveLength(15);
-		expect(new Set(LANGUAGES.map((i) => i.codigo)).size).toBe(15);
-		expect(LANGUAGES.map((i) => i.codigo)).toEqual([...LANGS]);
+		expect(new Set(LANGUAGES.map((i) => i.code)).size).toBe(15);
+		expect(LANGUAGES.map((i) => i.code)).toEqual([...LANGS]);
 	});
 
 	it("each locale is a canonical BCP-47", () => {
@@ -20,7 +20,7 @@ describe("language table", () => {
 	});
 
 	it("the Scryfall ones are the 11 with printed cards", () => {
-		expect(SCRYFALL_LANGUAGES.map((i) => i.codigo)).toEqual([
+		expect(SCRYFALL_LANGUAGES.map((i) => i.code)).toEqual([
 			"en",
 			"es",
 			"fr",
@@ -33,14 +33,14 @@ describe("language table", () => {
 			"zhs",
 			"zht",
 		]);
-		expect(LANGUAGES.filter((i) => i.impresas)).toHaveLength(11);
+		expect(LANGUAGES.filter((i) => i.printed)).toHaveLength(11);
 	});
 
 	it("recognises the codes and falls back to English with an unknown one", () => {
 		expect(isLang("zhs")).toBe(true);
 		expect(isLang("ph")).toBe(false);
 		expect(isLang(3)).toBe(false);
-		expect(languageInfo("xx").codigo).toBe("en");
+		expect(languageInfo("xx").code).toBe("en");
 		expect(localeOf("pt")).toBe("pt-BR");
 	});
 });

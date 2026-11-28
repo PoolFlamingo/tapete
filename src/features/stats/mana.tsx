@@ -31,7 +31,7 @@ export function Mana({ s }: { s: DeckStats }) {
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Mana symbols vs sources")}>
+			<FilterBlock title={t("Mana symbols vs sources")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
 						"How much of the coloured symbols in the costs belongs to each colour, and how much of the lands produce it. If a colour asks for much more than the lands give, it will be hard to cast on time.",
@@ -56,20 +56,20 @@ export function Mana({ s }: { s: DeckStats }) {
 									</span>
 									<div className="flex flex-col gap-1 text-[11px]">
 										<Bar
-											etiqueta={t("Costs")}
+											label={t("Costs")}
 											pct={pp}
-											texto={t("{n} symbols · {p} %", { n: c.pips, p: Math.round(pp * 100) })}
-											clase={COLORS[c.color]?.barra}
+											text={t("{n} symbols · {p} %", { n: c.pips, p: Math.round(pp * 100) })}
+											className={COLORS[c.color]?.bar}
 										/>
 										<Bar
-											etiqueta={t("Lands")}
+											label={t("Lands")}
 											pct={pf}
-											texto={t("{n} lands · {p} %", {
+											text={t("{n} lands · {p} %", {
 												n: c.landSources,
 												p: Math.round(pf * 100),
 											})}
-											clase={COLORS[c.color]?.barra}
-											rayada
+											className={COLORS[c.color]?.bar}
+											striped
 										/>
 										{c.otherSources > 0 && (
 											<span className="pl-16 text-muted-foreground">
@@ -86,30 +86,30 @@ export function Mana({ s }: { s: DeckStats }) {
 					<p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
 						<Icon icon="lucide:alert-triangle" className="size-3.5" />
 						{t("Few sources for what the costs need: {c}", {
-							c: few.map((c) => t(COLORS[c.color]?.nombre ?? c.color)).join(", "),
+							c: few.map((c) => t(COLORS[c.color]?.name ?? c.color)).join(", "),
 						})}
 					</p>
 				)}
 			</FilterBlock>
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Cards by number of colours")}>
+				<FilterBlock title={t("Cards by number of colours")}>
 					<FriendList
-						filas={s.colorCount.map((n, i) => ({
+						rows={s.colorCount.map((n, i) => ({
 							k: String(i),
 							n,
 							txt: colorNames[i] ?? String(i),
 						}))}
 					/>
 				</FilterBlock>
-				<FilterBlock titulo={t("Cards of each colour")}>
+				<FilterBlock title={t("Cards of each colour")}>
 					<FriendList
-						ancho="5rem"
-						filas={s.colors.map((c) => ({
+						width="5rem"
+						rows={s.colors.map((c) => ({
 							k: c.color,
 							n: c.cards,
-							txt: t(COLORS[c.color]?.nombre ?? c.color),
-							clase: COLORS[c.color]?.barra,
+							txt: t(COLORS[c.color]?.name ?? c.color),
+							clase: COLORS[c.color]?.bar,
 						}))}
 					/>
 				</FilterBlock>
@@ -119,17 +119,17 @@ export function Mana({ s }: { s: DeckStats }) {
 }
 
 function Bar({
-	etiqueta: label,
+	label,
 	pct,
-	texto: text,
-	clase: className,
-	rayada: striped,
+	text,
+	className,
+	striped,
 }: {
-	etiqueta: string;
+	label: string;
 	pct: number;
-	texto: string;
-	clase?: string;
-	rayada?: boolean;
+	text: string;
+	className?: string;
+	striped?: boolean;
 }) {
 	return (
 		<div className="grid grid-cols-[3.5rem_1fr_8rem] items-center gap-2">

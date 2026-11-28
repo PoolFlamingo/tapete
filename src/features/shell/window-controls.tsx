@@ -22,7 +22,7 @@ import {
  */
 export function WindowControls() {
 	const { t } = useLang();
-	const isFullscreen = useAppWindow((s) => s.completa);
+	const isFullscreen = useAppWindow((s) => s.complete);
 	if (!isFullscreen || isMac()) return null;
 	return (
 		<div className="flex items-center gap-0.5 border-l pl-2 duration-150 animate-in fade-in-0 slide-in-from-right-2 motion-reduce:animate-none">

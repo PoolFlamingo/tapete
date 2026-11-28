@@ -4,7 +4,7 @@ import type { TeamId } from "./TeamId";
 /**
  * A player of the game being started.
  */
-export type TablePlayer = { deckId: string, nombre: string, 
+export type TablePlayer = { deckId: string, name: string, 
 /**
  * CSS color.
  */
@@ -12,8 +12,8 @@ color: string,
 /**
  * The deck's game list (its id), if only a part is played.
  */
-lista?: string, 
+list?: string, 
 /**
  * Their team (from those in `TableConfig.teams`), if playing in teams.
  */
-equipo?: TeamId, };
+team?: TeamId, };

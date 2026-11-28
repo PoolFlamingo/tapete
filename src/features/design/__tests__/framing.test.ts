@@ -11,8 +11,8 @@ describe("moveFraming", () => {
 	/** Where the center of the image ends up in the slot (mm). */
 	const center = (f: ArtFraming) => {
 		const g = artGeometry(f, hole.iw, hole.ih, hole.w, hole.h);
-		const rw = (g.ancho / 100) * hole.w;
-		const rh = (g.alto / 100) * hole.h;
+		const rw = (g.width / 100) * hole.w;
+		const rh = (g.height / 100) * hole.h;
 		return { x: (g.tx / 100) * rw + rw / 2, y: (g.ty / 100) * rh + rh / 2 };
 	};
 
@@ -48,8 +48,8 @@ describe("moveFraming", () => {
 		const f = { ...neutral, zoom: 0.6, offsetX: 0.3 };
 		const g = artGeometry(f, hole.iw, hole.ih, hole.w, hole.h);
 		// Smaller than the slot on both sides.
-		expect(g.ancho).toBeLessThan(100);
-		expect(g.alto).toBeLessThan(100);
+		expect(g.width).toBeLessThan(100);
+		expect(g.height).toBeLessThan(100);
 		const m = moveFraming(f, { dx: 2 / 63, dy: 1 / 88 }, hole);
 		expect(center(m).x - center(f).x).toBeCloseTo(2, 6);
 		expect(center(m).y - center(f).y).toBeCloseTo(1, 6);
@@ -57,7 +57,7 @@ describe("moveFraming", () => {
 		const leftEdge = artGeometry({ ...f, offsetX: -1 }, hole.iw, hole.ih, hole.w, hole.h);
 		const rightEdge = artGeometry({ ...f, offsetX: 1 }, hole.iw, hole.ih, hole.w, hole.h);
 		expect(leftEdge.tx).toBeCloseTo(0, 6);
-		expect(rightEdge.tx).toBeCloseTo(100 * (100 / g.ancho - 1), 6);
+		expect(rightEdge.tx).toBeCloseTo(100 * (100 / g.width - 1), 6);
 	});
 });
 
@@ -66,7 +66,7 @@ describe("layerKey", () => {
 		faces: [
 			{
 				art: { image: { blob: "b" }, source: { type: "upload" }, framing: neutral },
-				texts: { es: { name: "Uno", flavor: "" }, en: { name: "One", flavor: "" } },
+				texts: { es: { name: "Uno", flavor: "" }, at: { name: "One", flavor: "" } },
 			},
 		],
 	} as unknown as CardDesign;
@@ -108,7 +108,7 @@ describe("artGeometry", () => {
 	// A 2×1 slot and a 4×1 image: covers the height and has spare width.
 	it("without rotation: centered, and the offset reaches exactly each edge", () => {
 		const g = artGeometry(neutral, 4, 1, 2, 1);
-		expect(g).toMatchObject({ ancho: 200, alto: 100, tx: -25, ty: 0, giro: 0 });
+		expect(g).toMatchObject({ width: 200, height: 100, tx: -25, ty: 0, rotation: 0 });
 		// -1 shows the left edge; 1, the right one.
 		expect(artGeometry({ ...neutral, offsetX: -1 }, 4, 1, 2, 1).tx).toBe(0);
 		expect(artGeometry({ ...neutral, offsetX: 1 }, 4, 1, 2, 1).tx).toBe(-50);
@@ -119,18 +119,18 @@ describe("artGeometry", () => {
 	it("what counts is the image's aspect ratio, not its size", () => {
 		const a = artGeometry({ ...neutral, zoom: 1.7, offsetX: 0.3 }, 4, 1, 2, 1);
 		const b = artGeometry({ ...neutral, zoom: 1.7, offsetX: 0.3 }, 4000, 1000, 2, 1);
-		expect(b.ancho).toBeCloseTo(a.ancho);
+		expect(b.width).toBeCloseTo(a.width);
 		expect(b.tx).toBeCloseTo(a.tx);
 	});
 
 	it("rotated 90°, its box covers the slot and stays centered", () => {
 		const g = artGeometry({ ...neutral, rotation: 90 }, 2, 1, 2, 1);
 		// Rotated, the image (4×2) takes up 2×4: it covers the 2×1 slot.
-		expect(g.ancho).toBeCloseTo(200);
-		expect(g.alto).toBeCloseTo(200);
+		expect(g.width).toBeCloseTo(200);
+		expect(g.height).toBeCloseTo(200);
 		expect(g.tx).toBeCloseTo(-25);
 		expect(g.ty).toBeCloseTo(-25);
-		expect(g.giro).toBe(90);
+		expect(g.rotation).toBe(90);
 	});
 });
 

@@ -17,6 +17,7 @@ import { prepareInstalledThemes } from "@/lib/installed-themes";
 import { call } from "@/lib/ipc";
 import { hookLifecycle } from "@/lib/lifecycle";
 import { startLiveIcon } from "@/lib/live-icon";
+import { upgradePanelLayouts } from "@/lib/stored-prefs";
 import App from "./App";
 import "./index.css";
 
@@ -30,6 +31,14 @@ if (!import.meta.env.DEV) {
 	});
 }
 
+// Panel sizes saved by 4.1 under its panel ids.
+upgradePanelLayouts([
+	"proxybuilder.paneles",
+	"proxybuilder.paneles-tableta",
+	"proxybuilder.panel-lista",
+	"proxybuilder.paneles.disenar",
+	"proxybuilder.paneles.disenar2",
+]);
 // Before mounting: the `ThemeProvider` only accepts a theme that is in `THEMES`.
 prepareInstalledThemes();
 // And the theme already on `<html>`: the window is shown right away and the first paint has
@@ -55,7 +64,7 @@ currentFormFactor();
 call("app_platform")
 	.then((p) => {
 		// Desktop: F11 and the full-screen window controls.
-		if (p === "escritorio") {
+		if (p === "desktop") {
 			initWindow();
 			// The taskbar icon, in the theme's colour.
 			startLiveIcon();

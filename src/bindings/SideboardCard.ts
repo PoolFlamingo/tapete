@@ -7,4 +7,4 @@ export type SideboardCard = {
 /**
  * The card's id in the deck (what is sent to swap it).
  */
-id: string, nombre: string, };
+id: string, name: string, };

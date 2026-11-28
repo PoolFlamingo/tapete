@@ -30,62 +30,62 @@ export const WHOLE_DECK = "*";
  * same list of fields as on desktop.
  */
 export function MobileStartPanel({
-	lado: side,
+	side,
 	extra,
-	guardada: savedGame,
-	nombre: name,
-	onNombre: onName,
-	formato: format,
-	formatos: formats,
-	onFormato: onFormat,
-	listas: lists,
-	listaId: listId,
-	onLista: onList,
-	pideLista: requiresList,
-	sinLista: noList,
-	onNuevaLista: onNewList,
-	onEditarLista: onEditList,
-	opciones: options,
-	abiertas: areOpen,
-	onAbiertas: onOpenChange,
-	botones: buttons,
+	saved: savedGame,
+	name,
+	onName,
+	format,
+	formats,
+	onFormat,
+	lists,
+	listId,
+	onList,
+	asksForList: requiresList,
+	withoutList: noList,
+	onNewList,
+	onEditList,
+	options,
+	openOnes: areOpen,
+	onOpenOnes: onOpenChange,
+	buttons,
 }: {
 	/** Sideways (the phone in landscape): a column on the right with its own scroll. */
-	lado: boolean;
+	side: boolean;
 	/** What goes at the very top (returning to an online game). */
 	extra?: ReactNode;
-	guardada: { texto: string; seguir: () => void; descartar: () => void; ocupado: boolean } | null;
-	nombre: string;
-	onNombre: (v: string) => void;
-	formato: Format;
-	formatos: { valor: Format; etiqueta: string }[];
-	onFormato: (f: Format) => void;
+	saved: { text: string; follow: () => void; discard: () => void; busy: boolean } | null;
+	name: string;
+	onName: (v: string) => void;
+	format: Format;
+	formats: { value: Format; label: string }[];
+	onFormat: (f: Format) => void;
 	/** The chosen deck's lists (`null`: no deck or they have not arrived yet). */
-	listas: DeckGameLists | null;
-	listaId: string | null;
-	onLista: (id: string | null) => void;
-	pideLista: boolean;
-	sinLista: boolean;
-	onNuevaLista: () => void;
-	onEditarLista: () => void;
+	lists: DeckGameLists | null;
+	listId: string | null;
+	onList: (id: string | null) => void;
+	asksForList: boolean;
+	withoutList: boolean;
+	onNewList: () => void;
+	onEditList: () => void;
 	/** The fields of the "Options" sheet. */
-	opciones: ReactNode;
-	abiertas: boolean;
-	onAbiertas: (v: boolean) => void;
+	options: ReactNode;
+	openOnes: boolean;
+	onOpenOnes: (v: boolean) => void;
 	/** The start buttons. */
-	botones: ReactNode;
+	buttons: ReactNode;
 }) {
 	const { t } = useLang();
-	const noListAtAll = requiresList && (lists?.listas.length ?? 0) === 0;
+	const noListAtAll = requiresList && (lists?.lists.length ?? 0) === 0;
 	const fields = (
 		<div className="flex flex-col gap-2">
 			{savedGame && (
 				<div className="flex min-w-0 items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 py-1 pr-1 pl-2.5">
 					<div className="flex min-w-0 flex-1 flex-col">
 						<span className="truncate text-xs font-semibold">{t("Unfinished game")}</span>
-						<span className="truncate text-[11px] text-muted-foreground">{savedGame.texto}</span>
+						<span className="truncate text-[11px] text-muted-foreground">{savedGame.text}</span>
 					</div>
-					<Button size="sm" disabled={savedGame.ocupado} onClick={savedGame.seguir}>
+					<Button size="sm" disabled={savedGame.busy} onClick={savedGame.follow}>
 						<Icon icon="lucide:play" />
 						{t("Resume")}
 					</Button>
@@ -93,7 +93,7 @@ export function MobileStartPanel({
 						size="icon-sm"
 						variant="ghost"
 						aria-label={t("Discard")}
-						onClick={savedGame.descartar}
+						onClick={savedGame.discard}
 					>
 						<Icon icon="lucide:trash-2" />
 					</Button>
@@ -105,16 +105,16 @@ export function MobileStartPanel({
 			>
 				<div className="flex min-w-0 flex-[4] basis-0">
 					<Dropdown
-						valor={format}
+						value={format}
 						onChange={(v) => onFormat(v as Format)}
-						opciones={formats}
-						etiqueta={t("Format")}
+						options={formats}
+						label={t("Format")}
 					/>
 				</div>
 				{/* Sideways it goes in its own row: there is height to spare and the name reads in full. */}
 				<div className={cn("flex min-w-0 flex-[5] basis-0", side && "order-last basis-full")}>
 					{!lists ? (
-						<Dropdown valor="" onChange={() => {}} opciones={[]} etiqueta="" desactivado />
+						<Dropdown value="" onChange={() => {}} options={[]} label="" disabled />
 					) : noListAtAll ? (
 						<Button variant="outline" className="h-10 w-full min-w-0 flex-1" onClick={onNewList}>
 							<Icon icon="lucide:plus" />
@@ -122,39 +122,39 @@ export function MobileStartPanel({
 						</Button>
 					) : (
 						<Dropdown
-							valor={listId ?? WHOLE_DECK}
+							value={listId ?? WHOLE_DECK}
 							onChange={(v) => onList(v === WHOLE_DECK ? null : v)}
-							etiqueta={t("Game list")}
+							label={t("Game list")}
 							// Creating and editing lists, at the end of the dropdown itself: without another
 							// button beside it, the chosen list fits whole.
-							acciones={[
+							actions={[
 								{
-									valor: ":nueva",
-									etiqueta: t("New list…"),
-									icono: "lucide:plus",
-									hacer: onNewList,
+									value: ":nueva",
+									label: t("New list…"),
+									icon: "lucide:plus",
+									run: onNewList,
 								},
 								...(listId
 									? [
 											{
-												valor: ":editar",
-												etiqueta: t("Edit…"),
-												icono: "lucide:pencil",
-												hacer: onEditList,
+												value: ":editar",
+												label: t("Edit…"),
+												icon: "lucide:pencil",
+												run: onEditList,
 											},
 										]
 									: []),
 							]}
-							opciones={[
+							options={[
 								...(requiresList
 									? []
 									: [
 											{
-												valor: WHOLE_DECK,
-												etiqueta: t("Whole deck ({n})", { n: lists.cuentan }),
+												value: WHOLE_DECK,
+												label: t("Whole deck ({n})", { n: lists.counted }),
 											},
 										]),
-								...lists.listas.map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+								...lists.lists.map((l) => ({ value: l.id, label: l.name })),
 							]}
 						/>
 					)}
@@ -174,7 +174,7 @@ export function MobileStartPanel({
 					<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 					{t(
 						"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-						{ n: lists.cuentan },
+						{ n: lists.counted },
 					)}
 				</p>
 			)}
@@ -197,8 +197,8 @@ export function MobileStartPanel({
 				fields
 			)}
 			{buttons}
-			<MenuSheet abierta={areOpen} onCerrar={() => onOpenChange(false)} titulo={t("Game options")}>
-				<Row etiqueta={t("Your name")}>
+			<MenuSheet isOpen={areOpen} onClose={() => onOpenChange(false)} title={t("Game options")}>
+				<Row label={t("Your name")}>
 					<Input
 						value={name}
 						onChange={(e) => onName(e.target.value)}
@@ -215,24 +215,24 @@ export function MobileStartPanel({
 
 /** A dropdown spanning its whole cell and a finger's height. */
 function Dropdown({
-	valor: value,
+	value,
 	onChange,
-	opciones: options,
-	etiqueta: label,
-	desactivado: disabled,
-	acciones: actions = [],
+	options,
+	label,
+	disabled,
+	actions = [],
 }: {
-	valor: string;
+	value: string;
 	onChange: (v: string) => void;
-	opciones: { valor: string; etiqueta: string }[];
-	etiqueta: string;
-	desactivado?: boolean;
+	options: { value: string; label: string }[];
+	label: string;
+	disabled?: boolean;
 	/** Rows that do something instead of being chosen (the value does not change). */
-	acciones?: { valor: string; etiqueta: string; icono: string; hacer: () => void }[];
+	actions?: { value: string; label: string; icon: string; run: () => void }[];
 }) {
 	const choose = (v: string) => {
-		const action = actions.find((a) => a.valor === v);
-		if (action) action.hacer();
+		const action = actions.find((a) => a.value === v);
+		if (action) action.run();
 		else onChange(v);
 	};
 	return (
@@ -245,15 +245,15 @@ function Dropdown({
 			</SelectTrigger>
 			<SelectContent>
 				{options.map((o) => (
-					<SelectItem key={o.valor} value={o.valor} className="text-sm">
-						{o.etiqueta}
+					<SelectItem key={o.value} value={o.value} className="text-sm">
+						{o.label}
 					</SelectItem>
 				))}
 				{actions.length > 0 && <SelectSeparator />}
 				{actions.map((a) => (
-					<SelectItem key={a.valor} value={a.valor} className="text-sm">
-						<Icon icon={a.icono} />
-						{a.etiqueta}
+					<SelectItem key={a.value} value={a.value} className="text-sm">
+						<Icon icon={a.icon} />
+						{a.label}
 					</SelectItem>
 				))}
 			</SelectContent>

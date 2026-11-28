@@ -23,19 +23,19 @@ import { useScreen } from "./screen";
  * the image store). Without its own playmat, the general one shows.
  */
 export function PlaymatDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
+	isOpen,
+	onClose,
 	deckId,
-	enPartida: inGame = false,
+	inGame = false,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 	deckId: string | null;
 	/** With the game open, the new playmat is taken into it so that the others
 	 *  see it (`table_playmat_in_game`: if that of the deck I play did not change, nothing). */
-	enPartida?: boolean;
+	inGame?: boolean;
 }) {
-	const { t, mensaje: errorMessage } = useLang();
+	const { t, message: errorMessage } = useLang();
 	const [general, setGeneral] = useState(false);
 	const deck = general ? null : deckId;
 	const [playmat, setPlaymat] = useState<Playmat | null>(null);
@@ -51,8 +51,8 @@ export function PlaymatDialog({
 			.then((mat) => {
 				setPlaymat(mat);
 				if (mat) {
-					setVeil(mat.velo);
-					setBlur(mat.desenfoque);
+					setVeil(mat.veil);
+					setBlur(mat.blur);
 				}
 			})
 			.catch(() => setPlaymat(null));
@@ -62,7 +62,7 @@ export function PlaymatDialog({
 		setBusy(true);
 		try {
 			setPlaymat(await call("table_playmat_set", { deck, origin: origin, veil: veil, blur: blur }));
-			useScreen.getState().avisarTapete();
+			useScreen.getState().notifyPlaymat();
 			if (inGame && deckId) await call("table_playmat_in_game", { deck: deckId });
 		} catch (e) {
 			toast.error(errorMessage(e));
@@ -76,7 +76,7 @@ export function PlaymatDialog({
 			multiple: false,
 			filters: [{ name: t("Images"), extensions: ["png", "jpg", "jpeg", "webp"] }],
 		});
-		if (paths?.[0]) await put({ tipo: "fichero", ruta: paths[0] });
+		if (paths?.[0]) await put({ type: "file", path: paths[0] });
 	};
 
 	const search = async () => {
@@ -94,13 +94,13 @@ export function PlaymatDialog({
 	const settings = (v: number, d: number) => {
 		if (playmat)
 			void call("table_playmat_settings", { deck, veil: v, blur: d })
-				.then(() => useScreen.getState().avisarTapete())
+				.then(() => useScreen.getState().notifyPlaymat())
 				.catch(() => {});
 	};
 
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog className="sm:max-w-2xl" cambiosSinGuardar={false} ocupado={busy}>
+			<AdaptiveDialog className="sm:max-w-2xl" unsavedChanges={false} busy={busy}>
 				<DialogHeader>
 					<DialogTitle>{t("Playmat")}</DialogTitle>
 					<DialogDescription>
@@ -133,22 +133,22 @@ export function PlaymatDialog({
 					</div>
 					<div className="grid grid-cols-2 gap-2.5">
 						<SliderRow
-							etiqueta={t("Dim")}
-							valor={veil}
+							label={t("Dim")}
+							value={veil}
 							onChange={setVeil}
-							onSoltar={(v) => settings(v, blur)}
+							onDrop={(v) => settings(v, blur)}
 							min={0}
 							max={90}
-							sufijo=" %"
+							suffix=" %"
 						/>
 						<SliderRow
-							etiqueta={t("Blur")}
-							valor={blur}
+							label={t("Blur")}
+							value={blur}
 							onChange={setBlur}
-							onSoltar={(d) => settings(veil, d)}
+							onDrop={(d) => settings(veil, d)}
 							min={0}
 							max={20}
-							sufijo=" px"
+							suffix=" px"
 						/>
 					</div>
 					<div className="flex gap-2.5">
@@ -191,7 +191,7 @@ export function PlaymatDialog({
 										key={r.id}
 										type="button"
 										disabled={busy}
-										onClick={() => void put({ tipo: "scryfall", scryfallId: r.id })}
+										onClick={() => void put({ type: "scryfall", scryfallId: r.id })}
 										className="overflow-hidden rounded-md border hover:ring-2 hover:ring-primary"
 									>
 										{r.thumb && <img src={searchUrl(r.thumb)} alt={r.name} loading="lazy" />}

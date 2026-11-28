@@ -10,57 +10,57 @@ import { call, on } from "@/lib/ipc";
  * open and the code of an invitation to take to «Join with a code» are kept.
  */
 type FriendsStore = {
-	estado: FriendsState | null;
+	state: FriendsState | null;
 	/** The friends dialog is open. */
-	abierto: boolean;
+	isOpen: boolean;
 	/** The key of the friend whose conversation is shown (null: the list). */
 	chat: string | null;
 	/** An accepted invitation: «Play» opens «Play online» with this code and joins with the chosen
 	 * deck (if there is none, the code stays filled in and one is asked for). */
-	unirse: string | null;
+	join: string | null;
 	/** «Invite to a game» without a game created: «Play» creates it and invites them (their key). */
-	invitarA: string | null;
+	inviteTo: string | null;
 	/** A friend link: «Add with a code» opens with this code filled in. */
-	anadir: string | null;
+	add: string | null;
 	/** Who is typing to me: their key → until when it is shown (ms). */
-	escribiendo: Record<string, number>;
-	poner: (e: FriendsState) => void;
-	abrir: (chat?: string | null) => void;
-	cerrar: () => void;
-	verChat: (key: string | null) => void;
-	pedirUnirse: (code: string | null) => void;
-	pedirInvitar: (key: string | null) => void;
-	pedirAnadir: (code: string | null) => void;
+	typing: Record<string, number>;
+	set: (e: FriendsState) => void;
+	open: (chat?: string | null) => void;
+	close: () => void;
+	showChat: (key: string | null) => void;
+	requestJoin: (code: string | null) => void;
+	requestInvite: (key: string | null) => void;
+	requestAdd: (code: string | null) => void;
 };
 
 export const useFriends = create<FriendsStore>((set) => ({
-	estado: null,
-	abierto: false,
+	state: null,
+	isOpen: false,
 	chat: null,
-	unirse: null,
-	invitarA: null,
-	anadir: null,
-	escribiendo: {},
-	poner: (state) => set({ estado: state }),
-	abrir: (chat = null) => set({ abierto: true, chat }),
-	cerrar: () => set({ abierto: false, chat: null }),
-	verChat: (chat) => set({ chat }),
-	pedirUnirse: (join) => set({ unirse: join }),
-	pedirInvitar: (inviteTo) => set({ invitarA: inviteTo }),
-	pedirAnadir: (addCards) => set({ anadir: addCards }),
+	join: null,
+	inviteTo: null,
+	add: null,
+	typing: {},
+	set: (state) => set({ state: state }),
+	open: (chat = null) => set({ isOpen: true, chat }),
+	close: () => set({ isOpen: false, chat: null }),
+	showChat: (chat) => set({ chat }),
+	requestJoin: (join) => set({ join: join }),
+	requestInvite: (inviteTo) => set({ inviteTo: inviteTo }),
+	requestAdd: (addCards) => set({ add: addCards }),
 }));
 
 /** How long «typing…» lasts since the last notice (the other app sends it every 3 s). */
 export const TYPING_MS = 6000;
 
 /** The name I see a friend by: the one I gave them or, failing that, theirs. */
-export function friendName(a: Pick<FriendView, "alias" | "apodo">): string {
-	return a.alias ?? a.apodo;
+export function friendName(a: Pick<FriendView, "alias" | "nickname">): string {
+	return a.alias ?? a.nickname;
 }
 
 /** Whether that friend is typing to me right now (it turns off by itself after `TYPING_MS`). */
 export function useTyping(key: string): boolean {
-	const target = useFriends((s) => s.escribiendo[key] ?? 0);
+	const target = useFriends((s) => s.typing[key] ?? 0);
 	const [, repaint] = useState(0);
 	useEffect(() => {
 		const remaining = target - Date.now();
@@ -73,17 +73,17 @@ export function useTyping(key: string): boolean {
 
 function noteTyping(key: string, target: number | null): void {
 	useFriends.setState((s) => {
-		const typing = { ...s.escribiendo };
+		const typing = { ...s.typing };
 		if (target === null) delete typing[key];
 		else typing[key] = target;
-		return { escribiendo: typing };
+		return { typing: typing };
 	});
 }
 
 /** What needs looking at: unread messages and received requests. */
 export function pendingItems(e: FriendsState | null): number {
-	if (!e?.activo) return 0;
-	return e.amigos.reduce((n, a) => n + a.sinLeer, 0) + e.recibidas.length;
+	if (!e?.active) return 0;
+	return e.friends.reduce((n, a) => n + a.unread, 0) + e.incoming.length;
 }
 
 let started = false;
@@ -93,9 +93,9 @@ export function startFriends(): void {
 	if (started) return;
 	started = true;
 	void call("friends_state")
-		.then((e) => useFriends.getState().poner(e))
+		.then((e) => useFriends.getState().set(e))
 		.catch(() => {});
-	void on("amigos://estado", (e) => useFriends.getState().poner(e));
+	void on("amigos://estado", (e) => useFriends.getState().set(e));
 	void on("amigos://escribiendo", (key) => noteTyping(key, Date.now() + TYPING_MS));
 	// What they were typing arrived: they are no longer typing.
 	void on("amigos://mensajes", (keys) => {
@@ -107,12 +107,12 @@ export function startFriends(): void {
 export function resetFriends(): void {
 	started = false;
 	useFriends.setState({
-		estado: null,
-		abierto: false,
+		state: null,
+		isOpen: false,
 		chat: null,
-		unirse: null,
-		invitarA: null,
-		anadir: null,
-		escribiendo: {},
+		join: null,
+		inviteTo: null,
+		add: null,
+		typing: {},
 	});
 }

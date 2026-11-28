@@ -30,9 +30,9 @@ import { rememberCollection, rememberedCollection } from "./use-draft";
  * numbers them; when done they enter the deck in one go (a single “undo” removes them).
  */
 export function BatchDialog() {
-	const isOpen = useUi((s) => s.dialogo?.tipo === "disenarDeck");
+	const isOpen = useUi((s) => s.dialog?.kind === "disenarDeck");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
@@ -41,16 +41,16 @@ export function BatchDialog() {
 const withoutDesign = (c: DeckCard) => !c.design && scryfallIdOf(c) !== null;
 
 function Content() {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const cards = useDeck((s) => s.deck?.cards ?? []);
 	const lang = useDeck((s) => s.deck?.settings.designLang ?? "es");
-	const selection = useUi((s) => s.seleccion);
+	const selection = useUi((s) => s.selection);
 	const [scope, setScope] = useState<"todo" | "seleccion">(
 		selection.length > 1 ? "seleccion" : "todo",
 	);
 	const [collections, setCollections] = useState<Collection[]>([]);
 	const [collection, setCollection] = useState<string>(rememberedCollection() ?? "");
-	const [progress, setProgress] = useState<{ hechas: number; total: number } | null>(null);
+	const [progress, setProgress] = useState<{ doneCount: number; total: number } | null>(null);
 	const jobId = useRef<number | null>(null);
 
 	useEffect(() => {
@@ -71,7 +71,7 @@ function Content() {
 		let failed = 0;
 		const col = collection || null;
 		rememberCollection(col);
-		setProgress({ hechas: 0, total: chosenCards.length });
+		setProgress({ doneCount: 0, total: chosenCards.length });
 		try {
 			const { jobId: id, fin: end } = await runJob(
 				"design://progress",
@@ -84,7 +84,7 @@ function Content() {
 						lang,
 					}),
 				(p) => {
-					setProgress({ hechas: p.done, total: p.total });
+					setProgress({ doneCount: p.done, total: p.total });
 					if (p.card) completed.push(p.card);
 					if (p.failed) failed++;
 				},
@@ -95,13 +95,13 @@ function Content() {
 			// What was done goes in all at once, also if it was cancelled halfway.
 			if (completed.length > 0) {
 				const byId = new Map(completed.map((c) => [c.id, c]));
-				useDeck.getState().setCartas((cs) => cs.map((c) => byId.get(c.id) ?? c));
+				useDeck.getState().setCards((cs) => cs.map((c) => byId.get(c.id) ?? c));
 			}
 			if (final.error && final.error.code !== "Cancelled") toast.error(message(final.error));
-			useUi.getState().anunciar(t("{n} drafts made", { n: completed.length }));
+			useUi.getState().announce(t("{n} drafts made", { n: completed.length }));
 			if (failed > 0) toast.warning(t("{n} cards couldn't be prepared.", { n: failed }));
 			// It only closes if this dialog is still open.
-			if (useUi.getState().dialogo?.tipo === "disenarDeck") useUi.getState().abrir(null);
+			if (useUi.getState().dialog?.kind === "disenarDeck") useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setProgress(null);
@@ -113,10 +113,10 @@ function Content() {
 	};
 
 	const running = progress !== null;
-	useCloseGuardState({ enCurso: running, sinGuardar: false });
+	useCloseGuardState({ inProgress: running, unsaved: false });
 	const none = "__ninguna";
 	return (
-		<AdaptiveDialog className="sm:max-w-md" ocupado={running} alInterrumpir={cancel}>
+		<AdaptiveDialog className="sm:max-w-md" busy={running} onInterrupt={cancel}>
 			<DialogHeader>
 				<DialogTitle>{t("Design the deck")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -142,15 +142,15 @@ function Content() {
 						</ToggleGroupItem>
 					</ToggleGroup>
 				)}
-				<Row etiqueta={t("Collection")}>
+				<Row label={t("Collection")}>
 					<SelectField
-						valor={collection || none}
-						opciones={[
-							{ valor: none, etiqueta: t("None##feminine") },
-							...collections.map((c) => ({ valor: c.id, etiqueta: c.name })),
+						value={collection || none}
+						options={[
+							{ value: none, label: t("None##feminine") },
+							...collections.map((c) => ({ value: c.id, label: c.name })),
 						]}
 						onChange={(v) => setCollection(v === none ? "" : v)}
-						ancho="w-48"
+						width="w-48"
 					/>
 				</Row>
 				<p className="text-xs text-muted-foreground">
@@ -160,9 +160,9 @@ function Content() {
 				</p>
 				{progress && (
 					<div className="flex flex-col gap-1.5">
-						<Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />
+						<Progress value={(progress.doneCount * 100) / Math.max(1, progress.total)} />
 						<span className="text-[11px] text-muted-foreground">
-							{t("{hechas} of {total}", { hechas: progress.hechas, total: progress.total })}
+							{t("{hechas} of {total}", { hechas: progress.doneCount, total: progress.total })}
 						</span>
 					</div>
 				)}

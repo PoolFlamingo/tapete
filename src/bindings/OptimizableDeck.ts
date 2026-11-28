@@ -3,8 +3,8 @@
 /**
  * A deck with images that can be optimized.
  */
-export type OptimizableDeck = { id: string, nombre: string, imagenes: number, 
+export type OptimizableDeck = { id: string, name: string, images: number, 
 /**
  * What would be saved in this deck, as if it shared nothing.
  */
-ahorro: number, };
+savings: number, };

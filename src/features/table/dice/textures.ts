@@ -177,11 +177,11 @@ async function paintBackground(e: DiceStyle): Promise<HTMLCanvasElement> {
 	if (!ctx) return c;
 	ctx.fillStyle = e.color;
 	ctx.fillRect(0, 0, side, side);
-	if (e.imagen) {
+	if (e.image) {
 		try {
 			// Like `object-fit: cover`: centered and cropped, never stretched (a landscape
 			// photo came out squashed on each face).
-			const img = await loadImage(e.imagen);
+			const img = await loadImage(e.image);
 			const s = Math.min(img.naturalWidth, img.naturalHeight);
 			if (s > 0) {
 				const sx = (img.naturalWidth - s) / 2;
@@ -193,14 +193,14 @@ async function paintBackground(e: DiceStyle): Promise<HTMLCanvasElement> {
 			// Without the image, the color.
 		}
 	}
-	const r = generator(seedFrom(`${e.color}|${e.acabado}`));
+	const r = generator(seedFrom(`${e.color}|${e.finish}`));
 	ctx.save();
-	if (e.acabado === "nacarado") pearl(ctx, side, r);
-	else if (e.acabado === "marmol") {
+	if (e.finish === "pearl") pearl(ctx, side, r);
+	else if (e.finish === "marble") {
 		const n = Number.parseInt(e.color.slice(1, 7), 16);
 		const luminance = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
 		marble(ctx, side, r, luminance > 170);
-	} else if (e.acabado === "purpurina") glitter(ctx, side, r);
+	} else if (e.finish === "glitter") glitter(ctx, side, r);
 	ctx.restore();
 	return c;
 }
@@ -223,7 +223,7 @@ export function backgroundUrl(c: HTMLCanvasElement): string {
  * the custom image, the whole of it.
  */
 export function faceSlice(e: DiceStyle, i: number): [number, number, number] {
-	if (e.imagen || e.acabado === "liso" || e.acabado === "translucido")
+	if (e.image || e.finish === "smooth" || e.finish === "translucent")
 		return [0, 0, BACKGROUND_SIZE];
 	const r = generator(0x51ed ^ (i * 2654435761));
 	const side = BACKGROUND_SIZE / 2;

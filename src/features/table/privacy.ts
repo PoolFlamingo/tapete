@@ -1,5 +1,6 @@
 import type { CardView } from "@/bindings/CardView";
 import type { PlayerId } from "@/bindings/PlayerId";
+import type { Zone } from "@/bindings/Zone";
 import type { Table } from "@/stores/table-store";
 
 /**
@@ -11,14 +12,14 @@ import type { Table } from "@/stores/table-store";
  * outside their turn (an instant) uncovers it with the curtain (`shown`).
  */
 export function handHiddenByTurn(
-	m: Pick<Table, "general" | "asientos">,
+	m: Pick<Table, "general" | "seats">,
 	board: PlayerId,
 	online: boolean,
 	shown: PlayerId | null = null,
 ): boolean {
-	if (online || m.asientos.length < 2) return false;
+	if (online || m.seats.length < 2) return false;
 	if (m.general?.mulligan != null) return false;
-	const active = m.general?.turno.activo;
+	const active = m.general?.turn.active;
 	return active !== undefined && active !== board && shown !== board;
 }
 
@@ -26,15 +27,15 @@ export function handHiddenByTurn(
  * Who can respond now in a local game: those without the turn and still in the
  * game, in table order starting from the one playing.
  */
-export function whoResponds(m: Pick<Table, "general" | "asientos" | "jugadores">): PlayerId[] {
-	const active = m.general?.turno.activo;
-	const start = active === undefined ? -1 : m.asientos.indexOf(active);
+export function whoResponds(m: Pick<Table, "general" | "seats" | "players">): PlayerId[] {
+	const active = m.general?.turn.active;
+	const start = active === undefined ? -1 : m.seats.indexOf(active);
 	if (start < 0) return [];
-	const n = m.asientos.length;
+	const n = m.seats.length;
 	const order: PlayerId[] = [];
 	for (let k = 1; k < n; k++) {
-		const j = m.asientos[(start + k) % n];
-		if (j !== undefined && m.jugadores[j]?.eliminado === null) order.push(j);
+		const j = m.seats[(start + k) % n];
+		if (j !== undefined && m.players[j]?.eliminated === null) order.push(j);
 	}
 	return order;
 }
@@ -56,12 +57,12 @@ export function boardDeck(deckIds: string[], seats: PlayerId[], player: PlayerId
  * back to the turn player. This way with several players you reach any of them.
  */
 export function nextToRespond(
-	m: Pick<Table, "general" | "asientos" | "jugadores" | "yo">,
+	m: Pick<Table, "general" | "seats" | "players" | "me">,
 ): PlayerId | null {
-	const active = m.general?.turno.activo;
+	const active = m.general?.turn.active;
 	const who = whoResponds(m);
-	if (m.yo === null || m.yo === active) return who[0] ?? null;
-	return who[who.indexOf(m.yo) + 1] ?? active ?? null;
+	if (m.me === null || m.me === active) return who[0] ?? null;
+	return who[who.indexOf(m.me) + 1] ?? active ?? null;
 }
 
 /**
@@ -71,18 +72,24 @@ export function nextToRespond(
  * look or take control.
  */
 export function othersBattlefield(
-	m: Pick<Table, "opciones" | "yo">,
-	c: Pick<CardView, "zona" | "controlador">,
+	m: Pick<Table, "options" | "me">,
+	c: Pick<CardView, "zone" | "controller">,
 ): boolean {
 	return (
-		m.opciones?.campoAjenoProtegido === true &&
-		c.zona.tipo === "de" &&
-		c.zona.zona === "campo" &&
-		c.controlador !== m.yo
+		m.options?.othersBattlefieldProtected === true &&
+		c.zone.type === "owned" &&
+		c.zone.zone === "battlefield" &&
+		c.controller !== m.me
 	);
 }
 
-const PUBLIC_ZONES = new Set(["campo", "cementerio", "exilio", "mando", "planesEnMarcha"]);
+const PUBLIC_ZONES = new Set<Zone>([
+	"battlefield",
+	"graveyard",
+	"exile",
+	"command",
+	"ongoingSchemes",
+]);
 
 /**
  * Can `m.yo` show or cover this card again? The same rule as the engine's
@@ -92,12 +99,12 @@ const PUBLIC_ZONES = new Set(["campo", "cementerio", "exilio", "mando", "planesE
  * covering it.
  */
 export function showsIt(
-	m: Pick<Table, "opciones" | "yo">,
-	c: Pick<CardView, "zona" | "controlador" | "dueno" | "bocaAbajo">,
+	m: Pick<Table, "options" | "me">,
+	c: Pick<CardView, "zone" | "controller" | "owner" | "faceDown">,
 ): boolean {
-	if (m.opciones?.todosTocanTodo === true) return true;
-	if (c.zona.tipo !== "de") return !c.bocaAbajo;
-	if (c.zona.zona === "campo") return !c.bocaAbajo || c.controlador === m.yo;
-	if (PUBLIC_ZONES.has(c.zona.zona)) return !c.bocaAbajo || c.dueno === m.yo;
-	return c.zona.jugador === m.yo;
+	if (m.options?.everyoneTouchesEverything === true) return true;
+	if (c.zone.type !== "owned") return !c.faceDown;
+	if (c.zone.zone === "battlefield") return !c.faceDown || c.controller === m.me;
+	if (PUBLIC_ZONES.has(c.zone.zone)) return !c.faceDown || c.owner === m.me;
+	return c.zone.player === m.me;
 }

@@ -3,16 +3,16 @@
 /**
  * The minimum about a card to search, arrange, the helpers and the sparring.
  */
-export type CardInfo = { tipo: string | null, 
+export type CardInfo = { kind: string | null, 
 /**
  * The cmc × 10, to avoid floating point.
  */
-cmcDecimas: number | null, coste: string | null, colores: Array<string>, esTierra: boolean, esCriatura: boolean, esLegendaria: boolean, fuerza: string | null, resistencia: string | null, lealtad: string | null, palabrasClave: Array<string>, 
+cmcTenths: number | null, cost: string | null, colors: Array<string>, isLand: boolean, isCreature: boolean, isLegendary: boolean, power: string | null, toughness: string | null, loyalty: string | null, keywords: Array<string>, 
 /**
  * `ramp`, `draw`, `removal`… (`proxy_core::stats::roles`).
  */
-funciones: Array<string>, 
+roles: Array<string>, 
 /**
  * The fixed "+N/+N" of an aura or equipment (never "for each").
  */
-bonoFijo: [number, number] | null, esComandante: boolean, };
+flatBonus: [number, number] | null, isCommander: boolean, };

@@ -16,9 +16,9 @@ vi.mock("@tauri-apps/api/core", () => ({
 function makeTheme(id: string): InstalledTheme {
 	return {
 		id: `tw-${id}`,
-		nombre: id.toUpperCase(),
+		name: id.toUpperCase(),
 		css: `[data-theme="tw-${id}"] {\n  --primary: red;\n}\n@font-face { src: url({{PBIMG}}f/${"a".repeat(64)}.woff2) format('woff2'); }\n`,
-		muestra: "red",
+		swatch: "red",
 	};
 }
 
@@ -56,7 +56,7 @@ describe("installed tweakcn themes", () => {
 		installed = [makeTheme("uno")];
 		const { useInstalledThemes, THEMES } = await loadModules();
 		const builtInCount = THEMES.length;
-		await useInstalledThemes.getState().cargar();
+		await useInstalledThemes.getState().load();
 		expect(THEMES.length).toBe(builtInCount + 1);
 		expect(THEMES.at(-1)).toEqual({ name: "tw-uno", label: "UNO", swatch: "red" });
 		expect(css()).toContain(`url(pbimg://localhost/f/${"a".repeat(64)}.woff2)`);
@@ -67,11 +67,11 @@ describe("installed tweakcn themes", () => {
 		const { useInstalledThemes, THEMES } = await loadModules();
 		const builtInCount = THEMES.length;
 		const s = useInstalledThemes.getState();
-		await s.cargar();
-		await s.instalar("dos");
-		await s.instalar("dos");
+		await s.load();
+		await s.install("dos");
+		await s.install("dos");
 		expect(THEMES.filter((t) => t.name === "tw-dos")).toHaveLength(1);
-		await useInstalledThemes.getState().quitar("tw-dos");
+		await useInstalledThemes.getState().remove("tw-dos");
 		expect(THEMES.length).toBe(builtInCount);
 		expect(css()).toBe("");
 		expect(saved.size).toBe(0);
@@ -80,7 +80,7 @@ describe("installed tweakcn themes", () => {
 	it("they are remembered to set them before mounting the screen", async () => {
 		installed = [makeTheme("tres")];
 		const first = await loadModules();
-		await first.useInstalledThemes.getState().cargar();
+		await first.useInstalledThemes.getState().load();
 		styles.clear();
 
 		const after = await loadModules();

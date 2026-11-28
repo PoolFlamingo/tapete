@@ -31,63 +31,63 @@ export function SettingsDialog({
 }) {
 	const { t, lang, setLang } = useLang();
 	const version = useVersion();
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	// On mobile, a list that goes into each section (`null` = the list).
 	const [section, setSection] = useState<string | null>(null);
 	useEffect(() => {
 		if (!open) setSection(null);
 	}, [open]);
 
-	const sections: (SectionEntry & { cuerpo: ReactNode })[] = [
+	const sections: (SectionEntry & { body: ReactNode })[] = [
 		{
 			id: "idioma",
-			titulo: t("Language"),
-			icono: "lucide:languages",
-			cuerpo: (
+			title: t("Language"),
+			icon: "lucide:languages",
+			body: (
 				<div className="flex items-center justify-between gap-2.5 rounded-lg border p-2.5">
 					<span className="flex items-center gap-2 text-xs font-medium">
 						<Icon icon="lucide:languages" className="size-3.5" />
 						{t("Language")}
 					</span>
-					<LanguagePicker valor={lang} onCambio={setLang} ariaLabel={t("Language")} />
+					<LanguagePicker value={lang} onChange={setLang} ariaLabel={t("Language")} />
 				</div>
 			),
 		},
 		{
 			id: "actualizaciones",
-			titulo: t("Updates"),
-			icono: "lucide:refresh-cw",
-			cuerpo: <Updates />,
+			title: t("Updates"),
+			icon: "lucide:refresh-cw",
+			body: <Updates />,
 		},
 		{
 			id: "nombres",
-			titulo: t("Names in other languages"),
-			icono: "lucide:globe",
-			cuerpo: <LanguageNames />,
+			title: t("Names in other languages"),
+			icon: "lucide:globe",
+			body: <LanguageNames />,
 		},
 		{
 			id: "aspecto",
-			titulo: t("Appearance"),
-			icono: "lucide:palette",
-			cuerpo: <Appearance />,
+			title: t("Appearance"),
+			icon: "lucide:palette",
+			body: <Appearance />,
 		},
 		{
 			id: "mesa",
-			titulo: t("Game table"),
-			icono: "lucide:swords",
-			cuerpo: <TableSettings fija={mobile} />,
+			title: t("Game table"),
+			icon: "lucide:swords",
+			body: <TableSettings fixed={mobile} />,
 		},
 		{
 			id: "marcos",
-			titulo: t("Frame packs"),
-			icono: "lucide:frame",
-			cuerpo: <FramePackSettings />,
+			title: t("Frame packs"),
+			icon: "lucide:frame",
+			body: <FramePackSettings />,
 		},
 		{
 			id: "almacenamiento",
-			titulo: t("Storage"),
-			icono: "lucide:hard-drive",
-			cuerpo: <StorageSettings />,
+			title: t("Storage"),
+			icon: "lucide:hard-drive",
+			body: <StorageSettings />,
 		},
 	];
 	const isOpen = mobile ? sections.find((s) => s.id === section) : undefined;
@@ -96,7 +96,7 @@ export function SettingsDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<AdaptiveDialog
 				className="sm:max-w-3xl"
-				cambiosSinGuardar={false}
+				unsavedChanges={false}
 				onEscapeKeyDown={backOnEscape(isOpen !== undefined, () => setSection(null))}
 			>
 				<DialogHeader>
@@ -123,16 +123,16 @@ export function SettingsDialog({
 					{!mobile ? (
 						<div className="flex flex-col gap-4">
 							{sections.map((s) => (
-								<Fragment key={s.id}>{s.cuerpo}</Fragment>
+								<Fragment key={s.id}>{s.body}</Fragment>
 							))}
 						</div>
 					) : isOpen ? (
 						<div className="flex flex-col gap-2.5">
-							<SectionBar titulo={isOpen.titulo} onVolver={() => setSection(null)} />
-							{isOpen.cuerpo}
+							<SectionBar title={isOpen.title} onBack={() => setSection(null)} />
+							{isOpen.body}
 						</div>
 					) : (
-						<SectionList secciones={sections} onElegir={setSection} />
+						<SectionList sections={sections} onPick={setSection} />
 					)}
 				</DialogCuerpo>
 			</AdaptiveDialog>

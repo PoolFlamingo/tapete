@@ -2,12 +2,12 @@
 import type { CardId } from "./CardId";
 import type { ZoneRef } from "./ZoneRef";
 
-export type ZoneView = { zona: ZoneRef, cuantas: number, 
+export type ZoneView = { zone: ZoneRef, count: number, 
 /**
  * The cards in order, if the viewer sees the zone.
  */
-cartas: Array<CardId> | null, 
+cards: Array<CardId> | null, 
 /**
  * In a hidden zone, the ones they know and their place.
  */
-visibles: Array<[number, CardId]>, };
+visible: Array<[number, CardId]>, };

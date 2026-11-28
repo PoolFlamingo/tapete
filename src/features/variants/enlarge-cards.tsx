@@ -12,22 +12,19 @@ import { useDeck } from "@/stores/deck-store";
 export function EnlargeCards({
 	blob,
 	original,
-	onCerrar: onClose,
+	onClose,
 }: {
 	/** The custom image (`null` = closed). */
 	blob: string | null;
 	original: CardSummary | null;
-	onCerrar: () => void;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	const settings = useDeck((s) => s.deck?.settings);
 	return (
 		<Dialog open={blob !== null} onOpenChange={(o) => !o && onClose()}>
 			{blob !== null && (
-				<AdaptiveDialog
-					className="flex max-h-[94dvh] flex-col sm:max-w-5xl"
-					cambiosSinGuardar={false}
-				>
+				<AdaptiveDialog className="flex max-h-[94dvh] flex-col sm:max-w-5xl" unsavedChanges={false}>
 					<DialogHeader>
 						<DialogTitle className="text-sm">{t("Compare")}</DialogTitle>
 						<DialogDescription className="text-xs">
@@ -37,7 +34,7 @@ export function EnlargeCards({
 						</DialogDescription>
 					</DialogHeader>
 					<div className="grid min-h-0 flex-1 grid-cols-2 gap-4">
-						<SideColumn titulo={t("Your card")}>
+						<SideColumn title={t("Your card")}>
 							{settings && (
 								<img
 									src={thumbnailUrl(blob, encodeParams(settings, NEUTRAL_EDITS, false, 0), 745)}
@@ -46,7 +43,7 @@ export function EnlargeCards({
 								/>
 							)}
 						</SideColumn>
-						<SideColumn titulo={t("Scryfall")}>
+						<SideColumn title={t("Scryfall")}>
 							{original?.thumb ? (
 								<img
 									src={searchUrl(original.thumb)}
@@ -64,7 +61,7 @@ export function EnlargeCards({
 	);
 }
 
-function SideColumn({ titulo: title, children }: { titulo: string; children: React.ReactNode }) {
+function SideColumn({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
 		<div className="flex min-h-0 flex-col items-center gap-1.5">
 			<span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">

@@ -17,12 +17,12 @@ import { FriendList } from "./friend-list";
  * list (my code, add, requests, friends) or the conversation with one. Full screen on mobile.
  */
 export function FriendsDialog() {
-	const { t, mensaje: message } = useLang();
-	const isOpen = useFriends((s) => s.abierto);
+	const { t, message } = useLang();
+	const isOpen = useFriends((s) => s.isOpen);
 	const chat = useFriends((s) => s.chat);
-	const state = useFriends((s) => s.estado);
-	const friend = chat ? (state?.amigos.find((a) => a.clave === chat) ?? null) : null;
-	const active = state?.activo ?? false;
+	const state = useFriends((s) => s.state);
+	const friend = chat ? (state?.friends.find((a) => a.key === chat) ?? null) : null;
+	const active = state?.active ?? false;
 	const onError = useCallback((e: unknown) => toast.error(message(e)), [message]);
 	const onNotice = useCallback((text: string) => toast.success(text), []);
 
@@ -32,7 +32,7 @@ export function FriendsDialog() {
 	}, [isOpen, active]);
 
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useFriends.getState().cerrar()}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useFriends.getState().close()}>
 			<AdaptiveDialog
 				// Without accepting, sized to the text; the list and the chat, with a fixed height (it does
 				// not jump when switching from one to the other).
@@ -40,7 +40,7 @@ export function FriendsDialog() {
 					"flex flex-col sm:max-w-lg",
 					active ? "h-[min(42rem,88dvh)]" : "max-h-[88dvh]",
 				)}
-				cambiosSinGuardar={false}
+				unsavedChanges={false}
 			>
 				{/* In landscape with the keyboard only about 150 dp are left: what is left is for the chat. */}
 				<DialogHeader className="landscape:[[data-formato=movil][data-teclado]_&]:hidden">
@@ -68,9 +68,9 @@ export function FriendsDialog() {
 				{!state || !active ? (
 					<Consent onError={onError} />
 				) : friend ? (
-					<Conversation key={friend.clave} amigo={friend} onError={onError} />
+					<Conversation key={friend.key} friend={friend} onError={onError} />
 				) : (
-					<FriendList estado={state} onError={onError} onAviso={onNotice} />
+					<FriendList state={state} onError={onError} onNotice={onNotice} />
 				)}
 			</AdaptiveDialog>
 		</Dialog>
@@ -86,9 +86,9 @@ export function FriendNoticeTexts() {
 	useEffect(() => {
 		void call("friends_texts", {
 			texts: {
-				titulo: "Tapete",
-				mensajeDe: t("Message from {apodo}", { apodo: "{apodo}" }),
-				invitacionDe: t("{apodo} invites you to a game", { apodo: "{apodo}" }),
+				title: "Tapete",
+				messageFrom: t("Message from {apodo}", { apodo: "{apodo}" }),
+				invitationFrom: t("{apodo} invites you to a game", { apodo: "{apodo}" }),
 			},
 		}).catch(() => {});
 	}, [t]);

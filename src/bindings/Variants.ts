@@ -2,10 +2,10 @@
 import type { PlayerId } from "./PlayerId";
 import type { TeamMode } from "./TeamMode";
 
-export type Variants = { equipos: TeamMode, archenemy: PlayerId | null, planechase: boolean, 
+export type Variants = { teams: TeamMode, archenemy: PlayerId | null, planechase: boolean, 
 /**
  * With teams, each one sees their teammates' hand unless this is on (a teammate's
  * hand is as private as an opponent's). Off by default: being a new field, games saved
  * before stay as they were for teams (they see each other).
  */
-manoPrivadaEnEquipo: boolean, };
+privateHandsInTeam: boolean, };

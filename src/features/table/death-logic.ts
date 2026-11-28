@@ -18,7 +18,7 @@ export const PROMPT_MS = 12_000;
 
 /** A key that changes when the cause changes (to ask again). */
 export function causeKey(c: Cause): string {
-	return c.tipo === "comandante" ? `comandante:${c.carta}` : c.tipo;
+	return c.type === "commander" ? `comandante:${c.card}` : c.type;
 }
 
 /**
@@ -27,20 +27,14 @@ export function causeKey(c: Cause): string {
  * otherwise, the turn player. `null`: nobody in particular.
  */
 export function defaultEliminator(o: {
-	causa: Cause;
-	jugador: PlayerId;
-	activo: PlayerId;
-	ultimoDano: PlayerId | undefined;
-	vivos: readonly PlayerId[];
+	cause: Cause;
+	player: PlayerId;
+	isActive: PlayerId;
+	lastDamage: PlayerId | undefined;
+	alive: readonly PlayerId[];
 }): PlayerId | null {
-	const {
-		causa: cause,
-		jugador: player,
-		activo: active,
-		ultimoDano: lastDamage,
-		vivos: living,
-	} = o;
-	if (cause.tipo === "comandante" && cause.de !== player) return cause.de;
+	const { cause, player, isActive: active, lastDamage, alive: living } = o;
+	if (cause.type === "commander" && cause.from !== player) return cause.from;
 	if (lastDamage !== undefined && lastDamage !== player) return lastDamage;
 	if (active !== player && living.includes(active)) return active;
 	return null;
@@ -53,20 +47,13 @@ export function defaultEliminator(o: {
  */
 export function shouldAskDamage(o: {
 	total: number;
-	jugador: PlayerId;
-	activo: PlayerId;
-	vivos: readonly PlayerId[];
-	controlado: boolean;
-	terminada: boolean;
+	player: PlayerId;
+	isActive: PlayerId;
+	alive: readonly PlayerId[];
+	controlled: boolean;
+	finished: boolean;
 }): boolean {
-	const {
-		total,
-		jugador: player,
-		activo: active,
-		vivos: living,
-		controlado: controlled,
-		terminada: finished,
-	} = o;
+	const { total, player, isActive: active, alive: living, controlled, finished } = o;
 	return (
 		!finished &&
 		controlled &&

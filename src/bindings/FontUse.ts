@@ -3,4 +3,4 @@
 /**
  * What a font is best suited for.
  */
-export type FontUse = "titulo" | "reglas" | "ambos";
+export type FontUse = "title" | "rules" | "both";

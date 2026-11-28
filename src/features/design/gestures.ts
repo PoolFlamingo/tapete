@@ -10,9 +10,9 @@ export type ScreenPoint = { x: number; y: number };
 
 /** What has changed since the last step: the center of the fingers (px) and the ratio between
  *  the current distance and the previous one (1 = no pinch). */
-export type Gesture = { dx: number; dy: number; escala: number };
+export type Gesture = { dx: number; dy: number; scale: number };
 
-type Measure = { centro: ScreenPoint; distancia: number };
+type Measure = { center: ScreenPoint; distance: number };
 
 export function createGestures() {
 	const fingers = new Map<number, ScreenPoint>();
@@ -22,10 +22,10 @@ export function createGestures() {
 	const measure = (): Measure | null => {
 		const [a, b] = [...fingers.values()];
 		if (!a) return null;
-		if (!b) return { centro: a, distancia: 0 };
+		if (!b) return { center: a, distance: 0 };
 		return {
-			centro: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-			distancia: Math.hypot(a.x - b.x, a.y - b.y),
+			center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+			distance: Math.hypot(a.x - b.x, a.y - b.y),
 		};
 	};
 
@@ -49,12 +49,11 @@ export function createGestures() {
 			const before = previous;
 			previous = now;
 			if (!now || !before) return null;
-			const scale =
-				before.distancia > 0 && now.distancia > 0 ? now.distancia / before.distancia : 1;
+			const scale = before.distance > 0 && now.distance > 0 ? now.distance / before.distance : 1;
 			return {
-				dx: now.centro.x - before.centro.x,
-				dy: now.centro.y - before.centro.y,
-				escala: scale,
+				dx: now.center.x - before.center.x,
+				dy: now.center.y - before.center.y,
+				scale: scale,
 			};
 		},
 		/** A finger is lifted (or cancelled). */
@@ -63,7 +62,7 @@ export function createGestures() {
 			previous = measure();
 		},
 		/** How many pointers are touching. */
-		cantidad: () => fingers.size,
+		amount: () => fingers.size,
 	};
 }
 
@@ -78,6 +77,6 @@ export function gestureChange(
 	currentZoom: number,
 ): FramingChange {
 	const c: FramingChange = { dx: g.dx / Math.max(1, frame.w), dy: g.dy / Math.max(1, frame.h) };
-	if (g.escala !== 1) c.zoom = currentZoom * (g.escala - 1);
+	if (g.scale !== 1) c.zoom = currentZoom * (g.scale - 1);
 	return c;
 }

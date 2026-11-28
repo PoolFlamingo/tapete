@@ -41,34 +41,34 @@ export function nameFromFile(path: string): string {
 }
 
 export type Badge = {
-	texto: string;
-	tono: "info" | "aviso" | "error" | "marca";
-	ayuda: string;
+	text: string;
+	tone: "info" | "notice" | "error" | "mark";
+	help: string;
 };
 
 /** The fixed marks of a deck card (`DeckCard.marca`), with their text. */
-export const MARKS: Record<CardMarker, { nombre: string; insignia: string; ayuda: string }> = {
-	variante: {
-		nombre: markForTranslation("Design variant"),
+export const MARKS: Record<CardMarker, { name: string; insignia: string; help: string }> = {
+	variant: {
+		name: markForTranslation("Design variant"),
 		insignia: markForTranslation("VARIANT"),
-		ayuda: markForTranslation(
+		help: markForTranslation(
 			"Another version of a card that's already in: one will be chosen. Only one of its copies counts for the deck.",
 		),
 	},
-	opcional: {
-		nombre: markForTranslation("Optional"),
+	optional: {
+		name: markForTranslation("Optional"),
 		insignia: markForTranslation("OPTIONAL"),
-		ayuda: markForTranslation("It may or may not go in: it doesn't count for the deck."),
+		help: markForTranslation("It may or may not go in: it doesn't count for the deck."),
 	},
-	banquillo: {
-		nombre: markForTranslation("Sideboard"),
+	sideboard: {
+		name: markForTranslation("Sideboard"),
 		insignia: markForTranslation("SIDEBOARD"),
-		ayuda: markForTranslation("From the sideboard: it doesn't count for the deck."),
+		help: markForTranslation("From the sideboard: it doesn't count for the deck."),
 	},
-	copia: {
-		nombre: markForTranslation("Copy (acts as a token)"),
+	copies: {
+		name: markForTranslation("Copy (acts as a token)"),
 		insignia: markForTranslation("COPY"),
-		ayuda: markForTranslation(
+		help: markForTranslation(
 			"A card that acts as a token (the copy of a Clone, a shapeshifter…): it does not count for the deck and on the table it comes among the tokens.",
 		),
 	},
@@ -76,8 +76,8 @@ export const MARKS: Record<CardMarker, { nombre: string; insignia: string; ayuda
 
 /** The badges drawn over a card (CUSTOM, ↩ EN, LOWRES…). */
 export function cardBadges(c: DeckCard): Badge[] {
-	const mark: Badge[] = c.marca
-		? [{ texto: MARKS[c.marca].insignia, tono: "marca", ayuda: MARKS[c.marca].ayuda }]
+	const mark: Badge[] = c.mark
+		? [{ text: MARKS[c.mark].insignia, tone: "mark", help: MARKS[c.mark].help }]
 		: [];
 	return [...mark, ...ownBadges(c)];
 }
@@ -88,14 +88,14 @@ function ownBadges(c: DeckCard): Badge[] {
 		return [
 			c.design.status === "ready"
 				? {
-						texto: "PROXY",
-						tono: "info",
-						ayuda: markForTranslation("Designed in the app, ready to print"),
+						text: "PROXY",
+						tone: "info",
+						help: markForTranslation("Designed in the app, ready to print"),
 					}
 				: {
-						texto: markForTranslation("DRAFT"),
-						tono: "aviso",
-						ayuda: markForTranslation("Designed in the app, still a draft"),
+						text: markForTranslation("DRAFT"),
+						tone: "notice",
+						help: markForTranslation("Designed in the app, still a draft"),
 					},
 		];
 	const out: Badge[] = [];
@@ -103,43 +103,43 @@ function ownBadges(c: DeckCard): Badge[] {
 		out.push(
 			c.source.scryfallId
 				? {
-						texto: "CUSTOM ↔",
-						tono: "info",
-						ayuda: markForTranslation("Custom image linked to its Scryfall card"),
+						text: "CUSTOM ↔",
+						tone: "info",
+						help: markForTranslation("Custom image linked to its Scryfall card"),
 					}
-				: c.source.externa
+				: c.source.external
 					? {
 							// A token Scryfall does not have (Cockatrice): also linked.
-							texto: "CUSTOM ↔",
-							tono: "info",
-							ayuda: markForTranslation("Own image linked to a Cockatrice token"),
+							text: "CUSTOM ↔",
+							tone: "info",
+							help: markForTranslation("Own image linked to a Cockatrice token"),
 						}
-					: { texto: "CUSTOM", tono: "info", ayuda: markForTranslation("Custom image") },
+					: { text: "CUSTOM", tone: "info", help: markForTranslation("Custom image") },
 		);
 	if (c.meta.langFallback)
 		out.push({
-			texto: "↩ EN",
-			tono: "aviso",
-			ayuda: markForTranslation("Not available in the requested language: kept in English"),
+			text: "↩ EN",
+			tone: "notice",
+			help: markForTranslation("Not available in the requested language: kept in English"),
 		});
 	const st = c.meta.imageStatus;
 	if (st === "lowres")
 		out.push({
-			texto: "LOWRES",
-			tono: "aviso",
-			ayuda: markForTranslation("Scryfall only has a low-resolution scan"),
+			text: "LOWRES",
+			tone: "notice",
+			help: markForTranslation("Scryfall only has a low-resolution scan"),
 		});
 	if (st === "placeholder")
 		out.push({
-			texto: "PLACEHOLDER",
-			tono: "error",
-			ayuda: markForTranslation("Scryfall doesn't have the real image yet"),
+			text: "PLACEHOLDER",
+			tone: "error",
+			help: markForTranslation("Scryfall doesn't have the real image yet"),
 		});
 	if (st === "missing")
 		out.push({
-			texto: "MISSING",
-			tono: "error",
-			ayuda: markForTranslation("Scryfall has no image"),
+			text: "MISSING",
+			tone: "error",
+			help: markForTranslation("Scryfall has no image"),
 		});
 	return out;
 }
@@ -149,7 +149,7 @@ function ownBadges(c: DeckCard): Badge[] {
  * their language (“Reapply language”). It also returns which card goes with each line.
  */
 export function listToReapply(cards: DeckCard[]): {
-	lista: ParsedDecklist;
+	list: ParsedDecklist;
 	ids: string[];
 } {
 	const lines: ParsedLine[] = [];
@@ -171,7 +171,7 @@ export function listToReapply(cards: DeckCard[]): {
 			error: null,
 		});
 	}
-	return { lista: { lines, cardCount: lines.length, invalidCount: 0 }, ids };
+	return { list: { lines, cardCount: lines.length, invalidCount: 0 }, ids };
 }
 
 /**

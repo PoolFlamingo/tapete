@@ -9,12 +9,12 @@ import { duplicateCards } from "@/lib/deck-ops";
  * Unlinked custom ones stay on their own and cannot be designed.
  */
 export type CardGroup = {
-	clave: string;
+	key: string;
 	/** The Scryfall card (`null` = custom card, unlinked or linked to another source). */
 	scryfallId: string | null;
 	/** Linked to a card (from Scryfall or another source): it can be designed. */
-	vinculada: boolean;
-	cartas: DeckCard[];
+	linked: boolean;
+	cards: DeckCard[];
 };
 
 export function scryfallIdOf(c: DeckCard): string | null {
@@ -34,8 +34,8 @@ export function scryfallIdOf(c: DeckCard): string | null {
  * not have.
  */
 export function externalRefOf(c: DeckCard): string | null {
-	if (c.source.kind !== "custom" || c.source.scryfallId || !c.source.externa) return null;
-	return `${c.source.externa.fuente}:${c.source.externa.id}`;
+	if (c.source.kind !== "custom" || c.source.scryfallId || !c.source.external) return null;
+	return `${c.source.external.source}:${c.source.external.id}`;
 }
 
 /** Can it be designed? Linked to a card from Scryfall or from another source. */
@@ -49,9 +49,8 @@ export function groupCards(cards: DeckCard[]): CardGroup[] {
 		const external = id ? null : externalRefOf(c);
 		const key = id ? `s:${id}` : external ? `e:${external}` : `c:${c.id}`;
 		const g = groups.get(key);
-		if (g) g.cartas.push(c);
-		else
-			groups.set(key, { clave: key, scryfallId: id, vinculada: !!(id || external), cartas: [c] });
+		if (g) g.cards.push(c);
+		else groups.set(key, { key: key, scryfallId: id, linked: !!(id || external), cards: [c] });
 	}
 	return [...groups.values()];
 }
@@ -67,12 +66,12 @@ export function neighbor(
 	byCopies: boolean,
 ): string | null {
 	const ids = byCopies
-		? eligible.flatMap((g) => g.cartas.map((c) => c.id))
-		: eligible.flatMap((g) => (g.cartas[0] ? [g.cartas[0].id] : []));
+		? eligible.flatMap((g) => g.cards.map((c) => c.id))
+		: eligible.flatMap((g) => (g.cards[0] ? [g.cards[0].id] : []));
 	if (ids.length === 0) return null;
 	const i = byCopies
 		? ids.indexOf(current ?? "")
-		: eligible.findIndex((g) => g.cartas.some((c) => c.id === current));
+		: eligible.findIndex((g) => g.cards.some((c) => c.id === current));
 	if (i < 0) return (dir > 0 ? ids[0] : ids[ids.length - 1]) ?? null;
 	return ids[(i + dir + ids.length) % ids.length] ?? null;
 }
@@ -81,8 +80,8 @@ export function neighbor(
 export type DesignState = "sinVincular" | "sinDiseno" | "borrador" | "listo";
 
 export function stateOf(g: CardGroup): DesignState {
-	if (!g.vinculada) return "sinVincular";
-	const d = g.cartas[0]?.design;
+	if (!g.linked) return "sinVincular";
+	const d = g.cards[0]?.design;
 	if (!d) return "sinDiseno";
 	return d.status === "ready" ? "listo" : "borrador";
 }
@@ -117,7 +116,7 @@ export function applyToDeck(
 	created: DeckCard,
 	all: boolean,
 ): DeckCard[] {
-	const ids = new Set(all ? group.cartas.map((c) => c.id) : [main]);
+	const ids = new Set(all ? group.cards.map((c) => c.id) : [main]);
 	return cards.map((c) => {
 		if (!ids.has(c.id)) return c;
 		if (c.id === main) return created;
@@ -135,7 +134,7 @@ export function applyToDeck(
  */
 export function withVariant(cards: DeckCard[], id: string, replacement: string): DeckCard[] {
 	return duplicateCards(cards, [id], () => replacement).map((c) =>
-		c.id === replacement ? { ...c, marca: "variante" as const } : c,
+		c.id === replacement ? { ...c, mark: "variant" as const } : c,
 	);
 }
 

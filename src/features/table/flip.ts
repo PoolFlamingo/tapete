@@ -47,22 +47,22 @@ export function forgetPositions() {
  * the screen.
  */
 export function useSlide(): number {
-	const replaying = useReplay((s) => s.activa !== null);
-	const ms = useReplay((s) => s.animarMs);
+	const replaying = useReplay((s) => s.isActive !== null);
+	const ms = useReplay((s) => s.animateMs);
 	const reduceMotion = useNoAnimations();
 	return replaying && !reduceMotion ? ms : 0;
 }
 
 export type FlipOptions = {
 	/** Another duration (the replay slides more slowly than the game). */
-	duracion?: number;
+	duration?: number;
 	/** Which scale the place belongs to (`""`: the big board). */
-	ambito?: string;
+	scope?: string;
 	/**
 	 * The noted place does not expire: in a replay a card may stay still for a long
 	 * time and its move to the graveyard also has to be seen.
 	 */
-	sinCaducidad?: boolean;
+	noExpiry?: boolean;
 };
 
 export function useFlip(
@@ -70,11 +70,7 @@ export function useFlip(
 	ref: RefObject<HTMLElement | null>,
 	active: boolean,
 	positionKey: unknown,
-	{
-		duracion: duration = DURATION,
-		ambito: scope = "",
-		sinCaducidad: noExpiry = false,
-	}: FlipOptions = {},
+	{ duration = DURATION, scope = "", noExpiry = false }: FlipOptions = {},
 ) {
 	useLayoutEffect(() => {
 		const el = ref.current;

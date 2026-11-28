@@ -7,8 +7,8 @@ export type NoticeView = { id: string,
 /**
  * `info` · `warning` · `critical`.
  */
-nivel: string, 
+level: string, 
 /**
  * Per language (`es`, `en`): the screen chooses.
  */
-textos: { [key in string]: string }, };
+texts: { [key in string]: string }, };

@@ -7,4 +7,4 @@ export type FontInfo = {
 /**
  * SHA-256 of the file.
  */
-id: string, familias: Array<string>, bytes: bigint, };
+id: string, families: Array<string>, bytes: bigint, };

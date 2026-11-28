@@ -12,10 +12,10 @@ import { safeDelta } from "../commander-damage";
  */
 
 export type LifeTarget =
-	| { tipo: "jugador"; id: PlayerId }
-	| { tipo: "fantasma" }
+	| { kind: "jugador"; id: PlayerId }
+	| { kind: "fantasma" }
 	/** One of the other ghosts, by its place in `fantasmasExtra`. */
-	| { tipo: "otroFantasma"; i: number };
+	| { kind: "otroFantasma"; i: number };
 
 /**
  * A ghost's name: "Ghost" if it is the only one and, if there are several, with
@@ -32,20 +32,20 @@ export function ghostName(
 
 /** What is being counted. */
 export type StatKind =
-	| { que: "vida" }
-	| { que: "veneno" }
-	| { que: "comandante"; comandante: CardId };
+	| { what: "vida" }
+	| { what: "veneno" }
+	| { what: "comandante"; commander: CardId };
 
 export const sameTarget = (a: LifeTarget, b: LifeTarget): boolean => targetKey(a) === targetKey(b);
 
 function targetKey(o: LifeTarget): string {
-	return o.tipo === "fantasma" ? "f" : o.tipo === "otroFantasma" ? `f${o.i}` : `j${o.id}`;
+	return o.kind === "fantasma" ? "f" : o.kind === "otroFantasma" ? `f${o.i}` : `j${o.id}`;
 }
 
 /** The key of a target with a count (where taps are batched). */
 export function keyFor(o: LifeTarget, c: StatKind): string {
 	const who = targetKey(o);
-	return c.que === "comandante" ? `${who}:c${c.comandante}` : `${who}:${c.que}`;
+	return c.what === "comandante" ? `${who}:c${c.commander}` : `${who}:${c.what}`;
 }
 
 /**
@@ -55,30 +55,30 @@ export function keyFor(o: LifeTarget, c: StatKind): string {
  */
 export function actionFor(o: LifeTarget, c: StatKind, delta: number, current = 0): Action | null {
 	if (delta === 0) return null;
-	if (c.que === "vida") {
-		if (o.tipo === "otroFantasma") return { que: "vidaOtroFantasma", fantasma: o.i, delta };
-		return o.tipo === "fantasma"
-			? { que: "vidaFantasma", delta }
-			: { que: "vida", jugador: o.id, delta };
+	if (c.what === "vida") {
+		if (o.kind === "otroFantasma") return { type: "otherGhostLife", ghost: o.i, delta };
+		return o.kind === "fantasma"
+			? { type: "ghostLife", delta }
+			: { type: "life", player: o.id, delta };
 	}
-	if (c.que === "veneno") {
-		if (o.tipo === "otroFantasma") return { que: "venenoOtroFantasma", fantasma: o.i, delta };
-		return o.tipo === "fantasma"
-			? { que: "venenoFantasma", delta }
-			: { que: "veneno", jugador: o.id, delta };
+	if (c.what === "veneno") {
+		if (o.kind === "otroFantasma") return { type: "otherGhostPoison", ghost: o.i, delta };
+		return o.kind === "fantasma"
+			? { type: "ghostPoison", delta }
+			: { type: "poison", player: o.id, delta };
 	}
 	const d = safeDelta(current, delta);
 	if (d === 0) return null;
-	if (o.tipo === "otroFantasma")
+	if (o.kind === "otroFantasma")
 		return {
-			que: "danoComandanteOtroFantasma",
-			fantasma: o.i,
-			comandante: c.comandante,
+			type: "otherGhostCommanderDamage",
+			ghost: o.i,
+			commander: c.commander,
 			delta: d,
 		};
-	return o.tipo === "fantasma"
-		? { que: "danoComandanteFantasma", comandante: c.comandante, delta: d }
-		: { que: "danoComandante", jugador: o.id, comandante: c.comandante, delta: d };
+	return o.kind === "fantasma"
+		? { type: "ghostCommanderDamage", commander: c.commander, delta: d }
+		: { type: "commanderDamage", player: o.id, commander: c.commander, delta: d };
 }
 
 /** How much a tap adds and how much a long press. */
@@ -90,10 +90,10 @@ export const REPEAT_MS = 350;
 
 export interface HoldRepeater {
 	/** Finger down: if held, `onHold` fires soon and then repeats. */
-	bajar(): void;
+	download(): void;
 	/** Finger up. Returns `true` if it was a tap (not held long enough). */
-	subir(): boolean;
-	cancelar(): void;
+	upload(): boolean;
+	cancel(): void;
 }
 
 /** Holding a ± button: a tap adds 1 and held adds 10, repeatedly. */
@@ -112,7 +112,7 @@ export function createHoldRepeater(
 		repeater = null;
 	};
 	return {
-		bajar() {
+		download() {
 			stop();
 			wasHeld = false;
 			wait = setTimeout(() => {
@@ -122,13 +122,13 @@ export function createHoldRepeater(
 				repeater = setInterval(onHold, every);
 			}, ms);
 		},
-		subir() {
+		upload() {
 			const wasTap = !wasHeld && wait !== null;
 			stop();
 			wasHeld = false;
 			return wasTap;
 		},
-		cancelar() {
+		cancel() {
 			stop();
 			wasHeld = false;
 		},
@@ -141,10 +141,10 @@ export function createHoldRepeater(
  * still unsent, to show it.
  */
 export interface Accumulator {
-	sumar(key: string, delta: number): void;
-	pendiente(key: string): number;
+	add(key: string, delta: number): void;
+	pending(key: string): number;
 	/** Sends right away whatever there is (when closing the screen). */
-	vaciar(): void;
+	empty(): void;
 }
 
 export function createAccumulator(
@@ -164,7 +164,7 @@ export function createAccumulator(
 		notify();
 	};
 	return {
-		sumar(key, delta) {
+		add(key, delta) {
 			sums.set(key, (sums.get(key) ?? 0) + delta);
 			const r = timers.get(key);
 			if (r !== undefined) clearTimeout(r);
@@ -174,8 +174,8 @@ export function createAccumulator(
 			);
 			notify();
 		},
-		pendiente: (key) => sums.get(key) ?? 0,
-		vaciar() {
+		pending: (key) => sums.get(key) ?? 0,
+		empty() {
 			for (const key of [...sums.keys()]) flush(key);
 		},
 	};
@@ -189,22 +189,22 @@ export function toggleTarget(selected: LifeTarget[], o: LifeTarget): LifeTarget[
 }
 
 /** Just what is needed of a player and of the teams for shared life (2HG). */
-type PlayerWithLife = { id: PlayerId; vida: number; equipo: number | null };
-type TeamWithLife = { id: number; vidaCompartida?: number | null };
+type PlayerWithLife = { id: PlayerId; life: number; team: number | null };
+type TeamWithLife = { id: number; sharedLife?: number | null };
 
 /** `j`'s team if it shares life (`null` otherwise). */
 function sharedTeam(
 	j: PlayerWithLife,
 	teams: readonly TeamWithLife[] | undefined,
 ): TeamWithLife | null {
-	if (j.equipo === null) return null;
-	const e = teams?.find((x) => x.id === j.equipo);
-	return e && e.vidaCompartida != null ? e : null;
+	if (j.team === null) return null;
+	const e = teams?.find((x) => x.id === j.team);
+	return e && e.sharedLife != null ? e : null;
 }
 
 /** A player's counted life: the team's if they share it. */
 export function lifeOf(j: PlayerWithLife, teams: readonly TeamWithLife[] | undefined): number {
-	return sharedTeam(j, teams)?.vidaCompartida ?? j.vida;
+	return sharedTeam(j, teams)?.sharedLife ?? j.life;
 }
 
 /**
@@ -219,13 +219,13 @@ export function countedTarget(
 	players: Readonly<Record<number, PlayerWithLife>>,
 	teams: readonly TeamWithLife[] | undefined,
 ): LifeTarget {
-	if (o.tipo !== "jugador" || c.que !== "vida") return o;
+	if (o.kind !== "jugador" || c.what !== "vida") return o;
 	const j = players[o.id];
 	if (!j || !sharedTeam(j, teams)) return o;
 	const ids = Object.values(players)
-		.filter((x) => x.equipo === j.equipo)
+		.filter((x) => x.team === j.team)
 		.map((x) => x.id);
-	return { tipo: "jugador", id: Math.min(...ids) };
+	return { kind: "jugador", id: Math.min(...ids) };
 }
 
 /** The chosen targets without any real repeats (`countedTarget`). */

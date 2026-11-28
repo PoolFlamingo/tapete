@@ -24,34 +24,34 @@ import { LookDialog } from "./viewing";
 
 /** The table dialog that is open (one at a time) and the inspect one. */
 export function TableDialogs({ deckId }: { deckId: string | null }) {
-	const d = useScreen((s) => s.dialogo);
-	const hasEnded = useTable((s) => s.general?.fin != null);
+	const d = useScreen((s) => s.dialog);
+	const hasEnded = useTable((s) => s.general?.end != null);
 	return (
 		<>
 			<InspectDialog />
-			{d?.tipo === "numero" && <NumberDialog d={d} />}
-			{d?.tipo === "texto" && <TextDialog d={d} />}
-			{d?.tipo === "contador" && <CounterDialog cartas={d.cartas} temporal={d.temporal} />}
-			{d?.tipo === "editarContadores" && <EditCountersDialog carta={d.carta} />}
-			{d?.tipo === "pt" && <PtDialog carta={d.carta} />}
-			{d?.tipo === "etiqueta" && <LabelDialog carta={d.carta} />}
-			{d?.tipo === "mirar" && <LookDialog d={d} />}
-			{d?.tipo === "buscar" && <SearchDialog de={d.de} filtro={d.filtro} />}
-			{d?.tipo === "revelar" && <RevealDialog presetInicial={d.preset} />}
-			{d?.tipo === "zona" && <ZoneDialog jugador={d.jugador} zona={d.zona} />}
-			{d?.tipo === "fichas" && <TokensDialog para={d.para} />}
-			{d?.tipo === "azar" && <RandomDialog />}
-			{d?.tipo === "terminar" && !hasEnded && <FinishDialog />}
-			{d?.tipo === "danoComandante" && <CommanderDamageDialog />}
-			{d?.tipo === "atajos" && <ShortcutsDialog />}
-			{d?.tipo === "nota" && <NoteDialog carta={d.carta} nota={d.nota} />}
-			{d?.tipo === "flechas" && <MyArrowsDialog />}
-			{d?.tipo === "ajustes" && <TableSettingsDialog />}
+			{d?.kind === "numero" && <NumberDialog d={d} />}
+			{d?.kind === "texto" && <TextDialog d={d} />}
+			{d?.kind === "contador" && <CounterDialog cards={d.cards} temporal={d.temporal} />}
+			{d?.kind === "editarContadores" && <EditCountersDialog card={d.card} />}
+			{d?.kind === "pt" && <PtDialog card={d.card} />}
+			{d?.kind === "etiqueta" && <LabelDialog card={d.card} />}
+			{d?.kind === "mirar" && <LookDialog d={d} />}
+			{d?.kind === "buscar" && <SearchDialog de={d.source} filter={d.filter} />}
+			{d?.kind === "revelar" && <RevealDialog initialPreset={d.preset} />}
+			{d?.kind === "zona" && <ZoneDialog player={d.player} zone={d.zone} />}
+			{d?.kind === "fichas" && <TokensDialog to={d.to} />}
+			{d?.kind === "azar" && <RandomDialog />}
+			{d?.kind === "terminar" && !hasEnded && <FinishDialog />}
+			{d?.kind === "danoComandante" && <CommanderDamageDialog />}
+			{d?.kind === "atajos" && <ShortcutsDialog />}
+			{d?.kind === "nota" && <NoteDialog card={d.card} note={d.note} />}
+			{d?.kind === "flechas" && <MyArrowsDialog />}
+			{d?.kind === "ajustes" && <TableSettingsDialog />}
 			<PlaymatDialog
-				abierto={d?.tipo === "tapete"}
-				onCerrar={() => useScreen.getState().abrir(null)}
+				isOpen={d?.kind === "tapete"}
+				onClose={() => useScreen.getState().open(null)}
 				deckId={deckId}
-				enPartida
+				inGame
 			/>
 		</>
 	);

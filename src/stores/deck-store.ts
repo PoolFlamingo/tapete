@@ -22,28 +22,28 @@ const MAX_HISTORY = 100;
 
 type DeckStore = {
 	deck: Deck | null;
-	guardado: SaveState;
-	errorGuardado: unknown;
+	saved: SaveState;
+	saveError: unknown;
 	/** A version that grows with every change (the autosave compares it). */
 	version: number;
-	pasado: Snapshot[];
-	futuro: Snapshot[];
+	past: Snapshot[];
+	future: Snapshot[];
 
-	cargar: (deck: Deck) => void;
-	aplicar: (change: (d: Deck) => Partial<Deck>) => void;
-	setCartas: (f: (c: DeckCard[]) => DeckCard[]) => void;
-	setAjustes: (f: (s: PrintSettings) => PrintSettings) => void;
+	load: (deck: Deck) => void;
+	apply: (change: (d: Deck) => Partial<Deck>) => void;
+	setCards: (f: (c: DeckCard[]) => DeckCard[]) => void;
+	setSettings: (f: (s: PrintSettings) => PrintSettings) => void;
 	/** Changes that are not undone (name, list text). */
-	setSinHistorial: (change: Partial<Pick<Deck, "name" | "decklistText">>) => void;
+	setWithoutHistory: (change: Partial<Pick<Deck, "name" | "decklistText">>) => void;
 	/**
 	 * Changes cards without recording it in the history: for what is not a user change (redone
 	 * design thumbnails). It only touches the cards that are still the same object as `antes` (if
 	 * the user changed them meanwhile, their change wins).
 	 */
-	refrescarCartas: (before: DeckCard[], fresh: DeckCard[]) => void;
-	deshacer: () => void;
-	rehacer: () => void;
-	_marcarGuardado: (state: SaveState, error?: unknown) => void;
+	refreshCards: (before: DeckCard[], fresh: DeckCard[]) => void;
+	undo: () => void;
+	redo: () => void;
+	_markSaved: (state: SaveState, error?: unknown) => void;
 };
 
 const snapshot = (d: Deck): Snapshot => ({
@@ -54,38 +54,37 @@ const snapshot = (d: Deck): Snapshot => ({
 
 export const useDeck = create<DeckStore>((set, get) => ({
 	deck: null,
-	guardado: "saved",
-	errorGuardado: null,
+	saved: "saved",
+	saveError: null,
 	version: 0,
-	pasado: [],
-	futuro: [],
+	past: [],
+	future: [],
 
-	cargar: (deck) =>
-		set({ deck, guardado: "saved", errorGuardado: null, pasado: [], futuro: [], version: 0 }),
+	load: (deck) => set({ deck, saved: "saved", saveError: null, past: [], future: [], version: 0 }),
 
-	aplicar: (change) => {
-		const { deck, pasado: past, version } = get();
+	apply: (change) => {
+		const { deck, past, version } = get();
 		if (!deck) return;
 		const patch = change(deck);
 		set({
 			deck: { ...deck, ...patch },
-			pasado: [...past, snapshot(deck)].slice(-MAX_HISTORY),
-			futuro: [],
-			guardado: "dirty",
+			past: [...past, snapshot(deck)].slice(-MAX_HISTORY),
+			future: [],
+			saved: "dirty",
 			version: version + 1,
 		});
 	},
 
-	setCartas: (f) => get().aplicar((d) => ({ cards: f(d.cards) })),
-	setAjustes: (f) => get().aplicar((d) => ({ settings: f(d.settings) })),
+	setCards: (f) => get().apply((d) => ({ cards: f(d.cards) })),
+	setSettings: (f) => get().apply((d) => ({ settings: f(d.settings) })),
 
-	setSinHistorial: (change) => {
+	setWithoutHistory: (change) => {
 		const { deck, version } = get();
 		if (!deck) return;
-		set({ deck: { ...deck, ...change }, guardado: "dirty", version: version + 1 });
+		set({ deck: { ...deck, ...change }, saved: "dirty", version: version + 1 });
 	},
 
-	refrescarCartas: (before, fresh) => {
+	refreshCards: (before, fresh) => {
 		const { deck, version } = get();
 		if (!deck || fresh.length === 0) return;
 		const previousById = new Map(before.map((c) => [c.id, c]));
@@ -98,36 +97,36 @@ export const useDeck = create<DeckStore>((set, get) => ({
 			return n;
 		});
 		if (changedCount === 0) return;
-		set({ deck: { ...deck, cards }, guardado: "dirty", version: version + 1 });
+		set({ deck: { ...deck, cards }, saved: "dirty", version: version + 1 });
 	},
 
-	deshacer: () => {
-		const { deck, pasado: past, futuro: future, version } = get();
+	undo: () => {
+		const { deck, past, future, version } = get();
 		const previous = past.at(-1);
 		if (!deck || !previous) return;
 		set({
 			deck: { ...deck, ...previous },
-			pasado: past.slice(0, -1),
-			futuro: [snapshot(deck), ...future],
-			guardado: "dirty",
+			past: past.slice(0, -1),
+			future: [snapshot(deck), ...future],
+			saved: "dirty",
 			version: version + 1,
 		});
 	},
 
-	rehacer: () => {
-		const { deck, pasado: past, futuro: future, version } = get();
+	redo: () => {
+		const { deck, past, future, version } = get();
 		const nextNumber = future[0];
 		if (!deck || !nextNumber) return;
 		set({
 			deck: { ...deck, ...nextNumber },
-			pasado: [...past, snapshot(deck)],
-			futuro: future.slice(1),
-			guardado: "dirty",
+			past: [...past, snapshot(deck)],
+			future: future.slice(1),
+			saved: "dirty",
 			version: version + 1,
 		});
 	},
 
-	_marcarGuardado: (saved, error) => set({ guardado: saved, errorGuardado: error ?? null }),
+	_markSaved: (saved, error) => set({ saved: saved, saveError: error ?? null }),
 }));
 
 /**
@@ -141,7 +140,7 @@ export function startAutosave(delayMs = 800): () => void {
 	let pending = false;
 
 	const save = async () => {
-		const { deck, version, _marcarGuardado: _markSaved } = useDeck.getState();
+		const { deck, version, _markSaved } = useDeck.getState();
 		if (!deck) return;
 		if (inFlight) {
 			pending = true;
@@ -153,7 +152,7 @@ export function startAutosave(delayMs = 800): () => void {
 			schedule();
 			return;
 		}
-		if (useDeck.getState().guardado === "saved") return;
+		if (useDeck.getState().saved === "saved") return;
 		inFlight = true;
 		_markSaved("saving");
 		let finished = () => {};
@@ -170,7 +169,7 @@ export function startAutosave(delayMs = 800): () => void {
 			inFlight = false;
 			finished();
 			saveInFlight = null;
-			if (pending || useDeck.getState().guardado === "dirty") {
+			if (pending || useDeck.getState().saved === "dirty") {
 				pending = false;
 				schedule();
 			}
@@ -186,7 +185,7 @@ export function startAutosave(delayMs = 800): () => void {
 	};
 
 	const stop = useDeck.subscribe((s, before) => {
-		if (s.version !== before.version && s.guardado === "dirty") schedule();
+		if (s.version !== before.version && s.saved === "dirty") schedule();
 	});
 
 	return () => {
@@ -210,22 +209,22 @@ export async function openInitialDeck(newName: string): Promise<Deck> {
 	}
 	if (!deck) deck = await call("deck_create", { name: newName });
 	await call("app_setting_set", { key: "last_deck_id", value: deck.id });
-	useDeck.getState().cargar(deck);
+	useDeck.getState().load(deck);
 	return deck;
 }
 
 /** Saves right now whatever is pending (before switching decks). */
 export async function saveNow(): Promise<void> {
-	const { deck, guardado: saved, version, _marcarGuardado: _markSaved } = useDeck.getState();
+	const { deck, saved, version, _markSaved } = useDeck.getState();
 	if (!deck || saved === "saved") return;
 	if (loan?.id === deck.id) {
 		// While Rust replaces it, what is on screen is no longer valid; while it completes its
 		// images, it is saved merged with what it already downloaded.
-		if (!loan.conservar) return;
+		if (!loan.keepExisting) return;
 		const inRust = await call("deck_open", { id: deck.id });
 		const current = useDeck.getState().deck ?? deck;
 		await call("deck_save", {
-			deck: { ...current, cards: mergeCards(loan.cartas, current.cards, inRust.cards) },
+			deck: { ...current, cards: mergeCards(loan.cards, current.cards, inRust.cards) },
 		});
 		return;
 	}
@@ -242,11 +241,11 @@ export async function saveNow(): Promise<void> {
 type Loan = {
 	id: string;
 	/** Complete: what the person changes meanwhile is kept. */
-	conservar: boolean;
+	keepExisting: boolean;
 	/** The cards at the start: the ones still being the same object have not been touched. */
-	cartas: DeckCard[];
+	cards: DeckCard[];
 	version: number;
-	veces: number;
+	times: number;
 };
 let loan: Loan | null = null;
 let saveInFlight: Promise<void> | null = null;
@@ -281,35 +280,35 @@ export function mergeCards(
  */
 export async function lendDeck(
 	id: string,
-	{ conservar: keep }: { conservar: boolean },
+	{ keepExisting: keep }: { keepExisting: boolean },
 ): Promise<ReturnDeck | null> {
 	while (returning) await returning;
 	if (useDeck.getState().deck?.id !== id) return null;
 	if (saveInFlight) await saveInFlight;
-	if (loan?.id === id && loan.veces > 0) {
-		loan.veces += 1;
-		loan.conservar &&= keep;
+	if (loan?.id === id && loan.times > 0) {
+		loan.times += 1;
+		loan.keepExisting &&= keep;
 	} else {
 		await saveNow();
 		const s = useDeck.getState();
 		if (s.deck?.id !== id) return null;
-		loan = { id, conservar: keep, cartas: s.deck.cards, version: s.version, veces: 1 };
+		loan = { id, keepExisting: keep, cards: s.deck.cards, version: s.version, times: 1 };
 	}
 	const p = loan;
 	let returned = false;
 	return async () => {
 		if (returned || loan !== p) return;
 		returned = true;
-		p.veces -= 1;
-		if (p.veces > 0) return;
+		p.times -= 1;
+		if (p.times > 0) return;
 		const returnJob = (async () => {
 			try {
 				if (useDeck.getState().deck?.id !== id) return;
 				const inRust = await call("deck_open", { id });
 				const now = useDeck.getState();
 				if (now.deck?.id !== id) return;
-				if (!p.conservar || now.version === p.version) now.cargar(inRust);
-				else now.refrescarCartas(p.cartas, inRust.cards);
+				if (!p.keepExisting || now.version === p.version) now.load(inRust);
+				else now.refreshCards(p.cards, inRust.cards);
 			} catch {
 				// If it no longer exists or cannot be read, what is on screen stays.
 			} finally {
@@ -327,6 +326,6 @@ export async function openDeck(id: string): Promise<Deck> {
 	await saveNow();
 	const deck = await call("deck_open", { id });
 	await call("app_setting_set", { key: "last_deck_id", value: deck.id });
-	useDeck.getState().cargar(deck);
+	useDeck.getState().load(deck);
 	return deck;
 }

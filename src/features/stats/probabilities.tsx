@@ -34,20 +34,20 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const p = s.probability;
 	const options = [
 		...p.roles.map((r) => ({
-			valor: `r:${r.key}`,
-			texto: t("{f} ({n} cards)", { f: t(ROLES[r.key]?.nombre ?? r.key), n: r.copies }),
+			value: `r:${r.key}`,
+			texto: t("{f} ({n} cards)", { f: t(ROLES[r.key]?.name ?? r.key), n: r.copies }),
 			prob: r,
 		})),
 		...p.cards.map((c) => ({
-			valor: `c:${c.key}`,
+			value: `c:${c.key}`,
 			texto: c.copies > 1 ? `${c.key} (×${c.copies})` : c.key,
 			prob: c,
 		})),
 	];
-	const [chosen, setChosen] = useState(options[0]?.valor ?? "");
+	const [chosen, setChosen] = useState(options[0]?.value ?? "");
 	const [first, setFirst] = useState(true);
 	const [turn, setTurn] = useState(3);
-	const current = options.find((o) => o.valor === chosen) ?? options[0];
+	const current = options.find((o) => o.value === chosen) ?? options[0];
 	const turnName = (n: number) => (n === 0 ? t("Opening hand") : t("Turn {n}", { n }));
 
 	if (p.deckSize === 0) {
@@ -58,7 +58,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Draw calculator")}>
+			<FilterBlock title={t("Draw calculator")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
 						"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).",
@@ -66,7 +66,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 					)}
 				</p>
 				<div className="flex flex-wrap items-center gap-2">
-					<Select value={current?.valor} onValueChange={setChosen}>
+					<Select value={current?.value} onValueChange={setChosen}>
 						<SelectTrigger size="sm" className="h-7 w-72 max-w-full text-xs">
 							<SelectValue />
 						</SelectTrigger>
@@ -75,9 +75,9 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 								<SelectGroup>
 									<SelectLabel className="text-[10px]">{t("Roles")}</SelectLabel>
 									{options
-										.filter((o) => o.valor.startsWith("r:"))
+										.filter((o) => o.value.startsWith("r:"))
 										.map((o) => (
-											<SelectItem key={o.valor} value={o.valor} className="text-xs">
+											<SelectItem key={o.value} value={o.value} className="text-xs">
 												{o.texto}
 											</SelectItem>
 										))}
@@ -86,9 +86,9 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 							<SelectGroup>
 								<SelectLabel className="text-[10px]">{t("Cards")}</SelectLabel>
 								{options
-									.filter((o) => o.valor.startsWith("c:"))
+									.filter((o) => o.value.startsWith("c:"))
 									.map((o) => (
-										<SelectItem key={o.valor} value={o.valor} className="text-xs">
+										<SelectItem key={o.value} value={o.value} className="text-xs">
 											{o.texto}
 										</SelectItem>
 									))}
@@ -133,16 +133,16 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 							</span>
 						</div>
 						<BarChart
-							alto="h-28"
-							destacarUltimo={false}
-							enteros={100}
-							formatearValor={(v) => `${Math.round(v * 100)} %`}
-							onPulsar={(key) => setTurn(Number(key))}
-							datos={Array.from({ length: TURNS + 1 }, (_, i) => ({
-								clave: String(i),
-								etiqueta: i === 0 ? t("Hand") : `T${i}`,
-								valor: current.prob.bySeen[turnIndex(i, first)] ?? 0,
-								detalle: `${turnName(i)}: ${percent(current.prob.bySeen[turnIndex(i, first)] ?? 0)}`,
+							height="h-28"
+							highlightLast={false}
+							wholeSteps={100}
+							formatValue={(v) => `${Math.round(v * 100)} %`}
+							onPress={(key) => setTurn(Number(key))}
+							data={Array.from({ length: TURNS + 1 }, (_, i) => ({
+								key: String(i),
+								label: i === 0 ? t("Hand") : `T${i}`,
+								value: current.prob.bySeen[turnIndex(i, first)] ?? 0,
+								detail: `${turnName(i)}: ${percent(current.prob.bySeen[turnIndex(i, first)] ?? 0)}`,
 							}))}
 						/>
 					</div>
@@ -151,7 +151,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
 				<FilterBlock
-					titulo={t("Lands in the opening hand")}
+					title={t("Lands in the opening hand")}
 					extra={
 						<span className="text-[11px] text-muted-foreground">
 							{t("{n} on average", { n: Math.round(p.expectedLands * 100) / 100 })}
@@ -159,15 +159,15 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 					}
 				>
 					<BarChart
-						alto="h-32"
-						destacarUltimo={false}
-						enteros={100}
-						formatearValor={(v) => `${Math.round(v * 100)} %`}
-						datos={p.openingLands.map((v, k) => ({
-							clave: String(k),
-							etiqueta: String(k),
-							valor: v,
-							detalle: t("{k} lands: {p}", { k, p: percent(v) }),
+						height="h-32"
+						highlightLast={false}
+						wholeSteps={100}
+						formatValue={(v) => `${Math.round(v * 100)} %`}
+						data={p.openingLands.map((v, k) => ({
+							key: String(k),
+							label: String(k),
+							value: v,
+							detail: t("{k} lands: {p}", { k, p: percent(v) }),
 						}))}
 					/>
 					<p className="text-[11px] text-muted-foreground">
@@ -180,7 +180,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 						})}
 					</p>
 				</FilterBlock>
-				<FilterBlock titulo={t("Hitting land drops")}>
+				<FilterBlock title={t("Hitting land drops")}>
 					<p className="text-[11px] text-muted-foreground">
 						{t("Chance of having at least N lands on turn N.")}
 					</p>

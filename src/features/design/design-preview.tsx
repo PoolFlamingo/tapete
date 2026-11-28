@@ -43,44 +43,44 @@ const LAYER_LEAD_MS = 500;
  */
 export function DesignPreview({
 	design,
-	huella: fingerprint,
-	alDia: upToDate,
-	recursos: resources,
-	avisos: notices,
+	fingerprint,
+	upToDate,
+	resources,
+	notices,
 	lang,
 	setLang,
-	cara: face,
-	setCara: setFace,
-	caraArte: artFace,
-	onEncuadre: onFraming,
-	cargando: loading,
-	carasImpresas: printedFaces,
-	compacta: compact = false,
+	face,
+	setFace,
+	artFace,
+	onFraming,
+	loading,
+	printedFaces,
+	compact = false,
 }: {
 	design: CardDesign | null;
-	huella: string | null;
+	fingerprint: string | null;
 	/** `huella` is that of the current design. */
-	alDia: boolean;
+	upToDate: boolean;
 	/** Changes with collections, fonts or packs: the layer is no longer valid. */
-	recursos: unknown;
-	avisos: DesignWarning[];
+	resources: unknown;
+	notices: DesignWarning[];
 	lang: DesignLang;
 	setLang: (l: DesignLang) => void;
-	cara: number;
-	setCara: (c: number) => void;
+	face: number;
+	setFace: (c: number) => void;
 	/** The face of the design whose art the chosen part shows: itself or, on the second part of an
 	 *  adventure or a flip card, the first one. */
-	caraArte: number;
-	onEncuadre: (framing: ArtFraming) => void;
-	cargando: boolean;
+	artFace: number;
+	onFraming: (framing: ArtFraming) => void;
+	loading: boolean;
 	/** 2 on double-faced ones; on split cards, adventures… the faces are parts of a single printed
 	 *  face. */
-	carasImpresas: number;
+	printedFaces: number;
 	/** Mobile: no rows above or below; its controls float on the sides of the card. */
-	compacta?: boolean;
+	compact?: boolean;
 }) {
 	const { t } = useLang();
-	const { tactil: isTouch } = useFormFactor();
+	const { touch: isTouch } = useFormFactor();
 	const [showSafeArea, setShowSafeArea] = useState(false);
 	const frame = useRef<HTMLDivElement>(null);
 	// The pointers touching the card: one drags, two drag and pinch.
@@ -106,7 +106,7 @@ export function DesignPreview({
 		() => (design ? layerKey(design, artFace, lang) : null),
 		[design, artFace, lang],
 	);
-	const [layer, setLayer] = useState<(LayerInfo & { clave: string; ancho: ThumbnailWidth }) | null>(
+	const [layer, setLayer] = useState<(LayerInfo & { key: string; width: ThumbnailWidth }) | null>(
 		null,
 	);
 	const requested = useRef<string | null>(null);
@@ -123,13 +123,13 @@ export function DesignPreview({
 		call("design_overlay", { design, face: artFace, lang, width: width })
 			.then((c) => {
 				if (requested.current !== k) return;
-				setLayer(c ? { ...c, clave: key, ancho: width } : null);
+				setLayer(c ? { ...c, key: key, width: width } : null);
 			})
 			.catch(() => {
 				if (requested.current === k) requested.current = null;
 			});
 	}, [design, key, hasArt, artFace, lang, width]);
-	const layerValid = !!layer && layer.clave === key && layer.cara === artFace;
+	const layerValid = !!layer && layer.key === key && layer.face === artFace;
 	// Ahead of time, when the card stays still: otherwise the first steps of the first drag waited
 	// for the whole card.
 	useEffect(() => {
@@ -151,8 +151,8 @@ export function DesignPreview({
 		if (!base || !art) return;
 		// The slot of the last layer (it changes little even if the texts change) and, if the piece is
 		// rotated, the drag as seen from it; without a layer yet, a typical one.
-		const angle = layerValid ? (layer?.giro ?? 0) : 0;
-		const hole = unrotatedHole(layerValid && layer ? layer.arte : TYPICAL_HOLE, angle);
+		const angle = layerValid ? (layer?.rotation ?? 0) : 0;
+		const hole = unrotatedHole(layerValid && layer ? layer.art : TYPICAL_HOLE, angle);
 		const f = moveFraming(base, dragOnPiece(c, angle), {
 			...hole,
 			iw: Math.max(1, art.image.width),
@@ -208,7 +208,7 @@ export function DesignPreview({
 	// stopping.
 	const frozen = useRef<string | null>(null);
 	if (!(isLive && (burst || live !== null))) frozen.current = url;
-	const { mostrada: shown, cargando: painting } = useLiveImage(frozen.current);
+	const { shown, loading: painting } = useLiveImage(frozen.current);
 	const compose = isLive && (live !== null || shown !== exact);
 
 	// How far the fingers have moved since the last frame, applied to the card. It is counted once
@@ -241,15 +241,15 @@ export function DesignPreview({
 		gestures.bajar(e.pointerId, e.clientX, e.clientY);
 	};
 	const onMove = (e: React.PointerEvent) => {
-		if (gestures.cantidad() === 0) return;
+		if (gestures.amount() === 0) return;
 		gestures.mover(e.pointerId, e.clientX, e.clientY);
 		if (frameRequest.current === null) frameRequest.current = requestAnimationFrame(applyGestures);
 	};
 	const onRelease = (e: React.PointerEvent) => {
-		if (gestures.cantidad() === 0) return;
+		if (gestures.amount() === 0) return;
 		applyGestures();
 		gestures.subir(e.pointerId);
-		if (gestures.cantidad() === 0) finishGesture();
+		if (gestures.amount() === 0) finishGesture();
 	};
 	const onWheel = (e: React.WheelEvent) => {
 		if (!hasArt || e.ctrlKey) return;
@@ -258,7 +258,7 @@ export function DesignPreview({
 		if (wheelEndTimer.current) clearTimeout(wheelEndTimer.current);
 		wheelEndTimer.current = setTimeout(() => {
 			wheelEndTimer.current = null;
-			if (gestures.cantidad() === 0) finishGesture();
+			if (gestures.amount() === 0) finishGesture();
 		}, WHEEL_END_MS);
 	};
 
@@ -270,9 +270,9 @@ export function DesignPreview({
 			{!compact && (
 				<div className="flex shrink-0 items-center gap-2.5 border-b px-3 py-2">
 					<LanguagePicker
-						valor={lang}
-						onCambio={setLang}
-						ancho="w-40"
+						value={lang}
+						onChange={setLang}
+						width="w-40"
 						ariaLabel={t("Language of designed cards")}
 					/>
 					{faces > 1 && (
@@ -307,11 +307,11 @@ export function DesignPreview({
 						{/* What on desktop goes in the rows above and below the card. */}
 						<div className="absolute top-1 left-1 z-10 flex flex-col gap-1">
 							<LanguagePicker
-								valor={lang}
-								onCambio={setLang}
-								ancho="w-10 justify-center px-1 [&>svg:last-child]:hidden"
+								value={lang}
+								onChange={setLang}
+								width="w-10 justify-center px-1 [&>svg:last-child]:hidden"
 								ariaLabel={t("Language of designed cards")}
-								soloBandera
+								flagOnly
 							/>
 							{faces > 1 &&
 								design?.faces.map((_, i) => (
@@ -337,7 +337,7 @@ export function DesignPreview({
 							>
 								<Icon icon="lucide:square-dashed" />
 							</Button>
-							<Issues avisos={notices} setLang={setLang} compacta />
+							<Issues notices={notices} setLang={setLang} compact />
 						</div>
 					</>
 				)}
@@ -379,12 +379,12 @@ export function DesignPreview({
 					)}
 					{layerValid && layer && art && (
 						<LiveArt
-							capa={layer}
-							urlCapa={layerUrl(layer.huella, layer.ancho)}
-							urlArte={artUrl(art.image.blob, width >= 745 ? 2000 : 1000)}
+							layer={layer}
+							layerUrl={layerUrl(layer.fingerprint, layer.width)}
+							artUrl={artUrl(art.image.blob, width >= 745 ? 2000 : 1000)}
 							framing={live ?? art.framing}
 							visible={compose}
-							onLista={setLayerReady}
+							onList={setLayerReady}
 						/>
 					)}
 					{showSafeArea && shown && (
@@ -416,7 +416,7 @@ export function DesignPreview({
 					</TouchHelp>
 				)}
 			</div>
-			{!compact && <Issues avisos={notices} setLang={setLang} />}
+			{!compact && <Issues notices={notices} setLang={setLang} />}
 		</div>
 	);
 }

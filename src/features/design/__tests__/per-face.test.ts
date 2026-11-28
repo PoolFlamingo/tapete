@@ -8,7 +8,7 @@ const base = {
 	collection: "c1",
 	emblem: { kind: "inherit" },
 	options: { originalName: "auto", showFlavor: true },
-	faces: [{ texts: { es: {}, en: {}, otros: {} } }, { texts: { es: {}, en: {}, otros: {} } }],
+	faces: [{ texts: { es: {}, at: {}, others: {} } }, { texts: { es: {}, at: {}, others: {} } }],
 } as unknown as CardDesign;
 
 /** Applies `f` the way the store would: on the current design. */
@@ -29,8 +29,8 @@ describe("style and tweaks per face", () => {
 
 	it("giving it its own tweaks starts from the card's, and removing them deletes them", () => {
 		const d = withOwnSettings({ ...base, style: "extended" }, 1, true);
-		expect(d.faces[1]?.ajustes?.style).toBe("extended");
-		expect(d.faces[0]?.ajustes).toBeUndefined();
+		expect(d.faces[1]?.settings?.style).toBe("extended");
+		expect(d.faces[0]?.settings).toBeUndefined();
 		expect(hasSettings(withOwnSettings(d, 1, false), 1)).toBe(false);
 	});
 
@@ -39,14 +39,14 @@ describe("style and tweaks per face", () => {
 		const r = apply(d, 1, (x) => ({
 			...x,
 			style: "classic",
-			variantePack: "v2",
+			packVariant: "v2",
 			options: { ...x.options, showFlavor: false },
 		}));
 		expect(r.style).toBe("borderless");
 		expect(r.options.showFlavor).toBe(true);
-		expect(r.faces[1]?.ajustes?.style).toBe("classic");
-		expect(r.faces[1]?.ajustes?.variantePack).toBe("v2");
-		expect(r.faces[1]?.ajustes?.options.showFlavor).toBe(false);
+		expect(r.faces[1]?.settings?.style).toBe("classic");
+		expect(r.faces[1]?.settings?.packVariant).toBe("v2");
+		expect(r.faces[1]?.settings?.options.showFlavor).toBe(false);
 		expect(project(r, 1).style).toBe("classic");
 		expect(project(r, 0).style).toBe("borderless");
 	});
@@ -56,6 +56,6 @@ describe("style and tweaks per face", () => {
 		const r = apply(d, 1, (x) => ({ ...x, collection: "c2", status: "ready" }));
 		expect(r.collection).toBe("c2");
 		expect(r.status).toBe("ready");
-		expect(r.faces[1]?.ajustes?.style).toBe("borderless");
+		expect(r.faces[1]?.settings?.style).toBe("borderless");
 	});
 });

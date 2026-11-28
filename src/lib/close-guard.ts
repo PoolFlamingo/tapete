@@ -10,19 +10,19 @@ import { useUpdate } from "@/stores/update-store";
  */
 export type PendingWork = {
 	/** The phase of the long job in progress (“Preparing images…”), if there is one. */
-	trabajo: string | null;
+	job: string | null;
 	/** An update is downloading or installing. */
-	actualizando: boolean;
+	updating: boolean;
 	/** An open dialog has a process in progress. */
-	dialogoEnCurso: boolean;
+	dialogInProgress: boolean;
 	/** An open dialog has something typed and unsaved. */
-	dialogoSinGuardar: boolean;
+	dialogUnsaved: boolean;
 	/** The card being designed has unsaved changes. */
-	edicion: boolean;
+	edition: boolean;
 	/** The deck could not be saved (its latest changes would be lost). */
 	deck: boolean;
 	/** There is a game open on the table (it is saved and can be resumed). */
-	partida: boolean;
+	game: boolean;
 };
 
 /**
@@ -31,27 +31,27 @@ export type PendingWork = {
  */
 export function pendingItems(unsavedDeck = false): PendingWork {
 	const dialogs = dialogsState();
-	const step = useUpdate.getState().paso;
+	const step = useUpdate.getState().step;
 	return {
-		trabajo: useJob.getState().actual?.fase ?? null,
-		actualizando: step === "bajando" || step === "instalando",
-		dialogoEnCurso: dialogs.enCurso,
-		dialogoSinGuardar: dialogs.sinGuardar,
-		edicion: useEditing.getState().pendiente !== null,
+		job: useJob.getState().actual?.phase ?? null,
+		updating: step === "bajando" || step === "instalando",
+		dialogInProgress: dialogs.inProgress,
+		dialogUnsaved: dialogs.unsaved,
+		edition: useEditing.getState().pending !== null,
 		deck: unsavedDeck,
-		partida: useTable.getState().activa,
+		game: useTable.getState().isActive,
 	};
 }
 
 /** Is there any reason to ask? */
 export function hasPendingWork(p: PendingWork): boolean {
 	return (
-		p.trabajo !== null ||
-		p.actualizando ||
-		p.dialogoEnCurso ||
-		p.dialogoSinGuardar ||
-		p.edicion ||
+		p.job !== null ||
+		p.updating ||
+		p.dialogInProgress ||
+		p.dialogUnsaved ||
+		p.edition ||
 		p.deck ||
-		p.partida
+		p.game
 	);
 }

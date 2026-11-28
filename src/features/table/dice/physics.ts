@@ -22,19 +22,19 @@ const MAX_FRAMES = 4 * HZ;
 /** Consecutive nearly still frames to consider it stopped. */
 const STILL_FRAMES = 12;
 
-export type DicePiece = { forma: "dado"; tipo: DieType } | { forma: "moneda" };
+export type DicePiece = { shape: "dado"; kind: DieType } | { shape: "moneda" };
 
 export type Recording = {
-	cuadros: number;
+	frames: number;
 	/** Per piece: position (x, y, z) and rotation (x, y, z, w) of each frame. */
-	piezas: { pos: Float32Array; rot: Float32Array }[];
+	pieces: { pos: Float32Array; rot: Float32Array }[];
 	/** Per piece: the face left to be read (dice) or whether side A ended up on top (coins). */
-	finales: { cara: number; ladoA: boolean }[];
+	finales: { face: number; sideA: boolean }[];
 	/** The collisions, in order: at which frame, which piece and with what force (0–1). For sound. */
-	golpes: Impact[];
+	hits: Impact[];
 };
 
-export type Impact = { cuadro: number; pieza: number; fuerza: number };
+export type Impact = { frame: number; piece: number; power: number };
 
 /** A velocity change larger than this (excluding gravity) is a collision. */
 const IMPACT_THRESHOLD = 1.4;
@@ -62,12 +62,12 @@ export const COIN = { radio: 0.5, grosor: 0.05 };
 /** What is read from a piece with this rotation, and whether it rests properly. */
 function readPiece(p: DicePiece, rot: Rapier.Rotation) {
 	const q = [rot.x, rot.y, rot.z, rot.w];
-	if (p.forma === "moneda") {
+	if (p.shape === "moneda") {
 		const y = rotate(q, [0, 1, 0])[1];
-		return { cara: 0, ladoA: y > 0, plana: Math.abs(y) };
+		return { face: 0, sideA: y > 0, flat: Math.abs(y) };
 	}
-	const { cara: face, plana: flat } = readFace(geometry(p.tipo), (v: V3) => rotate(q, v));
-	return { cara: face, ladoA: false, plana: flat };
+	const { face, flat } = readFace(geometry(p.kind), (v: V3) => rotate(q, v));
+	return { face: face, sideA: false, flat: flat };
 }
 
 /** Simulates the roll of `pieces` with the event's `seed`. */
@@ -110,9 +110,9 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 					.setCcdEnabled(true),
 			);
 			const shape =
-				p.forma === "moneda"
+				p.shape === "moneda"
 					? R.ColliderDesc.cylinder(COIN.grosor, COIN.radio)
-					: R.ColliderDesc.convexHull(new Float32Array(geometry(p.tipo).vertices.flat()));
+					: R.ColliderDesc.convexHull(new Float32Array(geometry(p.kind).vertices.flat()));
 			if (!shape) throw new Error("shape");
 			world.createCollider(shape.setDensity(1).setFriction(0.5).setRestitution(0.35), body);
 			return body;
@@ -136,7 +136,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 				const dv = Math.hypot(v1.x - v0.x, v1.y - v0.y + 40 / HZ, v1.z - v0.z);
 				if (dv > IMPACT_THRESHOLD && n - lastImpact[i] >= IMPACT_GAP) {
 					lastImpact[i] = n;
-					impacts.push({ cuadro: n, pieza: i, fuerza: Math.min(1, dv / STRONG_IMPACT) });
+					impacts.push({ frame: n, piece: i, power: Math.min(1, dv / STRONG_IMPACT) });
 				}
 				const t = c.translation();
 				const q = c.rotation();
@@ -151,7 +151,7 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 			stillFrames = still ? stillFrames + 1 : 0;
 			if (stillFrames < STILL_FRAMES) continue;
 			// Stopped: if any ended up on edge, a little nudge (up to three times).
-			const crooked = bodies.filter((c, i) => readPiece(pieces[i], c.rotation()).plana < 0.94);
+			const crooked = bodies.filter((c, i) => readPiece(pieces[i], c.rotation()).flat < 0.94);
 			if (crooked.length === 0 || nudges >= 3) {
 				n++;
 				break;
@@ -165,16 +165,16 @@ export async function simulate(pieces: DicePiece[], seed: number): Promise<Recor
 		}
 		const frames = Math.min(n, MAX_FRAMES);
 		return {
-			cuadros: frames,
-			piezas: pieces.map((_, i) => ({
+			frames: frames,
+			pieces: pieces.map((_, i) => ({
 				pos: pos[i].slice(0, frames * 3),
 				rot: rot[i].slice(0, frames * 4),
 			})),
 			finales: bodies.map((c, i) => {
 				const l = readPiece(pieces[i], c.rotation());
-				return { cara: l.cara, ladoA: l.ladoA };
+				return { face: l.face, sideA: l.sideA };
 			}),
-			golpes: impacts.filter((g) => g.cuadro < frames),
+			hits: impacts.filter((g) => g.frame < frames),
 		};
 	} finally {
 		world.free();

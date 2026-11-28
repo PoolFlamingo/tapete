@@ -13,7 +13,7 @@ import { TableSettings } from "@/features/settings/table";
 import { useNet } from "@/stores/net-store";
 import { useScreen } from "../screen";
 
-const close = () => useScreen.getState().abrir(null);
+const close = () => useScreen.getState().open(null);
 
 /**
  * **Table settings mid-game**: the same as in Settings > Table
@@ -24,10 +24,10 @@ const close = () => useScreen.getState().abrir(null);
  */
 export function TableSettingsDialog() {
 	const { t } = useLang();
-	const plays = useNet((s) => s.papel) !== "espectador";
+	const plays = useNet((s) => s.role) !== "spectator";
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Table settings")}</DialogTitle>
 					<DialogDescription>
@@ -41,13 +41,13 @@ export function TableSettingsDialog() {
 								size="sm"
 								variant="outline"
 								className="self-start"
-								onClick={() => useScreen.getState().abrir({ tipo: "tapete" })}
+								onClick={() => useScreen.getState().open({ kind: "tapete" })}
 							>
 								<Icon icon="lucide:image" className="size-3.5" />
 								{t("Change playmat…")}
 							</Button>
 						)}
-						<TableSettings fija enPartida />
+						<TableSettings fixed inGame />
 					</div>
 				</DialogCuerpo>
 			</AdaptiveDialog>

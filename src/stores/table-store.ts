@@ -26,33 +26,33 @@ import { useOriginals, withOriginals } from "./originals-store";
 
 /** A zone's key in the store. */
 export function zoneKey(z: ZoneRef): string {
-	return z.tipo === "de" ? `${z.jugador}:${z.zona}` : `c:${z.zona}`;
+	return z.type === "owned" ? `${z.player}:${z.zone}` : `c:${z.zone}`;
 }
 
 export type Table = {
 	version: number;
-	yo: PlayerId | null;
-	formato: Format | null;
-	variantes: Variants | null;
-	opciones: Options | null;
-	cartas: Record<number, CardView>;
-	zonas: Record<string, ZoneView>;
-	jugadores: Record<number, PlayerView>;
+	me: PlayerId | null;
+	format: Format | null;
+	variants: Variants | null;
+	options: Options | null;
+	cards: Record<number, CardView>;
+	zones: Record<string, ZoneView>;
+	players: Record<number, PlayerView>;
 	/** The seat order. */
-	asientos: PlayerId[];
+	seats: PlayerId[];
 	general: GeneralView | null;
 };
 
 export const EMPTY_TABLE: Table = {
 	version: -1,
-	yo: null,
-	formato: null,
-	variantes: null,
-	opciones: null,
-	cartas: {},
-	zonas: {},
-	jugadores: {},
-	asientos: [],
+	me: null,
+	format: null,
+	variants: null,
+	options: null,
+	cards: {},
+	zones: {},
+	players: {},
+	seats: [],
 	general: null,
 };
 
@@ -60,21 +60,21 @@ export const EMPTY_TABLE: Table = {
 export function fromView(v: TableView): Table {
 	const cards: Record<number, CardView> = {};
 	const originals = useOriginals.getState();
-	for (const c of v.cartas) cards[c.id] = withOriginals(c, originals);
+	for (const c of v.cards) cards[c.id] = withOriginals(c, originals);
 	const zones: Record<string, ZoneView> = {};
-	for (const z of v.zonas) zones[zoneKey(z.zona)] = z;
+	for (const z of v.zones) zones[zoneKey(z.zone)] = z;
 	const players: Record<number, PlayerView> = {};
-	for (const j of v.jugadores) players[j.id] = j;
+	for (const j of v.players) players[j.id] = j;
 	return {
 		version: v.version,
-		yo: v.yo,
-		formato: v.formato,
-		variantes: v.variantes,
-		opciones: v.opciones,
-		cartas: cards,
-		zonas: zones,
-		jugadores: players,
-		asientos: v.jugadores.map((j) => j.id),
+		me: v.me,
+		format: v.format,
+		variants: v.variants,
+		options: v.options,
+		cards: cards,
+		zones: zones,
+		players: players,
+		seats: v.players.map((j) => j.id),
 		general: v.general,
 	};
 }
@@ -86,29 +86,29 @@ export function fromView(v: TableView): Table {
  */
 export function withPatch(m: Table, p: ViewPatch): Table | null {
 	if (p.version !== m.version + 1) return null;
-	let cards = m.cartas;
-	if (p.cartas.length > 0 || p.quitadas.length > 0) {
-		cards = { ...m.cartas };
-		for (const id of p.quitadas) delete cards[id];
+	let cards = m.cards;
+	if (p.cards.length > 0 || p.removed.length > 0) {
+		cards = { ...m.cards };
+		for (const id of p.removed) delete cards[id];
 		const originals = useOriginals.getState();
-		for (const c of p.cartas) cards[c.id] = withOriginals(c, originals);
+		for (const c of p.cards) cards[c.id] = withOriginals(c, originals);
 	}
-	let zones = m.zonas;
-	if (p.zonas.length > 0) {
-		zones = { ...m.zonas };
-		for (const z of p.zonas) zones[zoneKey(z.zona)] = z;
+	let zones = m.zones;
+	if (p.zones.length > 0) {
+		zones = { ...m.zones };
+		for (const z of p.zones) zones[zoneKey(z.zone)] = z;
 	}
-	let players = m.jugadores;
-	if (p.jugadores.length > 0) {
-		players = { ...m.jugadores };
-		for (const j of p.jugadores) players[j.id] = j;
+	let players = m.players;
+	if (p.players.length > 0) {
+		players = { ...m.players };
+		for (const j of p.players) players[j.id] = j;
 	}
 	return {
 		...m,
 		version: p.version,
-		cartas: cards,
-		zonas: zones,
-		jugadores: players,
+		cards: cards,
+		zones: zones,
+		players: players,
 		general: p.general ?? m.general,
 	};
 }
@@ -118,93 +118,93 @@ export const MAX_LOG = 500;
 
 type TableStore = Table & {
 	/** There is an open game and the screen is subscribed. */
-	activa: boolean;
+	isActive: boolean;
 	/** The latest events, for the log. */
-	registro: Event[];
+	log: Event[];
 	/** Card selection on screen. */
-	seleccion: CardId[];
+	selection: CardId[];
 	/** The card under the mouse (large view). */
-	sobre: CardId | null;
+	over: CardId | null;
 	/** The card being inspected (detail with its text). */
-	inspeccion: CardId | null;
+	inspection: CardId | null;
 	/**
 	 * Whose board is shown (`null`: one's own). Online, to look at an opponent's; simultaneous
 	 * boards come with Phase G.
 	 */
-	mirando: PlayerId | null;
+	watching: PlayerId | null;
 	/**
 	 * The whole view. With `registro` (on subscribing, undoing or restarting) the log changes too:
 	 * what was undone and what came before no longer shows.
 	 */
-	recibirVista: (v: TableView, log?: Event[]) => void;
+	receiveView: (v: TableView, log?: Event[]) => void;
 	/** Applies a patch; returns `false` if the view has to be requested. */
-	recibirParche: (p: ViewPatch, ev: Event) => boolean;
-	cerrar: () => void;
-	seleccionar: (ids: CardId[]) => void;
-	alternar: (id: CardId) => void;
-	setSobre: (id: CardId | null) => void;
-	inspeccionar: (id: CardId | null) => void;
-	mirar: (j: PlayerId | null) => void;
+	receivePatch: (p: ViewPatch, ev: Event) => boolean;
+	close: () => void;
+	select: (ids: CardId[]) => void;
+	toggle: (id: CardId) => void;
+	setOver: (id: CardId | null) => void;
+	inspect: (id: CardId | null) => void;
+	look: (j: PlayerId | null) => void;
 	/** Updates the card faces with the «originals» mode (E9). */
-	reaplicarOriginales: () => void;
+	reapplyOriginals: () => void;
 };
 
 export const useTable = create<TableStore>((set, get) => ({
 	...EMPTY_TABLE,
-	activa: false,
-	registro: [],
-	seleccion: [],
-	sobre: null,
-	inspeccion: null,
-	mirando: null,
-	recibirVista: (v, log) => {
+	isActive: false,
+	log: [],
+	selection: [],
+	over: null,
+	inspection: null,
+	watching: null,
+	receiveView: (v, log) => {
 		const m = fromView(v);
 		set({
-			...(log ? { registro: log.slice(-MAX_LOG) } : {}),
+			...(log ? { log: log.slice(-MAX_LOG) } : {}),
 			...m,
-			activa: true,
-			seleccion: get().seleccion.filter((id) => id in m.cartas),
+			isActive: true,
+			selection: get().selection.filter((id) => id in m.cards),
 			// Another game (or undo) reuses ids: whatever is under the mouse is no longer valid.
-			sobre: !log && m.cartas[get().sobre ?? -1] ? get().sobre : null,
+			over: !log && m.cards[get().over ?? -1] ? get().over : null,
 		});
 	},
-	recibirParche: (p, ev) => {
+	receivePatch: (p, ev) => {
 		const m = withPatch(get(), p);
 		if (!m) return false;
-		const log = [...get().registro, ev];
+		const log = [...get().log, ev];
 		if (log.length > MAX_LOG) log.splice(0, log.length - MAX_LOG);
-		const removed = new Set(p.quitadas);
+		const removed = new Set(p.removed);
 		set({
 			...m,
-			registro: log,
-			seleccion: get().seleccion.filter((id) => !removed.has(id)),
-			sobre: get().sobre !== null && removed.has(get().sobre as number) ? null : get().sobre,
+			log: log,
+			selection: get().selection.filter((id) => !removed.has(id)),
+			over: get().over !== null && removed.has(get().over as number) ? null : get().over,
 		});
 		return true;
 	},
-	cerrar: () => {
-		useOriginals.getState().limpiar();
+	close: () => {
+		useOriginals.getState().clear();
 		set({
 			...EMPTY_TABLE,
-			activa: false,
-			registro: [],
-			seleccion: [],
-			sobre: null,
-			inspeccion: null,
-			mirando: null,
+			isActive: false,
+			log: [],
+			selection: [],
+			over: null,
+			inspection: null,
+			watching: null,
 		});
 	},
-	seleccionar: (selection) => set({ seleccion: selection }),
-	alternar: (id) => {
-		const s = get().seleccion;
-		set({ seleccion: s.includes(id) ? s.filter((x) => x !== id) : [...s, id] });
+	select: (selection) => set({ selection: selection }),
+	toggle: (id) => {
+		const s = get().selection;
+		set({ selection: s.includes(id) ? s.filter((x) => x !== id) : [...s, id] });
 	},
-	setSobre: (hovered) => set({ sobre: hovered }),
-	inspeccionar: (inspection) => set({ inspeccion: inspection }),
-	mirar: (j) => set({ mirando: j === get().yo ? null : j, seleccion: [] }),
-	reaplicarOriginales: () => {
+	setOver: (hovered) => set({ over: hovered }),
+	inspect: (inspection) => set({ inspection: inspection }),
+	look: (j) => set({ watching: j === get().me ? null : j, selection: [] }),
+	reapplyOriginals: () => {
 		const originals = useOriginals.getState();
-		const cards = get().cartas;
+		const cards = get().cards;
 		let fresh: Record<number, CardView> | null = null;
 		for (const c of Object.values(cards)) {
 			const n = withOriginals(c, originals);
@@ -213,24 +213,24 @@ export const useTable = create<TableStore>((set, get) => ({
 				fresh[c.id] = n;
 			}
 		}
-		if (fresh) set({ cartas: fresh });
+		if (fresh) set({ cards: fresh });
 	},
 }));
 
 /** Whose board is shown: the one being looked at or one's own. */
-export function boardOf(m: Pick<TableStore, "mirando" | "yo">): PlayerId {
-	return m.mirando ?? m.yo ?? 0;
+export function boardOf(m: Pick<TableStore, "watching" | "me">): PlayerId {
+	return m.watching ?? m.me ?? 0;
 }
 
 /** An empty array that is always the same one (selectors must not create a new one). */
 export const NONE: never[] = [];
 
 /** A zone's cards, in order (those that are visible). */
-export function cardsIn(m: Pick<Table, "zonas">, z: ZoneRef): CardId[] {
-	return m.zonas[zoneKey(z)]?.cartas ?? NONE;
+export function cardsIn(m: Pick<Table, "zones">, z: ZoneRef): CardId[] {
+	return m.zones[zoneKey(z)]?.cards ?? NONE;
 }
 
 /** How many cards there are in a zone (visible or not). */
-export function countIn(m: Pick<Table, "zonas">, z: ZoneRef): number {
-	return m.zonas[zoneKey(z)]?.cuantas ?? 0;
+export function countIn(m: Pick<Table, "zones">, z: ZoneRef): number {
+	return m.zones[zoneKey(z)]?.count ?? 0;
 }

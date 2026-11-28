@@ -44,10 +44,10 @@ export function scrollAfterZoom(scroll: number, point: number, before: number, a
 }
 
 interface Pinch {
-	distancia: number;
+	distance: number;
 	zoom: number;
 	/** The midpoint at the start, relative to the viewport. */
-	centro: ScreenPoint;
+	center: ScreenPoint;
 	top: number;
 	left: number;
 }
@@ -81,9 +81,9 @@ export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 			const r = viewport.getBoundingClientRect();
 			const m = midpoint(d[0], d[1]);
 			pinch = {
-				distancia: distance(d[0], d[1]),
+				distance: distance(d[0], d[1]),
 				zoom: useUi.getState().zoom,
-				centro: { x: m.x - r.left, y: m.y - r.top },
+				center: { x: m.x - r.left, y: m.y - r.top },
 				top: viewport.scrollTop,
 				left: viewport.scrollLeft,
 			};
@@ -96,8 +96,8 @@ export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 			const p = pinch;
 			const z = last;
 			requestAnimationFrame(() => {
-				viewport.scrollTop = scrollAfterZoom(p.top, p.centro.y, p.zoom, z);
-				viewport.scrollLeft = scrollAfterZoom(p.left, p.centro.x, p.zoom, z);
+				viewport.scrollTop = scrollAfterZoom(p.top, p.center.y, p.zoom, z);
+				viewport.scrollLeft = scrollAfterZoom(p.left, p.center.x, p.zoom, z);
 			});
 		};
 		const onMove = (e: TouchEvent) => {
@@ -105,7 +105,7 @@ export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 			if (!d || !pinch) return;
 			// Without this the browser would scroll the sheet with the two fingers.
 			if (e.cancelable) e.preventDefault();
-			const z = pinchZoom(pinch.zoom, pinch.distancia, distance(d[0], d[1]));
+			const z = pinchZoom(pinch.zoom, pinch.distance, distance(d[0], d[1]));
 			if (z === last) return;
 			last = z;
 			useUi.getState().setZoom(z);

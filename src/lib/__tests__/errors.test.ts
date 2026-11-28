@@ -22,9 +22,9 @@ describe("errorMessage", () => {
 	});
 
 	it("a table rejection comes out with the text of its reason", () => {
-		const e = { code: "Rejected", params: { motivo: "SinPermiso" } };
+		const e = { code: "Rejected", params: { motivo: "NotPermitted" } };
 		expect(errorMessage(e, t)).toBe(
-			'That belongs to another player: you can\'t touch it.|{"motivo":"SinPermiso"}',
+			'That belongs to another player: you can\'t touch it.|{"motivo":"NotPermitted"}',
 		);
 		// An unknown reason, with the general text.
 		const other = { code: "Rejected", params: { motivo: "Nuevo" } };

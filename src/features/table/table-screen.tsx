@@ -51,7 +51,7 @@ import { useFollowTurn } from "./viewing";
  * it is resumed as it was.
  */
 export function TableScreen() {
-	const isActive = useTable((s) => s.activa);
+	const isActive = useTable((s) => s.isActive);
 	const [checked, setChecked] = useState(false);
 	const [deckIds, setDeckIds] = useState<string[]>([]);
 
@@ -71,7 +71,7 @@ export function TableScreen() {
 		call("table_state")
 			.then(async (e) => {
 				setDeckIds(e.deckIds);
-				if (e.abierta && !useTable.getState().activa && !isSubscribed()) await subscribe();
+				if (e.open && !useTable.getState().isActive && !isSubscribed()) await subscribe();
 			})
 			.catch(() => {})
 			.finally(() => alive && setChecked(true));
@@ -92,14 +92,14 @@ export function TableScreen() {
 
 function TableContent({ deckIds }: { deckIds: string[] }) {
 	const { t } = useLang();
-	const netRole = useNet((s) => s.papel);
-	const replaying = useReplay((s) => s.activa !== null);
+	const netRole = useNet((s) => s.role);
+	const replaying = useReplay((s) => s.isActive !== null);
 	useUpToDateOriginals();
 	usePurgeLive();
 	useFollowTurn();
 	useCommunicationShortcuts();
 	const onMobile = useMobileTable();
-	const barHidden = useUi((s) => s.mesa.barraOculta);
+	const barHidden = useUi((s) => s.table.barHidden);
 	// When hiding it, the bar goes up and out the top while the tab comes down; when showing it, the reverse.
 	const bar = useExitTransition(!barHidden);
 	const tab = useExitTransition(barHidden);
@@ -115,8 +115,8 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 		void call("table_state").then((e) => setIds(e.deckIds));
 	}, [deckIds]);
 	// The deck of whoever is playing now (to edit it and for its playmat).
-	const seats = useTable((s) => s.asientos);
-	const realMe = useTable((s) => s.yo);
+	const seats = useTable((s) => s.seats);
+	const realMe = useTable((s) => s.me);
 	// Over the network only your own is known (the others' arrive empty): my seat's.
 	const deckId2 = ids[Math.max(0, seats.indexOf(realMe ?? -1))] || ids[0] || null;
 
@@ -126,9 +126,9 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 	// game (it stays saved), like the bar button.
 	const leaveOnBack = () => {
 		if (replaying) return void leaveReplay();
-		if (netRole === "anfitrion") {
+		if (netRole === "host") {
 			call("net_state")
-				.then((e) => setCanHandOver(e.puedeCeder))
+				.then((e) => setCanHandOver(e.canHandOver))
 				.catch(() => setCanHandOver(false));
 		}
 		setAskLeave(true);
@@ -139,17 +139,17 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 		() =>
 			registerBack(() => {
 				const m = useTable.getState();
-				if (m.sobre !== null) {
-					m.setSobre(null);
+				if (m.over !== null) {
+					m.setOver(null);
 					return true;
 				}
 				const p = useScreen.getState();
-				if (p.fantasma !== null) {
-					p.setFantasma(null);
+				if (p.ghost !== null) {
+					p.setGhost(null);
 					return true;
 				}
-				if (p.modo) {
-					p.setModo(null);
+				if (p.mode) {
+					p.setMode(null);
 					return true;
 				}
 				leaveRef.current();
@@ -168,15 +168,15 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			if (!byTouch) return;
 			filter.menu();
 			// The card being read enlarged would cover the menu.
-			useTable.getState().setSobre(null);
-			useScreen.getState().setFantasma(null);
+			useTable.getState().setOver(null);
+			useScreen.getState().setGhost(null);
 		};
 		const onDown = (e: PointerEvent) => {
 			byTouch = !hasHover(e.pointerType);
-			filter.bajar();
+			filter.download();
 		};
 		const handleClick = (e: MouseEvent) => {
-			if (!filter.clic()) return;
+			if (!filter.click()) return;
 			e.stopPropagation();
 			e.preventDefault();
 		};
@@ -195,7 +195,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 		if (!deckId2) return;
 		await save();
 		await openDeck(deckId2);
-		useUi.getState().setVista("deck");
+		useUi.getState().setView("deck");
 	};
 
 	return (
@@ -205,22 +205,22 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 				<ReplayBar />
 			) : (
 				<>
-					{bar.montado && (
+					{bar.mounted && (
 						<TableBar
 							className={topAnimation(bar)}
-							onSalir={() => {
-								if (netRole === "anfitrion") {
+							onExit={() => {
+								if (netRole === "host") {
 									call("net_state")
-										.then((e) => setCanHandOver(e.puedeCeder))
+										.then((e) => setCanHandOver(e.canHandOver))
 										.catch(() => setCanHandOver(false));
 								}
 								setAskLeave(true);
 							}}
-							onEditarDeck={() => setAskEdit(true)}
-							onReiniciar={() => setAskRestart(true)}
+							onEditDeck={() => setAskEdit(true)}
+							onRestart={() => setAskRestart(true)}
 						/>
 					)}
-					{tab.montado && <BarTab className={topAnimation(tab)} />}
+					{tab.mounted && <BarTab className={topAnimation(tab)} />}
 				</>
 			)}
 			<BoardSelector />
@@ -255,31 +255,31 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			<FpsWatcher />
 			{netRole ? (
 				<ConfirmDialog
-					abierto={askLeave}
-					onCerrar={() => setAskLeave(false)}
-					titulo={t("Leave the game?")}
-					descripcion={
-						netRole === "anfitrion"
+					isOpen={askLeave}
+					onClose={() => setAskLeave(false)}
+					title={t("Leave the game?")}
+					description={
+						netRole === "host"
 							? canHandOver
 								? t("You're the host: the game carries on with another player.")
 								: t("You're the host: the game closes for everyone.")
 							: t("The others keep playing without you.")
 					}
-					accion={t("Exit")}
-					destructiva
-					onConfirmar={() => void leave(false)}
+					action={t("Exit")}
+					destructive
+					onConfirm={() => void leave(false)}
 				/>
 			) : (
 				<ConfirmDialog
-					abierto={askLeave}
-					onCerrar={() => setAskLeave(false)}
-					titulo={t("Leave the table?")}
-					descripcion={t("You can save the game to continue later, or end it.")}
-					accion={t("End it")}
-					destructiva
-					onConfirmar={() => void leave(false)}
-					accionAlternativa={{
-						texto: t("Save it for later"),
+					isOpen={askLeave}
+					onClose={() => setAskLeave(false)}
+					title={t("Leave the table?")}
+					description={t("You can save the game to continue later, or end it.")}
+					action={t("End it")}
+					destructive
+					onConfirm={() => void leave(false)}
+					alternativeAction={{
+						text: t("Save it for later"),
 						onClick: async () => {
 							await leave(true);
 							return true;
@@ -288,20 +288,20 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 				/>
 			)}
 			<ConfirmDialog
-				abierto={askRestart}
-				onCerrar={() => setAskRestart(false)}
-				titulo={t("Start another game?")}
-				descripcion={t("Same deck and a new hand. The current game will be lost.")}
-				accion={t("Another game")}
-				onConfirmar={() => void perform({ que: "reiniciar" })}
+				isOpen={askRestart}
+				onClose={() => setAskRestart(false)}
+				title={t("Start another game?")}
+				description={t("Same deck and a new hand. The current game will be lost.")}
+				action={t("Another game")}
+				onConfirm={() => void perform({ type: "restart" })}
 			/>
 			<ConfirmDialog
-				abierto={askEdit}
-				onCerrar={() => setAskEdit(false)}
-				titulo={t("Edit this deck?")}
-				descripcion={t("The game stays saved: resume it when you go back to “Play”.")}
-				accion={t("Edit the deck")}
-				onConfirmar={() => void editDeck()}
+				isOpen={askEdit}
+				onClose={() => setAskEdit(false)}
+				title={t("Edit this deck?")}
+				description={t("The game stays saved: resume it when you go back to “Play”.")}
+				action={t("Edit the deck")}
+				onConfirm={() => void editDeck()}
 			/>
 		</div>
 	);
@@ -309,8 +309,8 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 
 /** Entering from above downward and leaving upward, for the bar and its tab. */
 function topAnimation(e: ReturnType<typeof useExitTransition>): string {
-	if (e.saliendo) {
+	if (e.exiting) {
 		return "pointer-events-none animate-out fade-out slide-out-to-top-[150%] fill-mode-forwards duration-200";
 	}
-	return e.animar ? "animate-in fade-in slide-in-from-top-[150%] duration-200" : "";
+	return e.animate ? "animate-in fade-in slide-in-from-top-[150%] duration-200" : "";
 }

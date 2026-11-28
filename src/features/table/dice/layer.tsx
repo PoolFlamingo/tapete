@@ -31,8 +31,8 @@ const ROLL_CAP_MS = 8000;
  * result comes out.
  */
 export function DiceLayer() {
-	const roll = useDice((s) => s.tiradas[0] ?? null);
-	const requested = useUi((s) => s.mesa.dados);
+	const roll = useDice((s) => s.rolls[0] ?? null);
+	const requested = useUi((s) => s.table.dice);
 	const [failed3d, setFailed3d] = useState(false);
 	const noAnimations = useNoAnimations();
 	const level = noAnimations ? null : effectiveLevel(requested, failed3d);
@@ -42,9 +42,9 @@ export function DiceLayer() {
 	// The 3D did not finish a roll: from the next one on, CSS 3D.
 	const hung3d = useRef(false);
 	const { color, mia: mine } = useRoller(roll?.actor ?? null);
-	const appearance = useDiceAppearance((s) => s.vista);
+	const appearance = useDiceAppearance((s) => s.view);
 	useEffect(() => {
-		void useDiceAppearance.getState().cargar();
+		void useDiceAppearance.getState().load();
 	}, []);
 	// With 3D dice, three and Rapier are loaded in an idle moment when opening the
 	// table: the first roll does not stand waiting for them.
@@ -63,8 +63,8 @@ export function DiceLayer() {
 	const style = useMemo(() => styleFor(appearance, color, mine), [appearance, color, mine]);
 	// The faces' background is painted once per style (with an image, when it loads).
 	const [background, setBackground] = useState<{
-		clave: string;
-		lienzo: HTMLCanvasElement;
+		key: string;
+		canvas: HTMLCanvasElement;
 		url: string;
 	} | null>(null);
 	const key = styleKey(style);
@@ -74,14 +74,14 @@ export function DiceLayer() {
 			// The same style changes nothing (otherwise, the 3D would roll again).
 			if (alive)
 				setBackground((f) =>
-					f?.clave === key ? f : { clave: key, lienzo: surface, url: backgroundUrl(surface) },
+					f?.key === key ? f : { key: key, canvas: surface, url: backgroundUrl(surface) },
 				);
 		});
 		return () => {
 			alive = false;
 		};
 	}, [style, key]);
-	const readyBackground = background?.clave === key ? background : null;
+	const readyBackground = background?.key === key ? background : null;
 
 	// Without animations, straight to the result.
 	useEffect(() => {
@@ -108,7 +108,7 @@ export function DiceLayer() {
 		const id = window.setTimeout(() => {
 			scene.current?.recoger();
 			if (hung3d.current) setFailed3d(true);
-			useDice.getState().siguiente();
+			useDice.getState().next();
 		}, RESULT_MS);
 		return () => window.clearTimeout(id);
 	}, [roll, stopInfo]);
@@ -124,8 +124,8 @@ export function DiceLayer() {
 					const { DiceScene } = await import("./scene3d");
 					scene.current = new DiceScene(canvas);
 				}
-				if (roll.piezas.some((p) => p.forma === "moneda")) tossCoin();
-				await scene.current.tirar(roll, style, readyBackground.lienzo, (coin, force) =>
+				if (roll.pieces.some((p) => p.shape === "moneda")) tossCoin();
+				await scene.current.tirar(roll, style, readyBackground.canvas, (coin, force) =>
 					coin ? coinHit(force) : dieHit(force),
 				);
 				if (alive) setStopInfo(roll.id);
@@ -161,19 +161,19 @@ export function DiceLayer() {
 			{roll && readyBackground && level === "css" && (
 				<CssDice
 					key={roll.id}
-					tirada={roll}
-					estilo={style}
-					fondo={readyBackground.url}
-					alAcabar={finish(roll)}
+					roll={roll}
+					style={style}
+					background={readyBackground.url}
+					onEnd={finish(roll)}
 				/>
 			)}
 			{roll && readyBackground && level === "2d" && (
 				<FlatDice
 					key={roll.id}
-					tirada={roll}
-					estilo={style}
-					fondo={readyBackground.url}
-					alAcabar={finish(roll)}
+					roll={roll}
+					style={style}
+					background={readyBackground.url}
+					onEnd={finish(roll)}
 				/>
 			)}
 			{roll && stopInfo === roll.id && (
@@ -182,11 +182,11 @@ export function DiceLayer() {
 					onClick={() => {
 						scene.current?.recoger();
 						if (hung3d.current) setFailed3d(true);
-						useDice.getState().siguiente();
+						useDice.getState().next();
 					}}
 					className="pointer-events-auto absolute -bottom-2 left-1/2 w-72 -translate-x-1/2 animate-in rounded-xl border bg-background/95 p-1 shadow-2xl fade-in zoom-in-95"
 				>
-					<RandomResult cambio={roll.cambio} actor={roll.actor} />
+					<RandomResult change={roll.change} actor={roll.actor} />
 				</button>
 			)}
 		</div>

@@ -11,7 +11,7 @@ describe("Noto emoji", () => {
 	});
 
 	it("the flags of all 15 languages are there", () => {
-		for (const i of LANGUAGES) expect(emojiUrl(flagOf(i.pais)), i.codigo).toBeDefined();
+		for (const i of LANGUAGES) expect(emojiUrl(flagOf(i.country)), i.code).toBeDefined();
 	});
 
 	it("the variation selector does not count", () => {
@@ -21,6 +21,8 @@ describe("Noto emoji", () => {
 	it("an emoji without an image stays as a character", () => {
 		expect(emojiUrl("🦄")).toBeUndefined();
 		expect(renderToStaticMarkup(<Emoji>🦄</Emoji>)).toBe("<span>🦄</span>");
-		expect(renderToStaticMarkup(<Flag pais="JP" alt="日本語" />)).toMatch(/<img[^>]*alt="日本語"/);
+		expect(renderToStaticMarkup(<Flag country="JP" alt="日本語" />)).toMatch(
+			/<img[^>]*alt="日本語"/,
+		);
 	});
 });

@@ -25,15 +25,15 @@ const LINE_HEIGHT = 20;
  * scroll together and the scroll is the house one.
  */
 export function ListEditor({
-	valor: value,
+	value,
 	onChange,
-	onLeida: onParsed,
-	deshabilitado: disabled,
+	onRead: onParsed,
+	disabled,
 }: {
-	valor: string;
+	value: string;
 	onChange: (v: string) => void;
-	onLeida?: (l: ParsedDecklist | null) => void;
-	deshabilitado?: boolean;
+	onRead?: (l: ParsedDecklist | null) => void;
+	disabled?: boolean;
 }) {
 	const { t } = useLang();
 	const [parsed, setParsed] = useState<ParsedDecklist | null>(null);

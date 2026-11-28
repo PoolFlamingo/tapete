@@ -10,37 +10,37 @@ export function RolesTab({ s }: { s: DeckStats }) {
 	const without = s.roles.filter((r) => r.count === 0);
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Roles")}>
+			<FilterBlock title={t("Roles")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
 						"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.",
 					)}
 				</p>
 				<FriendList
-					ancho="9rem"
-					filas={used.map((r) => ({
+					width="9rem"
+					rows={used.map((r) => ({
 						k: r.key,
 						n: r.count,
-						txt: t(ROLES[r.key]?.nombre ?? r.key),
+						txt: t(ROLES[r.key]?.name ?? r.key),
 					}))}
-					vacio={t("None detected.")}
+					empty={t("None detected.")}
 				/>
 			</FilterBlock>
-			<FilterBlock titulo={t("Cards for each role")}>
+			<FilterBlock title={t("Cards for each role")}>
 				<div className="flex flex-col gap-1">
 					{used.map((r) => (
 						<CardList
 							key={r.key}
-							titulo={t(ROLES[r.key]?.nombre ?? r.key)}
-							ayuda={t(ROLES[r.key]?.ayuda ?? "")}
-							cartas={r.cards}
+							title={t(ROLES[r.key]?.name ?? r.key)}
+							help={t(ROLES[r.key]?.help ?? "")}
+							cards={r.cards}
 						/>
 					))}
 				</div>
 				{without.length > 0 && (
 					<p className="text-[11px] text-muted-foreground">
 						{t("No cards: {f}", {
-							f: without.map((r) => t(ROLES[r.key]?.nombre ?? r.key)).join(", "),
+							f: without.map((r) => t(ROLES[r.key]?.name ?? r.key)).join(", "),
 						})}
 					</p>
 				)}

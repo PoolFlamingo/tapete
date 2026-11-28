@@ -25,17 +25,11 @@ function ShortcutHint({ children }: { children: React.ReactNode }) {
 }
 
 /** The notice's card: hovering over it (or tapping it) shows it large (`GhostPreview`). */
-function PointableCard({
-	nombre: name,
-	pequena: small = false,
-}: {
-	nombre: string;
-	pequena?: boolean;
-}) {
+function PointableCard({ name, small = false }: { name: string; small?: boolean }) {
 	const hover = useGhostCardHover(name);
 	return (
 		<div className="shrink-0 cursor-zoom-in" {...hover}>
-			<GhostCardView nombre={name} ancho={small ? 244 : 488} className={small ? "w-14" : "w-36"} />
+			<GhostCardView name={name} width={small ? 244 : 488} className={small ? "w-14" : "w-36"} />
 		</div>
 	);
 }
@@ -50,18 +44,18 @@ function PointableCard({
 export function PendingReaction() {
 	const { t } = useLang();
 	const pending = useTable(
-		(s) => s.general?.sparring.reacciones.find((r) => r.decision === null) ?? null,
+		(s) => s.general?.sparring.reactions.find((r) => r.decision === null) ?? null,
 	);
-	const me = useTable((s) => s.yo ?? 0);
+	const me = useTable((s) => s.me ?? 0);
 	const battlefield = useTable(
-		(s) => s.zonas[zoneKey({ tipo: "de", jugador: me, zona: "campo" })]?.cartas ?? NONE,
+		(s) => s.zones[zoneKey({ type: "owned", player: me, zone: "battlefield" })]?.cards ?? NONE,
 	);
-	const cards = useTable((s) => s.cartas);
+	const cards = useTable((s) => s.cards);
 	const mobile = useMobileTable();
 	const { horizontal } = useFormFactor();
 	const [showBase, setShowBase] = useState(false);
 	const [choosing, setChoosing] = useState(false);
-	const id = pending?.reaccion.id ?? null;
+	const id = pending?.reaction.id ?? null;
 	useEffect(() => {
 		if (id !== null) {
 			setShowBase(false);
@@ -71,11 +65,11 @@ export function PendingReaction() {
 
 	const decide = (decision: Decision, choice: CardId | null = null) => {
 		if (id === null) return;
-		void perform({ que: "decidirSparring", reaccion: id, decision, eleccion: choice });
+		void perform({ type: "decideSparring", reaction: id, decision, choice: choice });
 	};
 	const resolve = () => {
-		if (pending?.reaccion.tipo === "sacrificio") setChoosing(true);
-		else decide("aceptar");
+		if (pending?.reaction.kind === "sacrifice") setChoosing(true);
+		else decide("accept");
 	};
 	const keys = useRef({ resolver: resolve, decidir: decide, eligiendo: choosing });
 	keys.current = { resolver: resolve, decidir: decide, eligiendo: choosing };
@@ -92,10 +86,10 @@ export function PendingReaction() {
 			const k = keys.current;
 			const keyName = e.key.toLowerCase();
 			if (keyName === "enter" && !k.eligiendo) k.resolver();
-			else if (keyName === "a" && !k.eligiendo) k.decidir("teniaRespuesta");
+			else if (keyName === "a" && !k.eligiendo) k.decidir("hadAnswer");
 			else if (keyName === "escape") {
 				if (k.eligiendo) setChoosing(false);
-				else k.decidir("noAplica");
+				else k.decidir("notApplicable");
 			} else return;
 			e.preventDefault();
 			e.stopImmediatePropagation();
@@ -105,12 +99,11 @@ export function PendingReaction() {
 	}, [id]);
 
 	if (!pending) return null;
-	const r = pending.reaccion;
-	const target =
-		r.objetivo[0] !== undefined ? (cards[r.objetivo[0]]?.origen?.nombre ?? t("a card")) : "";
+	const r = pending.reaction;
+	const target = r.target[0] !== undefined ? (cards[r.target[0]]?.origin?.name ?? t("a card")) : "";
 	const creatures = battlefield.filter((c) => {
 		const v = cards[c];
-		return v && (v.bocaAbajo || v.origen?.info.esCriatura);
+		return v && (v.faceDown || v.origin?.info.isCreature);
 	});
 
 	const choice = (
@@ -124,9 +117,9 @@ export function PendingReaction() {
 							size="sm"
 							variant="outline"
 							className="justify-start"
-							onClick={() => decide("aceptar", c)}
+							onClick={() => decide("accept", c)}
 						>
-							{cards[c]?.origen?.nombre ?? t("a card")}
+							{cards[c]?.origin?.name ?? t("a card")}
 						</Button>
 					))}
 				</div>
@@ -154,7 +147,7 @@ export function PendingReaction() {
 				)}
 			>
 				<div className="flex items-start gap-2">
-					<PointableCard nombre={r.carta.nombre} pequena />
+					<PointableCard name={r.card.name} small />
 					<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 						<div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-primary uppercase">
 							<Icon icon="game-icons:ghost" className="size-3.5" />
@@ -162,8 +155,8 @@ export function PendingReaction() {
 						</div>
 						<h3 className="line-clamp-2 font-semibold">{title(r, target, t)}</h3>
 						<p className="truncate text-muted-foreground">
-							{r.carta.nombre}
-							{r.carta.coste && <span className="ml-1 font-mono text-[10px]">{r.carta.coste}</span>}
+							{r.card.name}
+							{r.card.cost && <span className="ml-1 font-mono text-[10px]">{r.card.cost}</span>}
 						</p>
 						<button
 							type="button"
@@ -177,10 +170,10 @@ export function PendingReaction() {
 				{showBase && (
 					<ScrollArea viewportClassName="max-h-24">
 						<div className="flex flex-col gap-1 p-0.5">
-							<p className="text-foreground/90">{why(r.porQue, t)}</p>
+							<p className="text-foreground/90">{why(r.reason, t)}</p>
 							<ul className="flex list-disc flex-col gap-0.5 pl-4 text-muted-foreground">
 								{r.base.map((b) => (
-									<li key={b.clave}>{baseLine(b, t)}</li>
+									<li key={b.key}>{baseLine(b, t)}</li>
 								))}
 							</ul>
 						</div>
@@ -201,7 +194,7 @@ export function PendingReaction() {
 							size="sm"
 							variant="outline"
 							className="h-auto min-w-0 flex-1 px-1.5 py-1 leading-tight whitespace-normal"
-							onClick={() => decide("teniaRespuesta")}
+							onClick={() => decide("hadAnswer")}
 						>
 							{t("I have an answer")}
 						</Button>
@@ -209,7 +202,7 @@ export function PendingReaction() {
 							size="sm"
 							variant="ghost"
 							className="h-auto min-w-0 flex-1 px-1.5 py-1 leading-tight whitespace-normal"
-							onClick={() => decide("noAplica")}
+							onClick={() => decide("notApplicable")}
 						>
 							{t("Doesn't apply")}
 						</Button>
@@ -232,18 +225,18 @@ export function PendingReaction() {
 			</div>
 			<h3 className="text-sm font-semibold">{title(r, target, t)}</h3>
 			<div className="flex items-start gap-2.5">
-				<PointableCard nombre={r.carta.nombre} />
+				<PointableCard name={r.card.name} />
 				<div className="flex min-w-0 flex-col gap-1.5">
 					<p className="font-medium">
-						{r.carta.nombre}{" "}
-						{r.carta.coste && (
+						{r.card.name}{" "}
+						{r.card.cost && (
 							<span className="rounded border px-1 font-mono text-[10px] text-muted-foreground">
-								{r.carta.coste}
+								{r.card.cost}
 							</span>
 						)}
 					</p>
 					<h4 className="text-[10px] font-semibold text-primary uppercase">{t("Why now?")}</h4>
-					<p className="text-foreground/90">{why(r.porQue, t)}</p>
+					<p className="text-foreground/90">{why(r.reason, t)}</p>
 					<button
 						type="button"
 						onClick={() => setShowBase((v) => !v)}
@@ -256,7 +249,7 @@ export function PendingReaction() {
 			{showBase && (
 				<ul className="flex list-disc flex-col gap-0.5 rounded-md border bg-muted/40 py-1.5 pr-2 pl-5 text-muted-foreground">
 					{r.base.map((b) => (
-						<li key={b.clave}>{baseLine(b, t)}</li>
+						<li key={b.key}>{baseLine(b, t)}</li>
 					))}
 				</ul>
 			)}
@@ -267,10 +260,10 @@ export function PendingReaction() {
 					<Button size="sm" onClick={resolve}>
 						{t("Resolve it")} <ShortcutHint>{t("Enter")}</ShortcutHint>
 					</Button>
-					<Button size="sm" variant="outline" onClick={() => decide("teniaRespuesta")}>
+					<Button size="sm" variant="outline" onClick={() => decide("hadAnswer")}>
 						{t("I have an answer")} <ShortcutHint>A</ShortcutHint>
 					</Button>
-					<Button size="sm" variant="ghost" onClick={() => decide("noAplica")}>
+					<Button size="sm" variant="ghost" onClick={() => decide("notApplicable")}>
 						{t("Doesn't apply")} <ShortcutHint>Esc</ShortcutHint>
 					</Button>
 				</div>

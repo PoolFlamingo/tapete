@@ -11,7 +11,7 @@ import { type Currency, currencyFormat, TYPES } from "./texts";
 const FIRST_COUNT = 25;
 
 /** Total price, by type, by price range and card by card. */
-export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Currency }) {
+export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency }) {
 	const { t, lang } = useLang();
 	const [all, setShowAll] = useState(false);
 	const money = currencyFormat(lang, currency);
@@ -29,20 +29,20 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-				<StatFigure titulo={t("Total")} valor={money.format(total)} />
+				<StatFigure title={t("Total")} value={money.format(total)} />
 				<StatFigure
-					titulo={t("Average per card")}
-					valor={money.format(pricedCount > 0 ? total / pricedCount : 0)}
+					title={t("Average per card")}
+					value={money.format(pricedCount > 0 ? total / pricedCount : 0)}
 				/>
 				<StatFigure
-					titulo={t("Most expensive")}
-					valor={more && unitPrice(more) != null ? money.format(unitPrice(more) ?? 0) : "—"}
-					nota={more?.name}
+					title={t("Most expensive")}
+					value={more && unitPrice(more) != null ? money.format(unitPrice(more) ?? 0) : "—"}
+					note={more?.name}
 				/>
 				<StatFigure
-					titulo={t("No price")}
-					valor={String(without)}
-					nota={t("copies with no {m} price", { m: currency.toUpperCase() })}
+					title={t("No price")}
+					value={String(without)}
+					note={t("copies with no {m} price", { m: currency.toUpperCase() })}
 				/>
 			</div>
 			<p className="text-[11px] text-muted-foreground">
@@ -51,29 +51,29 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 				)}
 			</p>
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("By type")}>
+				<FilterBlock title={t("By type")}>
 					<FriendList
-						formato={(n) => money.format(n)}
-						ancho="6.5rem"
-						filas={pr.byType
+						format={(n) => money.format(n)}
+						width="6.5rem"
+						rows={pr.byType
 							.map((p) => ({
 								k: p.key,
 								n: currency === "eur" ? p.eur : p.usd,
-								txt: t(TYPES[p.key]?.nombre ?? p.key),
-								clase: TYPES[p.key]?.clase,
+								txt: t(TYPES[p.key]?.name ?? p.key),
+								clase: TYPES[p.key]?.className,
 							}))
 							.sort((a, b) => b.n - a.n)}
 					/>
 				</FilterBlock>
-				<FilterBlock titulo={t("Copies by price (euros)")}>
+				<FilterBlock title={t("Copies by price (euros)")}>
 					<FriendList
-						ancho="5rem"
-						filas={pr.buckets.map((b) => ({ k: b.key, n: b.count, txt: `${b.key} €` }))}
+						width="5rem"
+						rows={pr.buckets.map((b) => ({ k: b.key, n: b.count, txt: `${b.key} €` }))}
 					/>
 				</FilterBlock>
 			</div>
 			<FilterBlock
-				titulo={t("Cards, from most to least expensive")}
+				title={t("Cards, from most to least expensive")}
 				extra={
 					cards.length > FIRST_COUNT && (
 						<Button size="xs" variant="ghost" onClick={() => setShowAll((v) => !v)}>

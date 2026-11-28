@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { DestinoPasar } from "@/bindings/DestinoPasar";
-import type { ModoPaquete } from "@/bindings/ModoPaquete";
 import type { PackageInfo } from "@/bindings/PackageInfo";
+import type { PackageMode } from "@/bindings/PackageMode";
 import type { SenderState } from "@/bindings/SenderState";
+import type { TransferTarget } from "@/bindings/TransferTarget";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -34,17 +34,11 @@ import { useNearbyDevices, useSender } from "./state";
  * the “Receive” code (pasted or read from the QR). Then, what is happening. On leaving, whatever
  * was in progress is cancelled.
  */
-export function SendPanel({
-	idsIniciales: initialIds,
-	onCerrar: onClose,
-}: {
-	idsIniciales: string[];
-	onCerrar: () => void;
-}) {
-	const { t, mensaje: message } = useLang();
+export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClose: () => void }) {
+	const { t, message } = useLang();
 	const decks = useLibrary((s) => s.decks);
 	const [ids, setIds] = useState<string[]>(initialIds);
-	const [mode, setMode] = useState<ModoPaquete>("optimizado");
+	const [mode, setMode] = useState<PackageMode>("optimized");
 	const [info, setInfo] = useState<Record<string, PackageInfo>>({});
 	const [code, setCode] = useState("");
 	const [codeError, setCodeError] = useState<string | null>(null);
@@ -64,7 +58,7 @@ export function SendPanel({
 		if (!decks)
 			void useLibrary
 				.getState()
-				.cargar()
+				.load()
 				.catch(() => {});
 	}, [decks]);
 
@@ -101,18 +95,18 @@ export function SendPanel({
 	const chosen = useMemo(() => (decks ?? []).filter((d) => ids.includes(d.id)), [decks, ids]);
 	const hasProxies = ids.some((id) => info[id]?.proxies);
 	const sizeLabel = ids.reduce(
-		(n, id) => n + packageSize(info[id], hasProxies ? mode : "sinProxies"),
+		(n, id) => n + packageSize(info[id], hasProxies ? mode : "withoutProxies"),
 		0,
 	);
 
 	const runSearch = useCallback(
-		async (destination: DestinoPasar) => {
+		async (destination: TransferTarget) => {
 			setSending(true);
 			try {
 				await call("transfer_send", {
 					destination: destination,
 					decks: ids,
-					mode: hasProxies ? mode : "sinProxies",
+					mode: hasProxies ? mode : "withoutProxies",
 				});
 				setFirst(await call("transfer_sender_state"));
 			} catch (e) {
@@ -133,7 +127,7 @@ export function SendPanel({
 				setCodeError(errorText(e, t, message));
 				return;
 			}
-			await runSearch({ tipo: "codigo", texto: text });
+			await runSearch({ type: "code", text: text });
 		},
 		[runSearch, t, message],
 	);
@@ -142,10 +136,10 @@ export function SendPanel({
 		setScanning(true);
 		try {
 			const r = await scanQr();
-			if (r.tipo === "leido") {
-				setCode(r.texto);
-				if (ids.length > 0) await sendCode(r.texto);
-			} else if (r.tipo === "sin-permiso") {
+			if (r.kind === "leido") {
+				setCode(r.text);
+				if (ids.length > 0) await sendCode(r.text);
+			} else if (r.kind === "sin-permiso") {
 				toast.error(t("No permission to use the camera."), {
 					action: { label: t("Settings"), onClick: () => void openCameraSettings() },
 				});
@@ -158,9 +152,9 @@ export function SendPanel({
 	if (sender) {
 		return (
 			<SenderView
-				estado={sender}
-				onCerrar={onClose}
-				onOtro={() => {
+				state={sender}
+				onClose={onClose}
+				onOther={() => {
 					void call("transfer_sender_forget").catch(() => {});
 					setDismissed(eventName);
 					setFirst(null);
@@ -176,7 +170,7 @@ export function SendPanel({
 		<>
 			<DialogCuerpo>
 				<div className="flex flex-col gap-3 p-1">
-					<FilterBlock titulo={t("Which decks")}>
+					<FilterBlock title={t("Which decks")}>
 						{decks === null ? (
 							<Icon icon="lucide:loader-2" className="size-4 animate-spin text-muted-foreground" />
 						) : decks.length === 0 ? (
@@ -204,17 +198,17 @@ export function SendPanel({
 						{chosen.length > 0 && (
 							<p className="text-muted-foreground">
 								{t("{n} decks selected", { n: chosen.length })} ·{" "}
-								{hasProxies && mode === "optimizado" ? "≈ " : ""}
+								{hasProxies && mode === "optimized" ? "≈ " : ""}
 								{formatBytes(sizeLabel)}
 							</p>
 						)}
 					</FilterBlock>
 
 					{hasProxies && (
-						<FilterBlock titulo={t("How to send it")}>
+						<FilterBlock title={t("How to send it")}>
 							<ModePicker
-								modo={mode}
-								onCambio={setMode}
+								mode={mode}
+								onChange={setMode}
 								sinProxies={t(
 									"Only the original cards go: your own linked ones become their card and the receiver downloads the images.",
 								)}
@@ -222,7 +216,7 @@ export function SendPanel({
 						</FilterBlock>
 					)}
 
-					<FilterBlock titulo={t("Nearby devices")}>
+					<FilterBlock title={t("Nearby devices")}>
 						{nearby.length === 0 && searchError ? (
 							<p className="text-muted-foreground">{searchError}</p>
 						) : nearby.length === 0 ? (
@@ -238,13 +232,13 @@ export function SendPanel({
 											variant="outline"
 											className="h-auto min-h-9 w-full justify-start gap-2 px-2.5 py-1.5 text-xs"
 											disabled={!allowed}
-											onClick={() => void runSearch({ tipo: "cerca", id: c.id })}
+											onClick={() => void runSearch({ type: "nearby", id: c.id })}
 										>
 											<Icon icon="lucide:monitor-smartphone" className="size-4" />
 											<span className="min-w-0 flex-1 truncate text-left">
-												{c.apodo || t("Unnamed device")}
+												{c.nickname || t("Unnamed device")}
 											</span>
-											<span className="text-muted-foreground">{c.huella}</span>
+											<span className="text-muted-foreground">{c.fingerprint}</span>
 										</Button>
 									</li>
 								))}
@@ -252,7 +246,7 @@ export function SendPanel({
 						)}
 					</FilterBlock>
 
-					<FilterBlock titulo={t("Or with the “Receive” code")}>
+					<FilterBlock title={t("Or with the “Receive” code")}>
 						<p className="text-muted-foreground">
 							{t(
 								'Works even if you\'re far apart or on mobile data: ask the other person to open "Receive" and send you their code.',
@@ -308,7 +302,7 @@ export function SendPanel({
 	);
 }
 
-function FilterBlock({ titulo: title, children }: { titulo: string; children: React.ReactNode }) {
+function FilterBlock({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
@@ -321,26 +315,26 @@ function FilterBlock({ titulo: title, children }: { titulo: string; children: Re
 
 /** The send in progress, from connecting until it ends. */
 function SenderView({
-	estado: state,
-	onCerrar: onClose,
-	onOtro: onAnother,
+	state,
+	onClose,
+	onOther: onAnother,
 }: {
-	estado: SenderState;
-	onCerrar: () => void;
-	onOtro: () => void;
+	state: SenderState;
+	onClose: () => void;
+	onOther: () => void;
 }) {
-	const { t, mensaje: message, lang } = useLang();
-	const { tactil: touch } = useFormFactor();
+	const { t, message, lang } = useLang();
+	const { touch } = useFormFactor();
 	const en = isSenderBusy(state);
-	const who = state.remoto?.apodo || state.remoto?.huella || t("the other device");
-	const p = state.progreso;
+	const who = state.remote?.nickname || state.remote?.fingerprint || t("the other device");
+	const p = state.progress;
 	return (
 		<>
 			<DialogCuerpo>
 				<div className="flex flex-col gap-2 p-1">
-					{state.fase === "conectando" && (
+					{state.phase === "connecting" && (
 						<>
-							<WaitingNotice texto={t("Connecting…")} />
+							<WaitingNotice text={t("Connecting…")} />
 							<p className="text-center text-muted-foreground">
 								{t(
 									'It can take a moment on mobile data. The other device must have the app open on "Receive".',
@@ -348,28 +342,28 @@ function SenderView({
 							</p>
 						</>
 					)}
-					{state.fase === "esperandoAceptacion" && (
+					{state.phase === "awaitingAcceptance" && (
 						<div className="flex flex-col items-center gap-2 p-3 text-center">
 							<p>{t("Waiting for it to be accepted on the other device.")}</p>
 							<div className="text-3xl font-semibold tracking-widest tabular-nums select-text">
-								{formatDigits(state.cifras ?? "")}
+								{formatDigits(state.digits ?? "")}
 							</div>
 							<p className="text-muted-foreground">{t("It has to show this same code.")}</p>
 						</div>
 					)}
-					{state.fase === "esperandoRespuesta" && (
+					{state.phase === "awaitingReply" && (
 						<WaitingNotice
-							texto={t("Waiting for “{nombre}” to choose what to take…", { nombre: who })}
+							text={t("Waiting for “{nombre}” to choose what to take…", { nombre: who })}
 						/>
 					)}
-					{state.fase === "preparando" && (
+					{state.phase === "preparing" && (
 						<div className="flex flex-col gap-1.5">
 							<div className="flex items-center justify-between">
 								<span className="truncate">
 									{p
 										? t("Preparing “{nombre}” ({i}/{total})", {
-												nombre: p.nombre,
-												i: Math.min(p.decksHechos + 1, p.decksTotal),
+												nombre: p.name,
+												i: Math.min(p.decksDone + 1, p.decksTotal),
 												total: p.decksTotal,
 											})
 										: t("Getting ready…")}
@@ -379,14 +373,14 @@ function SenderView({
 							<Progress value={percent(p)} />
 						</div>
 					)}
-					{state.fase === "enviando" && (
+					{state.phase === "sending" && (
 						<div className="flex flex-col gap-1.5">
 							<div className="flex items-center justify-between">
 								<span className="truncate">
 									{p
 										? t("Sending “{nombre}” ({i}/{total})", {
-												nombre: p.nombre,
-												i: Math.min(p.decksHechos + 1, p.decksTotal),
+												nombre: p.name,
+												i: Math.min(p.decksDone + 1, p.decksTotal),
 												total: p.decksTotal,
 											})
 										: t("Sending…")}
@@ -396,7 +390,7 @@ function SenderView({
 							<Progress value={percent(p)} />
 							{p && (
 								<span className="tabular-nums text-muted-foreground">
-									{formatBytes(p.hechos, lang)} / {formatBytes(p.total, lang)}
+									{formatBytes(p.doneCount, lang)} / {formatBytes(p.total, lang)}
 								</span>
 							)}
 							{touch && (
@@ -406,14 +400,14 @@ function SenderView({
 							)}
 						</div>
 					)}
-					{state.fase === "terminado" && <p className="font-medium">{t("Done.")}</p>}
-					{state.fase === "cancelado" && (
+					{state.phase === "finished" && <p className="font-medium">{t("Done.")}</p>}
+					{state.phase === "cancelled" && (
 						<p className="font-medium">
 							{t("Cancelled. Whatever had already arrived in full was saved on the other device.")}
 						</p>
 					)}
 					{state.error && <p className="text-destructive">{errorText(state.error, t, message)}</p>}
-					<Results resultados={state.resultados} />
+					<Results results={state.results} />
 				</div>
 			</DialogCuerpo>
 			<DialogFooter>
@@ -427,7 +421,7 @@ function SenderView({
 							{t("Close")}
 						</Button>
 						<Button size="sm" onClick={onAnother}>
-							{state.fase === "terminado" ? t("Send more") : t("Back")}
+							{state.phase === "finished" ? t("Send more") : t("Back")}
 						</Button>
 					</>
 				)}
@@ -436,7 +430,7 @@ function SenderView({
 	);
 }
 
-function WaitingNotice({ texto: text }: { texto: string }) {
+function WaitingNotice({ text }: { text: string }) {
 	return (
 		<div className={cn("flex flex-col items-center gap-2 p-4 text-center")}>
 			<Icon icon="lucide:loader-2" className="size-5 animate-spin text-muted-foreground" />

@@ -29,12 +29,12 @@ import { languageForRust, SearchFilters } from "./filters";
  * view of the chosen one, and replace only this copy or all with the same name.
  */
 export function VariantDialog() {
-	const dialog = useUi((s) => s.dialogo);
-	const id = dialog?.tipo === "variante" ? dialog.id : null;
+	const dialog = useUi((s) => s.dialog);
+	const id = dialog?.kind === "variante" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
-		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{card && <Content carta={card} />}
+		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().open(null)}>
+			{card && <Content card={card} />}
 		</Dialog>
 	);
 }
@@ -50,8 +50,8 @@ function replaceCard(previous: DeckCard, created: DeckCard): DeckCard {
 	};
 }
 
-function Content({ carta: card }: { carta: DeckCard }) {
-	const { t, mensaje: message } = useLang();
+function Content({ card }: { card: DeckCard }) {
+	const { t, message } = useLang();
 	const [lang, setLang] = useState(card.meta.lang ?? "any");
 	const [highRes, setHighRes] = useState(false);
 	const [list, setList] = useState<CardSummary[] | null>(null);
@@ -85,19 +85,19 @@ function Content({ carta: card }: { carta: DeckCard }) {
 			const created = await fetchCard(chosen);
 			useDeck
 				.getState()
-				.setCartas((cs) =>
+				.setCards((cs) =>
 					cs.map((c) =>
 						c.id === card.id || (all && c.meta.name === name) ? replaceCard(c, created) : c,
 					),
 				);
 			useUi
 				.getState()
-				.anunciar(
+				.announce(
 					all
 						? t("Printing changed on every copy of {carta}", { carta: name })
 						: t("Printing changed"),
 				);
-			useUi.getState().abrir(null);
+			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -106,7 +106,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	};
 
 	return (
-		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" ocupado={applying}>
+		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" busy={applying}>
 			<DialogHeader>
 				<DialogTitle>{t("Change printing of {carta}", { carta: name })}</DialogTitle>
 				<DialogDescription>
@@ -137,10 +137,10 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							</p>
 						) : (
 							<CardGrid
-								cartas={list ?? []}
-								elegidas={new Set(chosen ? [chosen.id] : [])}
-								onElegir={(c) => setChosen(c)}
-								onDoble={(c) => {
+								cards={list ?? []}
+								chosen={new Set(chosen ? [chosen.id] : [])}
+								onPick={(c) => setChosen(c)}
+								onDouble={(c) => {
 									setChosen(c);
 								}}
 							/>

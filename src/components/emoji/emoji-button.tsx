@@ -29,18 +29,18 @@ function Loading() {
  * the phone sheet closes (it covers the field).
  */
 export function EmojiButton({
-	alElegir: onPick,
+	onPick,
 	disabled,
 	size = "icon",
 	variant = "outline",
 }: {
-	alElegir: (emoji: string) => void;
+	onPick: (emoji: string) => void;
 	disabled?: boolean;
 	size?: "icon" | "icon-xs" | "icon-sm";
 	variant?: "outline" | "ghost";
 }) {
 	const { t } = useLang();
-	const { tamano: sizeClass } = useFormFactor();
+	const { size: sizeClass } = useFormFactor();
 	const [isOpen, setIsOpen] = useState(false);
 	const label = t("Emojis");
 	const button = (
@@ -60,16 +60,16 @@ export function EmojiButton({
 			<>
 				{button}
 				<MenuSheet
-					abierta={isOpen}
-					onCerrar={() => setIsOpen(false)}
-					titulo={label}
-					cuerpoClassName="p-2"
+					isOpen={isOpen}
+					onClose={() => setIsOpen(false)}
+					title={label}
+					bodyClassName="p-2"
 				>
 					{isOpen && (
 						<Suspense fallback={<Loading />}>
 							<EmojiPicker
-								ancho="lleno"
-								alElegir={(e) => {
+								width="lleno"
+								onPick={(e) => {
 									onPick(e);
 									setIsOpen(false);
 								}}
@@ -98,7 +98,7 @@ export function EmojiButton({
 				className="w-auto overflow-hidden p-0"
 			>
 				<Suspense fallback={<Loading />}>
-					<EmojiPicker alElegir={onPick} />
+					<EmojiPicker onPick={onPick} />
 				</Suspense>
 			</PopoverContent>
 		</Popover>

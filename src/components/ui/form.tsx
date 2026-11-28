@@ -43,7 +43,7 @@ export function Form({
 	const submitAction = action
 		? async (data: FormData) => {
 				const control = new AbortController();
-				const finish = dialogExit?.empezarProceso(() => control.abort());
+				const finish = dialogExit?.startProcess(() => control.abort());
 				try {
 					await action(data, control.signal);
 				} finally {

@@ -7,26 +7,26 @@ import type { RecognizedCard } from "@/bindings/RecognizedCard";
 
 /** A photo in the tray. */
 export interface RecognizedItem {
-	clave: string;
+	key: string;
 	/** `leyendo`: still in Rust; `fallo`: the image could not be read. */
-	estado: "leyendo" | "listo" | "fallo";
+	state: "leyendo" | "listo" | "fallo";
 	/** The file name (gallery and desktop). */
-	nombre?: string;
-	reconocida?: RecognizedCard;
+	name?: string;
+	recognized?: RecognizedCard;
 	/** The card (Scryfall id) that will be used: the proposed one or the one chosen. */
-	elegida?: string;
-	cantidad: number;
+	chosen?: string;
+	amount: number;
 	/** The Rust error, if it failed (`{ code, params }`). */
 	error?: unknown;
 }
 
 /** The cards that can be chosen for an item: its printings and then the other proposed names. */
 export function itemOptions(item: RecognizedItem): CardSummary[] {
-	const r = item.reconocida;
+	const r = item.recognized;
 	if (!r) return [];
 	const seenIds = new Set<string>();
 	const v: CardSummary[] = [];
-	for (const c of [...r.impresiones.map((i) => i.carta), ...r.candidatas]) {
+	for (const c of [...r.printings.map((i) => i.card), ...r.candidates]) {
 		if (seenIds.has(c.id)) continue;
 		seenIds.add(c.id);
 		v.push(c);
@@ -36,13 +36,13 @@ export function itemOptions(item: RecognizedItem): CardSummary[] {
 
 /** The chosen card of an item, if there is one. */
 export function chosenCard(item: RecognizedItem): CardSummary | undefined {
-	if (!item.elegida) return undefined;
-	return itemOptions(item).find((c) => c.id === item.elegida);
+	if (!item.chosen) return undefined;
+	return itemOptions(item).find((c) => c.id === item.chosen);
 }
 
 /** Puts into the tray a photo that is starting to be read. */
 export function startItem(items: RecognizedItem[], key: string, name?: string): RecognizedItem[] {
-	return [...items, { clave: key, estado: "leyendo", nombre: name, cantidad: 1 }];
+	return [...items, { key: key, state: "leyendo", name: name, amount: 1 }];
 }
 
 /**
@@ -54,34 +54,34 @@ export function resolveItem(
 	key: string,
 	r: RecognizedCard,
 ): RecognizedItem[] {
-	const chosen = r.mejor ?? undefined;
+	const chosen = r.best ?? undefined;
 	const other = chosen
-		? items.find((i) => i.clave !== key && i.estado === "listo" && i.elegida === chosen)
+		? items.find((i) => i.key !== key && i.state === "listo" && i.chosen === chosen)
 		: undefined;
 	if (other) {
 		return items
-			.filter((i) => i.clave !== key)
-			.map((i) => (i.clave === other.clave ? { ...i, cantidad: i.cantidad + 1 } : i));
+			.filter((i) => i.key !== key)
+			.map((i) => (i.key === other.key ? { ...i, amount: i.amount + 1 } : i));
 	}
 	const next: RecognizedItem = {
-		clave: key,
-		estado: "listo",
-		reconocida: r,
-		elegida: chosen,
-		cantidad: 1,
+		key: key,
+		state: "listo",
+		recognized: r,
+		chosen: chosen,
+		amount: 1,
 	};
-	return items.some((i) => i.clave === key)
-		? items.map((i) => (i.clave === key ? { ...next, nombre: i.nombre } : i))
+	return items.some((i) => i.key === key)
+		? items.map((i) => (i.key === key ? { ...next, name: i.name } : i))
 		: [...items, next];
 }
 
 /** The photo could not be read. */
 export function failItem(items: RecognizedItem[], key: string, error: unknown): RecognizedItem[] {
-	return items.map((i) => (i.clave === key ? { ...i, estado: "fallo", error } : i));
+	return items.map((i) => (i.key === key ? { ...i, state: "fallo", error } : i));
 }
 
 export function chooseCard(items: RecognizedItem[], key: string, id: string): RecognizedItem[] {
-	return items.map((i) => (i.clave === key ? { ...i, elegida: id } : i));
+	return items.map((i) => (i.key === key ? { ...i, chosen: id } : i));
 }
 
 export function changeQuantity(
@@ -90,28 +90,28 @@ export function changeQuantity(
 	quantity: number,
 ): RecognizedItem[] {
 	const n = Math.max(1, Math.min(99, Math.round(quantity)));
-	return items.map((i) => (i.clave === key ? { ...i, cantidad: n } : i));
+	return items.map((i) => (i.key === key ? { ...i, amount: n } : i));
 }
 
 export function removeEntries(items: RecognizedItem[], key: string): RecognizedItem[] {
-	return items.filter((i) => i.clave !== key);
+	return items.filter((i) => i.key !== key);
 }
 
 /** What can be added: each chosen card with its quantity, in order. */
-export function itemsToAdd(items: RecognizedItem[]): { carta: CardSummary; cantidad: number }[] {
+export function itemsToAdd(items: RecognizedItem[]): { card: CardSummary; amount: number }[] {
 	return items.flatMap((i) => {
-		if (i.estado !== "listo") return [];
+		if (i.state !== "listo") return [];
 		const card = chosenCard(i);
-		return card ? [{ carta: card, cantidad: i.cantidad }] : [];
+		return card ? [{ card: card, amount: i.amount }] : [];
 	});
 }
 
 /** How many copies are ready to add. */
 export function total(items: RecognizedItem[]): number {
-	return itemsToAdd(items).reduce((n, x) => n + x.cantidad, 0);
+	return itemsToAdd(items).reduce((n, x) => n + x.amount, 0);
 }
 
 /** Is any photo still being read? */
 export function isReading(items: RecognizedItem[]): boolean {
-	return items.some((i) => i.estado === "leyendo");
+	return items.some((i) => i.state === "leyendo");
 }

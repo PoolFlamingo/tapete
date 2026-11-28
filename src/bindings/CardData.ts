@@ -17,12 +17,12 @@ rarity: string, frameEffects: Array<string>, colors: Array<string>, colorIdentit
 /**
  * There is no Spanish printing: the `es` text is the English Oracle.
  */
-sinTextoEs: boolean, 
+textlessEs: boolean, 
 /**
  * The codes of the other languages without a printing (their text is the
  * English Oracle). Better read it with `is_textless_in`.
  */
-sinTexto?: Array<string>, 
+textless?: Array<string>, 
 /**
  * Printed in large size (planes, schemes, Vanguard).
  */
@@ -35,13 +35,13 @@ handModifier?: string, lifeModifier?: string,
  * Meld: the melded card goes as the second face and here which half of it
  * this card has on its back (`true`, the top one).
  */
-meldArriba?: boolean, 
+meldTop?: boolean, 
 /**
  * A card Scryfall does not have (a Cockatrice token): where the data
  * comes from. Then `scryfall_id` is empty. Without it, it is not
  * written, so the usual designs do not change fingerprint.
  */
-externa?: ExternalRef, 
+external?: ExternalRef, 
 /**
  * When the snapshot was taken (ms since 1970).
  */

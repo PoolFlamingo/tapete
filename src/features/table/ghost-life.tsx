@@ -42,9 +42,9 @@ const MAX_GHOSTS = 9;
  * reactions.
  */
 export function GhostLifePanel() {
-	const f = useTable((s) => s.general?.fantasma ?? null);
-	const others = useTable((s) => s.general?.fantasmasExtra ?? NONE);
-	const show = useUi((s) => s.mesa.fantasma);
+	const f = useTable((s) => s.general?.ghost ?? null);
+	const others = useTable((s) => s.general?.extraGhosts ?? NONE);
+	const show = useUi((s) => s.table.ghost);
 	// On mobile it goes a bit lower (top right is "Pass turn") and is smaller.
 	const mobile = useMobileTable();
 	if (!f?.visible || !show) return null;
@@ -61,10 +61,10 @@ export function GhostLifePanel() {
 				maxHeight: `calc(100% - ${top + BOTTOM_HEIGHT}px)`,
 			}}
 		>
-			<StatTracker f={f} otro={null} otros={others.length} />
+			<StatTracker f={f} other={null} others={others.length} />
 			{others.map((x, i) => (
 				// They are identified by their place: when one is removed, those behind take over its place.
-				<StatTracker key={i} f={x} otro={i} otros={others.length} />
+				<StatTracker key={i} f={x} other={i} others={others.length} />
 			))}
 		</div>
 	);
@@ -82,21 +82,21 @@ const BOTTOM_HEIGHT = 165;
  */
 function StatTracker({
 	f,
-	otro: other,
-	otros: others,
+	other,
+	others,
 }: {
 	f: VidaFantasmaBinding;
-	otro: number | null;
-	otros: number;
+	other: number | null;
+	others: number;
 }) {
 	const { t } = useLang();
-	const isTargeting = useScreen((s) => s.modo?.tipo === "flecha");
-	const poisonLimit = useTable((s) => s.opciones?.limiteVeneno ?? 10);
-	const commanderLimit = useTable((s) => s.opciones?.limiteComandante ?? 21);
-	const arrows = useTable((s) => s.general?.flechas ?? NONE);
-	const cards = useTable((s) => s.cartas);
+	const isTargeting = useScreen((s) => s.mode?.kind === "flecha");
+	const poisonLimit = useTable((s) => s.options?.poisonLimit ?? 10);
+	const commanderLimit = useTable((s) => s.options?.commanderDamageLimit ?? 21);
+	const arrows = useTable((s) => s.general?.arrows ?? NONE);
+	const cards = useTable((s) => s.cards);
 	const names = useMemo(
-		() => Object.fromEntries(commandersOf(cards).map((c) => [c.id, c.nombre])),
+		() => Object.fromEntries(commandersOf(cards).map((c) => [c.id, c.name])),
 		[cards],
 	);
 	const mobile = useMobileTable();
@@ -120,17 +120,17 @@ function StatTracker({
 		}, BATCH_MS);
 	};
 
-	const poison = f.veneno ?? 0;
-	const commanders = Object.entries(f.danoComandante).filter(([, n]) => n > 0);
+	const poison = f.poison ?? 0;
+	const commanders = Object.entries(f.commanderDamage).filter(([, n]) => n > 0);
 	const out =
-		f.vida <= 0 || poison >= poisonLimit || commanders.some(([, n]) => n >= commanderLimit);
+		f.life <= 0 || poison >= poisonLimit || commanders.some(([, n]) => n >= commanderLimit);
 	const attacked = arrows.filter(
 		(x) =>
-			x.tipo === "ataque" &&
-			(other === null ? x.a.tipo === "fantasma" : x.a.tipo === "otroFantasma" && x.a.id === other),
+			x.kind === "attack" &&
+			(other === null ? x.to.type === "ghost" : x.to.type === "otherGhost" && x.to.id === other),
 	).length;
 	return (
-		<GhostMenu f={f} otro={other} otros={others}>
+		<GhostMenu f={f} other={other} others={others}>
 			<div
 				{...{ [GHOST_ATTRIBUTE]: other === null ? "" : String(other) }}
 				className={cn(
@@ -146,7 +146,7 @@ function StatTracker({
 						e.stopPropagation();
 					}
 				}}
-				onClick={compact ? () => useScreen.getState().setCapa("vida") : undefined}
+				onClick={compact ? () => useScreen.getState().setLayer("vida") : undefined}
 				onWheel={(e) => add(e.deltaY < 0 ? 1 : -1)}
 				data-tutorial={other === null ? "mesa-fantasma" : undefined}
 			>
@@ -174,10 +174,10 @@ function StatTracker({
 					</button>
 				)}
 				<div className={cn("flex flex-col items-center leading-none", !compact && "min-w-9")}>
-					<span className="text-lg font-bold tabular-nums">{f.vida + pending}</span>
+					<span className="text-lg font-bold tabular-nums">{f.life + pending}</span>
 					{pending !== 0 && (
 						<span className="text-[10px] text-white/70 tabular-nums">
-							{f.vida} {pending > 0 ? "+" : "−"} {Math.abs(pending)}
+							{f.life} {pending > 0 ? "+" : "−"} {Math.abs(pending)}
 						</span>
 					)}
 				</div>
@@ -194,7 +194,7 @@ function StatTracker({
 					</button>
 				)}
 				{poison > 0 && (
-					<TapHelp ayuda={t("Poison")}>
+					<TapHelp help={t("Poison")}>
 						<span
 							className={cn(
 								"ml-0.5 flex items-center gap-0.5 text-xs tabular-nums",
@@ -207,7 +207,7 @@ function StatTracker({
 					</TapHelp>
 				)}
 				{commanders.map(([id, n]) => (
-					<TapHelp key={id} ayuda={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
+					<TapHelp key={id} help={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
 						<span
 							className={cn(
 								"ml-0.5 flex items-center gap-0.5 text-xs tabular-nums",
@@ -220,7 +220,7 @@ function StatTracker({
 					</TapHelp>
 				))}
 				{attacked > 0 && (
-					<TapHelp ayuda={t("Attackers")}>
+					<TapHelp help={t("Attackers")}>
 						<span className="ml-0.5 flex items-center gap-0.5 text-xs text-rose-300 tabular-nums">
 							<Icon icon="game-icons:crossed-swords" className="size-3.5" />
 							{attacked}
@@ -235,31 +235,31 @@ function StatTracker({
 /** The actions for adding to a ghost: the first and the others go through different variants. */
 function lifeAction(other: number | null, delta: number): Action {
 	return other === null
-		? { que: "vidaFantasma", delta }
-		: { que: "vidaOtroFantasma", fantasma: other, delta };
+		? { type: "ghostLife", delta }
+		: { type: "otherGhostLife", ghost: other, delta };
 }
 
 function poisonAction(other: number | null, delta: number): Action {
 	return other === null
-		? { que: "venenoFantasma", delta }
-		: { que: "venenoOtroFantasma", fantasma: other, delta };
+		? { type: "ghostPoison", delta }
+		: { type: "otherGhostPoison", ghost: other, delta };
 }
 
 function GhostMenu({
 	f,
-	otro: other,
-	otros: others,
+	other,
+	others,
 	children,
 }: {
 	f: VidaFantasmaBinding;
-	otro: number | null;
-	otros: number;
+	other: number | null;
+	others: number;
 	children: React.ReactNode;
 }) {
 	const { t } = useLang();
-	const cards = useTable((s) => s.cartas);
+	const cards = useTable((s) => s.cards);
 	const commanders = useMemo(() => commandersOf(cards), [cards]);
-	const poison = f.veneno ?? 0;
+	const poison = f.poison ?? 0;
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
@@ -300,22 +300,22 @@ function GhostMenu({
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(t("Damage from {nombre}", { nombre: c.nombre }), 1, (n) => {
-											const delta = safeDelta(f.danoComandante[c.id] ?? 0, n);
+										askNumber(t("Damage from {nombre}", { nombre: c.name }), 1, (n) => {
+											const delta = safeDelta(f.commanderDamage[c.id] ?? 0, n);
 											return perform(
 												other === null
-													? { que: "danoComandanteFantasma", comandante: c.id, delta }
+													? { type: "ghostCommanderDamage", commander: c.id, delta }
 													: {
-															que: "danoComandanteOtroFantasma",
-															fantasma: other,
-															comandante: c.id,
+															type: "otherGhostCommanderDamage",
+															ghost: other,
+															commander: c.id,
 															delta,
 														},
 											);
 										})
 									}
 								>
-									{c.nombre} · {f.danoComandante[c.id] ?? 0}
+									{c.name} · {f.commanderDamage[c.id] ?? 0}
 								</ContextMenuItem>
 							))}
 						</ContextMenuSubContent>
@@ -324,13 +324,13 @@ function GhostMenu({
 				<ContextMenuSeparator />
 				<ContextMenuItem
 					disabled={others + 1 >= MAX_GHOSTS}
-					onSelect={() => perform({ que: "anadirFantasma" })}
+					onSelect={() => perform({ type: "addGhost" })}
 				>
 					<Icon icon="game-icons:ghost" />
 					{t("Add another ghost")}
 				</ContextMenuItem>
 				{other !== null && (
-					<ContextMenuItem onSelect={() => perform({ que: "quitarFantasma", fantasma: other })}>
+					<ContextMenuItem onSelect={() => perform({ type: "removeGhost", ghost: other })}>
 						<Icon icon="lucide:x" />
 						{t("Remove this ghost")}
 					</ContextMenuItem>

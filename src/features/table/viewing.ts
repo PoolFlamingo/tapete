@@ -19,7 +19,7 @@ import { useMobileTable } from "./table-format";
  * player (with their hand in view).
  */
 export function isLocalMultiplayer(): boolean {
-	return useNet.getState().papel === null && useTable.getState().asientos.length > 1;
+	return useNet.getState().role === null && useTable.getState().seats.length > 1;
 }
 
 /**
@@ -31,14 +31,14 @@ export async function viewPlayer(id: PlayerId): Promise<void> {
 	// Another board: the cards that appear do not come from where they were on the previous one.
 	forgetPositions();
 	// Switching players covers the responder's hand again.
-	useScreen.getState().mostrarMano(null);
+	useScreen.getState().showHand(null);
 	if (!isLocalMultiplayer()) {
-		useTable.getState().mirar(id);
+		useTable.getState().look(id);
 		return;
 	}
 	try {
 		await call("table_view_as", { player: id });
-		useTable.setState({ mirando: null, seleccion: [] });
+		useTable.setState({ watching: null, selection: [] });
 	} catch (e) {
 		toast.error(errorMessage(e, standaloneTranslation));
 	}
@@ -51,21 +51,21 @@ export async function viewPlayer(id: PlayerId): Promise<void> {
  * board is visible; on desktop (`seguirTurnoEscritorio`), off.
  */
 export function useFollowTurn() {
-	const spectator = useNet((s) => s.papel === "espectador");
+	const spectator = useNet((s) => s.role === "spectator");
 	const { config } = useBoardLayout();
 	// On mobile one board is visible at a time.
-	const onMobile = config.modo === "movil";
-	const follow = useUi((s) => (onMobile ? s.mesa.seguirTurnoLocal : s.mesa.seguirTurnoEscritorio));
-	const active = useTable((s) => s.general?.turno.activo ?? null);
+	const onMobile = config.mode === "mobile";
+	const follow = useUi((s) => (onMobile ? s.table.followTurnLocal : s.table.followTurnDesktop));
+	const active = useTable((s) => s.general?.turn.active ?? null);
 	// A spectator, with one big board and the others as miniatures, sees the turn player's.
-	const inFocus = spectator && config.modo === "foco";
+	const inFocus = spectator && config.mode === "focus";
 	useEffect(() => {
-		if (inFocus && active !== null) useTable.getState().mirar(active);
+		if (inFocus && active !== null) useTable.getState().look(active);
 	}, [inFocus, active]);
 	useEffect(() => {
-		if (!follow || active === null || useTable.getState().asientos.length < 2) return;
+		if (!follow || active === null || useTable.getState().seats.length < 2) return;
 		if (isLocalMultiplayer()) {
-			if (useTable.getState().yo !== active) void viewPlayer(active);
+			if (useTable.getState().me !== active) void viewPlayer(active);
 		} else if (boardOf(useTable.getState()) !== active) {
 			void viewPlayer(active);
 		}
@@ -75,9 +75,9 @@ export function useFollowTurn() {
 /** The follow-the-turn-player setting that applies on this screen, and how to change it. */
 export function useFollowSetting(): [boolean, (v: boolean) => void] {
 	const onMobile = useMobileTable();
-	const follow = useUi((s) => (onMobile ? s.mesa.seguirTurnoLocal : s.mesa.seguirTurnoEscritorio));
+	const follow = useUi((s) => (onMobile ? s.table.followTurnLocal : s.table.followTurnDesktop));
 	const change = (v: boolean) =>
-		useUi.getState().setMesa(onMobile ? { seguirTurnoLocal: v } : { seguirTurnoEscritorio: v });
+		useUi.getState().setTableSettings(onMobile ? { followTurnLocal: v } : { followTurnDesktop: v });
 	return [follow, change];
 }
 
@@ -95,7 +95,7 @@ export async function respondAs(id?: PlayerId): Promise<void> {
 
 /** Goes back to viewing the turn player (their hand uncovered, as always). */
 export async function returnToTurn(): Promise<void> {
-	const active = useTable.getState().general?.turno.activo;
+	const active = useTable.getState().general?.turn.active;
 	if (active !== undefined) await viewPlayer(active);
 }
 

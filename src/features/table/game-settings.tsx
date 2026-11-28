@@ -26,57 +26,57 @@ import {
 export type SeatNamer = (i: number) => string;
 
 export function GameSettings({
-	ajustes: settings,
+	settings,
 	onChange,
-	formato: format,
-	asientos: seats,
-	nombreDeAsiento: seatName,
+	format,
+	seats,
+	seatName,
 }: {
-	ajustes: LocalSettings;
+	settings: LocalSettings;
 	onChange: (c: Partial<LocalSettings>) => void;
-	formato: Format;
+	format: Format;
 	/** How many seats there are. */
-	asientos: number;
-	nombreDeAsiento: SeatNamer;
+	seats: number;
+	seatName: SeatNamer;
 }) {
 	const { t } = useLang();
-	const byTeams = settings.modo === "equipos";
+	const byTeams = settings.mode === "equipos";
 	return (
 		<>
 			{hasSideboard(format) && (
-				<Row etiqueta={t("Games")}>
+				<Row label={t("Games")}>
 					<SelectField<string>
-						valor={String(settings.alMejorDe)}
-						onChange={(v) => onChange({ alMejorDe: Number(v) as BestOf })}
-						opciones={[
-							{ valor: "1", etiqueta: t("Single game") },
-							{ valor: "3", etiqueta: t("Best of 3") },
-							{ valor: "5", etiqueta: t("Best of 5") },
+						value={String(settings.bestOf)}
+						onChange={(v) => onChange({ bestOf: Number(v) as BestOf })}
+						options={[
+							{ value: "1", label: t("Single game") },
+							{ value: "3", label: t("Best of 3") },
+							{ value: "5", label: t("Best of 5") },
 						]}
 					/>
 				</Row>
 			)}
-			<Row etiqueta={t("Teams")}>
+			<Row label={t("Teams")}>
 				<SelectField<LocalTeamMode>
-					ancho="w-56"
-					valor={settings.modo}
-					onChange={(mode) => onChange({ modo: mode })}
-					opciones={[
-						{ valor: "ninguno", etiqueta: t("No teams") },
-						{ valor: "equipos", etiqueta: t("By teams") },
-						{ valor: "dosCabezas", etiqueta: t("Two-Headed Giant") },
-						{ valor: "archienemigo", etiqueta: t("An archenemy against everyone") },
+					width="w-56"
+					value={settings.mode}
+					onChange={(mode) => onChange({ mode: mode })}
+					options={[
+						{ value: "ninguno", label: t("No teams") },
+						{ value: "equipos", label: t("By teams") },
+						{ value: "dosCabezas", label: t("Two-Headed Giant") },
+						{ value: "archienemigo", label: t("An archenemy against everyone") },
 					]}
 				/>
 			</Row>
-			{settings.modo === "archienemigo" && (
-				<Row etiqueta={t("Archenemy")}>
+			{settings.mode === "archienemigo" && (
+				<Row label={t("Archenemy")}>
 					<SelectField<string>
-						valor={String(archenemySeat(settings, seats))}
-						onChange={(v) => onChange({ archienemigo: Number(v) })}
-						opciones={Array.from({ length: seats }, (_, i) => ({
-							valor: String(i),
-							etiqueta: seatName(i),
+						value={String(archenemySeat(settings, seats))}
+						onChange={(v) => onChange({ archenemy: Number(v) })}
+						options={Array.from({ length: seats }, (_, i) => ({
+							value: String(i),
+							label: seatName(i),
 						}))}
 					/>
 				</Row>
@@ -84,45 +84,45 @@ export function GameSettings({
 			{byTeams && (
 				<>
 					<SwitchRow
-						etiqueta={t("Friendly fire")}
-						ayuda={t("“Each opponent” effects also hit your teammates.")}
-						valor={settings.fuegoAmigo}
-						onChange={(friendlyFire) => onChange({ fuegoAmigo: friendlyFire })}
+						label={t("Friendly fire")}
+						help={t("“Each opponent” effects also hit your teammates.")}
+						value={settings.friendlyFire}
+						onChange={(friendlyFire) => onChange({ friendlyFire: friendlyFire })}
 					/>
 					<SwitchRow
-						etiqueta={t("Shared life")}
-						ayuda={t("Each team has a single life total, shared by all its players.")}
-						valor={settings.vidaCompartida}
-						onChange={(sharedLife) => onChange({ vidaCompartida: sharedLife })}
+						label={t("Shared life")}
+						help={t("Each team has a single life total, shared by all its players.")}
+						value={settings.sharedLife}
+						onChange={(sharedLife) => onChange({ sharedLife: sharedLife })}
 					/>
 				</>
 			)}
-			{settings.modo !== "ninguno" && (
+			{settings.mode !== "ninguno" && (
 				<SwitchRow
-					etiqueta={t("Teammates see each other's hand")}
-					ayuda={t(
+					label={t("Teammates see each other's hand")}
+					help={t(
 						"Players on the same team see each other's hand without asking. Everyone else only sees the card backs.",
 					)}
-					valor={settings.manoDelCompanero}
-					onChange={(teammateHand) => onChange({ manoDelCompanero: teammateHand })}
+					value={settings.teammateHand}
+					onChange={(teammateHand) => onChange({ teammateHand: teammateHand })}
 				/>
 			)}
 			<SwitchRow
-				etiqueta={t("Planechase")}
-				ayuda={t(
+				label={t("Planechase")}
+				help={t(
 					"A shared deck with the planes of the decks, the active plane on the table and the planar die.",
 				)}
-				valor={settings.planechase}
+				value={settings.planechase}
 				onChange={(planechase) => onChange({ planechase })}
 			/>
-			{settings.modo === "archienemigo" && (
+			{settings.mode === "archienemigo" && (
 				<p className="text-xs text-muted-foreground">
 					{t(
 						"The archenemy starts with 40 life and sets the schemes of their deck in motion; everyone else plays together against them.",
 					)}
 				</p>
 			)}
-			{settings.modo === "dosCabezas" && (
+			{settings.mode === "dosCabezas" && (
 				<p className="text-xs text-muted-foreground">
 					{t("Teams are the pairs in order: 1 and 2, 3 and 4…")}
 				</p>
@@ -133,27 +133,27 @@ export function GameSettings({
 
 /** "Starts": at random or a seat. */
 export function StartingPlayerRow({
-	ajustes: settings,
+	settings,
 	onChange,
-	asientos: seats,
-	nombreDeAsiento: seatName,
+	seats,
+	seatName,
 }: {
-	ajustes: LocalSettings;
+	settings: LocalSettings;
 	onChange: (c: Partial<LocalSettings>) => void;
-	asientos: number;
-	nombreDeAsiento: SeatNamer;
+	seats: number;
+	seatName: SeatNamer;
 }) {
 	const { t } = useLang();
 	return (
-		<Row etiqueta={t("Goes first")}>
+		<Row label={t("Goes first")}>
 			<SelectField<string>
-				valor={settings.primero === null ? "azar" : String(settings.primero)}
-				onChange={(v) => onChange({ primero: v === "azar" ? null : Number(v) })}
-				opciones={[
-					{ valor: "azar", etiqueta: t("At random") },
+				value={settings.first === null ? "azar" : String(settings.first)}
+				onChange={(v) => onChange({ first: v === "azar" ? null : Number(v) })}
+				options={[
+					{ value: "azar", label: t("At random") },
 					...Array.from({ length: seats }, (_, i) => ({
-						valor: String(i),
-						etiqueta: seatName(i),
+						value: String(i),
+						label: seatName(i),
 					})),
 				]}
 			/>
@@ -163,11 +163,11 @@ export function StartingPlayerRow({
 
 /** What prevents starting with these teams, said in one sentence (or nothing). */
 export function TeamsWarning({
-	asientos: seats,
-	modo: mode,
+	seats,
+	mode,
 }: {
-	asientos: { equipo: number | null }[];
-	modo: LocalTeamMode;
+	seats: { team: number | null }[];
+	mode: LocalTeamMode;
 }) {
 	const { t } = useLang();
 	const problem = teamsProblem(seats, mode);
@@ -183,25 +183,25 @@ export function TeamsWarning({
 
 /** A seat's team, with its color. */
 export function TeamSelector({
-	equipo: team,
+	team,
 	onChange,
 }: {
-	equipo: number | null;
+	team: number | null;
 	onChange: (e: number | null) => void;
 }) {
 	const { t } = useLang();
 	return (
 		<>
 			<SelectField<string>
-				valor={team === null ? "-" : String(team)}
+				value={team === null ? "-" : String(team)}
 				onChange={(v) => onChange(v === "-" ? null : Number(v))}
-				ancho="w-32"
+				width="w-32"
 				ariaLabel={t("Team")}
-				opciones={[
-					{ valor: "-", etiqueta: t("No team") },
+				options={[
+					{ value: "-", label: t("No team") },
 					...TEAM_COLORS.slice(0, MAX_TEAMS).map((_, e) => ({
-						valor: String(e),
-						etiqueta: t("Team {n}", { n: e + 1 }),
+						value: String(e),
+						label: t("Team {n}", { n: e + 1 }),
 					})),
 				]}
 			/>
@@ -220,14 +220,14 @@ export function TeamSelector({
  */
 export function SortableRow({
 	i,
-	etiqueta: label,
+	label,
 	children,
 	alMover: onMove,
 }: {
 	i: number;
-	etiqueta: string;
+	label: string;
 	children: React.ReactNode;
-	alMover?: { subir: (() => void) | null; bajar: (() => void) | null };
+	alMover?: { upload: (() => void) | null; download: (() => void) | null };
 }) {
 	const { t } = useLang();
 	const origin = useDraggable({ id: i });
@@ -261,8 +261,8 @@ export function SortableRow({
 						size="icon-sm"
 						variant="ghost"
 						aria-label={t("Move up")}
-						disabled={!onMove.subir}
-						onClick={() => onMove.subir?.()}
+						disabled={!onMove.upload}
+						onClick={() => onMove.upload?.()}
 					>
 						<Icon icon="lucide:chevron-up" className="size-4" />
 					</Button>
@@ -270,8 +270,8 @@ export function SortableRow({
 						size="icon-sm"
 						variant="ghost"
 						aria-label={t("Move down")}
-						disabled={!onMove.bajar}
-						onClick={() => onMove.bajar?.()}
+						disabled={!onMove.download}
+						onClick={() => onMove.download?.()}
 					>
 						<Icon icon="lucide:chevron-down" className="size-4" />
 					</Button>

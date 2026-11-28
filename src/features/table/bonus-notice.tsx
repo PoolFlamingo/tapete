@@ -14,21 +14,21 @@ const BONUS_NOTICE_MS = 20_000;
  * used to be overlooked.
  */
 export function notifyBonus(o: {
-	equipo: string;
-	criatura: string;
+	team: string;
+	creature: string;
 	/** Already signed: "+2/+2". */
 	bono: string;
-	alSumar: () => void;
+	onAdd: () => void;
 }) {
 	toast.custom(
 		(id) => (
 			<BonusNotice
 				{...o}
-				alSumar={() => {
+				onAdd={() => {
 					toast.dismiss(id);
-					o.alSumar();
+					o.onAdd();
 				}}
-				alCerrar={() => toast.dismiss(id)}
+				onClose={() => toast.dismiss(id)}
 			/>
 		),
 		{ duration: BONUS_NOTICE_MS },
@@ -36,17 +36,17 @@ export function notifyBonus(o: {
 }
 
 function BonusNotice({
-	equipo: team,
-	criatura: creature,
+	team,
+	creature,
 	bono: bonus,
-	alSumar: onAdd,
-	alCerrar: onClose,
+	onAdd,
+	onClose,
 }: {
-	equipo: string;
-	criatura: string;
+	team: string;
+	creature: string;
 	bono: string;
-	alSumar: () => void;
-	alCerrar: () => void;
+	onAdd: () => void;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	return (

@@ -3,4 +3,4 @@
 /**
  * The progress of downloading the missing images after receiving "originals only".
  */
-export type ImagesProgress = { jobId: number, hechas: number, total: number, };
+export type ImagesProgress = { jobId: number, doneCount: number, total: number, };

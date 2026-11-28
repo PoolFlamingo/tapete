@@ -36,8 +36,8 @@ export function useInitialDeck(): unknown {
 			const el = e.target instanceof Element ? e.target : null;
 			if (el?.closest("input, textarea, [contenteditable='true']")) return;
 			e.preventDefault();
-			if (e.shiftKey) useDeck.getState().rehacer();
-			else useDeck.getState().deshacer();
+			if (e.shiftKey) useDeck.getState().redo();
+			else useDeck.getState().undo();
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);

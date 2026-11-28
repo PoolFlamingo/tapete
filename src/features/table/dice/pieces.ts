@@ -9,19 +9,19 @@ import type { RollPiece } from "./queue";
  */
 
 /** The planar die is a d6: 1 = planeswalk, 6 = chaos (opposite), the rest blank. */
-export const PLANAR_VALUE: Record<PlanarFace, number> = { planeswalk: 1, caos: 6, nada: 2 };
+export const PLANAR_VALUE: Record<PlanarFace, number> = { planeswalk: 1, chaos: 6, blank: 2 };
 
 /** A piece's model (the coin has none). */
 export function dieTypeOf(p: RollPiece): DieType | null {
-	if (p.forma === "dado") return p.tipo;
-	if (p.forma === "planar") return 6;
+	if (p.shape === "dado") return p.kind;
+	if (p.shape === "planar") return 6;
 	return null;
 }
 
 /** The value that has to be read on a die (or on the planar one). */
 export function pieceValue(p: RollPiece): number {
-	if (p.forma === "dado") return p.valor;
-	if (p.forma === "planar") return PLANAR_VALUE[p.cara];
+	if (p.shape === "dado") return p.value;
+	if (p.shape === "planar") return PLANAR_VALUE[p.face];
 	return 0;
 }
 
@@ -36,5 +36,5 @@ export function paintedValues(p: RollPiece, face: number): number[] {
 export function resultFace(p: RollPiece): number {
 	const t = dieTypeOf(p);
 	if (t === null) return 0;
-	return Math.max(0, geometry(t).valores.indexOf(pieceValue(p)));
+	return Math.max(0, geometry(t).values.indexOf(pieceValue(p)));
 }

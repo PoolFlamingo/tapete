@@ -9,11 +9,11 @@ import { isMobile } from "@/lib/platform";
 
 export type ScanOutcome =
 	/** A QR was read: its text. */
-	| { tipo: "leido"; texto: string }
+	| { kind: "leido"; text: string }
 	/** The person closed the reader without reading anything. */
-	| { tipo: "cancelado" }
+	| { kind: "cancelado" }
 	/** There is no camera permission (and it cannot be requested again from here). */
-	| { tipo: "sin-permiso" };
+	| { kind: "sin-permiso" };
 
 /** Can you scan? Only on Android and iOS. */
 export function isScannerAvailable(): Promise<boolean> {
@@ -34,15 +34,15 @@ async function hasPermission(): Promise<boolean> {
 
 /** Opens the camera reader and waits for a QR. */
 export async function scanQr(): Promise<ScanOutcome> {
-	if (!(await isMobile())) return { tipo: "cancelado" };
+	if (!(await isMobile())) return { kind: "cancelado" };
 	const { scan, Format } = await import("@tauri-apps/plugin-barcode-scanner");
-	if (!(await hasPermission())) return { tipo: "sin-permiso" };
+	if (!(await hasPermission())) return { kind: "sin-permiso" };
 	try {
 		const r = await scan({ formats: [Format.QRCode], windowed: false });
-		return r.content ? { tipo: "leido", texto: r.content } : { tipo: "cancelado" };
+		return r.content ? { kind: "leido", text: r.content } : { kind: "cancelado" };
 	} catch {
 		// Closing the reader (or “back”) rejects the promise.
-		return { tipo: "cancelado" };
+		return { kind: "cancelado" };
 	}
 }
 

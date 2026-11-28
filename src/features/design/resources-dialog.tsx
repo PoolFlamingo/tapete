@@ -36,9 +36,9 @@ import { STYLES } from "./texts";
  * there) and the state of the mana symbols.
  */
 export function ResourcesDialog() {
-	const isOpen = useUi((s) => s.dialogo?.tipo === "recursosDiseno");
+	const isOpen = useUi((s) => s.dialog?.kind === "recursosDiseno");
 	return (
-		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().open(null)}>
 			{isOpen && <Content />}
 		</Dialog>
 	);
@@ -50,7 +50,7 @@ function kb(bytes: bigint | number): string {
 
 function Content() {
 	const mobile = useIsMobile();
-	const { t, lang, mensaje: message } = useLang();
+	const { t, lang, message } = useLang();
 	const [fonts, setFonts] = useState<FontInfo[] | null>(null);
 	const [packs, setPacks] = useState<PackInfo[] | null>(null);
 	const [symbols, setSymbols] = useState<SymbolsInfo | null>(null);
@@ -99,7 +99,7 @@ function Content() {
 			});
 			if (!filePaths) return;
 			for (const path of filePaths) await call("font_import", { path });
-			useUi.getState().anunciar(t("{n} fonts imported", { n: filePaths.length }));
+			useUi.getState().announce(t("{n} fonts imported", { n: filePaths.length }));
 		});
 
 	const importPack = (folder: boolean) =>
@@ -114,7 +114,7 @@ function Content() {
 			const path = filePaths?.[0];
 			if (!path) return;
 			const p = await call("pack_import", { path: path });
-			useUi.getState().anunciar(t("Pack “{nombre}” imported", { nombre: p.nombre }));
+			useUi.getState().announce(t("Pack “{nombre}” imported", { nombre: p.name }));
 		});
 
 	const refreshSymbols = async () => {
@@ -129,8 +129,8 @@ function Content() {
 		}
 	};
 
-	const date = symbols?.fecha
-		? new Date(symbols.fecha).toLocaleDateString(localeOf(lang), {
+	const date = symbols?.date
+		? new Date(symbols.date).toLocaleDateString(localeOf(lang), {
 				day: "numeric",
 				month: "long",
 				year: "numeric",
@@ -179,11 +179,11 @@ function Content() {
 					</div>
 					<ScrollArea className="min-h-0 flex-1 rounded-md border">
 						<FreeFonts
-							ocupado={busy}
-							descargar={(id) =>
+							busy={busy}
+							download={(id) =>
 								runBusy(`libre-${id}`, () =>
 									call("font_free_download", { id }).then((l) => {
-										useUi.getState().anunciar(t("Font “{n}” downloaded", { n: l.familia }));
+										useUi.getState().announce(t("Font “{n}” downloaded", { n: l.family }));
 									}),
 								)
 							}
@@ -207,7 +207,7 @@ function Content() {
 							{fonts?.map((l) => (
 								<li key={l.id} className="flex items-center gap-2.5 px-3 py-2">
 									<div className="min-w-0 flex-1">
-										<div className="truncate text-xs font-medium">{l.familias.join(", ")}</div>
+										<div className="truncate text-xs font-medium">{l.families.join(", ")}</div>
 										<div className="font-mono text-[10px] text-muted-foreground">
 											{l.id.slice(0, 12)} · {kb(l.bytes)}
 										</div>
@@ -273,27 +273,27 @@ function Content() {
 								/>
 							)}
 							{packs !== null && !packs.some((p) => p.id === ORIGINAL_ID) && (
-								<OriginalsRow alTerminar={reload} />
+								<OriginalsRow onFinish={reload} />
 							)}
-							{packs !== null && <DownloadableRows alTerminar={reload} />}
+							{packs !== null && <DownloadableRows onFinish={reload} />}
 							{packs?.map((p) => (
 								<li key={p.id} className="flex items-center gap-2.5 px-3 py-2">
 									<div className="min-w-0 flex-1">
 										<div className="truncate text-xs font-medium">
-											{p.importado ? p.nombre : t("Tapete (built-in)")}
+											{p.imported ? p.name : t("Tapete (built-in)")}
 										</div>
 										<div className="truncate text-[10px] text-muted-foreground">
 											{t("Styles: {estilos}", {
-												estilos: p.estilos
+												estilos: p.styles
 													.map((e) => {
-														const known = STYLES.find((x) => x.valor === e);
-														return known ? t(known.etiqueta) : e;
+														const known = STYLES.find((x) => x.value === e);
+														return known ? t(known.label) : e;
 													})
 													.join(", "),
 											})}
 										</div>
 									</div>
-									{p.importado && (
+									{p.imported && (
 										<WithTooltip content={t("Cards using it will switch to the built-in pack.")}>
 											<Button
 												size="sm"
@@ -304,7 +304,7 @@ function Content() {
 													runBusy(p.id, async () => {
 														await call("pack_remove", { id: p.id });
 														// A downloadable one (Balatro) is offered for download again.
-														await useDownloadablePacks.getState().cargar();
+														await useDownloadablePacks.getState().load();
 													})
 												}
 											>
@@ -312,7 +312,7 @@ function Content() {
 											</Button>
 										</WithTooltip>
 									)}
-									{p.importado && (
+									{p.imported && (
 										<TouchHelp>{t("Cards using it will switch to the built-in pack.")}</TouchHelp>
 									)}
 								</li>
@@ -334,11 +334,11 @@ function Content() {
 									icon="lucide:loader-2"
 									className="size-4 animate-spin text-muted-foreground"
 								/>
-							) : symbols.cargados === 0 ? (
+							) : symbols.loaded === 0 ? (
 								t("No symbols: an internet connection is needed to download them.")
 							) : (
 								<>
-									<div className="font-medium">{t("{n} symbols", { n: symbols.cargados })}</div>
+									<div className="font-medium">{t("{n} symbols", { n: symbols.loaded })}</div>
 									{date && (
 										<div className="text-[11px] text-muted-foreground">
 											{t("Downloaded on {fecha}", { fecha: date })}
@@ -363,9 +363,9 @@ function Content() {
 }
 
 /** The “Original” frames not downloaded: what they are and the button to download them. */
-export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => void }) {
-	const { t, mensaje: message } = useLang();
-	const { info, progreso: progress, cargar: load, descargar: download } = useOriginalFrames();
+export function OriginalsRow({ onFinish: onFinished }: { onFinish: () => void }) {
+	const { t, message } = useLang();
+	const { info, progress, load, download } = useOriginalFrames();
 	useEffect(() => {
 		if (!info) void load();
 	}, [info, load]);
@@ -398,20 +398,15 @@ export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => voi
 					{t("Download")}
 				</Button>
 			</div>
-			{progress && <Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />}
+			{progress && <Progress value={(progress.doneCount * 100) / Math.max(1, progress.total)} />}
 		</li>
 	);
 }
 
 /** The downloadable packs (Balatro): download them and, once downloaded, their extra content. */
-export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () => void }) {
-	const { t, mensaje: message } = useLang();
-	const {
-		lista: list,
-		progreso: progress,
-		cargar: load,
-		descargar: download,
-	} = useDownloadablePacks();
+export function DownloadableRows({ onFinish: onFinished }: { onFinish: () => void }) {
+	const { t, message } = useLang();
+	const { list, progress, load, download } = useDownloadablePacks();
 	const [isOpen, setIsOpen] = useState<string | null>(null);
 	useEffect(() => {
 		if (!list) void load();
@@ -422,9 +417,9 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 				<li key={d.id} className="flex flex-col gap-2 px-3 py-2">
 					<div className="flex items-center gap-2.5">
 						<div className="min-w-0 flex-1">
-							<div className="truncate text-xs font-medium">{d.nombre}</div>
+							<div className="truncate text-xs font-medium">{d.name}</div>
 							<div className="text-[10px] text-muted-foreground">
-								{d.listo
+								{d.ready
 									? t("Downloaded: {n} extra images (backs, tokens, lands and finished cards).", {
 											n: d.extras.length,
 										})
@@ -433,7 +428,7 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 										)}
 							</div>
 						</div>
-						{d.listo ? (
+						{d.ready ? (
 							<Button
 								size="sm"
 								variant={isOpen === d.id ? "secondary" : "outline"}
@@ -463,42 +458,42 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 						)}
 					</div>
 					{progress?.id === d.id && (
-						<Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />
+						<Progress value={(progress.doneCount * 100) / Math.max(1, progress.total)} />
 					)}
-					{isOpen === d.id && d.listo && <PackContent pack={d} />}
+					{isOpen === d.id && d.ready && <PackContent pack={d} />}
 				</li>
 			))}
 		</>
 	);
 }
 
-const EXTRA_TYPES: { valor: ExtraKind; etiqueta: string }[] = [
-	{ valor: "reverso", etiqueta: markForTranslation("Backs") },
-	{ valor: "ficha", etiqueta: markForTranslation("Tokens") },
-	{ valor: "tierra", etiqueta: markForTranslation("Basic lands") },
-	{ valor: "carta", etiqueta: markForTranslation("Finished cards") },
+const EXTRA_TYPES: { value: ExtraKind; label: string }[] = [
+	{ value: "back", label: markForTranslation("Backs") },
+	{ value: "token", label: markForTranslation("Tokens") },
+	{ value: "land", label: markForTranslation("Basic lands") },
+	{ value: "card", label: markForTranslation("Finished cards") },
 ];
 
 /** A pack's extra images, to use them as a card back or add them to the deck. */
 function PackContent({ pack }: { pack: DownloadablePackInfo }) {
-	const { t, mensaje: message } = useLang();
-	const [typeValue, setTypeValue] = useState<ExtraKind>("reverso");
+	const { t, message } = useLang();
+	const [typeValue, setTypeValue] = useState<ExtraKind>("back");
 	const [picked, setPicked] = useState<number | null>(null);
 	const hasDeck = useDeck((s) => s.deck !== null);
 	const extras = pack.extras
 		.map((e, i) => ({ ...e, indice: i }))
-		.filter((e) => e.tipo === typeValue);
+		.filter((e) => e.kind === typeValue);
 	const current = picked !== null ? pack.extras[picked] : null;
 	const applyExtra = async (usage: "reverso" | "carta") => {
 		if (!current) return;
 		try {
-			const img = await call("pack_extra_use", { id: pack.id, path: current.ruta });
+			const img = await call("pack_extra_use", { id: pack.id, path: current.path });
 			if (usage === "reverso") {
-				useDeck.getState().aplicar(() => ({ defaultBack: img }));
-				useUi.getState().anunciar(t("Deck back changed"));
+				useDeck.getState().apply(() => ({ defaultBack: img }));
+				useUi.getState().announce(t("Deck back changed"));
 			} else {
-				useDeck.getState().setCartas((c) => insertCards(c, [customCard(img, current.nombre)]));
-				useUi.getState().anunciar(t("“{nombre}” added to the deck", { nombre: current.nombre }));
+				useDeck.getState().setCards((c) => insertCards(c, [customCard(img, current.name)]));
+				useUi.getState().announce(t("“{nombre}” added to the deck", { nombre: current.name }));
 			}
 		} catch (e) {
 			toast.error(message(e));
@@ -509,21 +504,21 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			<div className="flex flex-wrap gap-1">
 				{EXTRA_TYPES.map((x) => (
 					<Button
-						key={x.valor}
+						key={x.value}
 						size="xs"
-						variant={typeValue === x.valor ? "secondary" : "ghost"}
+						variant={typeValue === x.value ? "secondary" : "ghost"}
 						onClick={() => {
-							setTypeValue(x.valor);
+							setTypeValue(x.value);
 							setPicked(null);
 						}}
 					>
-						{t(x.etiqueta)} ({pack.extras.filter((e) => e.tipo === x.valor).length})
+						{t(x.label)} ({pack.extras.filter((e) => e.kind === x.value).length})
 					</Button>
 				))}
 			</div>
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5 p-1">
 				{extras.map((e) => (
-					<WithTooltip key={e.indice} content={e.nombre}>
+					<WithTooltip key={e.indice} content={e.name}>
 						<button
 							type="button"
 							onClick={() => setPicked(e.indice)}
@@ -547,7 +542,7 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			    says it here. */}
 			{current && (
 				<p className="hidden truncate text-[11px] text-muted-foreground [[data-tactil]_&]:block">
-					{current.nombre}
+					{current.name}
 				</p>
 			)}
 			<div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -589,12 +584,12 @@ const sample = (id: string) =>
  * version and imports them like your own.
  */
 function FreeFonts({
-	ocupado: busy,
-	descargar: download,
+	busy,
+	download,
 	version,
 }: {
-	ocupado: string | null;
-	descargar: (id: string) => void;
+	busy: string | null;
+	download: (id: string) => void;
 	/** Changes when the imported fonts change: the catalog is read again. */
 	version: unknown;
 }) {
@@ -607,9 +602,9 @@ function FreeFonts({
 			.catch(() => setList([]));
 	}, [version]);
 	if (!list || list.length === 0) return null;
-	const groups: { titulo: string; letras: FreeFont[] }[] = [
-		{ titulo: t("For the title"), letras: list.filter((l) => l.uso !== "reglas") },
-		{ titulo: t("For the rules text"), letras: list.filter((l) => l.uso === "reglas") },
+	const groups: { title: string; fonts: FreeFont[] }[] = [
+		{ title: t("For the title"), fonts: list.filter((l) => l.usage !== "rules") },
+		{ title: t("For the rules text"), fonts: list.filter((l) => l.usage === "rules") },
 	];
 	return (
 		<div className="flex flex-col">
@@ -619,12 +614,12 @@ function FreeFonts({
 				)}
 			</p>
 			{groups.map((g) => (
-				<div key={g.titulo} className="flex flex-col">
+				<div key={g.title} className="flex flex-col">
 					<div className="border-y bg-muted/40 px-3 py-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-						{g.titulo}
+						{g.title}
 					</div>
 					<ul className="flex flex-col divide-y">
-						{g.letras.map((l) => {
+						{g.fonts.map((l) => {
 							const src = sample(l.id);
 							return (
 								<li key={l.id} className="flex items-center gap-2.5 px-3 py-2">
@@ -632,23 +627,23 @@ function FreeFonts({
 										{src ? (
 											<img
 												src={src}
-												alt={l.familia}
+												alt={l.family}
 												className="h-5 max-w-full self-start object-contain object-left dark:invert"
 											/>
 										) : (
-											<span className="text-xs font-medium">{l.familia}</span>
+											<span className="text-xs font-medium">{l.family}</span>
 										)}
 										<span className="text-[10px] text-muted-foreground">
 											{[
-												l.uso === "ambos" ? t("Also for the rules text") : null,
-												!l.cursiva ? t("No italic") : null,
+												l.usage === "both" ? t("Also for the rules text") : null,
+												!l.italic ? t("No italic") : null,
 												kb(l.bytes),
 											]
 												.filter(Boolean)
 												.join(" · ")}
 										</span>
 									</div>
-									{l.descargada ? (
+									{l.downloaded ? (
 										<span className="flex items-center gap-1 text-[11px] text-muted-foreground">
 											<Icon icon="lucide:check" className="size-3.5" />
 											{t("Downloaded##feminine")}

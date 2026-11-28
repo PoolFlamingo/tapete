@@ -10,8 +10,8 @@ import type { SparringState } from "./SparringState";
 import type { Team } from "./Team";
 import type { Turn } from "./Turn";
 
-export type GeneralView = { turno: Turn, equipos: Array<Team>, flechas: Array<Arrow>, bolitas: Array<Marker>, 
+export type GeneralView = { turn: Turn, teams: Array<Team>, arrows: Array<Arrow>, markers: Array<Marker>, 
 /**
  * The notes this viewer can read (private ones, only their author).
  */
-notas: Array<Note>, designaciones: Designations, pausada: boolean, fantasma: GhostLife | null, fantasmasExtra: Array<GhostLife>, sparring: SparringState, mulligan: MulliganState | null, fin: Outcome | null, };
+notes: Array<Note>, designations: Designations, paused: boolean, ghost: GhostLife | null, extraGhosts: Array<GhostLife>, sparring: SparringState, mulligan: MulliganState | null, end: Outcome | null, };

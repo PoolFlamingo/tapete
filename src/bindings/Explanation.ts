@@ -3,4 +3,4 @@
 /**
  * A why as key + parameters: the screen provides the text.
  */
-export type Explanation = { clave: string, params: { [key in string]: string }, };
+export type Explanation = { key: string, params: { [key in string]: string }, };

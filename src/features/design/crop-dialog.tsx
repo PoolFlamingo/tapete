@@ -40,15 +40,15 @@ const INITIAL_ZONE: Rect = { x: 0.08, y: 0.11, w: 0.84, h: 0.45 };
  * corner to resize it, the inside to move it, or drag outside to mark another (`rectangle.ts`).
  */
 export function CropDialog({
-	abierto: isOpen,
-	onCerrar: onClose,
-	onRecortado: onCropped,
+	isOpen,
+	onClose,
+	onCropped,
 }: {
-	abierto: boolean;
-	onCerrar: () => void;
-	onRecortado: (a: ArtRef) => void;
+	isOpen: boolean;
+	onClose: () => void;
+	onCropped: (a: ArtRef) => void;
 }) {
-	const { t, mensaje: message } = useLang();
+	const { t, message } = useLang();
 	const cards = useDeck((s) => s.deck?.cards);
 	const settings = useDeck((s) => s.deck?.settings);
 	const [chosen, setChosen] = useState<DeckCard | null>(null);
@@ -57,8 +57,8 @@ export function CropDialog({
 	const frame = useRef<HTMLDivElement>(null);
 	// What was grabbed on touch: what, from where and how the zone was.
 	const tap = useRef<{
-		agarre: Grip;
-		desde: { x: number; y: number };
+		grip: Grip;
+		from: { x: number; y: number };
 		base: Rect;
 		id: number;
 	} | null>(null);
@@ -92,14 +92,14 @@ export function CropDialog({
 		// With the mouse, as always: pressing anywhere marks another zone. The handles and moving from
 		// the inside are for the finger (marking it again is hard to do by eye).
 		const grip = mouse ? "nuevo" : gripAt(zone, from, { w: r.width, h: r.height }, TOUCH_RADIUS);
-		tap.current = { agarre: grip, desde: from, base: zone, id: e.pointerId };
+		tap.current = { grip: grip, from: from, base: zone, id: e.pointerId };
 		// Marking another from scratch: it starts empty at the touched point.
 		if (grip === "nuevo") setZone({ ...from, w: 0, h: 0 });
 	};
 	const onMove = (e: React.PointerEvent) => {
 		const a = tap.current;
 		if (!a || a.id !== e.pointerId) return;
-		setZone(dragRect(a.agarre, a.base, a.desde, point(e)));
+		setZone(dragRect(a.grip, a.base, a.from, point(e)));
 	};
 	const onRelease = (e: React.PointerEvent) => {
 		if (tap.current?.id === e.pointerId) tap.current = null;

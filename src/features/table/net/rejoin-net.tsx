@@ -18,7 +18,7 @@ import { rejoinNet } from "./net-connection";
 export function RejoinNet() {
 	const { t, lang } = useLang();
 	const [rejoin, setRejoin] = useState<RejoinInfo | null>(null);
-	const online = useNet((s) => s.papel !== null);
+	const online = useNet((s) => s.role !== null);
 	const job = useJob((s) => s.actual !== null);
 	useEffect(() => {
 		if (online) return;
@@ -30,7 +30,7 @@ export function RejoinNet() {
 	const when = new Intl.DateTimeFormat(localeOf(lang), {
 		dateStyle: "short",
 		timeStyle: "short",
-	}).format(new Date(rejoin.cuandoMs));
+	}).format(new Date(rejoin.whenMs));
 	const forget = () => {
 		setRejoin(null);
 		void call("net_rejoin_forget").catch(() => {});

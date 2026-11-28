@@ -3,4 +3,4 @@
 /**
  * What the download is doing.
  */
-export type NamesPhase = "bajando" | "leyendo";
+export type NamesPhase = "downloading" | "reading";

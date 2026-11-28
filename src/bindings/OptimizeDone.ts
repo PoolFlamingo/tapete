@@ -5,4 +5,4 @@ export type OptimizeDone = { jobId: number,
 /**
  * Images that have become JPEG.
  */
-imagenes: number, libera: number, cancelado: boolean, error: AppError | null, };
+images: number, freed: number, cancelled: boolean, error: AppError | null, };

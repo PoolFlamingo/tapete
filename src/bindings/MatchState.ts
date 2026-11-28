@@ -4,24 +4,24 @@ import type { PlayerId } from "./PlayerId";
 /**
  * How a match is going.
  */
-export type MatchState = { alMejorDe: number, 
+export type MatchState = { bestOf: number, 
 /**
  * Games won by each player, by seat.
  */
-marcador: Array<number>, 
+score: Array<number>, 
 /**
  * Games finished, with the current one if it is already over.
  */
-jugadas: number, 
+plays: number, 
 /**
  * How many are needed to win it.
  */
-necesarias: number, 
+needed: number, 
 /**
  * The match is decided (or there are no games left).
  */
-terminado: boolean, 
+finished: boolean, 
 /**
  * Who has won it (several in teams; empty = no winner).
  */
-ganadores: Array<PlayerId>, };
+winners: Array<PlayerId>, };

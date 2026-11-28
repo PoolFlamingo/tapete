@@ -5,7 +5,7 @@ describe("table shortcuts", () => {
 	it("no key is repeated in the same context", () => {
 		const seenKeys = new Set<string>();
 		for (const a of SHORTCUTS) {
-			const k = `${a.contexto}|${a.tecla}`;
+			const k = `${a.context}|${a.keyName}`;
 			expect(seenKeys.has(k), k).toBe(false);
 			seenKeys.add(k);
 		}

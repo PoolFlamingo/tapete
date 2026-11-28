@@ -16,29 +16,29 @@ import { factoryOptions } from "./factory-options";
 export type LocalTeamMode = "ninguno" | "equipos" | "dosCabezas" | "archienemigo";
 
 export type LocalSeat = {
-	nombre: string;
+	name: string;
 	deckId: string;
 	/** The team (0 to `MAX_TEAMS - 1`), or `null` if on their own. */
-	equipo: number | null;
+	team: number | null;
 	/** The deck's game list, if only a part is played. */
-	lista?: string;
+	list?: string;
 };
 
 export type LocalSettings = {
-	formato: Format;
-	modo: LocalTeamMode;
-	fuegoAmigo: boolean;
-	vidaCompartida: boolean;
+	format: Format;
+	mode: LocalTeamMode;
+	friendlyFire: boolean;
+	sharedLife: boolean;
 	/** With teams, teammates see each other's hand without asking (by default yes). */
-	manoDelCompanero: boolean;
+	teammateHand: boolean;
 	/** The archenemy's seat (with `modo: "archienemigo"`). */
-	archienemigo: number;
+	archenemy: number;
 	/** Planechase: a shared deck of planes with the planar die. */
 	planechase: boolean;
 	/** Games in the match: 1 (a single one), 3 or 5. */
-	alMejorDe: BestOf;
+	bestOf: BestOf;
 	/** The seat that starts, or `null` to draw it. */
-	primero: number | null;
+	first: number | null;
 };
 
 /** The lengths of a match (`mesa::matches::DURATIONS`). */
@@ -50,15 +50,15 @@ export function hasSideboard(f: Format): boolean {
 }
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
-	formato: "commander",
-	modo: "ninguno",
-	fuegoAmigo: false,
-	vidaCompartida: false,
-	manoDelCompanero: true,
-	archienemigo: 0,
+	format: "commander",
+	mode: "ninguno",
+	friendlyFire: false,
+	sharedLife: false,
+	teammateHand: true,
+	archenemy: 0,
 	planechase: false,
-	alMejorDe: 1,
-	primero: null,
+	bestOf: 1,
+	first: null,
 };
 
 /** The players that fit at a table. */
@@ -70,7 +70,7 @@ export const MAX_TEAMS = TEAM_COLORS.length;
 export type TeamsProblem = "sinCompaneros" | "dosCabezasPares";
 
 export function teamsProblem(
-	seats: Pick<LocalSeat, "equipo">[],
+	seats: Pick<LocalSeat, "team">[],
 	mode: LocalTeamMode,
 ): TeamsProblem | null {
 	if (mode === "dosCabezas") {
@@ -79,7 +79,7 @@ export function teamsProblem(
 	if (mode === "equipos") {
 		const tally = new Map<number, number>();
 		for (const a of seats) {
-			if (a.equipo !== null) tally.set(a.equipo, (tally.get(a.equipo) ?? 0) + 1);
+			if (a.team !== null) tally.set(a.team, (tally.get(a.team) ?? 0) + 1);
 		}
 		return [...tally.values()].some((n) => n >= 2) ? null : "sinCompaneros";
 	}
@@ -88,21 +88,21 @@ export function teamsProblem(
 
 /** The archenemy's seat, within the existing ones. */
 export function archenemySeat(a: LocalSettings, players: number): number {
-	return Math.max(0, Math.min(a.archienemigo, players - 1));
+	return Math.max(0, Math.min(a.archenemy, players - 1));
 }
 
 export function variantsFrom(a: LocalSettings, players = MAX_PLAYERS): Variants {
 	return {
 		// Archenemy is "all against one": the others go in a team without friendly fire.
-		equipos:
-			a.modo === "equipos" || a.modo === "archienemigo"
-				? { tipo: "equipos", fuegoAmigo: a.modo === "equipos" && a.fuegoAmigo }
-				: a.modo === "dosCabezas"
-					? { tipo: "dosCabezas" }
-					: { tipo: "ninguno" },
-		archenemy: a.modo === "archienemigo" ? archenemySeat(a, players) : null,
+		teams:
+			a.mode === "equipos" || a.mode === "archienemigo"
+				? { type: "teams", friendlyFire: a.mode === "equipos" && a.friendlyFire }
+				: a.mode === "dosCabezas"
+					? { type: "twoHeadedGiant" }
+					: { type: "none" },
+		archenemy: a.mode === "archienemigo" ? archenemySeat(a, players) : null,
 		planechase: a.planechase,
-		manoPrivadaEnEquipo: !a.manoDelCompanero,
+		privateHandsInTeam: !a.teammateHand,
 	};
 }
 
@@ -114,24 +114,24 @@ export type TeamNamer = (n: number) => string;
  * shared life. In "Two-Headed Giant" the engine sets them up (pairs by seat).
  */
 export function teamsOf(
-	seats: Pick<LocalSeat, "equipo">[],
+	seats: Pick<LocalSeat, "team">[],
 	a: LocalSettings,
 	startingLife: number,
 	name: TeamNamer,
 	heroes = name(1),
 ): Team[] {
-	if (a.modo === "archienemigo") {
-		return [{ id: 0, nombre: heroes, color: AGAINST_ARCHENEMY_COLOR, vidaCompartida: null }];
+	if (a.mode === "archienemigo") {
+		return [{ id: 0, name: heroes, color: AGAINST_ARCHENEMY_COLOR, sharedLife: null }];
 	}
-	if (a.modo !== "equipos") return [];
-	const used = [...new Set(seats.map((x) => x.equipo).filter((e): e is number => e !== null))];
+	if (a.mode !== "equipos") return [];
+	const used = [...new Set(seats.map((x) => x.team).filter((e): e is number => e !== null))];
 	return used
 		.sort((x, y) => x - y)
 		.map((id) => ({
 			id,
-			nombre: name(id + 1),
+			name: name(id + 1),
 			color: TEAM_COLORS[id % TEAM_COLORS.length],
-			vidaCompartida: a.vidaCompartida ? startingLife : null,
+			sharedLife: a.sharedLife ? startingLife : null,
 		}));
 }
 
@@ -143,34 +143,33 @@ export function buildConfig(
 	heroes?: string,
 ): TableConfig {
 	const variants = variantsFrom(a, seats.length);
-	const options = factoryOptions(a.formato, seats.length, variants.equipos);
-	const byTeams = a.modo === "equipos";
+	const options = factoryOptions(a.format, seats.length, variants.teams);
+	const byTeams = a.mode === "equipos";
 	const archenemySide = variants.archenemy;
 	const players: TablePlayer[] = seats.map((s, i) => ({
 		deckId: s.deckId,
-		nombre: s.nombre.trim(),
+		name: s.name.trim(),
 		color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-		lista: s.lista,
-		equipo:
+		list: s.list,
+		team:
 			archenemySide !== null
 				? i === archenemySide
 					? undefined
 					: 0
-				: byTeams && s.equipo !== null
-					? s.equipo
+				: byTeams && s.team !== null
+					? s.team
 					: undefined,
 	}));
 	return {
-		jugadores: players,
-		formato: a.formato,
-		variantes: variants,
-		opciones: options,
-		intensidad: "apagado",
-		equipos: teamsOf(seats, a, options.vidaInicial, name, heroes),
-		primero: a.primero !== null && a.primero < seats.length ? a.primero : undefined,
+		players: players,
+		format: a.format,
+		variants: variants,
+		options: options,
+		intensity: "off",
+		teams: teamsOf(seats, a, options.startingLife, name, heroes),
+		first: a.first !== null && a.first < seats.length ? a.first : undefined,
 		// A match needs an opponent and a format with a sideboard.
-		alMejorDe:
-			a.alMejorDe > 1 && seats.length >= 2 && hasSideboard(a.formato) ? a.alMejorDe : undefined,
+		bestOf: a.bestOf > 1 && seats.length >= 2 && hasSideboard(a.format) ? a.bestOf : undefined,
 	};
 }
 
@@ -223,8 +222,8 @@ export function settingsAfterReorder(a: LocalSettings, order: number[]): LocalSe
 	const next = (oldIndex: number) => Math.max(0, order.indexOf(oldIndex));
 	return {
 		...a,
-		primero: a.primero === null ? null : next(a.primero),
-		archienemigo: next(a.archienemigo),
+		first: a.first === null ? null : next(a.first),
+		archenemy: next(a.archenemy),
 	};
 }
 
@@ -233,7 +232,7 @@ export function settingsAfterRemove(a: LocalSettings, i: number): LocalSettings 
 	const shiftDown = (v: number) => (v > i ? v - 1 : v);
 	return {
 		...a,
-		primero: a.primero === null || a.primero === i ? null : shiftDown(a.primero),
-		archienemigo: a.archienemigo === i ? 0 : shiftDown(a.archienemigo),
+		first: a.first === null || a.first === i ? null : shiftDown(a.first),
+		archenemy: a.archenemy === i ? 0 : shiftDown(a.archenemy),
 	};
 }

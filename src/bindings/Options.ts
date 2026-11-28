@@ -2,16 +2,16 @@
 import type { Assists } from "./Assists";
 import type { MulliganMode } from "./MulliganMode";
 
-export type Options = { vidaInicial: number, manoInicial: number, mulligan: MulliganMode, 
+export type Options = { startingLife: number, startingHand: number, mulligan: MulliganMode, 
 /**
  * The first to play does not draw on their first turn.
  */
-primeroNoRoba: boolean, ayudas: Assists, limiteVeneno: number, limiteComandante: number, 
+firstPlayerSkipsDraw: boolean, assists: Assists, poisonLimit: number, commanderDamageLimit: number, 
 /**
  * Anyone moves anyone's cards (like at a real table). By default, each their own
  * (Q-A1).
  */
-todosTocanTodo: boolean, 
+everyoneTouchesEverything: boolean, 
 /**
  * On the battlefield you only touch what you control: someone else's, with "Take
  * control" (it goes into the log) and, once yours, it is yours (for its owner too).
@@ -19,4 +19,4 @@ todosTocanTodo: boolean,
  * It is what is used over the network; by default, off (local table and solo play).
  * Games saved before do not carry it: off.
  */
-campoAjenoProtegido: boolean, };
+othersBattlefieldProtected: boolean, };

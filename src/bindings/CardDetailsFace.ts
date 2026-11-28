@@ -3,4 +3,4 @@
 /**
  * A face of the details. `image` is the protocol fingerprint (`/t/<huella>`).
  */
-export type CardDetailsFace = { nombre: string, nombreImpreso: string | null, coste: string | null, tipo: string | null, tipoImpreso: string | null, texto: string | null, textoImpreso: string | null, ambientacion: string | null, fuerza: string | null, resistencia: string | null, lealtad: string | null, defensa: string | null, artista: string | null, imagen: string | null, };
+export type CardDetailsFace = { name: string, printedName: string | null, cost: string | null, kind: string | null, printedType: string | null, text: string | null, printedText: string | null, flavorText: string | null, power: string | null, toughness: string | null, loyalty: string | null, defense: string | null, artist: string | null, image: string | null, };

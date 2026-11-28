@@ -1,6 +1,6 @@
-import type { EleccionPasar } from "@/bindings/EleccionPasar";
-import type { ResolucionPasar } from "@/bindings/ResolucionPasar";
 import type { ReviewedDeck } from "@/bindings/ReviewedDeck";
+import type { TransferChoice } from "@/bindings/TransferChoice";
+import type { TransferResolution } from "@/bindings/TransferResolution";
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -15,13 +15,13 @@ import { type Choice, formatBytes, optionsFor } from "./logic";
  * (`logic.ts` decides).
  */
 export function DeckOffer({
-	oferta: offer,
-	elegidos: chosen,
-	onCambio: onUpdate,
+	offer,
+	chosen,
+	onChange: onUpdate,
 }: {
-	oferta: ReviewedDeck[];
-	elegidos: Choice[];
-	onCambio: (i: number, e: Choice) => void;
+	offer: ReviewedDeck[];
+	chosen: Choice[];
+	onChange: (i: number, e: Choice) => void;
 }) {
 	return (
 		<ul className="flex flex-col gap-2.5 p-1">
@@ -29,8 +29,8 @@ export function DeckOffer({
 				<li key={i}>
 					<DeckTile
 						deck={d}
-						elegido={chosen[i] ?? { eleccion: "conProxies", resolucion: null }}
-						onCambio={(e) => onUpdate(i, e)}
+						chosen={chosen[i] ?? { choice: "withProxies", resolution: null }}
+						onChange={(e) => onUpdate(i, e)}
 					/>
 				</li>
 			))}
@@ -40,33 +40,33 @@ export function DeckOffer({
 
 function DeckTile({
 	deck,
-	elegido: chosen,
-	onCambio: onUpdate,
+	chosen,
+	onChange: onUpdate,
 }: {
 	deck: ReviewedDeck;
-	elegido: Choice;
-	onCambio: (e: Choice) => void;
+	chosen: Choice;
+	onChange: (e: Choice) => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().tamano === "movil";
+	const mobile = useFormFactor().size === "movil";
 	const d = deck.deck;
-	const accepts = chosen.eleccion !== "no";
-	const optionName = (o: EleccionPasar) =>
-		o === "conProxies"
+	const accepts = chosen.choice !== "no";
+	const optionName = (o: TransferChoice) =>
+		o === "withProxies"
 			? d.proxies
 				? t("With proxies ({peso})", {
-						peso: `${d.optimizado ? "≈ " : ""}${formatBytes(d.tamano, lang)}`,
+						peso: `${d.optimized ? "≈ " : ""}${formatBytes(d.size, lang)}`,
 					})
-				: t("Receive it ({peso})", { peso: formatBytes(d.tamano, lang) })
-			: o === "soloOriginales"
-				? t("Original cards only ({peso})", { peso: formatBytes(d.tamanoOriginales, lang) })
+				: t("Receive it ({peso})", { peso: formatBytes(d.size, lang) })
+			: o === "originalsOnly"
+				? t("Original cards only ({peso})", { peso: formatBytes(d.originalsSize, lang) })
 				: t("No");
 	return (
 		<div className={cn("rounded-xl border p-2.5", !accepts && "opacity-70")}>
 			<div className="flex gap-2.5">
-				{d.portada ? (
+				{d.cover ? (
 					<img
-						src={`data:image/jpeg;base64,${d.portada}`}
+						src={`data:image/jpeg;base64,${d.cover}`}
 						alt=""
 						className="h-14 w-10 shrink-0 rounded-[4px] object-cover"
 					/>
@@ -76,9 +76,9 @@ function DeckTile({
 					</div>
 				)}
 				<div className="min-w-0 flex-1">
-					<div className="truncate text-sm font-medium">{d.nombre}</div>
+					<div className="truncate text-sm font-medium">{d.name}</div>
 					<div className="text-muted-foreground">
-						{t("{n} cards", { n: d.cartas })}
+						{t("{n} cards", { n: d.cards })}
 						{d.proxies ? ` · ${t("with proxies")}` : ""}
 					</div>
 				</div>
@@ -87,8 +87,8 @@ function DeckTile({
 				type="single"
 				variant="outline"
 				size="sm"
-				value={chosen.eleccion}
-				onValueChange={(v) => v && onUpdate({ ...chosen, eleccion: v as EleccionPasar })}
+				value={chosen.choice}
+				onValueChange={(v) => v && onUpdate({ ...chosen, choice: v as TransferChoice })}
 				className={cn("mt-2 w-full", mobile ? "flex-col" : "flex-wrap")}
 				aria-label={t("What to do with this deck")}
 			>
@@ -102,12 +102,12 @@ function DeckTile({
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
-			{deck.conflicto && accepts && (
+			{deck.conflict && accepts && (
 				<ConflictChoice
 					deck={deck}
-					resolucion={chosen.resolucion}
-					onCambio={(r) => onUpdate({ ...chosen, resolucion: r })}
-					onCancelar={() => onUpdate({ eleccion: "no", resolucion: null })}
+					resolution={chosen.resolution}
+					onChange={(r) => onUpdate({ ...chosen, resolution: r })}
+					onCancel={() => onUpdate({ choice: "no", resolution: null })}
 				/>
 			)}
 		</div>
@@ -117,28 +117,28 @@ function DeckTile({
 /** “You already have this deck”: which one is more recent and what to do with the one here. */
 function ConflictChoice({
 	deck,
-	resolucion: resolution,
-	onCambio: onUpdate,
-	onCancelar: onCancel,
+	resolution,
+	onChange: onUpdate,
+	onCancel,
 }: {
 	deck: ReviewedDeck;
-	resolucion: ResolucionPasar | null;
-	onCambio: (r: ResolucionPasar) => void;
+	resolution: TransferResolution | null;
+	onChange: (r: TransferResolution) => void;
 	/** “Cancel”: this deck is not received. */
-	onCancelar: () => void;
+	onCancel: () => void;
 }) {
 	const { t, lang } = useLang();
-	const mobile = useFormFactor().tamano === "movil";
-	const c = deck.conflicto;
+	const mobile = useFormFactor().size === "movil";
+	const c = deck.conflict;
 	if (!c) return null;
 	const formatDate = (ms: number) =>
 		new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 	const who =
-		c.masReciente === "aqui"
+		c.newer === "here"
 			? t("The one here is more recent.")
-			: c.masReciente === "llega"
+			: c.newer === "incoming"
 				? t("The incoming one is more recent.")
-				: c.masReciente === "igual"
+				: c.newer === "same"
 					? t("It's the same version.")
 					: "";
 	return (
@@ -147,10 +147,10 @@ function ConflictChoice({
 				<Icon icon="lucide:triangle-alert" className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
 				<div>
 					<div className="font-medium">
-						{t("You already have this deck: “{nombre}”.", { nombre: c.nombre })}
+						{t("You already have this deck: “{nombre}”.", { nombre: c.name })}
 					</div>
 					<div className="text-muted-foreground">
-						{t("Last changed on {fecha}.", { fecha: formatDate(c.actualizado) })} {who}
+						{t("Last changed on {fecha}.", { fecha: formatDate(c.updatedAt) })} {who}
 					</div>
 				</div>
 			</div>
@@ -161,19 +161,19 @@ function ConflictChoice({
 				value={resolution ?? ""}
 				onValueChange={(v) => {
 					if (v === "cancelar") onCancel();
-					else if (v) onUpdate(v as ResolucionPasar);
+					else if (v) onUpdate(v as TransferResolution);
 				}}
 				className={cn("w-full", mobile ? "flex-col" : "flex-wrap")}
 				aria-label={t("What to do with the one here")}
 			>
 				<ToggleGroupItem
-					value="reemplazar"
+					value="replace"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
 					{t("Replace the one here")}
 				</ToggleGroupItem>
 				<ToggleGroupItem
-					value="guardarLosDos"
+					value="keepBoth"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
 					{t("Keep both")}
@@ -185,14 +185,14 @@ function ConflictChoice({
 					{t("Cancel")}
 				</ToggleGroupItem>
 			</ToggleGroup>
-			{resolution === "reemplazar" && (
+			{resolution === "replace" && (
 				<p className="text-[11px] leading-snug text-muted-foreground">
 					{t(
 						"Your deck stays with its tags, favorite, notes, language and games; it takes the cards, the play lists and the cover from the incoming one.",
 					)}
 				</p>
 			)}
-			{resolution === "reemplazar" && deck.deck.optimizado && (
+			{resolution === "replace" && deck.deck.optimized && (
 				<p className="text-[11px] leading-snug text-amber-500">
 					{t(
 						"This deck arrives compressed: if you replace yours, you may lose its original images. To keep them, choose “Keep both” or ask for it in “Original quality”.",

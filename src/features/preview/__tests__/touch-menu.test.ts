@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { tapOpensMenu } from "../touch-menu";
 
 const base = {
-	tactil: true,
-	estabaSeleccionada: true,
-	hueco: false,
-	modificador: false,
+	touch: true,
+	wasSelected: true,
+	slot: false,
+	modifier: false,
 	toques: 1,
 };
 
@@ -15,15 +15,15 @@ describe("tapOpensMenu", () => {
 	});
 
 	it("the first tap only selects", () => {
-		expect(tapOpensMenu({ ...base, estabaSeleccionada: false })).toBe(false);
+		expect(tapOpensMenu({ ...base, wasSelected: false })).toBe(false);
 	});
 
 	it("with a mouse nothing changes", () => {
-		expect(tapOpensMenu({ ...base, tactil: false })).toBe(false);
+		expect(tapOpensMenu({ ...base, touch: false })).toBe(false);
 	});
 
 	it("an empty slot opens “Add card”, not the menu", () => {
-		expect(tapOpensMenu({ ...base, hueco: true })).toBe(false);
+		expect(tapOpensMenu({ ...base, slot: true })).toBe(false);
 	});
 
 	it("the second tap of a double tap opens the editor, not the menu", () => {
@@ -31,6 +31,6 @@ describe("tapOpensMenu", () => {
 	});
 
 	it("with Ctrl or Shift it is a multiple selection", () => {
-		expect(tapOpensMenu({ ...base, modificador: true })).toBe(false);
+		expect(tapOpensMenu({ ...base, modifier: true })).toBe(false);
 	});
 });

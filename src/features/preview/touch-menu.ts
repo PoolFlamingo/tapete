@@ -21,11 +21,11 @@ export function openContextMenu(el: Element, x: number, y: number) {
  * of a double tap (which opens the card editor).
  */
 export function tapOpensMenu(o: {
-	tactil: boolean;
-	estabaSeleccionada: boolean;
-	hueco: boolean;
-	modificador: boolean;
+	touch: boolean;
+	wasSelected: boolean;
+	slot: boolean;
+	modifier: boolean;
 	toques: number;
 }): boolean {
-	return o.tactil && o.estabaSeleccionada && !o.hueco && !o.modificador && o.toques < 2;
+	return o.touch && o.wasSelected && !o.slot && !o.modifier && o.toques < 2;
 }

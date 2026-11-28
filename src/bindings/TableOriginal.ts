@@ -13,9 +13,9 @@ scryfallId: string,
 /**
  * The requested language (Scryfall code).
  */
-idioma: string, 
+language: string, 
 /**
  * Its faces in the requested language or, if it does not exist, in English. Empty: there is
  * no other printing and the card stays as it is.
  */
-caras: Array<ImageRef>, };
+faces: Array<ImageRef>, };

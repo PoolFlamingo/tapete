@@ -13,33 +13,33 @@ import { cn } from "@/lib/utils";
 import { useDeck } from "@/stores/deck-store";
 import { type CardGroup, type DesignState, stateOf } from "./groups";
 
-const STATES: Record<DesignState, { clase: string }> = {
-	sinVincular: { clase: "bg-muted text-muted-foreground" },
-	sinDiseno: { clase: "bg-muted text-foreground/70" },
-	borrador: { clase: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-	listo: { clase: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+const STATES: Record<DesignState, { className: string }> = {
+	sinVincular: { className: "bg-muted text-muted-foreground" },
+	sinDiseno: { className: "bg-muted text-foreground/70" },
+	borrador: { className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+	listo: { className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
 };
 
 /** The name a card is shown with: the design's one in the deck language and, without it, the
  *  Spanish or the original one. */
 export function nameOf(g: CardGroup, lang: DesignLang, unnamed: string): string {
-	const c = g.cartas[0];
+	const c = g.cards[0];
 	const texts = c?.design?.faces[0]?.texts;
 	return (texts && textsFor(texts, lang).name) || texts?.es.name || c?.meta.name || unnamed;
 }
 
 /** The deck's cards, one row per card (with its copies), and their status. */
 export function CardList({
-	grupos: groups,
-	elegido: picked,
-	onElegir: onPick,
+	groups,
+	chosen: picked,
+	onPick,
 }: {
-	grupos: CardGroup[];
-	elegido: string | null;
-	onElegir: (g: CardGroup) => void;
+	groups: CardGroup[];
+	chosen: string | null;
+	onPick: (g: CardGroup) => void;
 }) {
 	const { t } = useLang();
-	const { tactil: isTouch } = useFormFactor();
+	const { touch: isTouch } = useFormFactor();
 	const settings = useDeck((s) => s.deck?.settings);
 	const lang = settings?.designLang ?? "es";
 	const [filter, setFilter] = useState("");
@@ -53,7 +53,7 @@ export function CardList({
 		const f = filter.trim().toLowerCase();
 		if (!f) return groups;
 		return groups.filter((g) => {
-			const c = g.cartas[0];
+			const c = g.cards[0];
 			const texts = c?.design?.faces[0]?.texts;
 			// The name in any of the design's languages.
 			const names = [c?.meta.name, ...Object.values(texts ?? {}).map((x) => x?.name)];
@@ -82,7 +82,7 @@ export function CardList({
 			<ScrollArea className="min-h-0 flex-1">
 				<ul className="flex flex-col gap-1 p-1 pr-2.5">
 					{visibleItems.map((g) => {
-						const c = g.cartas[0];
+						const c = g.cards[0];
 						if (!c) return null;
 						const state = stateOf(g);
 						const name = nameOf(g, lang, t("Unnamed card"));
@@ -93,7 +93,7 @@ export function CardList({
 								disabled={state === "sinVincular"}
 								className={cn(
 									"flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55",
-									picked === g.clave && "bg-muted ring-1 ring-primary/50",
+									picked === g.key && "bg-muted ring-1 ring-primary/50",
 								)}
 							>
 								<div className="aspect-[63/88] w-9 shrink-0 overflow-hidden rounded-[3px] bg-muted">
@@ -119,13 +119,13 @@ export function CardList({
 										<span
 											className={cn(
 												"rounded px-1.5 py-px text-[10px] font-medium",
-												STATES[state].clase,
+												STATES[state].className,
 											)}
 										>
 											{label[state]}
 										</span>
-										{g.cartas.length > 1 && (
-											<span className="text-[10px] text-muted-foreground">×{g.cartas.length}</span>
+										{g.cards.length > 1 && (
+											<span className="text-[10px] text-muted-foreground">×{g.cards.length}</span>
 										)}
 									</div>
 								</div>
@@ -142,7 +142,7 @@ export function CardList({
 									"Link it to its Scryfall card first (right-click in the deck → “Link to a card…”).",
 								);
 						return (
-							<li key={g.clave}>
+							<li key={g.key}>
 								{state === "sinVincular" ? (
 									<div className="flex items-center gap-1">
 										<WithTooltip content={unlinked}>

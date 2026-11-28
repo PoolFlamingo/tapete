@@ -4,8 +4,8 @@
  * What a deck package weighs and whether it has proxies (to choose when
  * sharing it).
  */
-export type PackageInfo = { proxies: boolean, tamano: number, 
+export type PackageInfo = { proxies: boolean, size: number, 
 /**
  * What it would weigh optimized (an estimate).
  */
-tamanoOptimizado: number, tamanoOriginales: number, };
+optimizedSize: number, originalsSize: number, };

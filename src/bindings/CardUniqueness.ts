@@ -3,4 +3,4 @@
 /**
  * How many times each card appears in the results.
  */
-export type CardUniqueness = "cartas" | "arte" | "impresiones";
+export type CardUniqueness = "cards" | "art" | "printings";

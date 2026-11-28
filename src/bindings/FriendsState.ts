@@ -11,15 +11,15 @@ export type FriendsState = {
 /**
  * The person accepted using the server (D0).
  */
-activo: boolean, 
+active: boolean, 
 /**
  * My friend code (`TAP-XXXX-XXXX`), if already registered.
  */
-codigo: string | null, 
+code: string | null, 
 /**
  * My identity (for the QR and the safety number).
  */
-clave: string, amigos: Array<FriendView>, recibidas: Array<RequestView>, enviadas: Array<RequestView>, bloqueados: Array<string>, avisos: Array<NoticeView>, 
+key: string, friends: Array<FriendView>, incoming: Array<RequestView>, outgoing: Array<RequestView>, blocked: Array<string>, notices: Array<NoticeView>, 
 /**
  * The last failure talking to the server (cleared by the next one that goes well).
  */
@@ -27,4 +27,4 @@ error: AppError | null,
 /**
  * When the last good sync was (ms).
  */
-sincronizado: number | null, };
+syncedAt: number | null, };

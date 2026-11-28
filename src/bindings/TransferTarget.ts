@@ -3,4 +3,4 @@
 /**
  * Who it is sent to.
  */
-export type DestinoPasar = { "tipo": "cerca", id: string, } | { "tipo": "codigo", texto: string, };
+export type TransferTarget = { "type": "nearby", id: string, } | { "type": "code", text: string, };

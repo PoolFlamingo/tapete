@@ -36,7 +36,7 @@ export async function resolveDecklist(
 	const ui = useUi.getState();
 	const job = useJob.getState();
 	if (job.actual) throw { code: "Busy", params: {} };
-	job.empezar("resolver", t(PHASES.lookup));
+	job.start("resolver", t(PHASES.lookup));
 	try {
 		const { jobId, fin: finished } = await runJob(
 			"resolve://progress",
@@ -51,7 +51,7 @@ export async function resolveDecklist(
 					},
 				}),
 			(p) =>
-				useJob.getState().avanzar(t(PHASES[p.progress.phase]), p.progress.done, p.progress.total),
+				useJob.getState().advance(t(PHASES[p.progress.phase]), p.progress.done, p.progress.total),
 		);
 		useJob.getState().setId(jobId);
 		const d = await finished;
@@ -61,14 +61,14 @@ export async function resolveDecklist(
 		}
 		return d.result;
 	} finally {
-		useJob.getState().terminar();
+		useJob.getState().finish();
 	}
 }
 
 export function cancelJob() {
 	const a = useJob.getState().actual;
 	if (!a?.jobId) return;
-	void call(a.tipo === "exportar" ? "export_cancel" : "job_cancel", { jobId: a.jobId });
+	void call(a.kind === "exportar" ? "export_cancel" : "job_cancel", { jobId: a.jobId });
 }
 
 function warnUnresolved(r: ResolveResult, t: T): string | null {
@@ -92,24 +92,24 @@ export async function loadList(
 ): Promise<string | null> {
 	const list = await call("parse_decklist", { text: text });
 	if (list.cardCount === 0) {
-		useUi.getState().anunciar(t("The list has no cards"));
+		useUi.getState().announce(t("The list has no cards"));
 		return null;
 	}
 	const r = await resolveDecklist(list, t);
 	if (!r) {
-		useUi.getState().anunciar(t("Cancelled: nothing was changed"));
+		useUi.getState().announce(t("Cancelled: nothing was changed"));
 		return null;
 	}
 	const deck = useDeck.getState();
 	if (mode === "reemplazar") {
-		deck.aplicar(() => ({ cards: r.cards }));
-		useUi.getState().seleccionar([], null);
+		deck.apply(() => ({ cards: r.cards }));
+		useUi.getState().select([], null);
 	} else {
-		deck.setCartas((c) => insertCards(c, r.cards));
+		deck.setCards((c) => insertCards(c, r.cards));
 	}
 	useUi
 		.getState()
-		.anunciar(
+		.announce(
 			mode === "reemplazar"
 				? t("{n} cards loaded", { n: r.cards.length })
 				: t("{n} cards added", { n: r.cards.length }),
@@ -121,14 +121,14 @@ export async function loadList(
 export async function reapplyLanguage(t: T): Promise<string | null> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return null;
-	const { lista: list, ids } = listToReapply(deck.cards);
+	const { list, ids } = listToReapply(deck.cards);
 	if (ids.length === 0) {
-		useUi.getState().anunciar(t("There are no unlocked Scryfall cards"));
+		useUi.getState().announce(t("There are no unlocked Scryfall cards"));
 		return null;
 	}
 	const r = await resolveDecklist(list, t, { addTokens: false });
 	if (!r) return null;
-	useDeck.getState().setCartas((c) =>
+	useDeck.getState().setCards((c) =>
 		applyReapplied(
 			c,
 			ids,
@@ -136,7 +136,7 @@ export async function reapplyLanguage(t: T): Promise<string | null> {
 			r.unresolved.map((u) => u.lineNo),
 		),
 	);
-	useUi.getState().anunciar(t("Language reapplied to {n} cards", { n: r.cards.length }));
+	useUi.getState().announce(t("Language reapplied to {n} cards", { n: r.cards.length }));
 	return warnUnresolved(r, t);
 }
 
@@ -155,19 +155,19 @@ export async function chooseImages(t: T, multiple = true) {
 
 /** Creates custom cards from disk paths (dialog or drag and drop). */
 export async function addCustomImages(paths: string[], t: T, en?: number) {
-	if (paths[0]) remember("importar", paths[0]);
+	if (paths[0]) remember("import", paths[0]);
 	const images = await call("blob_import_files", { paths: paths });
 	const fresh: DeckCard[] = images.map((img, i) => customCard(img, nameFromFile(paths[i])));
-	useDeck.getState().setCartas((c) => insertCards(c, fresh, en));
-	useUi.getState().anunciar(t("{n} custom images added", { n: fresh.length }));
+	useDeck.getState().setCards((c) => insertCards(c, fresh, en));
+	useUi.getState().announce(t("{n} custom images added", { n: fresh.length }));
 }
 
 export async function uploadCustomCards(t: T) {
 	const r = await chooseImages(t);
 	if (!r) return;
 	const fresh = r.imagenes.map((img, i) => customCard(img, nameFromFile(r.rutas[i])));
-	useDeck.getState().setCartas((c) => insertCards(c, fresh));
-	useUi.getState().anunciar(t("{n} custom images added", { n: fresh.length }));
+	useDeck.getState().setCards((c) => insertCards(c, fresh));
+	useUi.getState().announce(t("{n} custom images added", { n: fresh.length }));
 }
 
 /** “Upload backs”: the first one becomes the deck's default back. */
@@ -175,12 +175,12 @@ export async function uploadCardBack(t: T) {
 	const r = await chooseImages(t, false);
 	const img = r?.imagenes[0];
 	if (!img) return;
-	useDeck.getState().aplicar(() => ({ defaultBack: img }));
-	useUi.getState().anunciar(t("Deck back changed"));
+	useDeck.getState().apply(() => ({ defaultBack: img }));
+	useUi.getState().announce(t("Deck back changed"));
 }
 
 export async function genericCardBack(t: T) {
 	const img = await call("blob_generic_back", {});
-	useDeck.getState().aplicar(() => ({ defaultBack: img }));
-	useUi.getState().anunciar(t("Generic back restored"));
+	useDeck.getState().apply(() => ({ defaultBack: img }));
+	useUi.getState().announce(t("Generic back restored"));
 }

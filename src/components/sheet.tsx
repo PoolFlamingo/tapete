@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
  * the top layer, `lib/back.ts`) and the question on leaving if something has been typed.
  */
 export function Sheet({
-	lado: side = "abajo",
+	side = "abajo",
 	className,
 	...props
-}: ComponentProps<typeof DialogContent> & { lado?: "abajo" | "derecha" }) {
+}: ComponentProps<typeof DialogContent> & { side?: "abajo" | "derecha" }) {
 	return (
 		<DialogContent
 			className={cn(

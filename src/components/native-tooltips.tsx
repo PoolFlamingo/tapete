@@ -70,8 +70,8 @@ function disableTitlesInTree(root: Element) {
 
 interface ActiveTooltip {
 	el: Element;
-	texto: string;
-	caja: DOMRect;
+	text: string;
+	box: DOMRect;
 }
 
 export function NativeTooltips() {
@@ -126,7 +126,7 @@ export function NativeTooltips() {
 				pending.current = null;
 				const text = el.getAttribute(ATTRIBUTE);
 				if (!text || !el.isConnected || current.current !== el) return;
-				setActive({ el, texto: text, caja: el.getBoundingClientRect() });
+				setActive({ el, text: text, box: el.getBoundingClientRect() });
 			}, TOOLTIP_DELAY);
 		};
 		// Leaving the window: the next element's `pointerover` never arrives.
@@ -151,7 +151,7 @@ export function NativeTooltips() {
 		};
 	}, []);
 
-	const bounds = active?.caja;
+	const bounds = active?.box;
 	return (
 		<Tooltip
 			open={active !== null}
@@ -175,7 +175,7 @@ export function NativeTooltips() {
 					}}
 				/>
 			</TooltipTrigger>
-			<TooltipContent className="max-w-96">{active?.texto}</TooltipContent>
+			<TooltipContent className="max-w-96">{active?.text}</TooltipContent>
 		</Tooltip>
 	);
 }

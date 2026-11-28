@@ -10,12 +10,12 @@ export type MatchView = {
 /**
  * The score; `None` if a single game is being played.
  */
-estado?: MatchState, 
+state?: MatchState, 
 /**
  * Who starts the next one (the one who lost), if known.
  */
-primero?: PlayerId, 
+first?: PlayerId, 
 /**
  * Who starts the current game and why (`None`: it was drawn).
  */
-empieza?: Starter, };
+starter?: Starter, };

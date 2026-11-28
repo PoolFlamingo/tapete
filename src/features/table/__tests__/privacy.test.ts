@@ -3,8 +3,8 @@ import { boardDeck, handHiddenByTurn, nextToRespond, showsIt, whoResponds } from
 
 const table = (active: number, mulligan = false, seats = [0, 1]) =>
 	({
-		asientos: seats,
-		general: { turno: { activo: active }, mulligan: mulligan ? {} : null },
+		seats: seats,
+		general: { turn: { active: active }, mulligan: mulligan ? {} : null },
 	}) as never;
 
 describe("the hand in a local game", () => {
@@ -23,13 +23,13 @@ describe("the hand in a local game", () => {
 
 describe("the playmat of each board", () => {
 	it("in a local game, that of its seat's deck", () => {
-		expect(boardDeck(["a", "b"], [0, 1], 1)).toBe("b");
-		expect(boardDeck(["a", "b"], [0, 1], 0)).toBe("a");
+		expect(boardDeck(["to", "b"], [0, 1], 1)).toBe("b");
+		expect(boardDeck(["to", "b"], [0, 1], 0)).toBe("to");
 	});
 	it("over the network, only your own (the others' arrive empty), whether host or guest", () => {
 		// The host (seat 0).
-		expect(boardDeck(["a", ""], [0, 1], 0)).toBe("a");
-		expect(boardDeck(["a", ""], [0, 1], 1)).toBeNull();
+		expect(boardDeck(["to", ""], [0, 1], 0)).toBe("to");
+		expect(boardDeck(["to", ""], [0, 1], 1)).toBeNull();
 		// A guest (seat 1).
 		expect(boardDeck(["", "b"], [0, 1], 1)).toBe("b");
 		expect(boardDeck(["", "b"], [0, 1], 0)).toBeNull();
@@ -46,10 +46,10 @@ describe("responding outside your turn", () => {
 
 	const together = (active: number, eliminatedIds: number[] = []) =>
 		({
-			asientos: [0, 1, 2, 3],
-			general: { turno: { activo: active } },
-			jugadores: Object.fromEntries(
-				[0, 1, 2, 3].map((j) => [j, { eliminado: eliminatedIds.includes(j) ? {} : null }]),
+			seats: [0, 1, 2, 3],
+			general: { turn: { active: active } },
+			players: Object.fromEntries(
+				[0, 1, 2, 3].map((j) => [j, { eliminated: eliminatedIds.includes(j) ? {} : null }]),
 			),
 		}) as never;
 
@@ -61,17 +61,17 @@ describe("responding outside your turn", () => {
 		expect(whoResponds(together(0, [1, 3]))).toEqual([2]);
 	});
 	it("without a turn there is nobody to respond", () => {
-		expect(whoResponds({ asientos: [0, 1], general: null, jugadores: {} } as never)).toEqual([]);
+		expect(whoResponds({ seats: [0, 1], general: null, players: {} } as never)).toEqual([]);
 	});
 });
 
 describe("the respond shortcut with several players", () => {
 	const table4 = (me: number, active = 0) =>
 		({
-			yo: me,
-			asientos: [0, 1, 2, 3],
-			general: { turno: { activo: active } },
-			jugadores: Object.fromEntries([0, 1, 2, 3].map((j) => [j, { eliminado: null }])),
+			me: me,
+			seats: [0, 1, 2, 3],
+			general: { turn: { active: active } },
+			players: Object.fromEntries([0, 1, 2, 3].map((j) => [j, { eliminated: null }])),
 		}) as never;
 
 	it("from the turn player goes to the first one who can respond", () => {
@@ -86,24 +86,25 @@ describe("the respond shortcut with several players", () => {
 });
 
 describe("who shows or covers a card (like `resolve::shows_it`)", () => {
-	const m = (everyone = false) => ({ yo: 0, opciones: { todosTocanTodo: everyone } }) as never;
+	const m = (everyone = false) =>
+		({ me: 0, options: { everyoneTouchesEverything: everyone } }) as never;
 	const card = (zone: string, player: number, extra: Record<string, unknown> = {}) =>
 		({
-			zona: { tipo: "de", zona: zone, jugador: player },
-			dueno: player,
-			controlador: player,
-			bocaAbajo: false,
+			zone: { type: "owned", zone: zone, player: player },
+			owner: player,
+			controller: player,
+			faceDown: false,
 			...extra,
 		}) as never;
 	it("the one in my hand, me; the one in someone else's hand, even if shown to me, no", () => {
-		expect(showsIt(m(), card("mano", 0))).toBe(true);
-		expect(showsIt(m(), card("mano", 1))).toBe(false);
+		expect(showsIt(m(), card("hand", 0))).toBe(true);
+		expect(showsIt(m(), card("hand", 1))).toBe(false);
 	});
 	it("the face-down one on the battlefield, whoever controls it", () => {
-		expect(showsIt(m(), card("campo", 1, { bocaAbajo: true }))).toBe(false);
-		expect(showsIt(m(), card("campo", 1, { bocaAbajo: true, controlador: 0 }))).toBe(true);
+		expect(showsIt(m(), card("battlefield", 1, { faceDown: true }))).toBe(false);
+		expect(showsIt(m(), card("battlefield", 1, { faceDown: true, controller: 0 }))).toBe(true);
 	});
 	it("with «everyone touches everything», anyone", () => {
-		expect(showsIt(m(true), card("mano", 1))).toBe(true);
+		expect(showsIt(m(true), card("hand", 1))).toBe(true);
 	});
 });

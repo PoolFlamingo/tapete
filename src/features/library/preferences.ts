@@ -1,53 +1,52 @@
 import { createContext, useContext } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
+import { readUpgraded, upgradeLibraryPrefs } from "@/lib/stored-prefs";
 import { EMPTY_FILTERS, type Filters, type GroupBy, type SortOrder } from "./organize";
 
 /** How the library looks: remembered on this device. */
 export type LibraryPrefs = {
-	vista: "cuadricula" | "lista";
-	orden: SortOrder;
-	ascendente: boolean;
-	agrupar: GroupBy;
+	view: "grid" | "list";
+	sort: SortOrder;
+	ascending: boolean;
+	groupBy: GroupBy;
 	/** Size of the tiles in the grid. */
-	tamano: "s" | "m" | "l";
-	lateral: boolean;
-	favoritosArriba: boolean;
+	size: "s" | "m" | "l";
+	sidebar: boolean;
+	favoritesFirst: boolean;
 };
 
 const STORAGE_KEY = "proxybuilder.biblioteca";
 const PLAY_STORAGE_KEY = "proxybuilder.jugar";
 
 export const DEFAULT_PREFS: LibraryPrefs = {
-	vista: "cuadricula",
-	orden: "modificado",
-	ascendente: false,
-	agrupar: "ninguno",
-	tamano: "m",
-	lateral: true,
-	favoritosArriba: true,
+	view: "grid",
+	sort: "modified",
+	ascending: false,
+	groupBy: "none",
+	size: "m",
+	sidebar: true,
+	favoritesFirst: true,
 };
 
 function readStored(key: string): LibraryPrefs {
 	try {
-		const raw = localStorage.getItem(key);
-		return raw
-			? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<LibraryPrefs>) }
-			: DEFAULT_PREFS;
+		const saved = readUpgraded(key, upgradeLibraryPrefs);
+		return saved ? { ...DEFAULT_PREFS, ...(saved as Partial<LibraryPrefs>) } : DEFAULT_PREFS;
 	} catch {
 		return DEFAULT_PREFS;
 	}
 }
 
 type Store = LibraryPrefs & {
-	poner: (c: Partial<LibraryPrefs>) => void;
+	set: (c: Partial<LibraryPrefs>) => void;
 };
 
 function createPrefs(key: string) {
 	return create<Store>((set, get) => ({
 		...readStored(key),
-		poner: (c) => {
+		set: (c) => {
 			set(c);
-			const { poner: _, ...p } = get();
+			const { set: _, ...p } = get();
 			try {
 				localStorage.setItem(key, JSON.stringify(p));
 			} catch {
@@ -63,21 +62,21 @@ export const usePlayPrefs = createPrefs(PLAY_STORAGE_KEY);
 
 /** The natural direction of each sort order (on choosing it). */
 export function ascendingByDefault(o: SortOrder): boolean {
-	return o === "nombre" || o === "colores" || o === "coste";
+	return o === "name" || o === "colors" || o === "cost";
 }
 
 /** The current filters (not remembered between sessions). */
 type FiltersStore = {
-	filtros: Filters;
-	ponerFiltros: (c: Partial<Filters>) => void;
-	limpiar: () => void;
+	filters: Filters;
+	setFilters: (c: Partial<Filters>) => void;
+	clear: () => void;
 };
 
 function createFilters() {
 	return create<FiltersStore>((set) => ({
-		filtros: EMPTY_FILTERS,
-		ponerFiltros: (c) => set((s) => ({ filtros: { ...s.filtros, ...c } })),
-		limpiar: () => set({ filtros: EMPTY_FILTERS }),
+		filters: EMPTY_FILTERS,
+		setFilters: (c) => set((s) => ({ filters: { ...s.filters, ...c } })),
+		clear: () => set({ filters: EMPTY_FILTERS }),
 	}));
 }
 
@@ -90,21 +89,21 @@ export const usePlayFilters = createFilters();
  */
 export type Organizer = {
 	prefs: UseBoundStore<StoreApi<Store>>;
-	filtros: UseBoundStore<StoreApi<FiltersStore>>;
+	filters: UseBoundStore<StoreApi<FiltersStore>>;
 	/** Prefix of the tutorial anchors (`<x>-barra`…); without it, there are no anchors. */
-	ancla: string | null;
+	anchor: string | null;
 };
 
 export const LIBRARY_ORGANIZER: Organizer = {
 	prefs: useLibraryPrefs,
-	filtros: useLibraryFilters,
-	ancla: "biblioteca",
+	filters: useLibraryFilters,
+	anchor: "biblioteca",
 };
 
 export const PLAY_ORGANIZER: Organizer = {
 	prefs: usePlayPrefs,
-	filtros: usePlayFilters,
-	ancla: null,
+	filters: usePlayFilters,
+	anchor: null,
 };
 
 export const OrganizerContext = createContext<Organizer>(LIBRARY_ORGANIZER);
@@ -118,10 +117,10 @@ export function usePrefsSel<T>(f: (s: Store) => T): T {
 }
 
 export function useFilters(): FiltersStore {
-	return useContext(OrganizerContext).filtros();
+	return useContext(OrganizerContext).filters();
 }
 
 export function useAnchor(name: string): string | undefined {
-	const a = useContext(OrganizerContext).ancla;
+	const a = useContext(OrganizerContext).anchor;
 	return a ? `${a}-${name}` : undefined;
 }

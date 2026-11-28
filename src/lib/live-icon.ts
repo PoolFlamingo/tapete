@@ -11,10 +11,10 @@ import { call } from "@/lib/ipc";
 
 /** The same mixes as the gradient and the card of the `<Logo>`. */
 const MIXES: Record<keyof IconColorsHex, string> = {
-	claro: "color-mix(in oklab, var(--primary) 80%, black)",
-	medio: "color-mix(in oklab, var(--primary) 55%, black)",
-	oscuro: "color-mix(in oklab, var(--primary) 35%, black)",
-	figura: "color-mix(in oklab, var(--primary) 8%, white)",
+	light: "color-mix(in oklab, var(--primary) 80%, black)",
+	middle: "color-mix(in oklab, var(--primary) 55%, black)",
+	dark: "color-mix(in oklab, var(--primary) 35%, black)",
+	shape: "color-mix(in oklab, var(--primary) 8%, white)",
 };
 
 /**

@@ -29,18 +29,18 @@ import { changesCard, isLinked, link, unlink } from "./link";
  * the file's) or the whole card is read with OCR.
  */
 export function LinkDialog() {
-	const dialog = useUi((s) => s.dialogo);
-	const id = dialog?.tipo === "vincular" ? dialog.id : null;
+	const dialog = useUi((s) => s.dialog);
+	const id = dialog?.kind === "vincular" ? dialog.id : null;
 	const card = id ? cardById(id) : undefined;
 	return (
-		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{card && <Content carta={card} />}
+		<Dialog open={!!card} onOpenChange={(o) => !o && useUi.getState().open(null)}>
+			{card && <Content card={card} />}
 		</Dialog>
 	);
 }
 
-function Content({ carta: card }: { carta: DeckCard }) {
-	const { t, mensaje: message } = useLang();
+function Content({ card }: { card: DeckCard }) {
+	const { t, message } = useLang();
 	const settings = useDeck((s) => s.deck?.settings);
 	const linked = isLinked(card);
 	const [q, setQ] = useState(card.meta.name);
@@ -67,7 +67,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 			setResults(r.candidates);
 			if (ocr) {
 				setReadText(r.lines);
-				setFooterLanguage(r.pie?.idioma ?? null);
+				setFooterLanguage(r.footer?.language ?? null);
 				setOcrReady(true);
 			}
 			setChosen(r.candidates.find((c) => c.id === r.best) ?? r.candidates[0] ?? null);
@@ -93,12 +93,12 @@ function Content({ carta: card }: { carta: DeckCard }) {
 			const name = await link(card.id, c, footerLanguage);
 			useUi
 				.getState()
-				.anunciar(
+				.announce(
 					withoutDesign
 						? t("Linked to {carta}. Its previous design was removed.", { carta: name })
 						: t("Linked to {carta}", { carta: name }),
 				);
-			useUi.getState().abrir(null);
+			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
 			setBusy(null);
@@ -111,7 +111,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 			: null;
 
 	return (
-		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" ocupado={busy !== null}>
+		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" busy={busy !== null}>
 			<DialogHeader>
 				<DialogTitle>{t("Link to a card")}</DialogTitle>
 				<DialogDescription>
@@ -207,10 +207,10 @@ function Content({ carta: card }: { carta: DeckCard }) {
 								</p>
 							) : (
 								<CardGrid
-									cartas={results}
-									elegidas={new Set(chosen ? [chosen.id] : [])}
-									onElegir={(c) => setChosen(c)}
-									onDoble={(c) => {
+									cards={results}
+									chosen={new Set(chosen ? [chosen.id] : [])}
+									onPick={(c) => setChosen(c)}
+									onDouble={(c) => {
 										// Double click = choose it and link.
 										setChosen(c);
 										void accept(c);
@@ -228,7 +228,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 						variant="ghost"
 						onClick={() => {
 							unlink(card.id);
-							useUi.getState().abrir(null);
+							useUi.getState().open(null);
 						}}
 					>
 						<Icon icon="lucide:link-2-off" />

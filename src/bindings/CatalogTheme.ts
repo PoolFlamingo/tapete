@@ -3,15 +3,15 @@
 /**
  * A theme of the catalog, with its colors for the card.
  */
-export type CatalogTheme = { id: string, nombre: string, 
+export type CatalogTheme = { id: string, name: string, 
 /**
  * Background, primary, accent and text in light and in dark.
  */
-claro: Array<string>, oscuro: Array<string>, 
+light: Array<string>, dark: Array<string>, 
 /**
  * The main font (`font-sans`), by its name.
  */
-letra: string | null, 
+font: string | null, 
 /**
  * The CSS for trying it without installing it (without its fonts).
  */

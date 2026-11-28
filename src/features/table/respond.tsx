@@ -30,10 +30,10 @@ const STYLE = "h-7 gap-1 px-2 text-xs text-white hover:bg-white/10 hover:text-wh
  * want).
  */
 export function RespondButton({
-	compacto: compact = false,
+	compact = false,
 	className,
 }: {
-	compacto?: boolean;
+	compact?: boolean;
 	/** In the mobile bar, its size (`MOBILE_BUTTON`): the touch minimum would make it taller. */
 	className?: string;
 }) {
@@ -41,14 +41,14 @@ export function RespondButton({
 	// Upright, on mobile, the whole phrase does not fit in the bar: only the icon, and its name on holding.
 	const propsFor = (text: string) => (compact ? { "aria-label": text } : {});
 	const text = (phrase: string) => (compact ? null : phrase);
-	const online = useNet((s) => s.papel !== null);
-	const seats = useTable(useShallow((s) => s.asientos));
+	const online = useNet((s) => s.role !== null);
+	const seats = useTable(useShallow((s) => s.seats));
 	const general = useTable((s) => s.general);
-	const players = useTable((s) => s.jugadores);
+	const players = useTable((s) => s.players);
 	const viewing = useTable(boardOf);
-	const active = general?.turno.activo;
+	const active = general?.turn.active;
 	const who = useMemo(
-		() => whoResponds({ asientos: seats, general, jugadores: players }),
+		() => whoResponds({ seats: seats, general, players: players }),
 		[seats, general, players],
 	);
 	if (online || seats.length < 2 || general?.mulligan != null || active === undefined) {
@@ -64,10 +64,10 @@ export function RespondButton({
 						variant="secondary"
 						className={cn("h-7 gap-1 px-2 text-xs", className)}
 						onClick={() => void returnToTurn()}
-						{...propsFor(t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" }))}
+						{...propsFor(t("Back to {nombre}", { nombre: players[active]?.name ?? "" }))}
 					>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{text(t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" }))}
+						{text(t("Back to {nombre}", { nombre: players[active]?.name ?? "" }))}
 					</Button>
 				</WithTooltip>
 			);
@@ -81,17 +81,17 @@ export function RespondButton({
 							size="sm"
 							variant="secondary"
 							className={cn("h-7 gap-1 px-2 text-xs", className)}
-							{...propsFor(t("Responding as {nombre}", { nombre: players[viewing]?.nombre ?? "" }))}
+							{...propsFor(t("Responding as {nombre}", { nombre: players[viewing]?.name ?? "" }))}
 						>
 							<Icon icon="lucide:reply" className="size-3.5" />
-							{text(t("Responding as {nombre}", { nombre: players[viewing]?.nombre ?? "" }))}
+							{text(t("Responding as {nombre}", { nombre: players[viewing]?.name ?? "" }))}
 						</Button>
 					</DropdownMenuTrigger>
 				</WithTooltip>
 				<DropdownMenuContent align="center" className="z-[9000] w-56">
 					<DropdownMenuItem onSelect={() => void returnToTurn()}>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" })}
+						{t("Back to {nombre}", { nombre: players[active]?.name ?? "" })}
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuLabel>{t("Respond as…")}</DropdownMenuLabel>
@@ -112,10 +112,10 @@ export function RespondButton({
 					variant="ghost"
 					className={cn(STYLE, className)}
 					onClick={() => void respondAs(first)}
-					{...propsFor(t("Respond as {nombre}", { nombre: players[first]?.nombre ?? "" }))}
+					{...propsFor(t("Respond as {nombre}", { nombre: players[first]?.name ?? "" }))}
 				>
 					<Icon icon="lucide:reply" className="size-3.5" />
-					{text(t("Respond as {nombre}", { nombre: players[first]?.nombre ?? "" }))}
+					{text(t("Respond as {nombre}", { nombre: players[first]?.name ?? "" }))}
 				</Button>
 			</WithTooltip>
 		);
@@ -147,8 +147,8 @@ export function RespondButton({
 
 /** A menu entry: respond as this player, with the dot of their color. */
 function PlayerItem({ id }: { id: PlayerId }) {
-	const name = useTable((s) => s.jugadores[id]?.nombre ?? "");
-	const color = useTable((s) => s.jugadores[id]?.color);
+	const name = useTable((s) => s.players[id]?.name ?? "");
+	const color = useTable((s) => s.players[id]?.color);
 	return (
 		<DropdownMenuItem onSelect={() => void respondAs(id)}>
 			<span className="size-2 shrink-0 rounded-full" style={{ background: color }} />

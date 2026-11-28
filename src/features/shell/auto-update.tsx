@@ -24,18 +24,18 @@ export function useAutoUpdate() {
 	const lang = useLang();
 	const texts = useRef(lang);
 	texts.current = lang;
-	const active = useUi((s) => s.actualizarSola);
+	const active = useUi((s) => s.autoUpdate);
 
 	useEffect(() => {
 		if (!active) return;
 		let alive = true;
 		const checkUpdates = async () => {
 			const a = useUpdate.getState();
-			if (!(await a.iniciar()) || !alive) return;
-			const info = await a.buscar();
+			if (!(await a.start()) || !alive) return;
+			const info = await a.search();
 			if (!info || !alive) return;
 			// The notices are put up by `useUpdateNotices`.
-			await useUpdate.getState().bajar();
+			await useUpdate.getState().download();
 		};
 		const firstId = setTimeout(checkUpdates, FIRST_CHECK_MS);
 		const timer = setInterval(checkUpdates, CHECK_EVERY_MS);
@@ -59,18 +59,18 @@ export function useUpdateNotices() {
 	useEffect(() => {
 		let notified: string | null = null;
 		return useUpdate.subscribe((s, before) => {
-			const { t, mensaje: message } = texts.current;
+			const { t, message } = texts.current;
 			const info = s.info;
 			if (!info) return;
-			if (s.paso === "bajando" && (before.paso !== "bajando" || s.progreso !== before.progreso)) {
+			if (s.step === "bajando" && (before.step !== "bajando" || s.progress !== before.progress)) {
 				toast.loading(t("Downloading Tapete {version}…", { version: info.version }), {
 					id: NOTICE_ID,
-					description: s.progreso !== null ? `${s.progreso} %` : undefined,
+					description: s.progress !== null ? `${s.progress} %` : undefined,
 				});
-			} else if (s.paso === "lista" && before.paso === "bajando" && notified !== info.version) {
+			} else if (s.step === "lista" && before.step === "bajando" && notified !== info.version) {
 				notified = info.version;
-				notify(info, s.instalaElSistema, texts.current);
-			} else if (s.paso === "disponible" && before.paso === "bajando") {
+				notify(info, s.systemInstalls, texts.current);
+			} else if (s.step === "disponible" && before.step === "bajando") {
 				toast.error(t("The update couldn't be downloaded."), {
 					id: NOTICE_ID,
 					description: s.error ? message(s.error) : undefined,
@@ -80,7 +80,7 @@ export function useUpdateNotices() {
 					},
 				});
 			}
-			if (s.alSalirDeLaMesa && !before.alSalirDeLaMesa) {
+			if (s.onLeaveTable && !before.onLeaveTable) {
 				toast.info(t("It will be installed when you leave the table."), { id: NOTICE_ID });
 			}
 		});
@@ -90,8 +90,8 @@ export function useUpdateNotices() {
 		() =>
 			useTable.subscribe((s, before) => {
 				const a = useUpdate.getState();
-				if (before.activa && !s.activa && a.alSalirDeLaMesa) {
-					a.instalar().catch((e) => toast.error(texts.current.mensaje(e)));
+				if (before.isActive && !s.isActive && a.onLeaveTable) {
+					a.install().catch((e) => toast.error(texts.current.message(e)));
 				}
 			}),
 		[],
@@ -103,14 +103,14 @@ const NOTICE_ID = "actualizacion";
 function notify(
 	info: UpdateInfo,
 	systemInstalls: boolean,
-	{ t, mensaje: message }: ReturnType<typeof useLang>,
+	{ t, message }: ReturnType<typeof useLang>,
 ) {
 	toast.success(t("Tapete {version} is ready", { version: info.version }), {
 		id: NOTICE_ID,
 		duration: Number.POSITIVE_INFINITY,
 		description: systemInstalls
 			? t("Android will ask you to confirm the installation.")
-			: info.pidePermiso
+			: info.needsPermission
 				? t("It installs when you restart; your system will ask for your password.")
 				: t("It installs when you restart the app."),
 		action: {
@@ -118,7 +118,7 @@ function notify(
 			onClick: () => {
 				useUpdate
 					.getState()
-					.instalar()
+					.install()
 					.catch((e) => toast.error(message(e)));
 			},
 		},
@@ -127,17 +127,17 @@ function notify(
 
 /** In the top bar, while there is a downloaded version not yet installed. */
 export function UpdateButton() {
-	const { t, mensaje: message } = useLang();
-	const step = useUpdate((s) => s.paso);
+	const { t, message } = useLang();
+	const step = useUpdate((s) => s.step);
 	const info = useUpdate((s) => s.info);
-	const waiting = useUpdate((s) => s.alSalirDeLaMesa);
-	const bySystem = useUpdate((s) => s.instalaElSistema);
+	const waiting = useUpdate((s) => s.onLeaveTable);
+	const bySystem = useUpdate((s) => s.systemInstalls);
 	if ((step !== "lista" && step !== "instalando") || !info) return null;
 	const install = () => {
 		toast.dismiss(NOTICE_ID);
 		useUpdate
 			.getState()
-			.instalar()
+			.install()
 			.catch((e) => toast.error(message(e)));
 	};
 	return (
@@ -147,7 +147,7 @@ export function UpdateButton() {
 					? t("It will be installed when you leave the table.")
 					: bySystem
 						? t("Opens the Android installer with the new version.")
-						: info.pidePermiso
+						: info.needsPermission
 							? t("Restarts the app with the new version. Your system will ask for your password.")
 							: t("Restarts the app with the new version.")
 			}
@@ -174,7 +174,7 @@ export function UpdateButton() {
  * color when it is ready to install.
  */
 export function UpdateDot() {
-	const step = useUpdate((s) => s.paso);
+	const step = useUpdate((s) => s.step);
 	if (step !== "bajando" && step !== "lista" && step !== "instalando") return null;
 	return (
 		<span
@@ -190,9 +190,9 @@ export function UpdateDot() {
 /** What the Settings button says while an update is in progress. */
 export function useSettingsNotice(): string | null {
 	const { t } = useLang();
-	const step = useUpdate((s) => s.paso);
+	const step = useUpdate((s) => s.step);
 	const info = useUpdate((s) => s.info);
-	const bySystem = useUpdate((s) => s.instalaElSistema);
+	const bySystem = useUpdate((s) => s.systemInstalls);
 	if (!info) return null;
 	if (step === "bajando") return t("Downloading {version}…", { version: info.version });
 	if (step === "lista" || step === "instalando")

@@ -10,7 +10,7 @@ import type { PlayerId } from "@/bindings/PlayerId";
 /** The longest a note can be (the same cap Rust sets). */
 export const MAX_NOTE_LENGTH = 200;
 
-export type AuthorNotes = { autor: PlayerId; notas: Note[] };
+export type AuthorNotes = { author: PlayerId; notes: Note[] };
 
 /**
  * Your own notes, by creation order, and the others' grouped by player in seat
@@ -20,14 +20,14 @@ export function splitNotes(
 	notes: readonly Note[],
 	me: PlayerId | null,
 	seats: readonly PlayerId[],
-): { mias: Note[]; ajenas: AuthorNotes[] } {
+): { mias: Note[]; foreignOnes: AuthorNotes[] } {
 	const byId = (a: Note, b: Note) => a.id - b.id;
-	const ownNotes = notes.filter((n) => n.autor === me).sort(byId);
+	const ownNotes = notes.filter((n) => n.author === me).sort(byId);
 	const others: AuthorNotes[] = [];
 	for (const author of seats) {
 		if (author === me) continue;
-		const byAuthor = notes.filter((n) => n.autor === author).sort(byId);
-		if (byAuthor.length > 0) others.push({ autor: author, notas: byAuthor });
+		const byAuthor = notes.filter((n) => n.author === author).sort(byId);
+		if (byAuthor.length > 0) others.push({ author: author, notes: byAuthor });
 	}
-	return { mias: ownNotes, ajenas: others };
+	return { mias: ownNotes, foreignOnes: others };
 }

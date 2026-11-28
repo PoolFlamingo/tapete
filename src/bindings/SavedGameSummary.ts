@@ -3,4 +3,4 @@
 /**
  * What the screen shows of the saved game before resuming it.
  */
-export type SavedGameSummary = { mazos: Array<string>, deckIds: Array<string>, turno: number, ronda: number, guardadaMs: number, };
+export type SavedGameSummary = { decks: Array<string>, deckIds: Array<string>, turn: number, round: number, savedMs: number, };

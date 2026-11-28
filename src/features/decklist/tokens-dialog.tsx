@@ -28,13 +28,13 @@ import { useUi } from "@/stores/ui-store";
  * default) and the chosen ones are added at the end.
  */
 export function TokensDialog() {
-	const { t, mensaje: message } = useLang();
-	const isOpen = useUi((s) => s.dialogo?.tipo === "fichas");
+	const { t, message } = useLang();
+	const isOpen = useUi((s) => s.dialog?.kind === "fichas");
 	const [proposals, setProposals] = useState<SuggestedToken[] | null>(null);
 	const [chosen, setChosen] = useState<Set<string>>(new Set());
 	const [adding, setAdding] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-	const close = () => useUi.getState().abrir(null);
+	const close = () => useUi.getState().open(null);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -43,7 +43,7 @@ export function TokensDialog() {
 		call("deck_tokens_detect", { cards })
 			.then((p) => {
 				setProposals(p);
-				setChosen(new Set(p.map((x) => x.carta.id)));
+				setChosen(new Set(p.map((x) => x.card.id)));
 			})
 			.catch((e) => {
 				toast.error(message(e));
@@ -52,14 +52,14 @@ export function TokensDialog() {
 	}, [isOpen, message]);
 
 	const addCards = async () => {
-		const choose = (proposals ?? []).filter((p) => chosen.has(p.carta.id));
+		const choose = (proposals ?? []).filter((p) => chosen.has(p.card.id));
 		if (choose.length === 0) return;
 		setAdding(true);
 		try {
 			const fresh: DeckCard[] = [];
-			for (const p of choose) fresh.push(await fetchCard(p.carta));
-			useDeck.getState().setCartas((cs) => insertCards(cs, fresh));
-			useUi.getState().anunciar(t("{n} tokens added", { n: fresh.length }));
+			for (const p of choose) fresh.push(await fetchCard(p.card));
+			useDeck.getState().setCards((cs) => insertCards(cs, fresh));
+			useUi.getState().announce(t("{n} tokens added", { n: fresh.length }));
 			close();
 		} catch (e) {
 			toast.error(message(e));
@@ -78,7 +78,7 @@ export function TokensDialog() {
 
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !adding && close()}>
-			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-3xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Detect tokens")}</DialogTitle>
 					<DialogDescription>
@@ -101,16 +101,16 @@ export function TokensDialog() {
 						) : (
 							<div className="flex flex-col gap-2.5">
 								<CardGrid
-									cartas={proposals.map((p) => p.carta)}
-									elegidas={chosen}
-									onElegir={(c) => toggle(c.id)}
+									cards={proposals.map((p) => p.card)}
+									chosen={chosen}
+									onPick={(c) => toggle(c.id)}
 								/>
 								<ul className="flex flex-col gap-0.5 px-1.5 text-[11px] text-muted-foreground">
 									{proposals.map((p) => (
-										<li key={p.carta.id} className="truncate">
+										<li key={p.card.id} className="truncate">
 											{t("{ficha}: created by {carta}", {
-												ficha: p.carta.typeLine ?? p.carta.name,
-												carta: p.creadaPor,
+												ficha: p.card.typeLine ?? p.card.name,
+												carta: p.createdBy,
 											})}
 										</li>
 									))}

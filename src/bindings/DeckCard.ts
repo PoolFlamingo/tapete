@@ -33,4 +33,4 @@ design?: CardDesign,
  * design variant, optional or sideboard. Marked ones do not count towards the deck
  * size, the copies or the statistics (`counted`).
  */
-marca?: CardMarker, };
+mark?: CardMarker, };

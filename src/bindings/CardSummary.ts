@@ -12,4 +12,4 @@ thumb: string | null, highres: boolean, imageStatus: string | null, isDfc: boole
 /**
  * Which source it comes from, if not Scryfall (`id` is then the one there).
  */
-fuente?: CardSourceKind, };
+source?: CardSourceKind, };

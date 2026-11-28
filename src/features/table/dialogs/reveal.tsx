@@ -27,12 +27,12 @@ import { useScreen } from "../screen";
 type Preset = "descubrir" | "cascada" | "hasta" | "revelarN" | "jodah" | "sunbird" | "medida";
 
 const EMPTY_FILTER: Filter = {
-	noTierra: false,
-	supertipo: null,
-	tipo: null,
+	nonLand: false,
+	supertype: null,
+	kind: null,
 	cmc: null,
-	colores: [],
-	nombre: null,
+	colors: [],
+	name: null,
 };
 
 /**
@@ -45,58 +45,58 @@ export function digPlan(
 	kind: string,
 	stopAfter: number,
 	rest: DigRest,
-	custom: { noTierra: boolean; legendaria: boolean },
-): { forma: DigMode; filtro: Filter; pararTras: number; resto: DigRest } {
+	custom: { nonLand: boolean; legendary: boolean },
+): { mode: DigMode; filter: Filter; stopAfter: number; rest: DigRest } {
 	switch (preset) {
 		case "descubrir":
 			return {
-				forma: { tipo: "hastaQueCoincida" },
-				filtro: { ...EMPTY_FILTER, noTierra: true, cmc: ["menorOIgual", n] },
-				pararTras: 1,
-				resto: "abajoAlAzar",
+				mode: { type: "untilMatch" },
+				filter: { ...EMPTY_FILTER, nonLand: true, cmc: ["lessOrEqual", n] },
+				stopAfter: 1,
+				rest: "bottomRandom",
 			};
 		case "cascada":
 			return {
-				forma: { tipo: "hastaQueCoincida" },
-				filtro: { ...EMPTY_FILTER, noTierra: true, cmc: ["menor", n] },
-				pararTras: 1,
-				resto: "abajoAlAzar",
+				mode: { type: "untilMatch" },
+				filter: { ...EMPTY_FILTER, nonLand: true, cmc: ["less", n] },
+				stopAfter: 1,
+				rest: "bottomRandom",
 			};
 		case "hasta":
 			return {
-				forma: { tipo: "hastaQueCoincida" },
-				filtro: { ...EMPTY_FILTER, tipo: kind.trim() || null },
-				pararTras: stopAfter,
-				resto: rest,
+				mode: { type: "untilMatch" },
+				filter: { ...EMPTY_FILTER, kind: kind.trim() || null },
+				stopAfter: stopAfter,
+				rest: rest,
 			};
 		case "revelarN":
-			return { forma: { tipo: "revelarN", n }, filtro: EMPTY_FILTER, pararTras: 1, resto: rest };
+			return { mode: { type: "revealN", n }, filter: EMPTY_FILTER, stopAfter: 1, rest: rest };
 		case "jodah":
 			return {
-				forma: { tipo: "hastaQueCoincida" },
-				filtro: { ...EMPTY_FILTER, noTierra: true, supertipo: "Legendary", cmc: ["menor", n] },
-				pararTras: 1,
-				resto: "abajoAlAzar",
+				mode: { type: "untilMatch" },
+				filter: { ...EMPTY_FILTER, nonLand: true, supertype: "Legendary", cmc: ["less", n] },
+				stopAfter: 1,
+				rest: "bottomRandom",
 			};
 		case "sunbird":
 			return {
-				forma: { tipo: "revelarN", n },
-				filtro: EMPTY_FILTER,
-				pararTras: 1,
-				resto: "abajoAlAzar",
+				mode: { type: "revealN", n },
+				filter: EMPTY_FILTER,
+				stopAfter: 1,
+				rest: "bottomRandom",
 			};
 		case "medida":
 			return {
-				forma: { tipo: "hastaQueCoincida" },
-				filtro: {
+				mode: { type: "untilMatch" },
+				filter: {
 					...EMPTY_FILTER,
-					noTierra: custom.noTierra,
-					supertipo: custom.legendaria ? "Legendary" : null,
-					tipo: kind.trim() || null,
-					cmc: n > 0 ? ["menorOIgual", n] : null,
+					nonLand: custom.nonLand,
+					supertype: custom.legendary ? "Legendary" : null,
+					kind: kind.trim() || null,
+					cmc: n > 0 ? ["lessOrEqual", n] : null,
 				},
-				pararTras: stopAfter,
-				resto: rest,
+				stopAfter: stopAfter,
+				rest: rest,
 			};
 	}
 }
@@ -109,17 +109,17 @@ type RevealDestination = "resto" | "lanzar" | "mano" | "campo";
  * revealed (everyone sees it); then you choose what each card does and where the
  * rest goes.
  */
-export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?: Preset }) {
+export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 	const { t } = useLang();
-	const me = useTable((s) => s.yo ?? 0);
-	const library = useTable((s) => s.zonas[`${me}:biblioteca`]);
-	const cards = useTable((s) => s.cartas);
+	const me = useTable((s) => s.me ?? 0);
+	const library = useTable((s) => s.zones[`${me}:library`]);
+	const cards = useTable((s) => s.cards);
 	const [preset, setPreset] = useState<Preset>(initialPreset ?? "descubrir");
 	const [n, setN] = useState(3);
 	const [kind, setKind] = useState("Creature");
 	const [stopAfter, setStopAfter] = useState(1);
-	const [rest, setRest] = useState<DigRest>("abajoAlAzar");
-	const [custom, setCustom] = useState({ noTierra: true, legendaria: false });
+	const [rest, setRest] = useState<DigRest>("bottomRandom");
+	const [custom, setCustom] = useState({ nonLand: true, legendary: false });
 	// The number of repetitions (Apex Devastator: cascade four times) and which one it is on.
 	const [times, setTimes] = useState(1);
 	const [iteration, setIteration] = useState(1);
@@ -132,20 +132,20 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 	// What was revealed: the top of the library that everyone sees.
 	const now = useMemo(
 		() =>
-			(library?.visibles ?? [])
-				.filter(([, id]) => cards[id]?.revelada)
+			(library?.visible ?? [])
+				.filter(([, id]) => cards[id]?.revealed)
 				.sort(([a], [b]) => a - b)
 				.map(([, id]) => id),
 		[library, cards],
 	);
-	const close = () => useScreen.getState().abrir(null);
+	const close = () => useScreen.getState().open(null);
 
 	const dig = () =>
 		perform({
-			que: "excavar",
-			forma: plan.forma,
-			filtro: plan.filtro,
-			pararTras: plan.pararTras,
+			type: "dig",
+			mode: plan.mode,
+			filter: plan.filter,
+			stopAfter: plan.stopAfter,
 		});
 	const reveal = async () => {
 		setIteration(1);
@@ -153,7 +153,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 	};
 	const list = revealedCards !== null ? now : [];
 	// The matching one (the last revealed in "until"), chosen to cast.
-	const defaultChosen = plan.forma.tipo === "hastaQueCoincida" ? list[list.length - 1] : undefined;
+	const defaultChosen = plan.mode.type === "untilMatch" ? list[list.length - 1] : undefined;
 	const destinationOf = (id: CardId): RevealDestination =>
 		destinations[id] ?? (id === defaultChosen ? "lanzar" : "resto");
 	const finish = async () => {
@@ -166,17 +166,17 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 				picked.push([
 					id,
 					d === "lanzar"
-						? sharedDestination("pila")
+						? sharedDestination("stack")
 						: d === "mano"
-							? destination("mano")
-							: destination("campo", { tipo: "arriba" }, me),
+							? destination("hand")
+							: destination("battlefield", { type: "top" }, me),
 				]);
 		}
 		const ok = await perform({
-			que: "resolverExcavacion",
-			elegidas: picked,
-			resto: remaining,
-			a: plan.resto,
+			type: "resolveDig",
+			chosen: picked,
+			rest: remaining,
+			to: plan.rest,
 		});
 		if (!ok) return;
 		// Again, with the same value: the previous ones are already at the bottom or on the stack.
@@ -189,19 +189,19 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 		close();
 	};
 
-	const PRESETS: { valor: Preset; etiqueta: string }[] = [
-		{ valor: "descubrir", etiqueta: t("Discover N") },
-		{ valor: "cascada", etiqueta: t("Cascade (cost less than N)") },
-		{ valor: "hasta", etiqueta: t("Reveal until a type") },
-		{ valor: "revelarN", etiqueta: t("Reveal N") },
-		{ valor: "jodah", etiqueta: t("Jodah (legendary, cost less than N)") },
-		{ valor: "sunbird", etiqueta: t("Sunbird's Invocation (reveal N)") },
-		{ valor: "medida", etiqueta: t("Custom##size") },
+	const PRESETS: { value: Preset; label: string }[] = [
+		{ value: "descubrir", label: t("Discover N") },
+		{ value: "cascada", label: t("Cascade (cost less than N)") },
+		{ value: "hasta", label: t("Reveal until a type") },
+		{ value: "revelarN", label: t("Reveal N") },
+		{ value: "jodah", label: t("Jodah (legendary, cost less than N)") },
+		{ value: "sunbird", label: t("Sunbird's Invocation (reveal N)") },
+		{ value: "medida", label: t("Custom##size") },
 	];
 
 	return (
 		<Dialog open onOpenChange={(o) => !o && revealedCards === null && close()}>
-			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-3xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Reveal and cast")}</DialogTitle>
 					<DialogDescription>
@@ -220,81 +220,81 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 				</DialogHeader>
 				{revealedCards === null ? (
 					<div className="flex flex-col gap-2.5">
-						<Row etiqueta={t("Effect")}>
+						<Row label={t("Effect")}>
 							<SelectField<Preset>
-								valor={preset}
+								value={preset}
 								onChange={setPreset}
-								opciones={PRESETS}
-								ancho="w-72"
+								options={PRESETS}
+								width="w-72"
 							/>
 						</Row>
 						{preset !== "hasta" && (
 							<Row
-								etiqueta={
+								label={
 									preset === "cascada" || preset === "jodah" ? t("Mana value of the card (N)") : "N"
 								}
 							>
-								<NumberField valor={n} onChange={(v) => setN(v ?? 1)} min={0} max={30} paso={1} />
+								<NumberField value={n} onChange={(v) => setN(v ?? 1)} min={0} max={30} step={1} />
 							</Row>
 						)}
 						{repeatable && (
-							<Row etiqueta={t("Times")}>
+							<Row label={t("Times")}>
 								<NumberField
-									valor={times}
+									value={times}
 									onChange={(v) => setTimes(v ?? 1)}
 									min={1}
 									max={20}
-									paso={1}
+									step={1}
 								/>
 							</Row>
 						)}
 						{(preset === "hasta" || preset === "medida") && (
 							<>
-								<Row etiqueta={t("Type or subtype (in English)")}>
+								<Row label={t("Type or subtype (in English)")}>
 									<Input
 										value={kind}
 										onChange={(e) => setKind(e.target.value)}
 										className="h-7 w-48 text-xs"
 									/>
 								</Row>
-								<Row etiqueta={t("Stop after how many")}>
+								<Row label={t("Stop after how many")}>
 									<NumberField
-										valor={stopAfter}
+										value={stopAfter}
 										onChange={(v) => setStopAfter(v ?? 1)}
 										min={1}
 										max={10}
-										paso={1}
+										step={1}
 									/>
 								</Row>
 							</>
 						)}
 						{preset === "medida" && (
 							<>
-								<Row etiqueta={t("Nonland")}>
+								<Row label={t("Nonland")}>
 									<Switch
-										checked={custom.noTierra}
-										onCheckedChange={(v) => setCustom({ ...custom, noTierra: v })}
+										checked={custom.nonLand}
+										onCheckedChange={(v) => setCustom({ ...custom, nonLand: v })}
 									/>
 								</Row>
-								<Row etiqueta={t("Legendary")}>
+								<Row label={t("Legendary")}>
 									<Switch
-										checked={custom.legendaria}
-										onCheckedChange={(v) => setCustom({ ...custom, legendaria: v })}
+										checked={custom.legendary}
+										onCheckedChange={(v) => setCustom({ ...custom, legendary: v })}
 									/>
 								</Row>
 							</>
 						)}
 						{(preset === "hasta" || preset === "revelarN" || preset === "medida") && (
-							<Row etiqueta={t("The rest goes")}>
+							<Row label={t("The rest goes")}>
 								<SelectField<DigRest>
-									valor={rest}
+									value={rest}
 									onChange={setRest}
-									opciones={[
-										{ valor: "abajoAlAzar", etiqueta: t("Bottom, in random order") },
-										{ valor: "abajo", etiqueta: t("Bottom, in this order") },
-										{ valor: "cementerio", etiqueta: t("To graveyard") },
-										{ valor: "exilio", etiqueta: t("To exile") },
-										{ valor: "arriba", etiqueta: t("Stays on top") },
+									options={[
+										{ value: "bottomRandom", label: t("Bottom, in random order") },
+										{ value: "bottom", label: t("Bottom, in this order") },
+										{ value: "graveyard", label: t("To graveyard") },
+										{ value: "exile", label: t("To exile") },
+										{ value: "top", label: t("Stays on top") },
 									]}
 								/>
 							</Row>
@@ -312,7 +312,7 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 											className="h-[178px] overflow-hidden rounded-carta"
 											{...enlargeHandlers(id)}
 										>
-											<CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />
+											<CardImage image={visibleFace(c)} width={244} name={c.origin?.name} />
 										</div>
 										<div className="grid grid-cols-2 gap-0.5">
 											{(

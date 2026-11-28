@@ -4,11 +4,11 @@ import type { Extra } from "./Extra";
 /**
  * The state of a downloadable pack.
  */
-export type DownloadablePackInfo = { id: string, nombre: string, 
+export type DownloadablePackInfo = { id: string, name: string, 
 /**
  * Fully downloaded and loaded.
  */
-listo: boolean, faltan: number, total: number, 
+ready: boolean, missing: number, total: number, 
 /**
  * What everything weighs (bytes, approximate).
  */

@@ -77,7 +77,7 @@ const MAX_BATCH: usize = 16;
 /// How a deck goes in its package.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ModoPaquete")]
+#[ts(export, rename = "PackageMode")]
 pub enum Mode {
     /// With its images as they are.
     #[default]

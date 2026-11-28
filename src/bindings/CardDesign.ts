@@ -19,12 +19,12 @@ export type CardDesign = { version: number, status: DesignStatus, collection?: s
  * it falls back to if the pack does not have it. Without `skip_serializing_if` it would change
  * the fingerprint of every earlier design.
  */
-estiloPack?: string, 
+packStyle?: string, 
 /**
  * The chosen variant of the style (the pack's `variantes`). Like
  * `pack_style`, not written if there is none, because of the fingerprint.
  */
-variantePack?: string, 
+packVariant?: string, 
 /**
  * The own frame of this card; `None` = the collection's (and if there is
  * none, the factory one). This way, changing the collection changes its cards.

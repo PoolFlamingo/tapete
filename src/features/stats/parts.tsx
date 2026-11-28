@@ -15,9 +15,9 @@ import { useUi } from "@/stores/ui-store";
 export function selectInDeck(ids: string[], text: string) {
 	if (ids.length === 0) return;
 	const ui = useUi.getState();
-	ui.seleccionar(ids, ids[0]);
-	ui.abrir(null);
-	ui.anunciar(text);
+	ui.select(ids, ids[0]);
+	ui.open(null);
+	ui.announce(text);
 }
 
 export function percent(p: number, decimals = 1) {
@@ -25,16 +25,16 @@ export function percent(p: number, decimals = 1) {
 }
 
 export function StatFigure({
-	titulo: title,
-	valor: value,
-	nota: note,
-	ayuda: help,
+	title,
+	value,
+	note,
+	help,
 	className,
 }: {
-	titulo: string;
-	valor: string;
-	nota?: string;
-	ayuda?: string;
+	title: string;
+	value: string;
+	note?: string;
+	help?: string;
 	className?: string;
 }) {
 	const card = (
@@ -54,12 +54,12 @@ export function StatFigure({
 }
 
 export function FilterBlock({
-	titulo: title,
+	title,
 	extra,
 	children,
 	className,
 }: {
-	titulo: string;
+	title: string;
 	extra?: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
@@ -77,19 +77,19 @@ export function FilterBlock({
 	);
 }
 
-export type ListRow = { k: string; n: number; txt: string; clase?: string; detalle?: string };
+export type ListRow = { k: string; n: number; txt: string; className?: string; detail?: string };
 
 /** Horizontal bars: one row per key, proportional to the largest. */
 export function FriendList({
-	filas: rows,
-	ancho: width = "7rem",
-	formato: format = (n: number) => String(n),
-	vacio: emptyText,
+	rows,
+	width = "7rem",
+	format = (n: number) => String(n),
+	empty: emptyText,
 }: {
-	filas: ListRow[];
-	ancho?: string;
-	formato?: (n: number) => string;
-	vacio?: string;
+	rows: ListRow[];
+	width?: string;
+	format?: (n: number) => string;
+	empty?: string;
 }) {
 	const max = Math.max(1, ...rows.map((f) => f.n));
 	if (rows.length === 0 && emptyText) {
@@ -106,19 +106,19 @@ export function FriendList({
 					>
 						<span className="flex min-w-0 items-center gap-1">
 							<span className="truncate">{f.txt}</span>
-							{f.detalle && <TouchHelp>{f.detalle}</TouchHelp>}
+							{f.detail && <TouchHelp>{f.detail}</TouchHelp>}
 						</span>
 						<div className="h-2 overflow-hidden rounded-full bg-muted">
 							<div
-								className={cn("h-full rounded-full", f.clase ?? "bg-primary")}
+								className={cn("h-full rounded-full", f.className ?? "bg-primary")}
 								style={{ width: `${(f.n / max) * 100}%` }}
 							/>
 						</div>
 						<span className="text-right font-mono text-[11px] tabular-nums">{format(f.n)}</span>
 					</div>
 				);
-				return f.detalle ? (
-					<WithTooltip key={f.k} content={f.detalle}>
+				return f.detail ? (
+					<WithTooltip key={f.k} content={f.detail}>
 						{row}
 					</WithTooltip>
 				) : (
@@ -131,17 +131,17 @@ export function FriendList({
 
 /** List of cards with their copies, collapsible, and a button to select them. */
 export function CardList({
-	titulo: title,
-	cartas: cards,
-	ayuda: help,
-	abiertaAlPrincipio: openAtStart = false,
-	clase: className,
+	title,
+	cards,
+	help,
+	openAtStart = false,
+	className,
 }: {
-	titulo: string;
-	cartas: CardCount[];
-	ayuda?: string;
-	abiertaAlPrincipio?: boolean;
-	clase?: string;
+	title: string;
+	cards: CardCount[];
+	help?: string;
+	openAtStart?: boolean;
+	className?: string;
 }) {
 	const { t } = useLang();
 	const [isOpen, setIsOpen] = useState(openAtStart);

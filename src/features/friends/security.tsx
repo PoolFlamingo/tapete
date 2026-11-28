@@ -20,22 +20,22 @@ import { friendName } from "@/stores/friends-store";
  * got in the middle: the friend is marked “verified”. If their key changes, the app warns.
  */
 export function Security({
-	amigo: friend,
-	abierto: isOpen,
-	onCerrar: onClose,
+	friend,
+	isOpen,
+	onClose,
 }: {
-	amigo: FriendView;
-	abierto: boolean;
-	onCerrar: () => void;
+	friend: FriendView;
+	isOpen: boolean;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	const mark = (verified: boolean) => {
-		void call("friends_verify", { key: friend.clave, verified: verified });
+		void call("friends_verify", { key: friend.key, verified: verified });
 		onClose();
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
+			<AdaptiveDialog compact className="sm:max-w-sm" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Safety number")}</DialogTitle>
 					<DialogDescription>
@@ -45,16 +45,16 @@ export function Security({
 					</DialogDescription>
 				</DialogHeader>
 				<div className="rounded-lg border p-3 text-center font-mono text-xl tracking-widest select-text">
-					{friend.numeroSeguridad}
+					{friend.safetyNumber}
 				</div>
-				{friend.verificado && (
+				{friend.verified && (
 					<p className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
 						<Icon icon="lucide:shield-check" className="size-4" />
 						{t("You've already checked it.")}
 					</p>
 				)}
 				<DialogFooter>
-					{friend.verificado || friend.claveCambio ? (
+					{friend.verified || friend.keyChanged ? (
 						<Button size="sm" variant="outline" onClick={() => mark(false)}>
 							{t("Remove the mark")}
 						</Button>
@@ -82,14 +82,14 @@ const REASONS = [
 
 /** Reporting someone: a reason and, optionally, a note (the messages are never sent). */
 export function ReportDialog({
-	amigo: friend,
-	abierto: isOpen,
-	onCerrar: onClose,
+	friend,
+	isOpen,
+	onClose,
 	onError,
 }: {
-	amigo: FriendView;
-	abierto: boolean;
-	onCerrar: () => void;
+	friend: FriendView;
+	isOpen: boolean;
+	onClose: () => void;
 	onError: (e: unknown) => void;
 }) {
 	const { t } = useLang();
@@ -100,7 +100,7 @@ export function ReportDialog({
 		setBusy(true);
 		try {
 			await call("friends_report", {
-				key: friend.clave,
+				key: friend.key,
 				reason: reason,
 				note: note.trim() || null,
 			});
@@ -113,7 +113,7 @@ export function ReportDialog({
 	};
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-			<AdaptiveDialog compacto className="sm:max-w-sm">
+			<AdaptiveDialog compact className="sm:max-w-sm">
 				<DialogHeader>
 					<DialogTitle>{t("Report {apodo}", { apodo: friendName(friend) })}</DialogTitle>
 					<DialogDescription>

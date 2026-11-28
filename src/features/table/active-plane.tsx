@@ -18,18 +18,18 @@ import { useMobileTable } from "./table-format";
  */
 export function PlanarPanel() {
 	const has = useTable(
-		(s) => (s.variantes?.planechase ?? false) || countIn(s, sharedZone("planoActivo")) > 0,
+		(s) => (s.variants?.planechase ?? false) || countIn(s, sharedZone("activePlane")) > 0,
 	);
 	return has ? <ActivePlane /> : null;
 }
 
 function ActivePlane() {
 	const { t } = useLang();
-	const active = useTable(useShallow((s) => cardsIn(s, sharedZone("planoActivo"))));
-	const card = useTable((s) => (active[0] === undefined ? undefined : s.cartas[active[0]]));
-	const inDeck = useTable((s) => countIn(s, sharedZone("planos")));
-	const rolls = useTable((s) => s.general?.turno.tiradasPlanar ?? 0);
-	const pending = useTable((s) => pendingPlaneswalk(s.registro));
+	const active = useTable(useShallow((s) => cardsIn(s, sharedZone("activePlane"))));
+	const card = useTable((s) => (active[0] === undefined ? undefined : s.cards[active[0]]));
+	const inDeck = useTable((s) => countIn(s, sharedZone("planes")));
+	const rolls = useTable((s) => s.general?.turn.planarRolls ?? 0);
+	const pending = useTable((s) => pendingPlaneswalk(s.log));
 	const still = useTable((s) => s.general?.mulligan != null);
 	const enlarge = useEnlarge(card?.id ?? null);
 	const mobile = useMobileTable();
@@ -40,11 +40,11 @@ function ActivePlane() {
 			data-tutorial="mesa-plano"
 		>
 			<PanelHeader
-				titulo={t("Active plane")}
-				subtitulo={t("{cuantos} in the deck", { cuantos: inDeck })}
-				plegable={mobile}
-				plegado={mobile && collapsed}
-				onPlegar={setCollapsed}
+				title={t("Active plane")}
+				subtitle={t("{cuantos} in the deck", { cuantos: inDeck })}
+				collapsible={mobile}
+				collapsed={mobile && collapsed}
+				onCollapse={setCollapsed}
 			/>
 			{!(mobile && collapsed) && (
 				<>
@@ -53,7 +53,7 @@ function ActivePlane() {
 						{...enlarge}
 					>
 						{card ? (
-							<CardImage imagen={visibleFace(card)} ancho={244} nombre={card.origen?.nombre} />
+							<CardImage image={visibleFace(card)} width={244} name={card.origin?.name} />
 						) : (
 							<p className="flex size-full items-center justify-center p-2 text-center text-[11px] text-white/60">
 								{t("No planes: add planes to the deck.")}
@@ -66,7 +66,7 @@ function ActivePlane() {
 							variant={pending ? "default" : "secondary"}
 							className={cn("px-1.5 text-[11px]", pending && "animate-pulse")}
 							disabled={still || (active.length === 0 && inDeck === 0)}
-							onClick={() => void perform({ que: "planeswalk" })}
+							onClick={() => void perform({ type: "planeswalk" })}
 						>
 							{t("Planeswalk")}
 						</Button>
@@ -75,7 +75,7 @@ function ActivePlane() {
 							variant="secondary"
 							className="px-1.5 text-[11px]"
 							disabled={still}
-							onClick={() => void perform({ que: "dadoPlanar" })}
+							onClick={() => void perform({ type: "planarDie" })}
 						>
 							{t("Planar die")}
 						</Button>

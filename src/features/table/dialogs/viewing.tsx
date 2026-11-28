@@ -27,38 +27,38 @@ type PileKind = "arriba" | "abajo" | "cementerio" | "exilio";
  * graveyard and exile, and confirmed with `Reorder`. Closing without confirming
  * leaves them where they were (and they are forgotten).
  */
-export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }) {
+export function LookDialog({ d }: { d: Extract<TableDialog, { kind: "mirar" }> }) {
 	const { t } = useLang();
-	const library = useTable((s) => s.zonas[`${d.de}:biblioteca`]);
-	const cards = useTable((s) => s.cartas);
+	const library = useTable((s) => s.zones[`${d.source}:library`]);
+	const cards = useTable((s) => s.cards);
 	// The looked-at ones, in their order in the library (top to bottom).
 	const lookedAt = useMemo(
 		() =>
-			(library?.visibles ?? [])
-				.filter(([, id]) => cards[id]?.mirada)
+			(library?.visible ?? [])
+				.filter(([, id]) => cards[id]?.gaze)
 				.sort(([a], [b]) => a - b)
 				.map(([, id]) => id),
 		[library, cards],
 	);
 	const [assignment, setAssignment] = useState<Record<CardId, PileKind>>({});
 	const [order, setOrder] = useState<CardId[] | null>(null);
-	const list = order ?? (d.desde === "abajo" ? [...lookedAt].reverse() : lookedAt);
+	const list = order ?? (d.from === "bottom" ? [...lookedAt].reverse() : lookedAt);
 	const locate = (id: CardId): PileKind =>
-		assignment[id] ?? (d.desde === "abajo" ? "abajo" : "arriba");
+		assignment[id] ?? (d.from === "bottom" ? "abajo" : "arriba");
 	const close = () => {
-		useScreen.getState().abrir(null);
-		void perform({ que: "dejarDeMirar", de: d.de });
+		useScreen.getState().open(null);
+		void perform({ type: "stopLooking", from: d.source });
 	};
 	const confirm = () => {
 		const from = (p: PileKind) => list.filter((id) => locate(id) === p);
-		useScreen.getState().abrir(null);
+		useScreen.getState().open(null);
 		void perform({
-			que: "ordenar",
-			de: d.de,
-			arriba: from("arriba"),
-			abajo: from("abajo"),
-			cementerio: from("cementerio"),
-			exilio: from("exilio"),
+			type: "reorder",
+			from: d.source,
+			top: from("arriba"),
+			bottom: from("abajo"),
+			graveyard: from("cementerio"),
+			exile: from("exilio"),
 		});
 	};
 	const moveUp = (i: number, delta: number) => {
@@ -68,38 +68,38 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 		[v[i], v[j]] = [v[j] as CardId, v[i] as CardId];
 		setOrder(v);
 	};
-	const options: { pila: PileKind; icono: React.ReactNode; nombre: string }[] = [
+	const options: { stack: PileKind; icon: React.ReactNode; name: string }[] = [
 		{
-			pila: "arriba",
-			icono: <Icon icon="lucide:arrow-up" className="size-3.5" />,
-			nombre: t("Top"),
+			stack: "arriba",
+			icon: <Icon icon="lucide:arrow-up" className="size-3.5" />,
+			name: t("Top"),
 		},
 		{
-			pila: "abajo",
-			icono: <Icon icon="lucide:arrow-down" className="size-3.5" />,
-			nombre: t("Bottom"),
+			stack: "abajo",
+			icon: <Icon icon="lucide:arrow-down" className="size-3.5" />,
+			name: t("Bottom"),
 		},
 		{
-			pila: "cementerio",
-			icono: <Icon icon="game-icons:tombstone" className="size-3.5" />,
-			nombre: t("Graveyard"),
+			stack: "cementerio",
+			icon: <Icon icon="game-icons:tombstone" className="size-3.5" />,
+			name: t("Graveyard"),
 		},
 		{
-			pila: "exilio",
-			icono: <Icon icon="lucide:trash-2" className="size-3.5" />,
-			nombre: t("Exile"),
+			stack: "exilio",
+			icon: <Icon icon="lucide:trash-2" className="size-3.5" />,
+			name: t("Exile"),
 		},
 	];
-	const title = d.modo === "escrutar" ? t("Scry") : d.modo === "vigilar" ? t("Surveil") : t("Look");
+	const title = d.mode === "escrutar" ? t("Scry") : d.mode === "vigilar" ? t("Surveil") : t("Look");
 	const allowed =
-		d.modo === "escrutar"
-			? options.filter((o) => o.pila === "arriba" || o.pila === "abajo")
-			: d.modo === "vigilar"
-				? options.filter((o) => o.pila === "arriba" || o.pila === "cementerio")
+		d.mode === "escrutar"
+			? options.filter((o) => o.stack === "arriba" || o.stack === "abajo")
+			: d.mode === "vigilar"
+				? options.filter((o) => o.stack === "arriba" || o.stack === "cementerio")
 				: options;
 	return (
 		<Dialog open onOpenChange={(o) => !o && close()}>
-			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false}>
+			<AdaptiveDialog className="sm:max-w-3xl" unsavedChanges={false}>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>
@@ -120,11 +120,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 										)}
 										{...enlargeHandlers(id)}
 									>
-										<CardImage
-											imagen={visibleFace(c, true)}
-											ancho={244}
-											nombre={c.origen?.nombre}
-										/>
+										<CardImage image={visibleFace(c, true)} width={244} name={c.origin?.name} />
 									</div>
 									<div className="flex justify-center gap-1">
 										<Button
@@ -147,14 +143,14 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 									<div className="grid grid-cols-2 gap-1">
 										{allowed.map((o) => (
 											<Button
-												key={o.pila}
+												key={o.stack}
 												size="sm"
-												variant={locate(id) === o.pila ? "default" : "outline"}
+												variant={locate(id) === o.stack ? "default" : "outline"}
 												className="h-6 px-1 text-[10px]"
-												onClick={() => setAssignment({ ...assignment, [id]: o.pila })}
+												onClick={() => setAssignment({ ...assignment, [id]: o.stack })}
 											>
-												{o.icono}
-												{o.nombre}
+												{o.icon}
+												{o.name}
 											</Button>
 										))}
 									</div>

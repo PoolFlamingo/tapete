@@ -27,21 +27,21 @@ const SILHOUETTES: Record<number, string> = {
 
 function FlatPiece({
 	p,
-	estilo: style,
-	fondo: background,
-	valor: value,
-	pequena: small = false,
+	style,
+	background,
+	value,
+	small = false,
 }: {
 	p: RollPiece;
-	estilo: DiceStyle;
-	fondo: string;
-	valor: React.ReactNode;
+	style: DiceStyle;
+	background: string;
+	value: React.ReactNode;
 	/** Smaller: the one in the result banner. */
-	pequena?: boolean;
+	small?: boolean;
 }) {
 	const id = useId();
-	if (p.forma === "moneda") {
-		const metal = METALS[style.moneda];
+	if (p.shape === "moneda") {
+		const metal = METALS[style.coin];
 		return (
 			<div
 				className={cn(
@@ -49,15 +49,15 @@ function FlatPiece({
 					small ? "size-11 [&_svg]:size-6" : "size-14",
 				)}
 				style={{
-					background: `radial-gradient(circle at 40% 35%, ${metal.claro}, ${metal.oscuro})`,
-					boxShadow: `inset 0 0 0 3px ${metal.borde}`,
+					background: `radial-gradient(circle at 40% 35%, ${metal.light}, ${metal.dark})`,
+					boxShadow: `inset 0 0 0 3px ${metal.border}`,
 				}}
 			>
 				{value}
 			</div>
 		);
 	}
-	const sides = p.forma === "planar" ? 6 : p.tipo;
+	const sides = p.shape === "planar" ? 6 : p.kind;
 	return (
 		<div className={cn("relative drop-shadow-lg", small ? "size-12" : "size-16")}>
 			<svg viewBox="0 0 100 100" className="absolute inset-0" aria-hidden>
@@ -74,7 +74,7 @@ function FlatPiece({
 				<polygon
 					points={SILHOUETTES[sides] ?? SILHOUETTES[6]}
 					fill={`url(#${CSS.escape(id)})`}
-					fillOpacity={style.acabado === "translucido" && !style.imagen ? 0.82 : 1}
+					fillOpacity={style.finish === "translucent" && !style.image ? 0.82 : 1}
 					stroke="rgba(0,0,0,.35)"
 					strokeWidth={3}
 				/>
@@ -84,7 +84,7 @@ function FlatPiece({
 					"absolute inset-0 flex items-center justify-center pt-1 font-bold",
 					small ? "text-base [&_svg]:size-6" : "text-lg",
 				)}
-				style={{ color: style.numeros, textShadow: `0 0 3px ${style.contorno}` }}
+				style={{ color: style.numbers, textShadow: `0 0 3px ${style.outline}` }}
 			>
 				{value}
 			</div>
@@ -92,15 +92,7 @@ function FlatPiece({
 	);
 }
 
-function FlatSymbol({
-	d,
-	relleno: fill,
-	trazo: stroke,
-}: {
-	d: string;
-	relleno: string;
-	trazo: string;
-}) {
+function FlatSymbol({ d, fill, stroke }: { d: string; fill: string; stroke: string }) {
 	return (
 		<svg viewBox="0 0 100 100" className="size-8" aria-hidden>
 			<path d={d} fill={fill} stroke={stroke} strokeWidth={5} paintOrder="stroke" />
@@ -110,28 +102,28 @@ function FlatSymbol({
 
 /** What a piece shows (at the end, the result; while spinning, another at random). */
 function face(p: RollPiece, r: () => number, final: boolean, e: DiceStyle): React.ReactNode {
-	if (p.forma === "moneda") {
-		const metal = METALS[e.moneda];
+	if (p.shape === "moneda") {
+		const metal = METALS[e.coin];
 		return (
 			<FlatSymbol
-				d={(final ? p.cara : r() < 0.5) ? HEADS : TAILS}
-				relleno={metal.simbolo}
-				trazo={metal.trazo}
+				d={(final ? p.face : r() < 0.5) ? HEADS : TAILS}
+				fill={metal.symbol}
+				stroke={metal.stroke}
 			/>
 		);
 	}
-	if (p.forma === "planar") {
-		const c = final ? p.cara : (["planeswalk", "caos", "nada"] as const)[Math.floor(r() * 3)];
+	if (p.shape === "planar") {
+		const c = final ? p.face : (["planeswalk", "chaos", "blank"] as const)[Math.floor(r() * 3)];
 		return c === "planeswalk" ? (
-			<FlatSymbol d={PLANESWALK} relleno={e.numeros} trazo={e.contorno} />
-		) : c === "caos" ? (
-			<FlatSymbol d={CHAOS} relleno={e.numeros} trazo={e.contorno} />
+			<FlatSymbol d={PLANESWALK} fill={e.numbers} stroke={e.outline} />
+		) : c === "chaos" ? (
+			<FlatSymbol d={CHAOS} fill={e.numbers} stroke={e.outline} />
 		) : null;
 	}
 	const v = final
-		? p.valor
-		: Math.floor(r() * (p.tipo === 10 ? 10 : p.tipo)) + (p.tipo === 10 ? 0 : 1);
-	return faceText(p.tipo, v, p.decenas);
+		? p.value
+		: Math.floor(r() * (p.kind === 10 ? 10 : p.kind)) + (p.kind === 10 ? 0 : 1);
+	return faceText(p.kind, v, p.tens);
 }
 
 /**
@@ -140,47 +132,47 @@ function face(p: RollPiece, r: () => number, final: boolean, e: DiceStyle): Reac
  */
 export function StillPiece({
 	p,
-	estilo: style,
-	fondo: background,
+	style,
+	background,
 }: {
 	p: RollPiece;
-	estilo: DiceStyle;
-	fondo: string;
+	style: DiceStyle;
+	background: string;
 }) {
 	return (
 		<FlatPiece
 			p={p}
-			estilo={style}
-			fondo={background}
-			valor={face(p, Math.random, true, style)}
-			pequena
+			style={style}
+			background={background}
+			value={face(p, Math.random, true, style)}
+			small
 		/>
 	);
 }
 
 export function FlatDice({
-	tirada: roll,
-	estilo: style,
-	fondo: background,
-	alAcabar: onDone,
+	roll,
+	style,
+	background,
+	onEnd: onDone,
 }: {
-	tirada: DiceRoll;
-	estilo: DiceStyle;
+	roll: DiceRoll;
+	style: DiceStyle;
 	/** The faces' background (`data:` URL from `textures.backgroundUrl`). */
-	fondo: string;
-	alAcabar: () => void;
+	background: string;
+	onEnd: () => void;
 }) {
 	const stage = useRef<HTMLDivElement>(null);
 	const finish = useRef(onDone);
 	finish.current = onDone;
 	const [stopped, setStopped] = useState(false);
 	const [, setStep] = useState(0);
-	const r = useRef(generator(roll.semilla));
+	const r = useRef(generator(roll.seed));
 
 	useEffect(() => {
 		const root = stage.current;
 		if (!root) return;
-		const rr = generator(roll.semilla ^ 0x9e3779b9);
+		const rr = generator(roll.seed ^ 0x9e3779b9);
 		const animations = [...root.querySelectorAll<HTMLElement>("[data-pieza]")].map((el, i) =>
 			el.animate(
 				[
@@ -196,11 +188,11 @@ export function FlatDice({
 		);
 		// While spinning, the numbers change and rattle in the hand; on stopping, each one falls.
 		const id = window.setInterval(() => setStep((n) => n + 1), 70);
-		const coins = roll.piezas.every((p) => p.forma === "moneda");
+		const coins = roll.pieces.every((p) => p.shape === "moneda");
 		if (coins) tossCoin();
-		else shakeDice(roll.piezas.length, (DURATION * 0.6) / 1000);
+		else shakeDice(roll.pieces.length, (DURATION * 0.6) / 1000);
 		animations.forEach((a, i) => {
-			a.onfinish = () => (roll.piezas[i]?.forma === "moneda" ? coinHit(0.6) : dieHit(0.55));
+			a.onfinish = () => (roll.pieces[i]?.shape === "moneda" ? coinHit(0.6) : dieHit(0.55));
 		});
 		let alive = true;
 		void Promise.all(animations.map((a) => a.finished)).then(() => {
@@ -214,18 +206,18 @@ export function FlatDice({
 			window.clearInterval(id);
 			for (const a of animations) a.cancel();
 		};
-	}, [roll.semilla, roll.piezas]);
+	}, [roll.seed, roll.pieces]);
 
 	return (
 		<div ref={stage} className="absolute inset-0 flex items-center justify-center">
 			<div className="flex max-w-[70%] flex-wrap items-center justify-center gap-3">
-				{roll.piezas.map((p, i) => (
+				{roll.pieces.map((p, i) => (
 					<div key={i} data-pieza={i}>
 						<FlatPiece
 							p={p}
-							estilo={style}
-							fondo={background}
-							valor={face(p, r.current, stopped, style)}
+							style={style}
+							background={background}
+							value={face(p, r.current, stopped, style)}
 						/>
 					</div>
 				))}

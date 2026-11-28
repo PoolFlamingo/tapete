@@ -16,7 +16,7 @@ const NAME_WAIT_MS = 300;
 const NO_DECKS: never[] = [];
 
 /** What is applied when the deck or list is changed from the room. */
-export type AppliedChoice = { deckId: string; lista: string | null; formato: Format };
+export type AppliedChoice = { deckId: string; list: string | null; format: Format };
 
 /**
  * **What each one chooses in the waiting room**: what they are called and, if
@@ -29,21 +29,21 @@ export type AppliedChoice = { deckId: string; lista: string | null; formato: For
  * here is the same as the one there, not a copy.
  */
 export function RoomChoice({
-	preparar: prepare,
-	juega: plays,
-	alNombre: onName,
-	aplicar: apply,
+	prepare,
+	plays,
+	toName: onName,
+	apply,
 }: {
-	preparar: Preparation;
+	prepare: Preparation;
 	/** Only watching: does not choose a deck. */
-	juega: boolean;
+	plays: boolean;
 	/** Changes the name this app is seen with in the room (`null`: not possible here). */
-	alNombre: ((name: string) => void) | null;
-	aplicar: (e: AppliedChoice) => void;
+	toName: ((name: string) => void) | null;
+	apply: (e: AppliedChoice) => void;
 }) {
 	const { t } = useLang();
-	const name = useName((s) => s.nombre);
-	const put = useName((s) => s.poner);
+	const name = useName((s) => s.name);
+	const put = useName((s) => s.set);
 	const decks = useLibrary((s) => s.decks) ?? NO_DECKS;
 
 	// The name: it reaches the others when typing stops.
@@ -62,21 +62,21 @@ export function RoomChoice({
 	// lists already read (otherwise, two changes in a row would go out).
 	const touched = useRef(false);
 	const applied = useRef("");
-	const { deckId, lista: list, sinLista: noList, listo: ready, formato: format } = prepare;
+	const { deckId, list, withoutList: noList, ready, format } = prepare;
 	useEffect(() => {
 		if (!touched.current || !plays || !deckId || !ready || noList) return;
 		const key = `${deckId}|${list ?? ""}`;
 		if (key === applied.current) return;
 		applied.current = key;
 		touched.current = false;
-		apply({ deckId, lista: list, formato: format });
+		apply({ deckId, list: list, format: format });
 	}, [deckId, list, noList, ready, format, plays, apply]);
 
-	const l = prepare.listas;
+	const l = prepare.lists;
 	return (
 		<div className="flex flex-col gap-1.5 rounded-lg border bg-card/40 p-2.5">
 			{onName && (
-				<Row etiqueta={t("Your name")}>
+				<Row label={t("Your name")}>
 					<div className="relative">
 						<Icon
 							icon="lucide:user"
@@ -94,50 +94,50 @@ export function RoomChoice({
 			)}
 			{plays && (
 				<>
-					<Row etiqueta={t("Deck")}>
+					<Row label={t("Deck")}>
 						<SelectField<string>
-							valor={prepare.deckId ?? ""}
+							value={prepare.deckId ?? ""}
 							onChange={(v) => {
 								touched.current = true;
-								prepare.elegirDeck(v);
+								prepare.chooseDeck(v);
 							}}
-							opciones={decks.map((d) => ({ valor: d.id, etiqueta: d.name }))}
-							ancho="w-44"
+							options={decks.map((d) => ({ value: d.id, label: d.name }))}
+							width="w-44"
 						/>
 					</Row>
 					{prepare.deckId && l && (
-						<Row etiqueta={t("Game list")}>
-							{prepare.pideLista && l.listas.length === 0 ? (
+						<Row label={t("Game list")}>
+							{prepare.asksForList && l.lists.length === 0 ? (
 								<span className="text-xs text-muted-foreground">{t("None yet")}</span>
 							) : (
 								<SelectField<string>
-									valor={prepare.lista ?? WHOLE_DECK}
+									value={prepare.list ?? WHOLE_DECK}
 									onChange={(v) => {
 										touched.current = true;
-										prepare.elegirLista(v === WHOLE_DECK ? null : v);
+										prepare.chooseList(v === WHOLE_DECK ? null : v);
 									}}
-									opciones={[
-										...(prepare.pideLista
+									options={[
+										...(prepare.asksForList
 											? []
 											: [
 													{
-														valor: WHOLE_DECK,
-														etiqueta: t("Whole deck ({n})", { n: l.cuentan }),
+														value: WHOLE_DECK,
+														label: t("Whole deck ({n})", { n: l.counted }),
 													},
 												]),
-										...l.listas.map((x) => ({ valor: x.id, etiqueta: x.nombre })),
+										...l.lists.map((x) => ({ value: x.id, label: x.name })),
 									]}
-									ancho="w-44"
+									width="w-44"
 								/>
 							)}
 						</Row>
 					)}
-					{prepare.sinLista && l && (
+					{prepare.withoutList && l && (
 						<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 							<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 							{t(
 								"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
-								{ n: l.cuentan },
+								{ n: l.counted },
 							)}
 						</p>
 					)}

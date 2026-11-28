@@ -4,16 +4,16 @@ import type { PlayerId } from "./PlayerId";
 /**
  * Where a player ended up.
  */
-export type Placing = { jugador: PlayerId, 
+export type Placing = { player: PlayerId, 
 /**
  * 1 = won (several can share it: a draw or the same team).
  */
-puesto: number, 
+placing: number, 
 /**
  * The round they fell in, if they did.
  */
-ronda: number | null, 
+round: number | null, 
 /**
  * Who eliminated them, if known.
  */
-por: PlayerId | null, };
+by: PlayerId | null, };

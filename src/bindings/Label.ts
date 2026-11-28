@@ -3,4 +3,4 @@
 /**
  * A text label on a card (≤ 20 characters, 16 colors).
  */
-export type Label = { texto: string, color: number, };
+export type Label = { text: string, color: number, };

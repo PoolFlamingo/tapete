@@ -458,7 +458,7 @@ impl Session {
         // Starting another or ending everyone's is decided by the host (the bar
         // only offers it to the host); a guest's is not done.
         if origin.is_some() && matches!(action, Action::Restart | Action::Finish { .. }) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "SinPermiso"));
+            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "NotPermitted"));
         }
         let now = now_ms();
         // The ghost looks at the game before and after (only if it is

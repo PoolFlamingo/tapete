@@ -3,4 +3,4 @@
 /**
  * What can be wrong with a list. The screen writes it with `t()`.
  */
-export type ListWarning = { "tipo": "tamano", hay: number, desde: number, hasta: number | null, } | { "tipo": "sinComandante" } | { "tipo": "demasiadosComandantes" } | { "tipo": "noPuedeSerComandante", nombre: string, } | { "tipo": "sinPareja" } | { "tipo": "repetida", nombre: string, veces: number, } | { "tipo": "fueraDeIdentidad", nombre: string, } | { "tipo": "yaNoEstan", n: number, };
+export type ListWarning = { "type": "size", has: number, fromSide: number, until: number | null, } | { "type": "noCommander" } | { "type": "tooManyCommanders" } | { "type": "cannotBeCommander", name: string, } | { "type": "noPartner" } | { "type": "duplicate", name: string, times: number, } | { "type": "outsideColorIdentity", name: string, } | { "type": "noLongerThere", n: number, };

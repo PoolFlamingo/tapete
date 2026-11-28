@@ -12,90 +12,90 @@ import type { DetailsById } from "./organize";
  */
 type Store = {
 	decks: DeckSummary[] | null;
-	detalles: DetailsById;
-	etiquetas: Tag[];
+	details: DetailsById;
+	tags: Tag[];
 	/** Computing the details. */
-	contando: boolean;
-	cargar: () => Promise<void>;
+	counting: boolean;
+	load: () => Promise<void>;
 	/** Only the list and the tags (after tagging, marking a favorite…). */
-	refrescar: () => Promise<void>;
-	etiquetar: (decks: string[], add: string[], remove: string[]) => Promise<void>;
-	crearEtiqueta: (name: string, color: string, icon?: string | null) => Promise<Tag>;
-	editarEtiqueta: (
+	refresh: () => Promise<void>;
+	tag: (decks: string[], add: string[], remove: string[]) => Promise<void>;
+	createTag: (name: string, color: string, icon?: string | null) => Promise<Tag>;
+	editTag: (
 		id: string,
 		name: string,
 		color: string,
 		/** If not passed: the icon does not change. */
 		icon?: string | null,
 	) => Promise<void>;
-	borrarEtiqueta: (id: string) => Promise<void>;
-	favorito: (decks: string[], enabled: boolean) => Promise<void>;
+	removeTag: (id: string) => Promise<void>;
+	favorite: (decks: string[], enabled: boolean) => Promise<void>;
 	/** The language chosen by hand (`null`: the computed one). */
-	idioma: (decks: string[], lang: string | null) => Promise<void>;
+	language: (decks: string[], lang: string | null) => Promise<void>;
 	/** The format chosen by hand (`null`: the one deduced from the cards). */
-	clase: (decks: string[], kind: DeckKind | null) => Promise<void>;
-	notas: (id: string, text: string) => Promise<void>;
-	portada: (id: string, card: string | null) => Promise<void>;
+	setKind: (decks: string[], kind: DeckKind | null) => Promise<void>;
+	notes: (id: string, text: string) => Promise<void>;
+	cover: (id: string, card: string | null) => Promise<void>;
 };
 
 export const useLibrary = create<Store>((set, get) => ({
 	decks: null,
-	detalles: {},
-	etiquetas: [],
-	contando: false,
-	cargar: async () => {
+	details: {},
+	tags: [],
+	counting: false,
+	load: async () => {
 		await saveNow();
-		await get().refrescar();
-		set({ contando: true });
+		await get().refresh();
+		set({ counting: true });
 		try {
 			const v = await call("deck_details", { ids: [] });
-			set({ detalles: Object.fromEntries(v.map((d) => [d.id, d])) });
+			set({ details: Object.fromEntries(v.map((d) => [d.id, d])) });
 		} finally {
-			set({ contando: false });
+			set({ counting: false });
 		}
 	},
-	refrescar: async () => {
+	refresh: async () => {
 		const [decks, tags] = await Promise.all([call("deck_list", {}), call("tag_list", {})]);
-		set({ decks, etiquetas: tags });
+		set({ decks, tags: tags });
 	},
-	etiquetar: async (decks, add, remove) => {
+	tag: async (decks, add, remove) => {
 		await call("deck_tags_set", { decks, add, remove });
-		await get().refrescar();
+		await get().refresh();
 	},
-	crearEtiqueta: async (name, color, icon) => {
+	createTag: async (name, color, icon) => {
 		const t = await call("tag_create", { name, color });
 		// One that already existed keeps its icon if no other was chosen.
 		if (icon && icon !== t.icon) await call("tag_icon_set", { id: t.id, icon });
-		await get().refrescar();
+		await get().refresh();
 		return t;
 	},
-	editarEtiqueta: async (id, name, color, icon) => {
+	editTag: async (id, name, color, icon) => {
 		await call("tag_update", { id, name, color });
 		if (icon !== undefined) await call("tag_icon_set", { id, icon });
-		await get().refrescar();
+		await get().refresh();
 	},
-	borrarEtiqueta: async (id) => {
+	removeTag: async (id) => {
 		await call("tag_delete", { id });
-		await get().refrescar();
+		await get().refresh();
 	},
-	favorito: async (decks, pinned) => {
+	favorite: async (decks, pinned) => {
 		await call("deck_pin", { decks, pinned });
-		await get().refrescar();
+		await get().refresh();
 	},
-	idioma: async (decks, lang) => {
+	language: async (decks, lang) => {
 		await call("deck_lang_set", { decks, lang });
-		await get().refrescar();
+		await get().refresh();
 	},
-	clase: async (decks, kind) => {
+	setKind: async (decks, kind) => {
 		await call("deck_kind_set", { decks, kind });
-		await get().refrescar();
+		await get().refresh();
 	},
-	notas: async (id, notes) => {
+	notes: async (id, notes) => {
 		await call("deck_notes_set", { id, notes });
-		await get().refrescar();
+		await get().refresh();
 	},
-	portada: async (id, card) => {
+	cover: async (id, card) => {
 		await call("deck_cover_set", { id, card });
-		await get().refrescar();
+		await get().refresh();
 	},
 }));
