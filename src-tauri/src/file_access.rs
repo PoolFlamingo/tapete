@@ -791,9 +791,9 @@ mod tests {
     fn sharing_takes_nothing_outside_cache() {
         let (dir, f, cache) = set_up();
         // What belongs to the app (the database, the node key) or to the person: no.
-        let data = dir.path().join("data").join("identidad");
+        let data = dir.path().join("data").join("identity");
         std::fs::create_dir_all(&data).unwrap();
-        let key = data.join("clave");
+        let key = data.join("key");
         std::fs::write(&key, b"secreto").unwrap();
         let e = for_sharing_with(&f, &cache, key.to_str().unwrap()).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
@@ -804,8 +804,8 @@ mod tests {
             .join("..")
             .join("..")
             .join("data")
-            .join("identidad")
-            .join("clave");
+            .join("identity")
+            .join("key");
         let e = for_sharing_with(&f, &cache, detour.to_str().unwrap()).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
         // Nor through a link inside the cache that points outside.

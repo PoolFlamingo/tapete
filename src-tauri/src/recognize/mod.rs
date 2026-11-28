@@ -290,11 +290,11 @@ mod tests {
         let photo = std::fs::read(std::env::var("PB_FOTO").expect("PB_FOTO")).expect("photo");
         let dir = tempfile::tempdir().expect("tmp");
         let data = dir.path().join("data");
-        std::fs::create_dir_all(data.join("modelos")).expect("models");
+        std::fs::create_dir_all(data.join("models")).expect("models");
         for f in std::fs::read_dir(&models).expect("models") {
             let f = f.expect("file").path();
             if let Some(n) = f.file_name() {
-                std::fs::copy(&f, data.join("modelos").join(n)).expect("copy");
+                std::fs::copy(&f, data.join("models").join(n)).expect("copy");
             }
         }
         let state = AppState::open(crate::state::Paths {

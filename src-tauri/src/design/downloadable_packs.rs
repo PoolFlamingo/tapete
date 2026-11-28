@@ -146,7 +146,7 @@ fn matches_hash(path: &Path, sha: &str) -> bool {
 }
 
 fn pack_dir(data: &Path, id: &str) -> PathBuf {
-    data.join("marcos").join(id)
+    crate::data_folders::folder(data, crate::data_folders::FRAMES).join(id)
 }
 
 fn extras_dir(data: &Path, id: &str) -> PathBuf {
@@ -331,10 +331,8 @@ pub async fn download(
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| id.to_string());
         write_atomic(
-            &data
-                .join("fuentes")
-                .join("licencias")
-                .join(format!("{name}-LICENCIA.txt")),
+            &crate::data_folders::entry(&data, crate::data_folders::FONTS, "licenses")
+                .join(format!("{name}-LICENSE.txt")),
             &license,
         )?;
         completed += 1;

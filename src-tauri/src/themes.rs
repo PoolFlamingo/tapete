@@ -232,7 +232,11 @@ fn swatches(v: &BTreeMap<String, String>) -> Vec<String> {
 }
 
 fn folder(data: &Path) -> PathBuf {
-    data.join("temas")
+    crate::data_folders::folder(data, crate::data_folders::THEMES)
+}
+
+fn fonts_folder(data: &Path) -> PathBuf {
+    crate::data_folders::entry(data, crate::data_folders::THEMES, "fonts")
 }
 
 fn fingerprint(b: &[u8]) -> String {
@@ -346,7 +350,7 @@ pub async fn install(
     let data_theme = format!("tw-{id}");
     let mut css = to_css(&data_theme, &item.css_vars)?;
     let dir = folder(data);
-    let fonts_dir = dir.join("fuentes");
+    let fonts_dir = fonts_folder(data);
     let mut seen_families = HashSet::new();
     for k in ["font-sans", "font-serif", "font-mono"] {
         if let Some(f) = item
@@ -417,7 +421,7 @@ pub fn font(data: &Path, name: &str) -> AppResult<Vec<u8>> {
         return Err(AppError::new(ErrorCode::NotFound));
     }
     Ok(std::fs::read(
-        folder(data).join("fuentes").join(format!("{h}.woff2")),
+        fonts_folder(data).join(format!("{h}.woff2")),
     )?)
 }
 

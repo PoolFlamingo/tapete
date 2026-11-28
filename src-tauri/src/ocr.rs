@@ -62,7 +62,7 @@ fn failure(e: impl std::fmt::Display) -> AppError {
 }
 
 pub fn models_dir(data: &Path) -> PathBuf {
-    data.join("modelos")
+    crate::data_folders::folder(data, crate::data_folders::MODELS)
 }
 
 fn is_complete(dir: &Path, names: &[&str]) -> bool {

@@ -3,12 +3,16 @@
      backup nor when moving the data to a new phone. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="root" path="identity/" />
+        <!-- Where 4.1 kept it; a phone may still have it. -->
         <exclude domain="root" path="identidad/" />
         <exclude domain="root" path="logs/" />
         <!-- The copy of the library as 4.1 left it: it would double the size of the backup. -->
         <exclude domain="root" path="library.db.before-v13" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="root" path="identity/" />
+        <!-- Where 4.1 kept it; a phone may still have it. -->
         <exclude domain="root" path="identidad/" />
         <exclude domain="root" path="logs/" />
         <!-- The copy of the library as 4.1 left it: it would double the size of the backup. -->

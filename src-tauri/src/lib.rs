@@ -12,6 +12,7 @@ pub mod archidekt;
 pub mod commands;
 #[cfg(test)]
 mod compat_4_1;
+pub mod data_folders;
 pub mod deep_link;
 pub mod design;
 pub mod error;

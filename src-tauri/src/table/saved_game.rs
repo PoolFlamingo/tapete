@@ -59,7 +59,7 @@ pub struct SavedGameSummary {
 }
 
 pub fn path(data: &Path) -> PathBuf {
-    data.join("partidas").join("actual.json.gz")
+    crate::data_folders::entry(data, crate::data_folders::GAMES, "current.json.gz")
 }
 
 /// What is needed of the session to open it again (or replay it).

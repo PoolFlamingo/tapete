@@ -159,11 +159,7 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
     }
     let license = fetch(f.license.path.clone(), f.license.sha256.clone()).await?;
     write_atomic(
-        &state
-            .design
-            .dir()
-            .join("fuentes")
-            .join("licencias")
+        &crate::data_folders::entry(state.design.dir(), crate::data_folders::FONTS, "licenses")
             .join(format!("{}-OFL.txt", f.id)),
         &license,
     )?;

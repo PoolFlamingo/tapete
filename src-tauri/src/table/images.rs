@@ -35,7 +35,10 @@ pub fn custom_path(state: &AppState, sha: &str) -> PathBuf {
 /// Where the copy of an image of a history game is saved (it is not
 /// cache: the replay needs it and the others' cannot be remade).
 fn history_path(state: &AppState, sha: &str) -> PathBuf {
-    custom_path_in(&state.paths.data.join("partidas").join("imagenes"), sha)
+    custom_path_in(
+        &crate::data_folders::entry(&state.paths.data, crate::data_folders::GAMES, "images"),
+        sha,
+    )
 }
 
 /// Copies (if not already there) the images of a game that goes into the history.

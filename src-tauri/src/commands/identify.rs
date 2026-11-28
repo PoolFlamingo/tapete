@@ -752,7 +752,7 @@ mod live_tests {
         let data = tmp.join("datos");
         std::fs::create_dir_all(&data).unwrap();
         let origin_value = std::path::PathBuf::from(std::env::var("PB_OCR_DATOS").unwrap());
-        std::os::unix::fs::symlink(origin_value.join("modelos"), data.join("modelos")).unwrap();
+        std::os::unix::fs::symlink(origin_value.join("models"), data.join("models")).unwrap();
         let state = AppState::open(Paths {
             data,
             cache: tmp.join("cache"),

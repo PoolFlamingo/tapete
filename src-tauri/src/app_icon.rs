@@ -152,10 +152,12 @@ fn update_linux_theme(
     let Ok(data) = app.path().data_dir() else {
         return;
     };
-    let png_dir = app_data.join("icono");
+    let png_dir = app_data.join("app-icon");
+    // Where 4.1 left its PNGs: the shortcuts that point there are repointed. The old ones stay.
+    let old_png_dir = app_data.join("icono");
     let png = color_png(&png_dir, c);
     if let Ok(desktop) = app.path().desktop_dir() {
-        update_desktop_shortcuts(&desktop, png.as_deref(), &png_dir);
+        update_desktop_shortcuts(&desktop, png.as_deref(), &[&png_dir, &old_png_dir]);
     }
     launcher(&data, png.as_deref());
     // The old color PNGs, but not the latest ones: the panel or the file manager may still be
@@ -205,7 +207,11 @@ fn update_linux_theme(
 
 /// The mark of our copy of the launcher: only the one that carries it is touched or deleted.
 #[cfg(target_os = "linux")]
-const LAUNCHER_MARK: &str = "# Tapete: el icono con el color del tema (src-tauri/src/icono.rs).";
+const LAUNCHER_MARK: &str = "# Tapete: the icon in the theme color (src-tauri/src/app_icon.rs).";
+/// The mark 4.1 wrote.
+#[cfg(target_os = "linux")]
+const OLD_LAUNCHER_MARK: &str =
+    "# Tapete: el icono con el color del tema (src-tauri/src/icono.rs).";
 
 /// The color PNG in `png_dir` (one name per color: a new path that neither the panel nor the file
 /// manager has cached), marked as the newest one. `None` with the factory colors (the package icon
@@ -263,7 +269,7 @@ fn prune_old_pngs(png_dir: &std::path::Path, keep: usize) {
 fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
     const FILE_NAME: &str = "Tapete.desktop";
     let copy = data.join("applications").join(FILE_NAME);
-    let is_ours = std::fs::read_to_string(&copy).is_ok_and(|t| t.contains(LAUNCHER_MARK));
+    let is_ours = std::fs::read_to_string(&copy).is_ok_and(|t| is_our_launcher(&t));
     let Some(png) = png else {
         if is_ours {
             let _ = std::fs::remove_file(&copy);
@@ -295,6 +301,12 @@ fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
             tracing::warn!(code = ?e.code, "could not write the launcher with the icon");
         }
     }
+}
+
+/// Whether a launcher copy was written by this app (any version).
+#[cfg(target_os = "linux")]
+fn is_our_launcher(text: &str) -> bool {
+    text.contains(LAUNCHER_MARK) || text.contains(OLD_LAUNCHER_MARK)
 }
 
 /// The copy of the system `.desktop` with `Icon=` set to `png`, the mark and `TryExec` (if it had
@@ -342,7 +354,7 @@ fn launcher_text(original: &str, png: &std::path::Path) -> String {
 fn update_desktop_shortcuts(
     desktop: &std::path::Path,
     png: Option<&std::path::Path>,
-    png_dir: &std::path::Path,
+    png_dirs: &[&std::path::Path],
 ) {
     let Ok(rd) = std::fs::read_dir(desktop) else {
         return;
@@ -357,7 +369,7 @@ fn update_desktop_shortcuts(
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if let Some(fresh) = shortcut_with_icon(&text, png, png_dir) {
+        if let Some(fresh) = shortcut_with_icon(&text, png, png_dirs) {
             if let Err(e) = std::fs::write(&path, fresh) {
                 tracing::warn!("could not change the shortcut icon: {e}");
             }
@@ -371,7 +383,7 @@ fn update_desktop_shortcuts(
 fn shortcut_with_icon(
     text: &str,
     png: Option<&std::path::Path>,
-    png_dir: &std::path::Path,
+    png_dirs: &[&std::path::Path],
 ) -> Option<String> {
     let opens_the_app = text.lines().any(|l| {
         l.strip_prefix("Exec=")
@@ -387,7 +399,10 @@ fn shortcut_with_icon(
     let mut output = String::with_capacity(text.len() + 64);
     for line in text.split_inclusive('\n') {
         if let Some(v) = line.trim_end().strip_prefix("Icon=") {
-            let ours = v == "proxy-builder" || std::path::Path::new(v).starts_with(png_dir);
+            let ours = v == "proxy-builder"
+                || png_dirs
+                    .iter()
+                    .any(|d| std::path::Path::new(v).starts_with(d));
             if ours && v != icon {
                 output.push_str(&format!("Icon={icon}"));
                 output.push_str(&line[line.trim_end().len()..]);
@@ -421,26 +436,37 @@ mod tests {
 
     #[test]
     fn desktop_shortcut_changes_only_its_icon() {
-        let dir = std::path::Path::new("/d/icono");
+        let dir = std::path::Path::new("/d/app-icon");
+        let dirs: &[&std::path::Path] = &[dir, std::path::Path::new("/d/icono")];
         let shortcut = "[Desktop Entry]\nExec=proxy-builder\nIcon=proxy-builder\nName=Tapete\n";
-        let png = std::path::Path::new("/d/icono/abc.png");
-        let fresh = shortcut_with_icon(shortcut, Some(png), dir).unwrap();
+        let png = std::path::Path::new("/d/app-icon/abc.png");
+        let fresh = shortcut_with_icon(shortcut, Some(png), dirs).unwrap();
         assert_eq!(
             fresh,
-            shortcut.replace("Icon=proxy-builder", "Icon=/d/icono/abc.png")
+            shortcut.replace("Icon=proxy-builder", "Icon=/d/app-icon/abc.png")
         );
         // Another color, and back to the factory one.
-        let other = shortcut_with_icon(&fresh, Some(std::path::Path::new("/d/icono/def.png")), dir)
-            .unwrap();
-        assert!(other.contains("Icon=/d/icono/def.png"));
-        assert_eq!(shortcut_with_icon(&other, None, dir).unwrap(), shortcut);
+        let other = shortcut_with_icon(
+            &fresh,
+            Some(std::path::Path::new("/d/app-icon/def.png")),
+            dirs,
+        )
+        .unwrap();
+        assert!(other.contains("Icon=/d/app-icon/def.png"));
+        assert_eq!(shortcut_with_icon(&other, None, dirs).unwrap(), shortcut);
+        // One 4.1 left, pointing into its folder, is ours too.
+        let from_4_1 = shortcut.replace("Icon=proxy-builder", "Icon=/d/icono/abc.png");
+        assert_eq!(
+            shortcut_with_icon(&from_4_1, Some(png), dirs).unwrap(),
+            fresh
+        );
         // Already fine, from another app or with an icon the person set: not touched.
-        assert_eq!(shortcut_with_icon(shortcut, None, dir), None);
+        assert_eq!(shortcut_with_icon(shortcut, None, dirs), None);
         assert_eq!(
             shortcut_with_icon(
                 &shortcut.replace("Exec=proxy-builder", "Exec=code"),
                 Some(png),
-                dir
+                dirs
             ),
             None
         );
@@ -448,9 +474,20 @@ mod tests {
             shortcut_with_icon(
                 &shortcut.replace("Icon=proxy-builder", "Icon=/mio.png"),
                 Some(png),
-                dir
+                dirs
             ),
             None
         );
+    }
+
+    #[test]
+    fn the_launcher_copy_4_1_wrote_is_still_ours() {
+        assert!(is_our_launcher(&format!(
+            "[Desktop Entry]\n{LAUNCHER_MARK}\n"
+        )));
+        assert!(is_our_launcher(&format!(
+            "[Desktop Entry]\n{OLD_LAUNCHER_MARK}\n"
+        )));
+        assert!(!is_our_launcher("[Desktop Entry]\nName=Mine\n"));
     }
 }

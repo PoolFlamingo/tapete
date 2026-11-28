@@ -115,7 +115,7 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
         val dataDir = applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getString(DATA_KEY, null) ?: return Result.success()
-        val key = readKey(File(dataDir, "identidad")) ?: return Result.success()
+        val key = readKey(File(dataDir)) ?: return Result.success()
         val json = try {
             System.loadLibrary("proxy_builder_lib")
             Nativo.comprobar(dataDir, key)
@@ -157,16 +157,23 @@ class AvisosAmigos(context: Context, params: WorkerParameters) :
     }
 
     /**
-     * The key as the app picks it on startup (`net::identity::load_or_create`): the plaintext one
-     * (not sealed yet, or after an import that could not seal) and, failing that, the sealed one.
+     * The key as the app picks it on startup (`net::identity::load_or_create`): from `identity/`,
+     * or from the folder of 4.1 while the app has not moved it yet; the plaintext one (not sealed
+     * yet, or after an import that could not seal) and, failing that, the sealed one.
      */
-    private fun readKey(folder: File): ByteArray? {
-        val plain = File(folder, "clave")
+    private fun readKey(data: File): ByteArray? {
+        var folder = File(data, "identity")
+        var plain = File(folder, "key")
+        var sealed = File(folder, "key.sealed")
+        if (!plain.isFile && !sealed.isFile) {
+            folder = File(data, "identidad")
+            plain = File(folder, "clave")
+            sealed = File(folder, "clave.sellada")
+        }
         if (plain.isFile) {
             val bytes = plain.readBytes()
             if (bytes.size == 32) return bytes
         }
-        val sealed = File(folder, "clave.sellada")
         if (!sealed.isFile) return null
         return try {
             Vault.open(sealed.readBytes()).takeIf { it.size == 32 }

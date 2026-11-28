@@ -3,18 +3,22 @@
 //! public part is the `EndpointId` the others recognize it by, and it
 //! also serves to sign the server's challenge (`SecretKey::sign`).
 //!
-//! It is created the first time and saved in `app_data_dir/identidad/clave`
+//! It is created the first time and saved in `app_data_dir/identity/key`
 //! (32 bytes, 0600 permissions on Unix), never in the database or in the
 //! log. Deleting the folder creates a new one.
 //!
+//! 4.1 kept it in `identidad/clave`: at startup it is copied to `identity/`,
+//! the copy is read back and only if it gives the same key is the old one
+//! deleted. On any doubt the old folder stays in use ([`move_old_folder`]).
+//!
 //! On Android it goes **sealed** with an Android Keystore key
-//! (`identidad/clave.sellada`, [`Vault`]): copying the file off the phone is of
+//! (`identity/key.sealed`, [`Vault`]): copying the file off the phone is of
 //! no use, and the folder is not in Google's automatic backup. The
 //! key of whoever already had the app is sealed at startup, and the plaintext file is only
 //! deleted after checking that the sealed one opens and gives the same key.
 //!
 //! The nickname and avatar go in
-//! `app_settings` (`red.apodo`, `red.avatar`); the avatar, protected from
+//! `app_settings` (`net.nickname`, `net.avatar`); the avatar, protected from
 //! image deletion in `blob_refs` (`owner_kind = 'net'`).
 
 use std::path::Path;
@@ -34,10 +38,173 @@ pub trait Vault {
     fn open(&self, sealed_bytes: &[u8]) -> AppResult<Vec<u8>>;
 }
 
-const PLAINTEXT_FILE: &str = "clave";
-const SEALED_FILE: &str = "clave.sellada";
-const PREVIOUS_FILE: &str = "clave.anterior";
-const PREVIOUS_SEALED_FILE: &str = "clave.sellada.anterior";
+/// The identity folder and its files.
+struct Names {
+    folder: &'static str,
+    plaintext: &'static str,
+    sealed: &'static str,
+    previous: &'static str,
+    previous_sealed: &'static str,
+    unreadable: &'static str,
+}
+
+impl Names {
+    /// The order in which they are copied and deleted: the plaintext first, because it wins over
+    /// the sealed one, so a move cut halfway never changes which key is read.
+    fn files(&self) -> [&'static str; 5] {
+        [
+            self.plaintext,
+            self.sealed,
+            self.previous,
+            self.previous_sealed,
+            self.unreadable,
+        ]
+    }
+}
+
+/// 🛑 `AvisosAmigos.kt` and the Android backup rules name these folders and files too.
+const CURRENT: Names = Names {
+    folder: "identity",
+    plaintext: "key",
+    sealed: "key.sealed",
+    previous: "key.previous",
+    previous_sealed: "key.sealed.previous",
+    unreadable: "key.sealed.unreadable",
+};
+
+/// Those of 4.1.
+const OLD: Names = Names {
+    folder: "identidad",
+    plaintext: "clave",
+    sealed: "clave.sellada",
+    previous: "clave.anterior",
+    previous_sealed: "clave.sellada.anterior",
+    unreadable: "clave.sellada.ilegible",
+};
+
+/// Whether the folder holds a key in use (not only previous ones).
+fn has_key(data: &Path, names: &Names) -> bool {
+    let folder = data.join(names.folder);
+    folder.join(names.plaintext).exists() || folder.join(names.sealed).exists()
+}
+
+/// The folder in use, without moving anything.
+fn in_use(data: &Path) -> &'static Names {
+    if !has_key(data, &CURRENT) && has_key(data, &OLD) {
+        &OLD
+    } else {
+        &CURRENT
+    }
+}
+
+/// The key a folder holds, picked as [`load_or_create`] does, without writing anything.
+fn peek(data: &Path, names: &Names, vault: Option<&dyn Vault>) -> Option<[u8; 32]> {
+    let folder = data.join(names.folder);
+    read_plaintext(&folder.join(names.plaintext))
+        .or_else(|| {
+            let sealed = std::fs::read(folder.join(names.sealed)).ok()?;
+            from_bytes(&vault?.open(&sealed).ok()?)
+        })
+        .map(|k| k.to_bytes())
+}
+
+/// Moves the 4.1 identity folder to [`CURRENT`] and says which one to use. 🛑 A lost identity
+/// cannot be recovered: copy, check that the copy opens and gives the same key, and only then
+/// delete. If anything is not as expected, nothing is deleted.
+fn move_old_folder(data: &Path, vault: Option<&dyn Vault>) -> &'static Names {
+    if !data.join(OLD.folder).is_dir() {
+        return &CURRENT;
+    }
+    let old_key = peek(data, &OLD, vault);
+    if has_key(data, &CURRENT) {
+        match (peek(data, &CURRENT, vault), old_key) {
+            // A move that was cut: it is finished below.
+            (Some(new), Some(old)) if new == old => {}
+            (Some(_), None) if !has_key(data, &OLD) => {}
+            // The copy does not open and the old one does.
+            (None, Some(_)) => return &OLD,
+            (None, None) => return if has_key(data, &OLD) { &OLD } else { &CURRENT },
+            // Another key: 4.1 was run again afterwards. Both stay.
+            _ => return &CURRENT,
+        }
+    } else if has_key(data, &OLD) && old_key.is_none() {
+        // It does not open now (the Keystore may be failing): not touched.
+        return &OLD;
+    }
+    match copy_old_folder(data, vault, old_key) {
+        Ok(()) => {
+            delete_copied(data);
+            &CURRENT
+        }
+        Err(e) => {
+            tracing::warn!(code = ?e.code, "identity: the folder could not be moved yet");
+            in_use_after_failure(data)
+        }
+    }
+}
+
+fn in_use_after_failure(data: &Path) -> &'static Names {
+    if has_key(data, &OLD) {
+        &OLD
+    } else {
+        &CURRENT
+    }
+}
+
+/// Copies what the new folder does not have yet and reads it back. What it wrote is removed again
+/// if the copy does not give `expected`.
+fn copy_old_folder(
+    data: &Path,
+    vault: Option<&dyn Vault>,
+    expected: Option<[u8; 32]>,
+) -> AppResult<()> {
+    let from = data.join(OLD.folder);
+    let to = data.join(CURRENT.folder);
+    let mut written = Vec::new();
+    let mut copy = || -> AppResult<()> {
+        std::fs::create_dir_all(&to)?;
+        for (old, new) in OLD.files().into_iter().zip(CURRENT.files()) {
+            let (source, target) = (from.join(old), to.join(new));
+            if !source.is_file() || target.exists() {
+                continue;
+            }
+            let bytes = std::fs::read(&source)?;
+            write_private(&target, &bytes)?;
+            written.push(target.clone());
+            if std::fs::read(&target)? != bytes {
+                return Err(AppError::new(ErrorCode::Io).with("detalle", "identity copy"));
+            }
+        }
+        if expected.is_some() && peek(data, &CURRENT, vault) != expected {
+            return Err(AppError::new(ErrorCode::Io).with("detalle", "identity copy"));
+        }
+        Ok(())
+    };
+    let result = copy();
+    if result.is_err() {
+        for path in written {
+            let _ = std::fs::remove_file(path);
+        }
+        let _ = std::fs::remove_dir(&to);
+    }
+    result
+}
+
+/// Deletes the old files whose copy is byte for byte the same, and the old folder if it is left
+/// empty.
+fn delete_copied(data: &Path) {
+    let from = data.join(OLD.folder);
+    let to = data.join(CURRENT.folder);
+    for (old, new) in OLD.files().into_iter().zip(CURRENT.files()) {
+        let source = from.join(old);
+        if let (Ok(a), Ok(b)) = (std::fs::read(&source), std::fs::read(to.join(new))) {
+            if a == b {
+                let _ = std::fs::remove_file(source);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir(from);
+}
 
 fn from_bytes(bytes: &[u8]) -> Option<SecretKey> {
     <[u8; 32]>::try_from(bytes)
@@ -62,12 +229,17 @@ fn seal_checked(vault: &dyn Vault, plain: &[u8]) -> AppResult<Vec<u8>> {
 
 /// Saves the key where it belongs. If the vault fails, in plaintext: better with the usual
 /// permissions than without an identity.
-fn save_key(folder: &Path, key: &SecretKey, vault: Option<&dyn Vault>) -> AppResult<()> {
+fn save_key(
+    folder: &Path,
+    names: &Names,
+    key: &SecretKey,
+    vault: Option<&dyn Vault>,
+) -> AppResult<()> {
     if let Some(c) = vault {
         match seal_checked(c, &key.to_bytes()) {
             Ok(sealed_bytes) => {
-                write_private(&folder.join(SEALED_FILE), &sealed_bytes)?;
-                let _ = std::fs::remove_file(folder.join(PLAINTEXT_FILE));
+                write_private(&folder.join(names.sealed), &sealed_bytes)?;
+                let _ = std::fs::remove_file(folder.join(names.plaintext));
                 return Ok(());
             }
             Err(e) => {
@@ -75,27 +247,28 @@ fn save_key(folder: &Path, key: &SecretKey, vault: Option<&dyn Vault>) -> AppRes
             }
         }
     }
-    write_private(&folder.join(PLAINTEXT_FILE), &key.to_bytes())
+    write_private(&folder.join(names.plaintext), &key.to_bytes())
 }
 
 /// Where the key saved before importing another one is.
 #[cfg(test)]
 pub(crate) fn previous_key_file(data: &Path, sealed: bool) -> std::path::PathBuf {
-    data.join("identidad").join(if sealed {
-        PREVIOUS_SEALED_FILE
+    let names = in_use(data);
+    data.join(names.folder).join(if sealed {
+        names.previous_sealed
     } else {
-        PREVIOUS_FILE
+        names.previous
     })
 }
 
 /// The identity from before importing another: it does not stay in plaintext either.
-fn seal_previous(folder: &Path, vault: &dyn Vault) {
-    let path = folder.join(PREVIOUS_FILE);
+fn seal_previous(folder: &Path, names: &Names, vault: &dyn Vault) {
+    let path = folder.join(names.previous);
     let Ok(bytes) = std::fs::read(&path) else {
         return;
     };
     let sealed = seal_checked(vault, &bytes)
-        .and_then(|s| write_private(&folder.join(PREVIOUS_SEALED_FILE), &s));
+        .and_then(|s| write_private(&folder.join(names.previous_sealed), &s));
     if sealed.is_ok() {
         let _ = std::fs::remove_file(path);
     }
@@ -104,12 +277,13 @@ fn seal_previous(folder: &Path, vault: &dyn Vault) {
 /// The installation's key: the saved one, or a new one. With `vault`, it leaves it
 /// sealed even if it finds it in plaintext.
 pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<SecretKey> {
-    let folder = dir.join("identidad");
-    let path = folder.join(PLAINTEXT_FILE);
-    let sealed = folder.join(SEALED_FILE);
+    let names = move_old_folder(dir, vault);
+    let folder = dir.join(names.folder);
+    let path = folder.join(names.plaintext);
+    let sealed = folder.join(names.sealed);
     let plain_key = read_plaintext(&path);
     if let Some(c) = vault {
-        seal_previous(&folder, c);
+        seal_previous(&folder, names, c);
         if let Ok(bytes) = std::fs::read(&sealed) {
             match c.open(&bytes).ok().as_deref().and_then(from_bytes) {
                 Some(key) => {
@@ -131,7 +305,7 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
                     tracing::warn!("identity: the sealed key does not open");
                     if plain_key.is_none() {
                         // It is not deleted: it may be a passing Keystore failure.
-                        let _ = std::fs::rename(&sealed, folder.join("clave.sellada.ilegible"));
+                        let _ = std::fs::rename(&sealed, folder.join(names.unreadable));
                     }
                 }
             }
@@ -139,7 +313,7 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
     }
     if let Some(key) = plain_key {
         if vault.is_some() {
-            save_key(&folder, &key, vault)?;
+            save_key(&folder, names, &key, vault)?;
         }
         return Ok(key);
     }
@@ -148,7 +322,7 @@ pub fn load_or_create(dir: &Path, vault: Option<&dyn Vault>) -> AppResult<Secret
     }
     let key = SecretKey::generate();
     std::fs::create_dir_all(&folder)?;
-    save_key(&folder, &key, vault)?;
+    save_key(&folder, names, &key, vault)?;
     Ok(key)
 }
 
@@ -220,21 +394,22 @@ pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
 }
 
 /// Makes the identity in file `path` the installation's (`dir` is
-/// the data folder). The previous one stays in `identidad/clave.anterior`,
-/// (or `clave.sellada.anterior`), in case it was a mistake. Returns the new key.
+/// the data folder). The previous one stays in `identity/key.previous`
+/// (or `key.sealed.previous`), in case it was a mistake. Returns the new key.
 pub fn import_file(dir: &Path, path: &Path, vault: Option<&dyn Vault>) -> AppResult<SecretKey> {
     let key = read_identity_file(path)?;
-    let folder = dir.join("identidad");
+    let names = in_use(dir);
+    let folder = dir.join(names.folder);
     std::fs::create_dir_all(&folder)?;
     for (current, previous) in [
-        (PLAINTEXT_FILE, PREVIOUS_FILE),
-        (SEALED_FILE, PREVIOUS_SEALED_FILE),
+        (names.plaintext, names.previous),
+        (names.sealed, names.previous_sealed),
     ] {
         if folder.join(current).exists() {
             let _ = std::fs::copy(folder.join(current), folder.join(previous));
         }
     }
-    save_key(&folder, &key, vault)?;
+    save_key(&folder, names, &key, vault)?;
     Ok(key)
 }
 
@@ -363,21 +538,115 @@ mod tests {
     }
 
     fn has(dir: &Path, f: &str) -> bool {
-        dir.join("identidad").join(f).exists()
+        dir.join("identity").join(f).exists()
+    }
+
+    fn put(dir: &Path, path: &str, bytes: &[u8]) {
+        let p = dir.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, bytes).unwrap();
+    }
+
+    fn file(dir: &Path, path: &str) -> Option<Vec<u8>> {
+        std::fs::read(dir.join(path)).ok()
+    }
+
+    #[test]
+    fn the_old_folder_is_moved_with_the_same_key() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "identidad/clave", &[7; 32]);
+        put(dir.path(), "identidad/clave.anterior", &[3; 32]);
+        let k = load_or_create(dir.path(), None).unwrap();
+        assert_eq!(k.to_bytes(), [7; 32]);
+        assert_eq!(file(dir.path(), "identity/key").unwrap(), [7; 32]);
+        assert_eq!(file(dir.path(), "identity/key.previous").unwrap(), [3; 32]);
+        assert!(!dir.path().join("identidad").exists());
+        assert_eq!(
+            load_or_create(dir.path(), None).unwrap().to_bytes(),
+            [7; 32]
+        );
+    }
+
+    #[test]
+    fn a_sealed_old_folder_is_moved_only_if_the_copy_opens() {
+        let vault = TestVault::default();
+        let sealed = vault.seal(&[9; 32]).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "identidad/clave.sellada", &sealed);
+        assert_eq!(
+            load_or_create(dir.path(), Some(&vault)).unwrap().to_bytes(),
+            [9; 32]
+        );
+        assert_eq!(file(dir.path(), "identity/key.sealed").unwrap(), sealed);
+        assert!(!dir.path().join("identidad").exists());
+
+        // The vault opens the old one but not the copy: the old one stays in use, untouched.
+        struct Once(std::cell::Cell<u32>, TestVault);
+        impl Vault for Once {
+            fn seal(&self, plain: &[u8]) -> AppResult<Vec<u8>> {
+                self.1.seal(plain)
+            }
+            fn open(&self, sealed: &[u8]) -> AppResult<Vec<u8>> {
+                self.0.set(self.0.get() + 1);
+                if self.0.get() == 2 {
+                    return Err(AppError::new(ErrorCode::Internal));
+                }
+                self.1.open(sealed)
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "identidad/clave.sellada", &sealed);
+        let once = Once(Default::default(), TestVault::default());
+        assert_eq!(
+            load_or_create(dir.path(), Some(&once)).unwrap().to_bytes(),
+            [9; 32]
+        );
+        assert_eq!(file(dir.path(), "identidad/clave.sellada").unwrap(), sealed);
+        assert!(!dir.path().join("identity").exists());
+        // The next start moves it.
+        assert_eq!(
+            load_or_create(dir.path(), Some(&vault)).unwrap().to_bytes(),
+            [9; 32]
+        );
+        assert!(!dir.path().join("identidad").exists());
+    }
+
+    #[test]
+    fn a_cut_move_is_finished_and_two_different_keys_are_both_kept() {
+        // Cut after copying the plaintext.
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "identidad/clave", &[7; 32]);
+        put(dir.path(), "identidad/clave.anterior", &[3; 32]);
+        put(dir.path(), "identity/key", &[7; 32]);
+        assert_eq!(
+            load_or_create(dir.path(), None).unwrap().to_bytes(),
+            [7; 32]
+        );
+        assert!(!dir.path().join("identidad").exists());
+        assert_eq!(file(dir.path(), "identity/key.previous").unwrap(), [3; 32]);
+
+        // 4.1 run again after the move made another key: the new folder wins, nothing is lost.
+        put(dir.path(), "identidad/clave", &[5; 32]);
+        assert_eq!(
+            load_or_create(dir.path(), None).unwrap().to_bytes(),
+            [7; 32]
+        );
+        assert_eq!(file(dir.path(), "identidad/clave").unwrap(), [5; 32]);
+        assert_eq!(file(dir.path(), "identity/key").unwrap(), [7; 32]);
     }
 
     #[test]
     fn existing_key_is_sealed_and_stays_the_same() {
         let dir = tempfile::tempdir().unwrap();
         let before = load_or_create(dir.path(), None).unwrap();
-        assert!(has(dir.path(), PLAINTEXT_FILE));
+        assert!(has(dir.path(), CURRENT.plaintext));
         let c = TestVault::default();
         let after = load_or_create(dir.path(), Some(&c)).unwrap();
         assert_eq!(after.public(), before.public());
-        assert!(!has(dir.path(), PLAINTEXT_FILE), "no plaintext left");
-        assert!(has(dir.path(), SEALED_FILE));
+        assert!(!has(dir.path(), CURRENT.plaintext), "no plaintext left");
+        assert!(has(dir.path(), CURRENT.sealed));
         // What is sealed is not the key.
-        let sealed_bytes = std::fs::read(dir.path().join("identidad").join(SEALED_FILE)).unwrap();
+        let sealed_bytes = std::fs::read(dir.path().join("identity").join(CURRENT.sealed)).unwrap();
         assert_ne!(&sealed_bytes[..32], &before.to_bytes()[..]);
         // And on starting again, the same one.
         assert_eq!(
@@ -387,7 +656,7 @@ mod tests {
         // A new installation is born sealed.
         let fresh = tempfile::tempdir().unwrap();
         let k = load_or_create(fresh.path(), Some(&c)).unwrap();
-        assert!(!has(fresh.path(), PLAINTEXT_FILE));
+        assert!(!has(fresh.path(), CURRENT.plaintext));
         assert_eq!(
             load_or_create(fresh.path(), Some(&c)).unwrap().public(),
             k.public()
@@ -407,7 +676,7 @@ mod tests {
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             k.public()
         );
-        assert!(has(dir.path(), PLAINTEXT_FILE));
+        assert!(has(dir.path(), CURRENT.plaintext));
         // Seals but what is sealed does not give the same: the plaintext is not deleted.
         let c = TestVault {
             seals_wrong: true,
@@ -417,12 +686,12 @@ mod tests {
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             k.public()
         );
-        assert!(has(dir.path(), PLAINTEXT_FILE));
-        assert!(!has(dir.path(), SEALED_FILE));
+        assert!(has(dir.path(), CURRENT.plaintext));
+        assert!(!has(dir.path(), CURRENT.sealed));
         // Cut between writing the sealed one and deleting the previous one: it finishes on returning.
         let good = TestVault::default();
         write_private(
-            &dir.path().join("identidad").join(SEALED_FILE),
+            &dir.path().join("identity").join(CURRENT.sealed),
             &good.seal(&k.to_bytes()).unwrap(),
         )
         .unwrap();
@@ -430,7 +699,7 @@ mod tests {
             load_or_create(dir.path(), Some(&good)).unwrap().public(),
             k.public()
         );
-        assert!(!has(dir.path(), PLAINTEXT_FILE));
+        assert!(!has(dir.path(), CURRENT.plaintext));
         // What is sealed does not open and there is no plaintext: it is set aside, not deleted.
         let broken = TestVault {
             fails_open: true,
@@ -438,7 +707,7 @@ mod tests {
         };
         let another = load_or_create(dir.path(), Some(&broken)).unwrap();
         assert_ne!(another.public(), k.public());
-        assert!(has(dir.path(), "clave.sellada.ilegible"));
+        assert!(has(dir.path(), CURRENT.unreadable));
     }
 
     #[test]
@@ -448,7 +717,7 @@ mod tests {
         load_or_create(dir.path(), Some(&c)).unwrap();
         let fresh = SecretKey::generate();
         write_private(
-            &dir.path().join("identidad").join(PLAINTEXT_FILE),
+            &dir.path().join("identity").join(CURRENT.plaintext),
             &fresh.to_bytes(),
         )
         .unwrap();
@@ -456,7 +725,7 @@ mod tests {
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             fresh.public()
         );
-        assert!(has(dir.path(), PLAINTEXT_FILE));
+        assert!(has(dir.path(), CURRENT.plaintext));
         assert_eq!(
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             fresh.public()
@@ -476,13 +745,13 @@ mod tests {
             import_file(dir.path(), &file, Some(&c)).unwrap().public(),
             outside_key.public()
         );
-        assert!(!has(dir.path(), PLAINTEXT_FILE));
+        assert!(!has(dir.path(), CURRENT.plaintext));
         assert_eq!(
             load_or_create(dir.path(), Some(&c)).unwrap().public(),
             outside_key.public()
         );
         // The previous one is kept, also sealed.
-        let old = std::fs::read(dir.path().join("identidad").join(PREVIOUS_SEALED_FILE)).unwrap();
+        let old = std::fs::read(dir.path().join("identity").join(CURRENT.previous_sealed)).unwrap();
         assert_eq!(
             from_bytes(&c.open(&old).unwrap()).unwrap().public(),
             mine.public()
@@ -491,10 +760,10 @@ mod tests {
         let other = tempfile::tempdir().unwrap();
         let k = load_or_create(other.path(), None).unwrap();
         import_file(other.path(), &file, None).unwrap();
-        assert!(has(other.path(), PREVIOUS_FILE));
+        assert!(has(other.path(), CURRENT.previous));
         load_or_create(other.path(), Some(&c)).unwrap();
-        assert!(!has(other.path(), PREVIOUS_FILE));
-        let s = std::fs::read(other.path().join("identidad").join(PREVIOUS_SEALED_FILE)).unwrap();
+        assert!(!has(other.path(), CURRENT.previous));
+        let s = std::fs::read(other.path().join("identity").join(CURRENT.previous_sealed)).unwrap();
         assert_eq!(
             from_bytes(&c.open(&s).unwrap()).unwrap().public(),
             k.public()
@@ -515,7 +784,7 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let m = std::fs::metadata(dir.path().join("identidad/clave")).unwrap();
+            let m = std::fs::metadata(dir.path().join("identity/key")).unwrap();
             assert_eq!(m.permissions().mode() & 0o777, 0o600);
         }
     }
@@ -543,7 +812,7 @@ mod tests {
             load_or_create(destination.path(), None).unwrap().public(),
             a.public()
         );
-        let old = std::fs::read(destination.path().join("identidad/clave.anterior")).unwrap();
+        let old = std::fs::read(destination.path().join("identity/key.previous")).unwrap();
         assert_eq!(
             SecretKey::from_bytes(&old.try_into().unwrap()).public(),
             b.public()

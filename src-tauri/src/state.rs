@@ -68,6 +68,8 @@ impl AppState {
     ) -> AppResult<AppState> {
         std::fs::create_dir_all(&paths.data)?;
         std::fs::create_dir_all(&paths.cache)?;
+        // Before anything creates a folder under its new name.
+        crate::data_folders::migrate(&paths.data);
         let db = Db::open(&paths.data.join("library.db"))?;
         // Once: record the images of the designs that already existed.
         crate::store::decks::backfill_refs(&db)?;

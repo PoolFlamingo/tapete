@@ -8,12 +8,12 @@
 //! conversation. It is decrypted only to know whether it is a message or an invitation: the
 //! notification is "Message from <apodo>", **never** the text.
 //!
-//! What is shared with the app, in `app_data_dir/amigos/`:
-//! - `textos-avisos.json`: the already translated texts the screen sends (`friends_texts`). Rust
+//! What is shared with the app, in `app_data_dir/friends/` (see `data_folders`):
+//! - `notification-texts.json`: the already translated texts the screen sends (`friends_texts`). Rust
 //!   writes no prose: without them nothing is notified.
-//! - `alias.json`: the names the person gave their friends (`friend_aliases`), which appear in the
+//! - `aliases.json`: the names the person gave their friends (`friend_aliases`), which appear in the
 //!   notification instead of theirs, as with the app open.
-//! - `avisados.json`: the ids of the already notified messages still on the server (so that an
+//! - `notified.json`: the ids of the already notified messages still on the server (so that an
 //!   uncollected message does not notify every 15 minutes).
 
 use std::collections::BTreeMap;
@@ -26,16 +26,21 @@ use serde::{Deserialize, Serialize};
 use super::client::{FriendsClient, Sync};
 use super::encryption::{self, Content};
 use super::notifications::{body, NoticeTexts};
+use crate::data_folders;
 use crate::error::{AppError, AppResult, ErrorCode};
 
-const FOLDER: &str = "amigos";
-pub(crate) const TEXTS: &str = "textos-avisos.json";
-pub(crate) const NOTIFIED: &str = "avisados.json";
-pub(crate) const ALIAS: &str = "alias.json";
+pub(crate) const TEXTS: &str = "notification-texts.json";
+pub(crate) const NOTIFIED: &str = "notified.json";
+pub(crate) const ALIAS: &str = "aliases.json";
 
 /// Where the files the background check reads are kept.
 pub(crate) fn folder(data: &Path) -> std::path::PathBuf {
-    data.join(FOLDER)
+    data_folders::folder(data, data_folders::FRIENDS)
+}
+
+/// One of those files, with its 4.1 name while the app has not renamed it yet.
+fn file(data: &Path, name: &str) -> std::path::PathBuf {
+    data_folders::entry(data, data_folders::FRIENDS, name)
 }
 
 /// A notification for the system, already written.
@@ -58,21 +63,19 @@ pub(crate) struct Notified {
 
 /// Saves the notification texts for when the app is closed.
 pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
-    let dir = folder(data);
-    std::fs::create_dir_all(&dir)?;
+    std::fs::create_dir_all(folder(data))?;
     let json =
         serde_json::to_vec(t).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    std::fs::write(dir.join(TEXTS), json)?;
+    std::fs::write(file(data, TEXTS), json)?;
     Ok(())
 }
 
 /// Saves the names given to friends for when the app is closed.
 pub fn save_aliases(data: &Path, alias: &BTreeMap<String, String>) -> AppResult<()> {
-    let dir = folder(data);
-    std::fs::create_dir_all(&dir)?;
+    std::fs::create_dir_all(folder(data))?;
     let json = serde_json::to_vec(alias)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    std::fs::write(dir.join(ALIAS), json)?;
+    std::fs::write(file(data, ALIAS), json)?;
     Ok(())
 }
 
@@ -142,19 +145,18 @@ pub(crate) fn notifications_for(
 
 /// One background round: looks at the server and returns the notifications to show.
 pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotification>> {
-    let dir = folder(data);
-    let Some(texts) = read::<NoticeTexts>(&dir.join(TEXTS)) else {
+    let Some(texts) = read::<NoticeTexts>(&file(data, TEXTS)) else {
         return Ok(Vec::new());
     };
-    let notified = read::<Notified>(&dir.join(NOTIFIED)).unwrap_or_default();
+    let notified = read::<Notified>(&file(data, NOTIFIED)).unwrap_or_default();
     let s = FriendsClient::create(super::client::base())?
         .sync(key, None)
         .await?;
-    let alias = read::<BTreeMap<String, String>>(&dir.join(ALIAS)).unwrap_or_default();
+    let alias = read::<BTreeMap<String, String>>(&file(data, ALIAS)).unwrap_or_default();
     let (notices, remaining) = notifications_for(key, &s, &texts, &alias, &notified.ids);
     if remaining != notified.ids {
         let json = serde_json::to_vec(&Notified { ids: remaining }).unwrap_or_default();
-        std::fs::write(dir.join(NOTIFIED), json)?;
+        std::fs::write(file(data, NOTIFIED), json)?;
     }
     Ok(notices)
 }
@@ -347,10 +349,10 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        // Without `textos-avisos.json` it does not even call the server.
+        // Without `notification-texts.json` it does not even call the server.
         let r = rt.block_on(check(dir.path(), &SecretKey::generate()));
         assert_eq!(r.unwrap(), Vec::new());
         save_texts(dir.path(), &texts()).unwrap();
-        assert!(dir.path().join("amigos/textos-avisos.json").exists());
+        assert!(dir.path().join("friends/notification-texts.json").exists());
     }
 }

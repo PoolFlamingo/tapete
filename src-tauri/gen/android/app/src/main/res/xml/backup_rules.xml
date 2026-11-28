@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 or earlier. The identity key does not leave the phone. -->
 <full-backup-content>
+    <exclude domain="root" path="identity/" />
+    <!-- Where 4.1 kept it; a phone may still have it. -->
     <exclude domain="root" path="identidad/" />
     <exclude domain="root" path="logs/" />
     <!-- The copy of the library as 4.1 left it: it would double the size of the backup. -->

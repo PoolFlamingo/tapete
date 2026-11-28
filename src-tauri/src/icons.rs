@@ -95,7 +95,7 @@ fn cache_dir(cache: &Path) -> PathBuf {
 }
 
 fn chosen_file(data: &Path) -> PathBuf {
-    data.join("iconos").join("elegidos.json")
+    crate::data_folders::entry(data, crate::data_folders::ICONS, "chosen.json")
 }
 
 pub(crate) fn read_chosen(data: &Path) -> BTreeMap<String, IconData> {

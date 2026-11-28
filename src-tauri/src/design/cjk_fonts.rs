@@ -2,7 +2,7 @@
 //! KR, SC and TC (OFL) from Google Fonts, from a fixed version of their repository and with the
 //! SHA-256 of each file (`assets/letras-cjk.json`). They weigh 10 to 18 MB each: they do not go in
 //! the installer; they are downloaded the first time a deck picks one of those design languages (or
-//! from the "fonts missing" notice) and are saved in `<app data>/letras-cjk/<code>.ttf`. Only the
+//! from the "fonts missing" notice) and are saved in `<app data>/cjk-fonts/<code>.ttf`. Only the
 //! Sans: with the Serif it would be twice as much.
 
 use proxy_core::design::model::DesignLang;
@@ -111,10 +111,7 @@ pub async fn download(state: &AppState, lang: DesignLang) -> AppResult<()> {
     let data = fetch(&http, &url(&l.path), &l.sha256).await?;
     let license = fetch(&http, &url(&c.license.path), &c.license.sha256).await?;
     write_atomic(
-        &state
-            .design
-            .dir()
-            .join("letras-cjk")
+        &crate::data_folders::folder(state.design.dir(), crate::data_folders::CJK_FONTS)
             .join("Noto-CJK-OFL.txt"),
         &license,
     )?;

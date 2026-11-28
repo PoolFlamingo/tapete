@@ -57,7 +57,7 @@ pub struct OriginalProgressEvent {
 }
 
 fn folder(data: &Path) -> PathBuf {
-    data.join("marcos").join(ID)
+    crate::data_folders::folder(data, crate::data_folders::FRAMES).join(ID)
 }
 
 /// Is the file there and is it the one it has to be?

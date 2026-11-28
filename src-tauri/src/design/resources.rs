@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
+use crate::data_folders;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::{CardApi, Scryfall};
 use crate::store::blobs::{write_atomic, BlobStore};
@@ -152,7 +153,7 @@ impl ResourceSnapshot {
     }
 }
 
-/// The East Asian fonts already downloaded (`letras-cjk/<code>.ttf`).
+/// The East Asian fonts already downloaded (`cjk-fonts/<code>.ttf`).
 fn read_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
     let mut v = Vec::new();
     for lang in DesignLang::ALL {
@@ -162,8 +163,9 @@ fn read_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
         ) {
             continue;
         }
-        if let Ok(data) = std::fs::read(dir.join("letras-cjk").join(format!("{}.ttf", lang.code())))
-        {
+        if let Ok(data) = std::fs::read(
+            data_folders::folder(dir, data_folders::CJK_FONTS).join(format!("{}.ttf", lang.code())),
+        ) {
             v.push((lang, fingerprint(&data), Arc::new(data)));
         }
     }
@@ -172,7 +174,7 @@ fn read_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
 
 fn read_fonts(dir: &Path) -> Vec<(FontInfo, Arc<Vec<u8>>)> {
     let mut v = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir.join("fuentes")) else {
+    let Ok(entries) = std::fs::read_dir(data_folders::folder(dir, data_folders::FONTS)) else {
         return v;
     };
     let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
@@ -262,7 +264,7 @@ fn read_packs(dir: &Path) -> BTreeMap<String, Arc<Pack>> {
     if let Ok(p) = Pack::factory_default() {
         m.insert("builtin".to_string(), Arc::new(p));
     }
-    if let Ok(entries) = std::fs::read_dir(dir.join("marcos")) {
+    if let Ok(entries) = std::fs::read_dir(data_folders::folder(dir, data_folders::FRAMES)) {
         for e in entries.flatten() {
             // The "Original" frames use the definition of this version of the app (positions,
             // layers), even if they were downloaded with another one.
@@ -281,8 +283,8 @@ fn read_packs(dir: &Path) -> BTreeMap<String, Arc<Pack>> {
 
 fn read_symbols(dir: &Path) -> (Symbols, String, Option<i64>) {
     let mut s = Symbols::empty();
-    let base = dir.join("simbolos");
-    let index: Option<SymbolIndex> = std::fs::read(base.join("indice.json"))
+    let base = data_folders::folder(dir, data_folders::SYMBOLS);
+    let index: Option<SymbolIndex> = std::fs::read(base.join("index.json"))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok());
     let Some(index) = index else {
@@ -455,7 +457,7 @@ impl DesignResources {
                 return Ok(());
             }
         };
-        let base = self.dir.join("simbolos");
+        let base = data_folders::folder(&self.dir, data_folders::SYMBOLS);
         let mut index = SymbolIndex {
             date: crate::store::now_ms(),
             symbols: BTreeMap::new(),
@@ -477,7 +479,7 @@ impl DesignResources {
         }
         let json = serde_json::to_vec(&index)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-        write_atomic(&base.join("indice.json"), &json)?;
+        write_atomic(&base.join("index.json"), &json)?;
         let (s, h, f) = read_symbols(&self.dir);
         let mut e = self.write()?;
         e.symbols = Arc::new(s);
@@ -518,7 +520,10 @@ impl DesignResources {
             .load(data.clone())
             .map_err(|_| AppError::new(ErrorCode::Unsupported))?;
         let id = fingerprint(&data);
-        write_atomic(&self.dir.join("fuentes").join(format!("{id}.{ext}")), &data)?;
+        write_atomic(
+            &data_folders::folder(&self.dir, data_folders::FONTS).join(format!("{id}.{ext}")),
+            &data,
+        )?;
         let info = FontInfo {
             id: id.clone(),
             families,
@@ -540,9 +545,7 @@ impl DesignResources {
     /// Saves the East Asian font for `lang` (already checked) and loads it into the engines.
     pub fn save_cjk(&self, lang: DesignLang, data: Vec<u8>) -> AppResult<()> {
         write_atomic(
-            &self
-                .dir
-                .join("letras-cjk")
+            &data_folders::folder(&self.dir, data_folders::CJK_FONTS)
                 .join(format!("{}.ttf", lang.code())),
             &data,
         )?;
@@ -554,7 +557,8 @@ impl DesignResources {
     }
 
     pub fn remove_font(&self, id: &str) -> AppResult<()> {
-        if let Ok(entries) = std::fs::read_dir(self.dir.join("fuentes")) {
+        if let Ok(entries) = std::fs::read_dir(data_folders::folder(&self.dir, data_folders::FONTS))
+        {
             for e in entries.flatten() {
                 if e.file_name().to_string_lossy().starts_with(id) {
                     std::fs::remove_file(e.path())?;
@@ -590,7 +594,7 @@ impl DesignResources {
         if id.is_empty() || id == "builtin" {
             return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_id"));
         }
-        let destination = self.dir.join("marcos").join(&id);
+        let destination = data_folders::folder(&self.dir, data_folders::FRAMES).join(&id);
         if destination.exists() {
             std::fs::remove_dir_all(&destination)?;
         }
@@ -612,7 +616,7 @@ impl DesignResources {
 
     /// Reads the pack `marcos/<id>/` from disk again (after downloading it).
     pub fn reload_pack(&self, id: &str) -> AppResult<PackInfo> {
-        let f = read_folder(&self.dir.join("marcos").join(id))?;
+        let f = read_folder(&data_folders::folder(&self.dir, data_folders::FRAMES).join(id))?;
         let p = load_pack_for(id.as_ref(), f).map_err(pack_error)?;
         let info = pack_info(&p);
         self.write()?.packs.insert(id.to_string(), Arc::new(p));
@@ -628,7 +632,7 @@ impl DesignResources {
         if id == "builtin" || id.contains(['/', '\\', '.']) {
             return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_id"));
         }
-        let d = self.dir.join("marcos").join(id);
+        let d = data_folders::folder(&self.dir, data_folders::FRAMES).join(id);
         if d.exists() {
             std::fs::remove_dir_all(d)?;
         }

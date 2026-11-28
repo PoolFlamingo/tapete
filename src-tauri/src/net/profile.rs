@@ -1,7 +1,7 @@
 //! **Test profiles** (`PB_PERFIL=<name>`, debug only): opening two or
 //! more instances of the app on the same device with different identities,
 //! to test networked play. Each profile has its own data,
-//! cache and log folders (`…/perfiles/<nombre>`), its own web view
+//! cache and log folders (`…/profiles/<name>`), its own web view
 //! directory (so they do not share `localStorage`: language, preferences,
 //! seen tutorials) and no saved window state. In release it does
 //! nothing.
@@ -27,12 +27,23 @@ pub fn from(value: Option<&str>, debug: bool) -> Option<String> {
     (debug && is_valid).then(|| v.to_ascii_lowercase())
 }
 
-/// A profile's folder inside one of the app's.
+/// A profile's folder inside one of the app's. The one 4.1 made (`perfiles/<name>`) is moved here
+/// first; if it cannot be, it stays in use.
 pub fn folder(base: &Path, profile: Option<&str>) -> PathBuf {
-    match profile {
-        Some(p) => base.join("perfiles").join(p),
-        None => base.to_path_buf(),
+    let Some(p) = profile else {
+        return base.to_path_buf();
+    };
+    let new = base.join("profiles").join(p);
+    let old = base.join("perfiles").join(p);
+    if old.is_dir() && !new.exists() {
+        let moved = std::fs::create_dir_all(base.join("profiles"))
+            .and_then(|()| std::fs::rename(&old, &new));
+        if let Err(e) = moved {
+            tracing::warn!("could not rename the profile folder: {e}");
+            return old;
+        }
     }
+    new
 }
 
 #[cfg(test)]
@@ -55,6 +66,18 @@ mod tests {
     fn folders_are_separate() {
         let base = Path::new("/datos");
         assert_eq!(folder(base, None), PathBuf::from("/datos"));
-        assert_eq!(folder(base, Some("b")), PathBuf::from("/datos/perfiles/b"));
+        assert_eq!(folder(base, Some("b")), PathBuf::from("/datos/profiles/b"));
+    }
+
+    #[test]
+    fn the_4_1_profile_folder_is_moved() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join("perfiles/b");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("x"), "x").unwrap();
+        let new = folder(dir.path(), Some("b"));
+        assert_eq!(new, dir.path().join("profiles/b"));
+        assert_eq!(std::fs::read_to_string(new.join("x")).unwrap(), "x");
+        assert!(!old.exists());
     }
 }
