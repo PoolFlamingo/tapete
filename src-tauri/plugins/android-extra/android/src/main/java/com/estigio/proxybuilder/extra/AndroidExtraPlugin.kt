@@ -87,23 +87,23 @@ class ListenArgs {
 /**
  * The identity vault: AES-GCM with an Android Keystore key that never leaves it. It is used by the
  * plugin (`vaultSeal`, `vaultOpen`) and by the notifications with the app closed
- * (`AvisosAmigos`).
- * 🛑 `ALIAS_COFRE` is never changed: with another alias the sealed identity would not open.
+ * (`FriendNotificationsWorker`).
+ * 🛑 The value of `KEY_ALIAS` is never changed: with another alias the sealed identity would not open.
  */
 internal object Vault {
     private const val KEYSTORE = "AndroidKeyStore"
-    const val ALIAS_COFRE = "proxy-builder-identidad"
+    const val KEY_ALIAS = "proxy-builder-identidad"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val IV_LENGTH = 12
 
     /** The AES key of the Android Keystore: created the first time and never leaves it. */
     private fun key(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (keyStore.getKey(ALIAS_COFRE, null) as? SecretKey)?.let { return it }
+        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                ALIAS_COFRE,
+                KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -141,7 +141,7 @@ internal object Vault {
 class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var channel: Channel? = null
-    private var scanner: EscanerCartas? = null
+    private var scanner: CardScanner? = null
 
     /** The last file that another app has opened with this one and nobody has picked up. */
     private var pending: String? = null
@@ -293,7 +293,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread { scanner?.close() }
     }
 
-    // ── The "Identify from a photo" camera (`EscanerCartas`) ────────────
+    // ── The "Identify from a photo" camera (`CardScanner`) ────────────
 
     @Command
     fun scannerOpen(invoke: Invoke) {
@@ -316,7 +316,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     private fun openCamera(invoke: Invoke) {
         activity.runOnUiThread {
             try {
-                val s = scanner ?: EscanerCartas(activity, appWebView ?: run {
+                val s = scanner ?: CardScanner(activity, appWebView ?: run {
                     invoke.reject("no-view")
                     return@runOnUiThread
                 }).also { scanner = it }
@@ -423,7 +423,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     fun friendChecks(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(FriendChecksArgs::class.java)
-            AvisosAmigos.schedule(activity.applicationContext, args.data)
+            FriendNotificationsWorker.schedule(activity.applicationContext, args.data)
             invoke.resolve()
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not schedule the notifications")
@@ -435,7 +435,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     fun friendNotification(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(FriendNoticeArgs::class.java)
-            AvisosAmigos.notifyFriend(activity.applicationContext, args.friend, args.title, args.body)
+            FriendNotificationsWorker.notifyFriend(activity.applicationContext, args.friend, args.title, args.body)
             invoke.resolve()
         } catch (ex: Exception) {
             invoke.reject(ex.message ?: "could not notify")

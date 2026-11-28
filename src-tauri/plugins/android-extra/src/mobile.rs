@@ -163,7 +163,7 @@ impl<R: Runtime> AndroidExtra<R> {
     }
 
     /// Schedules (with the app data folder) or cancels (`None`) the check for
-    /// messages with the app closed (`AvisosAmigos.kt`, WorkManager every ~15 min).
+    /// messages with the app closed (`FriendNotificationsWorker.kt`, WorkManager every ~15 min).
     pub fn friend_checks(&self, data: Option<&Path>) -> OpResult<()> {
         let data = data.map(|d| d.to_string_lossy());
         self.0.run_mobile_plugin(
@@ -187,7 +187,7 @@ impl<R: Runtime> AndroidExtra<R> {
     }
 
     /// Opens the camera behind the web view (which becomes transparent) and
-    /// starts sending frames to Rust through JNI (`Nativo.fotograma`). It asks
+    /// starts sending frames to Rust through JNI (`NativeBridge.deliverFrame`). It asks
     /// for the permission if needed: without it, it fails with «no-permission».
     pub fn scanner_open(&self) -> OpResult<()> {
         self.0.run_mobile_plugin("scannerOpen", ())

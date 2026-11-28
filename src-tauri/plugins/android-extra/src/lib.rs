@@ -13,9 +13,9 @@
 //! - `vault_seal`, `vault_open`: AES-GCM with an Android Keystore key.
 //! - `scanner_open`, `scanner_close`, `scanner_torch`: the camera of "Identify by
 //!   photo" (CameraX behind the transparent web view; the frames go to Rust through JNI,
-//!   `Nativo.fotograma`, implemented by the app's `recognize::live`).
+//!   `NativeBridge.deliverFrame`, implemented by the app's `recognize::live`).
 //! - Opening a file from another app (`ACTION_VIEW`): the URI arrives here.
-//! - `friend_checks`: schedules or cancels the WorkManager `Worker` (`AvisosAmigos.kt`) that
+//! - `friend_checks`: schedules or cancels the WorkManager `Worker` (`FriendNotificationsWorker.kt`) that
 //!   notifies of messages with the app closed; it calls the app's `friends::background` through JNI.
 //!
 //! On desktop and iOS the plugin registers without doing anything.

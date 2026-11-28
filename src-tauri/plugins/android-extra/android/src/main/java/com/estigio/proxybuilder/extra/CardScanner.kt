@@ -24,14 +24,14 @@ import java.util.concurrent.Executors
 /**
  * **The "Identify from a photo" camera**: the fullscreen preview BEHIND the web view (which becomes
  * transparent: the scanner's interface is the React one) and the frames for Rust through JNI
- * (`Nativo.fotograma`), only when Rust wants them (`Nativo.quiere`) and at most one every
+ * (`NativeBridge.deliverFrame`), only when Rust wants them (`NativeBridge.wantsFrame`) and at most one every
  * `INTERVAL_MS`. The heavy work (finding the card, reading it) belongs to Rust
  * (`recognize/live.rs`).
  *
  * Like the `windowed` mode of the QR scanner (`tauri-plugin-barcode-scanner`), with the same version
  * of CameraX. CameraX is tied to the activity lifecycle: in the background it stops by itself.
  */
-class EscanerCartas(private val activity: Activity, private val webView: WebView) {
+class CardScanner(private val activity: Activity, private val webView: WebView) {
     private var previewView: PreviewView? = null
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -113,7 +113,7 @@ class EscanerCartas(private val activity: Activity, private val webView: WebView
     private fun analyze(image: ImageProxy) {
         try {
             val now = System.currentTimeMillis()
-            if (now - lastFrameAt < INTERVAL_MS || !Nativo.quiere()) return
+            if (now - lastFrameAt < INTERVAL_MS || !NativeBridge.wantsFrame()) return
             val plane = image.planes[0]
             val width = image.width
             val height = image.height
@@ -130,7 +130,7 @@ class EscanerCartas(private val activity: Activity, private val webView: WebView
                     source.get(data, y * rowBytes, rowBytes)
                 }
             }
-            if (Nativo.fotograma(data, width, height, image.imageInfo.rotationDegrees)) lastFrameAt = now
+            if (NativeBridge.deliverFrame(data, width, height, image.imageInfo.rotationDegrees)) lastFrameAt = now
         } catch (_: Throwable) {
             // A frame that fails is dropped: another one will come.
         } finally {

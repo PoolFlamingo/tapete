@@ -259,7 +259,7 @@ pub fn friend_notifications(_app: &AppHandle, _data: Option<&Path>) -> AppResult
     Ok(())
 }
 
-/// A friends notification with the same look as the ones with the app closed (`AvisosAmigos.kt`):
+/// A friends notification with the same look as the ones with the app closed (`FriendNotificationsWorker.kt`):
 /// the Tapete icon, and the text also when the notification is expanded. On desktop, `Unsupported`
 /// (it goes through the notifications plugin).
 #[cfg(target_os = "android")]

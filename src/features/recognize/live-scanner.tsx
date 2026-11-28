@@ -3,7 +3,7 @@
  * outline of the card Rust sees; each new card goes into the tray without pressing anything
  * (`recognize::live`).
  *
- * Kotlin puts the camera BEHIND the web view (`EscanerCartas.kt`), so while it is open
+ * Kotlin puts the camera BEHIND the web view (`CardScanner.kt`), so while it is open
  * `html[data-escaner]` makes `html` and `body` transparent and hides the app (`#root`, without
  * unmounting it: `index.css`). This goes in a portal outside `#root`; dialogs (a card's details)
  * come out on top.

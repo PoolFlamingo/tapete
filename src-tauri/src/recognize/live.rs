@@ -1,8 +1,8 @@
 //! **The live scanner** (Android): recognizing cards without pressing anything, like ManaBox,
 //! without heating the phone and without counting the same card twice.
 //!
-//! Kotlin (`EscanerCartas.kt`) puts the camera behind the web view and sends frames through JNI
-//! (`Nativo.fotograma`), but only if Rust wants them (`Nativo.quiere`): there is **a slot for one
+//! Kotlin (`CardScanner.kt`) puts the camera behind the web view and sends frames through JNI
+//! (`NativeBridge.deliverFrame`), but only if Rust wants them (`NativeBridge.wantsFrame`): there is **a slot for one
 //! frame** and a thread that empties it. For each one the card is looked for (`photo::detect`, a
 //! few milliseconds) and the frontend is told where it is; when the card stays still (`Tracking`)
 //! it is rectified and read whole (OCR, name, printing). What is recognized goes through the
@@ -308,10 +308,10 @@ pub fn stop() {
     }
 }
 
-/// `Nativo.quiere()`: do I send a frame?
+/// `NativeBridge.wantsFrame()`: do I send a frame?
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_quiere<'l>(
+pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_wantsFrame<'l>(
     _env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
 ) -> jni::sys::jboolean {
@@ -319,10 +319,10 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_quiere<'l>(
     u8::from(r)
 }
 
-/// `Nativo.fotograma(rgba, ancho, alto, giro)`: a camera frame. `true` if it was taken.
+/// `NativeBridge.deliverFrame(rgba, width, height, rotation)`: a camera frame. `true` if it was taken.
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_fotograma<'l>(
+pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_deliverFrame<'l>(
     env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
     rgba: jni::objects::JByteArray<'l>,

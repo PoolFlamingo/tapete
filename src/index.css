@@ -888,7 +888,7 @@ html[data-formato="movil"] [data-slot="context-menu-sub-content"] {
 }
 
 /* «Identify by photo»: the live scanner (Android). The camera goes BEHIND the webview
-   (`EscanerCartas.kt`): while open, `html` and `body` are transparent and the app is hidden
+   (`CardScanner.kt`): while open, `html` and `body` are transparent and the app is hidden
    without unmounting; the scanner goes in a portal outside `#root` (`live-scanner.tsx`). */
 html[data-escaner],
 html[data-escaner] body {

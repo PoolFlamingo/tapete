@@ -1,6 +1,6 @@
 //! **Notifications with the app closed** (Tapete plan, D4b): on Android, WorkManager wakes the
-//! `Worker` of `plugins/android-extra` (`AvisosAmigos.kt`) every ~15 minutes; it opens the key with
-//! the Keystore vault and calls here through JNI (`Nativo.comprobar`).
+//! `Worker` of `plugins/android-extra` (`FriendNotificationsWorker.kt`) every ~15 minutes; it opens the key with
+//! the Keystore vault and calls here through JNI (`NativeBridge.checkNotifications`).
 //!
 //! 🛑 Here we **only look**: `GET /sync` without a cursor, without `ack` and without touching the
 //! database. The messages stay on the server until the app opens and collects them as usual (the
@@ -158,11 +158,11 @@ pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotifica
     Ok(notices)
 }
 
-/// The entry point from Kotlin: `Nativo.comprobar(dataDir, key)` → JSON with the notifications, or
+/// The entry point from Kotlin: `NativeBridge.checkNotifications(dataDir, key)` → JSON with the notifications, or
 /// `null` if something failed (it is tried again in the next round).
 #[cfg(target_os = "android")]
 #[no_mangle]
-pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_comprobar<'l>(
+pub extern "system" fn Java_com_estigio_proxybuilder_extra_NativeBridge_checkNotifications<'l>(
     mut env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
     data: jni::objects::JString<'l>,

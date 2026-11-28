@@ -18,9 +18,15 @@
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
-#-renamesourcefileattribute SourceFile# `Nativo` is implemented by Rust through JNI (`comprobar` in `friends/background.rs`; `quiere` and
-# `fotograma` in `recognize/live.rs`): the names of the class and of each method cannot change.
--keep class com.estigio.proxybuilder.extra.Nativo { *; }
+#-renamesourcefileattribute SourceFile
+
+# `NativeBridge` is implemented by Rust through JNI (`checkNotifications` in `friends/background.rs`;
+# `wantsFrame` and `deliverFrame` in `recognize/live.rs`): the names of the class and of each method
+# cannot change.
+-keep class com.estigio.proxybuilder.extra.NativeBridge { *; }
+# WorkManager stores the worker's class name with the periodic job and creates it by reflection.
+# `AvisosAmigos` is the name Tapete 4.1 stored: its job runs until the updated app is first opened.
+-keep class com.estigio.proxybuilder.extra.FriendNotificationsWorker { *; }
 -keep class com.estigio.proxybuilder.extra.AvisosAmigos { *; }
 
 # WorkManager keeps its queue in a Room database and creates it by reflection

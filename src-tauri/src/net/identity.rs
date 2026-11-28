@@ -62,7 +62,7 @@ impl Names {
     }
 }
 
-/// 🛑 `AvisosAmigos.kt` and the Android backup rules name these folders and files too.
+/// 🛑 `FriendNotificationsWorker.kt` and the Android backup rules name these folders and files too.
 const CURRENT: Names = Names {
     folder: "identity",
     plaintext: "key",
