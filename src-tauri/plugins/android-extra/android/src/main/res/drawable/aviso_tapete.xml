@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El icono pequeño de los avisos (barra de estado): una carta con un bocadillo, en un solo
-     color, como pide Android. -->
+<!-- The small icon of the notifications (status bar): a card with a speech bubble, in a single
+     color, as Android requires. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

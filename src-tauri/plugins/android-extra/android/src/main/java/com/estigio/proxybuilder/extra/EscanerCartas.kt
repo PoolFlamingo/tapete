@@ -22,74 +22,75 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * **La cámara de «Identificar por foto»**: la vista previa a pantalla completa DETRÁS de la vista
- * web (que se vuelve transparente: la interfaz del escáner es la de React) y los fotogramas para
- * Rust por JNI (`Nativo.fotograma`), solo cuando Rust los quiere (`Nativo.quiere`) y como mucho
- * uno cada `INTERVALO_MS`. Lo pesado (encontrar la carta, leerla) es de Rust (`reconocer/vivo.rs`).
+ * **The "Identify from a photo" camera**: the fullscreen preview BEHIND the web view (which becomes
+ * transparent: the scanner's interface is the React one) and the frames for Rust through JNI
+ * (`Nativo.fotograma`), only when Rust wants them (`Nativo.quiere`) and at most one every
+ * `INTERVAL_MS`. The heavy work (finding the card, reading it) belongs to Rust
+ * (`recognize/live.rs`).
  *
- * Como el modo `windowed` del escáner de QR (`tauri-plugin-barcode-scanner`), con la misma versión
- * de CameraX. CameraX va atada al ciclo de vida de la actividad: en segundo plano se para sola.
+ * Like the `windowed` mode of the QR scanner (`tauri-plugin-barcode-scanner`), with the same version
+ * of CameraX. CameraX is tied to the activity lifecycle: in the background it stops by itself.
  */
 class EscanerCartas(private val activity: Activity, private val webView: WebView) {
-    private var vista: PreviewView? = null
-    private var proveedor: ProcessCameraProvider? = null
-    private var camara: Camera? = null
-    private var fondo: Drawable? = null
-    private var vistaAbierta = false
-    private var hilo: ExecutorService? = null
-    private var ultimo = 0L
-    private var bufer: ByteArray? = null
+    private var previewView: PreviewView? = null
+    private var provider: ProcessCameraProvider? = null
+    private var camera: Camera? = null
+    private var savedBackground: Drawable? = null
+    private var backgroundReplaced = false
+    private var worker: ExecutorService? = null
+    private var lastFrameAt = 0L
+    private var buffer: ByteArray? = null
 
-    val abierto: Boolean
-        get() = vista != null
+    val isOpen: Boolean
+        get() = previewView != null
 
-    /** Abre la cámara; `alFallar` recibe el motivo si no se pudo. Desde el hilo de la interfaz. */
-    fun abrir(alAbrir: () -> Unit, alFallar: (String) -> Unit) {
-        if (vista != null) {
-            alAbrir()
+    /** Opens the camera; `onFail` gets the reason if it could not. From the UI thread. */
+    fun open(onOpen: () -> Unit, onFail: (String) -> Unit) {
+        if (previewView != null) {
+            onOpen()
             return
         }
-        val previa = PreviewView(activity).apply {
+        val view = PreviewView(activity).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
-        val padre = webView.parent as? ViewGroup
-        if (padre == null) {
-            alFallar("sin-vista")
+        val parent = webView.parent as? ViewGroup
+        if (parent == null) {
+            onFail("sin-vista")
             return
         }
-        padre.addView(previa, 0)
+        parent.addView(view, 0)
         webView.bringToFront()
-        fondo = webView.background
-        vistaAbierta = true
+        savedBackground = webView.background
+        backgroundReplaced = true
         webView.setBackgroundColor(Color.TRANSPARENT)
-        vista = previa
-        hilo = Executors.newSingleThreadExecutor()
+        previewView = view
+        worker = Executors.newSingleThreadExecutor()
 
-        val futuro = ProcessCameraProvider.getInstance(activity)
-        futuro.addListener({
+        val future = ProcessCameraProvider.getInstance(activity)
+        future.addListener({
             try {
-                val p = futuro.get()
-                proveedor = p
-                atar(p, previa)
-                alAbrir()
+                val p = future.get()
+                provider = p
+                bind(p, view)
+                onOpen()
             } catch (ex: Exception) {
-                cerrar()
-                alFallar(ex.message ?: "camara")
+                close()
+                onFail(ex.message ?: "camara")
             }
         }, ContextCompat.getMainExecutor(activity))
     }
 
-    private fun atar(p: ProcessCameraProvider, previa: PreviewView) {
+    private fun bind(p: ProcessCameraProvider, view: PreviewView) {
         val selector = CameraSelector.DEFAULT_BACK_CAMERA
         if (!p.hasCamera(selector)) throw IllegalStateException("sin-camara")
-        val vistaPrevia = Preview.Builder().build().also {
-            it.setSurfaceProvider(previa.surfaceProvider)
+        val preview = Preview.Builder().build().also {
+            it.setSurfaceProvider(view.surfaceProvider)
         }
-        val resolucion = ResolutionSelector.Builder()
+        val resolution = ResolutionSelector.Builder()
             .setResolutionStrategy(
                 ResolutionStrategy(
                     Size(1280, 720),
@@ -97,72 +98,72 @@ class EscanerCartas(private val activity: Activity, private val webView: WebView
                 ),
             )
             .build()
-        val analisis = ImageAnalysis.Builder()
+        val analysis = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-            .setResolutionSelector(resolucion)
+            .setResolutionSelector(resolution)
             .build()
-        val ejecutor = hilo ?: return
-        analisis.setAnalyzer(ejecutor) { imagen -> analizar(imagen) }
+        val analysisExecutor = worker ?: return
+        analysis.setAnalyzer(analysisExecutor) { image -> analyze(image) }
         p.unbindAll()
-        camara = p.bindToLifecycle(activity as LifecycleOwner, selector, vistaPrevia, analisis)
+        camera = p.bindToLifecycle(activity as LifecycleOwner, selector, preview, analysis)
     }
 
-    /** Copia el fotograma (quitando el relleno de cada fila) y se lo da a Rust si lo quiere. */
-    private fun analizar(imagen: ImageProxy) {
+    /** Copies the frame (removing the padding of each row) and gives it to Rust if it wants it. */
+    private fun analyze(image: ImageProxy) {
         try {
-            val ahora = System.currentTimeMillis()
-            if (ahora - ultimo < INTERVALO_MS || !Nativo.quiere()) return
-            val plano = imagen.planes[0]
-            val ancho = imagen.width
-            val alto = imagen.height
-            val fila = ancho * 4
-            val tam = fila * alto
-            val datos = bufer?.takeIf { it.size == tam } ?: ByteArray(tam).also { bufer = it }
-            val origen = plano.buffer
-            origen.rewind()
-            if (plano.rowStride == fila) {
-                origen.get(datos, 0, tam)
+            val now = System.currentTimeMillis()
+            if (now - lastFrameAt < INTERVAL_MS || !Nativo.quiere()) return
+            val plane = image.planes[0]
+            val width = image.width
+            val height = image.height
+            val rowBytes = width * 4
+            val size = rowBytes * height
+            val data = buffer?.takeIf { it.size == size } ?: ByteArray(size).also { buffer = it }
+            val source = plane.buffer
+            source.rewind()
+            if (plane.rowStride == rowBytes) {
+                source.get(data, 0, size)
             } else {
-                for (y in 0 until alto) {
-                    origen.position(y * plano.rowStride)
-                    origen.get(datos, y * fila, fila)
+                for (y in 0 until height) {
+                    source.position(y * plane.rowStride)
+                    source.get(data, y * rowBytes, rowBytes)
                 }
             }
-            if (Nativo.fotograma(datos, ancho, alto, imagen.imageInfo.rotationDegrees)) ultimo = ahora
+            if (Nativo.fotograma(data, width, height, image.imageInfo.rotationDegrees)) lastFrameAt = now
         } catch (_: Throwable) {
-            // Un fotograma que falla se tira: vendrá otro.
+            // A frame that fails is dropped: another one will come.
         } finally {
-            imagen.close()
+            image.close()
         }
     }
 
-    /** Enciende o apaga la linterna; `false` si no hay flash. */
-    fun linterna(si: Boolean): Boolean {
-        val c = camara ?: return false
+    /** Turns the torch on or off; `false` if there is no flash. */
+    fun torch(on: Boolean): Boolean {
+        val c = camera ?: return false
         if (!c.cameraInfo.hasFlashUnit()) return false
-        c.cameraControl.enableTorch(si)
-        return si
+        c.cameraControl.enableTorch(on)
+        return on
     }
 
-    /** Cierra la cámara y devuelve su fondo a la vista web. Desde el hilo de la interfaz. */
-    fun cerrar() {
-        proveedor?.unbindAll()
-        proveedor = null
-        camara = null
-        vista?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        vista = null
-        // El fondo de antes, tal cual (también si no tenía).
-        if (vistaAbierta) webView.background = fondo
-        vistaAbierta = false
-        fondo = null
-        hilo?.shutdown()
-        hilo = null
-        bufer = null
+    /** Closes the camera and gives the web view its background back. From the UI thread. */
+    fun close() {
+        provider?.unbindAll()
+        provider = null
+        camera = null
+        previewView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        previewView = null
+        // The previous background, exactly as it was (also if it had none).
+        if (backgroundReplaced) webView.background = savedBackground
+        backgroundReplaced = false
+        savedBackground = null
+        worker?.shutdown()
+        worker = null
+        buffer = null
     }
 
     companion object {
-        /** Lo menos que pasa entre dos fotogramas para Rust (≈ 8 por segundo como mucho). */
-        const val INTERVALO_MS = 120L
+        /** The least time between two frames for Rust (about 8 per second at most). */
+        const val INTERVAL_MS = 120L
     }
 }

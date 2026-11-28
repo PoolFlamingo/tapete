@@ -18,13 +18,13 @@
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
-#-renamesourcefileattribute SourceFile# `Nativo` lo implementa Rust por JNI (`comprobar` en `amigos/fondo.rs`; `quiere` y `fotograma` en
-# `reconocer/vivo.rs`): el nombre de la clase y de cada método no pueden cambiar.
+#-renamesourcefileattribute SourceFile# `Nativo` is implemented by Rust through JNI (`comprobar` in `friends/background.rs`; `quiere` and
+# `fotograma` in `recognize/live.rs`): the names of the class and of each method cannot change.
 -keep class com.estigio.proxybuilder.extra.Nativo { *; }
 -keep class com.estigio.proxybuilder.extra.AvisosAmigos { *; }
 
-# WorkManager guarda su cola en una base de datos de Room y la crea por reflexión
-# (`WorkDatabase_Impl()`) al arrancar el proceso (`androidx.startup.InitializationProvider`).
-# Room solo pide `-keep class * extends RoomDatabase`, que en el modo completo de R8 (el de AGP 9)
-# ya no conserva el constructor: la release 4.0.0 se cerraba nada más abrirse. Hay que conservarlo.
+# WorkManager keeps its queue in a Room database and creates it by reflection
+# (`WorkDatabase_Impl()`) when the process starts (`androidx.startup.InitializationProvider`).
+# Room only asks for `-keep class * extends RoomDatabase`, which in R8 full mode (the AGP 9 one)
+# no longer keeps the constructor: release 4.0.0 closed as soon as it opened. It has to be kept.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

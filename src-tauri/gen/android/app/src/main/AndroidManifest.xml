@@ -25,14 +25,14 @@
                 <!-- AndroidTV support -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- Abrir un .pbdeck desde otra app (Archivos, Drive, un mensaje…). No tiene
-                 tipo MIME propio: se acepta zip y binario genérico con la ruta acabada en
-                 .pbdeck (el plugin propio `android-extra` recoge la URI y Rust comprueba
-                 que sea un paquete al leerlo). Con un esquema, `pathPattern` solo vale si
-                 hay `host`. El `\\.` se escribe doble por el escape del XML. El
-                 `PatternMatcher` de Android no reintenta: `.*` se come hasta el primer
-                 punto y un nombre con otro punto antes («mi.deck.pbdeck») ya no casa;
-                 por eso van también los patrones con uno, dos y tres puntos más. -->
+            <!-- Opening a .pbdeck from another app (Files, Drive, a message…). It has no MIME
+                 type of its own: zip and generic binary are accepted with the path ending in
+                 .pbdeck (our own `android-extra` plugin picks up the URI and Rust checks that
+                 it is a package when reading it). With a scheme, `pathPattern` only works if
+                 there is a `host`. The `\\.` is written double because of the XML escaping.
+                 Android's `PatternMatcher` does not backtrack: `.*` eats up to the first dot
+                 and a name with another dot before ("my.deck.pbdeck") no longer matches;
+                 that is why the patterns with one, two and three more dots are here too. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -47,11 +47,11 @@
                 <data android:pathPattern=".*\\..*\\..*\\.pbdeck" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.pbdeck" />
             </intent-filter>
-            <!-- Lo mismo desde «Descargas»: su proveedor da URI numéricas
-                 (`.../document/msf:1234`) sin el nombre del fichero, y ahí el patrón de
-                 ruta no sirve. Solo ese proveedor (si no, la app saldría en «Abrir con»
-                 de cualquier binario de cualquier app); Rust comprueba que sea un
-                 paquete al leerlo. -->
+            <!-- The same from "Downloads": its provider gives numeric URIs
+                 (`.../document/msf:1234`) without the file name, and there the path pattern
+                 is no use. Only that provider (otherwise the app would show up in "Open with"
+                 for any binary from any app); Rust checks that it is a package when
+                 reading it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

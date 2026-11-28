@@ -1,23 +1,23 @@
 package com.estigio.proxybuilder.extra
 
 /**
- * La parte de Rust de la app (`libproxy_builder_lib.so`). 🛑 Los nombres de la clase y de cada
- * método los implementa Rust por JNI (`Java_com_estigio_proxybuilder_extra_Nativo_<método>`):
- * no se cambian (`consumer-rules.pro` los conserva en la release).
+ * The Rust part of the app (`libproxy_builder_lib.so`). 🛑 The names of the class and of each
+ * method are implemented by Rust through JNI (`Java_com_estigio_proxybuilder_extra_Nativo_<method>`):
+ * they are not changed (`consumer-rules.pro` keeps them in the release).
  */
 object Nativo {
-    /** Los avisos que hay que enseñar, en JSON (`[{ amigo, titulo, cuerpo }]`), o `null` (`amigos/fondo.rs`). */
+    /** The notifications to show, as JSON (`[{ amigo, titulo, cuerpo }]`), or `null` (`friends/background.rs`). */
     @JvmStatic
-    external fun comprobar(datos: String, clave: ByteArray): String?
+    external fun comprobar(dataDir: String, key: ByteArray): String?
 
-    /** ¿Quiere Rust un fotograma del escáner ahora? (`reconocer/vivo.rs`) */
+    /** Does Rust want a scanner frame now? (`recognize/live.rs`) */
     @JvmStatic
     external fun quiere(): Boolean
 
     /**
-     * Un fotograma del escáner: RGBA seguido (sin relleno entre filas) y los grados que hay que
-     * girarlo, en el sentido del reloj, para que quede derecho. `true` si Rust lo cogió.
+     * A scanner frame: contiguous RGBA (no padding between rows) and the degrees it has to be
+     * rotated, clockwise, to end up upright. `true` if Rust took it.
      */
     @JvmStatic
-    external fun fotograma(rgba: ByteArray, ancho: Int, alto: Int, giro: Int): Boolean
+    external fun fotograma(rgba: ByteArray, width: Int, height: Int, rotation: Int): Boolean
 }

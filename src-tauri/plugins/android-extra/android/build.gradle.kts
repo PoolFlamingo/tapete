@@ -29,10 +29,10 @@ kotlin {
 dependencies {
     implementation("androidx.core:core-ktx:1.9.0")
     implementation("androidx.appcompat:appcompat:1.6.0")
-    // Los avisos de mensajes con la app cerrada (`AvisosAmigos.kt`).
+    // Message notifications with the app closed (`AvisosAmigos.kt`).
     implementation("androidx.work:work-runtime:2.10.1")
-    // La cámara de «Identificar por foto» (`EscanerCartas.kt`): la misma versión de CameraX que
-    // trae `tauri-plugin-barcode-scanner` (el lector de QR), para que Gradle no mezcle dos.
+    // The "Identify from a photo" camera (`EscanerCartas.kt`): the same CameraX version that
+    // `tauri-plugin-barcode-scanner` (the QR reader) brings, so that Gradle does not mix two.
     val camerax = "1.5.1"
     implementation("androidx.camera:camera-core:$camerax")
     implementation("androidx.camera:camera-camera2:$camerax")

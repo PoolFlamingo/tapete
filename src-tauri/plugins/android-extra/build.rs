@@ -1,5 +1,5 @@
-// Ningún comando para la vista web: el plugin solo lo llama Rust
-// (`src/android.rs` de la app), así que no hay permisos que declarar.
+// No command for the web view: only Rust calls the plugin
+// (`src/android.rs` in the app), so there are no permissions to declare.
 const COMMANDS: &[&str] = &[];
 
 fn main() {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 o posterior. La clave de la identidad no sale del móvil, ni a la
-     copia de Google ni al pasar los datos a un móvil nuevo. -->
+<!-- Android 12 or later. The identity key does not leave the phone, neither to the Google
+     backup nor when moving the data to a new phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="identidad/" />

@@ -36,28 +36,28 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 @InvokeArg
-class CompartirArgs {
+class ShareArgs {
     lateinit var ruta: String
     var tipo: String = "*/*"
 }
 
 @InvokeArg
-class DatosArgs {
+class DataArgs {
     lateinit var datos: String
 }
 
 @InvokeArg
-class TextoArgs {
+class TextArgs {
     lateinit var texto: String
 }
 
 @InvokeArg
-class SiArgs {
+class ToggleArgs {
     var si: Boolean = false
 }
 
 @InvokeArg
-class RutaArgs {
+class PathArgs {
     lateinit var ruta: String
 }
 
@@ -67,40 +67,41 @@ class UriArgs {
 }
 
 @InvokeArg
-class AvisosArgs {
-    /** La carpeta de datos de la app; sin ella, se cancelan. */
+class FriendChecksArgs {
+    /** The app data folder; without it, they are cancelled. */
     var datos: String? = null
 }
 
 @InvokeArg
-class AvisoArgs {
+class FriendNoticeArgs {
     lateinit var amigo: String
     lateinit var titulo: String
     lateinit var cuerpo: String
 }
 
 @InvokeArg
-class EscuchaArgs {
+class ListenArgs {
     lateinit var handler: Channel
 }
 
 /**
- * El cofre de la identidad: AES-GCM con una clave del Android Keystore que nunca sale de él. Lo
- * usan el plugin (`cofreSellar`, `cofreAbrir`) y los avisos con la app cerrada (`AvisosAmigos`).
- * 🛑 `ALIAS_COFRE` no se cambia nunca: con otro alias la identidad sellada no se abriría.
+ * The identity vault: AES-GCM with an Android Keystore key that never leaves it. It is used by the
+ * plugin (`cofreSellar`, `cofreAbrir`) and by the notifications with the app closed
+ * (`AvisosAmigos`).
+ * 🛑 `ALIAS_COFRE` is never changed: with another alias the sealed identity would not open.
  */
-internal object Cofre {
-    private const val ALMACEN = "AndroidKeyStore"
+internal object Vault {
+    private const val KEYSTORE = "AndroidKeyStore"
     const val ALIAS_COFRE = "proxy-builder-identidad"
-    private const val CIFRADO = "AES/GCM/NoPadding"
-    private const val LARGO_IV = 12
+    private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val IV_LENGTH = 12
 
-    /** La clave AES del Android Keystore: se crea la primera vez y nunca sale de él. */
-    private fun clave(): SecretKey {
-        val almacen = KeyStore.getInstance(ALMACEN).apply { load(null) }
-        (almacen.getKey(ALIAS_COFRE, null) as? SecretKey)?.let { return it }
-        val generador = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ALMACEN)
-        generador.init(
+    /** The AES key of the Android Keystore: created the first time and never leaves it. */
+    private fun key(): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        (keyStore.getKey(ALIAS_COFRE, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
+        generator.init(
             KeyGenParameterSpec.Builder(
                 ALIAS_COFRE,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
@@ -110,28 +111,27 @@ internal object Cofre {
                 .setKeySize(256)
                 .build(),
         )
-        return generador.generateKey()
+        return generator.generateKey()
     }
 
-    /** Devuelve el IV (12 bytes) seguido del cifrado. */
-    fun sellar(claro: ByteArray): ByteArray {
-        val cifrador = Cipher.getInstance(CIFRADO)
-        cifrador.init(Cipher.ENCRYPT_MODE, clave())
-        return cifrador.iv + cifrador.doFinal(claro)
+    /** Returns the IV (12 bytes) followed by the ciphertext. */
+    fun seal(plaintext: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        return cipher.iv + cipher.doFinal(plaintext)
     }
 
-    fun abrir(sellado: ByteArray): ByteArray {
-        val cifrador = Cipher.getInstance(CIFRADO)
-        cifrador.init(Cipher.DECRYPT_MODE, clave(), GCMParameterSpec(128, sellado, 0, LARGO_IV))
-        return cifrador.doFinal(sellado, LARGO_IV, sellado.size - LARGO_IV)
+    fun open(sealed: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 0, IV_LENGTH))
+        return cipher.doFinal(sealed, IV_LENGTH, sealed.size - IV_LENGTH)
     }
 }
 
 /**
- * Lo que solo hace Android. 🛑 Solo lo llama Rust (`src/android.rs` de la app);
- * la vista web no tiene permisos sobre este plugin. Los ficheros que se
- * comparten o instalan están en la caché de la app, que el `FileProvider` de la
- * plantilla (`res/xml/file_paths.xml`, `<cache-path>`) ya expone.
+ * What only Android does. 🛑 Only Rust calls it (the app's `src/android.rs`); the web view has no
+ * permissions on this plugin. The files that are shared or installed are in the app cache, which the
+ * template's `FileProvider` (`res/xml/file_paths.xml`, `<cache-path>`) already exposes.
  */
 @TauriPlugin(
     permissions = [
@@ -140,96 +140,96 @@ internal object Cofre {
 )
 class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     private var multicastLock: WifiManager.MulticastLock? = null
-    private var canal: Channel? = null
-    private var escaner: EscanerCartas? = null
+    private var channel: Channel? = null
+    private var scanner: EscanerCartas? = null
 
-    /** El último fichero que otra app ha abierto con esta y nadie ha recogido. */
-    private var pendiente: String? = null
+    /** The last file that another app has opened with this one and nobody has picked up. */
+    private var pending: String? = null
 
-    private fun autoridad() = "${activity.packageName}.fileprovider"
+    private fun authority() = "${activity.packageName}.fileprovider"
 
-    private fun uriDe(ruta: String): Uri =
-        FileProvider.getUriForFile(activity, autoridad(), File(ruta))
+    private fun uriFor(path: String): Uri =
+        FileProvider.getUriForFile(activity, authority(), File(path))
 
-    // ── Compartir ───────────────────────────────────────────────────────
+    // ── Sharing ─────────────────────────────────────────────────────────
 
     @Command
     fun compartir(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(CompartirArgs::class.java)
-            val uri = uriDe(args.ruta)
-            val envio = Intent(Intent.ACTION_SEND).apply {
+            val args = invoke.parseArgs(ShareArgs::class.java)
+            val uri = uriFor(args.ruta)
+            val send = Intent(Intent.ACTION_SEND).apply {
                 type = args.tipo
                 putExtra(Intent.EXTRA_STREAM, uri)
                 clipData = ClipData.newRawUri(File(args.ruta).name, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val selector = Intent.createChooser(envio, null).apply {
+            val chooser = Intent.createChooser(send, null).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            activity.startActivity(selector)
+            activity.startActivity(chooser)
             invoke.resolve()
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo compartir")
+            invoke.reject(ex.message ?: "could not share")
         }
     }
 
     @Command
     fun compartirTexto(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(TextoArgs::class.java)
-            val envio = Intent(Intent.ACTION_SEND).apply {
+            val args = invoke.parseArgs(TextArgs::class.java)
+            val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, args.texto)
             }
-            val selector = Intent.createChooser(envio, null).apply {
+            val chooser = Intent.createChooser(send, null).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            activity.startActivity(selector)
+            activity.startActivity(chooser)
             invoke.resolve()
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo compartir")
+            invoke.reject(ex.message ?: "could not share")
         }
     }
 
-    // ── El cofre ────────────────────────────────────────────────────────
+    // ── The vault ───────────────────────────────────────────────────────
 
-    private fun resolverDatos(invoke: Invoke, bytes: ByteArray) {
+    private fun resolveData(invoke: Invoke, bytes: ByteArray) {
         invoke.resolve(JSObject().apply { put("datos", Base64.encodeToString(bytes, Base64.NO_WRAP)) })
     }
 
-    /** Devuelve el IV (12 bytes) seguido del cifrado. */
+    /** Returns the IV (12 bytes) followed by the ciphertext. */
     @Command
     fun cofreSellar(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(DatosArgs::class.java)
-            resolverDatos(invoke, Cofre.sellar(Base64.decode(args.datos, Base64.NO_WRAP)))
+            val args = invoke.parseArgs(DataArgs::class.java)
+            resolveData(invoke, Vault.seal(Base64.decode(args.datos, Base64.NO_WRAP)))
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo sellar")
+            invoke.reject(ex.message ?: "could not seal")
         }
     }
 
     @Command
     fun cofreAbrir(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(DatosArgs::class.java)
-            resolverDatos(invoke, Cofre.abrir(Base64.decode(args.datos, Base64.NO_WRAP)))
+            val args = invoke.parseArgs(DataArgs::class.java)
+            resolveData(invoke, Vault.open(Base64.decode(args.datos, Base64.NO_WRAP)))
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo abrir")
+            invoke.reject(ex.message ?: "could not open")
         }
     }
 
-    // ── La ventana ──────────────────────────────────────────────────────
+    // ── The window ──────────────────────────────────────────────────────
 
     @Command
     fun pantallaEncendida(invoke: Invoke) {
-        val args = invoke.parseArgs(SiArgs::class.java)
+        val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
-            val ventana = activity.window
+            val window = activity.window
             if (args.si) {
-                ventana.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
-                ventana.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             invoke.resolve()
         }
@@ -237,23 +237,23 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun pantallaCompleta(invoke: Invoke) {
-        val args = invoke.parseArgs(SiArgs::class.java)
+        val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
             try {
-                val ventana = activity.window
-                val control = WindowCompat.getInsetsController(ventana, ventana.decorView)
+                val window = activity.window
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
                 if (args.si) {
-                    // Un gesto desde el borde las enseña un momento; «atrás» o ese gesto
-                    // las devuelven del todo.
-                    control.systemBarsBehavior =
+                    // A swipe from the edge shows them for a moment; "back" or that swipe
+                    // brings them back for good.
+                    controller.systemBarsBehavior =
                         WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    control.hide(WindowInsetsCompat.Type.systemBars())
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
                 } else {
-                    control.show(WindowInsetsCompat.Type.systemBars())
+                    controller.show(WindowInsetsCompat.Type.systemBars())
                 }
                 invoke.resolve()
             } catch (ex: Exception) {
-                invoke.reject(ex.message ?: "no se pudo cambiar la pantalla completa")
+                invoke.reject(ex.message ?: "could not change fullscreen")
             }
         }
     }
@@ -263,14 +263,14 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun multicast(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(SiArgs::class.java)
+            val args = invoke.parseArgs(ToggleArgs::class.java)
             synchronized(this) {
                 if (args.si) {
                     if (multicastLock == null) {
                         val wifi = activity.applicationContext
                             .getSystemService(Context.WIFI_SERVICE) as WifiManager
-                        // Sin contador aquí: quién lo usa (buscar, recibir) lo cuenta
-                        // Rust (`android::multicast`) y solo pide soltarlo con el último.
+                        // No counter here: Rust counts who is using it (discover, receive)
+                        // (`android::multicast`) and only asks to release it with the last one.
                         multicastLock = wifi.createMulticastLock("proxy-builder-multicast").apply {
                             setReferenceCounted(false)
                         }
@@ -282,7 +282,7 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
             }
             invoke.resolve()
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo cambiar el MulticastLock")
+            invoke.reject(ex.message ?: "could not change the MulticastLock")
         }
     }
 
@@ -290,37 +290,37 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
         synchronized(this) {
             if (multicastLock?.isHeld == true) multicastLock?.release()
         }
-        activity.runOnUiThread { escaner?.cerrar() }
+        activity.runOnUiThread { scanner?.close() }
     }
 
-    // ── La cámara de «Identificar por foto» (`EscanerCartas`) ───────────
+    // ── The "Identify from a photo" camera (`EscanerCartas`) ────────────
 
     @Command
     fun escanerAbrir(invoke: Invoke) {
         if (getPermissionState("camera") != PermissionState.GRANTED) {
-            requestPermissionForAlias("camera", invoke, "trasPedirCamara")
+            requestPermissionForAlias("camera", invoke, "onCameraPermission")
             return
         }
-        abrirCamara(invoke)
+        openCamera(invoke)
     }
 
     @PermissionCallback
-    fun trasPedirCamara(invoke: Invoke) {
+    fun onCameraPermission(invoke: Invoke) {
         if (getPermissionState("camera") == PermissionState.GRANTED) {
-            abrirCamara(invoke)
+            openCamera(invoke)
         } else {
             invoke.reject("sin-permiso")
         }
     }
 
-    private fun abrirCamara(invoke: Invoke) {
+    private fun openCamera(invoke: Invoke) {
         activity.runOnUiThread {
             try {
-                val e = escaner ?: EscanerCartas(activity, vistaWeb ?: run {
+                val s = scanner ?: EscanerCartas(activity, appWebView ?: run {
                     invoke.reject("sin-vista")
                     return@runOnUiThread
-                }).also { escaner = it }
-                e.abrir({ invoke.resolve() }, { motivo -> invoke.reject(motivo) })
+                }).also { scanner = it }
+                s.open({ invoke.resolve() }, { reason -> invoke.reject(reason) })
             } catch (ex: Exception) {
                 invoke.reject(ex.message ?: "camara")
             }
@@ -330,57 +330,57 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun escanerCerrar(invoke: Invoke) {
         activity.runOnUiThread {
-            escaner?.cerrar()
+            scanner?.close()
             invoke.resolve()
         }
     }
 
     @Command
     fun escanerLinterna(invoke: Invoke) {
-        val args = invoke.parseArgs(SiArgs::class.java)
+        val args = invoke.parseArgs(ToggleArgs::class.java)
         activity.runOnUiThread {
-            val encendida = escaner?.linterna(args.si) ?: false
-            invoke.resolve(JSObject().put("encendida", encendida))
+            val torchOn = scanner?.torch(args.si) ?: false
+            invoke.resolve(JSObject().put("encendida", torchOn))
         }
     }
 
-    // ── Instalar un APK ─────────────────────────────────────────────────
+    // ── Installing an APK ───────────────────────────────────────────────
 
     @Command
     fun instalarApk(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(RutaArgs::class.java)
-            val salida = JSObject()
+            val args = invoke.parseArgs(PathArgs::class.java)
+            val reply = JSObject()
             if (!activity.packageManager.canRequestPackageInstalls()) {
-                // Android pide el permiso en un ajuste, no en un diálogo: se abre el de
-                // esta app y la persona vuelve y repite.
-                val ajuste = Intent(
+                // Android asks for the permission in a setting, not in a dialog: the one for this
+                // app is opened, and the person comes back and tries again.
+                val settings = Intent(
                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${activity.packageName}"),
                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                activity.startActivity(ajuste)
-                salida.put("lanzado", false)
-                invoke.resolve(salida)
+                activity.startActivity(settings)
+                reply.put("lanzado", false)
+                invoke.resolve(reply)
                 return
             }
-            val uri = uriDe(args.ruta)
-            val instalar = Intent(Intent.ACTION_VIEW).apply {
+            val uri = uriFor(args.ruta)
+            val install = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            activity.startActivity(instalar)
-            salida.put("lanzado", true)
-            invoke.resolve(salida)
+            activity.startActivity(install)
+            reply.put("lanzado", true)
+            invoke.resolve(reply)
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo abrir el instalador")
+            invoke.reject(ex.message ?: "could not open the installer")
         }
     }
 
-    // ── Nombre de un content:// ─────────────────────────────────────────
+    // ── The name of a content:// ────────────────────────────────────────
 
     @Command
     fun nombreDeUri(invoke: Invoke) {
-        val salida = JSObject()
+        val reply = JSObject()
         try {
             val args = invoke.parseArgs(UriArgs::class.java)
             val uri = Uri.parse(args.uri)
@@ -389,102 +389,102 @@ class AndroidExtraPlugin(private val activity: Activity) : Plugin(activity) {
             )?.use { c ->
                 if (c.moveToFirst()) {
                     val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (i >= 0) salida.put("nombre", c.getString(i))
+                    if (i >= 0) reply.put("nombre", c.getString(i))
                 }
             }
         } catch (ex: Exception) {
-            // Sin nombre: Rust se las apaña con lo que haya en la URI.
+            // No name: Rust makes do with whatever is in the URI.
         }
-        invoke.resolve(salida)
+        invoke.resolve(reply)
     }
 
-    /** El nombre que la persona le puso al dispositivo o, si no, su marca y modelo. */
+    /** The name the person gave the device or, failing that, its brand and model. */
     @Command
     fun nombreEquipo(invoke: Invoke) {
-        val salida = JSObject()
-        val propio = try {
+        val reply = JSObject()
+        val custom = try {
             Settings.Global.getString(activity.contentResolver, "device_name")
         } catch (ex: Exception) {
             null
         }
-        val marca = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
-        val modelo = if (Build.MODEL.startsWith(marca, ignoreCase = true)) {
+        val brand = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val model = if (Build.MODEL.startsWith(brand, ignoreCase = true)) {
             Build.MODEL
         } else {
-            "$marca ${Build.MODEL}"
+            "$brand ${Build.MODEL}"
         }
-        salida.put("nombre", propio?.takeIf { it.isNotBlank() } ?: modelo)
-        invoke.resolve(salida)
+        reply.put("nombre", custom?.takeIf { it.isNotBlank() } ?: model)
+        invoke.resolve(reply)
     }
 
-    // ── Avisos de mensajes con la app cerrada ───────────────────────────
+    // ── Message notifications with the app closed ───────────────────────
 
     @Command
     fun avisosAmigos(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(AvisosArgs::class.java)
-            AvisosAmigos.programar(activity.applicationContext, args.datos)
+            val args = invoke.parseArgs(FriendChecksArgs::class.java)
+            AvisosAmigos.schedule(activity.applicationContext, args.datos)
             invoke.resolve()
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudieron programar los avisos")
+            invoke.reject(ex.message ?: "could not schedule the notifications")
         }
     }
 
-    /** Un aviso de amigos con la app abierta (pero sin el foco): el mismo que el del `Worker`. */
+    /** A friends notification with the app open (but unfocused): the same as the `Worker`'s. */
     @Command
     fun avisoAmigo(invoke: Invoke) {
         try {
-            val args = invoke.parseArgs(AvisoArgs::class.java)
-            AvisosAmigos.avisar(activity.applicationContext, args.amigo, args.titulo, args.cuerpo)
+            val args = invoke.parseArgs(FriendNoticeArgs::class.java)
+            AvisosAmigos.notifyFriend(activity.applicationContext, args.amigo, args.titulo, args.cuerpo)
             invoke.resolve()
         } catch (ex: Exception) {
-            invoke.reject(ex.message ?: "no se pudo avisar")
+            invoke.reject(ex.message ?: "could not notify")
         }
     }
 
-    // ── Abrir un fichero desde otra app ─────────────────────────────────
+    // ── Opening a file from another app ─────────────────────────────────
 
-    private fun recoger(intent: Intent?) {
+    private fun pickUp(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_VIEW) return
-        val datos = intent.data ?: return
-        // Solo ficheros; los enlaces `proxybuilder://` son del plugin de deep links.
-        if (datos.scheme != "content") return
-        val uri = datos.toString()
-        val canal = this.canal
-        if (canal == null) {
-            pendiente = uri
+        val data = intent.data ?: return
+        // Files only; the `proxybuilder://` links belong to the deep link plugin.
+        if (data.scheme != "content") return
+        val uri = data.toString()
+        val channel = this.channel
+        if (channel == null) {
+            pending = uri
         } else {
-            canal.send(JSObject().put("uri", uri))
+            channel.send(JSObject().put("uri", uri))
         }
     }
 
     @Command
     fun escucharAbiertos(invoke: Invoke) {
-        val args = invoke.parseArgs(EscuchaArgs::class.java)
-        canal = args.handler
-        val guardado = pendiente
-        pendiente = null
-        if (guardado != null) canal?.send(JSObject().put("uri", guardado))
+        val args = invoke.parseArgs(ListenArgs::class.java)
+        channel = args.handler
+        val saved = pending
+        pending = null
+        if (saved != null) channel?.send(JSObject().put("uri", saved))
         invoke.resolve()
     }
 
-    /** La vista web de la app: el escáner pone la cámara detrás de ella. */
-    private var vistaWeb: android.webkit.WebView? = null
+    /** The app's web view: the scanner puts the camera behind it. */
+    private var appWebView: android.webkit.WebView? = null
 
     override fun load(webView: android.webkit.WebView) {
         super.load(webView)
-        vistaWeb = webView
-        // Al volver desde «Recientes» tras morir el proceso, Android entrega otra
-        // vez el intent con el que se abrió: ese `.pbdeck` ya se importó.
+        appWebView = webView
+        // When coming back from "Recents" after the process died, Android delivers the intent it
+        // was opened with once again: that `.pbdeck` has already been imported.
         val intent = activity.intent
         if (intent != null &&
             (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
         ) {
-            recoger(intent)
+            pickUp(intent)
         }
     }
 
     override fun onNewIntent(intent: Intent) {
-        recoger(intent)
+        pickUp(intent)
     }
 }

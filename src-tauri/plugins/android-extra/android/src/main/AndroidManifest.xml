@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- MulticastLock (descubrir equipos en la red local). -->
+    <!-- MulticastLock (discovering devices on the local network). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- Instalar la versión nueva de la app (el aviso del sistema lo confirma la persona). -->
+    <!-- Installing the new version of the app (the person confirms it in the system prompt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- La cámara de «Identificar por foto» (`EscanerCartas.kt`). La declara también el lector de QR;
-         aquí por si un día se quita aquel. No es obligatoria para instalar la app. -->
+    <!-- The "Identify from a photo" camera (`EscanerCartas.kt`). The QR reader declares it too;
+         it is here in case that one is removed some day. Not required to install the app. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 </manifest>

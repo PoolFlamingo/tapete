@@ -1,24 +1,24 @@
-//! **El plugin propio de Android** (primer Kotlin del proyecto): lo que Tauri
-//! y sus plugins oficiales no hacen. 🛑 Lo llama solo Rust (la app lo envuelve
-//! en `src/android.rs`): la pantalla sigue hablando únicamente por `ipc.ts`,
-//! así que no declara comandos ni permisos de vista web.
+//! **Our own Android plugin** (the project's first Kotlin): what Tauri
+//! and its official plugins do not do. 🛑 Only Rust calls it (the app wraps it
+//! in `src/android.rs`): the screen still talks only through `ipc.ts`,
+//! so it declares no commands or web view permissions.
 //!
-//! - `compartir`: `ACTION_SEND` con el `FileProvider` de la plantilla.
-//! - `pantalla_encendida`, `pantalla_completa`, `multicast`.
-//! - `instalar_apk`: el instalador de Android, con el permiso de «instalar
-//!   apps desconocidas».
-//! - `nombre_de_uri`: el nombre que Android da a un `content://`.
-//! - `nombre_equipo`: el nombre del dispositivo, para presentarse a otros equipos.
-//! - `compartir_texto`: `ACTION_SEND` de un texto.
-//! - `cofre_sellar`, `cofre_abrir`: AES-GCM con una clave del Android Keystore.
-//! - `escaner_abrir`, `escaner_cerrar`, `escaner_linterna`: la cámara de «Identificar por
-//!   foto» (CameraX detrás de la vista web transparente; los fotogramas van a Rust por JNI,
-//!   `Nativo.fotograma`, que implementa `reconocer::vivo` de la app).
-//! - Abrir un fichero desde otra app (`ACTION_VIEW`): la URI llega aquí.
-//! - `avisos_amigos`: programa o cancela el `Worker` de WorkManager (`AvisosAmigos.kt`) que
-//!   avisa de mensajes con la app cerrada; llama por JNI a `amigos::fondo` de la app.
+//! - `share`: `ACTION_SEND` with the template's `FileProvider`.
+//! - `keep_screen_on`, `fullscreen`, `multicast`.
+//! - `install_apk`: Android's installer, with the "install unknown
+//!   apps" permission.
+//! - `uri_name`: the name Android gives a `content://`.
+//! - `device_name`: the device name, to introduce itself to other devices.
+//! - `share_text`: `ACTION_SEND` of a text.
+//! - `vault_seal`, `vault_open`: AES-GCM with an Android Keystore key.
+//! - `scanner_open`, `scanner_close`, `scanner_torch`: the camera of "Identify by
+//!   photo" (CameraX behind the transparent web view; the frames go to Rust through JNI,
+//!   `Nativo.fotograma`, implemented by the app's `recognize::live`).
+//! - Opening a file from another app (`ACTION_VIEW`): the URI arrives here.
+//! - `friend_checks`: schedules or cancels the WorkManager `Worker` (`AvisosAmigos.kt`) that
+//!   notifies of messages with the app closed; it calls the app's `friends::background` through JNI.
 //!
-//! En escritorio y en iOS el plugin se registra sin hacer nada.
+//! On desktop and iOS the plugin registers without doing anything.
 
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::Runtime;
@@ -28,8 +28,8 @@ mod mobile;
 #[cfg(target_os = "android")]
 pub use mobile::AndroidExtra;
 
-/// Registra el plugin. En Android carga el Kotlin y deja `AndroidExtra` en el
-/// estado de la app.
+/// Registers the plugin. On Android it loads the Kotlin and leaves `AndroidExtra` in the
+/// app state.
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     #[allow(unused_mut)]
     let mut constructor = Builder::<R>::new("android-extra");

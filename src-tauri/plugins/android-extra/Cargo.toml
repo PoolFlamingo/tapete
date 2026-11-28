@@ -1,7 +1,7 @@
 [package]
 name = "tauri-plugin-android-extra"
 version = "0.1.0"
-description = "Lo que solo hace Android y Tauri no trae: compartir, instalar un APK, pantalla encendida y completa, MulticastLock y abrir ficheros desde otra app. Solo lo llama Rust (src/android.rs)."
+description = "What only Android does and Tauri does not bring: sharing, installing an APK, keeping the screen on and fullscreen, MulticastLock and opening files from another app. Only Rust calls it (src/android.rs)."
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.92"
