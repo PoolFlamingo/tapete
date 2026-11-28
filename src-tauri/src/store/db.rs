@@ -22,7 +22,12 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (10, include_str!("migrations/0010_amigos.sql")),
     (11, include_str!("migrations/0011_amigos_alias.sql")),
     (12, include_str!("migrations/0012_clase_deck.sql")),
+    (13, include_str!("migrations/0013_english_names.sql")),
 ];
+
+/// The migration that renames the tables 4.1 wrote. A database from before it is copied first:
+/// 4.1 cannot open a renamed one.
+const ENGLISH_NAMES: i64 = 13;
 
 /// The connection, protected by a lock (rusqlite is not `Sync`). Long jobs release the lock between
 /// steps.
@@ -36,6 +41,7 @@ impl Db {
             std::fs::create_dir_all(dir)?;
         }
         let conn = Connection::open(path)?;
+        copy_before_renaming(&conn, path)?;
         Self::prepare(conn)
     }
 
@@ -59,6 +65,57 @@ impl Db {
             .lock()
             .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "candado de la base"))
     }
+}
+
+/// Where the copy of the database as 4.1 left it is kept.
+pub fn old_names_copy(path: &Path) -> std::path::PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".before-v13");
+    path.with_file_name(name)
+}
+
+/// Copies a database made before [`ENGLISH_NAMES`] next to it. Without a good copy there is no
+/// migration: the error is returned and the database stays as it was.
+fn copy_before_renaming(conn: &Connection, path: &Path) -> AppResult<()> {
+    let has_history: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_history {
+        return Ok(());
+    }
+    let version: Option<i64> =
+        conn.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
+            r.get(0)
+        })?;
+    if !version.is_some_and(|v| v < ENGLISH_NAMES) {
+        return Ok(());
+    }
+    let copy = old_names_copy(path);
+    let mut part = copy.clone().into_os_string();
+    part.push(".part");
+    let part = std::path::PathBuf::from(part);
+    match std::fs::remove_file(&part) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    let target = part.to_str().ok_or_else(|| {
+        AppError::new(ErrorCode::Io).with("detalle", "the data folder path is not UTF-8")
+    })?;
+    // A consistent copy, including what is still in the WAL.
+    conn.execute("VACUUM INTO ?1", [target])?;
+    let check: String =
+        Connection::open(&part)?.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+    if check != "ok" {
+        return Err(AppError::new(ErrorCode::Io).with("detalle", "the database copy is damaged"));
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&part)?
+        .sync_all()?;
+    std::fs::rename(&part, &copy)?;
+    Ok(())
 }
 
 fn migrate(conn: &mut Connection) -> AppResult<()> {
@@ -104,5 +161,190 @@ mod tests {
             .query_row("PRAGMA integrity_check", [], |r| r.get(0))
             .unwrap();
         assert_eq!(ok, "ok");
+    }
+
+    /// Every row of every table, as text, by table name.
+    fn dump(path: &Path) -> std::collections::BTreeMap<String, Vec<Vec<String>>> {
+        let c = Connection::open(path).unwrap();
+        let tables: Vec<String> = c
+            .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        tables
+            .into_iter()
+            .map(|t| {
+                let mut st = c.prepare(&format!("SELECT * FROM {t}")).unwrap();
+                let n = st.column_count();
+                let mut rows: Vec<Vec<String>> = st
+                    .query_map([], |r| {
+                        (0..n)
+                            .map(|i| {
+                                r.get::<_, rusqlite::types::Value>(i)
+                                    .map(|v| format!("{v:?}"))
+                            })
+                            .collect()
+                    })
+                    .unwrap()
+                    .map(Result::unwrap)
+                    .collect();
+                rows.sort();
+                (t, rows)
+            })
+            .collect()
+    }
+
+    /// The names and values of 4.1 as they must read after the migration.
+    fn renamed(
+        old: std::collections::BTreeMap<String, Vec<Vec<String>>>,
+    ) -> std::collections::BTreeMap<String, Vec<Vec<String>>> {
+        const TABLES: [(&str, &str); 8] = [
+            ("deck_listas", "deck_game_lists"),
+            ("partidas", "games"),
+            ("partida_decks", "game_decks"),
+            ("partida_imagenes", "game_images"),
+            ("deck_linaje", "deck_lineage"),
+            ("amigos_mensajes", "friend_messages"),
+            ("amigos_claves", "friend_keys"),
+            ("amigos_alias", "friend_aliases"),
+        ];
+        const VALUES: [(&str, &str); 11] = [
+            ("texto", "text"),
+            ("invitacion", "invitation"),
+            ("pendiente", "pending"),
+            ("enviado", "sent"),
+            ("entregado", "delivered"),
+            ("fallido", "failed"),
+            ("recibido", "received"),
+            ("dados", "dice"),
+            ("mesa", "table"),
+            ("red", "net"),
+            ("amigos_mensajes", "friend_messages"),
+        ];
+        // Only these columns hold values that change; text a person wrote never does.
+        let columns = |table: &str| -> &[usize] {
+            match table {
+                "friend_messages" => &[3, 7],
+                "blob_refs" => &[0, 1],
+                "sqlite_sequence" => &[0],
+                _ => &[],
+            }
+        };
+        let value = |cell: &str| {
+            VALUES
+                .iter()
+                .find(|(o, _)| cell == format!("Text({o:?})"))
+                .map_or(cell.to_string(), |(_, n)| format!("Text({n:?})"))
+        };
+        old.into_iter()
+            .map(|(table, mut rows)| {
+                let name = TABLES
+                    .iter()
+                    .find(|(o, _)| *o == table)
+                    .map_or(table.clone(), |(_, n)| (*n).to_string());
+                for row in &mut rows {
+                    for &i in columns(&name) {
+                        row[i] = value(&row[i]);
+                    }
+                }
+                rows.sort();
+                (name, rows)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_4_1_database_is_copied_and_renamed_without_losing_rows() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.db");
+        std::fs::copy(
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/compat-4.1/data/library.db"
+            ),
+            &path,
+        )
+        .unwrap();
+        let old = dump(&path);
+        for table in [
+            "decks",
+            "deck_listas",
+            "partidas",
+            "partida_decks",
+            "partida_imagenes",
+            "deck_linaje",
+            "amigos_mensajes",
+            "amigos_claves",
+            "amigos_alias",
+            "blob_refs",
+        ] {
+            assert!(!old[table].is_empty(), "{table} has no sample rows");
+        }
+
+        drop(Db::open(&path).unwrap());
+        let copy = old_names_copy(&path);
+        assert_eq!(dump(&copy), old, "the copy is the database as it was");
+
+        let mut expected = renamed(old);
+        let mut now = dump(&path);
+        drop(Db::open(&path).unwrap());
+        assert_eq!(dump(&path), now, "a second start changes nothing");
+        let applied = now.remove("schema_migrations").unwrap();
+        assert_eq!(applied.len(), MIGRATIONS.len());
+        expected.remove("schema_migrations");
+        assert_eq!(now, expected);
+
+        let db = Db::open(&path).unwrap();
+        {
+            let c = db.conn().unwrap();
+            let check: String = c
+                .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(check, "ok");
+            let broken = c
+                .prepare("PRAGMA foreign_key_check")
+                .unwrap()
+                .query_map([], |_| Ok(()))
+                .unwrap()
+                .count();
+            assert_eq!(broken, 0);
+            // The children still point to their renamed parent, so deleting cascades.
+            c.execute("DELETE FROM games", []).unwrap();
+            let left: i64 = c
+                .query_row(
+                    "SELECT (SELECT COUNT(*) FROM game_decks) + (SELECT COUNT(*) FROM game_images)",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(left, 0);
+            // Message ids go on from where they were: an old one is never used again.
+            let last: i64 = c
+                .query_row("SELECT MAX(id) FROM friend_messages", [], |r| r.get(0))
+                .unwrap();
+            c.execute("DELETE FROM friend_messages WHERE id = ?1", [last])
+                .unwrap();
+            c.execute(
+                "INSERT INTO friend_messages (friend, mine, kind, body, sent, received_order, status)
+                 VALUES ('x', 1, 'text', 'x', 1, 1, 'pending')",
+                [],
+            )
+            .unwrap();
+            assert!(c.last_insert_rowid() > last);
+        }
+        drop(db);
+        // Later starts do not replace the copy with the renamed database.
+        assert!(dump(&copy).contains_key("partidas"));
+    }
+
+    #[test]
+    fn a_new_database_is_not_copied() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.db");
+        drop(Db::open(&path).unwrap());
+        drop(Db::open(&path).unwrap());
+        assert!(!old_names_copy(&path).exists());
     }
 }

@@ -20,21 +20,21 @@ pub struct Message {
     pub id: i64,
     pub friend: String,
     pub mine: bool,
-    /// `texto` or `invitacion` (then `texto` is the direct code of the game).
+    /// `text` or `invitation` (then `text` is the direct code of the game).
     pub kind: String,
     pub text: String,
     #[ts(type = "number")]
     pub sent: i64,
     #[ts(type = "number")]
     pub order: i64,
-    /// `pendiente` · `enviado` · `entregado` · `fallido` (mine) · `recibido`.
+    /// `pending` · `sent` · `delivered` · `failed` (mine) · `received`.
     pub status: String,
 }
 
 fn message_parts(c: &Letter) -> (&'static str, &str) {
     match &c.content {
-        Content::Text { text } => ("texto", text),
-        Content::Invitation { code } => ("invitacion", code),
+        Content::Text { text } => ("text", text),
+        Content::Invitation { code } => ("invitation", code),
     }
 }
 
@@ -48,9 +48,9 @@ pub fn save_received(
 ) -> AppResult<bool> {
     let (kind, text) = message_parts(card);
     let n = db.conn()?.execute(
-        "INSERT OR IGNORE INTO amigos_mensajes
-             (amigo, mio, tipo, texto, enviado, orden, estado, id_servidor)
-         VALUES (?1, 0, ?2, ?3, ?4, ?5, 'recibido', ?6)",
+        "INSERT OR IGNORE INTO friend_messages
+             (friend, mine, kind, body, sent, received_order, status, server_id)
+         VALUES (?1, 0, ?2, ?3, ?4, ?5, 'received', ?6)",
         (friend, kind, text, card.sent_at, order, server_id),
     )?;
     Ok(n > 0)
@@ -67,9 +67,9 @@ pub fn save_mine(
     let (kind, text) = message_parts(card);
     let c = db.conn()?;
     c.execute(
-        "INSERT INTO amigos_mensajes
-             (amigo, mio, tipo, texto, enviado, orden, estado, id_cliente)
-         VALUES (?1, 1, ?2, ?3, ?4, ?5, 'pendiente', ?6)",
+        "INSERT INTO friend_messages
+             (friend, mine, kind, body, sent, received_order, status, client_id)
+         VALUES (?1, 1, ?2, ?3, ?4, ?5, 'pending', ?6)",
         (friend, kind, text, card.sent_at, order, client_id),
     )?;
     Ok(c.last_insert_rowid())
@@ -77,8 +77,8 @@ pub fn save_mine(
 
 pub fn set_status(db: &Db, client_id: &str, app_state: &str) -> AppResult<()> {
     db.conn()?.execute(
-        "UPDATE amigos_mensajes SET estado = ?2 WHERE id_cliente = ?1 AND mio = 1
-             AND estado != 'entregado'",
+        "UPDATE friend_messages SET status = ?2 WHERE client_id = ?1 AND mine = 1
+             AND status != 'delivered'",
         (client_id, app_state),
     )?;
     Ok(())
@@ -86,8 +86,8 @@ pub fn set_status(db: &Db, client_id: &str, app_state: &str) -> AppResult<()> {
 
 pub fn mark_sent(db: &Db, client_id: &str, server_id: &str) -> AppResult<()> {
     db.conn()?.execute(
-        "UPDATE amigos_mensajes SET estado = 'enviado', id_servidor = ?2
-         WHERE id_cliente = ?1 AND mio = 1 AND estado != 'entregado'",
+        "UPDATE friend_messages SET status = 'sent', server_id = ?2
+         WHERE client_id = ?1 AND mine = 1 AND status != 'delivered'",
         (client_id, server_id),
     )?;
     Ok(())
@@ -98,8 +98,8 @@ pub fn mine(db: &Db, id: i64) -> AppResult<Option<(Message, String)>> {
     Ok(db
         .conn()?
         .query_row(
-            "SELECT id, amigo, mio, tipo, texto, enviado, orden, estado, id_cliente
-             FROM amigos_mensajes WHERE id = ?1 AND mio = 1",
+            "SELECT id, friend, mine, kind, body, sent, received_order, status, client_id
+             FROM friend_messages WHERE id = ?1 AND mine = 1",
             [id],
             |r| {
                 Ok((
@@ -116,8 +116,8 @@ pub fn mine(db: &Db, id: i64) -> AppResult<Option<(Message, String)>> {
 pub fn pending(db: &Db) -> AppResult<Vec<(Message, String)>> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT id, amigo, mio, tipo, texto, enviado, orden, estado, id_cliente
-         FROM amigos_mensajes WHERE mio = 1 AND estado = 'pendiente' ORDER BY orden LIMIT 50",
+        "SELECT id, friend, mine, kind, body, sent, received_order, status, client_id
+         FROM friend_messages WHERE mine = 1 AND status = 'pending' ORDER BY received_order LIMIT 50",
     )?;
     let v = st
         .query_map([], |r| {
@@ -153,9 +153,9 @@ pub fn conversation(
 ) -> AppResult<Vec<Message>> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT id, amigo, mio, tipo, texto, enviado, orden, estado FROM amigos_mensajes
-         WHERE amigo = ?1 AND (?2 IS NULL OR id < ?2)
-         ORDER BY orden DESC, id DESC LIMIT ?3",
+        "SELECT id, friend, mine, kind, body, sent, received_order, status FROM friend_messages
+         WHERE friend = ?1 AND (?2 IS NULL OR id < ?2)
+         ORDER BY received_order DESC, id DESC LIMIT ?3",
     )?;
     let mut v: Vec<Message> = st
         .query_map((friend, before, limit), message_from_row)?
@@ -168,10 +168,10 @@ pub fn conversation(
 pub fn unread(db: &Db) -> AppResult<BTreeMap<String, u32>> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT m.amigo, COUNT(*) FROM amigos_mensajes m
-         LEFT JOIN amigos_claves k ON k.amigo = m.amigo
-         WHERE m.mio = 0 AND m.orden > COALESCE(k.leido_hasta, 0)
-         GROUP BY m.amigo",
+        "SELECT m.friend, COUNT(*) FROM friend_messages m
+         LEFT JOIN friend_keys k ON k.friend = m.friend
+         WHERE m.mine = 0 AND m.received_order > COALESCE(k.read_up_to, 0)
+         GROUP BY m.friend",
     )?;
     let v = st
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?)))?
@@ -181,9 +181,9 @@ pub fn unread(db: &Db) -> AppResult<BTreeMap<String, u32>> {
 
 pub fn mark_read(db: &Db, friend: &str) -> AppResult<()> {
     db.conn()?.execute(
-        "UPDATE amigos_claves SET leido_hasta =
-             (SELECT COALESCE(MAX(orden), 0) FROM amigos_mensajes WHERE amigo = ?1)
-         WHERE amigo = ?1",
+        "UPDATE friend_keys SET read_up_to =
+             (SELECT COALESCE(MAX(received_order), 0) FROM friend_messages WHERE friend = ?1)
+         WHERE friend = ?1",
         [friend],
     )?;
     Ok(())
@@ -203,7 +203,7 @@ pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
     let c = db.conn()?;
     let before: Option<(String, i64, i64)> = c
         .query_row(
-            "SELECT clave_cifrado, verificado, cambio FROM amigos_claves WHERE amigo = ?1",
+            "SELECT encryption_key, verified, changed FROM friend_keys WHERE friend = ?1",
             [friend],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
@@ -211,7 +211,7 @@ pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
     match before {
         None => {
             c.execute(
-                "INSERT INTO amigos_claves (amigo, clave_cifrado) VALUES (?1, ?2)",
+                "INSERT INTO friend_keys (friend, encryption_key) VALUES (?1, ?2)",
                 (friend, key),
             )?;
             Ok(Trust::default())
@@ -222,8 +222,8 @@ pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
         }),
         Some(_) => {
             c.execute(
-                "UPDATE amigos_claves SET clave_cifrado = ?2, verificado = 0, cambio = 1
-                 WHERE amigo = ?1",
+                "UPDATE friend_keys SET encryption_key = ?2, verified = 0, changed = 1
+                 WHERE friend = ?1",
                 (friend, key),
             )?;
             Ok(Trust {
@@ -237,7 +237,7 @@ pub fn record_key(db: &Db, friend: &str, key: &str) -> AppResult<Trust> {
 /// The safety number was checked (or the change notice was seen).
 pub fn verify(db: &Db, friend: &str, verified: bool) -> AppResult<()> {
     db.conn()?.execute(
-        "UPDATE amigos_claves SET verificado = ?2, cambio = 0 WHERE amigo = ?1",
+        "UPDATE friend_keys SET verified = ?2, changed = 0 WHERE friend = ?1",
         (friend, i64::from(verified)),
     )?;
     Ok(())
@@ -246,9 +246,9 @@ pub fn verify(db: &Db, friend: &str, verified: bool) -> AppResult<()> {
 /// Deletes the conversation and what is known about a friend (when removing or blocking them).
 pub fn forget(db: &Db, friend: &str) -> AppResult<()> {
     let c = db.conn()?;
-    c.execute("DELETE FROM amigos_mensajes WHERE amigo = ?1", [friend])?;
-    c.execute("DELETE FROM amigos_claves WHERE amigo = ?1", [friend])?;
-    c.execute("DELETE FROM amigos_alias WHERE amigo = ?1", [friend])?;
+    c.execute("DELETE FROM friend_messages WHERE friend = ?1", [friend])?;
+    c.execute("DELETE FROM friend_keys WHERE friend = ?1", [friend])?;
+    c.execute("DELETE FROM friend_aliases WHERE friend = ?1", [friend])?;
     Ok(())
 }
 
@@ -256,9 +256,9 @@ pub fn forget(db: &Db, friend: &str) -> AppResult<()> {
 /// deleted).
 pub fn delete_all(db: &Db) -> AppResult<()> {
     let c = db.conn()?;
-    c.execute("DELETE FROM amigos_mensajes", [])?;
-    c.execute("DELETE FROM amigos_claves", [])?;
-    c.execute("DELETE FROM amigos_alias", [])?;
+    c.execute("DELETE FROM friend_messages", [])?;
+    c.execute("DELETE FROM friend_keys", [])?;
+    c.execute("DELETE FROM friend_aliases", [])?;
     Ok(())
 }
 
@@ -288,11 +288,11 @@ pub fn set_personal(db: &Db, friend: &str, alias: &str, note: &str) -> AppResult
     };
     let c = db.conn()?;
     if p.alias.is_none() && p.note.is_none() {
-        c.execute("DELETE FROM amigos_alias WHERE amigo = ?1", [friend])?;
+        c.execute("DELETE FROM friend_aliases WHERE friend = ?1", [friend])?;
     } else {
         c.execute(
-            "INSERT INTO amigos_alias (amigo, alias, nota) VALUES (?1, ?2, ?3)
-             ON CONFLICT(amigo) DO UPDATE SET alias = excluded.alias, nota = excluded.nota",
+            "INSERT INTO friend_aliases (friend, alias, note) VALUES (?1, ?2, ?3)
+             ON CONFLICT(friend) DO UPDATE SET alias = excluded.alias, note = excluded.note",
             (friend, &p.alias, &p.note),
         )?;
     }
@@ -302,7 +302,7 @@ pub fn set_personal(db: &Db, friend: &str, alias: &str, note: &str) -> AppResult
 /// What is recorded about each friend.
 pub fn personal(db: &Db) -> AppResult<BTreeMap<String, Personal>> {
     let c = db.conn()?;
-    let mut st = c.prepare("SELECT amigo, alias, nota FROM amigos_alias")?;
+    let mut st = c.prepare("SELECT friend, alias, note FROM friend_aliases")?;
     let rows = st.query_map([], |r| {
         Ok((
             r.get::<_, String>(0)?,
@@ -385,12 +385,12 @@ mod tests {
         assert_eq!(
             texts,
             [
-                ("hola", false, "texto"),
-                ("qué tal", true, "texto"),
-                ("PB1-x", false, "invitacion")
+                ("hola", false, "text"),
+                ("qué tal", true, "text"),
+                ("PB1-x", false, "invitation")
             ]
         );
-        assert_eq!(c[1].status, "pendiente");
+        assert_eq!(c[1].status, "pending");
         // Paging backwards.
         let before = conversation(&db, "ana", Some(c[2].id), 1).unwrap();
         assert_eq!(before.len(), 1);
@@ -404,11 +404,11 @@ mod tests {
         assert_eq!(pending(&db).unwrap().len(), 1);
         mark_sent(&db, "c1", "s9").unwrap();
         assert!(pending(&db).unwrap().is_empty());
-        set_status(&db, "c1", "entregado").unwrap();
+        set_status(&db, "c1", "delivered").unwrap();
         // A late `mark_sent` (retry) does not send it back.
         mark_sent(&db, "c1", "s9").unwrap();
-        set_status(&db, "c1", "fallido").unwrap();
-        assert_eq!(mine(&db, id).unwrap().unwrap().0.status, "entregado");
+        set_status(&db, "c1", "failed").unwrap();
+        assert_eq!(mine(&db, id).unwrap().unwrap().0.status, "delivered");
     }
 
     #[test]

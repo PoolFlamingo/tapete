@@ -5,10 +5,10 @@
  */
 export type FriendMessage = { id: number, friend: string, mine: boolean, 
 /**
- * `texto` or `invitacion` (then `texto` is the direct code of the game).
+ * `text` or `invitation` (then `text` is the direct code of the game).
  */
 kind: string, text: string, sent: number, order: number, 
 /**
- * `pendiente` · `enviado` · `entregado` · `fallido` (mine) · `recibido`.
+ * `pending` · `sent` · `delivered` · `failed` (mine) · `received`.
  */
 status: string, };

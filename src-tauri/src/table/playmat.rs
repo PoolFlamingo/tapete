@@ -1,7 +1,7 @@
 //! **The table playmat**: a background image per deck (or a general
 //! fallback one), free and the user's own. It goes into the blob store like any
 //! uploaded image and is protected from deletion in `blob_refs` with
-//! `owner_kind = 'mesa'` (not `deck`: `store/decks.rs` rewrites a deck's
+//! `owner_kind = 'table'` (not `deck`: `store/decks.rs` rewrites a deck's
 //! `deck` references every time it is saved). Its screen
 //! settings (veil and blur) go with it in `app_settings`
 //! (`mesa.tapete.<deck>` and `mesa.tapete`).
@@ -78,13 +78,13 @@ pub fn of_deck(state: &AppState, deck: &str) -> AppResult<Option<Playmat>> {
 pub fn save(state: &AppState, deck: Option<&str>, t: Option<&Playmat>) -> AppResult<()> {
     let c = state.db.conn()?;
     c.execute(
-        "DELETE FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = ?1",
+        "DELETE FROM blob_refs WHERE owner_kind = 'table' AND owner_id = ?1",
         [owner(deck)],
     )?;
     match t {
         Some(t) => {
             c.execute(
-                "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('mesa', ?1, ?2)",
+                "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('table', ?1, ?2)",
                 (owner(deck), &t.blob),
             )?;
             let j = serde_json::to_string(t)

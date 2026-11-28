@@ -1,4 +1,4 @@
-//! **The game history** (`partidas` and `partida_decks`, migration 0006): every finished game with
+//! **The game history** (`games` and `game_decks`, migrations 0006 and 0013): every finished game with
 //! its result and, if whoever saves it had it whole, its compressed log to replay it. Apart from
 //! the deck: playing does not change its `updated_at`, and when a deck is deleted its games stay.
 
@@ -152,10 +152,10 @@ pub fn save(db: &Db, p: &NewGame) -> AppResult<()> {
     let p = &p;
     let mut c = db.conn()?;
     let tx = c.transaction()?;
-    tx.execute("DELETE FROM partidas WHERE id = ?1", [&p.id])?;
+    tx.execute("DELETE FROM games WHERE id = ?1", [&p.id])?;
     tx.execute(
-        "INSERT INTO partidas (id, empezada, terminada, formato, modo, jugadores, ganadores,
-                               como, nota, rondas, duracion_ms, version_catalogo, registro)
+        "INSERT INTO games (id, started, finished, format, mode, players, winners,
+                               how, note, rounds, duration_ms, catalog_version, log)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             p.id,
@@ -175,13 +175,13 @@ pub fn save(db: &Db, p: &NewGame) -> AppResult<()> {
     )?;
     for sha in &p.images {
         tx.execute(
-            "INSERT OR IGNORE INTO partida_imagenes (partida_id, sha) VALUES (?1, ?2)",
+            "INSERT OR IGNORE INTO game_images (game_id, sha) VALUES (?1, ?2)",
             params![p.id, sha],
         )?;
     }
     for j in p.players.iter().filter(|j| !j.deck_id.is_empty()) {
         tx.execute(
-            "INSERT INTO partida_decks (partida_id, jugador, deck_id, puesto)
+            "INSERT INTO game_decks (game_id, player, deck_id, placing)
              VALUES (?1, ?2, ?3, ?4)",
             params![p.id, j.player.0, j.deck_id, j.placing],
         )?;
@@ -209,7 +209,7 @@ fn from_json<T: for<'a> Deserialize<'a>>(s: &str) -> AppResult<T> {
     serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-/// A row of `partidas` (with its best placing and whether it can be replayed, in columns 10 and 11)
+/// A row of `games` (with its best placing and whether it can be replayed, in columns 10 and 11)
 /// as `GameRow`.
 fn row_to_game(r: &rusqlite::Row<'_>) -> rusqlite::Result<GameRow> {
     let sql = |e: AppError| rusqlite::Error::ToSqlConversionFailure(Box::new(e));
@@ -237,13 +237,13 @@ fn row_to_game(r: &rusqlite::Row<'_>) -> rusqlite::Result<GameRow> {
 pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<DeckHistory> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT p.id, p.terminada, p.formato, p.modo, p.jugadores, p.ganadores, p.como, p.nota,
-                p.rondas, p.duracion_ms, MIN(d.puesto),
-                (p.registro IS NOT NULL AND p.version_catalogo <= ?2)
-         FROM partidas p JOIN partida_decks d ON d.partida_id = p.id
+        "SELECT p.id, p.finished, p.format, p.mode, p.players, p.winners, p.how, p.note,
+                p.rounds, p.duration_ms, MIN(d.placing),
+                (p.log IS NOT NULL AND p.catalog_version <= ?2)
+         FROM games p JOIN game_decks d ON d.game_id = p.id
          WHERE d.deck_id = ?1
          GROUP BY p.id
-         ORDER BY p.terminada DESC, p.id",
+         ORDER BY p.finished DESC, p.id",
     )?;
     let rows: Vec<GameRow> = st
         .query_map(params![deck_id, CATALOG_VERSION], row_to_game)?
@@ -264,12 +264,12 @@ pub const MAX_PAGE: u32 = 500;
 pub fn all(db: &Db, limit: u32, from: u32) -> AppResult<GeneralHistory> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT p.id, p.terminada, p.formato, p.modo, p.jugadores, p.ganadores, p.como, p.nota,
-                p.rondas, p.duracion_ms, COALESCE(MIN(d.puesto), 0),
-                (p.registro IS NOT NULL AND p.version_catalogo <= ?1)
-         FROM partidas p LEFT JOIN partida_decks d ON d.partida_id = p.id
+        "SELECT p.id, p.finished, p.format, p.mode, p.players, p.winners, p.how, p.note,
+                p.rounds, p.duration_ms, COALESCE(MIN(d.placing), 0),
+                (p.log IS NOT NULL AND p.catalog_version <= ?1)
+         FROM games p LEFT JOIN game_decks d ON d.game_id = p.id
          GROUP BY p.id
-         ORDER BY p.terminada DESC, p.id
+         ORDER BY p.finished DESC, p.id
          LIMIT ?2 OFFSET ?3",
     )?;
     let rows: Vec<GameRow> = st
@@ -278,9 +278,9 @@ pub fn all(db: &Db, limit: u32, from: u32) -> AppResult<GeneralHistory> {
             row_to_game,
         )?
         .collect::<Result<_, _>>()?;
-    let total: u32 = c.query_row("SELECT COUNT(*) FROM partidas", [], |r| r.get(0))?;
+    let total: u32 = c.query_row("SELECT COUNT(*) FROM games", [], |r| r.get(0))?;
     let wins: u32 = c.query_row(
-        "SELECT COUNT(DISTINCT partida_id) FROM partida_decks WHERE puesto = 1",
+        "SELECT COUNT(DISTINCT game_id) FROM game_decks WHERE placing = 1",
         [],
         |r| r.get(0),
     )?;
@@ -291,7 +291,7 @@ pub fn all(db: &Db, limit: u32, from: u32) -> AppResult<GeneralHistory> {
 pub fn log(db: &Db, id: &str) -> AppResult<Option<Vec<u8>>> {
     Ok(db
         .conn()?
-        .query_row("SELECT registro FROM partidas WHERE id = ?1", [id], |r| {
+        .query_row("SELECT log FROM games WHERE id = ?1", [id], |r| {
             r.get::<_, Option<Vec<u8>>>(0)
         })
         .optional()?
@@ -304,17 +304,17 @@ pub fn remove(db: &Db, id: &str) -> AppResult<Vec<String>> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
     let own_images: Vec<String> = {
-        let mut st = tx.prepare("SELECT sha FROM partida_imagenes WHERE partida_id = ?1")?;
+        let mut st = tx.prepare("SELECT sha FROM game_images WHERE game_id = ?1")?;
         let v = st
             .query_map([id], |r| r.get(0))?
             .collect::<Result<_, _>>()?;
         v
     };
-    tx.execute("DELETE FROM partidas WHERE id = ?1", [id])?;
+    tx.execute("DELETE FROM games WHERE id = ?1", [id])?;
     let mut unused = Vec::new();
     for sha in own_images {
         let used_one: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM partida_imagenes WHERE sha = ?1)",
+            "SELECT EXISTS(SELECT 1 FROM game_images WHERE sha = ?1)",
             [&sha],
             |r| r.get(0),
         )?;
@@ -447,7 +447,7 @@ mod tests {
         let n: i64 = db
             .conn()
             .unwrap()
-            .query_row("SELECT COUNT(*) FROM partida_decks", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM game_decks", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 1);
     }
@@ -467,7 +467,7 @@ mod tests {
         let deck_rows: i64 = db
             .conn()
             .unwrap()
-            .query_row("SELECT COUNT(*) FROM partida_decks", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM game_decks", [], |r| r.get(0))
             .unwrap();
         assert_eq!(deck_rows, 1, "the partida_decks row goes with its game");
     }
@@ -605,7 +605,7 @@ mod tests {
         db.conn()
             .unwrap()
             .execute(
-                "UPDATE partidas SET jugadores = ?1",
+                "UPDATE games SET players = ?1",
                 [r##"[{"jugador":0,"nombre":"J0","color":"#fff","deckId":"x","deck":"Deck x","puesto":1}]"##],
             )
             .unwrap();

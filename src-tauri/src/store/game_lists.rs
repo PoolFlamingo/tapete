@@ -1,4 +1,4 @@
-//! **The game lists of each deck** (`deck_listas`, migration 0005): which copies go to the game
+//! **The game lists of each deck** (`deck_game_lists`, migrations 0005 and 0013): which copies go to the game
 //! when the deck has more than fit. Apart from the deck, like the tags: saving the deck does not
 //! touch them and they do not change its date. They are deleted with the deck.
 
@@ -20,8 +20,8 @@ fn from_json(s: &str) -> Vec<String> {
 pub fn of_deck(db: &Db, deck_id: &str) -> AppResult<Vec<GameList>> {
     let c = db.conn()?;
     let mut st = c.prepare(
-        "SELECT id, nombre, comandantes, cartas FROM deck_listas
-         WHERE deck_id = ?1 ORDER BY nombre COLLATE NOCASE, id",
+        "SELECT id, name, commanders, cards FROM deck_game_lists
+         WHERE deck_id = ?1 ORDER BY name COLLATE NOCASE, id",
     )?;
     let v = st
         .query_map([deck_id], |r| {
@@ -60,11 +60,11 @@ pub fn save(db: &Db, deck_id: &str, list: &GameList) -> AppResult<GameList> {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "lista_sin_nombre"));
     }
     db.conn()?.execute(
-        "INSERT INTO deck_listas (deck_id, id, nombre, comandantes, cartas, updated_at)
+        "INSERT INTO deck_game_lists (deck_id, id, name, commanders, cards, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT(deck_id, id) DO UPDATE SET
-           nombre = excluded.nombre, comandantes = excluded.comandantes,
-           cartas = excluded.cartas, updated_at = excluded.updated_at",
+           name = excluded.name, commanders = excluded.commanders,
+           cards = excluded.cards, updated_at = excluded.updated_at",
         params![
             deck_id,
             l.id,
@@ -79,7 +79,7 @@ pub fn save(db: &Db, deck_id: &str, list: &GameList) -> AppResult<GameList> {
 
 pub fn remove(db: &Db, deck_id: &str, id: &str) -> AppResult<()> {
     db.conn()?.execute(
-        "DELETE FROM deck_listas WHERE deck_id = ?1 AND id = ?2",
+        "DELETE FROM deck_game_lists WHERE deck_id = ?1 AND id = ?2",
         params![deck_id, id],
     )?;
     Ok(())

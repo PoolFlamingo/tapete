@@ -91,7 +91,7 @@ pub(crate) async fn send_stored(
         &friend.encryption_key,
         &friend.encryption_key_signature,
     ) else {
-        almacen::set_status(&st.db, client_id, "fallido")?;
+        almacen::set_status(&st.db, client_id, "failed")?;
         return Err(AppError::new(ErrorCode::Server).with("code", "bad_encryption_key"));
     };
     let data = encryption::close(key, &to, card)?;
@@ -109,7 +109,7 @@ pub(crate) async fn send_stored(
         Err(e) if e.code == ErrorCode::Network => Ok(false),
         // The server said no (you are not friends, inbox full…): it is not retried on its own.
         Err(e) => {
-            almacen::set_status(&st.db, client_id, "fallido")?;
+            almacen::set_status(&st.db, client_id, "failed")?;
             Err(e)
         }
     }
@@ -117,7 +117,7 @@ pub(crate) async fn send_stored(
 
 fn letter_of(m: &almacen::Message) -> Letter {
     Letter {
-        content: if m.kind == "invitacion" {
+        content: if m.kind == "invitation" {
             Content::Invitation {
                 code: m.text.clone(),
             }
@@ -169,7 +169,7 @@ pub(crate) fn process(
     }
     for e in &s.deliveries {
         if let Some(c) = &e.client_id {
-            almacen::set_status(&st.db, c, "entregado")?;
+            almacen::set_status(&st.db, c, "delivered")?;
         }
     }
     Ok((new_ones, to_acknowledge))

@@ -77,7 +77,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
         });
         let invitation = almacen::conversation(&st.db, key, None, 1)
             .ok()
-            .and_then(|v| v.last().map(|m| m.kind == "invitacion"))
+            .and_then(|v| v.last().map(|m| m.kind == "invitation"))
             .unwrap_or(false);
         let text = body(&texts, &nickname, invitation);
         // On Android, our own notification (the Tauri plugin's comes with an «ⓘ» icon and, expanded,

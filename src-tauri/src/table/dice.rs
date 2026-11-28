@@ -4,7 +4,7 @@
 //! decided by the engine. It goes in `app_settings` (`mesa.dados`); the image is
 //! prepared on importing it (a square of `IMAGE_SIDE` px, cropped from the
 //! center) and saved in the blob store, protected from deletion in
-//! `blob_refs` (`owner_kind = 'mesa'`, `owner_id = 'dados'`, like the playmat).
+//! `blob_refs` (`owner_kind = 'table'`, `owner_id = 'dice'`, like the playmat).
 //! It reaches the screen as a `data:` URL: that way the WebGL canvas can use it
 //! as a texture without the `pbimg:` scheme "tainting" it (another origin).
 
@@ -18,7 +18,7 @@ use crate::state::AppState;
 use crate::store::settings;
 
 const KEY: &str = "mesa.dados";
-const OWNER: &str = "dados";
+const OWNER: &str = "dice";
 
 /// The side of the prepared image: plenty for a die face.
 pub const IMAGE_SIDE: u32 = 256;
@@ -147,12 +147,12 @@ pub fn save(state: &AppState, a: &DiceLook) -> AppResult<()> {
         // The connection is released before `settings::set`, which requests it again.
         let c = state.db.conn()?;
         c.execute(
-            "DELETE FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = ?1",
+            "DELETE FROM blob_refs WHERE owner_kind = 'table' AND owner_id = ?1",
             [OWNER],
         )?;
         if let Some(h) = &a.image {
             c.execute(
-                "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('mesa', ?1, ?2)",
+                "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('table', ?1, ?2)",
                 (OWNER, h),
             )?;
         }
@@ -220,7 +220,7 @@ mod tests {
     fn refs(s: &AppState) -> Vec<String> {
         let c = s.db.conn().unwrap();
         let mut q = c
-            .prepare("SELECT blob FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = 'dados'")
+            .prepare("SELECT blob FROM blob_refs WHERE owner_kind = 'table' AND owner_id = 'dice'")
             .unwrap();
         let v = q
             .query_map([], |r| r.get::<_, String>(0))

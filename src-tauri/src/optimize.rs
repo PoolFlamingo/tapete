@@ -324,7 +324,7 @@ mod tests {
             .unwrap();
         let l = c
             .query_row(
-                "SELECT actualizado FROM deck_linaje WHERE deck_id = ?1",
+                "SELECT updated_at FROM deck_lineage WHERE deck_id = ?1",
                 [id],
                 |r| r.get(0),
             )
@@ -343,7 +343,7 @@ mod tests {
             c.execute("UPDATE decks SET updated_at = 123 WHERE id = ?1", [&d.id])
                 .unwrap();
             c.execute(
-                "UPDATE deck_linaje SET actualizado = 456 WHERE deck_id = ?1",
+                "UPDATE deck_lineage SET updated_at = 456 WHERE deck_id = ?1",
                 [&d.id],
             )
             .unwrap();
@@ -423,7 +423,7 @@ mod tests {
             .conn()
             .unwrap()
             .execute(
-                "INSERT INTO blob_refs (owner_kind, owner_id, blob) VALUES ('mesa', 'tapete', ?1)",
+                "INSERT INTO blob_refs (owner_kind, owner_id, blob) VALUES ('table', 'general', ?1)",
                 [&img.blob],
             )
             .unwrap();

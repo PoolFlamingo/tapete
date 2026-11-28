@@ -15,7 +15,7 @@
 //!
 //! The nickname and avatar go in
 //! `app_settings` (`red.apodo`, `red.avatar`); the avatar, protected from
-//! image deletion in `blob_refs` (`owner_kind = 'red'`).
+//! image deletion in `blob_refs` (`owner_kind = 'net'`).
 
 use std::path::Path;
 
@@ -304,13 +304,13 @@ pub fn save(db: &Db, nickname: &str, avatar: Option<&str>) -> AppResult<()> {
         // connection is released before `settings::set`, which requests it again.
         let c = db.conn()?;
         c.execute(
-            "DELETE FROM blob_refs WHERE owner_kind = 'red' AND owner_id = 'avatar'",
+            "DELETE FROM blob_refs WHERE owner_kind = 'net' AND owner_id = 'avatar'",
             [],
         )?;
         match avatar {
             Some(a) => {
                 c.execute(
-                    "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('red', 'avatar', ?1)",
+                    "INSERT OR IGNORE INTO blob_refs (owner_kind, owner_id, blob) VALUES ('net', 'avatar', ?1)",
                     [a],
                 )?;
             }

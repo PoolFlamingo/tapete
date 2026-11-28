@@ -1,4 +1,4 @@
-//! **The lineage of each deck** (`deck_linaje`, migration 0009): which decks on different devices
+//! **The lineage of each deck** (`deck_lineage`, migration 0009): which decks on different devices
 //! are the same, so that transferring a deck asks whether it is already there instead of
 //! duplicating it. Apart from the deck, like the tags: it does not change `updated_at` and is
 //! deleted with it.
@@ -27,7 +27,7 @@ pub fn of(db: &Db, deck_id: &str) -> AppResult<Lineage> {
     let c = db.conn()?;
     let row: Option<Lineage> = c
         .query_row(
-            "SELECT linaje, actualizado FROM deck_linaje WHERE deck_id = ?1",
+            "SELECT lineage, updated_at FROM deck_lineage WHERE deck_id = ?1",
             [deck_id],
             |r| {
                 Ok(Lineage {
@@ -56,9 +56,9 @@ pub fn of(db: &Db, deck_id: &str) -> AppResult<Lineage> {
 /// Sets the lineage of a deck (that of where it came from) and the time of its version.
 pub fn set(db: &Db, deck_id: &str, lineage: &str, updated_at: i64) -> AppResult<()> {
     db.conn()?.execute(
-        "INSERT INTO deck_linaje (deck_id, linaje, actualizado) VALUES (?1, ?2, ?3)
-         ON CONFLICT(deck_id) DO UPDATE SET linaje = excluded.linaje,
-           actualizado = excluded.actualizado",
+        "INSERT INTO deck_lineage (deck_id, lineage, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(deck_id) DO UPDATE SET lineage = excluded.lineage,
+           updated_at = excluded.updated_at",
         (deck_id, lineage, updated_at),
     )?;
     Ok(())
@@ -69,9 +69,9 @@ pub fn decks_of(db: &Db, lineage: &str) -> AppResult<Vec<(String, i64)>> {
     let c = db.conn()?;
     // Those without a row count with their id: they are searched both ways.
     let mut st = c.prepare(
-        "SELECT d.id, COALESCE(l.actualizado, d.updated_at)
-         FROM decks d LEFT JOIN deck_linaje l ON l.deck_id = d.id
-         WHERE COALESCE(l.linaje, d.id) = ?1
+        "SELECT d.id, COALESCE(l.updated_at, d.updated_at)
+         FROM decks d LEFT JOIN deck_lineage l ON l.deck_id = d.id
+         WHERE COALESCE(l.lineage, d.id) = ?1
          ORDER BY 2 DESC, d.id",
     )?;
     let v = st
@@ -108,7 +108,7 @@ mod tests {
         let n: i64 = db
             .conn()
             .unwrap()
-            .query_row("SELECT COUNT(*) FROM deck_linaje", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM deck_lineage", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 0);
         assert!(decks_of(&db, "otro").unwrap().is_empty());

@@ -3,4 +3,6 @@
 <full-backup-content>
     <exclude domain="root" path="identidad/" />
     <exclude domain="root" path="logs/" />
+    <!-- The copy of the library as 4.1 left it: it would double the size of the backup. -->
+    <exclude domain="root" path="library.db.before-v13" />
 </full-backup-content>

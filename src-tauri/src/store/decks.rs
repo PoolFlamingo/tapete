@@ -126,7 +126,7 @@ pub fn save_images(db: &Db, deck: &Deck) -> AppResult<()> {
     )?;
     let version: Option<i64> = tx
         .query_row(
-            "SELECT actualizado FROM deck_linaje WHERE deck_id = ?1",
+            "SELECT updated_at FROM deck_lineage WHERE deck_id = ?1",
             [&deck.id],
             |r| r.get(0),
         )
@@ -134,7 +134,7 @@ pub fn save_images(db: &Db, deck: &Deck) -> AppResult<()> {
     save_in(&tx, deck, updated_at)?;
     if let Some(v) = version {
         tx.execute(
-            "UPDATE deck_linaje SET actualizado = ?2 WHERE deck_id = ?1",
+            "UPDATE deck_lineage SET updated_at = ?2 WHERE deck_id = ?1",
             params![deck.id, v],
         )?;
     }
@@ -192,8 +192,8 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
     // The lineage: a new deck is its own; one that already has one keeps it and records the time of
     // this content.
     tx.execute(
-        "INSERT INTO deck_linaje (deck_id, linaje, actualizado) VALUES (?1, ?1, ?2)
-         ON CONFLICT(deck_id) DO UPDATE SET actualizado = excluded.actualizado",
+        "INSERT INTO deck_lineage (deck_id, lineage, updated_at) VALUES (?1, ?1, ?2)
+         ON CONFLICT(deck_id) DO UPDATE SET updated_at = excluded.updated_at",
         params![deck.id, now],
     )?;
     tx.execute("DELETE FROM deck_cards WHERE deck_id = ?1", [&deck.id])?;
@@ -349,7 +349,7 @@ pub fn rename(db: &Db, id: &str, name: &str) -> AppResult<()> {
         return Err(AppError::new(ErrorCode::NotFound).with("deck", id));
     }
     c.execute(
-        "UPDATE deck_linaje SET actualizado = ?2 WHERE deck_id = ?1",
+        "UPDATE deck_lineage SET updated_at = ?2 WHERE deck_id = ?1",
         (id, now),
     )?;
     Ok(())
@@ -421,7 +421,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
     )?;
     // The playmat of the deck on the game table (`table/playmat.rs`).
     tx.execute(
-        "DELETE FROM blob_refs WHERE owner_kind = 'mesa' AND owner_id = ?1",
+        "DELETE FROM blob_refs WHERE owner_kind = 'table' AND owner_id = ?1",
         [id],
     )?;
     tx.execute(

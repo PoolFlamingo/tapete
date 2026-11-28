@@ -11,7 +11,7 @@
 //! What is shared with the app, in `app_data_dir/amigos/`:
 //! - `textos-avisos.json`: the already translated texts the screen sends (`friends_texts`). Rust
 //!   writes no prose: without them nothing is notified.
-//! - `alias.json`: the names the person gave their friends (`amigos_alias`), which appear in the
+//! - `alias.json`: the names the person gave their friends (`friend_aliases`), which appear in the
 //!   notification instead of theirs, as with the app open.
 //! - `avisados.json`: the ids of the already notified messages still on the server (so that an
 //!   uncollected message does not notify every 15 minutes).

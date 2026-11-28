@@ -1714,9 +1714,9 @@ mod tests {
         db2.conn()
             .unwrap()
             .execute_batch(&format!(
-                "INSERT INTO partidas (id, empezada, terminada, formato, modo, jugadores, ganadores, como, rondas, duracion_ms, version_catalogo)
+                "INSERT INTO games (id, started, finished, format, mode, players, winners, how, rounds, duration_ms, catalog_version)
                    VALUES ('p1', 1, 2, '\"commander\"', '\"solitario\"', '[]', '[]', 'x', 1, 1, 1);
-                 INSERT INTO partida_decks (partida_id, jugador, deck_id, puesto) VALUES ('p1', 0, '{}', 1);",
+                 INSERT INTO game_decks (game_id, player, deck_id, placing) VALUES ('p1', 0, '{}', 1);",
                 first_one.id
             ))
             .unwrap();
@@ -1756,7 +1756,7 @@ mod tests {
             .conn()
             .unwrap()
             .query_row(
-                "SELECT COUNT(*) FROM partida_decks WHERE deck_id = ?1",
+                "SELECT COUNT(*) FROM game_decks WHERE deck_id = ?1",
                 [&first_one.id],
                 |r| r.get(0),
             )
@@ -1791,8 +1791,8 @@ mod tests {
         db.conn()
             .unwrap()
             .execute_batch(
-                "CREATE TRIGGER rompe BEFORE UPDATE OF linaje ON deck_linaje
-                 WHEN NEW.actualizado = 4242 BEGIN SELECT RAISE(ABORT, 'rompe'); END;",
+                "CREATE TRIGGER rompe BEFORE UPDATE OF lineage ON deck_lineage
+                 WHEN NEW.updated_at = 4242 BEGIN SELECT RAISE(ABORT, 'rompe'); END;",
             )
             .unwrap();
         let e = import_with(

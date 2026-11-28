@@ -281,9 +281,9 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
         .ok()
         .and_then(|a| a.get(&m.friend).cloned())
         .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "not_friends"))?;
-    almacen::set_status(&st.db, &client_id, "pendiente")?;
+    almacen::set_status(&st.db, &client_id, "pending")?;
     let card = Letter {
-        content: if m.kind == "invitacion" {
+        content: if m.kind == "invitation" {
             Content::Invitation { code: m.text }
         } else {
             Content::Text { text: m.text }

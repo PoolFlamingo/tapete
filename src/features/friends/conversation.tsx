@@ -346,10 +346,10 @@ function Bubble({
 }) {
 	const { t } = useLang();
 	const state: Record<string, string> = {
-		pendiente: t("Sending…"),
-		enviado: t("Sent"),
-		entregado: t("Delivered"),
-		fallido: t("Couldn't send"),
+		pending: t("Sending…"),
+		sent: t("Sent"),
+		delivered: t("Delivered"),
+		failed: t("Couldn't send"),
 	};
 	return (
 		<div
@@ -358,7 +358,7 @@ function Bubble({
 				m.mine ? "self-end bg-primary/15" : "self-start bg-muted/60",
 			)}
 		>
-			{m.kind === "invitacion" ? (
+			{m.kind === "invitation" ? (
 				<div className="flex flex-col gap-1.5">
 					<span className="flex items-center gap-1.5 font-medium">
 						<Icon icon="lucide:swords" className="size-4 text-primary" />
@@ -376,7 +376,7 @@ function Bubble({
 			<span className="flex items-center gap-1 self-end text-[10px] text-muted-foreground">
 				<span className="tabular-nums">{timeFormat}</span>
 				{m.mine && <span>· {state[m.status] ?? m.status}</span>}
-				{m.mine && m.status === "fallido" && (
+				{m.mine && m.status === "failed" && (
 					<Button size="xs" variant="link" className="h-auto p-0" onClick={onRetry}>
 						{t("Retry")}
 					</Button>
