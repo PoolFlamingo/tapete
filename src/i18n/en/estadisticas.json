@@ -72,9 +72,9 @@
 	"Ongoing": "Ongoing",
 	"Average power": "Average power",
 	"Average toughness": "Average toughness",
-	"{n} creatures with power {f}": {
-		"one": "{n} creature with power {f}",
-		"other": "{n} creatures with power {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} creature with power {power}",
+		"other": "{n} creatures with power {power}"
 	},
 	"Subtypes": "Subtypes",
 	"None.": "None.",
@@ -87,11 +87,11 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.",
 	"None detected.": "None detected.",
 	"Cards for each role": "Cards for each role",
-	"No cards: {f}": "No cards: {f}",
+	"No cards: {filter}": "No cards: {filter}",
 	"Select these cards in the deck": "Select these cards in the deck",
-	"{n} cards selected: {f}": {
-		"one": "{n} card selected: {f}",
-		"other": "{n} cards selected: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "{n} card selected: {filter}",
+		"other": "{n} cards selected: {filter}"
 	},
 	"Ramp": "Ramp",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).",
@@ -121,9 +121,9 @@
 	"Gives an extra turn.": "Gives an extra turn.",
 	"Land destruction": "Land destruction",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Destroys or sacrifices lands en masse, or stops them untapping.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} card)",
-		"other": "{f} ({n} cards)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} card)",
+		"other": "{filter} ({n} cards)"
 	},
 	"Opening hand": "Opening hand",
 	"Turn {n}": "Turn {n}",
@@ -132,7 +132,7 @@
 	"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).": "Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).",
 	"On the play": "On the play",
 	"On the draw": "On the draw",
-	"{v} cards seen": "{v} cards seen",
+	"{seen} cards seen": "{seen} cards seen",
 	"Hand": "Hand",
 	"Lands in the opening hand": "Lands in the opening hand",
 	"{n} on average": "{n} on average",
@@ -145,7 +145,7 @@
 	"Average per card": "Average per card",
 	"Most expensive": "Most expensive",
 	"No price": "No price",
-	"copies with no {m} price": "copies with no {m} price",
+	"copies with no {currency} price": "copies with no {currency} price",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.",
 	"Copies by price (euros)": "Copies by price (euros)",
 	"Cards, from most to least expensive": "Cards, from most to least expensive",
@@ -168,6 +168,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Up to three Game Changers, no mass land destruction and no early two-card combos.",
 	"Optimized": "Optimized",
 	"No restrictions: more than three Game Changers or mass land destruction.": "No restrictions: more than three Game Changers or mass land destruction.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.",
 	"{n} copies that act as tokens (not counted here).": "{n} copies that act as tokens (not counted here)."
 }

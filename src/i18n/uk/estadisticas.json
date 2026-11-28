@@ -77,11 +77,11 @@
 	"Ongoing": "Тривалі",
 	"Average power": "Середня сила",
 	"Average toughness": "Середня витривалість",
-	"{n} creatures with power {f}": {
-		"one": "{n} істота із силою {f}",
-		"few": "{n} істоти із силою {f}",
-		"many": "{n} істот із силою {f}",
-		"other": "{n} істоти із силою {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} істота із силою {power}",
+		"few": "{n} істоти із силою {power}",
+		"many": "{n} істот із силою {power}",
+		"other": "{n} істоти із силою {power}"
 	},
 	"Subtypes": "Підтипи",
 	"None.": "Немає.",
@@ -96,13 +96,13 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Визначається з тексту правил кожної карти, тож це орієнтовно. Карта може мати кілька ролей. Кнопка праворуч вибирає ці карти в колоді.",
 	"None detected.": "Нічого не виявлено.",
 	"Cards for each role": "Карти кожної ролі",
-	"No cards: {f}": "Без карт: {f}",
+	"No cards: {filter}": "Без карт: {filter}",
 	"Select these cards in the deck": "Вибрати ці карти в колоді",
-	"{n} cards selected: {f}": {
-		"one": "Вибрано {n} карту: {f}",
-		"few": "Вибрано {n} карти: {f}",
-		"many": "Вибрано {n} карт: {f}",
-		"other": "Вибрано {n} карти: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "Вибрано {n} карту: {filter}",
+		"few": "Вибрано {n} карти: {filter}",
+		"many": "Вибрано {n} карт: {filter}",
+		"other": "Вибрано {n} карти: {filter}"
 	},
 	"Ramp": "Рамп",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Дає ману або вводить землі в гру (артефакти мани, істоти мани, Скарби…).",
@@ -132,11 +132,11 @@
 	"Gives an extra turn.": "Дає додатковий хід.",
 	"Land destruction": "Знищення земель",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Масово знищує землі чи змушує їх пожертвувати або не дає їм розвертатися.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} карта)",
-		"few": "{f} ({n} карти)",
-		"many": "{f} ({n} карт)",
-		"other": "{f} ({n} карти)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} карта)",
+		"few": "{filter} ({n} карти)",
+		"many": "{filter} ({n} карт)",
+		"other": "{filter} ({n} карти)"
 	},
 	"Opening hand": "Стартова рука",
 	"Turn {n}": "Хід {n}",
@@ -150,7 +150,7 @@
 	},
 	"On the play": "Я ходжу першим",
 	"On the draw": "Суперник ходить першим",
-	"{v} cards seen": "Побачено карт: {v}",
+	"{seen} cards seen": "Побачено карт: {seen}",
 	"Hand": "Рука",
 	"Lands in the opening hand": "Землі в стартовій руці",
 	"{n} on average": "У середньому {n}",
@@ -163,7 +163,7 @@
 	"Average per card": "У середньому за карту",
 	"Most expensive": "Найдорожча",
 	"No price": "Без ціни",
-	"copies with no {m} price": "копій без ціни в {m}",
+	"copies with no {currency} price": "копій без ціни в {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Ціни зі Scryfall (Cardmarket у євро, TCGplayer у доларах) для вибраного випуску, без фольги. Оновлюються раз на день.",
 	"Copies by price (euros)": "Копії за ціною (євро)",
 	"Cards, from most to least expensive": "Карти, від найдорожчої до найдешевшої",
@@ -186,6 +186,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "До трьох Game Changers, без масового знищення земель і ранніх комбо з двох карт.",
 	"Optimized": "Оптимізований",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Без обмежень: понад три Game Changers або масове знищення земель.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Окремо за позначкою (тут не враховуються): варіантів дизайну — {v}, необовʼязкових — {o}, у сайдборді — {b}.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Окремо за позначкою (тут не враховуються): варіантів дизайну — {variants}, необовʼязкових — {optional}, у сайдборді — {sideboard}.",
 	"{n} copies that act as tokens (not counted here).": "{n} копій, що замінюють жетони (тут не рахуються)."
 }

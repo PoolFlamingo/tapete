@@ -180,8 +180,8 @@ function JoinForm({ prepare }: { prepare: Preparation }) {
 				<p className="mb-2.5 rounded-lg border border-amber-500/60 p-2 text-xs">
 					{fromInvite
 						? t("Choose a deck in the list to join the game.")
-						: t("Choose a deck in the list to create the game and invite {apodo}.", {
-								apodo: invitedFriend ? friendName(invitedFriend) : "",
+						: t("Choose a deck in the list to create the game and invite {nickname}.", {
+								nickname: invitedFriend ? friendName(invitedFriend) : "",
 							})}
 				</p>
 			)}
@@ -439,7 +439,7 @@ function WaitingRoom({ prepare }: { prepare: Preparation }) {
 											<li key={id}>
 												<SortableRow
 													i={i}
-													label={t("Move {jugador}", { jugador: nameOf(id) })}
+													label={t("Move {player}", { player: nameOf(id) })}
 													alMover={seatButtons(ids.length, i, reorder, 1)}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">

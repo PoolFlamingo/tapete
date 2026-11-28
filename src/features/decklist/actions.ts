@@ -78,7 +78,7 @@ function warnUnresolved(r: ResolveResult, t: T): string | null {
 		.map((u) => u.name)
 		.join(", ");
 	const more = r.unresolved.length > 5 ? ` (+${r.unresolved.length - 5})` : "";
-	return t("Not found: {nombres}", { nombres: names + more });
+	return t("Not found: {names}", { names: names + more });
 }
 
 /**

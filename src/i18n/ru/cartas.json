@@ -17,7 +17,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "При таком масштабе обрезается нижняя строка карты (художник и копирайт).",
 	"Contrast": "Контраст",
 	"Fade##faded": "Выцветание",
-	"Edit {carta}": "Правка: {carta}",
+	"Edit {card}": "Правка: {card}",
 	"Horizontal framing": "Кадрирование по горизонтали",
 	"Vertical framing": "Кадрирование по вертикали",
 	"Exposure": "Экспозиция",
@@ -45,11 +45,11 @@
 		"many": "{n} результатов",
 		"other": "{n} результата"
 	},
-	"{n} × {carta} added": "Добавлено: {n} × {carta}",
+	"{n} × {card} added": "Добавлено: {n} × {card}",
 	"Any language": "Любой язык",
 	"Low-resolution scan": "Скан низкого разрешения",
 	"Current: {set} {num}": "Сейчас: {set} {num}",
-	"Change printing of {carta}": "Сменить издание: {carta}",
+	"Change printing of {card}": "Сменить издание: {card}",
 	"No printings match those filters.": "Нет изданий с такими фильтрами.",
 	"Replace all {n} copies": {
 		"one": "Заменить {n} копию",
@@ -58,12 +58,12 @@
 		"other": "Заменить все {n} копии"
 	},
 	"Replace only this one": "Заменить только эту",
-	"Printing changed on every copy of {carta}": "Издание изменено во всех копиях карты {carta}",
+	"Printing changed on every copy of {card}": "Издание изменено во всех копиях карты {card}",
 	"Printing changed": "Издание изменено",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Фишка, которой нет в Scryfall (база фишек Cockatrice)",
 	"Change card": "Сменить карту",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Найдите карту, которая заменит эту. Двойной щелчок меняет только эту копию.",
 	"Change": "Сменить",
 	"Change all copies": "Сменить все копии",
-	"Changed to {carta}": "Заменено на {carta}"
+	"Changed to {card}": "Заменено на {card}"
 }

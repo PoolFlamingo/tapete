@@ -182,7 +182,7 @@ export function CardList({
 						disabled={ids.length === 0}
 						aria-label={t("Select these cards in the deck")}
 						onClick={() =>
-							selectInDeck(ids, t("{n} cards selected: {f}", { n: ids.length, f: title }))
+							selectInDeck(ids, t("{n} cards selected: {filter}", { n: ids.length, filter: title }))
 						}
 					>
 						<Icon icon="lucide:mouse-pointer-click" />

@@ -34,6 +34,23 @@ describe("categories and phrases", () => {
 	});
 });
 
+describe("commander cast count lines", () => {
+	const table = {
+		cards: { 7: { origin: { name: "Atraxa" } } },
+		players: { 0: { name: "Ana" } },
+	} as never;
+	it("name the commander", () => {
+		for (const a of [
+			{ type: "castCount", commander: 7, delta: 1 },
+			{ type: "noExtraCost", commander: 7, value: true },
+		] satisfies Action[]) {
+			const line = eventText(action(1, 0, a), table, t);
+			expect(line).toContain("Atraxa");
+			expect(line).not.toContain("{");
+		}
+	});
+});
+
 describe("turnDuration", () => {
 	const entries = [
 		action(0, 1_000, { type: "mulligan" }),

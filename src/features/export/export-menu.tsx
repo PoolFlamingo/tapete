@@ -62,7 +62,7 @@ export function ExportMenu({ disabled: isDisabled }: { disabled: boolean }) {
 				return;
 			}
 			await navigator.clipboard.writeText(text);
-			toast.success(t("List copied ({formato})", { formato: t(name) }));
+			toast.success(t("List copied ({format})", { format: t(name) }));
 		} catch (e) {
 			toast.error(message(e));
 		}

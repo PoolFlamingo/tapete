@@ -24,7 +24,7 @@
 	"You can undo with Ctrl+Z.": "Mit Ctrl+Z rückgängig machen.",
 	"All": "Alle",
 	"Show backs": "Rückseiten zeigen",
-	"{papel} preview": "Vorschau {papel}",
+	"{paper} preview": "Vorschau {paper}",
 	"{n} double-faced cards without duplex: their other face isn't printed (turn on “Interleaved DFC pairs” or duplex).": {
 		"one": "{n} doppelseitige Karte ohne Duplex: Ihre andere Seite wird nicht gedruckt (aktiviere „DFC-Paare abwechselnd“ oder Duplex).",
 		"other": "{n} doppelseitige Karten ohne Duplex: Ihre andere Seite wird nicht gedruckt (aktiviere „DFC-Paare abwechselnd“ oder Duplex)."
@@ -33,14 +33,14 @@
 		"one": "{n} Karte ohne Rückseite: Das Deck hat keine Standard-Rückseite.",
 		"other": "{n} Karten ohne Rückseite: Das Deck hat keine Standard-Rückseite."
 	},
-	"{papel} landscape": "{papel} quer",
+	"{paper} landscape": "{paper} quer",
 	"Delete the cards on this page?": "Karten dieser Seite löschen?",
 	"Change back": "Rückseite ändern",
 	"Export image": "Bild exportieren",
 	"Front…": "Vorderseite…",
 	"back": "Rückseite",
 	"Back…": "Rückseite…",
-	"Image saved: {nombre}": "Bild gespeichert: {nombre}",
+	"Image saved: {name}": "Bild gespeichert: {name}",
 	"PNG, JPEG, WebP, TIFF or BMP, by the file name's extension. At the PDF quality's DPI and without bleed.": "PNG, JPEG, WebP, TIFF oder BMP, je nach Dateiendung. Mit den DPI der PDF-Qualität und ohne Beschnitt.",
 	"Change printing": "Druckversion ändern",
 	"Unlock##unpin": "Lösen",

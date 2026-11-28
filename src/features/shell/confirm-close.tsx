@@ -93,7 +93,9 @@ export function ConfirmClose() {
 	if (pending?.edition) reasons.push(t("The card you're designing has unsaved changes."));
 	if (pending?.job != null) {
 		reasons.push(
-			pending.job ? t("A job is running ({fase}).", { fase: pending.job }) : t("A job is running."),
+			pending.job
+				? t("A job is running ({phase}).", { phase: pending.job })
+				: t("A job is running."),
 		);
 	}
 	if (pending?.updating) reasons.push(t("An update is being downloaded or installed."));

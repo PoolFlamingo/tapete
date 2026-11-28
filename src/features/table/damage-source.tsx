@@ -145,9 +145,9 @@ export function DamageSourcePrompt() {
 			<div className="flex items-center gap-2">
 				<Icon icon="game-icons:crossed-swords" className="size-3.5 text-amber-400" />
 				<span>
-					{t("{quien} took {dano} damage during someone else's turn. Who dealt it?", {
-						quien: who.name,
-						dano: prompt.damage,
+					{t("{who} took {damage} damage during someone else's turn. Who dealt it?", {
+						who: who.name,
+						damage: prompt.damage,
 					})}
 				</span>
 				<button

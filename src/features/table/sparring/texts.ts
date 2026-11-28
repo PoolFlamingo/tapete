@@ -81,19 +81,19 @@ export function title(r: SparringReaction, target: string, t: T): string {
 	switch (r.kind) {
 		case "eliminate":
 			return r.exiles
-				? t("Exiles your {carta}", { carta: target })
-				: t("Destroys your {carta}", { carta: target });
+				? t("Exiles your {card}", { card: target })
+				: t("Destroys your {card}", { card: target });
 		case "counterSpell":
-			return t("Counters your {carta}", { carta: target });
+			return t("Counters your {card}", { card: target });
 		case "bounce":
-			return t("Returns {carta} to your hand", { carta: target });
+			return t("Returns {card} to your hand", { card: target });
 		case "sacrifice":
 			return t("Forces you to sacrifice a creature");
 		case "wipe": {
 			// A damage wipe: only those that cannot take it fall.
 			const { damage } = inEnglish(r.reason).params;
 			if (damage !== undefined) {
-				return t("{dano} damage to each creature: {n} die", { dano: damage, n });
+				return t("{damage} damage to each creature: {n} die", { damage: damage, n });
 			}
 			return r.exiles
 				? t("Exiles your {n} creatures", { n })
@@ -107,20 +107,20 @@ export function why(e: Explanation, t: T): string {
 	const { key, params: p } = inEnglish(e);
 	// The placeholders are those of the translated sentences.
 	const vars = {
-		ronda: p.round ?? "",
-		ritmo: p.pace ?? "",
-		carta: p.card ?? "",
-		peso: p.weight ?? "",
+		round: p.round ?? "",
+		pace: p.pace ?? "",
+		card: p.card ?? "",
+		weight: p.weight ?? "",
 	};
 	switch (key) {
 		case "counterSpell":
 			return t(
-				"Round {ronda} is at {ritmo}% of the interaction peak, and {carta} weighs {peso}× as a threat.",
+				"Round {round} is at {pace}% of the interaction peak, and {card} weighs {weight}× as a threat.",
 				vars,
 			);
 		case "wipe": {
 			const base = t(
-				"Round {ronda} is at {ritmo}% of the board wipe peak, and you have {n} creatures on the battlefield.",
+				"Round {round} is at {pace}% of the board wipe peak, and you have {n} creatures on the battlefield.",
 				{ ...vars, n: Number(p.creatures ?? 0) },
 			);
 			// Those with `*` toughness are not touched: the player resolves them.
@@ -131,7 +131,7 @@ export function why(e: Explanation, t: T): string {
 		}
 		default:
 			return t(
-				"Round {ronda} is at {ritmo}% of the removal peak, and {carta} weighs {peso}× as a threat.",
+				"Round {round} is at {pace}% of the removal peak, and {card} weighs {weight}× as a threat.",
 				vars,
 			);
 	}
@@ -153,23 +153,23 @@ export function baseLine(e: Explanation, t: T): string {
 		case "spread":
 			return t(SPREAD[p.kind as ReactionKind] ?? SPREAD.eliminate, { pct });
 		case "pace":
-			return t("Round {ronda} is at {pct}% of the peak for this kind of reaction", {
-				ronda: p.round ?? "",
+			return t("Round {round} is at {pct}% of the peak for this kind of reaction", {
+				round: p.round ?? "",
 				pct,
 			});
 		case "threat":
 			return t(
-				"{carta}'s weight as a threat: {peso}× (from its cost, whether it's the commander and what it does)",
-				{ carta: p.card ?? "", peso: p.weight ?? "" },
+				"{card}'s weight as a threat: {weight}× (from its cost, whether it's the commander and what it does)",
+				{ card: p.card ?? "", weight: p.weight ?? "" },
 			);
 		case "creatures":
-			return t("Creatures on your battlefield: {cuantas} (board wipes ×{mult})", {
-				cuantas: p.n ?? "0",
+			return t("Creatures on your battlefield: {count} (board wipes ×{mult})", {
+				count: p.n ?? "0",
 				mult: p.mult ?? "1",
 			});
 		case "intensity":
-			return t("Intensity: {intensidad}", {
-				intensidad: intensityName((p.intensity ?? "off") as Intensity, t),
+			return t("Intensity: {intensity}", {
+				intensity: intensityName((p.intensity ?? "off") as Intensity, t),
 			});
 		case "chance":
 			return t("Triggered with a {pct}% chance", { pct });
@@ -186,11 +186,11 @@ export function baseLine(e: Explanation, t: T): string {
 export function summary(r: SparringReaction, target: string, t: T): string {
 	switch (r.kind) {
 		case "eliminate":
-			return t("Removed {carta}", { carta: target });
+			return t("Removed {card}", { card: target });
 		case "counterSpell":
-			return t("Countered {carta}", { carta: target });
+			return t("Countered {card}", { card: target });
 		case "bounce":
-			return t("Returned {carta} to hand", { carta: target });
+			return t("Returned {card} to hand", { card: target });
 		case "sacrifice":
 			return t("Forced a creature sacrifice");
 		case "wipe":
@@ -200,19 +200,19 @@ export function summary(r: SparringReaction, target: string, t: T): string {
 
 /** The game log line. */
 export function logLine(r: SparringReaction, target: string, t: T, card = r.card.name): string {
-	const vars = { carta: card, objetivo: target };
+	const vars = { card, target };
 	switch (r.kind) {
 		case "eliminate":
 			return r.exiles
-				? t("The ghost exiles {objetivo} with {carta}", vars)
-				: t("The ghost destroys {objetivo} with {carta}", vars);
+				? t("The ghost exiles {target} with {card}", vars)
+				: t("The ghost destroys {target} with {card}", vars);
 		case "counterSpell":
-			return t("The ghost counters {objetivo} with {carta}", vars);
+			return t("The ghost counters {target} with {card}", vars);
 		case "bounce":
-			return t("The ghost returns {objetivo} to hand with {carta}", vars);
+			return t("The ghost returns {target} to hand with {card}", vars);
 		case "sacrifice":
-			return t("The ghost forces a creature sacrifice with {carta}", vars);
+			return t("The ghost forces a creature sacrifice with {card}", vars);
 		case "wipe":
-			return t("The ghost wipes the board with {carta}", vars);
+			return t("The ghost wipes the board with {card}", vars);
 	}
 }

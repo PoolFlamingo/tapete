@@ -585,7 +585,7 @@ function TextsTab({
 							value={tx.name}
 							onChange={(e) => change((d) => withTexts(d, face, lang, { name: e.target.value }))}
 							placeholder={t("Themed name")}
-							aria-label={t("Name in {idioma}", { idioma: name })}
+							aria-label={t("Name in {language}", { language: name })}
 							className="h-8 text-xs"
 						/>
 						{lang !== "en" && (
@@ -598,7 +598,7 @@ function TextsTab({
 										change((d) => withTypeLine(d, face, lang, data.typeLine.en));
 								}}
 								placeholder={data.typeLine.en}
-								aria-label={t("Type line in {idioma}", { idioma: name })}
+								aria-label={t("Type line in {language}", { language: name })}
 								className="h-8 text-xs"
 							/>
 						)}
@@ -606,7 +606,7 @@ function TextsTab({
 							value={tx.flavor}
 							onChange={(flavor) => change((d) => withTexts(d, face, lang, { flavor }))}
 							placeholder={t("Flavor text (optional)")}
-							ariaLabel={t("Flavor text in {idioma}", { idioma: name })}
+							ariaLabel={t("Flavor text in {language}", { language: name })}
 						/>
 						<div className="flex items-center justify-between">
 							<span className="text-[11px] text-muted-foreground">{t("Rules text")}</span>
@@ -641,7 +641,7 @@ function TextsTab({
 									value={tx.rulesOverride ?? ""}
 									onChange={(v) => change((d) => withTexts(d, face, lang, { rulesOverride: v }))}
 									rows={5}
-									ariaLabel={t("Rules in {idioma}", { idioma: name })}
+									ariaLabel={t("Rules in {language}", { language: name })}
 								/>
 								<p className="text-[11px] text-amber-700 dark:text-amber-400">
 									{t("Hand-written rules: make sure they say exactly the same as the card.")}
@@ -892,7 +892,7 @@ export function FrameEditor({
 	}, [downloadables.list, downloadables.load]);
 	const toDownload = (downloadables.list ?? []).filter((d) => !packs.some((p) => p.id === d.id));
 	for (const d of toDownload) {
-		options.push({ value: d.id, label: t("{nombre} (download)", { nombre: d.name }) });
+		options.push({ value: d.id, label: t("{name} (download)", { name: d.name }) });
 	}
 	const choosePack = (pack: string) => {
 		if (toDownload.some((d) => d.id === pack)) {
@@ -921,8 +921,8 @@ export function FrameEditor({
 						}
 					/>
 					<span className="text-[11px] text-muted-foreground">
-						{t("Downloading the pack: {hechas} of {total}", {
-							hechas: downloadables.progress.doneCount,
+						{t("Downloading the pack: {done} of {total}", {
+							done: downloadables.progress.doneCount,
 							total: downloadables.progress.total,
 						})}
 					</span>
@@ -934,8 +934,8 @@ export function FrameEditor({
 						value={(originals.progress.doneCount * 100) / Math.max(1, originals.progress.total)}
 					/>
 					<span className="text-[11px] text-muted-foreground">
-						{t("Downloading the original frames: {hechas} of {total}", {
-							hechas: originals.progress.doneCount,
+						{t("Downloading the original frames: {done} of {total}", {
+							done: originals.progress.doneCount,
 							total: originals.progress.total,
 						})}
 					</span>

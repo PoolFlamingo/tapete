@@ -39,16 +39,16 @@ export function ModePicker({
 				className="w-full flex-wrap"
 			>
 				<ToggleGroupItem value="optimized" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
-					{info ? t("Optimized ({peso})", { peso: `≈ ${sizeLabel("optimized")}` }) : t("Optimized")}
+					{info ? t("Optimized ({size})", { size: `≈ ${sizeLabel("optimized")}` }) : t("Optimized")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="original" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
-						? t("Original quality ({peso})", { peso: sizeLabel("original") })
+						? t("Original quality ({size})", { size: sizeLabel("original") })
 						: t("Original quality")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="withoutProxies" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
-						? t("Without proxies ({peso})", { peso: sizeLabel("withoutProxies") })
+						? t("Without proxies ({size})", { size: sizeLabel("withoutProxies") })
 						: t("Without proxies")}
 				</ToggleGroupItem>
 			</ToggleGroup>

@@ -17,7 +17,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "За такого масштабу нижній рядок карти (художник і копірайт) обрізається.",
 	"Contrast": "Контраст",
 	"Fade##faded": "Вицвітання",
-	"Edit {carta}": "Редагувати {carta}",
+	"Edit {card}": "Редагувати {card}",
 	"Horizontal framing": "Кадрування по горизонталі",
 	"Vertical framing": "Кадрування по вертикалі",
 	"Exposure": "Експозиція",
@@ -45,11 +45,11 @@
 		"many": "{n} результатів",
 		"other": "{n} результату"
 	},
-	"{n} × {carta} added": "Додано {n} × {carta}",
+	"{n} × {card} added": "Додано {n} × {card}",
 	"Any language": "Будь-яка мова",
 	"Low-resolution scan": "Скан низької роздільності",
 	"Current: {set} {num}": "Зараз: {set} {num}",
-	"Change printing of {carta}": "Змінити випуск {carta}",
+	"Change printing of {card}": "Змінити випуск {card}",
 	"No printings match those filters.": "Немає випусків із такими фільтрами.",
 	"Replace all {n} copies": {
 		"one": "Замінити {n} копію",
@@ -58,12 +58,12 @@
 		"other": "Замінити всі {n} копії"
 	},
 	"Replace only this one": "Замінити лише цю",
-	"Printing changed on every copy of {carta}": "Випуск змінено в усіх копіях {carta}",
+	"Printing changed on every copy of {card}": "Випуск змінено в усіх копіях {card}",
 	"Printing changed": "Випуск змінено",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Фішка, якої немає в Scryfall (база фішок Cockatrice)",
 	"Change card": "Змінити карту",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Знайдіть карту, яка замінить цю. Подвійний клік змінює лише цю копію.",
 	"Change": "Змінити",
 	"Change all copies": "Змінити всі копії",
-	"Changed to {carta}": "Замінено на {carta}"
+	"Changed to {card}": "Замінено на {card}"
 }

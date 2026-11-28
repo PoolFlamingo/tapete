@@ -11,7 +11,7 @@
 	"There are no unlocked Scryfall cards": "固定されていない Scryfall のカードはありません",
 	"Deck back changed": "デッキの裏面を変更しました",
 	"Generic back restored": "標準の裏面に戻しました",
-	"Not found: {nombres}": "見つかりません：{nombres}",
+	"Not found: {names}": "見つかりません：{names}",
 	"{n} cards added": "{n} 枚追加しました",
 	"{n} cards loaded": "{n} 枚読み込みました",
 	"{n} custom images added": "カスタム画像を {n} 枚追加しました",
@@ -74,7 +74,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "デッキのカード（リンクしたカスタムカードを含む）が生成し、まだデッキにないトークンです。不要なもののチェックを外してください。",
 	"Looking for tokens…": "トークンを検索中…",
 	"No tokens are missing.": "足りないトークンはありません。",
-	"{ficha}: created by {carta}": "{ficha}：{carta} が生成",
+	"{token}: created by {card}": "{token}：{card} が生成",
 	"{n} tokens added": "{n} 個のトークンを追加しました",
 	"Add {n} tokens": "トークンを {n} 個追加"
 }

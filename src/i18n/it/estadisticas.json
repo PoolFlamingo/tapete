@@ -73,10 +73,10 @@
 	"Ongoing": "Continuo",
 	"Average power": "Forza media",
 	"Average toughness": "Costituzione media",
-	"{n} creatures with power {f}": {
-		"one": "{n} creatura con forza {f}",
-		"many": "{n} creature con forza {f}",
-		"other": "{n} creature con forza {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} creatura con forza {power}",
+		"many": "{n} creature con forza {power}",
+		"other": "{n} creature con forza {power}"
 	},
 	"Subtypes": "Sottotipi",
 	"None.": "Nessuno.",
@@ -90,12 +90,12 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Si deduce dal testo delle regole di ogni carta: è indicativo. Una carta può avere più funzioni. Il pulsante a destra seleziona quelle carte nel mazzo.",
 	"None detected.": "Nessuna rilevata.",
 	"Cards for each role": "Carte per ogni funzione",
-	"No cards: {f}": "Senza carte: {f}",
+	"No cards: {filter}": "Senza carte: {filter}",
 	"Select these cards in the deck": "Seleziona queste carte nel mazzo",
-	"{n} cards selected: {f}": {
-		"one": "{n} carta selezionata: {f}",
-		"many": "{n} carte selezionate: {f}",
-		"other": "{n} carte selezionate: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "{n} carta selezionata: {filter}",
+		"many": "{n} carte selezionate: {filter}",
+		"other": "{n} carte selezionate: {filter}"
 	},
 	"Ramp": "Ramp",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Produce mana o mette terre sul campo di battaglia (rocce, creature di mana, Tesori…).",
@@ -125,10 +125,10 @@
 	"Gives an extra turn.": "Concede un turno aggiuntivo.",
 	"Land destruction": "Distruzione di terre",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Distrugge o fa sacrificare terre in massa, o impedisce che stappino.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} carta)",
-		"many": "{f} ({n} carte)",
-		"other": "{f} ({n} carte)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} carta)",
+		"many": "{filter} ({n} carte)",
+		"other": "{filter} ({n} carte)"
 	},
 	"Opening hand": "Mano iniziale",
 	"Turn {n}": "Turno {n}",
@@ -137,7 +137,7 @@
 	"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).": "Probabilità di aver pescato almeno una copia entro un dato turno, con un mazzo di {n} carte e una mano di 7 (senza mulligan).",
 	"On the play": "Comincio io",
 	"On the draw": "Comincia l'avversario",
-	"{v} cards seen": "{v} carte viste",
+	"{seen} cards seen": "{seen} carte viste",
 	"Hand": "Mano",
 	"Lands in the opening hand": "Terre nella mano iniziale",
 	"{n} on average": "{n} in media",
@@ -150,7 +150,7 @@
 	"Average per card": "Media per carta",
 	"Most expensive": "La più cara",
 	"No price": "Senza prezzo",
-	"copies with no {m} price": "copie senza prezzo in {m}",
+	"copies with no {currency} price": "copie senza prezzo in {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Prezzi di Scryfall (Cardmarket in euro, TCGplayer in dollari) della stampa scelta, non foil. Si aggiornano una volta al giorno.",
 	"Copies by price (euros)": "Copie per prezzo (euro)",
 	"Cards, from most to least expensive": "Carte, dalla più cara alla più economica",
@@ -173,6 +173,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Fino a tre Game Changer, senza distruzione di massa delle terre né combo precoci di due carte.",
 	"Optimized": "Ottimizzato",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Senza restrizioni: più di tre Game Changer o distruzione di massa delle terre.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "A parte, per il loro segno (non contano qui): {v} varianti di design, {o} opzionali e {b} nel sideboard.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "A parte, per il loro segno (non contano qui): {variants} varianti di design, {optional} opzionali e {sideboard} nel sideboard.",
 	"{n} copies that act as tokens (not counted here).": "{n} copie che fanno da pedina (non contate qui)."
 }

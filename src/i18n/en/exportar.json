@@ -19,9 +19,9 @@
 		"one": "PDF saved ({n} page)",
 		"other": "PDF saved ({n} pages)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF saved in {f} files ({n} page)",
-		"other": "PDF saved in {f} files ({n} pages)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF saved in {files} files ({n} page)",
+		"other": "PDF saved in {files} files ({n} pages)"
 	},
 	"duplex-calibration": "duplex-calibration",
 	"Correct with measurements": "Correct with measurements",
@@ -103,7 +103,7 @@
 	"No presets": "No presets",
 	"e.g. Brother HL-L2350": "e.g. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "The deck has no cards to put in the list.",
-	"List copied ({formato})": "List copied ({formato})",
+	"List copied ({format})": "List copied ({format})",
 	"Download for MTGO": "Download for MTGO",
 	"List saved for MTGO": "List saved for MTGO",
 	"More ways to export": "More ways to export",

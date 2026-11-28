@@ -17,7 +17,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "Przy tym powiększeniu stopka karty (ilustrator i prawa autorskie) zostaje przycięta.",
 	"Contrast": "Kontrast",
 	"Fade##faded": "Wyblaknięcie",
-	"Edit {carta}": "Edytuj {carta}",
+	"Edit {card}": "Edytuj {card}",
 	"Horizontal framing": "Kadrowanie w poziomie",
 	"Vertical framing": "Kadrowanie w pionie",
 	"Exposure": "Ekspozycja",
@@ -45,11 +45,11 @@
 		"many": "{n} wyników",
 		"other": "{n} wyniku"
 	},
-	"{n} × {carta} added": "Dodano {n} × {carta}",
+	"{n} × {card} added": "Dodano {n} × {card}",
 	"Any language": "Dowolny język",
 	"Low-resolution scan": "Skan w niskiej rozdzielczości",
 	"Current: {set} {num}": "Obecnie: {set} {num}",
-	"Change printing of {carta}": "Zmień wydanie karty {carta}",
+	"Change printing of {card}": "Zmień wydanie karty {card}",
 	"No printings match those filters.": "Brak wydań pasujących do filtrów.",
 	"Replace all {n} copies": {
 		"one": "Zastąp {n} kopię",
@@ -58,12 +58,12 @@
 		"other": "Zastąp wszystkie {n} kopii"
 	},
 	"Replace only this one": "Zastąp tylko tę",
-	"Printing changed on every copy of {carta}": "Zmieniono wydanie we wszystkich kopiach karty {carta}",
+	"Printing changed on every copy of {card}": "Zmieniono wydanie we wszystkich kopiach karty {card}",
 	"Printing changed": "Zmieniono wydanie",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Token, którego nie ma w Scryfall (baza tokenów Cockatrice)",
 	"Change card": "Zmień kartę",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Wyszukaj kartę, która zastąpi tę. Dwukrotne kliknięcie zmienia tylko tę kopię.",
 	"Change": "Zmień",
 	"Change all copies": "Zmień wszystkie kopie",
-	"Changed to {carta}": "Zastąpiono kartą {carta}"
+	"Changed to {card}": "Zastąpiono kartą {card}"
 }

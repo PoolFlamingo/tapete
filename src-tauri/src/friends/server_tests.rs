@@ -191,8 +191,8 @@ async fn background_check_notifies_once_and_collects_nothing() {
         dir.path(),
         &super::notifications::NoticeTexts {
             title: "Tapete".into(),
-            message_from: "Mensaje de {apodo}".into(),
-            invitation_from: "{apodo} te invita".into(),
+            message_from: "Mensaje de {nickname}".into(),
+            invitation_from: "{nickname} te invita".into(),
         },
     )
     .unwrap();

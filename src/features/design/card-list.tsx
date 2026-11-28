@@ -77,7 +77,7 @@ export function CardList({
 				/>
 			</div>
 			<p className="text-[11px] text-muted-foreground">
-				{t("{hechas} of {total} ready", { hechas: completed, total: groups.length })}
+				{t("{done} of {total} ready", { done: completed, total: groups.length })}
 			</p>
 			<ScrollArea className="min-h-0 flex-1">
 				<ul className="flex flex-col gap-1 p-1 pr-2.5">

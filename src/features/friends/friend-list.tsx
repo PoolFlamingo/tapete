@@ -306,7 +306,7 @@ function FriendRow({ a }: { a: FriendView }) {
 	const isTyping = useTyping(a.key);
 	// Under the name: “typing…”; otherwise, their name (if I gave them another) and when they were
 	// seen.
-	const below = [a.alias ? a.nickname : null, seen ? t("Seen {cuando}", { cuando: seen }) : null]
+	const below = [a.alias ? a.nickname : null, seen ? t("Seen {when}", { when: seen }) : null]
 		.filter(Boolean)
 		.join(" · ");
 	return (

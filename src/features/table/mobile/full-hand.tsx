@@ -113,7 +113,7 @@ function HandContent() {
 							className="self-start"
 						>
 							<Icon icon="lucide:eye" className="size-4" />
-							{t("{nombre}'s hand: click to see it", { nombre: name })}
+							{t("{name}'s hand: click to see it", { name: name })}
 						</Button>
 					)}
 					{!isPrivate && ids.length === 0 && (

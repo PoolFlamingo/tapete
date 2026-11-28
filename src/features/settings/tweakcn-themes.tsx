@@ -70,7 +70,7 @@ function ThemeSwatch({ theme: themeEntry }: { theme: CatalogTheme }) {
 					<span className="text-sm font-semibold">{themeEntry.name}</span>
 					<span className="text-xs text-muted-foreground">
 						{themeEntry.font
-							? t("Font: {letra}", { letra: themeEntry.font })
+							? t("Font: {font}", { font: themeEntry.font })
 							: t("With the app's fonts")}
 					</span>
 				</div>
@@ -165,7 +165,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 		try {
 			const i = await install(themeEntry.id);
 			setTheme(i.id as ThemeName);
-			toast.success(t("Theme “{nombre}” installed", { nombre: i.name }));
+			toast.success(t("Theme “{name}” installed", { name: i.name }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {

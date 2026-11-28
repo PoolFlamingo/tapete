@@ -62,8 +62,8 @@ export function NameAndNote({
 				<DialogHeader>
 					<DialogTitle>{t("Name and note")}</DialogTitle>
 					<DialogDescription>
-						{t("Only you see this, on this device. {apodo} still sees their own name.", {
-							apodo: friend.nickname,
+						{t("Only you see this, on this device. {nickname} still sees their own name.", {
+							nickname: friend.nickname,
 						})}
 					</DialogDescription>
 				</DialogHeader>

@@ -87,11 +87,11 @@
 	"Ongoing": "Ongoing",
 	"Average power": "Średnia siła",
 	"Average toughness": "Średnia wytrzymałość",
-	"{n} creatures with power {f}": {
-		"one": "{n} stwór o sile {f}",
-		"few": "{n} stwory o sile {f}",
-		"many": "{n} stworów o sile {f}",
-		"other": "{n} stwora o sile {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} stwór o sile {power}",
+		"few": "{n} stwory o sile {power}",
+		"many": "{n} stworów o sile {power}",
+		"other": "{n} stwora o sile {power}"
 	},
 	"Subtypes": "Podtypy",
 	"None.": "Brak.",
@@ -106,13 +106,13 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Wyznaczane na podstawie tekstu zasad każdej karty, więc orientacyjnie. Karta może pełnić kilka ról. Przycisk po prawej zaznacza te karty w talii.",
 	"None detected.": "Nie wykryto żadnej.",
 	"Cards for each role": "Karty w każdej roli",
-	"No cards: {f}": "Bez kart: {f}",
+	"No cards: {filter}": "Bez kart: {filter}",
 	"Select these cards in the deck": "Zaznacz te karty w talii",
-	"{n} cards selected: {f}": {
-		"one": "Zaznaczono {n} kartę: {f}",
-		"few": "Zaznaczono {n} karty: {f}",
-		"many": "Zaznaczono {n} kart: {f}",
-		"other": "Zaznaczono {n} karty: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "Zaznaczono {n} kartę: {filter}",
+		"few": "Zaznaczono {n} karty: {filter}",
+		"many": "Zaznaczono {n} kart: {filter}",
+		"other": "Zaznaczono {n} karty: {filter}"
 	},
 	"Ramp": "Rampa",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Daje manę lub wystawia krainy na pole bitwy (kamienie, stwory many, Treasure…).",
@@ -142,11 +142,11 @@
 	"Gives an extra turn.": "Daje dodatkową turę.",
 	"Land destruction": "Niszczenie krain",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Masowo niszczy lub każe poświęcać krainy albo nie pozwala ich odtapować.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} karta)",
-		"few": "{f} ({n} karty)",
-		"many": "{f} ({n} kart)",
-		"other": "{f} ({n} karty)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} karta)",
+		"few": "{filter} ({n} karty)",
+		"many": "{filter} ({n} kart)",
+		"other": "{filter} ({n} karty)"
 	},
 	"Opening hand": "Ręka startowa",
 	"Turn {n}": "Tura {n}",
@@ -160,7 +160,7 @@
 	},
 	"On the play": "Na zagraniu",
 	"On the draw": "Na dobraniu",
-	"{v} cards seen": "Widziane karty: {v}",
+	"{seen} cards seen": "Widziane karty: {seen}",
 	"Hand": "Ręka",
 	"Lands in the opening hand": "Krainy w ręce startowej",
 	"{n} on average": "średnio {n}",
@@ -173,7 +173,7 @@
 	"Average per card": "Średnio na kartę",
 	"Most expensive": "Najdroższa",
 	"No price": "Bez ceny",
-	"copies with no {m} price": "kopii bez ceny w {m}",
+	"copies with no {currency} price": "kopii bez ceny w {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Ceny ze Scryfall (Cardmarket w euro, TCGplayer w dolarach) wybranego wydania, bez foil. Aktualizowane raz dziennie.",
 	"Copies by price (euros)": "Kopie według ceny (euro)",
 	"Cards, from most to least expensive": "Karty od najdroższej do najtańszej",
@@ -196,6 +196,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Do trzech Game Changerów, bez masowego niszczenia krain i wczesnych kombinacji dwóch kart.",
 	"Optimized": "Zoptymalizowany",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Bez ograniczeń: więcej niż trzy Game Changery lub masowe niszczenie krain.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Odłożone ze względu na oznaczenie (nie liczą się tutaj): warianty projektu: {v}, opcjonalne: {o}, w sideboardzie: {b}.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Odłożone ze względu na oznaczenie (nie liczą się tutaj): warianty projektu: {variants}, opcjonalne: {optional}, w sideboardzie: {sideboard}.",
 	"{n} copies that act as tokens (not counted here).": "{n} kopii pełniących rolę żetonów (nie liczą się tutaj)."
 }

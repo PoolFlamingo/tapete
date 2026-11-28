@@ -83,7 +83,7 @@ export function NoteDialog({ card, note }: { card: CardId | null; note?: Note })
 			<AdaptiveDialog className="sm:max-w-sm" unsavedChanges={clean !== (note?.text ?? "")}>
 				<DialogHeader>
 					<DialogTitle>
-						{note ? t("Edit note") : name ? t("Note on {carta}", { carta: name }) : t("New note")}
+						{note ? t("Edit note") : name ? t("Note on {card}", { card: name }) : t("New note")}
 					</DialogTitle>
 				</DialogHeader>
 				<Input
@@ -294,7 +294,7 @@ export function CardMenuNotes({ card }: { card: CardId }) {
 					onSelect={() => useScreen.getState().open({ kind: "nota", card: card, note: n })}
 				>
 					<Icon icon="lucide:pencil" />
-					<span className="truncate">{t("Edit “{texto}”", { texto: n.text })}</span>
+					<span className="truncate">{t("Edit “{text}”", { text: n.text })}</span>
 				</ContextMenuItem>
 			))}
 			{ownNotes.length > 0 && (

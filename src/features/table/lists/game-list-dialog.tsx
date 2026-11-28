@@ -44,32 +44,32 @@ export function warningText(a: ListWarning, t: T): string {
 	switch (a.type) {
 		case "size":
 			return a.until === null
-				? t("It has {n} cards and the format requires at least {desde}.", {
+				? t("It has {n} cards and the format requires at least {min}.", {
 						n: a.has,
-						desde: a.fromSide,
+						min: a.fromSide,
 					})
 				: a.until === a.fromSide
-					? t("It has {n} cards and the format requires {desde}.", { n: a.has, desde: a.fromSide })
-					: t("It has {n} cards and the format requires {desde} to {hasta}.", {
+					? t("It has {n} cards and the format requires {min}.", { n: a.has, min: a.fromSide })
+					: t("It has {n} cards and the format requires {min} to {max}.", {
 							n: a.has,
-							desde: a.fromSide,
-							hasta: a.until,
+							min: a.fromSide,
+							max: a.until,
 						});
 		case "noCommander":
 			return t("The commander is missing.");
 		case "tooManyCommanders":
 			return t("At most two commanders.");
 		case "cannotBeCommander":
-			return t("{carta} can't be a commander.", { carta: a.name });
+			return t("{card} can't be a commander.", { card: a.name });
 		case "noPartner":
 			return t("Two commanders only with Partner or a Background.");
 		case "duplicate":
 			return t(
-				"{carta} appears {veces} times. If they are copies that act as tokens, mark them in the deck (right click › Mark › Copy).",
-				{ carta: a.name, veces: a.times },
+				"{card} appears {times} times. If they are copies that act as tokens, mark them in the deck (right click › Mark › Copy).",
+				{ card: a.name, times: a.times },
 			);
 		case "outsideColorIdentity":
-			return t("{carta} is outside the commander's color identity.", { carta: a.name });
+			return t("{card} is outside the commander's color identity.", { card: a.name });
 		case "noLongerThere":
 			return t("{n} cards in the list are no longer in the deck.", { n: a.n });
 	}

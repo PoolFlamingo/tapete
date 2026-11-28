@@ -16,7 +16,7 @@
 	"There are no unlocked Scryfall cards": "Brak niezablokowanych kart ze Scryfall",
 	"Deck back changed": "Zmieniono rewers talii",
 	"Generic back restored": "Przywrócono domyślny rewers",
-	"Not found: {nombres}": "Nie znaleziono: {nombres}",
+	"Not found: {names}": "Nie znaleziono: {names}",
 	"{n} cards added": {
 		"one": "Dodano {n} kartę",
 		"few": "Dodano {n} karty",
@@ -119,7 +119,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "Tokeny tworzone przez karty talii (także połączone karty własne), których talia jeszcze nie ma. Odznacz niepotrzebne.",
 	"Looking for tokens…": "Wyszukiwanie tokenów…",
 	"No tokens are missing.": "Nie brakuje żadnego tokenu.",
-	"{ficha}: created by {carta}": "{ficha}: tworzy go {carta}",
+	"{token}: created by {card}": "{token}: tworzy go {card}",
 	"{n} tokens added": {
 		"one": "Dodano {n} token",
 		"few": "Dodano {n} tokeny",

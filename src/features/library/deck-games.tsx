@@ -67,10 +67,10 @@ export function DeckGames({
 	return (
 		<div className="flex flex-col gap-2">
 			<p className="text-xs tabular-nums">
-				{t("Games: {partidas} · Wins: {victorias} ({porcentaje}%)", {
-					partidas: h.games,
-					victorias: h.wins,
-					porcentaje: winRate(h.games, h.wins),
+				{t("Games: {games} · Wins: {wins} ({percent}%)", {
+					games: h.games,
+					wins: h.wins,
+					percent: winRate(h.games, h.wins),
 				})}
 			</p>
 			<ScrollArea className="rounded-lg border" viewportClassName="max-h-72">
@@ -136,21 +136,21 @@ function GameEntry({
 				)}
 			>
 				{row.won && <Icon icon="lucide:trophy" className="size-3.5" />}
-				{row.won ? t("Win") : t("Place {puesto}", { puesto: row.placing })}
+				{row.won ? t("Win") : t("Place {place}", { place: row.placing })}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate">
 					{opponents.length === 0
 						? t("Solo##mode")
-						: t("With {rivales}", { rivales: opponents.join(", ") })}
+						: t("With {opponents}", { opponents: opponents.join(", ") })}
 				</span>
 				<span className="truncate text-[11px] text-muted-foreground">
 					{[
 						formatDate,
 						winMethod ? t(winMethod) : null,
-						t("Rounds: {rondas} · Duration: {duracion}", {
-							rondas: row.rounds,
-							duracion: formatDuration(row.durationMs),
+						t("Rounds: {rounds} · Duration: {duration}", {
+							rounds: row.rounds,
+							duration: formatDuration(row.durationMs),
 						}),
 					]
 						.filter(Boolean)

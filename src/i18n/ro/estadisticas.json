@@ -81,10 +81,10 @@
 	"Ongoing": "În desfășurare",
 	"Average power": "Putere medie",
 	"Average toughness": "Rezistență medie",
-	"{n} creatures with power {f}": {
-		"one": "{n} creatură cu puterea {f}",
-		"few": "{n} creaturi cu puterea {f}",
-		"other": "{n} de creaturi cu puterea {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} creatură cu puterea {power}",
+		"few": "{n} creaturi cu puterea {power}",
+		"other": "{n} de creaturi cu puterea {power}"
 	},
 	"Subtypes": "Subtipuri",
 	"None.": "Niciunul.",
@@ -98,12 +98,12 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Se deduce din textul de reguli al fiecărei cărți, deci e orientativ. O carte poate avea mai multe roluri. Butonul din dreapta selectează acele cărți în pachet.",
 	"None detected.": "Nu s-a detectat niciunul.",
 	"Cards for each role": "Cărți pentru fiecare rol",
-	"No cards: {f}": "Fără cărți: {f}",
+	"No cards: {filter}": "Fără cărți: {filter}",
 	"Select these cards in the deck": "Selectează aceste cărți în pachet",
-	"{n} cards selected: {f}": {
-		"one": "{n} carte selectată: {f}",
-		"few": "{n} cărți selectate: {f}",
-		"other": "{n} de cărți selectate: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "{n} carte selectată: {filter}",
+		"few": "{n} cărți selectate: {filter}",
+		"other": "{n} de cărți selectate: {filter}"
 	},
 	"Ramp": "Ramp",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Produce mana sau pune terenuri în joc (artefacte de mana, creaturi de mana, Treasure…).",
@@ -133,10 +133,10 @@
 	"Gives an extra turn.": "Oferă o tură suplimentară.",
 	"Land destruction": "Distrugerea terenurilor",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Distruge sau sacrifică terenuri în masă ori le împiedică să se deblocheze.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} carte)",
-		"few": "{f} ({n} cărți)",
-		"other": "{f} ({n} de cărți)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} carte)",
+		"few": "{filter} ({n} cărți)",
+		"other": "{filter} ({n} de cărți)"
 	},
 	"Opening hand": "Mâna de start",
 	"Turn {n}": "Tura {n}",
@@ -149,7 +149,7 @@
 	},
 	"On the play": "Încep eu",
 	"On the draw": "Începe adversarul",
-	"{v} cards seen": "Cărți văzute: {v}",
+	"{seen} cards seen": "Cărți văzute: {seen}",
 	"Hand": "Mână",
 	"Lands in the opening hand": "Terenuri în mâna de start",
 	"{n} on average": "{n} în medie",
@@ -162,7 +162,7 @@
 	"Average per card": "Medie pe carte",
 	"Most expensive": "Cea mai scumpă",
 	"No price": "Fără preț",
-	"copies with no {m} price": "copii fără preț pe {m}",
+	"copies with no {currency} price": "copii fără preț pe {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Prețuri Scryfall (Cardmarket în euro, TCGplayer în dolari) pentru tipărirea aleasă, non-foil. Se actualizează o dată pe zi.",
 	"Copies by price (euros)": "Copii după preț (euro)",
 	"Cards, from most to least expensive": "Cărți, de la cea mai scumpă la cea mai ieftină",
@@ -185,6 +185,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Până la trei Game Changers, fără distrugere masivă de terenuri și fără combo-uri timpurii din două cărți.",
 	"Optimized": "Optimizat",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Fără restricții: peste trei Game Changers sau distrugere masivă de terenuri.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Puse deoparte prin marcaj (nu se numără aici): variante de design {v}, opționale {o}, în sideboard {b}.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Puse deoparte prin marcaj (nu se numără aici): variante de design {variants}, opționale {optional}, în sideboard {sideboard}.",
 	"{n} copies that act as tokens (not counted here).": "{n} copii care țin loc de jeton (nu se numără aici)."
 }

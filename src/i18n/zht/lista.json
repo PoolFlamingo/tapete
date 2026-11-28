@@ -11,7 +11,7 @@
 	"There are no unlocked Scryfall cards": "沒有未鎖定的 Scryfall 牌",
 	"Deck back changed": "已更換套牌的牌背",
 	"Generic back restored": "已恢復通用牌背",
-	"Not found: {nombres}": "找不到：{nombres}",
+	"Not found: {names}": "找不到：{names}",
 	"{n} cards added": "已加入 {n} 張牌",
 	"{n} cards loaded": "已載入 {n} 張牌",
 	"{n} custom images added": "已加入 {n} 張自訂圖片",
@@ -74,7 +74,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "套牌中的牌（包括已連結的自訂牌）會產生、但套牌中還沒有的衍生物。取消勾選不想要的。",
 	"Looking for tokens…": "正在尋找衍生物…",
 	"No tokens are missing.": "沒有缺少任何衍生物。",
-	"{ficha}: created by {carta}": "{ficha}：由 {carta} 產生",
+	"{token}: created by {card}": "{token}：由 {card} 產生",
 	"{n} tokens added": "已加入 {n} 個衍生物",
 	"Add {n} tokens": "加入 {n} 個衍生物"
 }

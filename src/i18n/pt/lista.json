@@ -15,7 +15,7 @@
 	"There are no unlocked Scryfall cards": "Não há cards do Scryfall não fixados",
 	"Deck back changed": "Verso do deck trocado",
 	"Generic back restored": "Verso genérico restaurado",
-	"Not found: {nombres}": "Não encontrados: {nombres}",
+	"Not found: {names}": "Não encontrados: {names}",
 	"{n} cards added": {
 		"one": "{n} card adicionado",
 		"many": "{n} cards adicionados",
@@ -110,7 +110,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "As fichas que os cards do deck criam (inclusive os próprios vinculados) e que ele ainda não tem. Desmarque as que não quiser.",
 	"Looking for tokens…": "Procurando as fichas…",
 	"No tokens are missing.": "Não falta nenhuma ficha.",
-	"{ficha}: created by {carta}": "{ficha}: criada por {carta}",
+	"{token}: created by {card}": "{token}: criada por {card}",
 	"{n} tokens added": {
 		"one": "{n} ficha adicionada",
 		"many": "{n} fichas adicionadas",

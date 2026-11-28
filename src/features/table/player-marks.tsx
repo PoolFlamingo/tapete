@@ -87,7 +87,7 @@ export function PlayerMarks({
 				</TapHelp>
 			)}
 			{commanders.map(([id, n]) => (
-				<TapHelp key={id} help={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
+				<TapHelp key={id} help={t("Damage from {name}", { name: names[Number(id)] ?? "" })}>
 					<span className={cn(marker, n >= commanderLimit ? "text-rose-400" : "text-orange-200")}>
 						<Icon icon="game-icons:crowned-skull" className={icon} />
 						{n}

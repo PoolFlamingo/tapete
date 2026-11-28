@@ -39,8 +39,8 @@ export function RolesTab({ s }: { s: DeckStats }) {
 				</div>
 				{without.length > 0 && (
 					<p className="text-[11px] text-muted-foreground">
-						{t("No cards: {f}", {
-							f: without.map((r) => t(ROLES[r.key]?.name ?? r.key)).join(", "),
+						{t("No cards: {filter}", {
+							filter: without.map((r) => t(ROLES[r.key]?.name ?? r.key)).join(", "),
 						})}
 					</p>
 				)}

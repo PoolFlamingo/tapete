@@ -95,8 +95,8 @@ function Content({ card }: { card: DeckCard }) {
 				.getState()
 				.announce(
 					withoutDesign
-						? t("Linked to {carta}. Its previous design was removed.", { carta: name })
-						: t("Linked to {carta}", { carta: name }),
+						? t("Linked to {card}. Its previous design was removed.", { card: name })
+						: t("Linked to {card}", { card: name }),
 				);
 			useUi.getState().open(null);
 		} catch (e) {
@@ -244,9 +244,7 @@ function Content({ card }: { card: DeckCard }) {
 						<Icon icon="lucide:link-2" />
 					)}
 					<span className="truncate">
-						{chosen
-							? t("Link to {carta}", { carta: chosen.printedName ?? chosen.name })
-							: t("Link")}
+						{chosen ? t("Link to {card}", { card: chosen.printedName ?? chosen.name }) : t("Link")}
 					</span>
 				</Button>
 			</DialogFooter>

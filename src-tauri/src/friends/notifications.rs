@@ -1,5 +1,5 @@
 //! **System notifications** when a message arrives (plan D4b): only if the window does not have
-//! focus, and never with the message text (only "Message from <apodo>").
+//! focus, and never with the message text (only "Message from <nickname>").
 //!
 //! Rust writes no prose: the screen passes it the texts already translated with `t()`
 //! (`friends_texts`, at startup and on changing language) and here only the nickname is filled in.
@@ -16,7 +16,7 @@ use ts_rs::TS;
 use crate::state::AppState;
 use crate::store::friends as almacen;
 
-/// The notification texts, already translated. `{apodo}` is replaced with the friend's.
+/// The notification texts, already translated. `{nickname}` is replaced with the friend's.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -50,7 +50,13 @@ pub(crate) fn body(t: &NoticeTexts, nickname: &str, invitation: bool) -> String 
     } else {
         &t.message_from
     };
-    template.replace("{apodo}", nickname)
+    // 4.1 wrote `{apodo}`: until the updated app is opened, the background check reads its file.
+    let placeholder = if template.contains("{nickname}") {
+        "{nickname}"
+    } else {
+        "{apodo}"
+    };
+    template.replace(placeholder, nickname)
 }
 
 pub fn new_messages(app: &AppHandle, friends: &[String]) {
@@ -108,10 +114,22 @@ mod tests {
     fn notification_has_nickname_never_text() {
         let t = NoticeTexts {
             title: "Tapete".into(),
-            message_from: "Mensaje de {apodo}".into(),
-            invitation_from: "{apodo} te invita a una partida".into(),
+            message_from: "Message from {nickname}".into(),
+            invitation_from: "{nickname} invites you to a game".into(),
         };
+        assert_eq!(body(&t, "Ana", false), "Message from Ana");
+        assert_eq!(body(&t, "Ana", true), "Ana invites you to a game");
+        // A nickname that looks like a placeholder stays as it is.
+        assert_eq!(body(&t, "{apodo}", false), "Message from {apodo}");
+    }
+
+    #[test]
+    fn texts_saved_by_4_1_still_get_the_nickname() {
+        let t: NoticeTexts = serde_json::from_str(
+            r#"{"titulo":"Tapete","mensajeDe":"Mensaje de {apodo}","invitacionDe":"{apodo} te invita"}"#,
+        )
+        .unwrap();
         assert_eq!(body(&t, "Ana", false), "Mensaje de Ana");
-        assert_eq!(body(&t, "Ana", true), "Ana te invita a una partida");
+        assert_eq!(body(&t, "Ana", true), "Ana te invita");
     }
 }

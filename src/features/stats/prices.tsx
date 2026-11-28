@@ -42,7 +42,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 				<StatFigure
 					title={t("No price")}
 					value={String(without)}
-					note={t("copies with no {m} price", { m: currency.toUpperCase() })}
+					note={t("copies with no {currency} price", { currency: currency.toUpperCase() })}
 				/>
 			</div>
 			<p className="text-[11px] text-muted-foreground">
@@ -119,7 +119,7 @@ export function PriceList({ s, coin: currency }: { s: DeckStats; coin: Currency 
 												onClick={() =>
 													selectInDeck(
 														c.ids,
-														t("{n} cards selected: {f}", { n: c.ids.length, f: c.name }),
+														t("{n} cards selected: {filter}", { n: c.ids.length, filter: c.name }),
 													)
 												}
 											>

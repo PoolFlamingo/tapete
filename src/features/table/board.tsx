@@ -901,7 +901,7 @@ function HandLayer({
 					onClick={() => useScreen.getState().showHand(me)}
 				>
 					<Icon icon="lucide:eye" className="size-4" />
-					{t("{nombre}'s hand: click to see it", { nombre: name })}
+					{t("{name}'s hand: click to see it", { name: name })}
 				</button>
 			)}
 			{isOthers && (

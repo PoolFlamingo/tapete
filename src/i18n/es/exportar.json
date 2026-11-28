@@ -20,10 +20,10 @@
 		"many": "PDF guardado ({n} páginas)",
 		"other": "PDF guardado ({n} páginas)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF guardado en {f} ficheros ({n} página)",
-		"many": "PDF guardado en {f} ficheros ({n} páginas)",
-		"other": "PDF guardado en {f} ficheros ({n} páginas)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF guardado en {files} ficheros ({n} página)",
+		"many": "PDF guardado en {files} ficheros ({n} páginas)",
+		"other": "PDF guardado en {files} ficheros ({n} páginas)"
 	},
 	"duplex-calibration": "calibracion-duplex",
 	"Correct with measurements": "Corregir con lo medido",
@@ -106,7 +106,7 @@
 	"No presets": "Sin presets",
 	"e.g. Brother HL-L2350": "p. ej. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "El deck no tiene cartas que poner en la lista.",
-	"List copied ({formato})": "Lista copiada ({formato})",
+	"List copied ({format})": "Lista copiada ({format})",
 	"Download for MTGO": "Descargar para MTGO",
 	"List saved for MTGO": "Lista guardada para MTGO",
 	"More ways to export": "Más formas de exportar",

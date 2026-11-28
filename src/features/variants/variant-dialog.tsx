@@ -94,7 +94,7 @@ function Content({ card }: { card: DeckCard }) {
 				.getState()
 				.announce(
 					all
-						? t("Printing changed on every copy of {carta}", { carta: name })
+						? t("Printing changed on every copy of {card}", { card: name })
 						: t("Printing changed"),
 				);
 			useUi.getState().open(null);
@@ -108,7 +108,7 @@ function Content({ card }: { card: DeckCard }) {
 	return (
 		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" busy={applying}>
 			<DialogHeader>
-				<DialogTitle>{t("Change printing of {carta}", { carta: name })}</DialogTitle>
+				<DialogTitle>{t("Change printing of {card}", { card: name })}</DialogTitle>
 				<DialogDescription>
 					{card.meta.set
 						? t("Current: {set} {num}", {

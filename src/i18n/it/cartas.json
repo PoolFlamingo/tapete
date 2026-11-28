@@ -16,7 +16,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "Con questo zoom si taglia il piè di pagina della carta (artista e copyright).",
 	"Contrast": "Contrasto",
 	"Fade##faded": "Dissolvenza",
-	"Edit {carta}": "Modifica {carta}",
+	"Edit {card}": "Modifica {card}",
 	"Horizontal framing": "Inquadratura orizzontale",
 	"Vertical framing": "Inquadratura verticale",
 	"Exposure": "Esposizione",
@@ -43,20 +43,20 @@
 		"many": "{n} risultati",
 		"other": "{n} risultati"
 	},
-	"{n} × {carta} added": "{n} × {carta} aggiunta",
+	"{n} × {card} added": "{n} × {card} aggiunta",
 	"Any language": "Qualsiasi lingua",
 	"Low-resolution scan": "Scansione a bassa risoluzione",
 	"Current: {set} {num}": "Attuale: {set} {num}",
-	"Change printing of {carta}": "Cambia variante di {carta}",
+	"Change printing of {card}": "Cambia variante di {card}",
 	"No printings match those filters.": "Nessuna stampa con quei filtri.",
 	"Replace all {n} copies": "Sostituisci tutte le {n} copie",
 	"Replace only this one": "Sostituisci solo questa",
-	"Printing changed on every copy of {carta}": "Variante cambiata in tutte le copie di {carta}",
+	"Printing changed on every copy of {card}": "Variante cambiata in tutte le copie di {card}",
 	"Printing changed": "Variante cambiata",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Pedina che Scryfall non ha (database di pedine di Cockatrice)",
 	"Change card": "Cambia carta",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Cerca la carta che sostituisce questa. Doppio clic per cambiare solo questa copia.",
 	"Change": "Cambia",
 	"Change all copies": "Cambia tutte le copie",
-	"Changed to {carta}": "Sostituita con {carta}"
+	"Changed to {card}": "Sostituita con {card}"
 }

@@ -194,9 +194,9 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 								zIndex: 6001,
 							}}
 							role="img"
-							aria-label={t("{tipo} → {nombre}", {
-								tipo: f.kind === "attack" ? t("Attack") : t("Target"),
-								nombre: target.name,
+							aria-label={t("{kind} → {name}", {
+								kind: f.kind === "attack" ? t("Attack") : t("Target"),
+								name: target.name,
 							})}
 						>
 							<Icon icon={icon} className="size-3 shrink-0" />

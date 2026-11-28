@@ -93,9 +93,9 @@ export function FinishDialog() {
 										? t("Still standing")
 										: j.eliminated.by === null || players[j.eliminated.by] === undefined
 											? t("Out in round {r}", { r: j.eliminated.round })
-											: t("Out in round {r}, by {quien}", {
+											: t("Out in round {r}, by {who}", {
 													r: j.eliminated.round,
-													quien: players[j.eliminated.by]?.name ?? "?",
+													who: players[j.eliminated.by]?.name ?? "?",
 												})}
 								</span>
 							</button>

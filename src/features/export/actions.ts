@@ -185,7 +185,7 @@ export async function sharePdf(t: T): Promise<void> {
 async function notifyDone(r: ExportResult, t: T) {
 	const text =
 		r.paths.length > 1
-			? t("PDF saved in {f} files ({n} pages)", { f: r.paths.length, n: r.pages })
+			? t("PDF saved in {files} files ({n} pages)", { files: r.paths.length, n: r.pages })
 			: t("PDF saved ({n} pages)", { n: r.pages });
 	useUi.getState().announce(text);
 	const path = r.paths[0];

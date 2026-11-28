@@ -82,11 +82,11 @@
 	"Ongoing": "Длящиеся",
 	"Average power": "Средняя сила",
 	"Average toughness": "Средняя выносливость",
-	"{n} creatures with power {f}": {
-		"one": "{n} существо с силой {f}",
-		"few": "{n} существа с силой {f}",
-		"many": "{n} существ с силой {f}",
-		"other": "{n} существа с силой {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} существо с силой {power}",
+		"few": "{n} существа с силой {power}",
+		"many": "{n} существ с силой {power}",
+		"other": "{n} существа с силой {power}"
 	},
 	"Subtypes": "Подтипы",
 	"None.": "Нет.",
@@ -101,13 +101,13 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Определяется по тексту правил каждой карты, поэтому это лишь ориентир. У карты может быть несколько ролей. Кнопка справа выделяет эти карты в колоде.",
 	"None detected.": "Ничего не найдено.",
 	"Cards for each role": "Карты по ролям",
-	"No cards: {f}": "Нет карт: {f}",
+	"No cards: {filter}": "Нет карт: {filter}",
 	"Select these cards in the deck": "Выделить эти карты в колоде",
-	"{n} cards selected: {f}": {
-		"one": "Выделена {n} карта: {f}",
-		"few": "Выделены {n} карты: {f}",
-		"many": "Выделено {n} карт: {f}",
-		"other": "Выделено {n} карты: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "Выделена {n} карта: {filter}",
+		"few": "Выделены {n} карты: {filter}",
+		"many": "Выделено {n} карт: {filter}",
+		"other": "Выделено {n} карты: {filter}"
 	},
 	"Ramp": "Рамп",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Даёт ману или выкладывает земли на поле битвы (артефакты маны, существа маны, Сокровища…).",
@@ -137,11 +137,11 @@
 	"Gives an extra turn.": "Даёт дополнительный ход.",
 	"Land destruction": "Уничтожение земель",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Массово уничтожает земли, заставляет их пожертвовать или не даёт им разворачиваться.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} карта)",
-		"few": "{f} ({n} карты)",
-		"many": "{f} ({n} карт)",
-		"other": "{f} ({n} карты)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} карта)",
+		"few": "{filter} ({n} карты)",
+		"many": "{filter} ({n} карт)",
+		"other": "{filter} ({n} карты)"
 	},
 	"Opening hand": "Стартовая рука",
 	"Turn {n}": "Ход {n}",
@@ -155,7 +155,7 @@
 	},
 	"On the play": "Хожу первым",
 	"On the draw": "Первым ходит соперник",
-	"{v} cards seen": "Просмотрено карт: {v}",
+	"{seen} cards seen": "Просмотрено карт: {seen}",
 	"Hand": "Рука",
 	"Lands in the opening hand": "Земли в стартовой руке",
 	"{n} on average": "В среднем {n}",
@@ -168,7 +168,7 @@
 	"Average per card": "В среднем за карту",
 	"Most expensive": "Самая дорогая",
 	"No price": "Без цены",
-	"copies with no {m} price": "копий без цены в {m}",
+	"copies with no {currency} price": "копий без цены в {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Цены Scryfall (Cardmarket в евро, TCGplayer в долларах) для выбранного издания, без фойла. Обновляются раз в день.",
 	"Copies by price (euros)": "Копии по цене (евро)",
 	"Cards, from most to least expensive": "Карты, от самой дорогой к самой дешёвой",
@@ -191,6 +191,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "До трёх Game Changers, без массового уничтожения земель и ранних комбо из двух карт.",
 	"Optimized": "Оптимизированный",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Без ограничений: больше трёх Game Changers или массовое уничтожение земель.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Отложены по отметке (здесь не учитываются): вариантов дизайна — {v}, необязательных — {o}, в сайдборде — {b}.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Отложены по отметке (здесь не учитываются): вариантов дизайна — {variants}, необязательных — {optional}, в сайдборде — {sideboard}.",
 	"{n} copies that act as tokens (not counted here).": "{n} копий, заменяющих жетоны (здесь не считаются)."
 }

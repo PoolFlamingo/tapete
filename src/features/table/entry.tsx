@@ -524,9 +524,9 @@ function Entry() {
 							saved={
 								savedGame
 									? {
-											text: t("{deck} · turn {turno}", {
+											text: t("{deck} · turn {turn}", {
 												deck: savedGame.decks.join(", "),
-												turno: savedGame.turn,
+												turn: savedGame.turn,
 											}),
 											follow: () => void resumeGame(),
 											discard: () => setDiscard(true),
@@ -598,9 +598,9 @@ function Entry() {
 							<section className="flex flex-col gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-2.5">
 								<h3 className="text-xs font-semibold">{t("Unfinished game")}</h3>
 								<p className="text-xs text-muted-foreground">
-									{t("{deck} · turn {turno}", {
+									{t("{deck} · turn {turn}", {
 										deck: savedGame.decks.join(", "),
-										turno: savedGame.turn,
+										turn: savedGame.turn,
 									})}
 								</p>
 								<div className="flex gap-2.5">

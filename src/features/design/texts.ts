@@ -61,27 +61,24 @@ export function warningText(a: DesignWarning, t: T): string {
 		case "rulesEdited":
 			// The language, by its own name and in parentheses: that way the sentence works in any
 			// interface language.
-			return t("Rules written by hand ({idioma}).", {
-				idioma: languageInfo(a.lang).native,
+			return t("Rules written by hand ({language}).", {
+				language: languageInfo(a.lang).native,
 			});
 		case "missingName":
-			return t("Missing themed name ({idioma}): the original is used.", {
-				idioma: languageInfo(a.lang).native,
+			return t("Missing themed name ({language}): the original is used.", {
+				language: languageInfo(a.lang).native,
 			});
 		case "fontNotFound":
-			return t("The font “{familia}” is missing: the built-in one is used.", {
-				familia: a.family,
+			return t("The font “{family}” is missing: the built-in one is used.", {
+				family: a.family,
 			});
 		case "missingSymbols":
-			return t(
-				"Mana symbols are missing ({lista}). Download them in “Fonts, frames and symbols”.",
-				{
-					lista: a.symbols.join(", "),
-				},
-			);
+			return t("Mana symbols are missing ({list}). Download them in “Fonts, frames and symbols”.", {
+				list: a.symbols.join(", "),
+			});
 		case "styleNotInPack":
-			return t("The frame pack doesn't have the “{estilo}” style: its standard style is used.", {
-				estilo: a.style,
+			return t("The frame pack doesn't have the “{style}” style: its standard style is used.", {
+				style: a.style,
 			});
 		case "packWithoutLayout":
 			return t("The frame pack has no design for “{layout}”: the normal one is used.", {
@@ -96,8 +93,8 @@ export function warningText(a: DesignWarning, t: T): string {
 		case "noRibbon":
 			return t("This style's frame has no ribbon: the original name goes in the footer.");
 		case "missingFonts":
-			return t("The {idioma} fonts are missing: without them, its characters show as boxes.", {
-				idioma: languageInfo(a.lang).native,
+			return t("The {language} fonts are missing: without them, its characters show as boxes.", {
+				language: languageInfo(a.lang).native,
 			});
 	}
 }

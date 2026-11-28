@@ -115,7 +115,7 @@ export function ReportDialog({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog compact className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{t("Report {apodo}", { apodo: friendName(friend) })}</DialogTitle>
+					<DialogTitle>{t("Report {nickname}", { nickname: friendName(friend) })}</DialogTitle>
 					<DialogDescription>
 						{t(
 							"Whoever runs the server reviews it. Your messages aren't sent: if you want to show one, paste it into the note.",

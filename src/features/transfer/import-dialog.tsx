@@ -95,7 +95,7 @@ function Content({ path, onClose }: { path: string; onClose: () => void }) {
 			setDone({ id: r.deckId, name: r.name });
 			if (r.missingImages > 0) fetchNow([r.deckId]);
 			else
-				toast.success(t("“{nombre}” imported", { nombre: r.name }), {
+				toast.success(t("“{name}” imported", { name: r.name }), {
 					action: { label: t("Open"), onClick: () => void open(r.deckId) },
 				});
 		} catch (e) {
@@ -133,7 +133,7 @@ function Content({ path, onClose }: { path: string; onClose: () => void }) {
 					</div>
 				) : done ? (
 					<div className="flex flex-col gap-2 p-1">
-						<p className="font-medium">{t("“{nombre}” imported", { nombre: done.name })}</p>
+						<p className="font-medium">{t("“{name}” imported", { name: done.name })}</p>
 						<ImagesProgressBar progress={progressValue} failed={failedCount} />
 					</div>
 				) : (

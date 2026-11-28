@@ -21,11 +21,11 @@
 		"many": "Zapisano PDF ({n} stron)",
 		"other": "Zapisano PDF ({n} strony)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "Zapisano PDF w plikach: {f} ({n} strona)",
-		"few": "Zapisano PDF w plikach: {f} ({n} strony)",
-		"many": "Zapisano PDF w plikach: {f} ({n} stron)",
-		"other": "Zapisano PDF w plikach: {f} ({n} strony)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "Zapisano PDF w plikach: {files} ({n} strona)",
+		"few": "Zapisano PDF w plikach: {files} ({n} strony)",
+		"many": "Zapisano PDF w plikach: {files} ({n} stron)",
+		"other": "Zapisano PDF w plikach: {files} ({n} strony)"
 	},
 	"duplex-calibration": "kalibracja-dwustronna",
 	"Correct with measurements": "Popraw według pomiarów",
@@ -109,7 +109,7 @@
 	"No presets": "Brak ustawień wstępnych",
 	"e.g. Brother HL-L2350": "np. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "Talia nie ma kart, które można umieścić na liście.",
-	"List copied ({formato})": "Skopiowano listę ({formato})",
+	"List copied ({format})": "Skopiowano listę ({format})",
 	"Download for MTGO": "Pobierz dla MTGO",
 	"List saved for MTGO": "Zapisano listę dla MTGO",
 	"More ways to export": "Więcej sposobów eksportu",

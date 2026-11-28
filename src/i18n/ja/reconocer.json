@@ -22,7 +22,7 @@
 	"View card details": "詳細を表示",
 	"Scan cards": "カードをスキャン",
 	"Opening the camera…": "カメラを起動中…",
-	"Recognised: {carta}": "識別：{carta}",
+	"Recognised: {card}": "識別：{card}",
 	"Hold still a moment…": "少しそのまま…",
 	"Point at a card, straight on and in good light.": "カードに正面から、明るい場所で向けてください。",
 	"Turn off the flashlight": "ライトをオフ",

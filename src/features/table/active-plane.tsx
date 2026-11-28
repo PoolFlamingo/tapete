@@ -41,7 +41,7 @@ function ActivePlane() {
 		>
 			<PanelHeader
 				title={t("Active plane")}
-				subtitle={t("{cuantos} in the deck", { cuantos: inDeck })}
+				subtitle={t("{count} in the deck", { count: inDeck })}
 				collapsible={mobile}
 				collapsed={mobile && collapsed}
 				onCollapse={setCollapsed}
@@ -83,7 +83,7 @@ function ActivePlane() {
 					<p className="text-center text-[10px] text-white/60">
 						{rolls === 0
 							? t("The next roll is free.")
-							: t("The next roll costs {coste}.", { coste: rolls })}
+							: t("The next roll costs {cost}.", { cost: rolls })}
 					</p>
 				</>
 			)}

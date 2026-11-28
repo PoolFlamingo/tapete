@@ -83,7 +83,7 @@ function onNetNotice(a: NetNotice) {
 					? standaloneTranslation(
 							markForTranslation("You are now the host: the game goes on with your copy."),
 						)
-					: standaloneTranslation(markForTranslation("{nombre} is the new host."), {
+					: standaloneTranslation(markForTranslation("{name} is the new host."), {
 							nombre: useTable.getState().players[a.player]?.name ?? "?",
 						}),
 			);

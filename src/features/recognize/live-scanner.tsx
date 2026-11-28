@@ -146,7 +146,7 @@ function Content() {
 		: !isOpen
 			? t("Opening the camera…")
 			: latest
-				? t("Recognised: {carta}", { carta: latest })
+				? t("Recognised: {card}", { card: latest })
 				: viewing?.isReading
 					? t("Reading…")
 					: viewing?.corners

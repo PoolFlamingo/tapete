@@ -126,7 +126,7 @@ export function BoardSelector() {
 										}}
 									/>
 									<span className="max-w-32 truncate font-medium">
-										{id === me ? t("{nombre} (you)", { nombre: j.name }) : j.name}
+										{id === me ? t("{name} (you)", { name: j.name }) : j.name}
 									</span>
 									{netRole !== null && <LatencyBadge id={id} />}
 									{originals[id] && (
@@ -136,9 +136,9 @@ export function BoardSelector() {
 										<span
 											role="img"
 											className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold tabular-nums"
-											aria-label={t("Attacks on {nombre}: {cuantos}", {
-												nombre: j.name,
-												cuantos: attackers,
+											aria-label={t("Attacks on {name}: {count}", {
+												name: j.name,
+												count: attackers,
 											})}
 										>
 											<Icon icon="game-icons:crossed-swords" className="size-3" />
@@ -166,10 +166,10 @@ export function BoardSelector() {
 							</ContextualContent>
 						</ContextMenu>
 						{isTargeting && viewing !== id && (
-							<WithTooltip content={t("See {nombre}'s board", { nombre: j.name })}>
+							<WithTooltip content={t("See {name}'s board", { name: j.name })}>
 								<button
 									type="button"
-									aria-label={t("See {nombre}'s board", { nombre: j.name })}
+									aria-label={t("See {name}'s board", { name: j.name })}
 									onClick={() => void viewPlayer(id)}
 									className="flex w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20"
 								>
@@ -183,8 +183,8 @@ export function BoardSelector() {
 			<ConfirmDialog
 				isOpen={toKick !== null}
 				onClose={() => setToKick(null)}
-				title={t("Remove {nombre}?", {
-					nombre: toKick !== null ? (players[toKick]?.name ?? "") : "",
+				title={t("Remove {name}?", {
+					name: toKick !== null ? (players[toKick]?.name ?? "") : "",
 				})}
 				description={t("They will be eliminated from the game and won't be able to rejoin it.")}
 				action={t("Kick##player")}
@@ -235,12 +235,12 @@ export function ConnectionNotice() {
 			) : appearance === "reconectando" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
-					{t("Reconnecting to the host… (attempt {intento})", { intento: attempt })}
+					{t("Reconnecting to the host… (attempt {attempt})", { attempt: attempt })}
 				</>
 			) : appearance === "buscando" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
-					{t("The host isn't coming back: trying {nombre}…", { nombre: name ?? "?" })}
+					{t("The host isn't coming back: trying {name}…", { name: name ?? "?" })}
 				</>
 			) : appearance === "perdida" ? (
 				<>
@@ -259,8 +259,8 @@ export function ConnectionNotice() {
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t(
-						"Waiting for more than half of the players ({conectados} of {total}): until then, nobody can play.",
-						{ conectados: majority?.connected ?? 0, total: majority?.total ?? 0 },
+						"Waiting for more than half of the players ({connected} of {total}): until then, nobody can play.",
+						{ connected: majority?.connected ?? 0, total: majority?.total ?? 0 },
 					)}
 					<Button size="sm" variant="secondary" onClick={() => void leave(false)}>
 						{t("Exit")}

@@ -626,7 +626,7 @@ export function ActiveFilters() {
 	if (f.format)
 		chips.push({
 			key: "fmt",
-			content: t("Legal in {f}", { f: FORMATS[f.format] ?? f.format }),
+			content: t("Legal in {format}", { format: FORMATS[f.format] ?? f.format }),
 			remove: () => updateFilters({ format: null }),
 		});
 	if (f.language) {

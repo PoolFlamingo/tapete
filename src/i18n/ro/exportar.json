@@ -20,10 +20,10 @@
 		"few": "PDF salvat ({n} pagini)",
 		"other": "PDF salvat ({n} de pagini)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF salvat în {f} fișiere ({n} pagină)",
-		"few": "PDF salvat în {f} fișiere ({n} pagini)",
-		"other": "PDF salvat în {f} fișiere ({n} de pagini)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF salvat în {files} fișiere ({n} pagină)",
+		"few": "PDF salvat în {files} fișiere ({n} pagini)",
+		"other": "PDF salvat în {files} fișiere ({n} de pagini)"
 	},
 	"duplex-calibration": "calibrare-duplex",
 	"Correct with measurements": "Corectează cu măsurătorile",
@@ -106,7 +106,7 @@
 	"No presets": "Fără presetări",
 	"e.g. Brother HL-L2350": "de ex. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "Pachetul nu are cărți de pus în listă.",
-	"List copied ({formato})": "Listă copiată ({formato})",
+	"List copied ({format})": "Listă copiată ({format})",
 	"Download for MTGO": "Descarcă pentru MTGO",
 	"List saved for MTGO": "Listă salvată pentru MTGO",
 	"More ways to export": "Alte moduri de export",

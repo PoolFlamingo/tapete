@@ -209,8 +209,8 @@ export function LocalGameDialog({
 										<SortableRow
 											key={i}
 											i={i}
-											label={t("Move {jugador}", {
-												jugador: a.name.trim() || `${t("Player")} ${i + 1}`,
+											label={t("Move {player}", {
+												player: a.name.trim() || `${t("Player")} ${i + 1}`,
 											})}
 											alMover={seatButtons(seats.length, i, reorder)}
 										>
@@ -307,9 +307,9 @@ export function LocalGameDialog({
 							<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 								<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 								{t(
-									"{jugadores}: their deck has more than 100 cards and Commander is played with 100. Make a list with the commander and 99 more.",
+									"{players}: their deck has more than 100 cards and Commander is played with 100. Make a list with the commander and 99 more.",
 									{
-										jugadores: seats
+										players: seats
 											.map((a, i) => (noList(a) ? seatName(i) : null))
 											.filter(Boolean)
 											.join(", "),

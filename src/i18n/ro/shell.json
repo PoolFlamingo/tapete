@@ -19,7 +19,7 @@
 	"Close Tapete?": "Închizi Tapete?",
 	"If you close now, this is lost or interrupted:": "Dacă închizi acum, se pierde sau se întrerupe:",
 	"The card you're designing has unsaved changes.": "Cartea pe care o proiectezi are modificări nesalvate.",
-	"A job is running ({fase}).": "O lucrare este în desfășurare ({fase}).",
+	"A job is running ({phase}).": "O lucrare este în desfășurare ({phase}).",
 	"A job is running.": "O lucrare este în desfășurare.",
 	"An update is being downloaded or installed.": "Se descarcă sau se instalează o actualizare.",
 	"A process is running in an open window.": "Un proces este în desfășurare într-o fereastră deschisă.",

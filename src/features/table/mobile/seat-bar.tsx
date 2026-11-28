@@ -131,7 +131,7 @@ export function SeatBar() {
 										/>
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">
 											<span className="truncate font-medium">
-												{id === me && online ? t("{nombre} (you)", { nombre: j.name }) : j.name}
+												{id === me && online ? t("{name} (you)", { name: j.name }) : j.name}
 											</span>
 											{/* Below the name, so as not to take room from it in this very narrow bar. */}
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
@@ -157,9 +157,9 @@ export function SeatBar() {
 													<span
 														role="img"
 														className="ml-auto flex items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold text-white"
-														aria-label={t("Attacks on {nombre}: {cuantos}", {
-															nombre: j.name,
-															cuantos: attackers,
+														aria-label={t("Attacks on {name}: {count}", {
+															name: j.name,
+															count: attackers,
 														})}
 													>
 														<Icon icon="game-icons:crossed-swords" className="size-3" />
@@ -172,7 +172,7 @@ export function SeatBar() {
 									{isTargeting && viewing !== id && (
 										<button
 											type="button"
-											aria-label={t("See {nombre}'s board", { nombre: j.name })}
+											aria-label={t("See {name}'s board", { name: j.name })}
 											onClick={() => void viewPlayer(id)}
 											className="flex w-9 shrink-0 items-center justify-center rounded-lg bg-white/10"
 										>

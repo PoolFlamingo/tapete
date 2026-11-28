@@ -57,10 +57,10 @@ function useTurnText(): (q: ActivePlayerInfo) => string {
 		q.starting
 			? q.mine
 				? t("You go first")
-				: t("{quien} goes first", { quien: q.name })
+				: t("{who} goes first", { who: q.name })
 			: q.mine
 				? t("Your turn")
-				: t("{quien}'s turn", { quien: q.name });
+				: t("{who}'s turn", { who: q.name });
 }
 
 /**

@@ -114,7 +114,7 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 				.setCards((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
 			useUi
 				.getState()
-				.announce(t("{n} × {carta} added", { n: freshCards.length, carta: base.meta.name }));
+				.announce(t("{n} × {card} added", { n: freshCards.length, card: base.meta.name }));
 			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));
@@ -147,7 +147,7 @@ function Content({ at: en, slot: hole, change }: { at?: number; slot?: string; c
 						: x,
 				),
 			);
-			useUi.getState().announce(t("Changed to {carta}", { carta: base.meta.name }));
+			useUi.getState().announce(t("Changed to {card}", { card: base.meta.name }));
 			useUi.getState().open(null);
 		} catch (e) {
 			toast.error(message(e));

@@ -113,7 +113,7 @@ function Content({ id }: { id: string }) {
 				i === 0 ? base : { ...base, id: newId() },
 			);
 			useDeck.getState().setCards((cs) => insertCards(cs, fresh));
-			toast.success(t("{n} × {carta} added", { n: fresh.length, carta: base.meta.name }));
+			toast.success(t("{n} × {card} added", { n: fresh.length, card: base.meta.name }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {

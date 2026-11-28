@@ -155,7 +155,7 @@ function Content({ card }: { card: DeckCard }) {
 	return (
 		<AdaptiveDialog className="flex max-h-[92vh] flex-col sm:max-w-4xl">
 			<DialogHeader>
-				<DialogTitle>{t("Edit {carta}", { carta: card.meta.name || t("card") })}</DialogTitle>
+				<DialogTitle>{t("Edit {card}", { card: card.meta.name || t("card") })}</DialogTitle>
 			</DialogHeader>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
 				{/* On mobile the card sits at the top, small, and the sliders scroll below it. */}

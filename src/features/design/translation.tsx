@@ -102,8 +102,8 @@ export function SuggestedTranslation({
 			{!s && (
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Searches Scryfall for the same sentences on other cards that are printed in {idioma} and suggests their official text. It takes a while: one search per sentence.",
-						{ idioma: name },
+						"Searches Scryfall for the same sentences on other cards that are printed in {language} and suggests their official text. It takes a while: one search per sentence.",
+						{ language: name },
 					)}
 				</p>
 			)}
@@ -149,7 +149,7 @@ export function SuggestedTranslation({
 								className="self-end"
 								onClick={() => applyRules(s.rules)}
 							>
-								{t("Use as rules in {idioma}", { idioma: name })}
+								{t("Use as rules in {language}", { language: name })}
 							</Button>
 						</>
 					)}

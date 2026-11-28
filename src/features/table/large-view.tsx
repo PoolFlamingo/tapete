@@ -103,19 +103,22 @@ export function LargeView() {
 					</div>
 					{c.pt.fixed && (
 						<span className="text-white/70">
-							{t("Set to {f}/{r}", { f: c.pt.fixed[0], r: c.pt.fixed[1] })}
+							{t("Set to {power}/{toughness}", { power: c.pt.fixed[0], toughness: c.pt.fixed[1] })}
 						</span>
 					)}
 					{(c.pt.others[0] !== 0 || c.pt.others[1] !== 0) && (
 						<span className="text-white/70">
-							{t("Other bonuses: {f}/{r}", { f: c.pt.others[0], r: c.pt.others[1] })}
+							{t("Other bonuses: {power}/{toughness}", {
+								power: c.pt.others[0],
+								toughness: c.pt.others[1],
+							})}
 						</span>
 					)}
 					{(c.pt.untilEndOfTurn[0] !== 0 || c.pt.untilEndOfTurn[1] !== 0) && (
 						<span className="text-white/70">
-							{t("Until end of turn: {f}/{r}", {
-								f: c.pt.untilEndOfTurn[0],
-								r: c.pt.untilEndOfTurn[1],
+							{t("Until end of turn: {power}/{toughness}", {
+								power: c.pt.untilEndOfTurn[0],
+								toughness: c.pt.untilEndOfTurn[1],
 							})}
 						</span>
 					)}
@@ -146,16 +149,16 @@ export function LargeView() {
 			{c.returnTo !== null && (
 				<span className="flex items-center gap-1 text-amber-300">
 					<Icon icon="lucide:clock" className="size-3" />
-					{t("Returns to {quien} at end of turn", {
-						quien: players[c.returnTo]?.name ?? "",
+					{t("Returns to {who} at end of turn", {
+						who: players[c.returnTo]?.name ?? "",
 					})}
 				</span>
 			)}
 			{c.controller !== c.owner && (
 				<span className="text-rose-300">
-					{t("Controlled by {quien}; owned by {dueno}", {
-						quien: players[c.controller]?.name ?? "",
-						dueno: players[c.owner]?.name ?? "",
+					{t("Controlled by {who}; owned by {owner}", {
+						who: players[c.controller]?.name ?? "",
+						owner: players[c.owner]?.name ?? "",
 					})}
 				</span>
 			)}

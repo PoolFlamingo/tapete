@@ -15,7 +15,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "At this zoom the card's footer (artist and copyright) is cropped.",
 	"Contrast": "Contrast",
 	"Fade##faded": "Fade",
-	"Edit {carta}": "Edit {carta}",
+	"Edit {card}": "Edit {card}",
 	"Horizontal framing": "Horizontal framing",
 	"Vertical framing": "Vertical framing",
 	"Exposure": "Exposure",
@@ -41,23 +41,23 @@
 		"one": "{n} result",
 		"other": "{n} results"
 	},
-	"{n} × {carta} added": "{n} × {carta} added",
+	"{n} × {card} added": "{n} × {card} added",
 	"Any language": "Any language",
 	"Low-resolution scan": "Low-resolution scan",
 	"Current: {set} {num}": "Current: {set} {num}",
-	"Change printing of {carta}": "Change printing of {carta}",
+	"Change printing of {card}": "Change printing of {card}",
 	"No printings match those filters.": "No printings match those filters.",
 	"Replace all {n} copies": {
 		"one": "Replace {n} copy",
 		"other": "Replace all {n} copies"
 	},
 	"Replace only this one": "Replace only this one",
-	"Printing changed on every copy of {carta}": "Printing changed on every copy of {carta}",
+	"Printing changed on every copy of {card}": "Printing changed on every copy of {card}",
 	"Printing changed": "Printing changed",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Token Scryfall doesn't have (Cockatrice token database)",
 	"Change card": "Change card",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Search for the card that replaces this one. Double-click to change only this copy.",
 	"Change": "Change",
 	"Change all copies": "Change all copies",
-	"Changed to {carta}": "Changed to {carta}"
+	"Changed to {card}": "Changed to {card}"
 }

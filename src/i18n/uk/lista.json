@@ -16,7 +16,7 @@
 	"There are no unlocked Scryfall cards": "Немає незакріплених карт зі Scryfall",
 	"Deck back changed": "Сорочку колоди змінено",
 	"Generic back restored": "Відновлено стандартну сорочку",
-	"Not found: {nombres}": "Не знайдено: {nombres}",
+	"Not found: {names}": "Не знайдено: {names}",
 	"{n} cards added": {
 		"one": "Додано {n} карту",
 		"few": "Додано {n} карти",
@@ -119,7 +119,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "Фішки, які створюють карти колоди (зокрема привʼязані власні) і яких у ній ще немає. Зніміть позначку з непотрібних.",
 	"Looking for tokens…": "Пошук фішок…",
 	"No tokens are missing.": "Усі фішки на місці.",
-	"{ficha}: created by {carta}": "{ficha}: створює {carta}",
+	"{token}: created by {card}": "{token}: створює {card}",
 	"{n} tokens added": {
 		"one": "Додано {n} фішку",
 		"few": "Додано {n} фішки",

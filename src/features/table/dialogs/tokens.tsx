@@ -109,8 +109,8 @@ export function TokensDialog({ to: initialRecipient }: { to?: PlayerId }) {
 					<DialogDescription>
 						{recipient === me
 							? t("It appears on your battlefield. Click the one you want to create.")
-							: t("It appears on {quien}'s battlefield. Click the one you want to create.", {
-									quien: players[recipient]?.name ?? "",
+							: t("It appears on {who}'s battlefield. Click the one you want to create.", {
+									who: players[recipient]?.name ?? "",
 								})}
 					</DialogDescription>
 				</DialogHeader>

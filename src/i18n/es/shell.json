@@ -19,7 +19,7 @@
 	"Close Tapete?": "¿Cerrar Tapete?",
 	"If you close now, this is lost or interrupted:": "Si cierras ahora, esto se pierde o se interrumpe:",
 	"The card you're designing has unsaved changes.": "Hay cambios sin guardar en la carta que estás diseñando.",
-	"A job is running ({fase}).": "Hay un trabajo en marcha ({fase}).",
+	"A job is running ({phase}).": "Hay un trabajo en marcha ({phase}).",
 	"A job is running.": "Hay un trabajo en marcha.",
 	"An update is being downloaded or installed.": "Se está descargando o instalando una actualización.",
 	"A process is running in an open window.": "Hay un proceso en marcha en una ventana abierta.",

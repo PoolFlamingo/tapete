@@ -19,7 +19,7 @@
 	"Close Tapete?": "Tapete sluiten?",
 	"If you close now, this is lost or interrupted:": "Als je nu sluit, gaat dit verloren of wordt het afgebroken:",
 	"The card you're designing has unsaved changes.": "De kaart die je ontwerpt heeft niet-opgeslagen wijzigingen.",
-	"A job is running ({fase}).": "Er loopt een taak ({fase}).",
+	"A job is running ({phase}).": "Er loopt een taak ({phase}).",
 	"A job is running.": "Er loopt een taak.",
 	"An update is being downloaded or installed.": "Er wordt een update gedownload of geïnstalleerd.",
 	"A process is running in an open window.": "Er loopt een proces in een open venster.",

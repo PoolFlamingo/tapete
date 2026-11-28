@@ -285,7 +285,7 @@ function PlayerMenu({
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(t("Damage from {nombre}", { nombre: c.origin?.name ?? "" }), 1, (n) =>
+										askNumber(t("Damage from {name}", { name: c.origin?.name ?? "" }), 1, (n) =>
 											perform({
 												type: "commanderDamage",
 												player: player,

@@ -47,7 +47,7 @@ export function LibraryMenu({ player, children }: { player: PlayerId; children: 
 			<ContextualContent className="w-64 text-xs">
 				{isOthers && (
 					<ContextMenuLabel className="text-xs">
-						{t("{quien}'s library", { quien: name })}
+						{t("{who}'s library", { who: name })}
 					</ContextMenuLabel>
 				)}
 				<ContextMenuItem onSelect={() => op.drawCards(1, player)}>
@@ -397,9 +397,7 @@ export function OtherHandMenu({ player, children }: { player: PlayerId; children
 		<ContextMenu>
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
-				<ContextMenuLabel className="text-xs">
-					{t("{quien}'s hand", { quien: name })}
-				</ContextMenuLabel>
+				<ContextMenuLabel className="text-xs">{t("{who}'s hand", { who: name })}</ContextMenuLabel>
 				<ContextMenuItem onSelect={() => op.lookAtHand(player, !looking)}>
 					{looking ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
 					{looking ? t("Stop looking at their hand") : t("Look at their hand")}

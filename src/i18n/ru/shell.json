@@ -19,7 +19,7 @@
 	"Close Tapete?": "Закрыть Tapete?",
 	"If you close now, this is lost or interrupted:": "Если вы закроете сейчас, это будет потеряно или прервано:",
 	"The card you're designing has unsaved changes.": "В карте, которую вы оформляете, есть несохранённые изменения.",
-	"A job is running ({fase}).": "Выполняется задача ({fase}).",
+	"A job is running ({phase}).": "Выполняется задача ({phase}).",
 	"A job is running.": "Выполняется задача.",
 	"An update is being downloaded or installed.": "Загружается или устанавливается обновление.",
 	"A process is running in an open window.": "В открытом окне выполняется процесс.",

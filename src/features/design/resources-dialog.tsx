@@ -114,7 +114,7 @@ function Content() {
 			const path = filePaths?.[0];
 			if (!path) return;
 			const p = await call("pack_import", { path: path });
-			useUi.getState().announce(t("Pack “{nombre}” imported", { nombre: p.name }));
+			useUi.getState().announce(t("Pack “{name}” imported", { name: p.name }));
 		});
 
 	const refreshSymbols = async () => {
@@ -283,8 +283,8 @@ function Content() {
 											{p.imported ? p.name : t("Tapete (built-in)")}
 										</div>
 										<div className="truncate text-[10px] text-muted-foreground">
-											{t("Styles: {estilos}", {
-												estilos: p.styles
+											{t("Styles: {styles}", {
+												styles: p.styles
 													.map((e) => {
 														const known = STYLES.find((x) => x.value === e);
 														return known ? t(known.label) : e;
@@ -341,7 +341,7 @@ function Content() {
 									<div className="font-medium">{t("{n} symbols", { n: symbols.loaded })}</div>
 									{date && (
 										<div className="text-[11px] text-muted-foreground">
-											{t("Downloaded on {fecha}", { fecha: date })}
+											{t("Downloaded on {date}", { date: date })}
 										</div>
 									)}
 								</>
@@ -493,7 +493,7 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 				useUi.getState().announce(t("Deck back changed"));
 			} else {
 				useDeck.getState().setCards((c) => insertCards(c, [customCard(img, current.name)]));
-				useUi.getState().announce(t("“{nombre}” added to the deck", { nombre: current.name }));
+				useUi.getState().announce(t("“{name}” added to the deck", { name: current.name }));
 			}
 		} catch (e) {
 			toast.error(message(e));

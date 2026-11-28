@@ -6,7 +6,7 @@
 //! database. The messages stay on the server until the app opens and collects them as usual (the
 //! loop of `sync_now.rs`); that is why a notification from here is never lost or duplicated in the
 //! conversation. It is decrypted only to know whether it is a message or an invitation: the
-//! notification is "Message from <apodo>", **never** the text.
+//! notification is "Message from <nickname>", **never** the text.
 //!
 //! What is shared with the app, in `app_data_dir/friends/` (see `data_folders`):
 //! - `notification-texts.json`: the already translated texts the screen sends (`friends_texts`). Rust
@@ -210,8 +210,8 @@ mod tests {
     fn texts() -> NoticeTexts {
         NoticeTexts {
             title: "Tapete".into(),
-            message_from: "Mensaje de {apodo}".into(),
-            invitation_from: "{apodo} te invita a una partida".into(),
+            message_from: "Mensaje de {nickname}".into(),
+            invitation_from: "{nickname} te invita a una partida".into(),
         }
     }
 

@@ -108,9 +108,9 @@ export function TokensDialog() {
 								<ul className="flex flex-col gap-0.5 px-1.5 text-[11px] text-muted-foreground">
 									{proposals.map((p) => (
 										<li key={p.card.id} className="truncate">
-											{t("{ficha}: created by {carta}", {
-												ficha: p.card.typeLine ?? p.card.name,
-												carta: p.createdBy,
+											{t("{token}: created by {card}", {
+												token: p.card.typeLine ?? p.card.name,
+												card: p.createdBy,
 											})}
 										</li>
 									))}

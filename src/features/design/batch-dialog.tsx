@@ -162,7 +162,7 @@ function Content() {
 					<div className="flex flex-col gap-1.5">
 						<Progress value={(progress.doneCount * 100) / Math.max(1, progress.total)} />
 						<span className="text-[11px] text-muted-foreground">
-							{t("{hechas} of {total}", { hechas: progress.doneCount, total: progress.total })}
+							{t("{done} of {total}", { done: progress.doneCount, total: progress.total })}
 						</span>
 					</div>
 				)}

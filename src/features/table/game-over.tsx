@@ -84,7 +84,7 @@ export function GameOver() {
 						? seats.length > 1
 							? t("Draw##tie")
 							: t("The opponent won")
-						: t("{quien} won", { quien: winners.join(", ") })}
+						: t("{who} won", { who: winners.join(", ") })}
 				</h2>
 				<p className="text-xs text-muted-foreground">{t(how)}</p>
 				{/* With many players and a short screen (a phone sideways), the summary scrolls. */}
@@ -99,7 +99,7 @@ export function GameOver() {
 										<div key={p.player} className="flex items-center justify-between gap-2">
 											<span className="flex min-w-0 items-center gap-1.5">
 												<span className="w-16 shrink-0 text-left whitespace-nowrap text-muted-foreground tabular-nums">
-													{t("Place {puesto}", { puesto: p.placing })}
+													{t("Place {place}", { place: p.placing })}
 												</span>
 												<span
 													className="size-2.5 shrink-0 rounded-full"
@@ -112,9 +112,9 @@ export function GameOver() {
 													? t("Still standing")
 													: p.by === null
 														? t("Out in round {r}", { r: p.round })
-														: t("Out in round {r}, by {quien}", {
+														: t("Out in round {r}, by {who}", {
 																r: p.round,
-																quien: name(p.by),
+																who: name(p.by),
 															})}
 											</span>
 										</div>
@@ -124,18 +124,18 @@ export function GameOver() {
 						)}
 						{summary && (
 							<p className="text-[11px] text-muted-foreground tabular-nums">
-								{t("Rounds: {rondas} · Duration: {duracion}", {
-									rondas: summary.rounds,
-									duracion: formatDuration(summary.durationMs),
+								{t("Rounds: {rounds} · Duration: {duration}", {
+									rounds: summary.rounds,
+									duration: formatDuration(summary.durationMs),
 								})}
 							</p>
 						)}
 						{state && (
 							<div className="flex w-full flex-col gap-1 rounded-lg border bg-background/40 p-2 text-xs">
 								<span className="text-muted-foreground">
-									{t("Best of {total}: game {actual}", {
+									{t("Best of {total}: game {current}", {
 										total: state.bestOf,
-										actual: state.plays,
+										current: state.plays,
 									})}
 								</span>
 								<span className="flex flex-wrap justify-center gap-x-4 gap-y-0.5 tabular-nums">
@@ -149,8 +149,8 @@ export function GameOver() {
 									<b className="text-primary">
 										{state.winners.length === 0
 											? t("The match ends in a draw")
-											: t("{quien} wins the match", {
-													quien: state.winners.map(name).join(", "),
+											: t("{who} wins the match", {
+													who: state.winners.map(name).join(", "),
 												})}
 									</b>
 								)}

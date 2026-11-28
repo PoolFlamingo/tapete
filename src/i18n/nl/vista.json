@@ -24,7 +24,7 @@
 	"You can undo with Ctrl+Z.": "Ongedaan maken kan met Ctrl+Z.",
 	"All": "Alle",
 	"Show backs": "Achterkanten tonen",
-	"{papel} preview": "Voorbeeld {papel}",
+	"{paper} preview": "Voorbeeld {paper}",
 	"{n} double-faced cards without duplex: their other face isn't printed (turn on “Interleaved DFC pairs” or duplex).": {
 		"one": "{n} dubbelzijdige kaart zonder duplex: de andere kant wordt niet geprint (zet ‘DFC-paren afwisselen’ of duplex aan).",
 		"other": "{n} dubbelzijdige kaarten zonder duplex: de andere kant wordt niet geprint (zet ‘DFC-paren afwisselen’ of duplex aan)."
@@ -33,14 +33,14 @@
 		"one": "{n} kaart zonder achterkant: het deck heeft geen standaardachterkant.",
 		"other": "{n} kaarten zonder achterkant: het deck heeft geen standaardachterkant."
 	},
-	"{papel} landscape": "{papel} liggend",
+	"{paper} landscape": "{paper} liggend",
 	"Delete the cards on this page?": "Kaarten op deze pagina verwijderen?",
 	"Change back": "Achterkant wijzigen",
 	"Export image": "Afbeelding exporteren",
 	"Front…": "Voorkant…",
 	"back": "achterkant",
 	"Back…": "Achterkant…",
-	"Image saved: {nombre}": "Afbeelding opgeslagen: {nombre}",
+	"Image saved: {name}": "Afbeelding opgeslagen: {name}",
 	"PNG, JPEG, WebP, TIFF or BMP, by the file name's extension. At the PDF quality's DPI and without bleed.": "PNG, JPEG, WebP, TIFF of BMP, volgens de extensie van de bestandsnaam. Met de DPI van de PDF-kwaliteit en zonder afloop.",
 	"Change printing": "Andere druk",
 	"Unlock##unpin": "Losmaken",

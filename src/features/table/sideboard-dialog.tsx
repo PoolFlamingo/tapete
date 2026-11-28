@@ -149,22 +149,22 @@ export function SideboardDialog({ onClose }: { onClose: () => void }) {
 				{from && (
 					<div className="grid grid-cols-2 gap-2.5">
 						<CardColumn
-							title={t("Deck ({cuantas})", {
-								cuantas: from.deck.reduce((a, g) => a + g.ids.length, 0),
+							title={t("Deck ({count})", {
+								count: from.deck.reduce((a, g) => a + g.ids.length, 0),
 							})}
 							groups={from.deck}
 							count={change.leaves}
 							onTouch={(name, delta, max) => changeCount("leaves", name, delta, max)}
-							label={(card) => t("Take {carta} out of the deck", { carta: card })}
+							label={(card) => t("Take {card} out of the deck", { card: card })}
 						/>
 						<CardColumn
-							title={t("Sideboard ({cuantas})", {
-								cuantas: from.sideboard.reduce((a, g) => a + g.ids.length, 0),
+							title={t("Sideboard ({count})", {
+								count: from.sideboard.reduce((a, g) => a + g.ids.length, 0),
 							})}
 							groups={from.sideboard}
 							count={change.enters}
 							onTouch={(name, delta, max) => changeCount("enters", name, delta, max)}
-							label={(card) => t("Put {carta} into the deck", { carta: card })}
+							label={(card) => t("Put {card} into the deck", { card: card })}
 							empty={t("There are no cards in the sideboard.")}
 						/>
 					</div>
@@ -176,13 +176,13 @@ export function SideboardDialog({ onClose }: { onClose: () => void }) {
 					)}
 				>
 					{isValidSideboarding(change)
-						? t("{sale} out, {entra} in.", {
-								sale: total(change.leaves),
-								entra: total(change.enters),
+						? t("{out} out, {in} in.", {
+								out: total(change.leaves),
+								in: total(change.enters),
 							})
-						: t("The same number of cards must come out and go in ({sale} out, {entra} in).", {
-								sale: total(change.leaves),
-								entra: total(change.enters),
+						: t("The same number of cards must come out and go in ({out} out, {in} in).", {
+								out: total(change.leaves),
+								in: total(change.enters),
 							})}
 				</p>
 				{isGuest && (
@@ -198,7 +198,7 @@ export function SideboardDialog({ onClose }: { onClose: () => void }) {
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
 						)}
-						{isGuest ? t("Save") : t("Start game {siguiente}", { siguiente: next })}
+						{isGuest ? t("Save") : t("Start game {next}", { next: next })}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

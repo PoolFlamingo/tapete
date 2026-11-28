@@ -24,7 +24,7 @@
 	"You can undo with Ctrl+Z.": "You can undo with Ctrl+Z.",
 	"All": "All",
 	"Show backs": "Show backs",
-	"{papel} preview": "{papel} preview",
+	"{paper} preview": "{paper} preview",
 	"{n} double-faced cards without duplex: their other face isn't printed (turn on “Interleaved DFC pairs” or duplex).": {
 		"one": "{n} double-faced card without duplex: its other face isn't printed (turn on “Interleaved DFC pairs” or duplex).",
 		"other": "{n} double-faced cards without duplex: their other face isn't printed (turn on “Interleaved DFC pairs” or duplex)."
@@ -33,14 +33,14 @@
 		"one": "{n} card without a back: the deck has no default back.",
 		"other": "{n} cards without a back: the deck has no default back."
 	},
-	"{papel} landscape": "{papel} landscape",
+	"{paper} landscape": "{paper} landscape",
 	"Delete the cards on this page?": "Delete the cards on this page?",
 	"Change back": "Change back",
 	"Export image": "Export image",
 	"Front…": "Front…",
 	"back": "back",
 	"Back…": "Back…",
-	"Image saved: {nombre}": "Image saved: {nombre}",
+	"Image saved: {name}": "Image saved: {name}",
 	"PNG, JPEG, WebP, TIFF or BMP, by the file name's extension. At the PDF quality's DPI and without bleed.": "PNG, JPEG, WebP, TIFF or BMP, by the file name's extension. At the PDF quality's DPI and without bleed.",
 	"Change printing": "Change printing",
 	"Unlock##unpin": "Unlock",

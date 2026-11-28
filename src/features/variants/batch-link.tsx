@@ -271,8 +271,8 @@ function Content({ ids, selectionOnly }: { ids?: string[]; selectionOnly: boolea
 						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-primary" />
 						<span className="flex-1">
 							{phase === "leyendo"
-								? t("Reading {h} of {n}", { h: progress.hechas, n: progress.total })
-								: t("Linking {h} of {n}", { h: progress.hechas, n: progress.total })}
+								? t("Reading {done} of {n}", { done: progress.hechas, n: progress.total })
+								: t("Linking {done} of {n}", { done: progress.hechas, n: progress.total })}
 						</span>
 						{phase === "leyendo" && (
 							<span className="font-mono text-[11px] text-muted-foreground">

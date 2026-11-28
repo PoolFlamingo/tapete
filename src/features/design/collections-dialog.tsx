@@ -316,7 +316,7 @@ function Content() {
 			<ConfirmDialog
 				isOpen={!!deletion}
 				onClose={() => setDeletion(null)}
-				title={t("Delete the collection “{nombre}”?", { nombre: deletion?.name ?? "" })}
+				title={t("Delete the collection “{name}”?", { name: deletion?.name ?? "" })}
 				description={t("Its cards keep their design, but go back to the default frame and footer.")}
 				action={t("Delete")}
 				destructive
@@ -639,7 +639,7 @@ function Editor({
 			/>
 			{designLang !== "es" && designLang !== "en" && (
 				<FooterTemplateField
-					label={t("Footer template ({idioma})", { idioma: languageInfo(designLang).native })}
+					label={t("Footer template ({language})", { language: languageInfo(designLang).native })}
 					value={
 						hasLanguage(c.footerTemplate, designLang)
 							? byLanguage(c.footerTemplate, designLang)

@@ -21,11 +21,11 @@
 		"many": "PDF сохранён ({n} страниц)",
 		"other": "PDF сохранён ({n} страницы)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF сохранён, файлов: {f} ({n} страница)",
-		"few": "PDF сохранён, файлов: {f} ({n} страницы)",
-		"many": "PDF сохранён, файлов: {f} ({n} страниц)",
-		"other": "PDF сохранён, файлов: {f} ({n} страницы)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF сохранён, файлов: {files} ({n} страница)",
+		"few": "PDF сохранён, файлов: {files} ({n} страницы)",
+		"many": "PDF сохранён, файлов: {files} ({n} страниц)",
+		"other": "PDF сохранён, файлов: {files} ({n} страницы)"
 	},
 	"duplex-calibration": "kalibrovka-dupleksa",
 	"Correct with measurements": "Исправить по замерам",
@@ -109,7 +109,7 @@
 	"No presets": "Нет пресетов",
 	"e.g. Brother HL-L2350": "напр. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "В колоде нет карт для списка.",
-	"List copied ({formato})": "Список скопирован ({formato})",
+	"List copied ({format})": "Список скопирован ({format})",
 	"Download for MTGO": "Скачать для MTGO",
 	"List saved for MTGO": "Список для MTGO сохранён",
 	"More ways to export": "Другие способы экспорта",

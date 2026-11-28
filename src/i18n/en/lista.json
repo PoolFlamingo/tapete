@@ -14,7 +14,7 @@
 	"There are no unlocked Scryfall cards": "There are no unlocked Scryfall cards",
 	"Deck back changed": "Deck back changed",
 	"Generic back restored": "Generic back restored",
-	"Not found: {nombres}": "Not found: {nombres}",
+	"Not found: {names}": "Not found: {names}",
 	"{n} cards added": {
 		"one": "{n} card added",
 		"other": "{n} cards added"
@@ -101,7 +101,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.",
 	"Looking for tokens…": "Looking for tokens…",
 	"No tokens are missing.": "No tokens are missing.",
-	"{ficha}: created by {carta}": "{ficha}: created by {carta}",
+	"{token}: created by {card}": "{token}: created by {card}",
 	"{n} tokens added": {
 		"one": "{n} token added",
 		"other": "{n} tokens added"

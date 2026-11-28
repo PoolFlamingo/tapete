@@ -132,7 +132,7 @@ export function SparringButton({ compact = false }: { compact?: boolean }) {
 											</p>
 										</div>
 										<span className="rounded border px-1 font-mono text-[10px]">
-											{t("R{ronda}", { ronda: r.round })}
+											{t("R{round}", { round: r.round })}
 										</span>
 										<span
 											className={cn(

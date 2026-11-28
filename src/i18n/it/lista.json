@@ -15,7 +15,7 @@
 	"There are no unlocked Scryfall cards": "Non ci sono carte di Scryfall non bloccate",
 	"Deck back changed": "Retro del mazzo cambiato",
 	"Generic back restored": "Retro generico ripristinato",
-	"Not found: {nombres}": "Non trovate: {nombres}",
+	"Not found: {names}": "Non trovate: {names}",
 	"{n} cards added": {
 		"one": "{n} carta aggiunta",
 		"many": "{n} carte aggiunte",
@@ -106,7 +106,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "Le pedine create dalle carte del mazzo (anche quelle personali collegate) che non ha ancora. Deseleziona quelle che non vuoi.",
 	"Looking for tokens…": "Ricerca delle pedine…",
 	"No tokens are missing.": "Non manca nessuna pedina.",
-	"{ficha}: created by {carta}": "{ficha}: creata da {carta}",
+	"{token}: created by {card}": "{token}: creata da {card}",
 	"{n} tokens added": {
 		"one": "{n} pedina aggiunta",
 		"many": "{n} pedine aggiunte",

@@ -353,7 +353,7 @@ function SenderView({
 					)}
 					{state.phase === "awaitingReply" && (
 						<WaitingNotice
-							text={t("Waiting for “{nombre}” to choose what to take…", { nombre: who })}
+							text={t("Waiting for “{name}” to choose what to take…", { name: who })}
 						/>
 					)}
 					{state.phase === "preparing" && (
@@ -361,8 +361,8 @@ function SenderView({
 							<div className="flex items-center justify-between">
 								<span className="truncate">
 									{p
-										? t("Preparing “{nombre}” ({i}/{total})", {
-												nombre: p.name,
+										? t("Preparing “{name}” ({i}/{total})", {
+												name: p.name,
 												i: Math.min(p.decksDone + 1, p.decksTotal),
 												total: p.decksTotal,
 											})
@@ -378,8 +378,8 @@ function SenderView({
 							<div className="flex items-center justify-between">
 								<span className="truncate">
 									{p
-										? t("Sending “{nombre}” ({i}/{total})", {
-												nombre: p.name,
+										? t("Sending “{name}” ({i}/{total})", {
+												name: p.name,
 												i: Math.min(p.decksDone + 1, p.decksTotal),
 												total: p.decksTotal,
 											})

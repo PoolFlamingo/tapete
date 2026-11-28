@@ -19,9 +19,9 @@
 		"one": "PDF opgeslagen ({n} pagina)",
 		"other": "PDF opgeslagen ({n} pagina's)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF opgeslagen in {f} bestanden ({n} pagina)",
-		"other": "PDF opgeslagen in {f} bestanden ({n} pagina's)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF opgeslagen in {files} bestanden ({n} pagina)",
+		"other": "PDF opgeslagen in {files} bestanden ({n} pagina's)"
 	},
 	"duplex-calibration": "duplex-kalibratie",
 	"Correct with measurements": "Corrigeren met metingen",
@@ -103,7 +103,7 @@
 	"No presets": "Geen presets",
 	"e.g. Brother HL-L2350": "bijv. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "Het deck heeft geen kaarten om in de lijst te zetten.",
-	"List copied ({formato})": "Lijst gekopieerd ({formato})",
+	"List copied ({format})": "Lijst gekopieerd ({format})",
 	"Download for MTGO": "Downloaden voor MTGO",
 	"List saved for MTGO": "Lijst opgeslagen voor MTGO",
 	"More ways to export": "Meer manieren om te exporteren",

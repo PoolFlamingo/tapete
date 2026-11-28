@@ -292,9 +292,9 @@ export const MiniBoard = memo(function MiniBoard({
 						{attackers > 0 && (
 							<span
 								className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 py-0.5 font-semibold tabular-nums"
-								aria-label={t("Attacks on {nombre}: {cuantos}", {
-									nombre: j.name,
-									cuantos: attackers,
+								aria-label={t("Attacks on {name}: {count}", {
+									name: j.name,
+									count: attackers,
 								})}
 							>
 								<Icon icon="game-icons:crossed-swords" className="size-3" />

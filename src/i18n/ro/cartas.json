@@ -16,7 +16,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "La acest zoom se taie subsolul cărții (artistul și copyrightul).",
 	"Contrast": "Contrast",
 	"Fade##faded": "Decolorare",
-	"Edit {carta}": "Editează {carta}",
+	"Edit {card}": "Editează {card}",
 	"Horizontal framing": "Încadrare orizontală",
 	"Vertical framing": "Încadrare verticală",
 	"Exposure": "Expunere",
@@ -43,11 +43,11 @@
 		"few": "{n} rezultate",
 		"other": "{n} de rezultate"
 	},
-	"{n} × {carta} added": "{n} × {carta} adăugată",
+	"{n} × {card} added": "{n} × {card} adăugată",
 	"Any language": "Orice limbă",
 	"Low-resolution scan": "Scanare la rezoluție mică",
 	"Current: {set} {num}": "Acum: {set} {num}",
-	"Change printing of {carta}": "Schimbă varianta pentru {carta}",
+	"Change printing of {card}": "Schimbă varianta pentru {card}",
 	"No printings match those filters.": "Nu există tipăriri cu aceste filtre.",
 	"Replace all {n} copies": {
 		"one": "Înlocuiește {n} copie",
@@ -55,12 +55,12 @@
 		"other": "Înlocuiește toate cele {n} de copii"
 	},
 	"Replace only this one": "Înlocuiește doar aceasta",
-	"Printing changed on every copy of {carta}": "Varianta a fost schimbată la toate copiile {carta}",
+	"Printing changed on every copy of {card}": "Varianta a fost schimbată la toate copiile {card}",
 	"Printing changed": "Varianta a fost schimbată",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Jeton pe care Scryfall nu îl are (baza de jetoane Cockatrice)",
 	"Change card": "Schimbă cartea",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Caută cartea care o înlocuiește pe aceasta. Dublu clic pentru a schimba doar această copie.",
 	"Change": "Schimbă",
 	"Change all copies": "Schimbă toate copiile",
-	"Changed to {carta}": "Înlocuită cu {carta}"
+	"Changed to {card}": "Înlocuită cu {card}"
 }

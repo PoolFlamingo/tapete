@@ -64,7 +64,7 @@ export function Absentees() {
 						<button
 							key={a.player}
 							type="button"
-							aria-label={t("{quien} is disconnected.", { quien: who })}
+							aria-label={t("{who} is disconnected.", { who: who })}
 							onClick={() => setCollapsedIds(collapsedIds.filter((x) => x !== a.player))}
 							className="flex h-8 items-center gap-1.5 self-end rounded-full border border-amber-500/40 bg-black/85 px-2.5 text-[11px] text-white shadow-lg backdrop-blur-md"
 						>
@@ -80,9 +80,7 @@ export function Absentees() {
 					>
 						<div className="flex items-center gap-2">
 							<Icon icon="lucide:user-x" className="size-3.5 shrink-0 text-amber-400" />
-							<span className="min-w-0 flex-1">
-								{t("{quien} is disconnected.", { quien: who })}
-							</span>
+							<span className="min-w-0 flex-1">{t("{who} is disconnected.", { who: who })}</span>
 							<button
 								type="button"
 								aria-label={t("Collapse the notice")}
@@ -100,8 +98,8 @@ export function Absentees() {
 						{isTheirTurn && !canSkip && (
 							<p className="flex items-center gap-1.5 text-white/70">
 								<Icon icon="lucide:loader-2" className="size-3 animate-spin" />
-								{t("Their turn can be skipped in {segundos} s.", {
-									segundos: Math.max(0, Math.ceil(SKIP_WAIT_MS / 1000) - secs),
+								{t("Their turn can be skipped in {seconds} s.", {
+									seconds: Math.max(0, Math.ceil(SKIP_WAIT_MS / 1000) - secs),
 								})}
 							</p>
 						)}
@@ -111,13 +109,13 @@ export function Absentees() {
 									size="sm"
 									onClick={() => void perform({ type: "skipTurn", player: a.player })}
 								>
-									{t("Skip {quien}'s turn", { quien: who })}
+									{t("Skip {who}'s turn", { who: who })}
 								</Button>
 							) : (
 								next !== null && (
 									<p className="text-white/70">
-										{t("{quien} can skip their turn.", {
-											quien: players[next]?.name ?? "",
+										{t("{who} can skip their turn.", {
+											who: players[next]?.name ?? "",
 										})}
 									</p>
 								)

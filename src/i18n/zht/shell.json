@@ -19,7 +19,7 @@
 	"Close Tapete?": "要關閉 Tapete 嗎？",
 	"If you close now, this is lost or interrupted:": "如果現在關閉，以下內容會遺失或中斷：",
 	"The card you're designing has unsaved changes.": "你正在設計的牌有未儲存的變更。",
-	"A job is running ({fase}).": "有工作正在進行（{fase}）。",
+	"A job is running ({phase}).": "有工作正在進行（{phase}）。",
 	"A job is running.": "有工作正在進行。",
 	"An update is being downloaded or installed.": "正在下載或安裝更新。",
 	"A process is running in an open window.": "開啟的視窗中有程序正在執行。",

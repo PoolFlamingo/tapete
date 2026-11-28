@@ -424,9 +424,9 @@ export function PtDialog({ card }: { card: CardId }) {
 				<DialogHeader>
 					<DialogTitle>{t("Power and toughness")}</DialogTitle>
 					<DialogDescription>
-						{t("Printed: {f}/{r}", {
-							f: c.origin?.info.power ?? "–",
-							r: c.origin?.info.toughness ?? "–",
+						{t("Printed: {power}/{toughness}", {
+							power: c.origin?.info.power ?? "–",
+							toughness: c.origin?.info.toughness ?? "–",
 						})}
 					</DialogDescription>
 				</DialogHeader>

@@ -109,7 +109,7 @@ function RouletteLayer({ rotation: spin }: { rotation: Spin }) {
 							className="max-w-full animate-in truncate rounded-full px-4 py-1.5 text-lg font-semibold text-white shadow-lg duration-300 zoom-in-90 fade-in-0"
 							style={{ background: winner.color }}
 						>
-							{stopInfo?.mine ? t("You go first") : t("{quien} goes first", { quien: winner.name })}
+							{stopInfo?.mine ? t("You go first") : t("{who} goes first", { who: winner.name })}
 						</p>
 					) : (
 						job && (

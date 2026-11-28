@@ -87,8 +87,8 @@ export function FriendNoticeTexts() {
 		void call("friends_texts", {
 			texts: {
 				title: "Tapete",
-				messageFrom: t("Message from {apodo}", { apodo: "{apodo}" }),
-				invitationFrom: t("{apodo} invites you to a game", { apodo: "{apodo}" }),
+				messageFrom: t("Message from {nickname}", { nickname: "{nickname}" }),
+				invitationFrom: t("{nickname} invites you to a game", { nickname: "{nickname}" }),
 			},
 		}).catch(() => {});
 	}, [t]);

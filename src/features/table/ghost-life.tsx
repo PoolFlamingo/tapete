@@ -207,7 +207,7 @@ function StatTracker({
 					</TapHelp>
 				)}
 				{commanders.map(([id, n]) => (
-					<TapHelp key={id} help={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
+					<TapHelp key={id} help={t("Damage from {name}", { name: names[Number(id)] ?? "" })}>
 						<span
 							className={cn(
 								"ml-0.5 flex items-center gap-0.5 text-xs tabular-nums",
@@ -300,7 +300,7 @@ function GhostMenu({
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(t("Damage from {nombre}", { nombre: c.name }), 1, (n) => {
+										askNumber(t("Damage from {name}", { name: c.name }), 1, (n) => {
 											const delta = safeDelta(f.commanderDamage[c.id] ?? 0, n);
 											return perform(
 												other === null

@@ -244,9 +244,12 @@ export function Conversation({
 					className="flex items-center gap-2 rounded-lg border border-amber-500/60 p-2 text-left text-xs"
 				>
 					<Icon icon="lucide:shield-alert" className="size-4 shrink-0 text-amber-500" />
-					{t("{apodo}'s key has changed (did they reinstall the app?). Check the safety number.", {
-						apodo: name,
-					})}
+					{t(
+						"{nickname}'s key has changed (did they reinstall the app?). Check the safety number.",
+						{
+							nickname: name,
+						},
+					)}
 				</button>
 			)}
 			{!friend.keyValid && (

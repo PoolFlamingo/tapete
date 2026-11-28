@@ -20,10 +20,10 @@
 		"many": "PDF salvato ({n} pagine)",
 		"other": "PDF salvato ({n} pagine)"
 	},
-	"PDF saved in {f} files ({n} pages)": {
-		"one": "PDF salvato in {f} file ({n} pagina)",
-		"many": "PDF salvato in {f} file ({n} pagine)",
-		"other": "PDF salvato in {f} file ({n} pagine)"
+	"PDF saved in {files} files ({n} pages)": {
+		"one": "PDF salvato in {files} file ({n} pagina)",
+		"many": "PDF salvato in {files} file ({n} pagine)",
+		"other": "PDF salvato in {files} file ({n} pagine)"
 	},
 	"duplex-calibration": "calibrazione-fronte-retro",
 	"Correct with measurements": "Correggi con le misure",
@@ -106,7 +106,7 @@
 	"No presets": "Nessun preset",
 	"e.g. Brother HL-L2350": "es. Brother HL-L2350",
 	"The deck has no cards to put in the list.": "Il mazzo non ha carte da mettere nella lista.",
-	"List copied ({formato})": "Lista copiata ({formato})",
+	"List copied ({format})": "Lista copiata ({format})",
 	"Download for MTGO": "Scarica per MTGO",
 	"List saved for MTGO": "Lista salvata per MTGO",
 	"More ways to export": "Altri modi di esportare",

@@ -72,9 +72,9 @@
 	"Ongoing": "Fortlaufend",
 	"Average power": "Durchschnittliche Stärke",
 	"Average toughness": "Durchschnittliche Widerstandskraft",
-	"{n} creatures with power {f}": {
-		"one": "{n} Kreatur mit Stärke {f}",
-		"other": "{n} Kreaturen mit Stärke {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} Kreatur mit Stärke {power}",
+		"other": "{n} Kreaturen mit Stärke {power}"
 	},
 	"Subtypes": "Untertypen",
 	"None.": "Keine.",
@@ -87,11 +87,11 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Abgeleitet aus dem Regeltext jeder Karte, also nur ein Richtwert. Eine Karte kann mehrere Funktionen haben. Die Schaltfläche rechts wählt diese Karten im Deck aus.",
 	"None detected.": "Keine erkannt.",
 	"Cards for each role": "Karten je Funktion",
-	"No cards: {f}": "Ohne Karten: {f}",
+	"No cards: {filter}": "Ohne Karten: {filter}",
 	"Select these cards in the deck": "Diese Karten im Deck auswählen",
-	"{n} cards selected: {f}": {
-		"one": "{n} Karte ausgewählt: {f}",
-		"other": "{n} Karten ausgewählt: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "{n} Karte ausgewählt: {filter}",
+		"other": "{n} Karten ausgewählt: {filter}"
 	},
 	"Ramp": "Ramp",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Erzeugt Mana oder bringt Länder ins Spiel (Mana-Artefakte, Mana-Kreaturen, Schätze…).",
@@ -121,9 +121,9 @@
 	"Gives an extra turn.": "Gibt einen zusätzlichen Zug.",
 	"Land destruction": "Landzerstörung",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Zerstört Länder massenhaft, lässt sie opfern oder verhindert, dass sie enttappt werden.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} Karte)",
-		"other": "{f} ({n} Karten)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} Karte)",
+		"other": "{filter} ({n} Karten)"
 	},
 	"Opening hand": "Starthand",
 	"Turn {n}": "Zug {n}",
@@ -132,7 +132,7 @@
 	"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).": "Chance, bis zu einem bestimmten Zug mindestens eine Kopie gezogen zu haben, bei einem Deck mit {n} Karten und einer Starthand von 7 (ohne Mulligan).",
 	"On the play": "Ich beginne",
 	"On the draw": "Gegner beginnt",
-	"{v} cards seen": "{v} Karten gesehen",
+	"{seen} cards seen": "{seen} Karten gesehen",
 	"Hand": "Hand",
 	"Lands in the opening hand": "Länder auf der Starthand",
 	"{n} on average": "{n} im Schnitt",
@@ -145,7 +145,7 @@
 	"Average per card": "Schnitt pro Karte",
 	"Most expensive": "Die teuerste",
 	"No price": "Ohne Preis",
-	"copies with no {m} price": "Kopien ohne Preis bei {m}",
+	"copies with no {currency} price": "Kopien ohne Preis bei {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Scryfall-Preise (Cardmarket in Euro, TCGplayer in Dollar) der gewählten Druckversion, nicht foil. Einmal täglich aktualisiert.",
 	"Copies by price (euros)": "Kopien nach Preis (Euro)",
 	"Cards, from most to least expensive": "Karten, von der teuersten zur günstigsten",
@@ -168,6 +168,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Bis zu drei Game Changer, keine Massenlandzerstörung und keine frühen Zwei-Karten-Kombos.",
 	"Optimized": "Optimiert",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Keine Einschränkungen: mehr als drei Game Changer oder Massenlandzerstörung.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Wegen ihrer Markierung beiseitegelegt (hier nicht gezählt): {v} Designvarianten, {o} optional und {b} im Sideboard.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Wegen ihrer Markierung beiseitegelegt (hier nicht gezählt): {variants} Designvarianten, {optional} optional und {sideboard} im Sideboard.",
 	"{n} copies that act as tokens (not counted here).": "{n} Kopien, die als Spielmarke dienen (hier nicht mitgezählt)."
 }

@@ -52,7 +52,7 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 		>
 			<PanelHeader
 				title={t("Schemes in motion")}
-				subtitle={t("{cuantos} in the deck", { cuantos: inDeck })}
+				subtitle={t("{count} in the deck", { count: inDeck })}
 				collapsible={mobile}
 				collapsed={!show}
 				onCollapse={setCollapsed}

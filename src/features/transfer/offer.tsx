@@ -54,12 +54,12 @@ function DeckTile({
 	const optionName = (o: TransferChoice) =>
 		o === "withProxies"
 			? d.proxies
-				? t("With proxies ({peso})", {
-						peso: `${d.optimized ? "≈ " : ""}${formatBytes(d.size, lang)}`,
+				? t("With proxies ({size})", {
+						size: `${d.optimized ? "≈ " : ""}${formatBytes(d.size, lang)}`,
 					})
-				: t("Receive it ({peso})", { peso: formatBytes(d.size, lang) })
+				: t("Receive it ({size})", { size: formatBytes(d.size, lang) })
 			: o === "originalsOnly"
-				? t("Original cards only ({peso})", { peso: formatBytes(d.originalsSize, lang) })
+				? t("Original cards only ({size})", { size: formatBytes(d.originalsSize, lang) })
 				: t("No");
 	return (
 		<div className={cn("rounded-xl border p-2.5", !accepts && "opacity-70")}>
@@ -147,10 +147,10 @@ function ConflictChoice({
 				<Icon icon="lucide:triangle-alert" className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
 				<div>
 					<div className="font-medium">
-						{t("You already have this deck: “{nombre}”.", { nombre: c.name })}
+						{t("You already have this deck: “{name}”.", { name: c.name })}
 					</div>
 					<div className="text-muted-foreground">
-						{t("Last changed on {fecha}.", { fecha: formatDate(c.updatedAt) })} {who}
+						{t("Last changed on {date}.", { date: formatDate(c.updatedAt) })} {who}
 					</div>
 				</div>
 			</div>

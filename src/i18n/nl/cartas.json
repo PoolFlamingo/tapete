@@ -15,7 +15,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "Met deze zoom wordt de voettekst van de kaart (artiest en copyright) afgesneden.",
 	"Contrast": "Contrast",
 	"Fade##faded": "Vervagen",
-	"Edit {carta}": "{carta} bewerken",
+	"Edit {card}": "{card} bewerken",
 	"Horizontal framing": "Horizontale uitsnede",
 	"Vertical framing": "Verticale uitsnede",
 	"Exposure": "Belichting",
@@ -41,20 +41,20 @@
 		"one": "{n} resultaat",
 		"other": "{n} resultaten"
 	},
-	"{n} × {carta} added": "{n} × {carta} toegevoegd",
+	"{n} × {card} added": "{n} × {card} toegevoegd",
 	"Any language": "Elke taal",
 	"Low-resolution scan": "Scan met lage resolutie",
 	"Current: {set} {num}": "Nu: {set} {num}",
-	"Change printing of {carta}": "Andere druk van {carta}",
+	"Change printing of {card}": "Andere druk van {card}",
 	"No printings match those filters.": "Geen drukken met die filters.",
 	"Replace all {n} copies": "Alle {n} kopieën vervangen",
 	"Replace only this one": "Alleen deze vervangen",
-	"Printing changed on every copy of {carta}": "Druk gewijzigd op alle kopieën van {carta}",
+	"Printing changed on every copy of {card}": "Druk gewijzigd op alle kopieën van {card}",
 	"Printing changed": "Druk gewijzigd",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Token die Scryfall niet heeft (tokendatabase van Cockatrice)",
 	"Change card": "Kaart wijzigen",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Zoek de kaart die deze vervangt. Dubbelklik om alleen deze kopie te wijzigen.",
 	"Change": "Wijzigen",
 	"Change all copies": "Alle kopieën wijzigen",
-	"Changed to {carta}": "Vervangen door {carta}"
+	"Changed to {card}": "Vervangen door {card}"
 }

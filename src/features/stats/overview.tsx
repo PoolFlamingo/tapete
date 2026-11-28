@@ -95,11 +95,11 @@ export function Overview({ s, coin: currency }: { s: DeckStats; coin: Currency }
 				<p className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
 					<Icon icon="lucide:tag" className="size-3.5 shrink-0" />
 					{t(
-						"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.",
+						"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.",
 						{
-							v: s.setAside.variants,
-							o: s.setAside.optionalOnes,
-							b: s.setAside.sideboard,
+							variants: s.setAside.variants,
+							optional: s.setAside.optionalOnes,
+							sideboard: s.setAside.sideboard,
 						},
 					)}
 				</p>

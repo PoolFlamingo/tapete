@@ -47,7 +47,7 @@ export function RejoinNet() {
 		<section className="flex flex-col gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-2.5">
 			<h3 className="text-xs font-semibold">{t("Unfinished online game")}</h3>
 			<p className="text-xs text-muted-foreground">
-				{t("You got disconnected from an online game ({cuando}).", { cuando: when })}
+				{t("You got disconnected from an online game ({when}).", { when: when })}
 			</p>
 			<div className="flex gap-2.5">
 				<Button size="sm" className="flex-1" disabled={job} onClick={() => void rejoinGame()}>

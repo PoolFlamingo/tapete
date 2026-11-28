@@ -378,9 +378,11 @@ function CustomCount({ det }: { det: DeckDetails }) {
 			content={
 				<div className="flex flex-col gap-0.5">
 					<span>
-						{t("Custom images: {n} ({v} linked)", { n: det.custom, v: det.customLinked })}
+						{t("Custom images: {n} ({linked} linked)", { n: det.custom, linked: det.customLinked })}
 					</span>
-					<span>{t("Designed: {n} ({l} ready)", { n: det.designed, l: det.designedReady })}</span>
+					<span>
+						{t("Designed: {n} ({ready} ready)", { n: det.designed, ready: det.designedReady })}
+					</span>
 				</div>
 			}
 		>

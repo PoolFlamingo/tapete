@@ -66,7 +66,7 @@ function BonusNotice({
 			</div>
 			<div className="mt-3 flex gap-2">
 				<Button className="flex-1" onClick={onAdd}>
-					{t("Add {bono}", { bono: bonus })}
+					{t("Add {bonus}", { bonus: bonus })}
 				</Button>
 				<Button variant="outline" onClick={onClose}>
 					{t("Not now")}

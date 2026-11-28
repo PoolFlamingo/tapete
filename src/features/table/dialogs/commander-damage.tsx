@@ -35,8 +35,8 @@ export function CommanderDamageDialog() {
 					<DialogTitle>{t("Commander damage")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"How much each player has taken from each commander. At {limite} or more from a single one, they're out.",
-							{ limite: limit },
+							"How much each player has taken from each commander. At {limit} or more from a single one, they're out.",
+							{ limit: limit },
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -89,7 +89,7 @@ function CommanderHeading({ c }: { c: CommanderInfo }) {
 				<span className="truncate">{c.name}</span>
 			</div>
 			<div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
-				<span>{t("Tax: {coste}", { coste: tax })}</span>
+				<span>{t("Tax: {cost}", { cost: tax })}</span>
 				<span className="flex items-center gap-0.5">
 					<StepButton
 						label={t("One less time")}
@@ -169,9 +169,9 @@ function DamageCell({
 		>
 			<span className="flex items-center justify-center gap-1">
 				<StepButton
-					label={t("Remove {comandante} damage from {jugador}", {
-						comandante: commander.name,
-						jugador: name,
+					label={t("Remove {commander} damage from {player}", {
+						commander: commander.name,
+						player: name,
 					})}
 					disabled={damage === 0}
 					onClick={() => handleMove(-1)}
@@ -180,9 +180,9 @@ function DamageCell({
 				</StepButton>
 				<b className="min-w-5 text-sm tabular-nums">{damage}</b>
 				<StepButton
-					label={t("Deal {comandante} damage to {jugador}", {
-						comandante: commander.name,
-						jugador: name,
+					label={t("Deal {commander} damage to {player}", {
+						commander: commander.name,
+						player: name,
 					})}
 					disabled={own}
 					onClick={() => handleMove(1)}

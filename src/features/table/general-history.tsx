@@ -143,10 +143,10 @@ export function GeneralHistoryDialog({
 				) : (
 					<>
 						<p className="text-xs tabular-nums">
-							{t("Games: {partidas} · Wins: {victorias} ({porcentaje}%)", {
-								partidas: total,
-								victorias: wins,
-								porcentaje: winRate(total, wins),
+							{t("Games: {games} · Wins: {wins} ({percent}%)", {
+								games: total,
+								wins: wins,
+								percent: winRate(total, wins),
 							})}
 							{hasFilter(filter) && ` · ${t("With the filter: {n}", { n: visibleItems.length })}`}
 							{hasFilter(filter) && remaining && ` · ${t("more not loaded yet")}`}
@@ -236,11 +236,7 @@ function HistoryRow({
 				)}
 			>
 				{row.won && <Icon icon="game-icons:trophy-cup" className="size-3.5" />}
-				{row.won
-					? t("Win")
-					: row.placing === 0
-						? "—"
-						: t("Place {puesto}", { puesto: row.placing })}
+				{row.won ? t("Win") : row.placing === 0 ? "—" : t("Place {place}", { place: row.placing })}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				{seats.map((j) => (
@@ -255,9 +251,9 @@ function HistoryRow({
 					{[
 						formatDate,
 						how ? t(how) : null,
-						t("Rounds: {rondas} · Duration: {duracion}", {
-							rondas: row.rounds,
-							duracion: formatDuration(row.durationMs),
+						t("Rounds: {rounds} · Duration: {duration}", {
+							rounds: row.rounds,
+							duration: formatDuration(row.durationMs),
 						}),
 					]
 						.filter(Boolean)
@@ -288,7 +284,7 @@ function HistorySeat({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 			<span className="truncate">{j.deck || t("Another player's deck")}</span>
 			{j.listName !== "" && (
 				<span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
-					{t("List: {lista} · {n} cards", { lista: j.listName, n: j.listCards })}
+					{t("List: {list} · {n} cards", { list: j.listName, n: j.listCards })}
 				</span>
 			)}
 			{j.listName === "" && j.listId !== "" && (
@@ -298,7 +294,7 @@ function HistorySeat({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 			)}
 			{!solo && j.placing > 0 && (
 				<span className="ml-auto shrink-0 text-[10px] text-muted-foreground tabular-nums">
-					{t("Place {puesto}", { puesto: j.placing })}
+					{t("Place {place}", { place: j.placing })}
 				</span>
 			)}
 		</span>

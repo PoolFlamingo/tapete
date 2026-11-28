@@ -72,9 +72,9 @@
 	"Ongoing": "Doorlopend",
 	"Average power": "Gemiddelde power",
 	"Average toughness": "Gemiddelde toughness",
-	"{n} creatures with power {f}": {
-		"one": "{n} wezen met power {f}",
-		"other": "{n} wezens met power {f}"
+	"{n} creatures with power {power}": {
+		"one": "{n} wezen met power {power}",
+		"other": "{n} wezens met power {power}"
 	},
 	"Subtypes": "Subtypes",
 	"None.": "Geen.",
@@ -87,11 +87,11 @@
 	"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.": "Afgeleid uit de regeltekst van elke kaart, dus ter indicatie. Een kaart kan meerdere functies hebben. De knop rechts selecteert die kaarten in het deck.",
 	"None detected.": "Niets gevonden.",
 	"Cards for each role": "Kaarten per functie",
-	"No cards: {f}": "Zonder kaarten: {f}",
+	"No cards: {filter}": "Zonder kaarten: {filter}",
 	"Select these cards in the deck": "Deze kaarten in het deck selecteren",
-	"{n} cards selected: {f}": {
-		"one": "{n} kaart geselecteerd: {f}",
-		"other": "{n} kaarten geselecteerd: {f}"
+	"{n} cards selected: {filter}": {
+		"one": "{n} kaart geselecteerd: {filter}",
+		"other": "{n} kaarten geselecteerd: {filter}"
 	},
 	"Ramp": "Ramp",
 	"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).": "Maakt mana of brengt landen in het spel (rocks, manawezens, Treasures…).",
@@ -121,9 +121,9 @@
 	"Gives an extra turn.": "Geeft een extra beurt.",
 	"Land destruction": "Landvernietiging",
 	"Destroys or sacrifices lands en masse, or stops them untapping.": "Vernietigt landen massaal of laat ze opofferen, of voorkomt dat ze ontappen.",
-	"{f} ({n} cards)": {
-		"one": "{f} ({n} kaart)",
-		"other": "{f} ({n} kaarten)"
+	"{filter} ({n} cards)": {
+		"one": "{filter} ({n} kaart)",
+		"other": "{filter} ({n} kaarten)"
 	},
 	"Opening hand": "Starthand",
 	"Turn {n}": "Beurt {n}",
@@ -132,7 +132,7 @@
 	"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).": "Kans om vóór een bepaalde beurt minstens één kopie getrokken te hebben, met een deck van {n} kaarten en een hand van 7 (zonder mulligan).",
 	"On the play": "Ik begin",
 	"On the draw": "Tegenstander begint",
-	"{v} cards seen": "{v} kaarten gezien",
+	"{seen} cards seen": "{seen} kaarten gezien",
 	"Hand": "Hand",
 	"Lands in the opening hand": "Landen in de starthand",
 	"{n} on average": "gemiddeld {n}",
@@ -145,7 +145,7 @@
 	"Average per card": "Gemiddeld per kaart",
 	"Most expensive": "De duurste",
 	"No price": "Geen prijs",
-	"copies with no {m} price": "kopieën zonder prijs in {m}",
+	"copies with no {currency} price": "kopieën zonder prijs in {currency}",
 	"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.": "Prijzen van Scryfall (Cardmarket in euro, TCGplayer in dollar) van de gekozen druk, niet-foil. Eén keer per dag bijgewerkt.",
 	"Copies by price (euros)": "Kopieën per prijs (euro)",
 	"Cards, from most to least expensive": "Kaarten, van duurste naar goedkoopste",
@@ -168,6 +168,6 @@
 	"Up to three Game Changers, no mass land destruction and no early two-card combos.": "Tot drie Game Changers, geen massale landvernietiging en geen vroege combo's van twee kaarten.",
 	"Optimized": "Geoptimaliseerd",
 	"No restrictions: more than three Game Changers or mass land destruction.": "Zonder beperkingen: meer dan drie Game Changers of massale landvernietiging.",
-	"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.": "Apart gezet door hun markering (tellen hier niet mee): {v} ontwerpvarianten, {o} optioneel en {b} in de sideboard.",
+	"Set aside by their mark (not counted here): {variants} design variants, {optional} optional and {sideboard} in the sideboard.": "Apart gezet door hun markering (tellen hier niet mee): {variants} ontwerpvarianten, {optional} optioneel en {sideboard} in de sideboard.",
 	"{n} copies that act as tokens (not counted here).": "{n} kopieën die als token fungeren (hier niet meegeteld)."
 }

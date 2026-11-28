@@ -15,7 +15,7 @@
 	"At this zoom the card's footer (artist and copyright) is cropped.": "Bei diesem Zoom wird die Fußzeile der Karte (Illustrator und Copyright) abgeschnitten.",
 	"Contrast": "Kontrast",
 	"Fade##faded": "Verblassen",
-	"Edit {carta}": "{carta} bearbeiten",
+	"Edit {card}": "{card} bearbeiten",
 	"Horizontal framing": "Ausschnitt horizontal",
 	"Vertical framing": "Ausschnitt vertikal",
 	"Exposure": "Belichtung",
@@ -41,23 +41,23 @@
 		"one": "{n} Ergebnis",
 		"other": "{n} Ergebnisse"
 	},
-	"{n} × {carta} added": "{n} × {carta} hinzugefügt",
+	"{n} × {card} added": "{n} × {card} hinzugefügt",
 	"Any language": "Beliebige Sprache",
 	"Low-resolution scan": "Scan mit niedriger Auflösung",
 	"Current: {set} {num}": "Aktuell: {set} {num}",
-	"Change printing of {carta}": "Druckversion von {carta} ändern",
+	"Change printing of {card}": "Druckversion von {card} ändern",
 	"No printings match those filters.": "Keine Druckversionen mit diesen Filtern.",
 	"Replace all {n} copies": {
 		"one": "Die {n} Kopie ersetzen",
 		"other": "Alle {n} Kopien ersetzen"
 	},
 	"Replace only this one": "Nur diese ersetzen",
-	"Printing changed on every copy of {carta}": "Druckversion bei allen Kopien von {carta} geändert",
+	"Printing changed on every copy of {card}": "Druckversion bei allen Kopien von {card} geändert",
 	"Printing changed": "Druckversion geändert",
 	"Token Scryfall doesn't have (Cockatrice token database)": "Spielstein, den Scryfall nicht hat (Spielstein-Datenbank von Cockatrice)",
 	"Change card": "Karte ändern",
 	"Search for the card that replaces this one. Double-click to change only this copy.": "Suche die Karte, die diese ersetzt. Doppelklick, um nur diese Kopie zu ändern.",
 	"Change": "Ändern",
 	"Change all copies": "Alle Kopien ändern",
-	"Changed to {carta}": "Ersetzt durch {carta}"
+	"Changed to {card}": "Ersetzt durch {card}"
 }

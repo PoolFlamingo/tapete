@@ -15,7 +15,7 @@
 	"There are no unlocked Scryfall cards": "Nu există cărți Scryfall nefixate",
 	"Deck back changed": "Versoul pachetului a fost schimbat",
 	"Generic back restored": "Versoul generic a fost restabilit",
-	"Not found: {nombres}": "Negăsite: {nombres}",
+	"Not found: {names}": "Negăsite: {names}",
 	"{n} cards added": {
 		"one": "{n} carte adăugată",
 		"few": "{n} cărți adăugate",
@@ -110,7 +110,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "Jetoanele create de cărțile pachetului (inclusiv cele proprii asociate) pe care încă nu le are. Debifează-le pe cele pe care nu le vrei.",
 	"Looking for tokens…": "Se caută jetoanele…",
 	"No tokens are missing.": "Nu lipsește niciun jeton.",
-	"{ficha}: created by {carta}": "{ficha}: creat de {carta}",
+	"{token}: created by {card}": "{token}: creat de {card}",
 	"{n} tokens added": {
 		"one": "{n} jeton adăugat",
 		"few": "{n} jetoane adăugate",

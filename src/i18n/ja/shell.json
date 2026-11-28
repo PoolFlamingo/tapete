@@ -19,7 +19,7 @@
 	"Close Tapete?": "Tapete を閉じますか？",
 	"If you close now, this is lost or interrupted:": "今閉じると、次のものが失われるか中断されます：",
 	"The card you're designing has unsaved changes.": "デザイン中のカードに保存されていない変更があります。",
-	"A job is running ({fase}).": "作業が実行中です（{fase}）。",
+	"A job is running ({phase}).": "作業が実行中です（{phase}）。",
 	"A job is running.": "作業が実行中です。",
 	"An update is being downloaded or installed.": "アップデートをダウンロード中またはインストール中です。",
 	"A process is running in an open window.": "開いているウィンドウで処理が実行中です。",

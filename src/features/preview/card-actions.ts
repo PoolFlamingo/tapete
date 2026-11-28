@@ -254,7 +254,7 @@ export async function exportImage(id: string, back: boolean, t: T) {
 		deckBack: deck.defaultBack,
 		path: destination,
 	});
-	useUi.getState().announce(t("Image saved: {nombre}", { nombre: nameFromFile(path) }));
+	useUi.getState().announce(t("Image saved: {name}", { name: nameFromFile(path) }));
 }
 
 /** Is there a back to save? (its own, the other face's or the deck's). */

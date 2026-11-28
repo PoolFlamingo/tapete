@@ -352,7 +352,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 								onSelect={() => perform({ type: "setCounter", card: c.id, kind: kind, value: 0 })}
 							>
 								<Icon icon="lucide:trash-2" />
-								{t("Remove {tipo} counters", { tipo: counterName(kind, t) })}
+								{t("Remove {kind} counters", { kind: counterName(kind, t) })}
 							</ContextMenuItem>
 						))}
 					</>
@@ -558,7 +558,7 @@ function CommandZoneItems({ c }: { c: CardView }) {
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			<div className="px-2 py-1 text-[11px] text-muted-foreground">
-				{t("Times cast: {n} · tax {coste}", { n: castCount, coste: tax })}
+				{t("Times cast: {n} · tax {cost}", { n: castCount, cost: tax })}
 			</div>
 			<ContextMenuItem onSelect={() => perform({ type: "castCount", commander: c.id, delta: 1 })}>
 				<Icon icon="lucide:plus" />
@@ -604,7 +604,7 @@ function OtherZoneItems({ c }: { c: CardView }) {
 					onSelect={() => useScreen.getState().open({ kind: "zona", player: player, zone: zone })}
 				>
 					<Icon icon="lucide:grid-3x3" />
-					{t("See all cards ({zona})", { zona: name })}
+					{t("See all cards ({zone})", { zone: name })}
 				</ContextMenuItem>
 			)}
 		</>

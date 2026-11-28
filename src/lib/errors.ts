@@ -62,9 +62,9 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		timeout: markForTranslation("The server took too long to respond. Try again."),
 		response: markForTranslation("The server sent a response the app doesn't understand."),
 		refused: markForTranslation(
-			"The server refused the request (error {estado}). This is usually a VPN, a proxy or a blocked network: try another connection.",
+			"The server refused the request (error {status}). This is usually a VPN, a proxy or a blocked network: try another connection.",
 		),
-		status: markForTranslation("The server returned an error ({estado}). Try again later."),
+		status: markForTranslation("The server returned an error ({status}). Try again later."),
 		no_reply: markForTranslation("The host isn't responding."),
 		disconnected: markForTranslation("The connection to the game has been lost."),
 	},
@@ -179,9 +179,7 @@ export function errorMessage(
 	if (isAppError(e)) {
 		const key = e.params.reason ?? e.params.code;
 		const own = key ? REASONS[e.code]?.[key] : undefined;
-		// `{estado}` is the placeholder of the translated sentences for the HTTP status.
-		const status = e.params.status;
-		return t(own ?? TEXTS[e.code], status ? { ...e.params, estado: status } : e.params);
+		return t(own ?? TEXTS[e.code], e.params);
 	}
 	if (e instanceof Error) return e.message;
 	return String(e);

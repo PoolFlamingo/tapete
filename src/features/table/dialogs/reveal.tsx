@@ -209,10 +209,10 @@ export function RevealDialog({ initialPreset }: { initialPreset?: Preset }) {
 							? t("Choose how to reveal. Everyone will see what's revealed.")
 							: total > 1
 								? t(
-										"Reveal {vez} of {veces}. Choose what to do with each card; the rest goes to the bottom.",
+										"Reveal {time} of {times}. Choose what to do with each card; the rest goes to the bottom.",
 										{
-											vez: iteration,
-											veces: total,
+											time: iteration,
+											times: total,
 										},
 									)
 								: t("Choose what to do with each revealed card; the rest goes where it belongs.")}

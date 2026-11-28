@@ -112,10 +112,10 @@ export function Mulligan() {
 						<Icon icon="lucide:flag" className="size-3.5 shrink-0" />
 						<span className={cn("min-w-0", inRow && "truncate")}>
 							{currentMatch?.starter?.reason === "lost"
-								? t("{quien} goes first, having lost the previous game", { quien: first })
+								? t("{who} goes first, having lost the previous game", { who: first })
 								: currentMatch?.starter?.reason === "chosen"
-									? t("{quien} goes first", { quien: first })
-									: t("Chosen at random: {quien} goes first", { quien: first })}
+									? t("{who} goes first", { who: first })
+									: t("Chosen at random: {who} goes first", { who: first })}
 						</span>
 					</p>
 				)}
@@ -124,9 +124,9 @@ export function Mulligan() {
 				)}
 				{isDue !== null && isDue > 0 && (
 					<p className="mt-1 text-xs text-amber-300">
-						{t("Choose {n} cards to put on the bottom ({hechas} chosen).", {
+						{t("Choose {n} cards to put on the bottom ({done} chosen).", {
 							n: isDue,
-							hechas: bottom.length,
+							done: bottom.length,
 						})}
 					</p>
 				)}

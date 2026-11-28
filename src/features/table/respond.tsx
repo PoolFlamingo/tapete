@@ -64,10 +64,10 @@ export function RespondButton({
 						variant="secondary"
 						className={cn("h-7 gap-1 px-2 text-xs", className)}
 						onClick={() => void returnToTurn()}
-						{...propsFor(t("Back to {nombre}", { nombre: players[active]?.name ?? "" }))}
+						{...propsFor(t("Back to {name}", { name: players[active]?.name ?? "" }))}
 					>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{text(t("Back to {nombre}", { nombre: players[active]?.name ?? "" }))}
+						{text(t("Back to {name}", { name: players[active]?.name ?? "" }))}
 					</Button>
 				</WithTooltip>
 			);
@@ -81,17 +81,17 @@ export function RespondButton({
 							size="sm"
 							variant="secondary"
 							className={cn("h-7 gap-1 px-2 text-xs", className)}
-							{...propsFor(t("Responding as {nombre}", { nombre: players[viewing]?.name ?? "" }))}
+							{...propsFor(t("Responding as {name}", { name: players[viewing]?.name ?? "" }))}
 						>
 							<Icon icon="lucide:reply" className="size-3.5" />
-							{text(t("Responding as {nombre}", { nombre: players[viewing]?.name ?? "" }))}
+							{text(t("Responding as {name}", { name: players[viewing]?.name ?? "" }))}
 						</Button>
 					</DropdownMenuTrigger>
 				</WithTooltip>
 				<DropdownMenuContent align="center" className="z-[9000] w-56">
 					<DropdownMenuItem onSelect={() => void returnToTurn()}>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{t("Back to {nombre}", { nombre: players[active]?.name ?? "" })}
+						{t("Back to {name}", { name: players[active]?.name ?? "" })}
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuLabel>{t("Respond as…")}</DropdownMenuLabel>
@@ -112,10 +112,10 @@ export function RespondButton({
 					variant="ghost"
 					className={cn(STYLE, className)}
 					onClick={() => void respondAs(first)}
-					{...propsFor(t("Respond as {nombre}", { nombre: players[first]?.name ?? "" }))}
+					{...propsFor(t("Respond as {name}", { name: players[first]?.name ?? "" }))}
 				>
 					<Icon icon="lucide:reply" className="size-3.5" />
-					{text(t("Respond as {nombre}", { nombre: players[first]?.name ?? "" }))}
+					{text(t("Respond as {name}", { name: players[first]?.name ?? "" }))}
 				</Button>
 			</WithTooltip>
 		);

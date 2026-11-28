@@ -324,7 +324,7 @@ export function PreviewPane() {
 
 	const notices = plan?.warnings ?? [];
 	const paper = settings.landscape
-		? t("{papel} landscape", { papel: settings.paper })
+		? t("{paper} landscape", { paper: settings.paper })
 		: settings.paper;
 
 	return (
@@ -340,7 +340,7 @@ export function PreviewPane() {
 				<WithTooltip content={t("The preview is approximate; the PDF is the exact result.")}>
 					<span className="mr-1 flex items-center gap-1.5 text-xs font-medium max-[639px]:hidden">
 						<Icon icon="lucide:eye" className="size-3.5 text-muted-foreground" />
-						{t("{papel} preview", { papel: paper })}
+						{t("{paper} preview", { paper: paper })}
 					</span>
 				</WithTooltip>
 				<WithTooltip content={t("Undo (Ctrl+Z)")}>

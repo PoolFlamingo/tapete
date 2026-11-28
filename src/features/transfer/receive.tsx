@@ -141,8 +141,8 @@ export function ReceivePanel({ onClose }: { onClose: () => void }) {
 						<div className="flex flex-col items-center gap-2 p-6 text-center">
 							<Icon icon="lucide:loader-2" className="size-5 animate-spin text-muted-foreground" />
 							<p>
-								{t("Connected to “{nombre}”. Waiting for the decks…", {
-									nombre: state.remote?.nickname || state.remote?.fingerprint || "",
+								{t("Connected to “{name}”. Waiting for the decks…", {
+									name: state.remote?.nickname || state.remote?.fingerprint || "",
 								})}
 							</p>
 						</div>
@@ -280,7 +280,7 @@ function WaitingForSender({ state, onClose }: { state: ReceiverState; onClose: (
 						<div className="flex items-center justify-between text-muted-foreground">
 							<span>{t("Or paste this code")}</span>
 							<span className="tabular-nums">
-								{t("Expires in {tiempo}", { tiempo: countdown(state.expires, now) })}
+								{t("Expires in {time}", { time: countdown(state.expires, now) })}
 							</span>
 						</div>
 						<div className="flex items-start gap-1.5">
@@ -348,8 +348,8 @@ function IncomingRequest({ state }: { state: ReceiverState }) {
 				<div className="flex flex-col items-center gap-3 p-4 text-center">
 					<Icon icon="lucide:monitor-smartphone" className="size-8 text-muted-foreground" />
 					<p>
-						{t("“{nombre}” wants to send you decks.", {
-							nombre: state.remote?.nickname || state.remote?.fingerprint || "",
+						{t("“{name}” wants to send you decks.", {
+							name: state.remote?.nickname || state.remote?.fingerprint || "",
 						})}
 					</p>
 					<div className="text-3xl font-semibold tracking-widest tabular-nums select-text">
@@ -407,8 +407,8 @@ function OfferStep({
 		<>
 			<DialogCuerpo>
 				<p className="p-1 text-muted-foreground">
-					{t("“{nombre}” is sending you these decks. Choose what you want from each.", {
-						nombre: state.remote?.nickname || state.remote?.fingerprint || "",
+					{t("“{name}” is sending you these decks. Choose what you want from each.", {
+						name: state.remote?.nickname || state.remote?.fingerprint || "",
 					})}
 				</p>
 				<DeckOffer offer={state.offer} chosen={chosen} onChange={change} />
@@ -437,8 +437,8 @@ function TransferProgress({ state }: { state: ReceiverState }) {
 			<div className="flex items-center justify-between">
 				<span className="truncate">
 					{p
-						? t("Receiving “{nombre}” ({i}/{total})", {
-								nombre: p.name,
+						? t("Receiving “{name}” ({i}/{total})", {
+								name: p.name,
 								i: Math.min(p.decksDone + 1, p.decksTotal),
 								total: p.decksTotal,
 							})

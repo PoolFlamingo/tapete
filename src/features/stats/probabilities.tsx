@@ -35,7 +35,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const options = [
 		...p.roles.map((r) => ({
 			value: `r:${r.key}`,
-			texto: t("{f} ({n} cards)", { f: t(ROLES[r.key]?.name ?? r.key), n: r.copies }),
+			texto: t("{filter} ({n} cards)", { filter: t(ROLES[r.key]?.name ?? r.key), n: r.copies }),
 			prob: r,
 		})),
 		...p.cards.map((c) => ({
@@ -129,7 +129,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 								{percent(current.prob.bySeen[turnIndex(turn, first)] ?? 0)}
 							</span>
 							<span className="text-center text-[11px] text-muted-foreground">
-								{t("{v} cards seen", { v: 7 + turnIndex(turn, first) })}
+								{t("{seen} cards seen", { seen: 7 + turnIndex(turn, first) })}
 							</span>
 						</div>
 						<BarChart

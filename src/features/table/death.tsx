@@ -35,10 +35,10 @@ function useReason() {
 			case "life":
 				return t("Life at 0 or less.");
 			case "poison":
-				return t("Poison: {cuantos}", { cuantos: j?.poison ?? 0 });
+				return t("Poison: {count}", { count: j?.poison ?? 0 });
 			case "commander":
-				return t("Commander damage: {cuantos}", {
-					cuantos: j?.commanderDamage[c.card] ?? 0,
+				return t("Commander damage: {count}", {
+					count: j?.commanderDamage[c.card] ?? 0,
 				});
 		}
 	};
@@ -130,9 +130,7 @@ function ConfirmElimination() {
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Icon icon="game-icons:death-skull" className="size-4 text-rose-400" />
-						{isMe
-							? t("Are you out of the game?")
-							: t("Is {quien} out of the game?", { quien: j.name })}
+						{isMe ? t("Are you out of the game?") : t("Is {who} out of the game?", { who: j.name })}
 					</DialogTitle>
 					<DialogDescription>{reasonFor(pending, cause)}</DialogDescription>
 				</DialogHeader>
@@ -210,9 +208,9 @@ function OthersNotices() {
 			if (notifiedPlayers.current.get(id) === key) continue;
 			notifiedPlayers.current.set(id, key);
 			toast.warning(
-				t("{quien} has hit a limit. {motivo}", {
-					quien: j.name,
-					motivo: reasonFor(id, c),
+				t("{who} has hit a limit. {reason}", {
+					who: j.name,
+					reason: reasonFor(id, c),
 				}),
 				{ id: `muerte-${id}`, duration: LOG_WAIT_MS },
 			);
@@ -230,7 +228,7 @@ function OthersNotices() {
 						alive: living,
 					});
 					toast.warning(
-						t("{quien} hasn't confirmed whether they're out. Mark them out?", { quien: j.name }),
+						t("{who} hasn't confirmed whether they're out. Mark them out?", { who: j.name }),
 						{
 							id: `muerte-${id}`,
 							duration: Number.POSITIVE_INFINITY,
@@ -281,8 +279,8 @@ function LastStanding() {
 			return;
 		}
 		toast(
-			t("Only {quien} is left standing. End the game?", {
-				quien: wins.map((id) => players[id]?.name ?? "?").join(", "),
+			t("Only {who} is left standing. End the game?", {
+				who: wins.map((id) => players[id]?.name ?? "?").join(", "),
 			}),
 			{
 				id: "solo-queda",

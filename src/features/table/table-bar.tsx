@@ -212,11 +212,11 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 				</>
 			)}
 			{spectators.length > 0 && (
-				<TapHelp help={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
+				<TapHelp help={t("Watching: {names}", { names: spectators.join(", ") })}>
 					<span
 						className="flex items-center gap-1 px-1 text-[11px] text-white/70 tabular-nums"
 						role="img"
-						aria-label={t("Watching: {nombres}", { nombres: spectators.join(", ") })}
+						aria-label={t("Watching: {names}", { names: spectators.join(", ") })}
 					>
 						<Icon icon="lucide:eye" className="size-3.5" />
 						{spectators.length}
@@ -434,11 +434,11 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 				</span>
 			)}
 			{spectators.length > 0 && (
-				<TapHelp help={t("Watching: {nombres}", { nombres: spectators.join(", ") })}>
+				<TapHelp help={t("Watching: {names}", { names: spectators.join(", ") })}>
 					<span
 						className="flex items-center gap-1 px-1 text-[11px] text-white/70 tabular-nums"
 						role="img"
-						aria-label={t("Watching: {nombres}", { nombres: spectators.join(", ") })}
+						aria-label={t("Watching: {names}", { names: spectators.join(", ") })}
 					>
 						<Icon icon="lucide:eye" className="size-3.5" />
 						{spectators.length}

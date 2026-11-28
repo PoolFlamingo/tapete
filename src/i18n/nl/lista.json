@@ -14,7 +14,7 @@
 	"There are no unlocked Scryfall cards": "Er zijn geen niet-vastgezette kaarten van Scryfall",
 	"Deck back changed": "Achterkant van het deck gewijzigd",
 	"Generic back restored": "Algemene achterkant hersteld",
-	"Not found: {nombres}": "Niet gevonden: {nombres}",
+	"Not found: {names}": "Niet gevonden: {names}",
 	"{n} cards added": {
 		"one": "{n} kaart toegevoegd",
 		"other": "{n} kaarten toegevoegd"
@@ -101,7 +101,7 @@
 	"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.": "De tokens die de kaarten van het deck maken (ook gekoppelde eigen kaarten) en die het nog niet heeft. Vink uit wat je niet wilt.",
 	"Looking for tokens…": "Tokens zoeken…",
 	"No tokens are missing.": "Er ontbreken geen tokens.",
-	"{ficha}: created by {carta}": "{ficha}: gemaakt door {carta}",
+	"{token}: created by {card}": "{token}: gemaakt door {card}",
 	"{n} tokens added": {
 		"one": "{n} token toegevoegd",
 		"other": "{n} tokens toegevoegd"
