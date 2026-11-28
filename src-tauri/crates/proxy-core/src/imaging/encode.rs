@@ -7,10 +7,10 @@ use image::{DynamicImage, ImageEncoder, RgbaImage};
 
 use super::ImagingError;
 
-pub fn jpeg(img: &RgbaImage, calidad: u8) -> Result<Vec<u8>, ImagingError> {
+pub fn jpeg(img: &RgbaImage, quality: u8) -> Result<Vec<u8>, ImagingError> {
     let rgb = DynamicImage::ImageRgba8(img.clone()).into_rgb8();
     let mut out = Vec::with_capacity(rgb.as_raw().len() / 6);
-    JpegEncoder::new_with_quality(&mut out, calidad.clamp(1, 100))
+    JpegEncoder::new_with_quality(&mut out, quality.clamp(1, 100))
         .encode_image(&rgb)
         .map_err(|e| ImagingError::Encode(e.to_string()))?;
     Ok(out)
@@ -62,32 +62,32 @@ impl ImageEncoding {
 /// `calidad` solo cuenta para JPEG.
 pub fn in_format(
     img: &RgbaImage,
-    formato: ImageEncoding,
-    calidad: u8,
+    format: ImageEncoding,
+    quality: u8,
 ) -> Result<Vec<u8>, ImagingError> {
-    let fallo = |e: image::ImageError| ImagingError::Encode(e.to_string());
-    let mut sobre_blanco;
-    let img = if formato.with_alpha() {
+    let failure = |e: image::ImageError| ImagingError::Encode(e.to_string());
+    let mut on_white;
+    let img = if format.with_alpha() {
         img
     } else {
-        sobre_blanco = img.clone();
-        super::corners::on_white(&mut sobre_blanco);
-        &sobre_blanco
+        on_white = img.clone();
+        super::corners::on_white(&mut on_white);
+        &on_white
     };
-    let destino = match formato {
-        ImageEncoding::Jpeg => return jpeg(img, calidad),
+    let destination = match format {
+        ImageEncoding::Jpeg => return jpeg(img, quality),
         ImageEncoding::Png => return png(img),
         ImageEncoding::Webp => image::ImageFormat::WebP,
         ImageEncoding::Tiff => image::ImageFormat::Tiff,
         ImageEncoding::Bmp => image::ImageFormat::Bmp,
     };
     let mut out = std::io::Cursor::new(Vec::new());
-    let dinamica = if formato.with_alpha() {
+    let dynamic = if format.with_alpha() {
         DynamicImage::ImageRgba8(img.clone())
     } else {
         DynamicImage::ImageRgb8(DynamicImage::ImageRgba8(img.clone()).into_rgb8())
     };
-    dinamica.write_to(&mut out, destino).map_err(fallo)?;
+    dynamic.write_to(&mut out, destination).map_err(failure)?;
     Ok(out.into_inner())
 }
 
@@ -161,8 +161,12 @@ mod tests {
         ] {
             assert_eq!(ImageEncoding::from_extension(ext), Some(f));
             let bytes = in_format(&img, f, 90).unwrap();
-            let leida = image::load_from_memory(&bytes).unwrap();
-            assert_eq!((leida.width(), leida.height()), img.dimensions(), "{ext}");
+            let read_value = image::load_from_memory(&bytes).unwrap();
+            assert_eq!(
+                (read_value.width(), read_value.height()),
+                img.dimensions(),
+                "{ext}"
+            );
         }
         assert_eq!(ImageEncoding::from_extension("gif"), None);
     }

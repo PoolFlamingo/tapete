@@ -14,28 +14,33 @@ use mesa::{
 
 fn table(n: usize) -> (Log, Rng) {
     let mut r = Log::new_card(game(n), UndoMode::Unlimited);
-    let mut azar = Rng::new(5);
+    let mut random = Rng::new(5);
     for j in 0..n as u8 {
-        do_it(&mut r, &mut azar, j, Action::KeepHand { to_bottom: vec![] });
+        do_it(
+            &mut r,
+            &mut random,
+            j,
+            Action::KeepHand { to_bottom: vec![] },
+        );
     }
-    (r, azar)
+    (r, random)
 }
 
-fn do_it(r: &mut Log, azar: &mut Rng, actor: u8, accion: Action) {
+fn do_it(r: &mut Log, random: &mut Rng, actor: u8, action: Action) {
     r.process(
         &Intent {
             actor: PlayerId(actor),
-            action: accion,
+            action,
         },
-        azar,
+        random,
         2_000,
     )
     .unwrap();
 }
 
-fn commander(r: &Log, de: u8) -> CardId {
+fn commander(r: &Log, from: u8) -> CardId {
     *r.game()
-        .zone(&ZoneRef::from(PlayerId(de), Zone::Command))
+        .zone(&ZoneRef::from(PlayerId(from), Zone::Command))
         .first()
         .expect("el comandante está en la zona de mando")
 }
@@ -52,10 +57,10 @@ fn no_one_is_out_at_start() {
 
 #[test]
 fn at_zero_life_or_less() {
-    let (mut r, mut azar) = table(2);
+    let (mut r, mut random) = table(2);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Life {
             player: PlayerId(0),
@@ -65,7 +70,7 @@ fn at_zero_life_or_less() {
     assert_eq!(cause(&r, 0), None, "con 1 vida sigue en juego");
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Life {
             player: PlayerId(0),
@@ -78,10 +83,10 @@ fn at_zero_life_or_less() {
 
 #[test]
 fn at_poison_limit() {
-    let (mut r, mut azar) = table(2);
+    let (mut r, mut random) = table(2);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Poison {
             player: PlayerId(0),
@@ -91,7 +96,7 @@ fn at_poison_limit() {
     assert_eq!(cause(&r, 0), None);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Poison {
             player: PlayerId(0),
@@ -103,27 +108,27 @@ fn at_poison_limit() {
 
 #[test]
 fn twenty_one_from_one_commander_and_says_whose() {
-    let (mut r, mut azar) = table(3);
-    let de_dos = commander(&r, 2);
+    let (mut r, mut random) = table(3);
+    let of_two = commander(&r, 2);
     // 20 de uno no bastan, ni sumar 11 + 11 de comandantes distintos.
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         2,
         Action::CommanderDamage {
             player: PlayerId(0),
-            commander: de_dos,
+            commander: of_two,
             delta: 20,
         },
     );
     assert_eq!(cause(&r, 0), None);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         2,
         Action::CommanderDamage {
             player: PlayerId(0),
-            commander: de_dos,
+            commander: of_two,
             delta: 1,
         },
     );
@@ -131,17 +136,17 @@ fn twenty_one_from_one_commander_and_says_whose() {
         cause(&r, 0),
         Some(Cause::Commander {
             from: PlayerId(2),
-            card: de_dos
+            card: of_two
         })
     );
 }
 
 #[test]
 fn eliminated_players_are_not_warned_again() {
-    let (mut r, mut azar) = table(2);
+    let (mut r, mut random) = table(2);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Life {
             player: PlayerId(0),
@@ -151,7 +156,7 @@ fn eliminated_players_are_not_warned_again() {
     assert!(cause(&r, 0).is_some());
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         0,
         Action::Eliminate {
             player: PlayerId(0),
@@ -170,23 +175,23 @@ fn eliminated_players_are_not_warned_again() {
 
 #[test]
 fn shared_life_uses_the_team_total() {
-    let variantes = Variants {
+    let variants = Variants {
         teams: TeamMode::Teams {
             friendly_fire: false,
         },
         ..Variants::default()
     };
     let mut c = config(4);
-    c.options = Options::factory_default(Format::Commander, &variantes, 4);
-    let vida = c.options.starting_life;
-    c.variants = variantes;
+    c.options = Options::factory_default(Format::Commander, &variants, 4);
+    let life = c.options.starting_life;
+    c.variants = variants;
     c.teams = [0u8, 1]
         .into_iter()
         .map(|i| Team {
             id: TeamId(i),
             name: format!("E{i}"),
             color: "#fff".into(),
-            shared_life: Some(vida),
+            shared_life: Some(life),
         })
         .collect();
     for (i, j) in c.players.iter_mut().enumerate() {
@@ -196,17 +201,22 @@ fn shared_life_uses_the_team_total() {
         initialize("p".into(), c, 7, 1_000).unwrap(),
         UndoMode::Unlimited,
     );
-    let mut azar = Rng::new(3);
+    let mut random = Rng::new(3);
     for j in 0..4u8 {
-        do_it(&mut r, &mut azar, j, Action::KeepHand { to_bottom: vec![] });
+        do_it(
+            &mut r,
+            &mut random,
+            j,
+            Action::KeepHand { to_bottom: vec![] },
+        );
     }
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         2,
         Action::Life {
             player: PlayerId(0),
-            delta: -vida,
+            delta: -life,
         },
     );
     // La vida de cada uno no se toca, pero los dos del equipo están fuera.
@@ -214,25 +224,25 @@ fn shared_life_uses_the_team_total() {
     assert_eq!(cause(&r, 1), Some(Cause::Life));
     assert_eq!(cause(&r, 2), None);
     // Y el parche lleva también al compañero, que no cambió como jugador.
-    let tocado = mesa::apply::Touched {
+    let touched = mesa::apply::Touched {
         general: true,
         ..Default::default()
     };
-    let p = patch(r.game(), &tocado, Viewer::Everything);
-    let en_parche = |id: u8| p.players.iter().find(|j| j.id == PlayerId(id));
-    assert!(en_parche(1).is_some_and(|j| j.out_of_game == Some(Cause::Life)));
+    let p = patch(r.game(), &touched, Viewer::Everything);
+    let in_patch = |id: u8| p.players.iter().find(|j| j.id == PlayerId(id));
+    assert!(in_patch(1).is_some_and(|j| j.out_of_game == Some(Cause::Life)));
     assert!(
-        en_parche(2).is_some_and(|j| j.out_of_game.is_none()),
+        in_patch(2).is_some_and(|j| j.out_of_game.is_none()),
         "el otro equipo también va (cambió general), sin avisos"
     );
 }
 
 #[test]
 fn view_carries_cause_to_each_viewer() {
-    let (mut r, mut azar) = table(2);
+    let (mut r, mut random) = table(2);
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         1,
         Action::Poison {
             player: PlayerId(0),
@@ -254,32 +264,32 @@ fn view_carries_cause_to_each_viewer() {
 fn keeping_for_absent_player_respects_mulligan() {
     use mesa::absence::default_keep;
     let mut r = Log::new_card(game(2), UndoMode::Unlimited);
-    let mut azar = Rng::new(5);
+    let mut random = Rng::new(5);
     // Con la mano de 7 y sin mulligans: se queda con todas.
-    let Some(Action::KeepHand {
-        to_bottom: al_fondo,
-    }) = default_keep(r.game(), PlayerId(0))
-    else {
+    let Some(Action::KeepHand { to_bottom }) = default_keep(r.game(), PlayerId(0)) else {
         panic!("en el mulligan se puede quedar");
     };
-    assert!(al_fondo.is_empty());
+    assert!(to_bottom.is_empty());
     // Dos mulligans (el primero gratis): una al fondo, y se acepta tal cual.
-    do_it(&mut r, &mut azar, 0, Action::Mulligan);
-    do_it(&mut r, &mut azar, 0, Action::Mulligan);
+    do_it(&mut r, &mut random, 0, Action::Mulligan);
+    do_it(&mut r, &mut random, 0, Action::Mulligan);
     let Some(a) = default_keep(r.game(), PlayerId(0)) else {
         panic!("sigue sin decidir");
     };
     match &a {
-        Action::KeepHand {
-            to_bottom: al_fondo,
-        } => assert_eq!(al_fondo.len(), 1),
-        otra => panic!("{otra:?}"),
+        Action::KeepHand { to_bottom } => assert_eq!(to_bottom.len(), 1),
+        another => panic!("{another:?}"),
     }
-    do_it(&mut r, &mut azar, 0, a);
+    do_it(&mut r, &mut random, 0, a);
     // Ya decidió: no hay nada que hacer por él; y el otro sigue pendiente.
     assert!(default_keep(r.game(), PlayerId(0)).is_none());
     assert!(default_keep(r.game(), PlayerId(1)).is_some());
     // Fuera del mulligan tampoco.
-    do_it(&mut r, &mut azar, 1, Action::KeepHand { to_bottom: vec![] });
+    do_it(
+        &mut r,
+        &mut random,
+        1,
+        Action::KeepHand { to_bottom: vec![] },
+    );
     assert!(default_keep(r.game(), PlayerId(1)).is_none());
 }

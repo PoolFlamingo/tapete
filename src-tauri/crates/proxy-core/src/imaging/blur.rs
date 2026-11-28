@@ -27,13 +27,13 @@ fn rect_h(src: &[f32], dst: &mut [f32], w: usize, r: usize) {
     }
     dst.par_chunks_mut(w)
         .zip(src.par_chunks(w))
-        .for_each(|(fila_d, fila_s)| {
+        .for_each(|(row_d, row_s)| {
             let n = (2 * r + 1) as f32;
-            let at = |i: isize| fila_s[i.clamp(0, w as isize - 1) as usize];
-            let mut suma: f32 = (-(r as isize)..=r as isize).map(at).sum();
-            for (x, d) in fila_d.iter_mut().enumerate() {
-                *d = suma / n;
-                suma += at(x as isize + r as isize + 1) - at(x as isize - r as isize);
+            let at = |i: isize| row_s[i.clamp(0, w as isize - 1) as usize];
+            let mut sum: f32 = (-(r as isize)..=r as isize).map(at).sum();
+            for (x, d) in row_d.iter_mut().enumerate() {
+                *d = sum / n;
+                sum += at(x as isize + r as isize + 1) - at(x as isize - r as isize);
             }
         });
 }
@@ -49,12 +49,12 @@ fn transpose(src: &[f32], w: usize, h: usize) -> Vec<f32> {
 }
 
 /// Desenfoca un plano (`w × h`, una muestra por píxel) con σ en píxeles.
-pub fn gauss(plano: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+pub fn gauss(flat_one: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     if sigma < 0.3 || w == 0 || h == 0 {
-        return plano.to_vec();
+        return flat_one.to_vec();
     }
     let rs = radii(sigma);
-    let mut a = plano.to_vec();
+    let mut a = flat_one.to_vec();
     let mut b = vec![0.0; a.len()];
     for r in rs {
         rect_h(&a, &mut b, w, r);
@@ -86,8 +86,8 @@ mod tests {
         let mut p = vec![0.0f32; w * h];
         p[25 * w + 25] = 1.0;
         let r = gauss(&p, w, h, 3.0);
-        let masa: f32 = r.iter().sum();
-        assert!((masa - 1.0).abs() < 1e-3, "{masa}");
+        let mass: f32 = r.iter().sum();
+        assert!((mass - 1.0).abs() < 1e-3, "{mass}");
         assert!(r[25 * w + 25] < 0.1 && r[25 * w + 25] > r[25 * w + 30]);
     }
 }

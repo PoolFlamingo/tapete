@@ -22,27 +22,27 @@ fn ln_comb(n: u32, k: u32) -> f64 {
 }
 
 /// P(X = k): `k` éxitos al sacar `n` cartas de un mazo de `total` con `exitos`.
-pub fn exact_one(total: u32, exitos: u32, n: u32, k: u32) -> f64 {
+pub fn exact_one(total: u32, successes: u32, n: u32, k: u32) -> f64 {
     let n = n.min(total);
-    if k > exitos || k > n || n - k > total - exitos.min(total) {
+    if k > successes || k > n || n - k > total - successes.min(total) {
         return 0.0;
     }
-    (ln_comb(exitos, k) + ln_comb(total - exitos, n - k) - ln_comb(total, n)).exp()
+    (ln_comb(successes, k) + ln_comb(total - successes, n - k) - ln_comb(total, n)).exp()
 }
 
 /// P(X ≥ k).
-pub fn at_least(total: u32, exitos: u32, n: u32, k: u32) -> f64 {
+pub fn at_least(total: u32, successes: u32, n: u32, k: u32) -> f64 {
     if k == 0 {
         return 1.0;
     }
-    let menos: f64 = (0..k).map(|j| exact_one(total, exitos, n, j)).sum();
-    (1.0 - menos).clamp(0.0, 1.0)
+    let minus: f64 = (0..k).map(|j| exact_one(total, successes, n, j)).sum();
+    (1.0 - minus).clamp(0.0, 1.0)
 }
 
 /// P(al menos una) con 7, 8, … 7 + `ROBOS` cartas vistas.
-pub fn by_views(total: u32, copias: u32) -> Vec<f64> {
+pub fn by_views(total: u32, copies: u32) -> Vec<f64> {
     (0..=DRAWS)
-        .map(|i| round_off(at_least(total, copias, HAND + i, 1)))
+        .map(|i| round_off(at_least(total, copies, HAND + i, 1)))
         .collect()
 }
 
@@ -68,8 +68,8 @@ mod tests {
             exact_one(60, 24, 7, 3)
         );
         // Las probabilidades de 0 a 7 suman 1.
-        let suma: f64 = (0..=7).map(|k| exact_one(60, 24, 7, k)).sum();
-        assert!(near(suma, 1.0));
+        let sum: f64 = (0..=7).map(|k| exact_one(60, 24, 7, k)).sum();
+        assert!(near(sum, 1.0));
         // Un 4-of en la mano inicial de 60: ≈ 39,9 %.
         assert!(
             near(at_least(60, 4, 7, 1), 0.3995),

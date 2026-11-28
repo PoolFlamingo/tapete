@@ -79,20 +79,18 @@ pub struct TableDeck {
 /// roban: ni cuentan para el tamaño) y las cartas propias, incluso las
 /// diseñadas como ficha, con sus variantes.
 fn is_token(c: &DeckCard) -> bool {
-    let tipo_ficha = c.meta.type_line.as_deref().is_some_and(|t| {
+    let token_kind = c.meta.type_line.as_deref().is_some_and(|t| {
         let t = t.to_lowercase();
         t.starts_with("token")
             || t.contains(" token")
             || t.starts_with("emblem")
             || t.starts_with("dungeon")
     });
-    let disenada = c.design.as_ref().is_some_and(|d| d.card.es_ficha());
+    let designed = c.design.as_ref().is_some_and(|d| d.card.es_ficha());
     match &c.source {
         CardSource::Token { .. } => true,
-        CardSource::Custom {
-            external: externa, ..
-        } => externa.is_some() || tipo_ficha || disenada,
-        _ => tipo_ficha || disenada,
+        CardSource::Custom { external, .. } => external.is_some() || token_kind || designed,
+        _ => token_kind || designed,
     }
 }
 
@@ -112,18 +110,18 @@ fn layout_of(c: &DeckCard) -> Vec<String> {
 /// banquillo marcado va al banquillo; los huecos en blanco, fuera.
 pub fn table_sections<'a>(
     deck: &'a Deck,
-    lista: Option<&GameList>,
+    list: Option<&GameList>,
 ) -> Vec<(&'a DeckCard, TableSection)> {
-    let secciones = sections_of(&deck.decklist_text);
-    let (validas, _) = counted(&deck.cards);
-    let cuenta: std::collections::BTreeSet<&str> = validas.iter().map(|c| c.id.as_str()).collect();
+    let sections = sections_of(&deck.decklist_text);
+    let (valid, _) = counted(&deck.cards);
+    let count: std::collections::BTreeSet<&str> = valid.iter().map(|c| c.id.as_str()).collect();
     // Con una lista para jugar, solo lo elegido (y lo que no es del mazo:
     // fichas, planos, planes y el banquillo marcado).
-    let elegidas = lista.map(|l| {
-        let comandantes: std::collections::BTreeSet<&str> =
+    let chosen = list.map(|l| {
+        let commanders: std::collections::BTreeSet<&str> =
             l.commanders.iter().map(String::as_str).collect();
-        let cartas: std::collections::BTreeSet<&str> = l.cards.iter().map(String::as_str).collect();
-        (comandantes, cartas)
+        let cards: std::collections::BTreeSet<&str> = l.cards.iter().map(String::as_str).collect();
+        (commanders, cards)
     });
     let mut out = Vec::new();
     for c in &deck.cards {
@@ -131,45 +129,44 @@ pub fn table_sections<'a>(
             continue;
         }
         let layouts = layout_of(c);
-        let seccion_lista = section_of(&secciones, &c.meta.name);
-        let s = if is_token(c)
-            || seccion_lista == Section::Tokens
-            || c.mark == Some(CardMarker::Copies)
-        {
-            TableSection::Token
-        } else if layouts.iter().any(|l| l == "planar" || l == "phenomenon") {
-            TableSection::Plane
-        } else if layouts.iter().any(|l| l == "scheme") {
-            TableSection::Scheme
-        } else if let Some((comandantes, cartas)) = &elegidas {
-            if comandantes.contains(c.id.as_str()) {
-                TableSection::Commander
-            } else if cartas.contains(c.id.as_str()) {
-                // El compañero sigue yendo aparte, como sin lista.
-                if seccion_lista == Section::Companion {
-                    TableSection::Companion
+        let list_section = section_of(&sections, &c.meta.name);
+        let s =
+            if is_token(c) || list_section == Section::Tokens || c.mark == Some(CardMarker::Copies)
+            {
+                TableSection::Token
+            } else if layouts.iter().any(|l| l == "planar" || l == "phenomenon") {
+                TableSection::Plane
+            } else if layouts.iter().any(|l| l == "scheme") {
+                TableSection::Scheme
+            } else if let Some((commanders, cards)) = &chosen {
+                if commanders.contains(c.id.as_str()) {
+                    TableSection::Commander
+                } else if cards.contains(c.id.as_str()) {
+                    // El compañero sigue yendo aparte, como sin lista.
+                    if list_section == Section::Companion {
+                        TableSection::Companion
+                    } else {
+                        TableSection::Deck
+                    }
+                } else if c.mark == Some(CardMarker::Sideboard) {
+                    TableSection::Sideboard
                 } else {
-                    TableSection::Deck
+                    continue;
                 }
-            } else if c.mark == Some(CardMarker::Sideboard) {
-                TableSection::Sideboard
             } else {
-                continue;
-            }
-        } else {
-            match c.mark {
-                Some(CardMarker::Optional) => continue,
-                Some(CardMarker::Sideboard) => TableSection::Sideboard,
-                Some(CardMarker::Variant) if !cuenta.contains(c.id.as_str()) => continue,
-                _ => match seccion_lista {
-                    Section::Main | Section::Tokens => TableSection::Deck,
-                    Section::Commander => TableSection::Commander,
-                    Section::Companion => TableSection::Companion,
-                    Section::Sideboard => TableSection::Sideboard,
-                    Section::Maybeboard => continue,
-                },
-            }
-        };
+                match c.mark {
+                    Some(CardMarker::Optional) => continue,
+                    Some(CardMarker::Sideboard) => TableSection::Sideboard,
+                    Some(CardMarker::Variant) if !count.contains(c.id.as_str()) => continue,
+                    _ => match list_section {
+                        Section::Main | Section::Tokens => TableSection::Deck,
+                        Section::Commander => TableSection::Commander,
+                        Section::Companion => TableSection::Companion,
+                        Section::Sideboard => TableSection::Sideboard,
+                        Section::Maybeboard => continue,
+                    },
+                }
+            };
         out.push((c, s));
     }
     out
@@ -179,13 +176,13 @@ pub fn table_sections<'a>(
 /// todas menos los huecos en blanco, las fichas, los planos y los planes
 /// (esos van a la partida por su cuenta), marcadas o no.
 pub fn list_candidates(deck: &Deck) -> Vec<&DeckCard> {
-    let secciones = sections_of(&deck.decklist_text);
+    let sections = sections_of(&deck.decklist_text);
     deck.cards
         .iter()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .filter(|c| {
             !is_token(c)
-                && section_of(&secciones, &c.meta.name) != Section::Tokens
+                && section_of(&sections, &c.meta.name) != Section::Tokens
                 && c.mark != Some(CardMarker::Copies)
         })
         .filter(|c| {
@@ -235,39 +232,34 @@ pub struct Config {
 /// Reparte la partida: ids, comandantes al mando, banquillo aparte, planos
 /// al mazo común y planes al de su jugador, bibliotecas barajadas y la mano
 /// inicial de cada uno (todos quedan «decidiendo» el mulligan).
-pub fn initialize(
-    id: String,
-    config: Config,
-    semilla: u64,
-    ahora_ms: u64,
-) -> Result<Game, Rejection> {
+pub fn initialize(id: String, config: Config, seed: u64, now_ms: u64) -> Result<Game, Rejection> {
     let n = config.players.len();
     if n == 0 || n > MAX_PLAYERS {
         return Err(Rejection::Limit);
     }
-    let mut azar = Rng::new(semilla);
-    let opciones = config.options.clone();
-    let mut equipos = config.teams.clone();
-    let mut equipo_de: Vec<Option<TeamId>> = config.players.iter().map(|j| j.team).collect();
-    if config.variants.teams == TeamMode::TwoHeadedGiant && equipos.is_empty() {
+    let mut random = Rng::new(seed);
+    let options = config.options.clone();
+    let mut teams = config.teams.clone();
+    let mut team_of: Vec<Option<TeamId>> = config.players.iter().map(|j| j.team).collect();
+    if config.variants.teams == TeamMode::TwoHeadedGiant && teams.is_empty() {
         // Por parejas de asientos, con la vida compartida.
         for k in 0..n.div_ceil(2) {
             let e = TeamId(k as u8);
-            equipos.push(Team {
+            teams.push(Team {
                 id: e,
                 name: String::new(),
                 color: String::new(),
-                shared_life: Some(opciones.starting_life),
+                shared_life: Some(options.starting_life),
             });
-            for (i, slot) in equipo_de.iter_mut().enumerate() {
+            for (i, slot) in team_of.iter_mut().enumerate() {
                 if i / 2 == k {
                     *slot = Some(e);
                 }
             }
         }
     }
-    for e in equipo_de.iter().flatten() {
-        if !equipos.iter().any(|x| x.id == *e) {
+    for e in team_of.iter().flatten() {
+        if !teams.iter().any(|x| x.id == *e) {
             return Err(Rejection::NotFound);
         }
     }
@@ -275,9 +267,9 @@ pub fn initialize(
         id,
         format: config.format,
         variants: config.variants.clone(),
-        options: opciones.clone(),
+        options: options.clone(),
         players: Vec::new(),
-        teams: equipos,
+        teams,
         cards: BTreeMap::new(),
         zones: BTreeMap::new(),
         turn: Turn {
@@ -285,7 +277,7 @@ pub fn initialize(
             round: 0,
             active: PlayerId(0),
             first: PlayerId(0),
-            since_ms: ahora_ms,
+            since_ms: now_ms,
             extra: Vec::new(),
             planar_rolls: 0,
         },
@@ -295,21 +287,21 @@ pub fn initialize(
         designations: Designations::default(),
         paused: false,
         ghost: (n == 1).then(|| GhostLife {
-            life: opciones.starting_life,
+            life: options.starting_life,
             commander_damage: BTreeMap::new(),
             visible: true,
             poison: 0,
         }),
         extra_ghosts: if n == 1 {
-            let cuantos = usize::from(config.extra_ghosts.unwrap_or(0));
+            let count = usize::from(config.extra_ghosts.unwrap_or(0));
             vec![
                 GhostLife {
-                    life: opciones.starting_life,
+                    life: options.starting_life,
                     commander_damage: BTreeMap::new(),
                     visible: true,
                     poison: 0,
                 };
-                cuantos.min(MAX_GHOSTS - 1)
+                count.min(MAX_GHOSTS - 1)
             ]
         } else {
             Vec::new()
@@ -320,13 +312,13 @@ pub fn initialize(
         next_id: 1,
         end: None,
     };
-    let mut planos: Vec<CardId> = Vec::new();
+    let mut planes: Vec<CardId> = Vec::new();
     for (i, j) in config.players.iter().enumerate() {
-        let yo = PlayerId(i as u8);
-        let vida = if config.variants.archenemy == Some(yo) {
+        let me = PlayerId(i as u8);
+        let life = if config.variants.archenemy == Some(me) {
             ARCHENEMY_LIFE
         } else {
-            opciones.starting_life
+            options.starting_life
         };
         for z in [
             Zone::Library,
@@ -336,58 +328,58 @@ pub fn initialize(
             Zone::Exile,
             Zone::Command,
         ] {
-            p.zones.insert(ZoneRef::from(yo, z), Vec::new());
+            p.zones.insert(ZoneRef::from(me, z), Vec::new());
         }
-        let mut fichas: Vec<CardOrigin> = Vec::new();
+        let mut tokens: Vec<CardOrigin> = Vec::new();
         for c in &j.library_zone.cards {
             if c.section == TableSection::Token {
                 // Las copias iguales salen una vez; las variantes (otra
                 // imagen con el mismo nombre) salen cada una.
-                let igual = |f: &CardOrigin| {
+                let same = |f: &CardOrigin| {
                     f.name == c.origin.name && f.faces == c.origin.faces && f.back == c.origin.back
                 };
-                if !fichas.iter().any(igual) {
-                    fichas.push(c.origin.clone());
+                if !tokens.iter().any(same) {
+                    tokens.push(c.origin.clone());
                 }
                 continue;
             }
             let cid = CardId(p.next_id);
             p.next_id += 1;
-            let mut carta = Card::is_new(cid, yo, c.origin.clone());
-            let zona = match c.section {
+            let mut card = Card::is_new(cid, me, c.origin.clone());
+            let zone = match c.section {
                 TableSection::Deck => Zone::Library,
                 TableSection::Commander => {
-                    carta.origin.info.is_commander = true;
+                    card.origin.info.is_commander = true;
                     Zone::Command
                 }
                 TableSection::Companion => Zone::Command,
                 TableSection::Sideboard => Zone::Sideboard,
                 TableSection::Scheme => Zone::Schemes,
                 TableSection::Plane => {
-                    p.cards.insert(cid, carta);
-                    planos.push(cid);
+                    p.cards.insert(cid, card);
+                    planes.push(cid);
                     continue;
                 }
                 TableSection::Token => continue,
             };
-            p.cards.insert(cid, carta);
+            p.cards.insert(cid, card);
             p.zones
-                .entry(ZoneRef::from(yo, zona))
+                .entry(ZoneRef::from(me, zone))
                 .or_default()
                 .push(cid);
         }
-        if let Some(lib) = p.zones.get_mut(&ZoneRef::from(yo, Zone::Library)) {
-            azar.shuffle(lib);
+        if let Some(lib) = p.zones.get_mut(&ZoneRef::from(me, Zone::Library)) {
+            random.shuffle(lib);
         }
-        if let Some(planes) = p.zones.get_mut(&ZoneRef::from(yo, Zone::Schemes)) {
-            azar.shuffle(planes);
+        if let Some(schemes) = p.zones.get_mut(&ZoneRef::from(me, Zone::Schemes)) {
+            random.shuffle(schemes);
         }
         p.players.push(Player {
-            id: yo,
+            id: me,
             name: j.name.clone(),
             color: j.color.clone(),
-            team: equipo_de.get(i).copied().flatten(),
-            life: vida,
+            team: team_of.get(i).copied().flatten(),
+            life,
             poison: 0,
             counters: BTreeMap::new(),
             commander_damage: BTreeMap::new(),
@@ -399,42 +391,42 @@ pub fn initialize(
             hand_revealed: false,
             top_revealed: false,
             signal: None,
-            tokens: fichas,
+            tokens,
             back: j.library_zone.back.clone(),
         });
     }
     // Planechase: los planos de todos en un mazo común y el primero, boca
     // arriba.
-    if !planos.is_empty() {
-        azar.shuffle(&mut planos);
+    if !planes.is_empty() {
+        random.shuffle(&mut planes);
         if config.variants.planechase {
-            let primero = planos.remove(0);
+            let first = planes.remove(0);
             p.zones
-                .insert(ZoneRef::common(SharedZone::ActivePlane), vec![primero]);
+                .insert(ZoneRef::common(SharedZone::ActivePlane), vec![first]);
         }
-        p.zones.insert(ZoneRef::common(SharedZone::Planes), planos);
+        p.zones.insert(ZoneRef::common(SharedZone::Planes), planes);
     }
     p.zones
         .entry(ZoneRef::common(SharedZone::Stack))
         .or_default();
-    let primero = match config.first {
+    let first = match config.first {
         Some(j) if (j.0 as usize) < n => j,
         Some(_) => return Err(Rejection::NotFound),
-        None => PlayerId(azar.below(n as u64) as u8),
+        None => PlayerId(random.below(n as u64) as u8),
     };
-    p.turn.active = primero;
-    p.turn.first = primero;
+    p.turn.active = first;
+    p.turn.first = first;
     // La mano inicial de cada uno.
-    let mano = usize::from(opciones.starting_hand);
+    let hand = usize::from(options.starting_hand);
     for i in 0..n {
-        let yo = PlayerId(i as u8);
-        let lib = p.zones.entry(ZoneRef::from(yo, Zone::Library)).or_default();
-        let k = mano.min(lib.len());
-        let robadas: Vec<CardId> = lib.drain(..k).collect();
+        let me = PlayerId(i as u8);
+        let lib = p.zones.entry(ZoneRef::from(me, Zone::Library)).or_default();
+        let k = hand.min(lib.len());
+        let drawn: Vec<CardId> = lib.drain(..k).collect();
         p.zones
-            .entry(ZoneRef::from(yo, Zone::Hand))
+            .entry(ZoneRef::from(me, Zone::Hand))
             .or_default()
-            .extend(robadas);
+            .extend(drawn);
     }
     Ok(p)
 }

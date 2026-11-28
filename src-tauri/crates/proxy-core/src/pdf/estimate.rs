@@ -8,17 +8,17 @@ pub fn bytes_per_image(
     card: CardSize,
     dpi: f64,
     bleed_mm: f64,
-    formato: ImageFormat,
-    calidad: u8,
+    format: ImageFormat,
+    quality: u8,
 ) -> u64 {
     let (w, h) = trim_px(card, Target::Dpi(dpi));
     let b = (bleed_mm / 25.4 * dpi).round() as u64 * 2;
     let px = (u64::from(w) + b) * (u64::from(h) + b);
-    let por_px = match formato {
-        ImageFormat::Jpeg => 0.15 + 0.30 * (f64::from(calidad.clamp(1, 100)) / 100.0).powi(3),
+    let per_px = match format {
+        ImageFormat::Jpeg => 0.15 + 0.30 * (f64::from(quality.clamp(1, 100)) / 100.0).powi(3),
         ImageFormat::Png => 2.2,
     };
-    (px as f64 * por_px) as u64
+    (px as f64 * per_px) as u64
 }
 
 #[cfg(test)]

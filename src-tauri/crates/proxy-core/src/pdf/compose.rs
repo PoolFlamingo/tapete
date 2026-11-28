@@ -44,18 +44,18 @@ fn rect(r: &RectMm) -> Option<Rect> {
 /// Dibuja una casilla: la imagen (que trae el sangrado completo) recortada a
 /// la caja de sangrado de la casilla (siempre derecha, nunca girada).
 pub(crate) fn draw_slot(s: &mut Surface, slot: &Slot, img: Image) -> Result<(), PdfError> {
-    let caja = rect(&slot.bleed).ok_or(PdfError::Geometry)?;
+    let rect = rect(&slot.bleed).ok_or(PdfError::Geometry)?;
     let mut pb = PathBuilder::new();
-    pb.push_rect(caja);
-    let recorte = pb.finish().ok_or(PdfError::Geometry)?;
+    pb.push_rect(rect);
+    let crop = pb.finish().ok_or(PdfError::Geometry)?;
     let bf = slot.bleed_full_mm;
     let (x, y) = (pt(slot.trim.x - bf), pt(slot.trim.y - bf));
     let (w, h) = (pt(slot.trim.w + 2.0 * bf), pt(slot.trim.h + 2.0 * bf));
-    let tam = Size::from_wh(w, h).ok_or(PdfError::Geometry)?;
+    let size_pt = Size::from_wh(w, h).ok_or(PdfError::Geometry)?;
 
-    s.push_clip_path(&recorte, &FillRule::NonZero);
+    s.push_clip_path(&crop, &FillRule::NonZero);
     s.push_transform(&Transform::from_translate(x, y));
-    s.draw_image(img, tam);
+    s.draw_image(img, size_pt);
     s.pop();
     s.pop();
     Ok(())
@@ -63,29 +63,29 @@ pub(crate) fn draw_slot(s: &mut Surface, slot: &Slot, img: Image) -> Result<(), 
 
 pub(crate) fn draw_lines(
     s: &mut Surface,
-    lineas: &[LineMm],
+    text_lines: &[LineMm],
     color: (u8, u8, u8),
-    grosor_pt: f32,
+    thickness_pt: f32,
 ) -> Result<(), PdfError> {
-    if lineas.is_empty() {
+    if text_lines.is_empty() {
         return Ok(());
     }
     let mut pb = PathBuilder::new();
-    for l in lineas {
+    for l in text_lines {
         pb.move_to(pt(l.x1), pt(l.y1));
         pb.line_to(pt(l.x2), pt(l.y2));
     }
-    let Some(camino) = pb.finish() else {
+    let Some(path) = pb.finish() else {
         return Ok(());
     };
     s.set_fill(None);
     s.set_stroke(Some(Stroke {
         paint: rgb::Color::new(color.0, color.1, color.2).into(),
-        width: grosor_pt.max(0.05),
+        width: thickness_pt.max(0.05),
         line_cap: LineCap::Butt,
         ..Stroke::default()
     }));
-    s.draw_path(&camino);
+    s.draw_path(&path);
     s.set_stroke(None);
     Ok(())
 }
@@ -116,31 +116,31 @@ pub fn compose(
     plan: &PagePlan,
     guides: &CutGuides,
     meta: &PdfMeta,
-    mut casilla: impl FnMut(&Page, &Slot) -> Result<Option<SheetCell>, PdfError>,
-    mut pagina_hecha: impl FnMut(usize) -> bool,
+    mut print_slot: impl FnMut(&Page, &Slot) -> Result<Option<SheetCell>, PdfError>,
+    mut page_done: impl FnMut(usize) -> bool,
 ) -> Result<Vec<u8>, PdfError> {
     let mut doc = document(meta);
     let color = color_hex(&guides.color);
-    let grosor = css_px_to_pt(guides.width_px) as f32;
-    let mut letras = Fonts::default();
+    let thickness = css_px_to_pt(guides.width_px) as f32;
+    let mut fonts = Fonts::default();
     for (i, p) in plan.pages.iter().enumerate() {
-        let mut hoja = doc.start_page_with(PageSettings::new(page_size(p)?));
-        let mut s = hoja.surface();
+        let mut sheet = doc.start_page_with(PageSettings::new(page_size(p)?));
+        let mut s = sheet.surface();
         for slot in &p.slots {
-            if let Some(c) = casilla(p, slot)? {
+            if let Some(c) = print_slot(p, slot)? {
                 draw_slot(&mut s, slot, c.image)?;
-                if let Some(sello) = &c.seal {
-                    draw_seal(&mut s, &mut letras, &slot.trim, sello);
+                if let Some(seal) = &c.seal {
+                    draw_seal(&mut s, &mut fonts, &slot.trim, seal);
                 }
             }
         }
-        draw_lines(&mut s, &p.guides, color, grosor)?;
+        draw_lines(&mut s, &p.guides, color, thickness)?;
         if let Some(lang) = meta.sheet {
-            draw_sheet_line(&mut s, &mut letras, p, lang);
+            draw_sheet_line(&mut s, &mut fonts, p, lang);
         }
         s.finish();
-        hoja.finish();
-        if !pagina_hecha(i) {
+        sheet.finish();
+        if !page_done(i) {
             return Err(PdfError::Cancelled);
         }
     }
@@ -224,19 +224,19 @@ pub(crate) mod tests {
         let doc = Lop::load_mem(pdf).unwrap();
         let mut out = Vec::new();
         for (_n, id) in doc.get_pages() {
-            let alto = {
-                let pagina = doc.get_object(id).unwrap().as_dict().unwrap();
-                let mb = pagina.get(b"MediaBox").unwrap().as_array().unwrap();
+            let height = {
+                let page = doc.get_object(id).unwrap().as_dict().unwrap();
+                let mb = page.get(b"MediaBox").unwrap().as_array().unwrap();
                 mb[3].as_float().unwrap()
             };
-            let contenido = Content::decode(&doc.get_page_content(id)).unwrap();
-            let mut pila: Vec<[f32; 6]> = vec![[1.0, 0.0, 0.0, 1.0, 0.0, 0.0]];
+            let content = Content::decode(&doc.get_page_content(id)).unwrap();
+            let mut stack: Vec<[f32; 6]> = vec![[1.0, 0.0, 0.0, 1.0, 0.0, 0.0]];
             let mut rects = Vec::new();
-            for op in contenido.operations {
+            for op in content.operations {
                 match op.operator.as_str() {
-                    "q" => pila.push(*pila.last().unwrap()),
+                    "q" => stack.push(*stack.last().unwrap()),
                     "Q" => {
-                        pila.pop();
+                        stack.pop();
                     }
                     "cm" => {
                         let v: Vec<f32> = op
@@ -249,7 +249,7 @@ pub(crate) mod tests {
                             })
                             .collect();
                         let m = [v[0], v[1], v[2], v[3], v[4], v[5]];
-                        let c = *pila.last().unwrap();
+                        let c = *stack.last().unwrap();
                         let n = [
                             m[0] * c[0] + m[1] * c[2],
                             m[0] * c[1] + m[1] * c[3],
@@ -258,17 +258,17 @@ pub(crate) mod tests {
                             m[4] * c[0] + m[5] * c[2] + c[4],
                             m[4] * c[1] + m[5] * c[3] + c[5],
                         ];
-                        *pila.last_mut().unwrap() = n;
+                        *stack.last_mut().unwrap() = n;
                     }
                     "Do" => {
-                        let c = *pila.last().unwrap();
-                        let esquinas = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].map(
+                        let c = *stack.last().unwrap();
+                        let corners = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].map(
                             |(x, y): (f32, f32)| {
                                 (c[0] * x + c[2] * y + c[4], c[1] * x + c[3] * y + c[5])
                             },
                         );
-                        let xs = esquinas.map(|e| e.0);
-                        let ys = esquinas.map(|e| e.1);
+                        let xs = corners.map(|e| e.0);
+                        let ys = corners.map(|e| e.1);
                         let (x0, x1) = (
                             xs.iter().cloned().fold(f32::MAX, f32::min),
                             xs.iter().cloned().fold(f32::MIN, f32::max),
@@ -277,7 +277,7 @@ pub(crate) mod tests {
                             ys.iter().cloned().fold(f32::MAX, f32::min),
                             ys.iter().cloned().fold(f32::MIN, f32::max),
                         );
-                        rects.push((x0, alto - y1, x1 - x0, y1 - y0));
+                        rects.push((x0, height - y1, x1 - x0, y1 - y0));
                     }
                     _ => {}
                 }
@@ -305,7 +305,7 @@ pub(crate) mod tests {
             .clone();
         assert!((mb[2].as_float().unwrap() - 595.2756).abs() < 0.01);
         assert!((mb[3].as_float().unwrap() - 841.8898).abs() < 0.01);
-        let imagenes: Vec<_> = doc
+        let images: Vec<_> = doc
             .objects
             .values()
             .filter_map(|o| o.as_stream().ok())
@@ -314,25 +314,25 @@ pub(crate) mod tests {
                     == Some(b"Image".as_slice())
             })
             .collect();
-        assert_eq!(imagenes.len(), 1, "las copias iguales se escriben una vez");
-        let filtro = imagenes[0].dict.get(b"Filter").unwrap();
-        let es_dct = match filtro {
+        assert_eq!(images.len(), 1, "las copias iguales se escriben una vez");
+        let filter = images[0].dict.get(b"Filter").unwrap();
+        let is_dct = match filter {
             Object::Name(n) => n == b"DCTDecode",
             Object::Array(a) => a
                 .iter()
                 .any(|x| x.as_name().ok() == Some(b"DCTDecode".as_slice())),
             _ => false,
         };
-        assert!(es_dct);
-        assert_eq!(imagenes[0].content.len(), test_jpeg().len());
+        assert!(is_dct);
+        assert_eq!(images[0].content.len(), test_jpeg().len());
     }
 
-    fn with_seal(d: &Deck, fondo: crate::seal::Backdrop) -> Vec<u8> {
+    fn with_seal(d: &Deck, background: crate::seal::Backdrop) -> Vec<u8> {
         let p = plan(d).unwrap();
         let img = Image::from_jpeg(Data::from(test_jpeg()), true).unwrap();
-        let colocacion = crate::seal::Placement {
+        let placement = crate::seal::Placement {
             spot: crate::seal::SPOTS[0],
-            background: fondo,
+            background,
         };
         compose(
             &p,
@@ -347,7 +347,7 @@ pub(crate) mod tests {
                     image: img.clone(),
                     seal: Some(SlotSeal {
                         lang: slot.seal,
-                        placement: colocacion,
+                        placement,
                     }),
                 }))
             },
@@ -379,12 +379,12 @@ pub(crate) mod tests {
         let d = deck(12, PrintSettings::default());
         let p = plan(&d).unwrap();
         let pdf = with_seal(&d, Backdrop::Band { light: true });
-        let textos = operators(&pdf, "BT");
-        for (pagina, n) in p.pages.iter().zip(&textos) {
-            assert_eq!(*n, pagina.slots.len() + 1, "{textos:?}");
+        let texts = operators(&pdf, "BT");
+        for (page, n) in p.pages.iter().zip(&texts) {
+            assert_eq!(*n, page.slots.len() + 1, "{texts:?}");
         }
         let doc = Lop::load_mem(&pdf).unwrap();
-        let imagenes: Vec<_> = doc
+        let images: Vec<_> = doc
             .objects
             .values()
             .filter_map(|o| o.as_stream().ok())
@@ -393,16 +393,16 @@ pub(crate) mod tests {
                     == Some(b"Image".as_slice())
             })
             .collect();
-        assert_eq!(imagenes.len(), 1);
-        assert_eq!(imagenes[0].content.len(), test_jpeg().len());
+        assert_eq!(images.len(), 1);
+        assert_eq!(images[0].content.len(), test_jpeg().len());
         // Se puede buscar: el texto lleva su correspondencia a Unicode.
-        let texto = doc.extract_text(&[1]).unwrap();
-        assert!(texto.contains("Tapete"), "{texto}");
+        let text = doc.extract_text(&[1]).unwrap();
+        assert!(text.contains("Tapete"), "{text}");
         // Con pastilla, además, un relleno por carta.
-        let con = operators(&with_seal(&d, Backdrop::Pill), "f");
-        let sin = operators(&pdf, "f");
-        for ((c, s), pagina) in con.iter().zip(&sin).zip(&p.pages) {
-            assert_eq!(*c, *s + pagina.slots.len());
+        let with = operators(&with_seal(&d, Backdrop::Pill), "f");
+        let without = operators(&pdf, "f");
+        for ((c, s), page) in with.iter().zip(&without).zip(&p.pages) {
+            assert_eq!(*c, *s + page.slots.len());
         }
         // Y sigue saliendo igual dos veces.
         assert_eq!(pdf, with_seal(&d, Backdrop::Band { light: true }));
@@ -413,17 +413,17 @@ pub(crate) mod tests {
         let mut s = PrintSettings::default();
         s.cut_guides.enabled = true;
         let p = plan(&deck(9, s)).unwrap();
-        for pagina in &p.pages {
-            let base = super::super::seal::sheet_baseline(pagina).expect("cabe en el margen");
-            let fondo_cartas = pagina
+        for page in &p.pages {
+            let base = super::super::seal::sheet_baseline(page).expect("cabe en el margen");
+            let fondo_cartas = page
                 .slots
                 .iter()
                 .map(|x| x.bleed.y + x.bleed.h)
-                .chain(pagina.guides.iter().map(|g| g.y1.max(g.y2)))
+                .chain(page.guides.iter().map(|g| g.y1.max(g.y2)))
                 .fold(0.0, f64::max);
             // 6 pt: lo más alto de la letra (≈ 1,6 mm sobre la base) queda por debajo.
             assert!(base - 1.7 > fondo_cartas, "{base} vs {fondo_cartas}");
-            assert!(base < pagina.height_mm - 0.5);
+            assert!(base < page.height_mm - 0.5);
         }
     }
 
@@ -454,21 +454,21 @@ pub(crate) mod tests {
             let d = deck(9, s);
             let p = plan(&d).unwrap();
             let rects = image_rects(&generate(&d));
-            for (pagina, rs) in p.pages.iter().zip(&rects) {
-                assert_eq!(pagina.slots.len(), rs.len());
-                for (slot, r) in pagina.slots.iter().zip(rs) {
+            for (page, rs) in p.pages.iter().zip(&rects) {
+                assert_eq!(page.slots.len(), rs.len());
+                for (slot, r) in page.slots.iter().zip(rs) {
                     let bf = slot.bleed_full_mm;
-                    let esperado = (
+                    let expected = (
                         pt(slot.trim.x - bf),
                         pt(slot.trim.y - bf),
                         pt(slot.trim.w + 2.0 * bf),
                         pt(slot.trim.h + 2.0 * bf),
                     );
-                    let ok = (r.0 - esperado.0).abs() < 0.01
-                        && (r.1 - esperado.1).abs() < 0.01
-                        && (r.2 - esperado.2).abs() < 0.01
-                        && (r.3 - esperado.3).abs() < 0.01;
-                    assert!(ok, "{duplex:?} {landscape}: {r:?} ≠ {esperado:?}");
+                    let ok = (r.0 - expected.0).abs() < 0.01
+                        && (r.1 - expected.1).abs() < 0.01
+                        && (r.2 - expected.2).abs() < 0.01
+                        && (r.3 - expected.3).abs() < 0.01;
+                    assert!(ok, "{duplex:?} {landscape}: {r:?} ≠ {expected:?}");
                 }
             }
         }
@@ -483,8 +483,8 @@ pub(crate) mod tests {
         s.cut_guides.enabled = true;
         let pdf = generate(&deck(9, s));
         let doc = Lop::load_mem(&pdf).unwrap();
-        let paginas: Vec<_> = doc.get_pages().into_values().collect();
-        let trazos = |id| {
+        let pages: Vec<_> = doc.get_pages().into_values().collect();
+        let strokes = |id| {
             Content::decode(&doc.get_page_content(id))
                 .unwrap()
                 .operations
@@ -492,8 +492,8 @@ pub(crate) mod tests {
                 .filter(|o| o.operator == "S")
                 .count()
         };
-        assert!(trazos(paginas[0]) >= 1);
-        assert_eq!(trazos(paginas[1]), 0);
+        assert!(strokes(pages[0]) >= 1);
+        assert_eq!(strokes(pages[1]), 0);
     }
 
     /// Medida en milímetros de lo que sale en el PDF, no del plan: si alguien
@@ -510,9 +510,9 @@ pub(crate) mod tests {
                     ..Default::default()
                 };
                 let d = deck(9, s);
-                for pagina in image_rects(&generate(&d)) {
-                    for (_, _, w, h) in pagina {
-                        let mm = |pts: f32| f64::from(pts) * 25.4 / 72.0;
+                for page in image_rects(&generate(&d)) {
+                    for (_, _, w, h) in page {
+                        let mm = |points: f32| f64::from(points) * 25.4 / 72.0;
                         assert!((mm(w) - card_size.width_mm).abs() < 0.01, "{w} pt de ancho");
                         assert!((mm(h) - card_size.height_mm).abs() < 0.01, "{h} pt de alto");
                     }

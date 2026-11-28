@@ -42,23 +42,26 @@ struct TextLine {
 }
 
 /// La lista del deck en ese formato (con salto de línea al final).
-pub fn export_list(deck: &Deck, formato: ListFormat) -> String {
-    let lineas = merge(deck);
-    let de = |s: &[Section]| -> Vec<&TextLine> {
-        lineas.iter().filter(|l| s.contains(&l.section)).collect()
+pub fn export_list(deck: &Deck, format: ListFormat) -> String {
+    let text_lines = merge(deck);
+    let from = |s: &[Section]| -> Vec<&TextLine> {
+        text_lines
+            .iter()
+            .filter(|l| s.contains(&l.section))
+            .collect()
     };
-    let arriba = de(&[Section::Commander, Section::Companion]);
-    let mazo = de(&[Section::Main]);
-    let banquillo = de(&[Section::Sideboard]);
+    let top = from(&[Section::Commander, Section::Companion]);
+    let main_deck = from(&[Section::Main]);
+    let sideboard = from(&[Section::Sideboard]);
     let mut out = String::new();
-    let mut bloque = |cabecera: Option<&str>, ls: &[&TextLine], f: &dyn Fn(&TextLine) -> String| {
+    let mut block = |header: Option<&str>, ls: &[&TextLine], f: &dyn Fn(&TextLine) -> String| {
         if ls.is_empty() {
             return;
         }
         if !out.is_empty() {
             out.push('\n');
         }
-        if let Some(c) = cabecera {
+        if let Some(c) = header {
             out.push_str(c);
             out.push('\n');
         }
@@ -67,94 +70,95 @@ pub fn export_list(deck: &Deck, formato: ListFormat) -> String {
             out.push('\n');
         }
     };
-    match formato {
+    match format {
         ListFormat::Moxfield => {
-            let mut principal = arriba.clone();
-            principal.extend(&mazo);
-            bloque(None, &principal, &|l| with_printing(l, &l.name));
-            bloque(Some("SIDEBOARD:"), &banquillo, &|l| {
+            let mut main = top.clone();
+            main.extend(&main_deck);
+            block(None, &main, &|l| with_printing(l, &l.name));
+            block(Some("SIDEBOARD:"), &sideboard, &|l| {
                 with_printing(l, &l.name)
             });
         }
         ListFormat::Arena => {
-            let comandante = de(&[Section::Commander]);
-            let companero = de(&[Section::Companion]);
-            bloque(Some("Commander"), &comandante, &|l| {
+            let commander = from(&[Section::Commander]);
+            let teammate = from(&[Section::Companion]);
+            block(Some("Commander"), &commander, &|l| {
                 with_printing(l, &l.front)
             });
-            bloque(Some("Companion"), &companero, &|l| {
+            block(Some("Companion"), &teammate, &|l| {
                 with_printing(l, &l.front)
             });
-            bloque(Some("Deck"), &mazo, &|l| with_printing(l, &l.front));
-            bloque(Some("Sideboard"), &banquillo, &|l| {
+            block(Some("Deck"), &main_deck, &|l| with_printing(l, &l.front));
+            block(Some("Sideboard"), &sideboard, &|l| {
                 with_printing(l, &l.front)
             });
         }
         ListFormat::Mtgo => {
             // En MTGO el comandante va en el banquillo.
-            let mut fuera = arriba.clone();
-            fuera.extend(&banquillo);
-            bloque(None, &mazo, &|l| format!("{} {}", l.copies, l.front));
-            bloque(None, &fuera, &|l| format!("{} {}", l.copies, l.front));
+            let mut excluded = top.clone();
+            excluded.extend(&sideboard);
+            block(None, &main_deck, &|l| format!("{} {}", l.copies, l.front));
+            block(None, &excluded, &|l| format!("{} {}", l.copies, l.front));
         }
         ListFormat::Text => {
-            let mut principal = arriba.clone();
-            principal.extend(&mazo);
-            bloque(None, &principal, &|l| format!("{} {}", l.copies, l.name));
-            bloque(None, &banquillo, &|l| format!("{} {}", l.copies, l.name));
+            let mut main = top.clone();
+            main.extend(&main_deck);
+            block(None, &main, &|l| format!("{} {}", l.copies, l.name));
+            block(None, &sideboard, &|l| format!("{} {}", l.copies, l.name));
         }
     }
     out
 }
 
-fn with_printing(l: &TextLine, nombre: &str) -> String {
+fn with_printing(l: &TextLine, name: &str) -> String {
     match (&l.set, &l.number) {
-        (Some(s), Some(n)) => format!("{} {nombre} ({}) {n}", l.copies, s.to_uppercase()),
-        (Some(s), None) => format!("{} {nombre} ({})", l.copies, s.to_uppercase()),
-        _ => format!("{} {nombre}", l.copies),
+        (Some(s), Some(n)) => format!("{} {name} ({}) {n}", l.copies, s.to_uppercase()),
+        (Some(s), None) => format!("{} {name} ({})", l.copies, s.to_uppercase()),
+        _ => format!("{} {name}", l.copies),
     }
 }
 
 /// Las cartas del deck en líneas, en el orden en que aparecen.
 fn merge(deck: &Deck) -> Vec<TextLine> {
-    let secciones = sections_of(&deck.decklist_text);
+    let sections = sections_of(&deck.decklist_text);
     // Por las marcas: sin las opcionales ni las variantes de más; las del
     // banquillo, al banquillo.
-    let (dentro, _) = counted(&deck.cards);
+    let (inside, _) = counted(&deck.cards);
     let mut out: Vec<TextLine> = Vec::new();
     for c in &deck.cards {
-        let banquillo = c.mark == Some(CardMarker::Sideboard);
-        if !goes_in_list(c) || (!banquillo && !dentro.iter().any(|d| std::ptr::eq(*d, c))) {
+        let sideboard = c.mark == Some(CardMarker::Sideboard);
+        if !goes_in_list(c) || (!sideboard && !inside.iter().any(|d| std::ptr::eq(*d, c))) {
             continue;
         }
-        let nombre = c.meta.name.trim();
-        if nombre.is_empty() {
+        let name = c.meta.name.trim();
+        if name.is_empty() {
             continue;
         }
-        let seccion = if banquillo {
+        let section = if sideboard {
             Section::Sideboard
         } else {
-            section_of(&secciones, nombre)
+            section_of(&sections, name)
         };
-        if matches!(seccion, Section::Tokens | Section::Maybeboard) {
+        if matches!(section, Section::Tokens | Section::Maybeboard) {
             continue;
         }
         let set = c.meta.set.clone().filter(|s| !s.is_empty());
-        let numero = c.meta.collector_number.clone().filter(|n| !n.is_empty());
-        match out.iter_mut().find(|l| {
-            l.section == seccion && l.name == nombre && l.set == set && l.number == numero
-        }) {
+        let number = c.meta.collector_number.clone().filter(|n| !n.is_empty());
+        match out
+            .iter_mut()
+            .find(|l| l.section == section && l.name == name && l.set == set && l.number == number)
+        {
             Some(l) => l.copies += 1,
             None => out.push(TextLine {
-                section: seccion,
-                name: nombre.to_string(),
+                section,
+                name: name.to_string(),
                 front: if c.meta.is_dfc {
-                    nombre.split(" // ").next().unwrap_or(nombre).to_string()
+                    name.split(" // ").next().unwrap_or(name).to_string()
                 } else {
-                    nombre.to_string()
+                    name.to_string()
                 },
                 set,
-                number: numero,
+                number,
                 copies: 1,
             }),
         }
@@ -168,15 +172,15 @@ fn goes_in_list(c: &DeckCard) -> bool {
         CardSource::Token { .. } | CardSource::Blank => false,
         // Una propia vinculada a una ficha de otra fuente (Cockatrice) es una
         // ficha; las demás propias, por su tipo si lo tienen.
-        CardSource::Custom {
-            external: externa, ..
-        } => externa.is_none() && !is_token(c.meta.type_line.as_deref()),
+        CardSource::Custom { external, .. } => {
+            external.is_none() && !is_token(c.meta.type_line.as_deref())
+        }
         CardSource::Scryfall { .. } => !is_token(c.meta.type_line.as_deref()),
     }
 }
 
-fn is_token(tipo: Option<&str>) -> bool {
-    tipo.is_some_and(|t| {
+fn is_token(card_type: Option<&str>) -> bool {
+    card_type.is_some_and(|t| {
         let t = t.to_lowercase();
         t.starts_with("token") || t.contains(" token") || t.starts_with("emblem")
     })
@@ -184,9 +188,9 @@ fn is_token(tipo: Option<&str>) -> bool {
 
 /// La sección de cada nombre según la lista escrita (la primera vez que
 /// sale). Con las dos caras, también por la de delante.
-pub fn sections_of(texto: &str) -> Vec<(String, Section)> {
+pub fn sections_of(text: &str) -> Vec<(String, Section)> {
     let mut v: Vec<(String, Section)> = Vec::new();
-    for l in parse(texto).lines {
+    for l in parse(text).lines {
         if l.kind != LineKind::Card {
             continue;
         }
@@ -198,12 +202,12 @@ pub fn sections_of(texto: &str) -> Vec<(String, Section)> {
     v
 }
 
-pub fn section_of(secciones: &[(String, Section)], nombre: &str) -> Section {
-    let n = nombre.to_lowercase();
-    let delante = n.split(" // ").next().unwrap_or(&n).to_string();
-    secciones
+pub fn section_of(sections: &[(String, Section)], name: &str) -> Section {
+    let n = name.to_lowercase();
+    let front = n.split(" // ").next().unwrap_or(&n).to_string();
+    sections
         .iter()
-        .find(|(k, _)| *k == n || *k == delante || k.split(" // ").next() == Some(&delante))
+        .find(|(k, _)| *k == n || *k == front || k.split(" // ").next() == Some(&front))
         .map_or(Section::Main, |(_, s)| *s)
 }
 
@@ -212,9 +216,9 @@ mod tests {
     use super::*;
     use crate::model::{BackSpec, CardEdits, CardMeta, PrintSettings};
 
-    fn card(nombre: &str, set: &str, num: &str) -> DeckCard {
+    fn card(name: &str, set: &str, num: &str) -> DeckCard {
         DeckCard {
-            id: format!("{nombre}-{set}-{num}"),
+            id: format!("{name}-{set}-{num}"),
             source: CardSource::Scryfall {
                 scryfall_id: "x".into(),
             },
@@ -223,7 +227,7 @@ mod tests {
             edits: CardEdits::default(),
             locked: false,
             meta: CardMeta {
-                name: nombre.into(),
+                name: name.into(),
                 set: Some(set.into()),
                 collector_number: Some(num.into()),
                 type_line: Some("Creature".into()),
@@ -235,14 +239,14 @@ mod tests {
     }
 
     fn deck() -> Deck {
-        let mut ficha = card("Treasure", "tmh2", "21");
-        ficha.source = CardSource::Token {
+        let mut token = card("Treasure", "tmh2", "21");
+        token.source = CardSource::Token {
             scryfall_id: "t".into(),
         };
         let mut delver = card("Delver of Secrets // Insectile Aberration", "isd", "51");
         delver.meta.is_dfc = true;
-        let mut propia = card("Kelp", "", "");
-        propia.source = CardSource::Custom {
+        let mut own = card("Kelp", "", "");
+        own.source = CardSource::Custom {
             scryfall_id: None,
             external: Some(crate::model::ExternalRef {
                 source: crate::model::CardSourceKind::Cockatrice,
@@ -259,8 +263,8 @@ mod tests {
                 card("Sol Ring", "cmm", "410"),
                 delver,
                 card("Pyroblast", "ice", "213"),
-                ficha,
-                propia,
+                token,
+                own,
                 DeckCard {
                     source: CardSource::Blank,
                     ..card("", "", "")
@@ -323,11 +327,11 @@ mod tests {
         // uno del banquillo.
         let mut variante = card("Sol Ring", "sld", "1011");
         variante.mark = Some(CardMarker::Variant);
-        let mut opcional = card("Counterspell", "mh2", "267");
-        opcional.mark = Some(CardMarker::Optional);
-        let mut fuera = card("Blasphemous Act", "cm2", "85");
-        fuera.mark = Some(CardMarker::Sideboard);
-        d.cards.extend([variante, opcional, fuera]);
+        let mut optional = card("Counterspell", "mh2", "267");
+        optional.mark = Some(CardMarker::Optional);
+        let mut excluded = card("Blasphemous Act", "cm2", "85");
+        excluded.mark = Some(CardMarker::Sideboard);
+        d.cards.extend([variante, optional, excluded]);
         assert_eq!(
             export_list(&d, ListFormat::Arena),
             "Commander\n1 Yusri, Fortune's Flame (MH2) 218\n\nDeck\n2 Sol Ring (CMM) 410\n1 Delver of Secrets (ISD) 51\n\nSideboard\n1 Pyroblast (ICE) 213\n1 Blasphemous Act (CM2) 85\n"

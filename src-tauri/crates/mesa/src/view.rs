@@ -270,16 +270,16 @@ fn general_view(p: &Game, m: Viewer) -> GeneralView {
     }
 }
 
-fn card_view(c: &Card, zona: ZoneRef, conocida: bool, m: Viewer) -> CardView {
-    let yo = m.player();
+fn card_view(c: &Card, zone: ZoneRef, known: bool, m: Viewer) -> CardView {
+    let me = m.player();
     CardView {
         id: c.id,
-        zone: zona,
+        zone,
         owner: c.owner,
         controller: c.controller,
-        origin: conocida.then(|| c.origin.clone()),
+        origin: known.then(|| c.origin.clone()),
         back: c.origin.back.clone(),
-        face: if conocida { c.face } else { 0 },
+        face: if known { c.face } else { 0 },
         tapped: c.tapped,
         face_down: c.face_down,
         phased_out: c.phased_out,
@@ -299,10 +299,10 @@ fn card_view(c: &Card, zona: ZoneRef, conocida: bool, m: Viewer) -> CardView {
         grouped_under: c.grouped_under,
         entered_round: c.entered_round,
         ability: c.ability.clone(),
-        gaze: yo.is_some()
-            && !zona.is_public()
+        gaze: me.is_some()
+            && !zone.is_public()
             && match &c.view_for {
-                crate::model::Visibility::Players(v) => yo.is_some_and(|y| v.contains(&y)),
+                crate::model::Visibility::Players(v) => me.is_some_and(|y| v.contains(&y)),
                 _ => false,
             },
         revealed: c.view_for == crate::model::Visibility::Everyone,
@@ -319,7 +319,7 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
             visible: Vec::new(),
         };
     }
-    let visibles = ids
+    let visible = ids
         .iter()
         .enumerate()
         .filter(|(i, id)| p.cards.get(id).is_some_and(|c| sees(p, c, z, *i, m)))
@@ -329,7 +329,7 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
         zone: *z,
         count: ids.len() as u32,
         cards: None,
-        visible: visibles,
+        visible,
     }
 }
 
@@ -338,29 +338,29 @@ fn zone_view(p: &Game, z: &ZoneRef, m: Viewer) -> ZoneView {
 fn card_for(p: &Game, id: CardId, m: Viewer) -> Option<CardView> {
     let c = p.cards.get(&id)?;
     let (z, i) = p.location(id)?;
-    let conocida = sees(p, c, &z, i, m);
-    if !open_zone(p, &z, m) && !conocida {
+    let known = sees(p, c, &z, i, m);
+    if !open_zone(p, &z, m) && !known {
         return None;
     }
-    Some(card_view(c, z, conocida, m))
+    Some(card_view(c, z, known, m))
 }
 
 pub fn view(p: &Game, m: Viewer) -> TableView {
-    let mut cartas = Vec::new();
-    let mut zonas = Vec::new();
+    let mut cards = Vec::new();
+    let mut zones = Vec::new();
     for (z, ids) in &p.zones {
         let vz = zone_view(p, z, m);
-        let abierta = vz.cards.is_some();
+        let open = vz.cards.is_some();
         for (i, id) in ids.iter().enumerate() {
             let Some(c) = p.cards.get(id) else { continue };
-            let conocida = sees(p, c, z, i, m);
-            if abierta || conocida {
-                cartas.push(card_view(c, *z, conocida, m));
+            let known = sees(p, c, z, i, m);
+            if open || known {
+                cards.push(card_view(c, *z, known, m));
             }
         }
-        zonas.push(vz);
+        zones.push(vz);
     }
-    cartas.sort_by_key(|c| c.id);
+    cards.sort_by_key(|c| c.id);
     TableView {
         version: p.seq,
         me: m.player(),
@@ -368,45 +368,45 @@ pub fn view(p: &Game, m: Viewer) -> TableView {
         variants: p.variants.clone(),
         options: p.options.clone(),
         players: p.players.iter().map(|j| player_view(p, j, m)).collect(),
-        cards: cartas,
-        zones: zonas,
+        cards,
+        zones,
         general: general_view(p, m),
     }
 }
 
 /// El parche de lo tocado por un evento, para un mirador.
 pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
-    let mut zonas: BTreeSet<ZoneRef> = t.zones.clone();
+    let mut zones: BTreeSet<ZoneRef> = t.zones.clone();
     // Lo que ve uno de las zonas de un jugador depende de él (mano
     // revelada, la de arriba revelada).
     for j in &t.players {
         for z in [Zone::Hand, Zone::Library, Zone::Sideboard] {
-            zonas.insert(ZoneRef::from(*j, z));
+            zones.insert(ZoneRef::from(*j, z));
         }
     }
     // Lo que se sabe de una zona oculta (`visibles`) cambia con sus cartas.
     for id in &t.cards {
         if let Some((z, _)) = p.location(*id) {
-            zonas.insert(z);
+            zones.insert(z);
         }
     }
     let mut ids: BTreeSet<CardId> = t.cards.clone();
-    for z in &zonas {
+    for z in &zones {
         ids.extend(p.zone(z).iter().copied());
     }
-    let mut cartas = Vec::new();
-    let mut quitadas = Vec::new();
+    let mut cards = Vec::new();
+    let mut removed = Vec::new();
     for id in ids {
         match card_for(p, id, m) {
-            Some(c) => cartas.push(c),
-            None => quitadas.push(id),
+            Some(c) => cards.push(c),
+            None => removed.push(id),
         }
     }
     ViewPatch {
         version: p.seq,
-        cards: cartas,
-        removed: quitadas,
-        zones: zonas
+        cards,
+        removed,
+        zones: zones
             .iter()
             .filter(|z| p.zones.contains_key(z))
             .map(|z| zone_view(p, z, m))
@@ -425,19 +425,19 @@ pub fn patch(p: &Game, t: &Touched, m: Viewer) -> ViewPatch {
 /// Aplica un parche sobre una vista (lo mismo que hace `mesa-store` en la
 /// pantalla; aquí, para los tests).
 pub fn apply_patch(v: &mut TableView, pa: &ViewPatch) {
-    let mut cartas: BTreeMap<CardId, CardView> = v.cards.drain(..).map(|c| (c.id, c)).collect();
+    let mut cards: BTreeMap<CardId, CardView> = v.cards.drain(..).map(|c| (c.id, c)).collect();
     for id in &pa.removed {
-        cartas.remove(id);
+        cards.remove(id);
     }
     for c in &pa.cards {
-        cartas.insert(c.id, c.clone());
+        cards.insert(c.id, c.clone());
     }
-    v.cards = cartas.into_values().collect();
-    let mut zonas: BTreeMap<ZoneRef, ZoneView> = v.zones.drain(..).map(|z| (z.zone, z)).collect();
+    v.cards = cards.into_values().collect();
+    let mut zones: BTreeMap<ZoneRef, ZoneView> = v.zones.drain(..).map(|z| (z.zone, z)).collect();
     for z in &pa.zones {
-        zonas.insert(z.zone, z.clone());
+        zones.insert(z.zone, z.clone());
     }
-    v.zones = zonas.into_values().collect();
+    v.zones = zones.into_values().collect();
     for j in &pa.players {
         if let Some(x) = v.players.iter_mut().find(|x| x.id == j.id) {
             *x = j.clone();

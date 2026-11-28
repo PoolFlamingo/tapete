@@ -325,13 +325,13 @@ impl SetAside {
 /// cuál).
 pub fn counted(cards: &[DeckCard]) -> (Vec<&DeckCard>, SetAside) {
     let mut ap = SetAside::default();
-    let nombre = |c: &DeckCard| c.meta.name.trim().to_lowercase();
-    let sin_marcar: std::collections::HashSet<String> = cards
+    let name = |c: &DeckCard| c.meta.name.trim().to_lowercase();
+    let unmarked: std::collections::HashSet<String> = cards
         .iter()
         .filter(|c| c.mark.is_none())
-        .map(nombre)
+        .map(name)
         .collect();
-    let mut variante_puesta: std::collections::HashSet<String> = Default::default();
+    let mut variant_set: std::collections::HashSet<String> = Default::default();
     let mut out = Vec::new();
     for c in cards {
         match c.mark {
@@ -340,8 +340,8 @@ pub fn counted(cards: &[DeckCard]) -> (Vec<&DeckCard>, SetAside) {
             Some(CardMarker::Sideboard) => ap.sideboard += 1,
             Some(CardMarker::Copies) => ap.copies += 1,
             Some(CardMarker::Variant) => {
-                let n = nombre(c);
-                if !sin_marcar.contains(&n) && variante_puesta.insert(n) {
+                let n = name(c);
+                if !unmarked.contains(&n) && variant_set.insert(n) {
                     out.push(c);
                 } else {
                     ap.variants += 1;
@@ -486,8 +486,8 @@ impl<'de> Deserialize<'de> for Duplex {
         match String::deserialize(d)?.as_str() {
             "off" => Ok(Duplex::Off),
             "longEdge" | "shortEdge" => Ok(Duplex::LongEdge),
-            otro => Err(serde::de::Error::unknown_variant(
-                otro,
+            other => Err(serde::de::Error::unknown_variant(
+                other,
                 &["off", "longEdge"],
             )),
         }
@@ -674,27 +674,27 @@ pub struct Deck {
 mod tests {
     use super::*;
 
-    fn copy(nombre: &str, marca: Option<CardMarker>) -> DeckCard {
+    fn copy(name: &str, mark: Option<CardMarker>) -> DeckCard {
         DeckCard {
-            id: nombre.into(),
+            id: name.into(),
             source: CardSource::Blank,
             front: None,
             back: BackSpec::DeckDefault,
             edits: CardEdits::default(),
             locked: false,
             meta: CardMeta {
-                name: nombre.into(),
+                name: name.into(),
                 ..CardMeta::default()
             },
             design: None,
-            mark: marca,
+            mark,
         }
     }
 
     #[test]
     fn marked_cards_do_not_count() {
         use CardMarker::*;
-        let cartas = vec![
+        let cards = vec![
             copy("Sol Ring", None),
             // Variante de una que ya está: no cuenta.
             copy("Sol Ring", Some(Variant)),
@@ -707,9 +707,9 @@ mod tests {
             copy("Veyron", Some(Copies)),
             copy("Veyron", Some(Copies)),
         ];
-        let (dentro, ap) = counted(&cartas);
-        let nombres: Vec<&str> = dentro.iter().map(|c| c.meta.name.as_str()).collect();
-        assert_eq!(nombres, ["Sol Ring", "Yusri"]);
+        let (inside, ap) = counted(&cards);
+        let names: Vec<&str> = inside.iter().map(|c| c.meta.name.as_str()).collect();
+        assert_eq!(names, ["Sol Ring", "Yusri"]);
         assert_eq!(
             ap,
             SetAside {
@@ -744,8 +744,8 @@ mod tests {
         let v = serde_json::to_value(&c).unwrap();
         assert_eq!(v["kind"], "scryfall");
         assert_eq!(v["scryfallId"], "abc");
-        let ida_y_vuelta: CardSource = serde_json::from_value(v).unwrap();
-        assert_eq!(ida_y_vuelta, c);
+        let round_trip: CardSource = serde_json::from_value(v).unwrap();
+        assert_eq!(round_trip, c);
     }
 
     #[test]

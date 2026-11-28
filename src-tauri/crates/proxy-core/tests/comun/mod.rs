@@ -24,21 +24,21 @@ impl Imagenes for Artes {
 }
 
 /// Un «arte» de prueba: degradado con círculos, siempre igual.
-pub fn arte(semilla: u32) -> RgbaImage {
+pub fn arte(seed: u32) -> RgbaImage {
     RgbaImage::from_fn(600, 840, |x, y| {
         let (fx, fy) = (x as f32 / 600.0, y as f32 / 840.0);
-        let s = semilla as f32;
+        let s = seed as f32;
         let cx = 300.0 + 120.0 * (s * 1.7).sin();
         let cy = 380.0 + 90.0 * (s * 2.3).cos();
         let d = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt();
-        let anillo = if ((d / 40.0) as u32).is_multiple_of(2) {
+        let ring = if ((d / 40.0) as u32).is_multiple_of(2) {
             30.0
         } else {
             0.0
         };
         Rgba([
-            (60.0 + 150.0 * fx + anillo + s * 10.0) as u8,
-            (40.0 + 120.0 * fy + anillo) as u8,
+            (60.0 + 150.0 * fx + ring + s * 10.0) as u8,
+            (40.0 + 120.0 * fy + ring) as u8,
             (120.0 + 90.0 * (1.0 - fx) * fy) as u8,
             255,
         ])
@@ -61,7 +61,7 @@ pub fn emblem() -> RgbaImage {
 /// distinta por símbolo (sin texto, que usvg no pinta sin letras).
 pub fn symbols() -> Simbolos {
     let mut s = Simbolos::nuevos();
-    let colores = [
+    let colors = [
         (
             "W",
             "#f8f6d8",
@@ -97,9 +97,9 @@ pub fn symbols() -> Simbolos {
             "M35 25 H65 V75 H35 V65 H55 V55 H40 V45 H55 V35 H35 Z",
         ),
     ];
-    for (c, fondo, marca) in colores {
+    for (c, background, mark) in colors {
         let svg = format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="{fondo}"/><path d="{marca}" fill="#111111"/></svg>"##
+            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="{background}"/><path d="{mark}" fill="#111111"/></svg>"##
         );
         s.cargar(c, svg.as_bytes()).unwrap();
     }
@@ -120,26 +120,26 @@ pub fn difference(a: &RgbaImage, b: &RgbaImage) -> f64 {
     if a.dimensions() != b.dimensions() {
         return 100.0;
     }
-    let distintos = a
+    let distinct = a
         .pixels()
         .zip(b.pixels())
         .filter(|(p, q)| p.0.iter().zip(q.0.iter()).any(|(x, y)| x.abs_diff(*y) > 8))
         .count();
-    distintos as f64 * 100.0 / (a.width() * a.height()) as f64
+    distinct as f64 * 100.0 / (a.width() * a.height()) as f64
 }
 
 /// El pack de la carpeta `PB_BALATRO` (sin `source/`, `extras/` ni
 /// `golden/`) y la carpeta de salida (`PB_SALIDA` o la temporal).
 pub fn pack_balatro() -> (PathBuf, PathBuf, Pack) {
     let base = PathBuf::from(std::env::var("PB_BALATRO").expect("PB_BALATRO"));
-    let salida = std::env::var("PB_SALIDA")
+    let output = std::env::var("PB_SALIDA")
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir().join("balatro"));
-    std::fs::create_dir_all(&salida).unwrap();
-    let mut ficheros = std::collections::BTreeMap::new();
-    let mut imagenes = std::collections::BTreeMap::new();
-    let mut pila = vec![base.clone()];
-    while let Some(d) = pila.pop() {
+    std::fs::create_dir_all(&output).unwrap();
+    let mut files = std::collections::BTreeMap::new();
+    let mut images = std::collections::BTreeMap::new();
+    let mut stack = vec![base.clone()];
+    while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).unwrap().flatten() {
             let p = e.path();
             let rel = p
@@ -149,27 +149,27 @@ pub fn pack_balatro() -> (PathBuf, PathBuf, Pack) {
                 .replace('\\', "/");
             if p.is_dir() {
                 if !["source", "extras", "golden"].contains(&rel.as_str()) {
-                    pila.push(p);
+                    stack.push(p);
                 }
             } else if rel.ends_with(".png") {
-                imagenes.insert(rel, Arc::new(std::fs::read(&p).unwrap()));
+                images.insert(rel, Arc::new(std::fs::read(&p).unwrap()));
             } else if rel.ends_with(".json") || rel.ends_with(".svg") {
-                ficheros.insert(rel, std::fs::read_to_string(&p).unwrap());
+                files.insert(rel, std::fs::read_to_string(&p).unwrap());
             }
         }
     }
     (
         base,
-        salida,
-        Pack::cargar_con_imagenes(ficheros, imagenes).unwrap(),
+        output,
+        Pack::cargar_con_imagenes(files, images).unwrap(),
     )
 }
 
 pub fn balatro_engine(base: &std::path::Path) -> Motor {
-    let mut motor = Motor::de_fabrica().unwrap();
-    motor
+    let mut engine = Motor::de_fabrica().unwrap();
+    engine
         .letras
         .cargar(std::fs::read(base.join("fonts/m6x11plus.ttf")).unwrap())
         .unwrap();
-    motor
+    engine
 }

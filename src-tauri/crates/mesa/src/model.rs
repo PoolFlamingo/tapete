@@ -104,12 +104,12 @@ impl Game {
     /// Los rivales de `j` que siguen en pie. Con equipos y sin fuego amigo,
     /// los compañeros no cuentan.
     pub fn opponents(&self, j: PlayerId) -> Vec<PlayerId> {
-        let mio = self.team_of(j);
-        let fuego_amigo = self.variants.friendly_fire();
+        let mine = self.team_of(j);
+        let friendly_fire = self.variants.friendly_fire();
         self.players
             .iter()
             .filter(|x| x.id != j && x.eliminated.is_none())
-            .filter(|x| fuego_amigo || mio.is_none() || x.team != mio)
+            .filter(|x| friendly_fire || mine.is_none() || x.team != mine)
             .map(|x| x.id)
             .collect()
     }
@@ -145,9 +145,7 @@ impl ZoneRef {
 
     pub fn player(&self) -> Option<PlayerId> {
         match self {
-            ZoneRef::Owned {
-                player: jugador, ..
-            } => Some(*jugador),
+            ZoneRef::Owned { player, .. } => Some(*player),
             ZoneRef::Common { .. } => None,
         }
     }
@@ -163,16 +161,16 @@ impl ZoneRef {
     /// Zonas a la vista de todos (salvo lo que esté boca abajo).
     pub fn is_public(&self) -> bool {
         match self {
-            ZoneRef::Owned { zone: zona, .. } => matches!(
-                zona,
+            ZoneRef::Owned { zone, .. } => matches!(
+                zone,
                 Zone::Battlefield
                     | Zone::Graveyard
                     | Zone::Exile
                     | Zone::Command
                     | Zone::OngoingSchemes
             ),
-            ZoneRef::Common { zone: zona } => {
-                matches!(zona, SharedZone::Stack | SharedZone::ActivePlane)
+            ZoneRef::Common { zone } => {
+                matches!(zone, SharedZone::Stack | SharedZone::ActivePlane)
             }
         }
     }
@@ -396,10 +394,10 @@ pub struct CardInfo {
 }
 
 impl CardInfo {
-    fn type_has(&self, palabra: &str) -> bool {
+    fn type_has(&self, keyword: &str) -> bool {
         self.kind
             .as_deref()
-            .is_some_and(|t| t.to_lowercase().contains(&palabra.to_lowercase()))
+            .is_some_and(|t| t.to_lowercase().contains(&keyword.to_lowercase()))
     }
 
     /// Lo que se queda en el campo al resolverse.
@@ -422,8 +420,8 @@ impl CardInfo {
         self.type_has("saga")
     }
 
-    pub fn has_type(&self, palabra: &str) -> bool {
-        self.type_has(palabra)
+    pub fn has_type(&self, keyword: &str) -> bool {
+        self.type_has(keyword)
     }
 
     pub fn cmc(&self) -> u16 {
@@ -473,22 +471,22 @@ pub enum Visibility {
 }
 
 impl Visibility {
-    pub fn includes(&self, m: Option<PlayerId>, dueno: PlayerId) -> bool {
+    pub fn includes(&self, m: Option<PlayerId>, owner: PlayerId) -> bool {
         match self {
             Visibility::Nobody => false,
             Visibility::Everyone => true,
-            Visibility::Owner => m == Some(dueno),
+            Visibility::Owner => m == Some(owner),
             Visibility::Players(v) => m.is_some_and(|m| v.contains(&m)),
         }
     }
 
     /// Añade un jugador a los que la conocen.
-    pub fn with(&self, j: PlayerId, dueno: PlayerId) -> Visibility {
+    pub fn with(&self, j: PlayerId, owner: PlayerId) -> Visibility {
         match self {
             Visibility::Everyone => Visibility::Everyone,
             Visibility::Nobody => Visibility::Players(vec![j]),
-            Visibility::Owner if j == dueno => Visibility::Owner,
-            Visibility::Owner => Visibility::Players(vec![dueno, j]),
+            Visibility::Owner if j == owner => Visibility::Owner,
+            Visibility::Owner => Visibility::Players(vec![owner, j]),
             Visibility::Players(v) => {
                 let mut v = v.clone();
                 if !v.contains(&j) {
@@ -501,9 +499,9 @@ impl Visibility {
     }
 
     /// Quita un jugador de los que la conocen.
-    pub fn without(&self, j: PlayerId, dueno: PlayerId) -> Visibility {
+    pub fn without(&self, j: PlayerId, owner: PlayerId) -> Visibility {
         match self {
-            Visibility::Owner if j == dueno => Visibility::Nobody,
+            Visibility::Owner if j == owner => Visibility::Nobody,
             Visibility::Players(v) => {
                 let v: Vec<PlayerId> = v.iter().copied().filter(|x| *x != j).collect();
                 if v.is_empty() {
@@ -512,7 +510,7 @@ impl Visibility {
                     Visibility::Players(v)
                 }
             }
-            otra => otra.clone(),
+            another => another.clone(),
         }
     }
 }
@@ -587,8 +585,8 @@ pub struct Note {
 impl Note {
     /// Si la ve este mirador. Ni siquiera «todo a la vista» (la repetición)
     /// enseña las privadas: son de quien las escribió.
-    pub fn sees_it(&self, yo: Option<PlayerId>) -> bool {
-        !self.private || yo == Some(self.author)
+    pub fn sees_it(&self, me: Option<PlayerId>) -> bool {
+        !self.private || me == Some(self.author)
     }
 }
 

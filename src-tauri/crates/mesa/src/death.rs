@@ -38,12 +38,12 @@ pub fn out_of_game(p: &Game, j: PlayerId) -> Option<Cause> {
     if x.eliminated.is_some() {
         return None;
     }
-    let vida = x
+    let life = x
         .team
         .and_then(|e| p.teams.iter().find(|q| q.id == e))
         .and_then(|e| e.shared_life)
         .unwrap_or(x.life);
-    if vida <= 0 {
+    if life <= 0 {
         return Some(Cause::Life);
     }
     if x.poison >= p.options.poison_limit {
@@ -53,8 +53,8 @@ pub fn out_of_game(p: &Game, j: PlayerId) -> Option<Cause> {
         .iter()
         .filter(|(_, d)| **d >= p.options.commander_damage_limit)
         .max_by_key(|(_, d)| **d)
-        .map(|(carta, _)| Cause::Commander {
-            from: p.cards.get(carta).map_or(j, |c| c.owner),
-            card: *carta,
+        .map(|(card, _)| Cause::Commander {
+            from: p.cards.get(card).map_or(j, |c| c.owner),
+            card: *card,
         })
 }

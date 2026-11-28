@@ -101,8 +101,8 @@ pub fn factor(i: Intensity) -> f64 {
     }
 }
 
-fn per_round(t: &[f64; 13], ronda: u32) -> f64 {
-    t.get(ronda as usize)
+fn per_round(t: &[f64; 13], round: u32) -> f64 {
+    t.get(round as usize)
         .or_else(|| t.last())
         .copied()
         .unwrap_or(0.0)
@@ -125,9 +125,9 @@ fn one_decimal(x: f64) -> String {
     format!("{:.1}", x)
 }
 
-fn explanation(clave: &str, params: &[(&str, String)]) -> Explanation {
+fn explanation(key: &str, params: &[(&str, String)]) -> Explanation {
     Explanation {
-        key: clave.into(),
+        key: key.into(),
         params: params
             .iter()
             .map(|(k, v)| ((*k).to_string(), v.clone()))
@@ -136,13 +136,13 @@ fn explanation(clave: &str, params: &[(&str, String)]) -> Explanation {
 }
 
 /// Tira con probabilidad `p` (a diezmilésimas).
-fn skips(azar: &mut Rng, p: f64) -> bool {
-    let umbral = (p.clamp(0.0, 1.0) * 10_000.0).round() as u64;
-    azar.below(10_000) < umbral
+fn skips(random: &mut Rng, p: f64) -> bool {
+    let threshold = (p.clamp(0.0, 1.0) * 10_000.0).round() as u64;
+    random.below(10_000) < threshold
 }
 
-fn one<'a, T>(azar: &mut Rng, v: &'a [T]) -> Option<&'a T> {
-    v.get(azar.below(v.len() as u64) as usize)
+fn one<'a, T>(random: &mut Rng, v: &'a [T]) -> Option<&'a T> {
+    v.get(random.below(v.len() as u64) as usize)
 }
 
 /// Las criaturas del campo de `j`.
@@ -159,89 +159,94 @@ fn creatures(p: &Game, j: PlayerId) -> Vec<CardId> {
 }
 
 /// Lo que se ha movido con el evento: lo lanzado y lo que ha llegado al campo.
-fn moved(antes: &Game, despues: &Game, j: PlayerId) -> (Vec<CardId>, Vec<CardId>) {
-    let mut lanzadas = Vec::new();
-    let mut llegadas = Vec::new();
-    let campo = ZoneRef::from(j, Zone::Battlefield);
-    let pila = ZoneRef::common(SharedZone::Stack);
-    let de_la_mano = |z: &ZoneRef| z.is(Zone::Hand) || z.is(Zone::Command);
-    for (id, c) in &despues.cards {
-        let Some((ahora, _)) = despues.location(*id) else {
+fn moved(before: &Game, after: &Game, j: PlayerId) -> (Vec<CardId>, Vec<CardId>) {
+    let mut cast = Vec::new();
+    let mut entered = Vec::new();
+    let battlefield = ZoneRef::from(j, Zone::Battlefield);
+    let stack = ZoneRef::common(SharedZone::Stack);
+    let is_hand_zone = |z: &ZoneRef| z.is(Zone::Hand) || z.is(Zone::Command);
+    for (id, c) in &after.cards {
+        let Some((now, _)) = after.location(*id) else {
             continue;
         };
-        let antes_z = antes.location(*id).map(|(z, _)| z);
-        if antes_z == Some(ahora) || c.is_token || c.ability.is_some() {
+        let previous_z = before.location(*id).map(|(z, _)| z);
+        if previous_z == Some(now) || c.is_token || c.ability.is_some() {
             continue;
         }
         let info = &c.origin.info;
-        let tierra = types(info).land;
-        let desde_la_mano = antes_z.is_some_and(|z| z.player() == Some(j) && de_la_mano(&z));
-        if ahora == pila && desde_la_mano {
-            lanzadas.push(*id);
+        let land = types(info).land;
+        let from_hand = previous_z.is_some_and(|z| z.player() == Some(j) && is_hand_zone(&z));
+        if now == stack && from_hand {
+            cast.push(*id);
         }
-        if ahora == campo {
+        if now == battlefield {
             // Las tierras no se lanzan; llegar, sí (las fuertes se quitan).
-            if desde_la_mano && !tierra {
-                lanzadas.push(*id);
+            if from_hand && !land {
+                cast.push(*id);
             }
-            llegadas.push(*id);
+            entered.push(*id);
         }
     }
-    (lanzadas, llegadas)
+    (cast, entered)
 }
 
 /// La reacción del fantasma a un evento del jugador, si la hay. `antes` es la
 /// partida antes de aplicar `ev` y `despues`, la de ahora; la reacción lleva
 /// de id el `seq` del evento que la traerá (`despues.seq + 1`).
-pub fn react(antes: &Game, despues: &Game, ev: &Event, azar: &mut Rng) -> Option<SparringReaction> {
-    let s = &despues.sparring;
-    let intensidad = s.intensity;
+pub fn react(
+    before: &Game,
+    after: &Game,
+    ev: &Event,
+    random: &mut Rng,
+) -> Option<SparringReaction> {
+    let s = &after.sparring;
+    let intensity = s.intensity;
     let Actor::Player(j) = ev.actor else {
         return None;
     };
-    let Change::Action { action: accion, .. } = &ev.change else {
+    let Change::Action { action, .. } = &ev.change else {
         return None;
     };
-    if intensidad == Intensity::Off
-        || despues.players.len() != 1
-        || despues.mulligan.is_some()
-        || despues.end.is_some()
+    if intensity == Intensity::Off
+        || after.players.len() != 1
+        || after.mulligan.is_some()
+        || after.end.is_some()
         || s.reactions.iter().any(|r| r.decision.is_none())
         || matches!(
-            accion,
+            action,
             Action::DecideSparring { .. } | Action::SparringIntensity { .. }
         )
     {
         return None;
     }
-    let ronda = despues.turn.round;
-    let tope = if intensidad == Intensity::Ruthless {
+    let round = after.turn.round;
+    let cap = if intensity == Intensity::Ruthless {
         3
     } else {
         1
     };
-    if s.reactions.iter().filter(|r| r.round == ronda).count() >= tope {
+    if s.reactions.iter().filter(|r| r.round == round).count() >= cap {
         return None;
     }
     let mut ctx = Context {
-        p: despues,
+        p: after,
         player: j,
-        round: ronda,
-        intensity: intensidad,
-        id: despues.seq.saturating_add(1),
-        random: azar,
+        round,
+        intensity,
+        id: after.seq.saturating_add(1),
+        random,
     };
-    if matches!(accion, Action::PassTurn) {
+    if matches!(action, Action::PassTurn) {
         return ctx.wipe();
     }
-    let (lanzadas, llegadas) = moved(antes, despues, j);
-    if let Some(&id) = lanzadas.last() {
+    let (cast, entered) = moved(before, after, j);
+    if let Some(&id) = cast.last() {
         if let Some(r) = ctx.counter_spell(id) {
             return Some(r);
         }
     }
     // Lo último que llegó y pesa algo (una tierra básica no cuenta).
-    let id = llegadas
+    let id = entered
         .iter()
         .rev()
         .copied()
@@ -275,26 +280,26 @@ impl Context<'_> {
     }
 
     /// Las cartas del fantasma de este tipo que puede pagar en esta ronda.
-    fn payable(&self, tipo: ReactionKind) -> Vec<&'static GhostCard> {
+    fn payable(&self, kind: ReactionKind) -> Vec<&'static GhostCard> {
         all()
             .iter()
-            .filter(|c| c.kind == tipo && c.can_pay(self.round))
+            .filter(|c| c.kind == kind && c.can_pay(self.round))
             .collect()
     }
 
     /// Las que pueden con `id` (tipo, coste, antimaleficio, indestructible).
-    fn valid_ones_for(&self, tipo: ReactionKind, id: CardId) -> Vec<&'static GhostCard> {
+    fn valid_ones_for(&self, kind: ReactionKind, id: CardId) -> Vec<&'static GhostCard> {
         let Some(c) = self.p.cards.get(&id) else {
             return Vec::new();
         };
         let info = &c.origin.info;
         let prot = protected(info, Some(c));
-        let indes = indestructible(info, Some(c));
-        self.payable(tipo)
+        let indestructible_flag = indestructible(info, Some(c));
+        self.payable(kind)
             .into_iter()
             .filter(|f| f.valid_for(info))
             .filter(|f| !prot || f.not_logged)
-            .filter(|f| !(indes && tipo == ReactionKind::Eliminate && !f.exiles))
+            .filter(|f| !(indestructible_flag && kind == ReactionKind::Eliminate && !f.exiles))
             .collect()
     }
 
@@ -310,36 +315,36 @@ impl Context<'_> {
     #[allow(clippy::too_many_arguments)]
     fn reaction(
         &self,
-        tipo: ReactionKind,
-        objetivo: Vec<CardId>,
+        kind: ReactionKind,
+        target: Vec<CardId>,
         f: &GhostCard,
-        ritmo: f64,
+        pace: f64,
         prob: f64,
-        amenaza: Option<(CardId, f64)>,
-        criaturas: Option<(usize, f64)>,
+        threat: Option<(CardId, f64)>,
+        creatures: Option<(usize, f64)>,
     ) -> SparringReaction {
-        let ronda = self.round.to_string();
-        let mut por_que = vec![("ronda", ronda.clone()), ("ritmo", percent(ritmo))];
+        let round = self.round.to_string();
+        let mut reason = vec![("ronda", round.clone()), ("ritmo", percent(pace))];
         let mut base = vec![
             explanation(
                 "reparto",
                 &[
-                    ("tipo", type_key(tipo).into()),
-                    ("pct", percent_of(tipo).to_string()),
+                    ("tipo", type_key(kind).into()),
+                    ("pct", percent_of(kind).to_string()),
                 ],
             ),
-            explanation("ritmo", &[("ronda", ronda), ("pct", percent(ritmo))]),
+            explanation("ritmo", &[("ronda", round), ("pct", percent(pace))]),
         ];
-        if let Some((id, w)) = amenaza {
-            por_que.push(("carta", self.name(id)));
-            por_que.push(("peso", one_decimal(w)));
+        if let Some((id, w)) = threat {
+            reason.push(("carta", self.name(id)));
+            reason.push(("peso", one_decimal(w)));
             base.push(explanation(
                 "amenaza",
                 &[("carta", self.name(id)), ("peso", one_decimal(w))],
             ));
         }
-        if let Some((n, m)) = criaturas {
-            por_que.push(("criaturas", n.to_string()));
+        if let Some((n, m)) = creatures {
+            reason.push(("criaturas", n.to_string()));
             base.push(explanation(
                 "criaturas",
                 &[("n", n.to_string()), ("mult", one_decimal(m))],
@@ -353,35 +358,35 @@ impl Context<'_> {
         base.push(explanation("modelo", &[]));
         SparringReaction {
             id: self.id,
-            kind: tipo,
-            target: objetivo,
+            kind,
+            target,
             card: Self::card(f),
             exiles: f.exiles,
-            reason: explanation(type_key(tipo), &por_que),
+            reason: explanation(type_key(kind), &reason),
             base,
         }
     }
 
     fn counter_spell(&mut self, id: CardId) -> Option<SparringReaction> {
         let w = self.weight_of(id);
-        let ritmo = per_round(&PACE, self.round);
-        let prob = (BASE_CAST * ritmo * factor(self.intensity) * w.min(2.0)).min(CAP);
+        let pace = per_round(&PACE, self.round);
+        let prob = (BASE_CAST * pace * factor(self.intensity) * w.min(2.0)).min(CAP);
         if w <= 0.0 || !skips(self.random, prob) {
             return None;
         }
         // Un contrahechizo apunta a un hechizo: el antimaleficio no lo para.
         let info = &self.p.cards.get(&id)?.origin.info;
-        let validas: Vec<_> = self
+        let valid: Vec<_> = self
             .payable(ReactionKind::CounterSpell)
             .into_iter()
             .filter(|f| f.valid_for(info))
             .collect();
-        let f = *one(self.random, &validas)?;
+        let f = *one(self.random, &valid)?;
         Some(self.reaction(
             ReactionKind::CounterSpell,
             vec![id],
             f,
-            ritmo,
+            pace,
             prob,
             Some((id, w)),
             None,
@@ -390,20 +395,20 @@ impl Context<'_> {
 
     fn on_enter(&mut self, id: CardId) -> Option<SparringReaction> {
         let w = self.weight_of(id);
-        let ritmo = per_round(&PACE, self.round);
-        let prob = (BASE_ENTER * ritmo * factor(self.intensity) * w.min(2.0)).min(CAP);
+        let pace = per_round(&PACE, self.round);
+        let prob = (BASE_ENTER * pace * factor(self.intensity) * w.min(2.0)).min(CAP);
         if w <= 0.0 || !skips(self.random, prob) {
             return None;
         }
-        let hay_criaturas = !creatures(self.p, self.player).is_empty();
-        let opciones: Vec<(ReactionKind, u32)> = ENTER_SPREAD
+        let has_creatures = !creatures(self.p, self.player).is_empty();
+        let options: Vec<(ReactionKind, u32)> = ENTER_SPREAD
             .iter()
             .copied()
-            .filter(|(t, _)| *t != ReactionKind::Sacrifice || hay_criaturas)
+            .filter(|(t, _)| *t != ReactionKind::Sacrifice || has_creatures)
             .collect();
-        let total: u32 = opciones.iter().map(|(_, k)| k).sum();
+        let total: u32 = options.iter().map(|(_, k)| k).sum();
         let mut x = self.random.below(u64::from(total.max(1))) as u32;
-        let tipo = opciones
+        let kind = options
             .iter()
             .find(|(_, k)| {
                 if x < *k {
@@ -415,33 +420,33 @@ impl Context<'_> {
             })
             .map_or(ReactionKind::Eliminate, |(t, _)| *t);
 
-        if tipo == ReactionKind::Sacrifice {
-            let pagables = self.payable(ReactionKind::Sacrifice);
-            let f = *one(self.random, &pagables)?;
-            return Some(self.reaction(tipo, Vec::new(), f, ritmo, prob, Some((id, w)), None));
+        if kind == ReactionKind::Sacrifice {
+            let payable = self.payable(ReactionKind::Sacrifice);
+            let f = *one(self.random, &payable)?;
+            return Some(self.reaction(kind, Vec::new(), f, pace, prob, Some((id, w)), None));
         }
         // Primero lo que acaba de llegar; si no se puede (antimaleficio,
         // indestructible, nada que responda), lo que más pese del campo.
-        let campo = ZoneRef::from(self.player, Zone::Battlefield);
-        let mut otras: Vec<(CardId, f64)> = self
+        let battlefield = ZoneRef::from(self.player, Zone::Battlefield);
+        let mut others: Vec<(CardId, f64)> = self
             .p
-            .zone(&campo)
+            .zone(&battlefield)
             .iter()
             .filter(|c| **c != id)
             .map(|c| (*c, self.weight_of(*c)))
             .filter(|(_, w)| *w > 0.0)
             .collect();
-        otras.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        for (objetivo, wo) in std::iter::once((id, w)).chain(otras) {
-            let validas = self.valid_ones_for(tipo, objetivo);
-            if let Some(f) = one(self.random, &validas).copied() {
+        others.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        for (target, wo) in std::iter::once((id, w)).chain(others) {
+            let valid = self.valid_ones_for(kind, target);
+            if let Some(f) = one(self.random, &valid).copied() {
                 return Some(self.reaction(
-                    tipo,
-                    vec![objetivo],
+                    kind,
+                    vec![target],
                     f,
-                    ritmo,
+                    pace,
                     prob,
-                    Some((objetivo, wo)),
+                    Some((target, wo)),
                     None,
                 ));
             }
@@ -450,22 +455,22 @@ impl Context<'_> {
     }
 
     fn wipe(&mut self) -> Option<SparringReaction> {
-        let todas = creatures(self.p, self.player);
-        if todas.is_empty() {
+        let all = creatures(self.p, self.player);
+        if all.is_empty() {
             return None;
         }
-        let mult = per_creature(todas.len());
-        let ritmo = per_round(&WIPE_PACE, self.round);
-        let prob = (BASE_PASS * ritmo * factor(self.intensity) * mult).min(CAP);
+        let multiplier = per_creature(all.len());
+        let pace = per_round(&WIPE_PACE, self.round);
+        let prob = (BASE_PASS * pace * factor(self.intensity) * multiplier).min(CAP);
         if !skips(self.random, prob) {
             return None;
         }
-        let pagables = self.payable(ReactionKind::Wipe);
-        let f = *one(self.random, &pagables)?;
+        let payable = self.payable(ReactionKind::Wipe);
+        let f = *one(self.random, &payable)?;
         // Lo indestructible se queda si el barrido destruye (no si exilia;
         // el daño tampoco lo mata, aunque luego exilie lo que muere).
-        let mut a_mano = 0usize;
-        let objetivo: Vec<CardId> = todas
+        let mut by_hand = 0usize;
+        let target: Vec<CardId> = all
             .iter()
             .copied()
             .filter(|id| {
@@ -482,28 +487,28 @@ impl Context<'_> {
                     Some(n) => match toughness(c) {
                         Some(r) => r <= n,
                         None => {
-                            a_mano += 1;
+                            by_hand += 1;
                             false
                         }
                     },
                 }
             })
             .collect();
-        if objetivo.is_empty() && a_mano == 0 {
+        if target.is_empty() && by_hand == 0 {
             return None;
         }
         let mut r = self.reaction(
             ReactionKind::Wipe,
-            objetivo,
+            target,
             f,
-            ritmo,
+            pace,
             prob,
             None,
-            Some((todas.len(), mult)),
+            Some((all.len(), multiplier)),
         );
         if let Some(n) = f.damage {
             r.reason.params.insert("dano".into(), n.to_string());
-            r.reason.params.insert("aMano".into(), a_mano.to_string());
+            r.reason.params.insert("aMano".into(), by_hand.to_string());
         }
         Some(r)
     }

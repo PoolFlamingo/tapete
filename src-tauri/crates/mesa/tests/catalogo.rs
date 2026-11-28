@@ -11,33 +11,33 @@ use mesa::action::{Action, Event, Intent};
 use mesa::{PlayerId, Rng, UndoMode, CATALOG_VERSION};
 
 fn sample_events() -> Vec<Event> {
-    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
+    let (mut r, mut random) = started(2, UndoMode::Unlimited);
     let mut gen = Rng::new(77);
     let mut t = 0;
     while r.events.len() < 120 {
         t += 1;
         let i = random_intent(r.game(), &mut gen, 2);
-        let _ = r.process(&i, &mut azar, t);
+        let _ = r.process(&i, &mut random, t);
     }
     r.process(
         &Intent {
             actor: PlayerId(0),
             action: Action::Chat { text: "gg".into() },
         },
-        &mut azar,
+        &mut random,
         t,
     )
     .unwrap();
     // Sin las restauraciones (llevan la partida entera).
-    let mut eventos: Vec<Event> = r
+    let mut events: Vec<Event> = r
         .events
         .into_iter()
         .filter(|e| !matches!(e.change, mesa::Change::Restore { .. }))
         .collect();
     // Lo que añadió cada versión, a mano, por si el azar no lo generó (v2: `TomarControl`).
-    let ultimo = eventos.last().cloned().unwrap();
-    eventos.push(Event {
-        seq: ultimo.seq + 1,
+    let last = events.last().cloned().unwrap();
+    events.push(Event {
+        seq: last.seq + 1,
         change: mesa::Change::Action {
             action: Action::TakeControl {
                 cards: vec![mesa::CardId(1)],
@@ -45,10 +45,10 @@ fn sample_events() -> Vec<Event> {
             },
             random: None,
         },
-        ..ultimo
+        ..last
     });
     // v3: las notas.
-    for (k, accion) in [
+    for (k, action) in [
         Action::AddNote {
             text: "2 de maná rojo".into(),
             temporary: true,
@@ -122,16 +122,16 @@ fn sample_events() -> Vec<Event> {
     .into_iter()
     .enumerate()
     {
-        eventos.push(Event {
-            seq: ultimo.seq + 2 + k as u64,
+        events.push(Event {
+            seq: last.seq + 2 + k as u64,
             change: mesa::Change::Action {
-                action: accion,
+                action,
                 random: None,
             },
-            ..ultimo.clone()
+            ..last.clone()
         });
     }
-    eventos
+    events
 }
 
 #[test]

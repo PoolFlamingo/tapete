@@ -64,13 +64,13 @@ pub fn stretches(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> bool {
 /// lejos, la mayor caja con la proporción del hueco.
 pub fn rect(src_w: u32, src_h: u32, dst_w: u32, dst_h: u32, crop: Crop) -> (f64, f64, f64, f64) {
     let (sw, sh) = (f64::from(src_w), f64::from(src_h));
-    let aspecto = f64::from(dst_w) / f64::from(dst_h);
+    let aspect = f64::from(dst_w) / f64::from(dst_h);
     let (mut cw, mut ch) = if stretches(src_w, src_h, dst_w, dst_h) {
         (sw, sh)
-    } else if sw / sh > aspecto {
-        (sh * aspecto, sh)
+    } else if sw / sh > aspect {
+        (sh * aspect, sh)
     } else {
-        (sw, sw / aspecto)
+        (sw, sw / aspect)
     };
     let z = crop.zoom.max(1.0);
     cw /= z;
@@ -95,12 +95,12 @@ pub fn fit(
     let src = ImageRef::new(sw, sh, img.as_raw(), PixelType::U8x4)
         .map_err(|e| ImagingError::Encode(e.to_string()))?;
     let mut dst = Image::new(dst_w, dst_h, PixelType::U8x4);
-    let opciones = ResizeOptions::new()
+    let options = ResizeOptions::new()
         .resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3))
         .crop(l, t, cw, ch)
         .use_alpha(false);
     Resizer::new()
-        .resize(&src, &mut dst, &opciones)
+        .resize(&src, &mut dst, &options)
         .map_err(|e| ImagingError::Encode(e.to_string()))?;
     RgbaImage::from_raw(dst_w, dst_h, dst.into_vec())
         .ok_or_else(|| ImagingError::Encode("búfer de tamaño inesperado".into()))

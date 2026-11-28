@@ -136,21 +136,18 @@ impl Ctx {
 
 fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
     match &ev.change {
-        Change::Action {
-            action: accion,
-            random: azar,
-        } => {
+        Change::Action { action, random } => {
             let mut ctx = Ctx {
                 actor: ev.actor.player(),
                 t_ms: ev.t_ms,
-                random: azar.map(Rng::new),
+                random: random.map(Rng::new),
             };
-            action_(q, accion, &mut ctx, ev.seq)
+            action_(q, action, &mut ctx, ev.seq)
         }
-        Change::Dice { rolls: tiradas, .. } => {
-            if tiradas.is_empty()
-                || tiradas.len() > 200
-                || tiradas
+        Change::Dice { rolls, .. } => {
+            if rolls.is_empty()
+                || rolls.len() > 200
+                || rolls
                     .iter()
                     .any(|t| t.value == 0 || t.faces == 0 || t.value > t.faces)
             {
@@ -158,34 +155,31 @@ fn execute(q: &mut Game, ev: &Event) -> Result<(), Rejection> {
             }
             Ok(())
         }
-        Change::Coins {
-            cast_count: lanzamientos,
-            ..
-        } => {
-            if lanzamientos.is_empty() || lanzamientos.len() > 200 {
+        Change::Coins { cast_count, .. } => {
+            if cast_count.is_empty() || cast_count.len() > 200 {
                 return Err(Rejection::Limit);
             }
             Ok(())
         }
-        Change::PlanarDie { cost: coste, .. } => {
-            if *coste != q.turn.planar_rolls {
+        Change::PlanarDie { cost, .. } => {
+            if *cost != q.turn.planar_rolls {
                 return Err(Rejection::NotAllowed);
             }
             q.turn.planar_rolls = q.turn.planar_rolls.saturating_add(1);
             Ok(())
         }
-        Change::Restore { game: partida, .. } => {
-            *q = (**partida).clone();
+        Change::Restore { game, .. } => {
+            *q = (**game).clone();
             Ok(())
         }
-        Change::Sparring { reaction: reaccion } => {
-            if reaccion.id != ev.seq || reaccion.target.iter().any(|c| !q.cards.contains_key(c)) {
+        Change::Sparring { reaction } => {
+            if reaction.id != ev.seq || reaction.target.iter().any(|c| !q.cards.contains_key(c)) {
                 return Err(Rejection::NotFound);
             }
-            let ronda = q.turn.round;
+            let round = q.turn.round;
             q.sparring.reactions.push(LoggedReaction {
-                round: ronda,
-                reaction: reaccion.clone(),
+                round,
+                reaction: reaction.clone(),
                 decision: None,
             });
             Ok(())
@@ -206,27 +200,27 @@ fn card_mut(q: &mut Game, id: CardId) -> Result<&mut Card, Rejection> {
 /// Una nota nueva del que la pide, suelta o atada a una carta del campo.
 fn add_note(
     q: &mut Game,
-    autor: PlayerId,
-    texto: &str,
-    temporal: bool,
-    privada: bool,
-    carta: Option<CardId>,
+    author: PlayerId,
+    text: &str,
+    temporary: bool,
+    private: bool,
+    card: Option<CardId>,
 ) -> Result<(), Rejection> {
-    let texto = note_text(texto)?;
-    if let Some(c) = carta {
+    let text = note_text(text)?;
+    if let Some(c) = card {
         on_the_battlefield(q, c)?;
     }
-    if q.notes.iter().filter(|n| n.author == autor).count() >= MAX_NOTES {
+    if q.notes.iter().filter(|n| n.author == author).count() >= MAX_NOTES {
         return Err(Rejection::Limit);
     }
     let id = q.notes.iter().map(|n| n.id).max().unwrap_or(0) + 1;
     q.notes.push(Note {
         id,
-        author: autor,
-        text: texto,
-        temporary: temporal,
-        private: privada,
-        card: carta,
+        author,
+        text,
+        temporary,
+        private,
+        card,
     });
     Ok(())
 }
@@ -242,8 +236,8 @@ fn on_the_battlefield(q: &Game, c: CardId) -> Result<(), Rejection> {
 }
 
 /// El texto de una nota, sin los espacios de los lados.
-fn note_text(texto: &str) -> Result<String, Rejection> {
-    let t = texto.trim();
+fn note_text(text: &str) -> Result<String, Rejection> {
+    let t = text.trim();
     if t.is_empty() || t.chars().count() > MAX_NOTE_LENGTH {
         return Err(Rejection::Limit);
     }
@@ -262,9 +256,9 @@ fn check_delta(d: i32) -> Result<i32, Rejection> {
     }
 }
 
-fn without_repeats(cartas: &[CardId]) -> Result<(), Rejection> {
-    let s: BTreeSet<_> = cartas.iter().collect();
-    if s.len() != cartas.len() || cartas.is_empty() || cartas.len() > 1_000 {
+fn without_repeats(cards: &[CardId]) -> Result<(), Rejection> {
+    let s: BTreeSet<_> = cards.iter().collect();
+    if s.len() != cards.len() || cards.is_empty() || cards.len() > 1_000 {
         return Err(Rejection::NotAllowed);
     }
     Ok(())
@@ -292,11 +286,11 @@ fn on_battlefield(q: &Game, id: CardId) -> Result<PlayerId, Rejection> {
     match q.location(id) {
         Some((
             ZoneRef::Owned {
-                player: jugador,
+                player,
                 zone: Zone::Battlefield,
             },
             _,
-        )) => Ok(jugador),
+        )) => Ok(player),
         Some(_) => Err(Rejection::NotAllowed),
         None => Err(Rejection::NotFound),
     }
@@ -339,7 +333,7 @@ fn row(info: &CardInfo) -> u16 {
 /// Un hueco en el campo de `j` para una carta así, sin pisar a nadie.
 fn free_pos(q: &Game, j: PlayerId, info: &CardInfo) -> Pos {
     let y = row(info);
-    let ocupadas: Vec<Pos> = q
+    let taken: Vec<Pos> = q
         .zone(&ZoneRef::from(j, Zone::Battlefield))
         .iter()
         .filter_map(|id| q.cards.get(id).and_then(|c| c.pos))
@@ -348,15 +342,15 @@ fn free_pos(q: &Game, j: PlayerId, info: &CardInfo) -> Pos {
     // ancha una carta ocupa un 8 % y pegada al borde se cortaría.
     for k in 0..11u16 {
         let x = 600 + k * 900;
-        let libre = ocupadas
+        let free = taken
             .iter()
             .all(|p| p.x.abs_diff(x) >= 450 || p.y.abs_diff(y) >= 1_200);
-        if libre {
+        if free {
             return Pos::is_new(x, y);
         }
     }
     // Todo lleno: encima de lo último, un poco movida.
-    let n = ocupadas.len() as u16;
+    let n = taken.len() as u16;
     Pos::is_new(600 + (n % 40) * 220, y.saturating_add(300))
 }
 
@@ -381,58 +375,58 @@ enum Spot {
 }
 
 /// Mueve una carta a `a`, con todo lo que pasa al cambiar de zona.
-fn move_card(q: &mut Game, id: CardId, a: ZoneRef, hueco: Spot) -> Result<(), Rejection> {
+fn move_card(q: &mut Game, id: CardId, a: ZoneRef, spot: Spot) -> Result<(), Rejection> {
     let c = card(q, id)?.clone();
     if a.player().is_some_and(|j| q.player(j).is_none()) {
         return Err(Rejection::NotFound);
     }
-    let (desde, _) = take(q, id)?;
-    let misma = desde == a;
+    let (from_side, _) = take(q, id)?;
+    let same = from_side == a;
     let mut c = c;
-    if desde.is_battlefield() && !a.is_battlefield() {
+    if from_side.is_battlefield() && !a.is_battlefield() {
         c.clear_battlefield_state();
         release_from_battlefield(q, id);
     }
-    if !misma {
+    if !same {
         c.view_for = Visibility::Nobody;
         c.face_down = false;
         c.grouped_under = None;
         c.entered_round = q.turn.round;
         for o in q.cards.values_mut() {
-            if o.grouped_under == Some(id) && !desde.is_battlefield() {
+            if o.grouped_under == Some(id) && !from_side.is_battlefield() {
                 o.grouped_under = None;
             }
         }
-        if desde.is_battlefield() && a.is_battlefield() {
+        if from_side.is_battlefield() && a.is_battlefield() {
             // De un campo a otro: cambia de controlador, sigue en juego.
             c.attached_to = None;
         }
     }
     // Las fichas y las habilidades solo existen en el campo y en la pila.
-    let pila = ZoneRef::common(SharedZone::Stack);
-    if (c.is_token && !a.is_battlefield() && a != pila) || (c.ability.is_some() && a != pila) {
+    let stack = ZoneRef::common(SharedZone::Stack);
+    if (c.is_token && !a.is_battlefield() && a != stack) || (c.ability.is_some() && a != stack) {
         q.cards.remove(&id);
         q.arrows.retain(|f| !touches_card(f, id));
         return Ok(());
     }
     if a.is_battlefield() {
-        let Some(nuevo) = a.player() else {
+        let Some(new_card) = a.player() else {
             return Err(Rejection::NotFound);
         };
-        let antes = c.pos;
-        let pos = match hueco {
+        let before = c.pos;
+        let pos = match spot {
             Spot::Battlefield(Some(p)) => p,
-            _ if misma => antes.unwrap_or_else(|| free_pos(q, nuevo, &c.origin.info)),
-            _ => free_pos(q, nuevo, &c.origin.info),
+            _ if same => before.unwrap_or_else(|| free_pos(q, new_card, &c.origin.info)),
+            _ => free_pos(q, new_card, &c.origin.info),
         };
-        c.controller = nuevo;
+        c.controller = new_card;
         c.pos = Some(pos);
         c.z = next_z(q);
-        if !desde.is_battlefield() && q.options.assists.counters_on_enter && !c.face_down {
+        if !from_side.is_battlefield() && q.options.assists.counters_on_enter && !c.face_down {
             counters_on_enter(&mut c);
         }
         // Lo agrupado bajo ella (un montón de cartas) va con ella.
-        if misma {
+        if same {
             for o in q.cards.values_mut() {
                 if o.grouped_under == Some(id) {
                     o.pos = Some(pos);
@@ -444,7 +438,7 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, hueco: Spot) -> Result<(), Re
         c.controller = c.owner;
     }
     let v = q.zones.entry(a).or_default();
-    let i = match hueco {
+    let i = match spot {
         Spot::Index(i) => i.min(v.len()),
         Spot::Top if top_is_start(&a) => 0,
         Spot::Bottom if !top_is_start(&a) => 0,
@@ -460,15 +454,15 @@ fn move_card(q: &mut Game, id: CardId, a: ZoneRef, hueco: Spot) -> Result<(), Re
 /// y controlaba quien la controlaba (equipos, auras, un montón), que sigue
 /// adjunto o amontonado. Lo de otros se queda donde está, adjunto desde su
 /// campo. Boca abajo sigue boca abajo, y solo la ve su nuevo controlador.
-fn move_to_battlefield_of(q: &mut Game, id: CardId, nuevo: PlayerId) -> Result<(), Rejection> {
-    let antes = on_battlefield(q, id)?;
-    if antes == nuevo {
+fn move_to_battlefield_of(q: &mut Game, id: CardId, new_card: PlayerId) -> Result<(), Rejection> {
+    let before = on_battlefield(q, id)?;
+    if before == new_card {
         return Ok(());
     }
     let c = card(q, id)?;
-    let (pos, boca_abajo) = (c.pos, c.face_down);
-    let suyo = q.zone(&ZoneRef::from(antes, Zone::Battlefield)).to_vec();
-    let con: Vec<(CardId, Option<CardId>, Option<CardId>)> = suyo
+    let (pos, face_down) = (c.pos, c.face_down);
+    let theirs = q.zone(&ZoneRef::from(before, Zone::Battlefield)).to_vec();
+    let with: Vec<(CardId, Option<CardId>, Option<CardId>)> = theirs
         .into_iter()
         .filter_map(|h| {
             let o = q.cards.get(&h)?;
@@ -482,25 +476,25 @@ fn move_to_battlefield_of(q: &mut Game, id: CardId, nuevo: PlayerId) -> Result<(
     move_card(
         q,
         id,
-        ZoneRef::from(nuevo, Zone::Battlefield),
+        ZoneRef::from(new_card, Zone::Battlefield),
         Spot::Battlefield(pos),
     )?;
-    if boca_abajo {
+    if face_down {
         let c = card_mut(q, id)?;
         c.face_down = true;
-        c.view_for = Visibility::Players(vec![nuevo]);
+        c.view_for = Visibility::Players(vec![new_card]);
     }
-    for (h, adjunta_a, agrupada_bajo) in con {
+    for (h, attached_to, grouped_under) in with {
         let p = card(q, h)?.pos;
         move_card(
             q,
             h,
-            ZoneRef::from(nuevo, Zone::Battlefield),
+            ZoneRef::from(new_card, Zone::Battlefield),
             Spot::Battlefield(p),
         )?;
         let o = card_mut(q, h)?;
-        o.attached_to = adjunta_a;
-        o.grouped_under = agrupada_bajo;
+        o.attached_to = attached_to;
+        o.grouped_under = grouped_under;
     }
     Ok(())
 }
@@ -555,9 +549,9 @@ fn destination_zone(c: &Card, d: &Destination, actor: PlayerId) -> ZoneRef {
     }
 }
 
-fn shuffle_zone(q: &mut Game, z: &ZoneRef, azar: &mut Rng) {
+fn shuffle_zone(q: &mut Game, z: &ZoneRef, random: &mut Rng) {
     if let Some(v) = q.zones.get_mut(z) {
-        azar.shuffle(v);
+        random.shuffle(v);
         let ids = v.clone();
         for id in ids {
             if let Some(c) = q.cards.get_mut(&id) {
@@ -577,26 +571,26 @@ fn top_of(q: &Game, z: &ZoneRef) -> Option<CardId> {
 }
 
 fn draw(q: &mut Game, j: PlayerId, n: u32) -> Result<u32, Rejection> {
-    let mut robadas = 0;
+    let mut drawn = 0;
     for _ in 0..n {
         let Some(id) = top_of(q, &library(j)) else {
             break;
         };
         // A la mano, al final (su «arriba»).
         move_card(q, id, ZoneRef::from(j, Zone::Hand), Spot::Top)?;
-        robadas += 1;
+        drawn += 1;
     }
-    Ok(robadas)
+    Ok(drawn)
 }
 
 /// Lo que puede tocar una carta del actor (sus permisos los mira
 /// `resolver.rs`; aquí solo que exista).
-fn every<F>(q: &mut Game, cartas: &[CardId], mut f: F) -> Result<(), Rejection>
+fn every<F>(q: &mut Game, cards: &[CardId], mut f: F) -> Result<(), Rejection>
 where
     F: FnMut(&mut Card) -> Result<(), Rejection>,
 {
-    without_repeats(cartas)?;
-    for id in cartas {
+    without_repeats(cards)?;
+    for id in cards {
         f(card_mut(q, *id)?)?;
     }
     Ok(())
@@ -604,8 +598,8 @@ where
 
 fn life(q: &mut Game, j: PlayerId, delta: i32) -> Result<(), Rejection> {
     let delta = check_delta(delta)?;
-    let equipo = q.team_of(j);
-    if let Some(e) = equipo.and_then(|e| q.teams.iter_mut().find(|x| x.id == e)) {
+    let team = q.team_of(j);
+    if let Some(e) = team.and_then(|e| q.teams.iter_mut().find(|x| x.id == e)) {
         if let Some(v) = e.shared_life.as_mut() {
             *v = v.saturating_add(delta);
             return Ok(());
@@ -619,17 +613,17 @@ fn life(q: &mut Game, j: PlayerId, delta: i32) -> Result<(), Rejection> {
 /// El siguiente asiento vivo después de `desde` y si con eso empieza una
 /// ronda nueva: la ronda cambia al pasar por el asiento del primer jugador
 /// (esté vivo o no), no por el asiento 0, que es solo el primero de la lista.
-fn next_seat(q: &Game, desde: PlayerId) -> Option<(PlayerId, bool)> {
+fn next_seat(q: &Game, from_side: PlayerId) -> Option<(PlayerId, bool)> {
     let n = q.players.len();
-    let i = q.players.iter().position(|j| j.id == desde)?;
-    let primero = q.players.iter().position(|j| j.id == q.turn.first);
-    let mut vuelta = false;
+    let i = q.players.iter().position(|j| j.id == from_side)?;
+    let first = q.players.iter().position(|j| j.id == q.turn.first);
+    let mut lap = false;
     for k in 1..=n {
         let pos = (i + k) % n;
         let jj = q.players.get(pos)?;
-        vuelta |= Some(pos) == primero;
+        lap |= Some(pos) == first;
         if jj.eliminated.is_none() {
-            return Some((jj.id, vuelta));
+            return Some((jj.id, lap));
         }
     }
     None
@@ -647,8 +641,8 @@ fn start_turn(q: &mut Game, j: PlayerId) -> Result<(), Rejection> {
             }
         }
     }
-    let primer_turno = q.turn.number == 1;
-    if q.options.assists.draw_at_start && !(primer_turno && q.options.first_player_skips_draw) {
+    let first_turn = q.turn.number == 1;
+    if q.options.assists.draw_at_start && !(first_turn && q.options.first_player_skips_draw) {
         draw(q, j, 1)?;
     }
     Ok(())
@@ -659,12 +653,12 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
         return Err(Rejection::NotAllowed);
     }
     // Lo que se robó «hasta el final del turno» vuelve (si quien lo tenía sigue en la mesa).
-    let prestadas: Vec<(CardId, PlayerId)> = q
+    let borrowed: Vec<(CardId, PlayerId)> = q
         .cards
         .values()
         .filter_map(|c| c.return_to.map(|j| (c.id, j)))
         .collect();
-    for (id, j) in prestadas {
+    for (id, j) in borrowed {
         if q.player(j).is_some() && on_battlefield(q, id).is_ok() {
             move_to_battlefield_of(q, id, j)?;
         }
@@ -672,50 +666,50 @@ fn pass_turn(q: &mut Game, t_ms: u64) -> Result<(), Rejection> {
     }
     for c in q.cards.values_mut() {
         c.pt.until_end_of_turn = (0, 0);
-        c.counters.retain(|tipo, _| !tipo.starts_with(TEMP_PREFIX));
+        c.counters.retain(|kind, _| !kind.starts_with(TEMP_PREFIX));
         c.keywords
-            .retain(|palabra| !palabra.starts_with(TEMP_PREFIX));
+            .retain(|keyword| !keyword.starts_with(TEMP_PREFIX));
     }
     q.notes.retain(|n| !n.temporary);
     q.arrows.clear();
-    let (siguiente, vuelta) = if q.turn.extra.is_empty() {
+    let (next, lap) = if q.turn.extra.is_empty() {
         next_seat(q, q.turn.active).ok_or(Rejection::NotAllowed)?
     } else {
         (q.turn.extra.remove(0), false)
     };
-    if vuelta {
+    if lap {
         q.turn.round = q.turn.round.saturating_add(1);
     }
     q.turn.number = q.turn.number.saturating_add(1);
-    q.turn.active = siguiente;
+    q.turn.active = next;
     q.turn.since_ms = t_ms;
     q.turn.planar_rolls = 0;
-    start_turn(q, siguiente)
+    start_turn(q, next)
 }
 
 fn free_origin(
-    nombre: &str,
-    fuerza: &Option<String>,
-    resistencia: &Option<String>,
-    colores: &[char],
+    name: &str,
+    power: &Option<String>,
+    toughness: &Option<String>,
+    colors: &[char],
 ) -> CardOrigin {
-    let criatura = fuerza.is_some() || resistencia.is_some();
+    let creature = power.is_some() || toughness.is_some();
     CardOrigin {
         deck_card: String::new(),
-        name: nombre.to_string(),
+        name: name.to_string(),
         faces: vec![ImageRef::Generic],
         back: ImageRef::Generic,
         scryfall_id: None,
         info: CardInfo {
-            kind: Some(if criatura {
+            kind: Some(if creature {
                 "Token Creature".into()
             } else {
                 "Token".into()
             }),
-            colors: colores.to_vec(),
-            is_creature: criatura,
-            power: fuerza.clone(),
-            toughness: resistencia.clone(),
+            colors: colors.to_vec(),
+            is_creature: creature,
+            power: power.clone(),
+            toughness: toughness.clone(),
             ..CardInfo::default()
         },
     }
@@ -725,16 +719,16 @@ fn free_origin(
 fn create_token(
     q: &mut Game,
     j: PlayerId,
-    origen: CardOrigin,
-    cantidad: u32,
+    origin: CardOrigin,
+    amount: u32,
     pos: Option<Pos>,
-    copia_de: Option<CardId>,
+    copy_of: Option<CardId>,
 ) -> Result<CardId, Rejection> {
     let id = new_id(q)?;
-    let mut c = Card::is_new(id, j, origen);
+    let mut c = Card::is_new(id, j, origin);
     c.is_token = true;
-    c.amount = cantidad;
-    c.copy_of = copia_de;
+    c.amount = amount;
+    c.copy_of = copy_of;
     q.cards.insert(id, c);
     q.zones
         .entry(ZoneRef::from(j, Zone::Battlefield))
@@ -772,8 +766,8 @@ fn zone_of(q: &Game, j: PlayerId, z: Zone) -> Result<ZoneRef, Rejection> {
 // ── Cada acción ─────────────────────────────────────────────────────────────
 
 fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Rejection> {
-    let yo = ctx.actor()?;
-    player_exists(q, yo)?;
+    let me = ctx.actor()?;
+    player_exists(q, me)?;
     if q.mulligan.is_some()
         && !matches!(
             a,
@@ -795,31 +789,27 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         return Err(Rejection::NotAllowed);
     }
     match a {
-        Action::Move {
-            cards: cartas,
-            to: a,
-            how: como,
-        } => {
-            without_repeats(cartas)?;
+        Action::Move { cards, to: a, how } => {
+            without_repeats(cards)?;
             if let (DestinationZone::Owned(Zone::Battlefield), Some(j)) = (a.zone, a.player) {
                 player_exists(q, j)?;
             }
-            let mut huecos: Vec<(CardId, ZoneRef, Spot)> = Vec::new();
-            let mut barajar: BTreeSet<ZoneRef> = BTreeSet::new();
-            for (k, id) in cartas.iter().enumerate() {
+            let mut empty_slots: Vec<(CardId, ZoneRef, Spot)> = Vec::new();
+            let mut shuffle: BTreeSet<ZoneRef> = BTreeSet::new();
+            for (k, id) in cards.iter().enumerate() {
                 let c = card(q, *id)?;
-                let z = destination_zone(c, a, yo);
-                let hueco = match a.position {
+                let z = destination_zone(c, a, me);
+                let spot = match a.position {
                     Position::Top => Spot::Top,
                     Position::Bottom => Spot::Bottom,
                     Position::Index(i) => Spot::Index(i as usize),
                     Position::XFromTop(n) => {
                         let len = q.zone(&z).len();
-                        let desde_arriba = (n.max(1) - 1) as usize;
+                        let from_top = (n.max(1) - 1) as usize;
                         if top_is_start(&z) {
-                            Spot::Index(desde_arriba.min(len))
+                            Spot::Index(from_top.min(len))
                         } else {
-                            Spot::Index(len.saturating_sub(desde_arriba))
+                            Spot::Index(len.saturating_sub(from_top))
                         }
                     }
                     Position::OnBattlefield(p) => Spot::Battlefield(offset_by(Some(p), k as u32)),
@@ -828,45 +818,40 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                         Spot::Index(ctx.random()?.below(len + 1) as usize)
                     }
                     Position::ShuffleIn => {
-                        barajar.insert(z);
+                        shuffle.insert(z);
                         Spot::Top
                     }
                 };
-                if z.is_battlefield() && !matches!(hueco, Spot::Battlefield(_)) {
-                    huecos.push((*id, z, Spot::Battlefield(None)));
+                if z.is_battlefield() && !matches!(spot, Spot::Battlefield(_)) {
+                    empty_slots.push((*id, z, Spot::Battlefield(None)));
                 } else {
-                    huecos.push((*id, z, hueco));
+                    empty_slots.push((*id, z, spot));
                 }
             }
-            for (id, z, hueco) in huecos {
-                let del_mando = matches!(q.location(id), Some((zz, _)) if zz.is(Zone::Command));
-                let dueno = card(q, id)?.owner;
-                move_card(q, id, z, hueco)?;
-                if *como == Some(MoveStyle::Cast) && del_mando && q.options.assists.automatic_tax {
-                    let j = q.player_mut(dueno).ok_or(Rejection::NotFound)?;
+            for (id, z, spot) in empty_slots {
+                let from_command = matches!(q.location(id), Some((zz, _)) if zz.is(Zone::Command));
+                let owner = card(q, id)?.owner;
+                move_card(q, id, z, spot)?;
+                if *how == Some(MoveStyle::Cast) && from_command && q.options.assists.automatic_tax
+                {
+                    let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
                     let n = j.cast_count.entry(id).or_insert(0);
                     *n = n.saturating_add(1);
                 }
             }
-            for z in barajar {
-                let azar = ctx.random()?;
-                shuffle_zone(q, &z, azar);
+            for z in shuffle {
+                let random = ctx.random()?;
+                shuffle_zone(q, &z, random);
             }
             Ok(())
         }
-        Action::Tap {
-            cards: cartas,
-            tapped: girada,
-        } => every(q, cartas, |c| {
-            c.tapped = *girada;
+        Action::Tap { cards, tapped } => every(q, cards, |c| {
+            c.tapped = *tapped;
             Ok(())
         }),
-        Action::FaceDown {
-            cards: cartas,
-            value: si,
-        } => every(q, cartas, |c| {
-            c.face_down = *si;
-            c.view_for = if *si {
+        Action::FaceDown { cards, value } => every(q, cards, |c| {
+            c.face_down = *value;
+            c.view_for = if *value {
                 Visibility::Players(vec![c.controller])
             } else {
                 Visibility::Nobody
@@ -879,58 +864,54 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             c.face = (c.face + 1) % n;
             Ok(())
         }
-        Action::Counter {
-            cards: cartas,
-            kind: tipo,
-            delta,
-        } => {
-            let tipo = short_name(tipo)?;
+        Action::Counter { cards, kind, delta } => {
+            let kind = short_name(kind)?;
             let d = check_delta(*delta)?;
-            every(q, cartas, |c| {
-                let v = c.counters.entry(tipo.clone()).or_insert(0);
+            every(q, cards, |c| {
+                let v = c.counters.entry(kind.clone()).or_insert(0);
                 *v = v.saturating_add(d);
                 if *v == 0 {
-                    c.counters.remove(&tipo);
+                    c.counters.remove(&kind);
                 }
                 Ok(())
             })
         }
         Action::SetCounter {
             card: id,
-            kind: tipo,
-            value: valor,
+            kind,
+            value,
         } => {
-            let tipo = short_name(tipo)?;
-            let v = check_delta(*valor)?;
+            let kind = short_name(kind)?;
+            let v = check_delta(*value)?;
             let c = card_mut(q, *id)?;
             if v == 0 {
-                c.counters.remove(&tipo);
+                c.counters.remove(&kind);
             } else {
-                c.counters.insert(tipo, v);
+                c.counters.insert(kind, v);
             }
             Ok(())
         }
-        Action::MultiplyCounters { card: id, by: por } => {
-            if *por > 10 {
+        Action::MultiplyCounters { card: id, by } => {
+            if *by > 10 {
                 return Err(Rejection::Limit);
             }
             let c = card_mut(q, *id)?;
             for v in c.counters.values_mut() {
                 *v = v
-                    .saturating_mul(i32::from(*por))
+                    .saturating_mul(i32::from(*by))
                     .clamp(-MAX_DELTA, MAX_DELTA);
             }
             c.counters.retain(|_, v| *v != 0);
             Ok(())
         }
         Action::KeywordCounter {
-            cards: cartas,
-            keyword: palabra,
-            value: si,
+            cards,
+            keyword,
+            value,
         } => {
-            let p = short_name(palabra)?;
-            every(q, cartas, |c| {
-                if *si {
+            let p = short_name(keyword)?;
+            every(q, cards, |c| {
+                if *value {
                     c.keywords.insert(p.clone());
                 } else {
                     c.keywords.remove(&p);
@@ -940,86 +921,78 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::Pt {
             card: id,
-            row: fila,
-            value: valor,
+            row,
+            value,
         } => {
-            if let Some((x, y)) = valor {
+            if let Some((x, y)) = value {
                 check_delta(*x)?;
                 check_delta(*y)?;
             }
             let c = card_mut(q, *id)?;
-            match fila {
-                PtRow::Others => c.pt.others = valor.unwrap_or((0, 0)),
-                PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = valor.unwrap_or((0, 0)),
-                PtRow::Fixed => c.pt.fixed = *valor,
+            match row {
+                PtRow::Others => c.pt.others = value.unwrap_or((0, 0)),
+                PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = value.unwrap_or((0, 0)),
+                PtRow::Fixed => c.pt.fixed = *value,
             }
             Ok(())
         }
-        Action::PlusXPlusY {
-            cards: cartas,
-            x,
-            y,
-            row: fila,
-        } => {
+        Action::PlusXPlusY { cards, x, y, row } => {
             let (x, y) = (check_delta(*x)?, check_delta(*y)?);
-            let suma = |a: (i32, i32)| {
+            let sum = |a: (i32, i32)| {
                 (
                     a.0.saturating_add(x).clamp(-MAX_DELTA, MAX_DELTA),
                     a.1.saturating_add(y).clamp(-MAX_DELTA, MAX_DELTA),
                 )
             };
-            every(q, cartas, |c| {
-                match fila {
-                    PtRow::Others => c.pt.others = suma(c.pt.others),
-                    PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = suma(c.pt.until_end_of_turn),
-                    PtRow::Fixed => c.pt.fixed = Some(suma(c.pt.fixed.unwrap_or((0, 0)))),
+            every(q, cards, |c| {
+                match row {
+                    PtRow::Others => c.pt.others = sum(c.pt.others),
+                    PtRow::UntilEndOfTurn => c.pt.until_end_of_turn = sum(c.pt.until_end_of_turn),
+                    PtRow::Fixed => c.pt.fixed = Some(sum(c.pt.fixed.unwrap_or((0, 0)))),
                 }
                 Ok(())
             })
         }
         Action::Label {
             card: id,
-            label: etiqueta,
-            add: poner,
+            label,
+            add,
         } => {
-            let texto = etiqueta.text.trim().to_string();
-            if texto.is_empty()
-                || texto.chars().count() > MAX_LABEL
-                || etiqueta.color >= LABEL_COLORS
-            {
+            let text = label.text.trim().to_string();
+            if text.is_empty() || text.chars().count() > MAX_LABEL || label.color >= LABEL_COLORS {
                 return Err(Rejection::Limit);
             }
             let c = card_mut(q, *id)?;
-            if *poner {
+            if *add {
                 if c.labels.len() >= MAX_LABELS {
                     return Err(Rejection::Limit);
                 }
                 c.labels.push(crate::model::Label {
-                    text: texto,
-                    color: etiqueta.color,
+                    text,
+                    color: label.color,
                 });
             } else {
-                c.labels.retain(|e| e.text != texto);
+                c.labels.retain(|e| e.text != text);
             }
             Ok(())
         }
         Action::PutMarker {
-            battlefield_of: campo_de,
+            battlefield_of,
             pos,
             color,
-            size: tamano,
+            size,
         } => {
-            player_exists(q, *campo_de)?;
+            player_exists(q, *battlefield_of)?;
             if *color >= 16 || q.markers.len() >= MAX_MARKERS {
                 return Err(Rejection::Limit);
             }
             let id = q.markers.iter().map(|b| b.id).max().unwrap_or(0) + 1;
             q.markers.push(Marker {
                 id,
-                battlefield_of: *campo_de,
+                battlefield_of: *battlefield_of,
                 pos: Pos::is_new(pos.x, pos.y),
                 color: *color,
-                size: *tamano,
+                size: *size,
             });
             Ok(())
         }
@@ -1033,9 +1006,9 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::RemoveMarker { id } => {
-            let antes = q.markers.len();
+            let before = q.markers.len();
             q.markers.retain(|b| b.id != *id);
-            if q.markers.len() == antes {
+            if q.markers.len() == before {
                 return Err(Rejection::NotFound);
             }
             Ok(())
@@ -1046,62 +1019,50 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 on_battlefield(q, *a)?;
                 // Sin ciclos: lo que lleva `a` encima no puede ser `id`.
                 let mut x = Some(*a);
-                let mut pasos = 0;
+                let mut steps = 0;
                 while let Some(y) = x {
-                    if y == *id || pasos > 1_000 {
+                    if y == *id || steps > 1_000 {
                         return Err(Rejection::NotAllowed);
                     }
                     x = q.cards.get(&y).and_then(|c| c.attached_to);
-                    pasos += 1;
+                    steps += 1;
                 }
             }
             card_mut(q, *id)?.attached_to = *a;
             Ok(())
         }
-        Action::PhaseOut {
-            cards: cartas,
-            value: si,
-        } => every(q, cartas, |c| {
-            c.phased_out = *si;
+        Action::PhaseOut { cards, value } => every(q, cards, |c| {
+            c.phased_out = *value;
             Ok(())
         }),
-        Action::DoesNotUntap {
-            cards: cartas,
-            value: si,
-        } => every(q, cartas, |c| {
-            c.does_not_untap = *si;
+        Action::DoesNotUntap { cards, value } => every(q, cards, |c| {
+            c.does_not_untap = *value;
             Ok(())
         }),
-        Action::Highlight {
-            cards: cartas,
-            color,
-        } => {
+        Action::Highlight { cards, color } => {
             if color.is_some_and(|c| c >= 16) {
                 return Err(Rejection::Limit);
             }
-            every(q, cartas, |c| {
+            every(q, cards, |c| {
                 c.highlighted = *color;
                 Ok(())
             })
         }
-        Action::TokenCopy { cards: cartas } => {
-            without_repeats(cartas)?;
-            for (k, id) in cartas.iter().enumerate() {
+        Action::TokenCopy { cards } => {
+            without_repeats(cards)?;
+            for (k, id) in cards.iter().enumerate() {
                 let c = card(q, *id)?.clone();
                 let pos = offset_by(c.pos, k as u32 + 1);
                 // La copia es de quien la hace (Clone de la criatura de otro).
-                let nueva = create_token(q, yo, c.origin, 1, pos, Some(*id))?;
-                card_mut(q, nueva)?.face = c.face;
+                let is_new = create_token(q, me, c.origin, 1, pos, Some(*id))?;
+                card_mut(q, is_new)?.face = c.face;
             }
             Ok(())
         }
-        Action::GiveControl {
-            cards: cartas,
-            to: a,
-        } => {
+        Action::GiveControl { cards, to: a } => {
             player_exists(q, *a)?;
-            without_repeats(cartas)?;
-            for id in cartas {
+            without_repeats(cards)?;
+            for id in cards {
                 on_battlefield(q, *id)?;
                 move_to_battlefield_of(q, *id, *a)?;
                 // Dárselo a otro no es un préstamo.
@@ -1110,106 +1071,90 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::TakeControl {
-            cards: cartas,
-            until_end_of_turn: hasta_fin_de_turno,
+            cards,
+            until_end_of_turn,
         } => {
-            without_repeats(cartas)?;
-            let mut alguna = false;
-            for id in cartas {
-                let anterior = on_battlefield(q, *id)?;
-                if anterior == yo {
+            without_repeats(cards)?;
+            let mut any = false;
+            for id in cards {
+                let previous = on_battlefield(q, *id)?;
+                if previous == me {
                     continue;
                 }
-                move_to_battlefield_of(q, *id, yo)?;
-                card_mut(q, *id)?.return_to = hasta_fin_de_turno.then_some(anterior);
-                alguna = true;
+                move_to_battlefield_of(q, *id, me)?;
+                card_mut(q, *id)?.return_to = until_end_of_turn.then_some(previous);
+                any = true;
             }
-            if alguna {
+            if any {
                 Ok(())
             } else {
                 Err(Rejection::NotAllowed)
             }
         }
-        Action::Place {
-            cards: cartas,
-            player: jugador,
-        } => {
-            let ids: Vec<CardId> = cartas.iter().map(|(c, _)| *c).collect();
+        Action::Place { cards, player } => {
+            let ids: Vec<CardId> = cards.iter().map(|(c, _)| *c).collect();
             without_repeats(&ids)?;
-            for (id, pos) in cartas {
-                let mover = Action::Move {
+            for (id, pos) in cards {
+                let move_card = Action::Move {
                     cards: vec![*id],
                     to: Destination {
                         zone: DestinationZone::Owned(Zone::Battlefield),
-                        player: *jugador,
+                        player: *player,
                         position: Position::OnBattlefield(*pos),
                     },
                     how: None,
                 };
-                action_(q, &mover, ctx, seq)?;
+                action_(q, &move_card, ctx, seq)?;
             }
             Ok(())
         }
-        Action::PerPlayer {
-            player: jugador,
-            action: accion,
-        } => {
-            player_exists(q, *jugador)?;
-            if !accion.done_on_behalf() {
+        Action::PerPlayer { player, action } => {
+            player_exists(q, *player)?;
+            if !action.done_on_behalf() {
                 return Err(Rejection::NotAllowed);
             }
-            let quien = ctx.actor;
-            ctx.actor = Some(*jugador);
-            let r = action_(q, accion, ctx, seq);
-            ctx.actor = quien;
+            let who = ctx.actor;
+            ctx.actor = Some(*player);
+            let r = action_(q, action, ctx, seq);
+            ctx.actor = who;
             r
         }
-        Action::LookAtHand {
-            from: de,
-            value: si,
-        } => {
-            player_exists(q, *de)?;
-            if *de == yo {
+        Action::LookAtHand { from, value } => {
+            player_exists(q, *from)?;
+            if *from == me {
                 return Err(Rejection::NotAllowed);
             }
-            let mano = q.zone(&ZoneRef::from(*de, Zone::Hand)).to_vec();
-            for id in mano {
+            let hand = q.zone(&ZoneRef::from(*from, Zone::Hand)).to_vec();
+            for id in hand {
                 let c = card_mut(q, id)?;
-                c.view_for = if *si {
-                    c.view_for.with(yo, c.owner)
+                c.view_for = if *value {
+                    c.view_for.with(me, c.owner)
                 } else {
-                    c.view_for.without(yo, c.owner)
+                    c.view_for.without(me, c.owner)
                 };
             }
             Ok(())
         }
-        Action::AbilityOnStack {
-            card: id,
-            text: texto,
-        } => {
-            if texto.chars().count() > MAX_TEXT_LENGTH {
+        Action::AbilityOnStack { card: id, text } => {
+            if text.chars().count() > MAX_TEXT_LENGTH {
                 return Err(Rejection::Limit);
             }
             let c = card(q, *id)?.clone();
-            let nueva = new_id(q)?;
-            let mut h = Card::is_new(nueva, c.controller, c.origin);
+            let is_new = new_id(q)?;
+            let mut h = Card::is_new(is_new, c.controller, c.origin);
             h.is_token = true;
             h.face = c.face;
-            h.ability = Some(texto.clone());
+            h.ability = Some(text.clone());
             h.entered_round = q.turn.round;
-            q.cards.insert(nueva, h);
+            q.cards.insert(is_new, h);
             q.zones
                 .entry(ZoneRef::common(SharedZone::Stack))
                 .or_default()
-                .push(nueva);
+                .push(is_new);
             Ok(())
         }
-        Action::Arrow {
-            from: de,
-            to: a,
-            kind: tipo,
-        } => {
-            for e in [de, a] {
+        Action::Arrow { from, to: a, kind } => {
+            for e in [from, a] {
                 match e {
                     Endpoint::Card(c) => {
                         card(q, *c)?;
@@ -1229,28 +1174,24 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 return Err(Rejection::Limit);
             }
             q.arrows.push(Arrow {
-                from: *de,
+                from: *from,
                 to: *a,
-                kind: *tipo,
-                of_player: yo,
+                kind: *kind,
+                of_player: me,
             });
             Ok(())
         }
-        Action::RemoveArrows { from: de } => {
+        Action::RemoveArrows { from } => {
             q.arrows
-                .retain(|f| f.of_player != yo || de.is_some_and(|d| f.from != d));
+                .retain(|f| f.of_player != me || from.is_some_and(|d| f.from != d));
             Ok(())
         }
-        Action::RemoveArrow {
-            from: de,
-            to: a,
-            kind: tipo,
-        } => {
+        Action::RemoveArrow { from, to: a, kind } => {
             // Solo una, aunque haya dos iguales: cada una se puso por separado.
             let i = q
                 .arrows
                 .iter()
-                .position(|f| f.of_player == yo && f.from == *de && f.to == *a && f.kind == *tipo)
+                .position(|f| f.of_player == me && f.from == *from && f.to == *a && f.kind == *kind)
                 .ok_or(Rejection::NotFound)?;
             q.arrows.remove(i);
             Ok(())
@@ -1258,43 +1199,43 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         // ── Biblioteca ──
         Action::Draw { n } => {
             limit(*n)?;
-            if draw(q, yo, *n)? == 0 {
+            if draw(q, me, *n)? == 0 {
                 return Err(Rejection::EmptyZone);
             }
             Ok(())
         }
         Action::Mill { n } => {
             limit(*n)?;
-            from_top(q, yo, *n, |q, id| {
-                move_card(q, id, ZoneRef::from(yo, Zone::Graveyard), Spot::Top)
+            from_top(q, me, *n, |q, id| {
+                move_card(q, id, ZoneRef::from(me, Zone::Graveyard), Spot::Top)
             })
         }
         Action::Manifest { n } => {
             limit(*n)?;
-            from_top(q, yo, *n, |q, id| {
+            from_top(q, me, *n, |q, id| {
                 move_card(
                     q,
                     id,
-                    ZoneRef::from(yo, Zone::Battlefield),
+                    ZoneRef::from(me, Zone::Battlefield),
                     Spot::Battlefield(None),
                 )?;
                 let c = card_mut(q, id)?;
                 c.face_down = true;
-                c.view_for = Visibility::Players(vec![yo]);
+                c.view_for = Visibility::Players(vec![me]);
                 c.counters.clear();
                 Ok(())
             })
         }
-        Action::ExileFromTop { n, mode: modo } => {
+        Action::ExileFromTop { n, mode } => {
             limit(*n)?;
-            from_top(q, yo, *n, |q, id| {
-                move_card(q, id, ZoneRef::from(yo, Zone::Exile), Spot::Top)?;
+            from_top(q, me, *n, |q, id| {
+                move_card(q, id, ZoneRef::from(me, Zone::Exile), Spot::Top)?;
                 let c = card_mut(q, id)?;
-                match modo {
+                match mode {
                     ExileMode::Normal => {}
                     ExileMode::FaceDown => {
                         c.face_down = true;
-                        c.view_for = Visibility::Players(vec![yo]);
+                        c.view_for = Visibility::Players(vec![me]);
                     }
                     ExileMode::Hidden => {
                         c.face_down = true;
@@ -1304,60 +1245,56 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 Ok(())
             })
         }
-        Action::Look {
-            from: de,
-            n,
-            from_side: desde,
-        } => {
+        Action::Look { from, n, from_side } => {
             limit(*n)?;
-            player_exists(q, *de)?;
-            let lib = q.zone(&library(*de)).to_vec();
+            player_exists(q, *from)?;
+            let lib = q.zone(&library(*from)).to_vec();
             if lib.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
             let n = (*n as usize).min(lib.len());
-            let elegidas: Vec<CardId> = match desde {
+            let chosen: Vec<CardId> = match from_side {
                 Side::Top => lib.iter().take(n).copied().collect(),
                 Side::Bottom => lib.iter().rev().take(n).copied().collect(),
             };
-            for id in elegidas {
+            for id in chosen {
                 let c = card_mut(q, id)?;
-                c.view_for = c.view_for.with(yo, c.owner);
+                c.view_for = c.view_for.with(me, c.owner);
             }
             Ok(())
         }
         Action::Reorder {
-            from: de,
-            top: arriba,
-            bottom: abajo,
-            graveyard: cementerio,
-            exile: exilio,
+            from,
+            top,
+            bottom,
+            graveyard,
+            exile,
         } => {
-            let lib = library(*de);
-            let todas: Vec<CardId> = arriba
+            let lib = library(*from);
+            let all: Vec<CardId> = top
                 .iter()
-                .chain(abajo)
-                .chain(cementerio)
-                .chain(exilio)
+                .chain(bottom)
+                .chain(graveyard)
+                .chain(exile)
                 .copied()
                 .collect();
-            without_repeats(&todas)?;
-            for id in &todas {
+            without_repeats(&all)?;
+            for id in &all {
                 in_zone(q, *id, &lib)?;
             }
-            for id in arriba.iter().rev() {
+            for id in top.iter().rev() {
                 move_card(q, *id, lib, Spot::Top)?;
                 card_mut(q, *id)?.view_for = Visibility::Nobody;
             }
-            for id in abajo {
+            for id in bottom {
                 move_card(q, *id, lib, Spot::Bottom)?;
                 card_mut(q, *id)?.view_for = Visibility::Nobody;
             }
-            for id in cementerio {
+            for id in graveyard {
                 let d = card(q, *id)?.owner;
                 move_card(q, *id, ZoneRef::from(d, Zone::Graveyard), Spot::Top)?;
             }
-            for id in exilio {
+            for id in exile {
                 let d = card(q, *id)?.owner;
                 move_card(q, *id, ZoneRef::from(d, Zone::Exile), Spot::Top)?;
             }
@@ -1365,7 +1302,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::RevealTop { n } => {
             limit(*n)?;
-            let lib = q.zone(&library(yo)).to_vec();
+            let lib = q.zone(&library(me)).to_vec();
             if lib.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
@@ -1376,7 +1313,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         }
         Action::HideTop { n } => {
             limit(*n)?;
-            let lib = q.zone(&library(yo)).to_vec();
+            let lib = q.zone(&library(me)).to_vec();
             if lib.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
@@ -1389,27 +1326,27 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::Dig {
-            mode: forma,
-            filter: filtro,
-            stop_after: parar_tras,
+            mode,
+            filter,
+            stop_after,
         } => {
-            let lib = q.zone(&library(yo)).to_vec();
+            let lib = q.zone(&library(me)).to_vec();
             if lib.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
-            let objetivo = u32::from((*parar_tras).max(1));
-            let mut aciertos = 0u32;
+            let target = u32::from((*stop_after).max(1));
+            let mut hits = 0u32;
             for (k, id) in lib.into_iter().enumerate() {
-                if let DigMode::RevealN(n) = forma {
+                if let DigMode::RevealN(n) = mode {
                     if k >= usize::from(*n) {
                         break;
                     }
                 }
                 let c = card_mut(q, id)?;
                 c.view_for = Visibility::Everyone;
-                if filtro.meets(&c.origin) {
-                    aciertos += 1;
-                    if matches!(forma, DigMode::UntilMatch) && aciertos >= objetivo {
+                if filter.meets(&c.origin) {
+                    hits += 1;
+                    if matches!(mode, DigMode::UntilMatch) && hits >= target {
                         break;
                     }
                 }
@@ -1417,15 +1354,15 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::ResolveDig {
-            chosen: elegidas,
-            rest: resto,
+            chosen,
+            rest,
             to: a,
         } => {
-            let lib = library(yo);
-            let ids: Vec<CardId> = elegidas
+            let lib = library(me);
+            let ids: Vec<CardId> = chosen
                 .iter()
                 .map(|(c, _)| *c)
-                .chain(resto.iter().copied())
+                .chain(rest.iter().copied())
                 .collect();
             if !ids.is_empty() {
                 without_repeats(&ids)?;
@@ -1433,30 +1370,30 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             for id in &ids {
                 in_zone(q, *id, &lib)?;
             }
-            for (id, d) in elegidas {
-                let z = destination_zone(card(q, *id)?, d, yo);
-                let hueco = match d.position {
+            for (id, d) in chosen {
+                let z = destination_zone(card(q, *id)?, d, me);
+                let spot = match d.position {
                     Position::OnBattlefield(p) => Spot::Battlefield(Some(p)),
                     Position::Bottom => Spot::Bottom,
                     _ if z.is_battlefield() => Spot::Battlefield(None),
                     _ => Spot::Top,
                 };
-                move_card(q, *id, z, hueco)?;
+                move_card(q, *id, z, spot)?;
             }
-            let mut resto = resto.clone();
+            let mut rest = rest.clone();
             if *a == DigRest::BottomRandom {
-                ctx.random()?.shuffle(&mut resto);
+                ctx.random()?.shuffle(&mut rest);
             }
-            for id in resto {
+            for id in rest {
                 match a {
                     DigRest::Bottom | DigRest::BottomRandom => {
                         move_card(q, id, lib, Spot::Bottom)?;
                     }
                     DigRest::Graveyard => {
-                        move_card(q, id, ZoneRef::from(yo, Zone::Graveyard), Spot::Top)?;
+                        move_card(q, id, ZoneRef::from(me, Zone::Graveyard), Spot::Top)?;
                     }
                     DigRest::Exile => {
-                        move_card(q, id, ZoneRef::from(yo, Zone::Exile), Spot::Top)?;
+                        move_card(q, id, ZoneRef::from(me, Zone::Exile), Spot::Top)?;
                     }
                     DigRest::Top => {}
                 }
@@ -1464,49 +1401,49 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::Search { from: de } => {
-            player_exists(q, *de)?;
-            let lib = q.zone(&library(*de)).to_vec();
+        Action::Search { from } => {
+            player_exists(q, *from)?;
+            let lib = q.zone(&library(*from)).to_vec();
             for id in lib {
                 let c = card_mut(q, id)?;
-                c.view_for = c.view_for.with(yo, c.owner);
+                c.view_for = c.view_for.with(me, c.owner);
             }
             Ok(())
         }
-        Action::StopLooking { from: de } => {
-            player_exists(q, *de)?;
-            let lib = q.zone(&library(*de)).to_vec();
+        Action::StopLooking { from } => {
+            player_exists(q, *from)?;
+            let lib = q.zone(&library(*from)).to_vec();
             for id in lib {
                 let c = card_mut(q, id)?;
-                c.view_for = c.view_for.without(yo, c.owner);
+                c.view_for = c.view_for.without(me, c.owner);
             }
             Ok(())
         }
-        Action::PlayWithTopRevealed { value: si } => {
-            q.player_mut(yo).ok_or(Rejection::NotFound)?.top_revealed = *si;
+        Action::PlayWithTopRevealed { value } => {
+            q.player_mut(me).ok_or(Rejection::NotFound)?.top_revealed = *value;
             Ok(())
         }
         Action::Shuffle => {
-            let azar = ctx.random()?;
-            shuffle_zone(q, &library(yo), azar);
+            let random = ctx.random()?;
+            shuffle_zone(q, &library(me), random);
             Ok(())
         }
         Action::Wheel { draw: n } => {
-            let mano = ZoneRef::from(yo, Zone::Hand);
-            let ids = q.zone(&mano).to_vec();
+            let hand = ZoneRef::from(me, Zone::Hand);
+            let ids = q.zone(&hand).to_vec();
             let n = n.unwrap_or(ids.len() as u32);
             limit(n)?;
             for id in ids {
-                move_card(q, id, library(yo), Spot::Bottom)?;
+                move_card(q, id, library(me), Spot::Bottom)?;
             }
-            let azar = ctx.random()?;
-            shuffle_zone(q, &library(yo), azar);
-            draw(q, yo, n)?;
+            let random = ctx.random()?;
+            shuffle_zone(q, &library(me), random);
+            draw(q, me, n)?;
             Ok(())
         }
         // ── Campo entero ──
         Action::UntapAll => {
-            let ids = q.zone(&ZoneRef::from(yo, Zone::Battlefield)).to_vec();
+            let ids = q.zone(&ZoneRef::from(me, Zone::Battlefield)).to_vec();
             for id in ids {
                 let c = card_mut(q, id)?;
                 if !c.does_not_untap {
@@ -1516,53 +1453,49 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         Action::Arrange => {
-            arrange(q, yo);
+            arrange(q, me);
             Ok(())
         }
         Action::CreateToken {
-            from: de,
-            amount: cantidad,
-            pile: monton,
+            from,
+            amount,
+            pile,
             pos,
         } => {
-            let tope = if *monton {
-                MAX_AMOUNT
-            } else {
-                MAX_LOOSE_TOKENS
-            };
-            if *cantidad == 0 || *cantidad > tope {
+            let cap = if *pile { MAX_AMOUNT } else { MAX_LOOSE_TOKENS };
+            if *amount == 0 || *amount > cap {
                 return Err(Rejection::Limit);
             }
-            let origen = match de {
-                TokenSource::FromDeck { index: indice } => q
-                    .player(yo)
-                    .and_then(|j| j.tokens.get(*indice as usize))
+            let origin = match from {
+                TokenSource::FromDeck { index } => q
+                    .player(me)
+                    .and_then(|j| j.tokens.get(*index as usize))
                     .cloned()
                     .ok_or(Rejection::NotFound)?,
-                TokenSource::Card { origin: origen } => origen.clone(),
+                TokenSource::Card { origin } => origin.clone(),
                 TokenSource::Free {
-                    name: nombre,
-                    power: fuerza,
-                    toughness: resistencia,
-                    colors: colores,
+                    name,
+                    power,
+                    toughness,
+                    colors,
                 } => {
-                    let n = nombre.trim();
-                    if n.is_empty() || n.chars().count() > 60 || colores.len() > 6 {
+                    let n = name.trim();
+                    if n.is_empty() || n.chars().count() > 60 || colors.len() > 6 {
                         return Err(Rejection::Limit);
                     }
-                    free_origin(n, fuerza, resistencia, colores)
+                    free_origin(n, power, toughness, colors)
                 }
             };
-            if *monton {
-                create_token(q, yo, origen, *cantidad, *pos, None)?;
+            if *pile {
+                create_token(q, me, origin, *amount, *pos, None)?;
             } else {
-                for k in 0..*cantidad {
+                for k in 0..*amount {
                     let p = if pos.is_some() {
                         offset_by(*pos, k)
                     } else {
                         None
                     };
-                    create_token(q, yo, origen.clone(), 1, p, None)?;
+                    create_token(q, me, origin.clone(), 1, p, None)?;
                 }
             }
             Ok(())
@@ -1570,85 +1503,80 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         // ── Mulligan ──
         Action::Mulligan => {
             let m = q.mulligan.as_ref().ok_or(Rejection::NotAllowed)?;
-            if m.decided.contains(&yo) {
+            if m.decided.contains(&me) {
                 return Err(Rejection::NotAllowed);
             }
-            let mano = ZoneRef::from(yo, Zone::Hand);
-            let ids = q.zone(&mano).to_vec();
+            let hand = ZoneRef::from(me, Zone::Hand);
+            let ids = q.zone(&hand).to_vec();
             for id in ids {
-                move_card(q, id, library(yo), Spot::Bottom)?;
+                move_card(q, id, library(me), Spot::Bottom)?;
             }
-            let azar = ctx.random()?;
-            shuffle_zone(q, &library(yo), azar);
+            let random = ctx.random()?;
+            shuffle_zone(q, &library(me), random);
             let n = u32::from(q.options.starting_hand);
-            draw(q, yo, n)?;
-            let j = q.player_mut(yo).ok_or(Rejection::NotFound)?;
+            draw(q, me, n)?;
+            let j = q.player_mut(me).ok_or(Rejection::NotFound)?;
             if j.mulligans >= 20 {
                 return Err(Rejection::Limit);
             }
             j.mulligans += 1;
             Ok(())
         }
-        Action::KeepHand {
-            to_bottom: al_fondo,
-        } => {
-            let decididos = q
+        Action::KeepHand { to_bottom } => {
+            let decided = q
                 .mulligan
                 .as_ref()
                 .ok_or(Rejection::NotAllowed)?
                 .decided
                 .clone();
-            if decididos.contains(&yo) {
+            if decided.contains(&me) {
                 return Err(Rejection::NotAllowed);
             }
-            let mulligans = q.player(yo).ok_or(Rejection::NotFound)?.mulligans;
-            let toca = crate::absence::bottoms_owed(q.options.mulligan, mulligans);
-            let mano = ZoneRef::from(yo, Zone::Hand);
-            let en_mano = q.zone(&mano).len();
-            let toca = toca.map(|t| t.min(en_mano));
-            if toca.is_some_and(|t| t != al_fondo.len()) {
+            let mulligans = q.player(me).ok_or(Rejection::NotFound)?.mulligans;
+            let touches = crate::absence::bottoms_owed(q.options.mulligan, mulligans);
+            let hand = ZoneRef::from(me, Zone::Hand);
+            let in_hand = q.zone(&hand).len();
+            let touches = touches.map(|t| t.min(in_hand));
+            if touches.is_some_and(|t| t != to_bottom.len()) {
                 return Err(Rejection::Limit);
             }
-            if !al_fondo.is_empty() {
-                without_repeats(al_fondo)?;
+            if !to_bottom.is_empty() {
+                without_repeats(to_bottom)?;
             }
-            for id in al_fondo {
-                in_zone(q, *id, &mano)?;
-                move_card(q, *id, library(yo), Spot::Bottom)?;
+            for id in to_bottom {
+                in_zone(q, *id, &hand)?;
+                move_card(q, *id, library(me), Spot::Bottom)?;
             }
-            let mut decididos = decididos;
-            decididos.push(yo);
-            let faltan = q
+            let mut decided = decided;
+            decided.push(me);
+            let missing = q
                 .players
                 .iter()
-                .any(|j| j.eliminated.is_none() && !decididos.contains(&j.id));
-            if faltan {
+                .any(|j| j.eliminated.is_none() && !decided.contains(&j.id));
+            if missing {
                 if let Some(m) = q.mulligan.as_mut() {
-                    m.decided = decididos;
+                    m.decided = decided;
                 }
             } else {
                 q.mulligan = None;
                 q.turn.number = 1;
                 q.turn.round = 1;
                 q.turn.since_ms = ctx.t_ms;
-                let primero = q.turn.first;
-                q.turn.active = primero;
-                start_turn(q, primero)?;
+                let first = q.turn.first;
+                q.turn.active = first;
+                start_turn(q, first)?;
             }
             Ok(())
         }
         // ── Jugadores ──
-        Action::Life {
-            player: jugador,
-            delta,
-        } => life(q, *jugador, *delta),
+        Action::Life { player, delta } => life(q, *player, *delta),
         Action::LifeToAll {
             delta,
-            opponents_only: solo_oponentes,
+            opponents_only,
         } => {
             let d = check_delta(*delta)?;
-            let quienes: Vec<PlayerId> = if *solo_oponentes {
-                q.opponents(yo)
+            let who: Vec<PlayerId> = if *opponents_only {
+                q.opponents(me)
             } else {
                 q.players
                     .iter()
@@ -1656,7 +1584,7 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                     .map(|j| j.id)
                     .collect()
             };
-            for j in quienes {
+            for j in who {
                 life(q, j, d)?;
             }
             for f in q.ghost.iter_mut().chain(q.extra_ghosts.iter_mut()) {
@@ -1669,70 +1597,67 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             if n < 0 {
                 return Err(Rejection::Limit);
             }
-            let rivales = q.opponents(yo);
-            let mut ganado = 0i32;
-            for j in rivales {
+            let opponents = q.opponents(me);
+            let mut won = 0i32;
+            for j in opponents {
                 life(q, j, -n)?;
-                ganado = ganado.saturating_add(n);
+                won = won.saturating_add(n);
             }
             for f in q.ghost.iter_mut().chain(q.extra_ghosts.iter_mut()) {
                 f.life = f.life.saturating_sub(n);
-                ganado = ganado.saturating_add(n);
+                won = won.saturating_add(n);
             }
-            life(q, yo, ganado.min(MAX_DELTA))
+            life(q, me, won.min(MAX_DELTA))
         }
-        Action::Poison {
-            player: jugador,
-            delta,
-        } => {
+        Action::Poison { player, delta } => {
             let d = check_delta(*delta)?;
-            let j = q.player_mut(*jugador).ok_or(Rejection::NotFound)?;
+            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
             j.poison = j.poison.saturating_add(d).max(0);
             Ok(())
         }
         Action::CommanderDamage {
-            player: jugador,
-            commander: comandante,
+            player,
+            commander,
             delta,
         } => {
             let d = check_delta(*delta)?;
-            card(q, *comandante)?;
-            let j = q.player_mut(*jugador).ok_or(Rejection::NotFound)?;
-            let v = j.commander_damage.entry(*comandante).or_insert(0);
-            let antes = *v;
+            card(q, *commander)?;
+            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
+            let v = j.commander_damage.entry(*commander).or_insert(0);
+            let before = *v;
             *v = v.saturating_add(d).max(0);
             // Quitar más de lo apuntado deja el contador en 0, y la vida solo
             // recupera lo que de verdad se quitó.
-            let aplicado = *v - antes;
+            let applied = *v - before;
             if *v == 0 {
-                j.commander_damage.remove(comandante);
+                j.commander_damage.remove(commander);
             }
-            life(q, *jugador, -aplicado)
+            life(q, *player, -applied)
         }
         Action::PlayerCounter {
-            player: jugador,
-            kind: tipo,
+            player,
+            kind,
             delta,
         } => {
-            let tipo = short_name(tipo)?;
+            let kind = short_name(kind)?;
             let d = check_delta(*delta)?;
-            let j = q.player_mut(*jugador).ok_or(Rejection::NotFound)?;
-            let v = j.counters.entry(tipo.clone()).or_insert(0);
+            let j = q.player_mut(*player).ok_or(Rejection::NotFound)?;
+            let v = j.counters.entry(kind.clone()).or_insert(0);
             *v = v.saturating_add(d);
-            if tipo == "speed" {
+            if kind == "speed" {
                 *v = (*v).clamp(0, 4);
             }
             if *v == 0 {
-                j.counters.remove(&tipo);
+                j.counters.remove(&kind);
             }
             Ok(())
         }
-        Action::Designate { kind: tipo, to: a } => {
+        Action::Designate { kind, to: a } => {
             if let Some(j) = a {
                 player_exists(q, *j)?;
             }
             let d = &mut q.designations;
-            match tipo {
+            match kind {
                 Designation::Monarch => d.monarch = *a,
                 Designation::Initiative => d.initiative = *a,
                 Designation::Blessing => match a {
@@ -1746,63 +1671,54 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::DayNight { value: valor } => {
-            q.designations.day_night = *valor;
+        Action::DayNight { value } => {
+            q.designations.day_night = *value;
             Ok(())
         }
-        Action::CastCount {
-            commander: comandante,
-            delta,
-        } => {
+        Action::CastCount { commander, delta } => {
             let d = check_delta(*delta)?;
-            let dueno = card(q, *comandante)?.owner;
-            let j = q.player_mut(dueno).ok_or(Rejection::NotFound)?;
-            let v = j.cast_count.entry(*comandante).or_insert(0);
+            let owner = card(q, *commander)?.owner;
+            let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
+            let v = j.cast_count.entry(*commander).or_insert(0);
             *v = (i64::from(*v) + i64::from(d)).clamp(0, 1_000) as u32;
             if *v == 0 {
-                j.cast_count.remove(comandante);
+                j.cast_count.remove(commander);
             }
             Ok(())
         }
-        Action::NoExtraCost {
-            commander: comandante,
-            value: si,
-        } => {
-            let dueno = card(q, *comandante)?.owner;
-            let j = q.player_mut(dueno).ok_or(Rejection::NotFound)?;
-            if *si {
-                j.no_extra_cost.insert(*comandante);
+        Action::NoExtraCost { commander, value } => {
+            let owner = card(q, *commander)?.owner;
+            let j = q.player_mut(owner).ok_or(Rejection::NotFound)?;
+            if *value {
+                j.no_extra_cost.insert(*commander);
             } else {
-                j.no_extra_cost.remove(comandante);
+                j.no_extra_cost.remove(commander);
             }
             Ok(())
         }
-        Action::RevealHand { value: si } => {
-            q.player_mut(yo).ok_or(Rejection::NotFound)?.hand_revealed = *si;
+        Action::RevealHand { value } => {
+            q.player_mut(me).ok_or(Rejection::NotFound)?.hand_revealed = *value;
             Ok(())
         }
-        Action::ShowEveryone { cards: cartas } => {
-            without_repeats(cartas)?;
-            every(q, cartas, |c| {
+        Action::ShowEveryone { cards } => {
+            without_repeats(cards)?;
+            every(q, cards, |c| {
                 c.view_for = Visibility::Everyone;
                 Ok(())
             })
         }
-        Action::StopShowing { cards: cartas } => {
-            without_repeats(cartas)?;
-            every(q, cartas, |c| {
+        Action::StopShowing { cards } => {
+            without_repeats(cards)?;
+            every(q, cards, |c| {
                 c.view_for = Visibility::Nobody;
                 Ok(())
             })
         }
-        Action::RevealTo {
-            cards: cartas,
-            to: a,
-        } => {
+        Action::RevealTo { cards, to: a } => {
             for j in a {
                 player_exists(q, *j)?;
             }
-            every(q, cartas, |c| {
+            every(q, cards, |c| {
                 for j in a {
                     c.view_for = c.view_for.with(*j, c.owner);
                 }
@@ -1810,35 +1726,35 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             })
         }
         Action::PlayFaceDown { card: id, pos } => {
-            in_zone(q, *id, &ZoneRef::from(yo, Zone::Hand))?;
+            in_zone(q, *id, &ZoneRef::from(me, Zone::Hand))?;
             move_card(
                 q,
                 *id,
-                ZoneRef::from(yo, Zone::Battlefield),
+                ZoneRef::from(me, Zone::Battlefield),
                 Spot::Battlefield(*pos),
             )?;
             let c = card_mut(q, *id)?;
             c.face_down = true;
-            c.view_for = Visibility::Players(vec![yo]);
+            c.view_for = Visibility::Players(vec![me]);
             c.counters.clear();
             Ok(())
         }
-        Action::Discard { mode: modo } => {
-            let mano = ZoneRef::from(yo, Zone::Hand);
-            let en_mano = q.zone(&mano).to_vec();
-            let ids: Vec<CardId> = match modo {
-                DiscardMode::All => en_mano,
+        Action::Discard { mode } => {
+            let hand = ZoneRef::from(me, Zone::Hand);
+            let in_hand = q.zone(&hand).to_vec();
+            let ids: Vec<CardId> = match mode {
+                DiscardMode::All => in_hand,
                 DiscardMode::Random(n) => {
                     limit(*n)?;
-                    let idx = ctx.random()?.choose(en_mano.len(), *n as usize);
+                    let idx = ctx.random()?.choose(in_hand.len(), *n as usize);
                     idx.into_iter()
-                        .filter_map(|i| en_mano.get(i).copied())
+                        .filter_map(|i| in_hand.get(i).copied())
                         .collect()
                 }
                 DiscardMode::Chosen(v) => {
                     without_repeats(v)?;
                     for id in v {
-                        in_zone(q, *id, &mano)?;
+                        in_zone(q, *id, &hand)?;
                     }
                     v.clone()
                 }
@@ -1847,29 +1763,23 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 return Err(Rejection::EmptyZone);
             }
             for id in ids {
-                move_card(q, id, ZoneRef::from(yo, Zone::Graveyard), Spot::Top)?;
+                move_card(q, id, ZoneRef::from(me, Zone::Graveyard), Spot::Top)?;
             }
             Ok(())
         }
-        Action::Eliminate {
-            player: jugador,
-            by: por,
-        } => eliminate(q, *jugador, *por, ctx.t_ms),
-        Action::Concede => eliminate(q, yo, None, ctx.t_ms),
+        Action::Eliminate { player, by } => eliminate(q, *player, *by, ctx.t_ms),
+        Action::Concede => eliminate(q, me, None, ctx.t_ms),
         Action::GhostLife { delta } => {
             let d = check_delta(*delta)?;
             let f = q.ghost.as_mut().ok_or(Rejection::NotFound)?;
             f.life = f.life.saturating_add(d);
             Ok(())
         }
-        Action::GhostCommanderDamage {
-            commander: comandante,
-            delta,
-        } => {
+        Action::GhostCommanderDamage { commander, delta } => {
             let d = check_delta(*delta)?;
-            card(q, *comandante)?;
+            card(q, *commander)?;
             let f = q.ghost.as_mut().ok_or(Rejection::NotFound)?;
-            commander_damage_to(f, *comandante, d);
+            commander_damage_to(f, *commander, d);
             Ok(())
         }
         Action::GhostPoison { delta } => {
@@ -1883,27 +1793,27 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             if q.extra_ghosts.len() + 1 >= MAX_GHOSTS {
                 return Err(Rejection::Limit);
             }
-            let vida = q.options.starting_life;
+            let life = q.options.starting_life;
             q.extra_ghosts.push(GhostLife {
-                life: vida,
+                life,
                 commander_damage: BTreeMap::new(),
                 visible: true,
                 poison: 0,
             });
             Ok(())
         }
-        Action::RemoveGhost { ghost: fantasma } => {
-            let quitado = *fantasma;
-            other_ghost(q, quitado)?;
-            q.extra_ghosts.remove(usize::from(quitado));
+        Action::RemoveGhost { ghost } => {
+            let removed = *ghost;
+            other_ghost(q, removed)?;
+            q.extra_ghosts.remove(usize::from(removed));
             // Sus flechas se van con él y las de los de detrás siguen a quien apuntaban.
             q.arrows.retain(|f| {
-                f.from != Endpoint::OtherGhost(quitado) && f.to != Endpoint::OtherGhost(quitado)
+                f.from != Endpoint::OtherGhost(removed) && f.to != Endpoint::OtherGhost(removed)
             });
             for f in &mut q.arrows {
                 for e in [&mut f.from, &mut f.to] {
                     if let Endpoint::OtherGhost(i) = e {
-                        if *i > quitado {
+                        if *i > removed {
                             *i -= 1;
                         }
                     }
@@ -1911,113 +1821,104 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::OtherGhostLife {
-            ghost: fantasma,
-            delta,
-        } => {
+        Action::OtherGhostLife { ghost, delta } => {
             let d = check_delta(*delta)?;
-            let f = other_ghost(q, *fantasma)?;
+            let f = other_ghost(q, *ghost)?;
             f.life = f.life.saturating_add(d);
             Ok(())
         }
         Action::OtherGhostCommanderDamage {
-            ghost: fantasma,
-            commander: comandante,
+            ghost,
+            commander,
             delta,
         } => {
             let d = check_delta(*delta)?;
-            card(q, *comandante)?;
-            commander_damage_to(other_ghost(q, *fantasma)?, *comandante, d);
+            card(q, *commander)?;
+            commander_damage_to(other_ghost(q, *ghost)?, *commander, d);
             Ok(())
         }
-        Action::OtherGhostPoison {
-            ghost: fantasma,
-            delta,
-        } => {
+        Action::OtherGhostPoison { ghost, delta } => {
             let d = check_delta(*delta)?;
-            let f = other_ghost(q, *fantasma)?;
+            let f = other_ghost(q, *ghost)?;
             f.poison = f.poison.saturating_add(d).max(0);
             Ok(())
         }
-        Action::ShowGhost { value: si } => {
-            q.ghost.as_mut().ok_or(Rejection::NotFound)?.visible = *si;
+        Action::ShowGhost { value } => {
+            q.ghost.as_mut().ok_or(Rejection::NotFound)?.visible = *value;
             Ok(())
         }
-        Action::Signal { signal: senal } => {
-            q.player_mut(yo).ok_or(Rejection::NotFound)?.signal = *senal;
+        Action::Signal { signal } => {
+            q.player_mut(me).ok_or(Rejection::NotFound)?.signal = *signal;
             Ok(())
         }
         // ── Turno ──
         Action::PassTurn => pass_turn(q, ctx.t_ms),
-        Action::SkipTurn { player: jugador } => {
-            if *jugador != q.turn.active {
+        Action::SkipTurn { player } => {
+            if *player != q.turn.active {
                 return Err(Rejection::NotAllowed);
             }
             pass_turn(q, ctx.t_ms)
         }
-        Action::ExtraTurn { player: jugador } => {
-            player_exists(q, *jugador)?;
+        Action::ExtraTurn { player } => {
+            player_exists(q, *player)?;
             if q.turn.extra.len() >= 20 {
                 return Err(Rejection::Limit);
             }
-            q.turn.extra.push(*jugador);
+            q.turn.extra.push(*player);
             Ok(())
         }
-        Action::Pause { value: si } => {
-            q.paused = *si;
+        Action::Pause { value } => {
+            q.paused = *value;
             Ok(())
         }
         // ── Planechase / Archenemy ──
         Action::Planeswalk => {
-            let activo = ZoneRef::common(SharedZone::ActivePlane);
-            let mazo = ZoneRef::common(SharedZone::Planes);
-            let antes = q.zone(&activo).to_vec();
-            let siguiente = q.zone(&mazo).first().copied();
-            if antes.is_empty() && siguiente.is_none() {
+            let active = ZoneRef::common(SharedZone::ActivePlane);
+            let library_zone = ZoneRef::common(SharedZone::Planes);
+            let before = q.zone(&active).to_vec();
+            let next = q.zone(&library_zone).first().copied();
+            if before.is_empty() && next.is_none() {
                 return Err(Rejection::EmptyZone);
             }
-            for id in antes {
-                move_card(q, id, mazo, Spot::Bottom)?;
+            for id in before {
+                move_card(q, id, library_zone, Spot::Bottom)?;
             }
-            if let Some(id) = q.zone(&mazo).first().copied() {
-                move_card(q, id, activo, Spot::Top)?;
+            if let Some(id) = q.zone(&library_zone).first().copied() {
+                move_card(q, id, active, Spot::Top)?;
             }
             Ok(())
         }
         Action::SetInMotion => {
-            let planes = ZoneRef::from(yo, Zone::Schemes);
+            let schemes = ZoneRef::from(me, Zone::Schemes);
             let id = q
-                .zone(&planes)
+                .zone(&schemes)
                 .first()
                 .copied()
                 .ok_or(Rejection::EmptyZone)?;
-            move_card(q, id, ZoneRef::from(yo, Zone::OngoingSchemes), Spot::Top)
+            move_card(q, id, ZoneRef::from(me, Zone::OngoingSchemes), Spot::Top)
         }
         Action::AbandonScheme { card: id } => {
-            in_zone(q, *id, &ZoneRef::from(yo, Zone::OngoingSchemes))?;
-            move_card(q, *id, ZoneRef::from(yo, Zone::Schemes), Spot::Bottom)
+            in_zone(q, *id, &ZoneRef::from(me, Zone::OngoingSchemes))?;
+            move_card(q, *id, ZoneRef::from(me, Zone::Schemes), Spot::Bottom)
         }
         // ── Pila ──
-        Action::Resolve {
-            card: id,
-            how: como,
-        } => {
-            let pila = ZoneRef::common(SharedZone::Stack);
-            in_zone(q, *id, &pila)?;
+        Action::Resolve { card: id, how } => {
+            let stack = ZoneRef::common(SharedZone::Stack);
+            in_zone(q, *id, &stack)?;
             let c = card(q, *id)?.clone();
             if c.ability.is_some() {
                 q.cards.remove(id);
-                if let Some(v) = q.zones.get_mut(&pila) {
+                if let Some(v) = q.zones.get_mut(&stack) {
                     v.retain(|x| x != id);
                 }
                 q.arrows.retain(|f| !touches_card(f, *id));
             } else {
-                let como = match como {
+                let how = match how {
                     ResolveMode::Auto if c.origin.info.is_permanent() => ResolveMode::Permanent,
                     ResolveMode::Auto => ResolveMode::Spell,
-                    otro => *otro,
+                    other => *other,
                 };
-                match como {
+                match how {
                     ResolveMode::Permanent => move_card(
                         q,
                         *id,
@@ -2029,8 +1930,8 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                     }
                     ResolveMode::OmenHalf => {
                         move_card(q, *id, library(c.owner), Spot::Top)?;
-                        let azar = ctx.random()?;
-                        shuffle_zone(q, &library(c.owner), azar);
+                        let random = ctx.random()?;
+                        shuffle_zone(q, &library(c.owner), random);
                     }
                     _ => move_card(q, *id, ZoneRef::from(c.owner, Zone::Graveyard), Spot::Top)?,
                 }
@@ -2048,16 +1949,16 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             move_card(q, *id, ZoneRef::common(SharedZone::Stack), Spot::Top)
         }
         // ── Montones ──
-        Action::Pile { cards: cartas } => {
-            without_repeats(cartas)?;
-            if cartas.len() < 2 {
+        Action::Pile { cards } => {
+            without_repeats(cards)?;
+            if cards.len() < 2 {
                 return Err(Rejection::NotAllowed);
             }
-            let (base, resto) = cartas.split_first().ok_or(Rejection::NotAllowed)?;
-            let campo = on_battlefield(q, *base)?;
+            let (base, rest) = cards.split_first().ok_or(Rejection::NotAllowed)?;
+            let battlefield = on_battlefield(q, *base)?;
             let b = card(q, *base)?.clone();
-            for id in resto {
-                if on_battlefield(q, *id)? != campo {
+            for id in rest {
+                if on_battlefield(q, *id)? != battlefield {
                     return Err(Rejection::NotAllowed);
                 }
                 let c = card(q, *id)?.clone();
@@ -2068,7 +1969,10 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                     }
                     card_mut(q, *base)?.amount = total;
                     q.cards.remove(id);
-                    if let Some(v) = q.zones.get_mut(&ZoneRef::from(campo, Zone::Battlefield)) {
+                    if let Some(v) = q
+                        .zones
+                        .get_mut(&ZoneRef::from(battlefield, Zone::Battlefield))
+                    {
                         v.retain(|x| x != id);
                     }
                     q.arrows.retain(|f| !touches_card(f, *id));
@@ -2085,9 +1989,9 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::TakeFromPile { pile: monton, n } => {
-            let campo = on_battlefield(q, *monton)?;
-            let b = card(q, *monton)?.clone();
+        Action::TakeFromPile { pile, n } => {
+            let battlefield = on_battlefield(q, *pile)?;
+            let b = card(q, *pile)?.clone();
             if *n == 0 {
                 return Err(Rejection::Limit);
             }
@@ -2096,24 +2000,24 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
                 if *n >= b.amount {
                     return Err(Rejection::Limit);
                 }
-                card_mut(q, *monton)?.amount -= *n;
-                let nueva = create_token(q, campo, b.origin.clone(), *n, pos, b.copy_of)?;
-                card_mut(q, nueva)?.face = b.face;
+                card_mut(q, *pile)?.amount -= *n;
+                let is_new = create_token(q, battlefield, b.origin.clone(), *n, pos, b.copy_of)?;
+                card_mut(q, is_new)?.face = b.face;
             } else {
-                let bajo: Vec<CardId> = q
-                    .zone(&ZoneRef::from(campo, Zone::Battlefield))
+                let under: Vec<CardId> = q
+                    .zone(&ZoneRef::from(battlefield, Zone::Battlefield))
                     .iter()
                     .copied()
                     .filter(|id| {
                         q.cards
                             .get(id)
-                            .is_some_and(|c| c.grouped_under == Some(*monton))
+                            .is_some_and(|c| c.grouped_under == Some(*pile))
                     })
                     .collect();
-                if bajo.is_empty() {
+                if under.is_empty() {
                     return Err(Rejection::EmptyZone);
                 }
-                for (k, id) in bajo.into_iter().rev().take(*n as usize).enumerate() {
+                for (k, id) in under.into_iter().rev().take(*n as usize).enumerate() {
                     let c = card_mut(q, id)?;
                     c.grouped_under = None;
                     c.pos = offset_by(b.pos, k as u32 + 1);
@@ -2121,57 +2025,57 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             }
             Ok(())
         }
-        Action::SwapPile {
-            pile: monton,
-            delta,
-        } => {
-            let campo = on_battlefield(q, *monton)?;
-            let c = card(q, *monton)?;
+        Action::SwapPile { pile, delta } => {
+            let battlefield = on_battlefield(q, *pile)?;
+            let c = card(q, *pile)?;
             if !c.is_token {
                 return Err(Rejection::NotAllowed);
             }
-            let nueva = i64::from(c.amount) + i64::from(check_delta(*delta)?);
-            if nueva > i64::from(MAX_AMOUNT) {
+            let is_new = i64::from(c.amount) + i64::from(check_delta(*delta)?);
+            if is_new > i64::from(MAX_AMOUNT) {
                 return Err(Rejection::Limit);
             }
-            if nueva <= 0 {
-                q.cards.remove(monton);
-                if let Some(v) = q.zones.get_mut(&ZoneRef::from(campo, Zone::Battlefield)) {
-                    v.retain(|x| x != monton);
+            if is_new <= 0 {
+                q.cards.remove(pile);
+                if let Some(v) = q
+                    .zones
+                    .get_mut(&ZoneRef::from(battlefield, Zone::Battlefield))
+                {
+                    v.retain(|x| x != pile);
                 }
-                release_from_battlefield(q, *monton);
+                release_from_battlefield(q, *pile);
             } else {
-                card_mut(q, *monton)?.amount = nueva as u32;
+                card_mut(q, *pile)?.amount = is_new as u32;
             }
             Ok(())
         }
-        Action::Detach { pile: monton } => {
-            let campo = on_battlefield(q, *monton)?;
-            let b = card(q, *monton)?.clone();
+        Action::Detach { pile } => {
+            let battlefield = on_battlefield(q, *pile)?;
+            let b = card(q, *pile)?.clone();
             if b.is_token && b.amount > 1 {
                 if b.amount > MAX_LOOSE_TOKENS {
                     return Err(Rejection::Limit);
                 }
-                card_mut(q, *monton)?.amount = 1;
+                card_mut(q, *pile)?.amount = 1;
                 for k in 1..b.amount {
-                    let nueva = create_token(
+                    let is_new = create_token(
                         q,
-                        campo,
+                        battlefield,
                         b.origin.clone(),
                         1,
                         offset_by(b.pos, k),
                         b.copy_of,
                     )?;
-                    card_mut(q, nueva)?.face = b.face;
+                    card_mut(q, is_new)?.face = b.face;
                 }
             } else {
-                let bajo: Vec<CardId> = q
+                let under: Vec<CardId> = q
                     .cards
                     .values()
-                    .filter(|c| c.grouped_under == Some(*monton))
+                    .filter(|c| c.grouped_under == Some(*pile))
                     .map(|c| c.id)
                     .collect();
-                for (k, id) in bajo.into_iter().enumerate() {
+                for (k, id) in under.into_iter().enumerate() {
                     let c = card_mut(q, id)?;
                     c.grouped_under = None;
                     if c.pos.is_some() {
@@ -2182,94 +2086,89 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
             Ok(())
         }
         // ── Exilio, cementerio ──
-        Action::Group {
-            cards: cartas,
-            under: bajo,
-        } => {
-            if let Some(b) = bajo {
+        Action::Group { cards, under } => {
+            if let Some(b) = under {
                 card(q, *b)?;
-                if cartas.contains(b) {
+                if cards.contains(b) {
                     return Err(Rejection::NotAllowed);
                 }
             }
-            every(q, cartas, |c| {
-                c.grouped_under = *bajo;
+            every(q, cards, |c| {
+                c.grouped_under = *under;
                 Ok(())
             })
         }
         Action::RandomFrom {
-            zone: zona,
-            filter: filtro,
+            zone,
+            filter,
             to: a,
         } => {
-            let z = zone_of(q, yo, *zona)?;
-            let candidatas: Vec<CardId> = q
+            let z = zone_of(q, me, *zone)?;
+            let candidates: Vec<CardId> = q
                 .zone(&z)
                 .iter()
                 .copied()
-                .filter(|id| q.cards.get(id).is_some_and(|c| filtro.meets(&c.origin)))
+                .filter(|id| q.cards.get(id).is_some_and(|c| filter.meets(&c.origin)))
                 .collect();
-            if candidatas.is_empty() {
+            if candidates.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
-            let i = ctx.random()?.below(candidatas.len() as u64) as usize;
-            let id = *candidatas.get(i).ok_or(Rejection::NotFound)?;
-            let destino = ZoneRef::from(yo, *a);
-            let hueco = if destino.is_battlefield() {
+            let i = ctx.random()?.below(candidates.len() as u64) as usize;
+            let id = *candidates.get(i).ok_or(Rejection::NotFound)?;
+            let destination = ZoneRef::from(me, *a);
+            let spot = if destination.is_battlefield() {
                 Spot::Battlefield(None)
             } else {
                 Spot::Top
             };
-            move_card(q, id, destino, hueco)
+            move_card(q, id, destination, spot)
         }
-        Action::AllToBottomRandom { zone: zona } => {
-            let z = zone_of(q, yo, *zona)?;
+        Action::AllToBottomRandom { zone } => {
+            let z = zone_of(q, me, *zone)?;
             let mut ids = q.zone(&z).to_vec();
             if ids.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
             ctx.random()?.shuffle(&mut ids);
             for id in ids {
-                move_card(q, id, library(yo), Spot::Bottom)?;
+                move_card(q, id, library(me), Spot::Bottom)?;
             }
             Ok(())
         }
-        Action::ShuffleAllIn { zone: zona } => {
-            let z = zone_of(q, yo, *zona)?;
+        Action::ShuffleAllIn { zone } => {
+            let z = zone_of(q, me, *zone)?;
             let ids = q.zone(&z).to_vec();
             for id in ids {
-                move_card(q, id, library(yo), Spot::Top)?;
+                move_card(q, id, library(me), Spot::Top)?;
             }
-            let azar = ctx.random()?;
-            shuffle_zone(q, &library(yo), azar);
+            let random = ctx.random()?;
+            shuffle_zone(q, &library(me), random);
             Ok(())
         }
-        Action::ExileAll { zone: zona } => {
-            let z = zone_of(q, yo, *zona)?;
+        Action::ExileAll { zone } => {
+            let z = zone_of(q, me, *zone)?;
             let ids = q.zone(&z).to_vec();
             if ids.is_empty() {
                 return Err(Rejection::EmptyZone);
             }
             for id in ids {
-                move_card(q, id, ZoneRef::from(yo, Zone::Exile), Spot::Top)?;
+                move_card(q, id, ZoneRef::from(me, Zone::Exile), Spot::Top)?;
             }
             Ok(())
         }
         // ── Sparring ──
-        Action::SparringIntensity {
-            intensity: intensidad,
-        } => {
-            q.sparring.intensity = *intensidad;
+        Action::SparringIntensity { intensity } => {
+            q.sparring.intensity = *intensity;
             Ok(())
         }
         Action::DecideSparring {
-            reaction: reaccion,
+            reaction,
             decision,
-            choice: eleccion,
-        } => decide_sparring(q, *reaccion, *decision, *eleccion),
+            choice,
+        } => decide_sparring(q, *reaction, *decision, *choice),
         // ── Comunicación ──
-        Action::Chat { text: texto } => {
-            if texto.trim().is_empty() || texto.chars().count() > MAX_CHAT_LENGTH {
+        Action::Chat { text } => {
+            if text.trim().is_empty() || text.chars().count() > MAX_CHAT_LENGTH {
                 return Err(Rejection::Limit);
             }
             Ok(())
@@ -2277,71 +2176,71 @@ fn action_(q: &mut Game, a: &Action, ctx: &mut Ctx, seq: u64) -> Result<(), Reje
         Action::QuickNotice { .. } => Ok(()),
         // ── Notas ──
         Action::AddNote {
-            text: texto,
-            temporary: temporal,
-            private: privada,
-        } => add_note(q, ctx.actor()?, texto, *temporal, *privada, None),
+            text,
+            temporary,
+            private,
+        } => add_note(q, ctx.actor()?, text, *temporary, *private, None),
         Action::NoteOnCard {
-            text: texto,
-            temporary: temporal,
-            private: privada,
-            card: carta,
-        } => add_note(q, ctx.actor()?, texto, *temporal, *privada, *carta),
+            text,
+            temporary,
+            private,
+            card,
+        } => add_note(q, ctx.actor()?, text, *temporary, *private, *card),
         // ── Aspecto ──
-        Action::ChangePlaymat { playmat: tapete } => {
-            if tapete.as_ref().is_some_and(|t| !valid_playmat(t)) {
+        Action::ChangePlaymat { playmat } => {
+            if playmat.as_ref().is_some_and(|t| !valid_playmat(t)) {
                 return Err(Rejection::NotAllowed);
             }
             q.player_mut(ctx.actor()?)
                 .ok_or(Rejection::NotFound)?
-                .playmat = tapete.clone();
+                .playmat = playmat.clone();
             Ok(())
         }
-        Action::AttachNote { id, card: carta } => {
-            if let Some(c) = carta {
+        Action::AttachNote { id, card } => {
+            if let Some(c) = card {
                 on_the_battlefield(q, *c)?;
             }
             q.notes
                 .iter_mut()
                 .find(|n| n.id == *id)
                 .ok_or(Rejection::NotFound)?
-                .card = *carta;
+                .card = *card;
             Ok(())
         }
         Action::EditNote {
             id,
-            text: texto,
-            temporary: temporal,
-            private: privada,
+            text,
+            temporary,
+            private,
         } => {
-            let texto = note_text(texto)?;
+            let text = note_text(text)?;
             let n = q
                 .notes
                 .iter_mut()
                 .find(|n| n.id == *id)
                 .ok_or(Rejection::NotFound)?;
-            n.text = texto;
-            n.temporary = *temporal;
-            n.private = *privada;
+            n.text = text;
+            n.temporary = *temporary;
+            n.private = *private;
             Ok(())
         }
         Action::RemoveNote { id } => {
-            let antes = q.notes.len();
+            let before = q.notes.len();
             q.notes.retain(|n| n.id != *id);
-            if q.notes.len() == antes {
+            if q.notes.len() == before {
                 return Err(Rejection::NotFound);
             }
             Ok(())
         }
         // ── Fin ──
-        Action::Finish { outcome: resultado } => {
-            for j in &resultado.winners {
+        Action::Finish { outcome } => {
+            for j in &outcome.winners {
                 player_exists(q, *j)?;
             }
-            if resultado.note.chars().count() > MAX_CHAT_LENGTH {
+            if outcome.note.chars().count() > MAX_CHAT_LENGTH {
                 return Err(Rejection::Limit);
             }
-            q.end = Some(resultado.clone());
+            q.end = Some(outcome.clone());
             Ok(())
         }
         // Los hace la sesión (`registro.rs`).
@@ -2379,12 +2278,12 @@ fn short_name(s: &str) -> Result<String, Rejection> {
 }
 
 /// Hace `f` con las `n` de arriba de la biblioteca del actor.
-fn from_top<F>(q: &mut Game, yo: PlayerId, n: u32, mut f: F) -> Result<(), Rejection>
+fn from_top<F>(q: &mut Game, me: PlayerId, n: u32, mut f: F) -> Result<(), Rejection>
 where
     F: FnMut(&mut Game, CardId) -> Result<(), Rejection>,
 {
     let ids: Vec<CardId> = q
-        .zone(&library(yo))
+        .zone(&library(me))
         .iter()
         .take(n as usize)
         .copied()
@@ -2398,31 +2297,28 @@ where
     Ok(())
 }
 
-fn eliminate(q: &mut Game, j: PlayerId, por: Option<PlayerId>, t_ms: u64) -> Result<(), Rejection> {
-    if let Some(p) = por {
+fn eliminate(q: &mut Game, j: PlayerId, by: Option<PlayerId>, t_ms: u64) -> Result<(), Rejection> {
+    if let Some(p) = by {
         player_exists(q, p)?;
     }
-    let ronda = q.turn.round;
+    let round = q.turn.round;
     let x = q.player_mut(j).ok_or(Rejection::NotFound)?;
     if x.eliminated.is_some() {
         return Err(Rejection::NotAllowed);
     }
-    x.eliminated = Some(Elimination {
-        round: ronda,
-        by: por,
-    });
+    x.eliminated = Some(Elimination { round, by });
     // En el mulligan, el que se va ya no hace falta para empezar.
     if let Some(m) = q.mulligan.clone() {
-        let faltan = q
+        let missing = q
             .players
             .iter()
             .any(|x| x.eliminated.is_none() && !m.decided.contains(&x.id));
-        if !faltan && q.players.iter().any(|x| x.eliminated.is_none()) {
+        if !missing && q.players.iter().any(|x| x.eliminated.is_none()) {
             q.mulligan = None;
             q.turn.number = 1;
             q.turn.round = 1;
             q.turn.since_ms = t_ms;
-            let primero = if q
+            let first = if q
                 .player(q.turn.first)
                 .is_some_and(|x| x.eliminated.is_none())
             {
@@ -2432,9 +2328,9 @@ fn eliminate(q: &mut Game, j: PlayerId, por: Option<PlayerId>, t_ms: u64) -> Res
                     .map(|x| x.0)
                     .ok_or(Rejection::NotAllowed)?
             };
-            q.turn.first = primero;
-            q.turn.active = primero;
-            start_turn(q, primero)?;
+            q.turn.first = first;
+            q.turn.active = first;
+            start_turn(q, first)?;
         }
         return Ok(());
     }
@@ -2446,9 +2342,9 @@ fn eliminate(q: &mut Game, j: PlayerId, por: Option<PlayerId>, t_ms: u64) -> Res
 }
 
 fn arrange(q: &mut Game, j: PlayerId) {
-    let campo = ZoneRef::from(j, Zone::Battlefield);
-    let ids: Vec<CardId> = q.zone(&campo).to_vec();
-    let mut filas: [Vec<(String, CardId)>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+    let battlefield = ZoneRef::from(j, Zone::Battlefield);
+    let ids: Vec<CardId> = q.zone(&battlefield).to_vec();
+    let mut rows: [Vec<(String, CardId)>; 3] = [Vec::new(), Vec::new(), Vec::new()];
     for id in &ids {
         let Some(c) = q.cards.get(id) else { continue };
         if c.attached_to.is_some() || c.grouped_under.is_some() {
@@ -2461,27 +2357,27 @@ fn arrange(q: &mut Game, j: PlayerId) {
         };
         // Boca abajo no se sabe qué es: con las criaturas.
         let i = if c.face_down { 0 } else { i };
-        if let Some(f) = filas.get_mut(i) {
+        if let Some(f) = rows.get_mut(i) {
             f.push((c.origin.name.to_lowercase(), *id));
         }
     }
     let ys = [1_600u16, 4_800, 8_000];
-    for (f, y) in filas.iter_mut().zip(ys) {
+    for (f, y) in rows.iter_mut().zip(ys) {
         f.sort();
         let n = f.len() as u32;
         if n == 0 {
             continue;
         }
-        let paso = (9_200 / n).min(720);
+        let step = (9_200 / n).min(720);
         for (k, (_, id)) in f.iter().enumerate() {
-            let x = (400 + k as u32 * paso).min(u32::from(MAX_POS)) as u16;
+            let x = (400 + k as u32 * step).min(u32::from(MAX_POS)) as u16;
             if let Some(c) = q.cards.get_mut(id) {
                 c.pos = Some(Pos::is_new(x, y));
             }
         }
     }
-    let ids_campo: Vec<CardId> = ids;
-    for id in ids_campo {
+    let battlefield_ids: Vec<CardId> = ids;
+    for id in battlefield_ids {
         let base = q.cards.get(&id).and_then(|c| c.grouped_under);
         if let Some(b) = base {
             let pos = q.cards.get(&b).and_then(|c| c.pos);
@@ -2494,15 +2390,15 @@ fn arrange(q: &mut Game, j: PlayerId) {
 
 fn decide_sparring(
     q: &mut Game,
-    reaccion: u64,
+    reaction: u64,
     decision: Decision,
-    eleccion: Option<CardId>,
+    choice: Option<CardId>,
 ) -> Result<(), Rejection> {
     let i = q
         .sparring
         .reactions
         .iter()
-        .position(|r| r.reaction.id == reaccion)
+        .position(|r| r.reaction.id == reaction)
         .ok_or(Rejection::NotFound)?;
     let r = q
         .sparring
@@ -2514,15 +2410,15 @@ fn decide_sparring(
         return Err(Rejection::NotAllowed);
     }
     if decision == Decision::Accept {
-        let objetivos: Vec<CardId> = match r.reaction.kind {
+        let targets: Vec<CardId> = match r.reaction.kind {
             ReactionKind::Sacrifice => {
-                let e = eleccion.ok_or(Rejection::NotAllowed)?;
+                let e = choice.ok_or(Rejection::NotAllowed)?;
                 on_battlefield(q, e)?;
                 vec![e]
             }
             _ => r.reaction.target.clone(),
         };
-        for id in objetivos {
+        for id in targets {
             // Lo que ya no está donde estaba se salta (lo movió el jugador).
             let Some((z, _)) = q.location(id) else {
                 continue;
@@ -2530,7 +2426,7 @@ fn decide_sparring(
             let Some(c) = q.cards.get(&id).cloned() else {
                 continue;
             };
-            let destino = match r.reaction.kind {
+            let destination = match r.reaction.kind {
                 ReactionKind::CounterSpell => {
                     // En la pila, o ya en el campo si se jugó sin pasar por ella.
                     if z != ZoneRef::common(SharedZone::Stack) && !z.is_battlefield() {
@@ -2555,7 +2451,7 @@ fn decide_sparring(
                     }
                 }
             };
-            move_card(q, id, destino, Spot::Top)?;
+            move_card(q, id, destination, Spot::Top)?;
         }
     }
     if let Some(x) = q.sparring.reactions.get_mut(i) {
@@ -2565,8 +2461,8 @@ fn decide_sparring(
 }
 
 /// La cara del dado planar (1 = planeswalk, 2 = caos, el resto nada).
-pub fn planar_face(valor: u32) -> PlanarFace {
-    match valor {
+pub fn planar_face(value: u32) -> PlanarFace {
+    match value {
         1 => PlanarFace::Planeswalk,
         2 => PlanarFace::Chaos,
         _ => PlanarFace::Blank,
@@ -2581,15 +2477,15 @@ fn other_ghost(q: &mut Game, i: u8) -> Result<&mut GhostLife, Rejection> {
 }
 
 /// El daño de comandante también quita vida; nunca baja de 0.
-fn commander_damage_to(f: &mut GhostLife, comandante: CardId, d: i32) {
-    let v = f.commander_damage.entry(comandante).or_insert(0);
-    let antes = *v;
+fn commander_damage_to(f: &mut GhostLife, commander: CardId, d: i32) {
+    let v = f.commander_damage.entry(commander).or_insert(0);
+    let before = *v;
     *v = v.saturating_add(d).max(0);
-    let aplicado = *v - antes;
+    let applied = *v - before;
     if *v == 0 {
-        f.commander_damage.remove(&comandante);
+        f.commander_damage.remove(&commander);
     }
-    f.life = f.life.saturating_sub(aplicado);
+    f.life = f.life.saturating_sub(applied);
 }
 
 /// Un tapete que llega de otro jugador: solo una imagen propia (viaja por la
@@ -2598,13 +2494,13 @@ fn valid_playmat(r: &ImageRef) -> bool {
     match r {
         ImageRef::Custom {
             sha256,
-            width: ancho,
-            height: alto,
+            width,
+            height,
         } => {
             sha256.len() == 64
                 && sha256.chars().all(|c| c.is_ascii_hexdigit())
-                && (1..=4096).contains(ancho)
-                && (1..=4096).contains(alto)
+                && (1..=4096).contains(width)
+                && (1..=4096).contains(height)
         }
         ImageRef::Scryfall { .. } | ImageRef::Generic => false,
     }

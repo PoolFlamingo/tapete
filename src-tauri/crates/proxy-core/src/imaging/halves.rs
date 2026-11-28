@@ -20,41 +20,41 @@ const WINDOW: f32 = 0.03;
 /// tomando la mediana de las filas. Entre dos cuadros distintos salta en casi
 /// todas; un borde fuerte dentro de un cuadro, solo en unas pocas (con la
 /// suma, Commit // Memory se iba 12 px).
-pub fn seam(img: &RgbaImage, esperada: f32) -> u32 {
+pub fn seam(img: &RgbaImage, expected_value: f32) -> u32 {
     let (w, h) = img.dimensions();
-    let centro = (w as f32 * esperada).round() as i64;
+    let center = (w as f32 * expected_value).round() as i64;
     if w < 4 || h == 0 {
-        return centro.clamp(0, i64::from(w)) as u32;
+        return center.clamp(0, i64::from(w)) as u32;
     }
-    let radio = (w as f32 * WINDOW).ceil() as i64;
-    let desde = (centro - radio).max(1);
-    let hasta = (centro + radio).min(i64::from(w) - 1);
-    let salto = |x: u32| -> u16 {
-        let mut filas: Vec<u16> = (0..h)
+    let radius = (w as f32 * WINDOW).ceil() as i64;
+    let from = (center - radius).max(1);
+    let until = (center + radius).min(i64::from(w) - 1);
+    let jump = |x: u32| -> u16 {
+        let mut rows: Vec<u16> = (0..h)
             .map(|y| {
                 let (a, b) = (img.get_pixel(x - 1, y), img.get_pixel(x, y));
                 (0..3).map(|c| u16::from(a[c].abs_diff(b[c]))).sum::<u16>()
             })
             .collect();
-        let medio = filas.len() / 2;
-        *filas.select_nth_unstable(medio).1
+        let middle = rows.len() / 2;
+        *rows.select_nth_unstable(middle).1
     };
-    (desde..=hasta)
+    (from..=until)
         .map(|x| x as u32)
-        .max_by_key(|&x| (salto(x), std::cmp::Reverse((i64::from(x) - centro).abs())))
-        .unwrap_or(centro as u32)
+        .max_by_key(|&x| (jump(x), std::cmp::Reverse((i64::from(x) - center).abs())))
+        .unwrap_or(center as u32)
 }
 
 /// La ilustración de la mitad `cual` (0, la de la izquierda; 1, la de la
 /// derecha), sin unos píxeles a cada lado de la costura (el JPEG la emborrona).
-pub fn half(img: &RgbaImage, esperada: f32, cual: usize) -> RgbaImage {
+pub fn half(img: &RgbaImage, expected_value: f32, which: usize) -> RgbaImage {
     let (w, h) = img.dimensions();
-    let x = seam(img, esperada);
-    let margen = (w / 200).max(2);
-    let (x0, x1) = if cual == 0 {
-        (0, x.saturating_sub(margen))
+    let x = seam(img, expected_value);
+    let margin = (w / 200).max(2);
+    let (x0, x1) = if which == 0 {
+        (0, x.saturating_sub(margin))
     } else {
-        ((x + margen).min(w), w)
+        ((x + margin).min(w), w)
     };
     if x1 <= x0 {
         return img.clone();
@@ -68,13 +68,13 @@ mod tests {
     use image::Rgba;
 
     /// Dos «cuadros» con textura (rayas finas) que cambian en `corte`.
-    fn double(w: u32, h: u32, corte: u32) -> RgbaImage {
+    fn double(w: u32, h: u32, cut: u32) -> RgbaImage {
         RgbaImage::from_fn(w, h, |x, y| {
-            let raya = if (x / 3 + y / 5) % 2 == 0 { 20 } else { 0 };
-            if x < corte {
-                Rgba([180 + raya, 60, 40, 255])
+            let dash = if (x / 3 + y / 5) % 2 == 0 { 20 } else { 0 };
+            if x < cut {
+                Rgba([180 + dash, 60, 40, 255])
             } else {
-                Rgba([40, 90, 170 + raya, 255])
+                Rgba([40, 90, 170 + dash, 255])
             }
         })
     }
@@ -104,7 +104,7 @@ mod tests {
         // Sin sitio para cortar, la imagen entera.
         let img = RgbaImage::new(2, 2);
         assert_eq!(half(&img, SPLIT_SEAM, 1).dimensions(), (2, 2));
-        let vacia = RgbaImage::new(0, 0);
-        assert_eq!(half(&vacia, SPLIT_SEAM, 0).dimensions(), (0, 0));
+        let empty_one = RgbaImage::new(0, 0);
+        assert_eq!(half(&empty_one, SPLIT_SEAM, 0).dimensions(), (0, 0));
     }
 }

@@ -345,10 +345,10 @@ const SUPERTYPES: [&str; 5] = ["Legendary", "Basic", "Snow", "World", "Ongoing"]
 const MAX_LIST: usize = 30;
 
 /// El tipo principal de una línea de tipo (`Legendary Artifact Creature — …` → `Creature`).
-fn main_type(linea: &str) -> String {
-    let antes = linea.split('—').next().unwrap_or(linea);
+fn main_type(text_line: &str) -> String {
+    let before = text_line.split('—').next().unwrap_or(text_line);
     // De la cara frontal en las DFC (`A // B`).
-    let frente = antes.split("//").next().unwrap_or(antes);
+    let frente = before.split("//").next().unwrap_or(before);
     TYPES
         .iter()
         .find(|t| frente.split_whitespace().any(|w| w == **t))
@@ -357,8 +357,8 @@ fn main_type(linea: &str) -> String {
 }
 
 /// Los subtipos de la cara de delante (lo que va tras la raya).
-fn subtypes_count(linea: &str) -> Vec<String> {
-    let frente = linea.split("//").next().unwrap_or(linea);
+fn subtypes_count(text_line: &str) -> Vec<String> {
+    let frente = text_line.split("//").next().unwrap_or(text_line);
     frente
         .split('—')
         .nth(1)
@@ -373,8 +373,8 @@ fn is_land(c: &StatInput) -> bool {
         .unwrap_or(false)
 }
 
-fn is_permanent(tipo: &str) -> bool {
-    !matches!(tipo, "Instant" | "Sorcery")
+fn is_permanent(card_type: &str) -> bool {
+    !matches!(card_type, "Instant" | "Sorcery")
 }
 
 fn is_basic(c: &StatInput) -> bool {
@@ -452,23 +452,23 @@ fn counter(m: BTreeMap<String, u32>, max: usize) -> Vec<Counter> {
 /// jugar) pasa de 100 y sigue siendo de Commander. Lo que lo distingue de un
 /// construido grande es que es singleton: un construido lleva varias copias de
 /// casi todo.
-pub fn deduce(entrada: &[StatInput]) -> DeckKind {
-    let mazo: Vec<&StatInput> = entrada.iter().filter(|c| !c.is_token).collect();
-    let n = mazo.len();
+pub fn deduce(input: &[StatInput]) -> DeckKind {
+    let main_deck: Vec<&StatInput> = input.iter().filter(|c| !c.is_token).collect();
+    let n = main_deck.len();
     if n < 50 {
         return DeckKind::Limited;
     }
     if n >= 90 {
-        let mut copias: HashMap<&str, u32> = HashMap::new();
-        for c in &mazo {
+        let mut copies: HashMap<&str, u32> = HashMap::new();
+        for c in &main_deck {
             if !is_basic(c) && !roles::no_copy_limit(&c.oracle_text) {
-                *copias.entry(c.name.as_str()).or_default() += 1;
+                *copies.entry(c.name.as_str()).or_default() += 1;
             }
         }
         // Alguna repetida se perdona (una propia duplicada sin querer), y algo
         // más cuanto más grande es el deck.
-        let perdonadas = 2.max(n / 50);
-        if copias.values().filter(|n| **n > 1).count() <= perdonadas {
+        let forgiven = 2.max(n / 50);
+        if copies.values().filter(|n| **n > 1).count() <= forgiven {
             return DeckKind::Commander;
         }
     }
@@ -479,21 +479,21 @@ pub fn deduce(entrada: &[StatInput]) -> DeckKind {
 /// 31,42 + 3,13 × coste medio − 0,28 × rampa y robo baratos en Commander;
 /// 19,59 + 1,90 × coste medio − 0,28 × … en 60 cartas; y esa misma escalada a
 /// 40 en limitado (aproximado).
-pub fn recommended_land_count(kind: DeckKind, coste_medio: f64, baratas: u32) -> f64 {
-    let b = f64::from(baratas);
+pub fn recommended_land_count(kind: DeckKind, average_cost: f64, cheap: u32) -> f64 {
+    let b = f64::from(cheap);
     let r = match kind {
-        DeckKind::Commander => 31.42 + 3.13 * coste_medio - 0.28 * b,
-        DeckKind::Constructed => 19.59 + 1.90 * coste_medio - 0.28 * b,
-        DeckKind::Limited => (19.59 + 1.90 * coste_medio - 0.28 * b) * 40.0 / 60.0,
+        DeckKind::Commander => 31.42 + 3.13 * average_cost - 0.28 * b,
+        DeckKind::Constructed => 19.59 + 1.90 * average_cost - 0.28 * b,
+        DeckKind::Limited => (19.59 + 1.90 * average_cost - 0.28 * b) * 40.0 / 60.0,
     };
     (r.max(0.0) * 10.0).round() / 10.0
 }
 
-pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
-    let detectada = deduce(entrada);
-    let kind = kind.unwrap_or(detectada);
+pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
+    let detected = deduce(input);
+    let kind = kind.unwrap_or(detected);
 
-    let mut curva: Vec<CurveBucket> = (0..8)
+    let mut curve: Vec<CurveBucket> = (0..8)
         .map(|cmc| CurveBucket {
             cmc,
             total: 0,
@@ -508,7 +508,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             spells: 0,
         })
         .collect();
-    let mut colores: Vec<ManaColor> = COLORS
+    let mut colors: Vec<ManaColor> = COLORS
         .iter()
         .map(|c| ManaColor {
             color: (*c).to_string(),
@@ -518,74 +518,74 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             other_sources: 0,
         })
         .collect();
-    let mut identidad: Vec<String> = Vec::new();
-    let mut num_colores = vec![0u32; 6];
+    let mut color_identity: Vec<String> = Vec::new();
+    let mut color_count_value = vec![0u32; 6];
     let mut x_spells = 0;
-    let mut tipos: BTreeMap<String, u32> = BTreeMap::new();
+    let mut types: BTreeMap<String, u32> = BTreeMap::new();
     let mut supertipos: BTreeMap<String, u32> = BTreeMap::new();
-    let mut subtipos_m: BTreeMap<String, u32> = BTreeMap::new();
-    let mut palabras: BTreeMap<String, u32> = BTreeMap::new();
-    let mut rareza: BTreeMap<String, u32> = BTreeMap::new();
+    let mut subtypes_map: BTreeMap<String, u32> = BTreeMap::new();
+    let mut words: BTreeMap<String, u32> = BTreeMap::new();
+    let mut rarity: BTreeMap<String, u32> = BTreeMap::new();
     let mut sets: BTreeMap<String, (String, u32)> = BTreeMap::new();
-    let (mut mas_viejo, mut mas_nuevo): (Option<String>, Option<String>) = (None, None);
+    let (mut oldest, mut newest): (Option<String>, Option<String>) = (None, None);
     let mut roles: BTreeMap<&'static str, Groups> =
         ROLES.iter().map(|f| (*f, Groups::default())).collect();
-    let mut tutores = Groups::default();
+    let mut tutor_count = Groups::default();
     let mut game_changers = Groups::default();
-    let mut desconocidas = Groups::default();
-    let mut fichas = Groups::default();
-    let mut todas = Groups::default();
-    let mut copias_por_nombre: HashMap<String, (bool, Groups)> = HashMap::new();
-    let mut costes: Vec<f64> = Vec::new();
-    let (mut cartas, mut tierras, mut tamano) = (0u32, 0u32, 0u32);
-    let mut suma_tierras_cmc = 0.0;
-    let mut baratas = 0;
-    let (mut cr_n, mut fuerzas, mut resistencias) = (0u32, Vec::new(), Vec::new());
-    let mut por_fuerza = vec![0u32; 8];
+    let mut unknown = Groups::default();
+    let mut tokens = Groups::default();
+    let mut all = Groups::default();
+    let mut copies_by_name: HashMap<String, (bool, Groups)> = HashMap::new();
+    let mut costs: Vec<f64> = Vec::new();
+    let (mut cards, mut lands, mut size) = (0u32, 0u32, 0u32);
+    let mut land_cmc_sum = 0.0;
+    let mut cheap = 0;
+    let (mut cr_n, mut powers, mut toughnesses) = (0u32, Vec::new(), Vec::new());
+    let mut by_power = vec![0u32; 8];
     // Precios.
-    let (mut total_eur, mut total_usd, mut sin_eur, mut sin_usd) = (0.0, 0.0, 0u32, 0u32);
-    let mut precio_carta: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
-    let mut por_tipo: BTreeMap<String, (f64, f64)> = BTreeMap::new();
-    let mut tramos = [0u32; 5];
-    let mut legalidad: BTreeMap<&str, Vec<String>> =
+    let (mut total_eur, mut total_usd, mut without_eur, mut without_usd) = (0.0, 0.0, 0u32, 0u32);
+    let mut card_price: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
+    let mut by_type: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+    let mut runs = [0u32; 5];
+    let mut legality: BTreeMap<&str, Vec<String>> =
         FORMATS.iter().map(|f| (*f, Vec::new())).collect();
 
-    for c in entrada {
+    for c in input {
         if c.is_token {
-            fichas.add_up(c);
+            tokens.add_up(c);
             continue;
         }
-        tamano += 1;
-        todas.add_up(c);
+        size += 1;
+        all.add_up(c);
         if c.type_line.is_none() && c.cmc.is_none() {
-            desconocidas.add_up(c);
+            unknown.add_up(c);
             continue;
         }
-        cartas += 1;
-        let tierra = is_land(c);
-        let tipo = c
+        cards += 1;
+        let land = is_land(c);
+        let card_type = c
             .type_line
             .as_deref()
             .map(main_type)
             .unwrap_or_else(|| "Other".into());
-        *tipos.entry(tipo.clone()).or_default() += 1;
+        *types.entry(card_type.clone()).or_default() += 1;
         if let Some(l) = &c.type_line {
             let frente = l.split("//").next().unwrap_or(l);
-            let antes = frente.split('—').next().unwrap_or(frente);
+            let before = frente.split('—').next().unwrap_or(frente);
             for s in SUPERTYPES {
-                if antes.split_whitespace().any(|w| w == s) {
+                if before.split_whitespace().any(|w| w == s) {
                     *supertipos.entry(s.to_string()).or_default() += 1;
                 }
             }
             for s in subtypes_count(l) {
-                *subtipos_m.entry(s).or_default() += 1;
+                *subtypes_map.entry(s).or_default() += 1;
             }
         }
         for k in &c.keywords {
-            *palabras.entry(k.clone()).or_default() += 1;
+            *words.entry(k.clone()).or_default() += 1;
         }
         if let Some(r) = &c.rarity {
-            *rareza.entry(r.clone()).or_default() += 1;
+            *rarity.entry(r.clone()).or_default() += 1;
         }
         if let Some(code) = &c.set {
             let e = sets
@@ -594,86 +594,86 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             e.1 += 1;
         }
         if let Some(f) = &c.released_at {
-            if mas_viejo.as_ref().is_none_or(|v| f < v) {
-                mas_viejo = Some(f.clone());
+            if oldest.as_ref().is_none_or(|v| f < v) {
+                oldest = Some(f.clone());
             }
-            if mas_nuevo.as_ref().is_none_or(|v| f > v) {
-                mas_nuevo = Some(f.clone());
+            if newest.as_ref().is_none_or(|v| f > v) {
+                newest = Some(f.clone());
             }
         }
 
         // Curva y costes.
-        let coste = c.mana_cost.as_deref().map(mana::read).unwrap_or_default();
-        if tierra {
-            tierras += 1;
-            suma_tierras_cmc += c.cmc.unwrap_or(0.0);
+        let cost = c.mana_cost.as_deref().map(mana::read).unwrap_or_default();
+        if land {
+            lands += 1;
+            land_cmc_sum += c.cmc.unwrap_or(0.0);
         } else if let Some(cmc) = c.cmc {
             let i = (cmc.max(0.0).floor() as usize).min(7);
-            let tramo = &mut curva[i];
-            tramo.total += 1;
-            let clave = if CURVE_TYPES.contains(&tipo.as_str()) {
-                tipo.as_str()
+            let stretch_run = &mut curve[i];
+            stretch_run.total += 1;
+            let map_key = if CURVE_TYPES.contains(&card_type.as_str()) {
+                card_type.as_str()
             } else {
                 "Other"
             };
-            if let Some(t) = tramo.by_type.iter_mut().find(|t| t.key == clave) {
+            if let Some(t) = stretch_run.by_type.iter_mut().find(|t| t.key == map_key) {
                 t.count += 1;
             }
-            if is_permanent(&tipo) {
-                tramo.permanents += 1;
+            if is_permanent(&card_type) {
+                stretch_run.permanents += 1;
             } else {
-                tramo.spells += 1;
+                stretch_run.spells += 1;
             }
-            costes.push(cmc);
+            costs.push(cmc);
         }
-        if coste.x {
+        if cost.x {
             x_spells += 1;
         }
-        for (k, n) in coste.pips.iter().enumerate() {
-            colores[k].pips += n;
+        for (k, n) in cost.pips.iter().enumerate() {
+            colors[k].pips += n;
         }
 
         // Colores de la carta y maná que produce.
-        if !tierra {
+        if !land {
             let n = c
                 .colors
                 .iter()
                 .filter(|col| COLORS[..5].contains(&col.as_str()))
                 .count();
-            num_colores[n.min(5)] += 1;
+            color_count_value[n.min(5)] += 1;
             if n == 0 {
-                colores[5].cards += 1;
+                colors[5].cards += 1;
             }
             for col in &c.colors {
                 if let Some(k) = COLORS[..5].iter().position(|k| k == col) {
-                    colores[k].cards += 1;
+                    colors[k].cards += 1;
                 }
             }
         }
         for col in &c.produced_mana {
             if let Some(k) = COLORS.iter().position(|k| k == col) {
-                if tierra {
-                    colores[k].land_sources += 1;
+                if land {
+                    colors[k].land_sources += 1;
                 } else {
-                    colores[k].other_sources += 1;
+                    colors[k].other_sources += 1;
                 }
             }
         }
         for col in &c.color_identity {
-            if !identidad.contains(col) {
-                identidad.push(col.clone());
+            if !color_identity.contains(col) {
+                color_identity.push(col.clone());
             }
         }
 
         // Criaturas.
-        if tipo == "Creature" {
+        if card_type == "Creature" {
             cr_n += 1;
             if let Some(p) = number(&c.power) {
-                fuerzas.push(p);
-                por_fuerza[(p.max(0.0).floor() as usize).min(7)] += 1;
+                powers.push(p);
+                by_power[(p.max(0.0).floor() as usize).min(7)] += 1;
             }
             if let Some(t) = number(&c.toughness) {
-                resistencias.push(t);
+                toughnesses.push(t);
             }
         }
 
@@ -682,7 +682,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             oracle: &c.oracle_text,
             keywords: &c.keywords,
             produced_mana: &c.produced_mana,
-            is_land: tierra,
+            is_land: land,
         });
         for k in &f {
             if let Some(g) = roles.get_mut(k) {
@@ -690,26 +690,26 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             }
         }
         if f.contains(&"tutor") {
-            tutores.add_up(c);
+            tutor_count.add_up(c);
         }
-        if !tierra && c.cmc.unwrap_or(9.0) <= 2.0 && (f.contains(&"ramp") || f.contains(&"draw")) {
-            baratas += 1;
+        if !land && c.cmc.unwrap_or(9.0) <= 2.0 && (f.contains(&"ramp") || f.contains(&"draw")) {
+            cheap += 1;
         }
         if c.game_changer {
             game_changers.add_up(c);
         }
 
         // Copias.
-        let libre = is_basic(c) || roles::no_copy_limit(&c.oracle_text);
-        copias_por_nombre
+        let free = is_basic(c) || roles::no_copy_limit(&c.oracle_text);
+        copies_by_name
             .entry(c.name.clone())
-            .or_insert_with(|| (libre, Groups::default()))
+            .or_insert_with(|| (free, Groups::default()))
             .1
             .add_up(c);
 
         // Precios.
         let (eur, usd) = (price(&c.price_eur), price(&c.price_usd));
-        precio_carta.entry(c.name.clone()).or_insert((eur, usd));
+        card_price.entry(c.name.clone()).or_insert((eur, usd));
         match eur {
             Some(p) => {
                 total_eur += p;
@@ -720,53 +720,53 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
                     p if p < 50.0 => 3,
                     _ => 4,
                 };
-                tramos[i] += 1;
+                runs[i] += 1;
             }
-            None => sin_eur += 1,
+            None => without_eur += 1,
         }
         match usd {
             Some(p) => total_usd += p,
-            None => sin_usd += 1,
+            None => without_usd += 1,
         }
-        let e = por_tipo.entry(tipo.clone()).or_default();
+        let e = by_type.entry(card_type.clone()).or_default();
         e.0 += eur.unwrap_or(0.0);
         e.1 += usd.unwrap_or(0.0);
 
-        for (formato, malas) in legalidad.iter_mut() {
-            let estado = c.legalities.get(*formato).map(String::as_str);
-            if !matches!(estado, Some("legal" | "restricted")) && !malas.contains(&c.name) {
+        for (format, malas) in legality.iter_mut() {
+            let state = c.legalities.get(*format).map(String::as_str);
+            if !matches!(state, Some("legal" | "restricted")) && !malas.contains(&c.name) {
                 malas.push(c.name.clone());
             }
         }
     }
 
-    let orden = ["W", "U", "B", "R", "G"];
-    identidad.sort_by_key(|c| orden.iter().position(|o| o == c).unwrap_or(9));
+    let order = ["W", "U", "B", "R", "G"];
+    color_identity.sort_by_key(|c| order.iter().position(|o| o == c).unwrap_or(9));
 
-    let no_tierras = costes.len() as u32;
-    let suma_cmc: f64 = costes.iter().sum();
-    let media = if no_tierras > 0 {
-        suma_cmc / f64::from(no_tierras)
+    let nonland_cards = costs.len() as u32;
+    let cmc_sum: f64 = costs.iter().sum();
+    let average = if nonland_cards > 0 {
+        cmc_sum / f64::from(nonland_cards)
     } else {
         0.0
     };
-    costes.sort_by(|a, b| a.total_cmp(b));
-    let mediana = match costes.len() {
+    costs.sort_by(|a, b| a.total_cmp(b));
+    let median = match costs.len() {
         0 => 0.0,
-        n if n % 2 == 1 => costes[n / 2],
-        n => (costes[n / 2 - 1] + costes[n / 2]) / 2.0,
+        n if n % 2 == 1 => costs[n / 2],
+        n => (costs[n / 2 - 1] + costs[n / 2]) / 2.0,
     };
     let media_f = |v: &[f64]| -> Option<f64> {
         (!v.is_empty()).then(|| cents(v.iter().sum::<f64>() / v.len() as f64))
     };
 
     // Precios: todas las cartas, de la más cara a la más barata.
-    let mut con_precio: Vec<CardPrice> = todas
+    let mut with_price: Vec<CardPrice> = all
         .order
         .iter()
         .filter_map(|n| {
-            let g = todas.map.get(n)?;
-            let (eur, usd) = precio_carta.get(n).copied().unwrap_or((None, None));
+            let g = all.map.get(n)?;
+            let (eur, usd) = card_price.get(n).copied().unwrap_or((None, None));
             (eur.is_some() || usd.is_some()).then(|| CardPrice {
                 name: n.clone(),
                 count: g.count,
@@ -776,9 +776,9 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             })
         })
         .collect();
-    let clave_precio = |c: &CardPrice| f64::from(c.count) * c.eur.or(c.usd).unwrap_or(0.0);
-    con_precio.sort_by(|a, b| clave_precio(b).total_cmp(&clave_precio(a)));
-    let mut por_tipo_v: Vec<TypePrice> = por_tipo
+    let price_key = |c: &CardPrice| f64::from(c.count) * c.eur.or(c.usd).unwrap_or(0.0);
+    with_price.sort_by(|a, b| price_key(b).total_cmp(&price_key(a)));
+    let mut by_type_v: Vec<TypePrice> = by_type
         .into_iter()
         .map(|(key, (eur, usd))| TypePrice {
             key,
@@ -786,46 +786,41 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             usd: cents(usd),
         })
         .collect();
-    por_tipo_v.sort_by(|a, b| b.eur.total_cmp(&a.eur));
+    by_type_v.sort_by(|a, b| b.eur.total_cmp(&a.eur));
 
     // Probabilidades.
-    let mut probs_cartas: Vec<CardOdds> = todas
+    let mut card_odds: Vec<CardOdds> = all
         .order
         .iter()
-        .filter_map(|n| todas.map.get(n))
+        .filter_map(|n| all.map.get(n))
         .map(|g| CardOdds {
             key: g.name.clone(),
             copies: g.count,
-            by_seen: probability::by_views(tamano, g.count),
+            by_seen: probability::by_views(size, g.count),
         })
         .collect();
-    probs_cartas.sort_by(|a, b| a.key.cmp(&b.key));
-    let probs_roles: Vec<CardOdds> = ROLES
+    card_odds.sort_by(|a, b| a.key.cmp(&b.key));
+    let role_odds: Vec<CardOdds> = ROLES
         .iter()
         .filter_map(|k| {
             let n = roles.get(k)?.total();
             (n > 0).then(|| CardOdds {
                 key: (*k).to_string(),
                 copies: n,
-                by_seen: probability::by_views(tamano, n),
+                by_seen: probability::by_views(size, n),
             })
         })
         .collect();
-    let probabilidad = Odds {
-        deck_size: tamano,
-        lands: tierras,
+    let odds = Odds {
+        deck_size: size,
+        lands,
         opening_lands: (0..=probability::HAND)
             .map(|k| {
-                probability::round_off(probability::exact_one(
-                    tamano,
-                    tierras,
-                    probability::HAND,
-                    k,
-                ))
+                probability::round_off(probability::exact_one(size, lands, probability::HAND, k))
             })
             .collect(),
-        expected_lands: if tamano > 0 {
-            cents(f64::from(probability::HAND.min(tamano)) * f64::from(tierras) / f64::from(tamano))
+        expected_lands: if size > 0 {
+            cents(f64::from(probability::HAND.min(size)) * f64::from(lands) / f64::from(size))
         } else {
             0.0
         },
@@ -833,68 +828,68 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             .map(|t| LandDrop {
                 turn: t,
                 play: probability::round_off(probability::at_least(
-                    tamano,
-                    tierras,
+                    size,
+                    lands,
                     probability::HAND + t - 1,
                     t,
                 )),
                 draw: probability::round_off(probability::at_least(
-                    tamano,
-                    tierras,
+                    size,
+                    lands,
                     probability::HAND + t,
                     t,
                 )),
             })
             .collect(),
-        cards: probs_cartas,
-        roles: probs_roles,
+        cards: card_odds,
+        roles: role_odds,
     };
 
     // Problemas de construcción.
-    let mut problemas = Vec::new();
-    let max_copias = match kind {
+    let mut problems = Vec::new();
+    let max_copies = match kind {
         DeckKind::Commander => Some(1),
         DeckKind::Constructed => Some(4),
         DeckKind::Limited => None,
     };
-    if let Some(max) = max_copias {
-        let mut demasiadas: Vec<CardCount> = copias_por_nombre
+    if let Some(max) = max_copies {
+        let mut too_many: Vec<CardCount> = copies_by_name
             .into_values()
-            .filter(|(libre, g)| !libre && g.total() > max)
+            .filter(|(free, g)| !free && g.total() > max)
             .flat_map(|(_, g)| g.list())
             .collect();
-        demasiadas.sort_by(|a, b| a.name.cmp(&b.name));
-        if !demasiadas.is_empty() {
-            problemas.push(Problem {
+        too_many.sort_by(|a, b| a.name.cmp(&b.name));
+        if !too_many.is_empty() {
+            problems.push(Problem {
                 code: "copies".into(),
-                cards: demasiadas,
+                cards: too_many,
                 expected: Some(max),
                 current: None,
             });
         }
     }
-    let (minimo, exacto) = match kind {
+    let (minimum, exact) = match kind {
         DeckKind::Commander => (100, true),
         DeckKind::Constructed => (60, false),
         DeckKind::Limited => (40, false),
     };
-    if tamano > 0 && (tamano < minimo || (exacto && tamano != minimo)) {
-        problemas.push(Problem {
+    if size > 0 && (size < minimum || (exact && size != minimum)) {
+        problems.push(Problem {
             code: "size".into(),
             cards: Vec::new(),
-            expected: Some(minimo),
-            current: Some(tamano),
+            expected: Some(minimum),
+            current: Some(size),
         });
     }
 
     let bracket = (kind == DeckKind::Commander).then(|| {
         let gc = game_changers.list();
-        let turnos = roles.get("extraTurn").cloned().unwrap_or_default().list();
+        let turns = roles.get("extraTurn").cloned().unwrap_or_default().list();
         let mld = roles.get("landDenial").cloned().unwrap_or_default().list();
-        let tut = tutores.list();
+        let tut = tutor_count.list();
         let level = if !mld.is_empty() || gc.len() > 3 {
             4
-        } else if !gc.is_empty() || turnos.len() >= 2 || tut.len() > 3 {
+        } else if !gc.is_empty() || turns.len() >= 2 || tut.len() > 3 {
             3
         } else {
             2
@@ -903,7 +898,7 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             level,
             game_changers: gc,
             tutors: tut,
-            extra_turns: turnos,
+            extra_turns: turns,
             mass_land_denial: mld,
         }
     });
@@ -929,74 +924,74 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     DeckStats {
         set_aside: crate::model::SetAside::default(),
         kind,
-        detected_kind: detectada,
-        cards: cartas,
-        deck_size: tamano,
-        lands: tierras,
-        nonlands: no_tierras,
-        tokens: fichas.total(),
-        unknown: desconocidas.total(),
-        unknown_cards: desconocidas.list(),
-        token_cards: fichas.list(),
-        average_cmc: cents(media),
-        average_cmc_with_lands: if no_tierras + tierras > 0 {
-            cents((suma_cmc + suma_tierras_cmc) / f64::from(no_tierras + tierras))
+        detected_kind: detected,
+        cards,
+        deck_size: size,
+        lands,
+        nonlands: nonland_cards,
+        tokens: tokens.total(),
+        unknown: unknown.total(),
+        unknown_cards: unknown.list(),
+        token_cards: tokens.list(),
+        average_cmc: cents(average),
+        average_cmc_with_lands: if nonland_cards + lands > 0 {
+            cents((cmc_sum + land_cmc_sum) / f64::from(nonland_cards + lands))
         } else {
             0.0
         },
-        median_cmc: mediana,
-        total_mana_value: cents(suma_cmc),
-        curve: curva,
-        colors: colores,
-        color_identity: identidad,
-        color_count: num_colores,
+        median_cmc: median,
+        total_mana_value: cents(cmc_sum),
+        curve,
+        colors,
+        color_identity,
+        color_count: color_count_value,
         x_spells,
-        types: counter(tipos, usize::MAX),
+        types: counter(types, usize::MAX),
         supertypes: counter(supertipos, usize::MAX),
-        subtypes: counter(subtipos_m, MAX_LIST),
-        keywords: counter(palabras, MAX_LIST),
+        subtypes: counter(subtypes_map, MAX_LIST),
+        keywords: counter(words, MAX_LIST),
         creatures: Creatures {
             count: cr_n,
-            average_power: media_f(&fuerzas),
-            average_toughness: media_f(&resistencias),
-            power: por_fuerza,
+            average_power: media_f(&powers),
+            average_toughness: media_f(&toughnesses),
+            power: by_power,
         },
-        rarity: counter(rareza, usize::MAX),
+        rarity: counter(rarity, usize::MAX),
         sets: sets_v,
-        oldest: mas_viejo,
-        newest: mas_nuevo,
+        oldest,
+        newest,
         roles: roles_v,
         prices: Prices {
             total_eur: cents(total_eur),
             total_usd: cents(total_usd),
-            without_eur: sin_eur,
-            without_usd: sin_usd,
-            cards: con_precio,
-            by_type: por_tipo_v,
+            without_eur,
+            without_usd,
+            cards: with_price,
+            by_type: by_type_v,
             buckets: ["<1", "1-5", "5-20", "20-50", "50+"]
                 .iter()
-                .zip(tramos)
+                .zip(runs)
                 .map(|(k, count)| Counter {
                     key: (*k).to_string(),
                     count,
                 })
                 .collect(),
         },
-        probability: probabilidad,
-        recommended_lands: recommended_land_count(kind, media, baratas),
-        cheap_ramp_draw: baratas,
+        probability: odds,
+        recommended_lands: recommended_land_count(kind, average, cheap),
+        cheap_ramp_draw: cheap,
         legality: FORMATS
             .iter()
             .map(|f| {
-                let malas = legalidad.remove(f).unwrap_or_default();
+                let malas = legality.remove(f).unwrap_or_default();
                 Legality {
                     format: (*f).to_string(),
-                    legal: cartas > 0 && malas.is_empty(),
+                    legal: cards > 0 && malas.is_empty(),
                     offenders: malas,
                 }
             })
             .collect(),
-        problems: problemas,
+        problems,
         bracket,
     }
 }
@@ -1005,14 +1000,20 @@ pub fn stats(entrada: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
 mod tests {
     use super::*;
 
-    fn card(nombre: &str, cmc: f64, tipo: &str, colores: &[&str], eur: Option<&str>) -> StatInput {
+    fn card(
+        name: &str,
+        cmc: f64,
+        card_type: &str,
+        colors: &[&str],
+        eur: Option<&str>,
+    ) -> StatInput {
         StatInput {
-            id: format!("id-{nombre}"),
-            name: nombre.into(),
+            id: format!("id-{name}"),
+            name: name.into(),
             cmc: Some(cmc),
-            colors: colores.iter().map(|c| (*c).to_string()).collect(),
-            color_identity: colores.iter().map(|c| (*c).to_string()).collect(),
-            type_line: Some(tipo.into()),
+            colors: colors.iter().map(|c| (*c).to_string()).collect(),
+            color_identity: colors.iter().map(|c| (*c).to_string()).collect(),
+            type_line: Some(card_type.into()),
             rarity: Some("common".into()),
             price_eur: eur.map(Into::into),
             legalities: FORMATS
@@ -1024,25 +1025,27 @@ mod tests {
     }
 
     fn deck() -> Vec<StatInput> {
-        let mut caro = card("Sol Ring", 1.0, "Artifact", &[], Some("2.50"));
-        caro.legalities.insert("modern".into(), "not_legal".into());
-        caro.produced_mana = vec!["C".into()];
-        caro.oracle_text = "{T}: Add {C}{C}.".into();
-        caro.game_changer = true;
-        let mut rayo = card("Lightning Bolt", 1.0, "Instant", &["R"], Some("0.80"));
-        rayo.mana_cost = Some("{R}".into());
-        rayo.oracle_text = "Lightning Bolt deals 3 damage to any target.".into();
-        let mut isla = card("Island", 0.0, "Basic Land — Island", &[], None);
-        isla.produced_mana = vec!["U".into()];
+        let mut expensive = card("Sol Ring", 1.0, "Artifact", &[], Some("2.50"));
+        expensive
+            .legalities
+            .insert("modern".into(), "not_legal".into());
+        expensive.produced_mana = vec!["C".into()];
+        expensive.oracle_text = "{T}: Add {C}{C}.".into();
+        expensive.game_changer = true;
+        let mut ray = card("Lightning Bolt", 1.0, "Instant", &["R"], Some("0.80"));
+        ray.mana_cost = Some("{R}".into());
+        ray.oracle_text = "Lightning Bolt deals 3 damage to any target.".into();
+        let mut island = card("Island", 0.0, "Basic Land — Island", &[], None);
+        island.produced_mana = vec!["U".into()];
         let mut titan = card("Grave Titan", 6.0, "Creature — Giant", &["B"], Some("3"));
         titan.mana_cost = Some("{4}{B}{B}".into());
         titan.power = Some("6".into());
         titan.toughness = Some("6".into());
         titan.keywords = vec!["Deathtouch".into()];
         vec![
-            rayo.clone(),
-            rayo,
-            isla,
+            ray.clone(),
+            ray,
+            island,
             titan,
             card(
                 "Emrakul",
@@ -1051,7 +1054,7 @@ mod tests {
                 &[],
                 Some("10"),
             ),
-            caro,
+            expensive,
             StatInput {
                 name: "Treasure".into(),
                 is_token: true,
@@ -1075,11 +1078,11 @@ mod tests {
         assert_eq!(s.tokens, 1);
         assert_eq!(s.unknown, 1);
         assert_eq!(s.unknown_cards[0].ids, vec!["x"]);
-        let totales: Vec<u32> = s.curve.iter().map(|t| t.total).collect();
-        assert_eq!(totales, vec![0, 3, 0, 0, 0, 0, 1, 1]);
-        let uno = &s.curve[1];
-        assert_eq!((uno.permanents, uno.spells), (1, 2));
-        let inst = uno.by_type.iter().find(|t| t.key == "Instant").unwrap();
+        let totals: Vec<u32> = s.curve.iter().map(|t| t.total).collect();
+        assert_eq!(totals, vec![0, 3, 0, 0, 0, 0, 1, 1]);
+        let one = &s.curve[1];
+        assert_eq!((one.permanents, one.spells), (1, 2));
+        let inst = one.by_type.iter().find(|t| t.key == "Instant").unwrap();
         assert_eq!(inst.count, 2);
         assert_eq!(s.prices.total_eur, 17.1);
         assert_eq!(s.prices.without_eur, 1);
@@ -1126,47 +1129,47 @@ mod tests {
 
     #[test]
     fn deck_kind_and_its_problems() {
-        let mut cien: Vec<StatInput> = (0..60)
+        let mut hundred: Vec<StatInput> = (0..60)
             .map(|i| card(&format!("C{i}"), 2.0, "Creature — Elf", &["G"], None))
             .collect();
-        cien.extend((0..40).map(|_| card("Forest", 0.0, "Basic Land — Forest", &[], None)));
-        assert_eq!(deduce(&cien), DeckKind::Commander);
-        let s = stats(&cien, None);
+        hundred.extend((0..40).map(|_| card("Forest", 0.0, "Basic Land — Forest", &[], None)));
+        assert_eq!(deduce(&hundred), DeckKind::Commander);
+        let s = stats(&hundred, None);
         assert!(s.problems.is_empty(), "{:?}", s.problems);
         assert!(s.bracket.is_some());
         assert_eq!(s.bracket.as_ref().unwrap().level, 2);
 
         // Como construido, 100 cartas valen y las copias de Forest son libres.
-        let s = stats(&cien, Some(DeckKind::Constructed));
+        let s = stats(&hundred, Some(DeckKind::Constructed));
         assert!(s.problems.is_empty());
         assert!(s.bracket.is_none());
 
         // Dos copias de una no básica en Commander.
-        cien[1].name = "C0".into();
-        let s = stats(&cien, Some(DeckKind::Commander));
+        hundred[1].name = "C0".into();
+        let s = stats(&hundred, Some(DeckKind::Commander));
         assert_eq!(s.problems[0].code, "copies");
         assert_eq!(s.problems[0].cards[0].name, "C0");
 
         // Con alternativas pasa de 110 y sigue siendo Commander (singleton).
-        let mut con_alternativas = cien.clone();
-        con_alternativas
+        let mut with_alternates = hundred.clone();
+        with_alternates
             .extend((0..12).map(|i| card(&format!("Alt{i}"), 3.0, "Creature — Elf", &["G"], None)));
-        assert_eq!(deduce(&con_alternativas), DeckKind::Commander);
+        assert_eq!(deduce(&with_alternates), DeckKind::Commander);
         // Un construido grande lleva copias de casi todo: no lo es.
-        let mut construido: Vec<StatInput> = (0..30)
+        let mut built: Vec<StatInput> = (0..30)
             .flat_map(|i| {
                 (0..4).map(move |_| card(&format!("K{i}"), 2.0, "Creature — Elf", &["G"], None))
             })
             .collect();
-        assert_eq!(construido.len(), 120);
-        assert_eq!(deduce(&construido), DeckKind::Constructed);
-        construido.truncate(92);
-        assert_eq!(deduce(&construido), DeckKind::Constructed);
+        assert_eq!(built.len(), 120);
+        assert_eq!(deduce(&built), DeckKind::Constructed);
+        built.truncate(92);
+        assert_eq!(deduce(&built), DeckKind::Constructed);
 
         // 61 cartas → construido; 40 → limitado; 99 en Commander → falta una.
-        assert_eq!(deduce(&cien[..61]), DeckKind::Constructed);
-        assert_eq!(deduce(&cien[..40]), DeckKind::Limited);
-        let s = stats(&cien[..99], Some(DeckKind::Commander));
+        assert_eq!(deduce(&hundred[..61]), DeckKind::Constructed);
+        assert_eq!(deduce(&hundred[..40]), DeckKind::Limited);
+        let s = stats(&hundred[..99], Some(DeckKind::Commander));
         assert!(s
             .problems
             .iter()

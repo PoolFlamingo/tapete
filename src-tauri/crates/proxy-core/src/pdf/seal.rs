@@ -43,21 +43,21 @@ impl Fonts {
         self.0
             .entry(lang)
             .or_insert_with(|| {
-                let (datos, variable) = seal::font(lang);
-                let datos = Data::from(datos);
+                let (data, variable) = seal::font(lang);
+                let data = Data::from(data);
                 if variable {
-                    Font::new_variable(datos, 0, &[(Tag::new(b"wght"), seal::WEIGHT)])
+                    Font::new_variable(data, 0, &[(Tag::new(b"wght"), seal::WEIGHT)])
                 } else {
-                    Font::new(datos, 0)
+                    Font::new(data, 0)
                 }
             })
             .clone()
     }
 }
 
-fn path(trazos: &[Stroke]) -> Option<krilla::geom::Path> {
+fn path(strokes: &[Stroke]) -> Option<krilla::geom::Path> {
     let mut pb = PathBuilder::new();
-    for t in trazos {
+    for t in strokes {
         match *t {
             Stroke::Move(x, y) => pb.move_to(x, y),
             Stroke::TextLine(x, y) => pb.line_to(x, y),
@@ -68,19 +68,19 @@ fn path(trazos: &[Stroke]) -> Option<krilla::geom::Path> {
     pb.finish()
 }
 
-fn fill(r: u8, g: u8, b: u8, opacidad: f32) -> Fill {
+fn fill(r: u8, g: u8, b: u8, opacity: f32) -> Fill {
     Fill {
         paint: rgb::Color::new(r, g, b).into(),
-        opacity: NormalizedF32::new(opacidad).unwrap_or(NormalizedF32::ONE),
+        opacity: NormalizedF32::new(opacity).unwrap_or(NormalizedF32::ONE),
         rule: FillRule::NonZero,
     }
 }
 
-fn text(s: &mut Surface, letras: &mut Fonts, l: &TextLine, x: f32, base: f32, em: f32) {
-    let Some(fuente) = letras.from(l.lang) else {
+fn text(s: &mut Surface, fonts: &mut Fonts, l: &TextLine, x: f32, base: f32, em: f32) {
+    let Some(source) = fonts.from(l.lang) else {
         return;
     };
-    let glifos: Vec<KrillaGlyph> = l
+    let glyphs: Vec<KrillaGlyph> = l
         .glyphs
         .iter()
         .map(|g| {
@@ -95,36 +95,36 @@ fn text(s: &mut Surface, letras: &mut Fonts, l: &TextLine, x: f32, base: f32, em
             )
         })
         .collect();
-    s.draw_glyphs(Point::from_xy(x, base), &glifos, fuente, l.text, em, false);
+    s.draw_glyphs(Point::from_xy(x, base), &glyphs, source, l.text, em, false);
 }
 
 /// El sello encima de una carta (`trim`, el rectángulo de corte de la casilla).
-pub(crate) fn draw_seal(s: &mut Surface, letras: &mut Fonts, trim: &RectMm, sello: &SlotSeal) {
-    let l = seal::card_line(sello.lang);
+pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal: &SlotSeal) {
+    let l = seal::card_line(seal.lang);
     let (ox, oy) = (pt(trim.x), pt(trim.y));
     let c = seal::rect(
         &l,
         f64::from(pt(trim.w)),
         f64::from(pt(trim.h)),
-        sello.placement.spot,
+        seal.placement.spot,
     );
-    if sello.placement.background == Backdrop::Pill {
-        let trazos = seal::pastilla(
+    if seal.placement.background == Backdrop::Pill {
+        let strokes = seal::pastilla(
             ox + c.x0 as f32,
             oy + c.y0 as f32,
             ox + c.x1 as f32,
             oy + c.y1 as f32,
         );
-        if let Some(p) = path(&trazos) {
+        if let Some(p) = path(&strokes) {
             s.set_fill(Some(fill(0, 0, 0, seal::PILL_OPACITY)));
             s.draw_path(&p);
         }
     }
-    let (r, g, b) = sello.placement.color();
+    let (r, g, b) = seal.placement.color();
     s.set_fill(Some(fill(r, g, b, 1.0)));
     text(
         s,
-        letras,
+        fonts,
         &l,
         ox + c.x as f32,
         oy + c.base as f32,
@@ -138,35 +138,35 @@ pub(crate) fn draw_seal(s: &mut Surface, letras: &mut Fonts, trim: &RectMm, sell
 /// base (mm desde arriba).
 pub(crate) fn sheet_baseline(p: &Page) -> Option<f64> {
     let em_mm = f64::from(SHEET_SIZE_PT) * 25.4 / 72.0;
-    let mut abajo = 0.0f64;
-    let mut arriba = p.height_mm;
+    let mut bottom = 0.0f64;
+    let mut top = p.height_mm;
     for slot in &p.slots {
-        abajo = abajo.max(slot.bleed.y + slot.bleed.h);
-        arriba = arriba.min(slot.bleed.y);
+        bottom = bottom.max(slot.bleed.y + slot.bleed.h);
+        top = top.min(slot.bleed.y);
     }
     for g in &p.guides {
-        abajo = abajo.max(g.y1.max(g.y2));
-        arriba = arriba.min(g.y1.min(g.y2));
+        bottom = bottom.max(g.y1.max(g.y2));
+        top = top.min(g.y1.min(g.y2));
     }
-    let hueco_abajo = p.height_mm - abajo;
-    if hueco_abajo >= SHEET_GAP_MM {
-        return Some(abajo + hueco_abajo / 2.0 + em_mm * 0.35);
+    let gap_below = p.height_mm - bottom;
+    if gap_below >= SHEET_GAP_MM {
+        return Some(bottom + gap_below / 2.0 + em_mm * 0.35);
     }
-    if arriba >= SHEET_GAP_MM {
-        return Some(arriba / 2.0 + em_mm * 0.35);
+    if top >= SHEET_GAP_MM {
+        return Some(top / 2.0 + em_mm * 0.35);
     }
     None
 }
 
 /// La línea del margen («Hecho con Tapete · No a la venta», en el idioma de la app).
-pub(crate) fn draw_sheet_line(s: &mut Surface, letras: &mut Fonts, p: &Page, lang: DesignLang) {
+pub(crate) fn draw_sheet_line(s: &mut Surface, fonts: &mut Fonts, p: &Page, lang: DesignLang) {
     let Some(base) = sheet_baseline(p) else {
         return;
     };
     let l = seal::text_line(seal::sheet_text(lang), lang);
-    let ancho = l.width * SHEET_SIZE_PT;
-    let x = (pt(p.width_mm) - ancho) / 2.0;
+    let width = l.width * SHEET_SIZE_PT;
+    let x = (pt(p.width_mm) - width) / 2.0;
     s.set_fill(Some(fill(SHEET_GRAY, SHEET_GRAY, SHEET_GRAY, 1.0)));
-    text(s, letras, &l, x, pt(base), SHEET_SIZE_PT);
+    text(s, fonts, &l, x, pt(base), SHEET_SIZE_PT);
     s.set_fill(Some(Fill::default()));
 }

@@ -10,8 +10,8 @@ use rayon::prelude::*;
 
 use crate::model::BleedMode;
 
-fn index(i: i64, n: i64, modo: BleedMode) -> u32 {
-    let j = match modo {
+fn index(i: i64, n: i64, mode: BleedMode) -> u32 {
+    let j = match mode {
         BleedMode::Clamp => i.clamp(0, n - 1),
         BleedMode::Mirror => {
             let p = 2 * n;
@@ -26,7 +26,7 @@ fn index(i: i64, n: i64, modo: BleedMode) -> u32 {
     j as u32
 }
 
-pub fn extend(img: &RgbaImage, b: u32, modo: BleedMode) -> RgbaImage {
+pub fn extend(img: &RgbaImage, b: u32, mode: BleedMode) -> RgbaImage {
     if b == 0 {
         return img.clone();
     }
@@ -37,13 +37,13 @@ pub fn extend(img: &RgbaImage, b: u32, modo: BleedMode) -> RgbaImage {
     out.as_mut()
         .par_chunks_mut(nw as usize * 4)
         .enumerate()
-        .for_each(|(y, fila)| {
-            let sy = index(y as i64 - i64::from(b), i64::from(h), modo);
+        .for_each(|(y, row)| {
+            let sy = index(y as i64 - i64::from(b), i64::from(h), mode);
             for x in 0..nw {
-                let sx = index(i64::from(x) - i64::from(b), i64::from(w), modo);
+                let sx = index(i64::from(x) - i64::from(b), i64::from(w), mode);
                 let s = ((sy * w + sx) * 4) as usize;
                 let d = (x * 4) as usize;
-                fila[d..d + 4].copy_from_slice(&src[s..s + 4]);
+                row[d..d + 4].copy_from_slice(&src[s..s + 4]);
             }
         });
     out

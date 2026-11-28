@@ -22,85 +22,81 @@ use crate::random::Rng;
 /// Caras de dado que se pueden tirar.
 pub const FACES: [u8; 7] = [4, 6, 8, 10, 12, 20, 100];
 
-pub fn resolve(p: &Game, i: &Intent, azar: &mut Rng, ahora_ms: u64) -> Result<Event, Rejection> {
-    let yo = i.actor;
-    if p.player(yo).is_none() {
+pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Event, Rejection> {
+    let me = i.actor;
+    if p.player(me).is_none() {
         return Err(Rejection::NotFound);
     }
     if p.end.is_some() && !matches!(i.action, Action::Chat { .. } | Action::QuickNotice { .. }) {
         return Err(Rejection::NotAllowed);
     }
-    permissions(p, yo, &i.action)?;
-    let cambio = match &i.action {
-        Action::RollDice { dice: dados } => {
-            let total: u32 = dados.iter().map(|(_, n)| u32::from(*n)).sum();
-            if dados.is_empty() || total == 0 || total > 100 {
+    permissions(p, me, &i.action)?;
+    let change = match &i.action {
+        Action::RollDice { dice } => {
+            let total: u32 = dice.iter().map(|(_, n)| u32::from(*n)).sum();
+            if dice.is_empty() || total == 0 || total > 100 {
                 return Err(Rejection::Limit);
             }
-            let mut tiradas = Vec::new();
-            for (caras, n) in dados {
-                if !FACES.contains(caras) {
+            let mut rolls = Vec::new();
+            for (faces, n) in dice {
+                if !FACES.contains(faces) {
                     return Err(Rejection::Limit);
                 }
                 for _ in 0..*n {
-                    let valor = azar.entre(u32::from(*caras)) as u8;
-                    tiradas.push(Roll {
-                        faces: *caras,
-                        value: valor,
+                    let value = random.entre(u32::from(*faces)) as u8;
+                    rolls.push(Roll {
+                        faces: *faces,
+                        value,
                     });
                 }
             }
             Change::Dice {
-                rolls: tiradas,
-                animation_seed: azar.next_u64() as u32,
+                rolls,
+                animation_seed: random.next_u64() as u32,
             }
         }
         Action::Coin {
-            count: cuantas,
-            until_lost: hasta_perder,
-            thumbs: pulgares,
+            count,
+            until_lost,
+            thumbs,
         } => {
-            if *cuantas == 0 || *cuantas > 50 || *pulgares > 4 {
+            if *count == 0 || *count > 50 || *thumbs > 4 {
                 return Err(Rejection::Limit);
             }
             // Con N pulgares de Krark se lanzan 2^N y se elige.
-            let a_la_vez = 1usize << pulgares;
-            let mut lanzamientos = Vec::new();
-            let veces = if *hasta_perder {
-                100
-            } else {
-                *cuantas as usize
-            };
-            for _ in 0..veces {
-                let l: Vec<bool> = (0..a_la_vez).map(|_| azar.coin()).collect();
-                let gana = l.iter().any(|x| *x);
-                lanzamientos.push(l);
-                if *hasta_perder && !gana {
+            let at_once = 1usize << thumbs;
+            let mut cast_count = Vec::new();
+            let times = if *until_lost { 100 } else { *count as usize };
+            for _ in 0..times {
+                let l: Vec<bool> = (0..at_once).map(|_| random.coin()).collect();
+                let wins = l.iter().any(|x| *x);
+                cast_count.push(l);
+                if *until_lost && !wins {
                     break;
                 }
             }
             Change::Coins {
-                cast_count: lanzamientos,
-                until_lost: *hasta_perder,
-                animation_seed: azar.next_u64() as u32,
+                cast_count,
+                until_lost: *until_lost,
+                animation_seed: random.next_u64() as u32,
             }
         }
         Action::PlanarDie => Change::PlanarDie {
-            face: planar_face(azar.entre(6)),
+            face: planar_face(random.entre(6)),
             cost: p.turn.planar_rolls,
-            animation_seed: azar.next_u64() as u32,
+            animation_seed: random.next_u64() as u32,
         },
         Action::Restart | Action::Undo { .. } | Action::Redo => return Err(Rejection::NotAllowed),
-        otra => Change::Action {
-            action: otra.clone(),
-            random: needs_random(otra).then(|| azar.next_u64()),
+        another => Change::Action {
+            action: another.clone(),
+            random: needs_random(another).then(|| random.next_u64()),
         },
     };
     Ok(Event {
         seq: p.seq.saturating_add(1),
-        actor: Actor::Player(yo),
-        t_ms: ahora_ms,
-        change: cambio,
+        actor: Actor::Player(me),
+        t_ms: now_ms,
+        change,
     })
 }
 
@@ -108,10 +104,10 @@ pub fn resolve(p: &Game, i: &Intent, azar: &mut Rng, ahora_ms: u64) -> Result<Ev
 pub fn needs_random(a: &Action) -> bool {
     use crate::action::{DigRest, DiscardMode, Position};
     match a {
-        Action::PerPlayer { action: accion, .. } => needs_random(accion),
+        Action::PerPlayer { action, .. } => needs_random(action),
         Action::Move { to: a, .. } => matches!(a.position, Position::Random | Position::ShuffleIn),
         Action::ResolveDig { to: a, .. } => *a == DigRest::BottomRandom,
-        Action::Discard { mode: modo } => matches!(modo, DiscardMode::Random(_)),
+        Action::Discard { mode } => matches!(mode, DiscardMode::Random(_)),
         Action::Shuffle
         | Action::Wheel { .. }
         | Action::Mulligan
@@ -131,30 +127,30 @@ pub fn needs_random(a: &Action) -> bool {
 /// que ya se ve (mirado, revelado): la información oculta es lo único que se
 /// guarda. Lo que se mande a una mano, biblioteca o cementerio va siempre a la
 /// de su dueño.
-pub fn can_touch(p: &Game, yo: PlayerId, id: CardId) -> Result<(), Rejection> {
+pub fn can_touch(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     let c = p.cards.get(&id).ok_or(Rejection::NotFound)?;
     if p.options.everyone_touches_everything {
         return Ok(());
     }
-    let (zona, indice) = p.location(id).ok_or(Rejection::NotFound)?;
+    let (zone, index) = p.location(id).ok_or(Rejection::NotFound)?;
     // En red, lo que está en el campo es de quien lo controla (se coge con
     // `TomarControl`, que todos pueden hacer).
     if p.options.others_battlefield_protected
         && matches!(
-            zona,
+            zone,
             ZoneRef::Owned {
                 zone: Zone::Battlefield,
                 ..
             }
         )
-        && c.controller != yo
+        && c.controller != me
     {
         return Err(Rejection::NotPermitted);
     }
-    if zona.is_public() || zona.player() == Some(yo) {
+    if zone.is_public() || zone.player() == Some(me) {
         return Ok(());
     }
-    if crate::visibility::sees(p, c, &zona, indice, crate::visibility::Viewer::Player(yo)) {
+    if crate::visibility::sees(p, c, &zone, index, crate::visibility::Viewer::Player(me)) {
         Ok(())
     } else {
         Err(Rejection::NotPermitted)
@@ -166,148 +162,141 @@ pub fn can_touch(p: &Game, yo: PlayerId, id: CardId) -> Result<(), Rejection> {
 /// la controla; la boca abajo de otra zona a la vista (el exilio), de su dueño.
 /// Haberla visto (porque te la enseñaron o la miraste) no deja pasársela a otros
 /// ni taparla a los demás. Lo que ya está a la vista no tiene nada que enseñar.
-fn shows_it(p: &Game, yo: PlayerId, id: CardId) -> Result<(), Rejection> {
+fn shows_it(p: &Game, me: PlayerId, id: CardId) -> Result<(), Rejection> {
     if p.options.everyone_touches_everything {
         return Ok(());
     }
     let c = p.cards.get(&id).ok_or(Rejection::NotFound)?;
-    let (zona, _) = p.location(id).ok_or(Rejection::NotFound)?;
-    let suya = if zona.is_battlefield() {
-        !c.face_down || c.controller == yo
-    } else if zona.is_public() {
-        !c.face_down || c.owner == yo
+    let (zone, _) = p.location(id).ok_or(Rejection::NotFound)?;
+    let theirs = if zone.is_battlefield() {
+        !c.face_down || c.controller == me
+    } else if zone.is_public() {
+        !c.face_down || c.owner == me
     } else {
-        zona.player() == Some(yo)
+        zone.player() == Some(me)
     };
-    if suya {
+    if theirs {
         Ok(())
     } else {
         Err(Rejection::NotPermitted)
     }
 }
 
-fn all(p: &Game, yo: PlayerId, ids: &[CardId]) -> Result<(), Rejection> {
+fn all(p: &Game, me: PlayerId, ids: &[CardId]) -> Result<(), Rejection> {
     for id in ids {
-        can_touch(p, yo, *id)?;
+        can_touch(p, me, *id)?;
     }
     Ok(())
 }
 
 /// Las zonas de cualquier jugador se pueden mirar o tocar (lo que se ve
 /// después lo decide `visibilidad`): basta con que exista.
-fn theirs(p: &Game, _yo: PlayerId, de: PlayerId) -> Result<(), Rejection> {
-    p.player(de).map(|_| ()).ok_or(Rejection::NotFound)
+fn theirs(p: &Game, _me: PlayerId, from: PlayerId) -> Result<(), Rejection> {
+    p.player(from).map(|_| ()).ok_or(Rejection::NotFound)
 }
 
-fn permissions(p: &Game, yo: PlayerId, a: &Action) -> Result<(), Rejection> {
+fn permissions(p: &Game, me: PlayerId, a: &Action) -> Result<(), Rejection> {
     match a {
         // Lo que está en el campo es público: quien quiera lo toma (se ve en el
         // registro y, si hace falta, el dueño lo recupera igual).
-        Action::TakeControl { cards: cartas, .. } => {
-            for id in cartas {
+        Action::TakeControl { cards, .. } => {
+            for id in cards {
                 p.cards.get(id).ok_or(Rejection::NotFound)?;
             }
             Ok(())
         }
-        Action::PerPlayer {
-            player: jugador,
-            action: accion,
-        } => {
-            if p.player(*jugador).is_none() {
+        Action::PerPlayer { player, action } => {
+            if p.player(*player).is_none() {
                 return Err(Rejection::NotFound);
             }
-            if !accion.done_on_behalf() {
+            if !action.done_on_behalf() {
                 return Err(Rejection::NotAllowed);
             }
             // Hacer que otro enseñe algo vale (Telepathy, Lantern of Insight, «revela la
             // de arriba de su biblioteca»); dejar de enseñarlo es de su dueño: lo que otro
             // enseña a la mesa no lo tapa nadie más.
-            let deja_de_ensenar = matches!(
-                **accion,
+            let stop_showing = matches!(
+                **action,
                 Action::HideTop { .. }
                     | Action::RevealHand { value: false }
                     | Action::PlayWithTopRevealed { value: false }
             );
-            if deja_de_ensenar && *jugador != yo && !p.options.everyone_touches_everything {
+            if stop_showing && *player != me && !p.options.everyone_touches_everything {
                 return Err(Rejection::NotPermitted);
             }
             // Con el campo de los demás cerrado, tampoco se le endereza ni se le
             // ordena el suyo (sería tocar sus cartas sin pasar por `puede_tocar`).
-            let toca_su_campo = matches!(**accion, Action::UntapAll | Action::Arrange);
-            if toca_su_campo
-                && *jugador != yo
+            let touches_their_battlefield = matches!(**action, Action::UntapAll | Action::Arrange);
+            if touches_their_battlefield
+                && *player != me
                 && p.options.others_battlefield_protected
                 && !p.options.everyone_touches_everything
             {
                 return Err(Rejection::NotPermitted);
             }
-            permissions(p, *jugador, accion)
+            permissions(p, *player, action)
         }
-        Action::Place { cards: cartas, .. } => {
-            let ids: Vec<CardId> = cartas.iter().map(|(c, _)| *c).collect();
-            all(p, yo, &ids)
+        Action::Place { cards, .. } => {
+            let ids: Vec<CardId> = cards.iter().map(|(c, _)| *c).collect();
+            all(p, me, &ids)
         }
-        Action::Move { cards: cartas, .. }
-        | Action::Tap { cards: cartas, .. }
-        | Action::FaceDown { cards: cartas, .. }
-        | Action::Counter { cards: cartas, .. }
-        | Action::KeywordCounter { cards: cartas, .. }
-        | Action::PlusXPlusY { cards: cartas, .. }
-        | Action::PhaseOut { cards: cartas, .. }
-        | Action::DoesNotUntap { cards: cartas, .. }
-        | Action::Highlight { cards: cartas, .. }
-        | Action::TokenCopy { cards: cartas }
-        | Action::GiveControl { cards: cartas, .. }
-        | Action::Pile { cards: cartas }
-        | Action::Group { cards: cartas, .. } => all(p, yo, cartas),
-        Action::RevealTo { cards: cartas, .. }
-        | Action::ShowEveryone { cards: cartas }
-        | Action::StopShowing { cards: cartas } => {
-            all(p, yo, cartas)?;
-            for id in cartas {
-                shows_it(p, yo, *id)?;
+        Action::Move { cards, .. }
+        | Action::Tap { cards, .. }
+        | Action::FaceDown { cards, .. }
+        | Action::Counter { cards, .. }
+        | Action::KeywordCounter { cards, .. }
+        | Action::PlusXPlusY { cards, .. }
+        | Action::PhaseOut { cards, .. }
+        | Action::DoesNotUntap { cards, .. }
+        | Action::Highlight { cards, .. }
+        | Action::TokenCopy { cards }
+        | Action::GiveControl { cards, .. }
+        | Action::Pile { cards }
+        | Action::Group { cards, .. } => all(p, me, cards),
+        Action::RevealTo { cards, .. }
+        | Action::ShowEveryone { cards }
+        | Action::StopShowing { cards } => {
+            all(p, me, cards)?;
+            for id in cards {
+                shows_it(p, me, *id)?;
             }
             Ok(())
         }
-        Action::SwitchFace { card: carta }
-        | Action::SetCounter { card: carta, .. }
-        | Action::MultiplyCounters { card: carta, .. }
-        | Action::Pt { card: carta, .. }
-        | Action::Label { card: carta, .. }
-        | Action::Attach { card: carta, .. }
-        | Action::AbilityOnStack { card: carta, .. }
-        | Action::PlayFaceDown { card: carta, .. }
-        | Action::Resolve { card: carta, .. }
-        | Action::StackAfter { card: carta }
-        | Action::AbandonScheme { card: carta } => can_touch(p, yo, *carta),
-        Action::TakeFromPile { pile: monton, .. }
-        | Action::SwapPile { pile: monton, .. }
-        | Action::Detach { pile: monton } => can_touch(p, yo, *monton),
+        Action::SwitchFace { card }
+        | Action::SetCounter { card, .. }
+        | Action::MultiplyCounters { card, .. }
+        | Action::Pt { card, .. }
+        | Action::Label { card, .. }
+        | Action::Attach { card, .. }
+        | Action::AbilityOnStack { card, .. }
+        | Action::PlayFaceDown { card, .. }
+        | Action::Resolve { card, .. }
+        | Action::StackAfter { card }
+        | Action::AbandonScheme { card } => can_touch(p, me, *card),
+        Action::TakeFromPile { pile, .. }
+        | Action::SwapPile { pile, .. }
+        | Action::Detach { pile } => can_touch(p, me, *pile),
         Action::Reorder {
-            from: de,
-            top: arriba,
-            bottom: abajo,
-            graveyard: cementerio,
-            exile: exilio,
+            from,
+            top,
+            bottom,
+            graveyard,
+            exile,
         } => {
-            theirs(p, yo, *de)?;
-            let _ = (arriba, abajo, cementerio, exilio);
+            theirs(p, me, *from)?;
+            let _ = (top, bottom, graveyard, exile);
             Ok(())
         }
-        Action::Look { from: de, .. }
-        | Action::Search { from: de }
-        | Action::LookAtHand { from: de, .. } => theirs(p, yo, *de),
-        Action::ResolveDig {
-            chosen: elegidas,
-            rest: resto,
-            ..
-        } => {
-            for (c, _) in elegidas {
-                can_touch(p, yo, *c)?;
-            }
-            all(p, yo, resto)
+        Action::Look { from, .. } | Action::Search { from } | Action::LookAtHand { from, .. } => {
+            theirs(p, me, *from)
         }
-        Action::Arrow { from: de, .. } => match de {
+        Action::ResolveDig { chosen, rest, .. } => {
+            for (c, _) in chosen {
+                can_touch(p, me, *c)?;
+            }
+            all(p, me, rest)
+        }
+        Action::Arrow { from, .. } => match from {
             // Una flecha sale de algo mío (o de mí).
             Endpoint::Card(c) => {
                 p.cards.get(c).ok_or(Rejection::NotFound)?;
@@ -322,29 +311,22 @@ fn permissions(p: &Game, yo: PlayerId, a: &Action) -> Result<(), Rejection> {
                 .iter()
                 .find(|n| n.id == *id)
                 .ok_or(Rejection::NotFound)?;
-            if n.author == yo || p.options.everyone_touches_everything {
+            if n.author == me || p.options.everyone_touches_everything {
                 Ok(())
             } else {
                 Err(Rejection::NotPermitted)
             }
         }
         Action::PassTurn => {
-            if p.turn.active == yo || p.options.everyone_touches_everything {
+            if p.turn.active == me || p.options.everyone_touches_everything {
                 Ok(())
             } else {
                 Err(Rejection::OutOfTurn)
             }
         }
-        Action::CastCount {
-            commander: comandante,
-            ..
-        }
-        | Action::NoExtraCost {
-            commander: comandante,
-            ..
-        } => {
-            let c = p.cards.get(comandante).ok_or(Rejection::NotFound)?;
-            theirs(p, yo, c.owner)
+        Action::CastCount { commander, .. } | Action::NoExtraCost { commander, .. } => {
+            let c = p.cards.get(commander).ok_or(Rejection::NotFound)?;
+            theirs(p, me, c.owner)
         }
         Action::DecideSparring { .. } | Action::SparringIntensity { .. } => {
             // El sparring es del solitario: solo con un jugador.

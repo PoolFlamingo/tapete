@@ -12,9 +12,9 @@ use proxy_core::model::{
     BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
 };
 
-fn card(nombre: &str) -> DeckCard {
+fn card(name: &str) -> DeckCard {
     DeckCard {
-        id: format!("{nombre}-{}", nombre.len()),
+        id: format!("{name}-{}", name.len()),
         source: CardSource::Scryfall {
             scryfall_id: "x".into(),
         },
@@ -23,7 +23,7 @@ fn card(nombre: &str) -> DeckCard {
         edits: CardEdits::default(),
         locked: false,
         meta: CardMeta {
-            name: nombre.into(),
+            name: name.into(),
             type_line: Some("Creature".into()),
             ..CardMeta::default()
         },
@@ -34,8 +34,8 @@ fn card(nombre: &str) -> DeckCard {
 
 /// El deck de los tests de `exportar.rs` de proxy-core.
 fn yusri() -> Deck {
-    let mut ficha = card("Treasure");
-    ficha.source = CardSource::Token {
+    let mut token = card("Treasure");
+    token.source = CardSource::Token {
         scryfall_id: "t".into(),
     };
     let mut sol2 = card("Sol Ring");
@@ -50,7 +50,7 @@ fn yusri() -> Deck {
             sol2,
             card("Delver of Secrets // Insectile Aberration"),
             card("Pyroblast"),
-            ficha,
+            token,
             DeckCard {
                 source: CardSource::Blank,
                 ..card("")
@@ -147,37 +147,40 @@ fn with_a_list_only_chosen_cards_go() {
     let mut sb = card("Lightning Bolt");
     sb.mark = Some(CardMarker::Sideboard);
     d.cards.extend([yusri2, card("Opt"), sb]);
-    let lista = GameList {
+    let list = GameList {
         id: "l".into(),
         name: "Torneo".into(),
         commanders: vec!["yusri-2".into()],
         cards: vec!["sol2".into(), "Opt-3".into()],
     };
-    let de_lista = |s: TableSection| -> Vec<String> {
-        table_sections(&d, Some(&lista))
+    let from_list = |s: TableSection| -> Vec<String> {
+        table_sections(&d, Some(&list))
             .into_iter()
             .filter(|(_, x)| *x == s)
             .map(|(c, _)| c.id.clone())
             .collect()
     };
-    assert_eq!(de_lista(TableSection::Commander), vec!["yusri-2"]);
-    assert_eq!(de_lista(TableSection::Deck), vec!["sol2", "Opt-3"]);
+    assert_eq!(from_list(TableSection::Commander), vec!["yusri-2"]);
+    assert_eq!(from_list(TableSection::Deck), vec!["sol2", "Opt-3"]);
     // Fichas y banquillo marcado siguen; el Pyroblast de la sección
     // Sideboard de la lista escrita no estaba elegido ni marcado: fuera.
-    assert_eq!(de_lista(TableSection::Token).len(), 1);
-    assert_eq!(de_lista(TableSection::Sideboard), vec!["Lightning Bolt-14"]);
+    assert_eq!(from_list(TableSection::Token).len(), 1);
+    assert_eq!(
+        from_list(TableSection::Sideboard),
+        vec!["Lightning Bolt-14"]
+    );
 
     // Un compañero elegido sigue yendo aparte.
     let mut d2 = yusri();
     d2.decklist_text
         .push_str("\nCompanion\n1 Lurrus of the Dream-Den\n");
     d2.cards.push(card("Lurrus of the Dream-Den"));
-    let con_lurrus = GameList {
+    let with_lurrus = GameList {
         cards: vec!["Lurrus of the Dream-Den-23".into()],
-        ..lista.clone()
+        ..list.clone()
     };
     assert_eq!(
-        table_sections(&d2, Some(&con_lurrus))
+        table_sections(&d2, Some(&with_lurrus))
             .into_iter()
             .filter(|(_, x)| *x == TableSection::Companion)
             .count(),
@@ -187,14 +190,14 @@ fn with_a_list_only_chosen_cards_go() {
 
 #[test]
 fn designed_plane_goes_to_planes() {
-    let mut diseno: CardDesign = serde_json::from_str(include_str!(
+    let mut design: CardDesign = serde_json::from_str(include_str!(
         "../../proxy-core/tests/compatibilidad/diseno-2.5.9.json"
     ))
     .unwrap();
-    diseno.card.layout = "planar".into();
+    design.card.layout = "planar".into();
     let mut d = yusri();
     let mut plano = card("Tazeem");
-    plano.design = Some(diseno);
+    plano.design = Some(design);
     let mut plan = card("Behold the Power of Destruction");
     plan.meta.layout = Some("scheme".into());
     d.cards.extend([plano, plan]);
@@ -208,15 +211,15 @@ fn designed_plane_goes_to_planes() {
 #[test]
 fn initialize_deals_the_table() {
     let p = game(2);
-    let yo = PlayerId(0);
-    assert_eq!(p.zone(&ZoneRef::from(yo, Zone::Hand)).len(), 7);
-    assert_eq!(p.zone(&ZoneRef::from(yo, Zone::Library)).len(), 40 - 7);
-    assert_eq!(p.zone(&ZoneRef::from(yo, Zone::Command)).len(), 1);
-    assert_eq!(p.zone(&ZoneRef::from(yo, Zone::Sideboard)).len(), 1);
+    let me = PlayerId(0);
+    assert_eq!(p.zone(&ZoneRef::from(me, Zone::Hand)).len(), 7);
+    assert_eq!(p.zone(&ZoneRef::from(me, Zone::Library)).len(), 40 - 7);
+    assert_eq!(p.zone(&ZoneRef::from(me, Zone::Command)).len(), 1);
+    assert_eq!(p.zone(&ZoneRef::from(me, Zone::Sideboard)).len(), 1);
     assert_eq!(p.players[0].tokens.len(), 1);
     assert_eq!(p.players[0].life, 40);
     assert!(p.mulligan.is_some() && p.ghost.is_none());
-    let yusri = p.zone(&ZoneRef::from(yo, Zone::Command))[0];
+    let yusri = p.zone(&ZoneRef::from(me, Zone::Command))[0];
     assert!(p.cards[&yusri].origin.info.is_commander);
     // Ida y vuelta en JSON.
     let j = serde_json::to_string(&p).unwrap();
@@ -232,13 +235,13 @@ fn initialize_deals_the_table() {
 #[test]
 fn dungeons_are_tokens_and_do_not_count() {
     let mut d = yusri();
-    let antes = from(&d, TableSection::Deck).len();
-    let mut mina = card("Lost Mine of Phandelver");
-    mina.meta.type_line = Some("Dungeon".into());
-    let mut loca = card("Dungeon of the Mad Mage");
-    loca.meta.type_line = Some("Dungeon".into());
-    d.cards.extend([mina, loca]);
-    assert_eq!(from(&d, TableSection::Deck).len(), antes);
+    let before = from(&d, TableSection::Deck).len();
+    let mut mine = card("Lost Mine of Phandelver");
+    mine.meta.type_line = Some("Dungeon".into());
+    let mut crazy = card("Dungeon of the Mad Mage");
+    crazy.meta.type_line = Some("Dungeon".into());
+    d.cards.extend([mine, crazy]);
+    assert_eq!(from(&d, TableSection::Deck).len(), before);
     assert_eq!(
         from(&d, TableSection::Token),
         vec![
@@ -248,41 +251,41 @@ fn dungeons_are_tokens_and_do_not_count() {
         ]
     );
     // Ni se pueden elegir para una lista para jugar: no son del mazo.
-    let candidatas: Vec<&str> = list_candidates(&d)
+    let candidates: Vec<&str> = list_candidates(&d)
         .iter()
         .map(|c| c.meta.name.as_str())
         .collect();
-    assert!(!candidatas
+    assert!(!candidates
         .iter()
         .any(|n| n.contains("Mine") || n.contains("Dungeon")));
 }
 
 #[test]
 fn designed_tokens_and_variants_go_to_tokens() {
-    let mut diseno: CardDesign = serde_json::from_str(include_str!(
+    let mut design: CardDesign = serde_json::from_str(include_str!(
         "../../proxy-core/tests/compatibilidad/diseno-2.5.9.json"
     ))
     .unwrap();
-    diseno.card.layout = "token".into();
+    design.card.layout = "token".into();
     let mut d = yusri();
-    let propia = |id: &str, marca: Option<CardMarker>| {
+    let own = |id: &str, mark: Option<CardMarker>| {
         let mut c = card("Mi ficha");
         c.id = id.into();
         c.source = CardSource::Custom {
             scryfall_id: None,
             external: None,
         };
-        c.design = Some(diseno.clone());
-        c.mark = marca;
+        c.design = Some(design.clone());
+        c.mark = mark;
         c
     };
     d.cards.extend([
-        propia("a", None),
-        propia("b", Some(CardMarker::Variant)),
-        propia("c", Some(CardMarker::Variant)),
+        own("a", None),
+        own("b", Some(CardMarker::Variant)),
+        own("c", Some(CardMarker::Variant)),
     ]);
-    let fichas = from(&d, TableSection::Token);
-    assert_eq!(fichas.iter().filter(|n| *n == "Mi ficha").count(), 3);
+    let tokens = from(&d, TableSection::Token);
+    assert_eq!(tokens.iter().filter(|n| *n == "Mi ficha").count(), 3);
     assert_eq!(
         from(&d, TableSection::Deck).len(),
         3,
@@ -296,13 +299,15 @@ fn designed_tokens_and_variants_go_to_tokens() {
 #[test]
 fn token_variants_appear_and_identical_copies_once() {
     let mut config = config(1);
-    let mazo = &mut config.players[0].library_zone;
-    mazo.cards.retain(|c| c.section != TableSection::Token);
-    let ficha = |id: &str, imagen: &str| {
+    let library_zone = &mut config.players[0].library_zone;
+    library_zone
+        .cards
+        .retain(|c| c.section != TableSection::Token);
+    let token = |id: &str, image: &str| {
         let mut o = origin("Mi ficha", "Token Creature — Soldier", 0);
         o.deck_card = id.into();
         o.faces = vec![ImageRef::Custom {
-            sha256: format!("{imagen:0>64}"),
+            sha256: format!("{image:0>64}"),
             width: 745,
             height: 1040,
         }];
@@ -313,33 +318,33 @@ fn token_variants_appear_and_identical_copies_once() {
         }
     };
     // Dos copias iguales y dos variantes con otra imagen.
-    mazo.cards.extend([
-        ficha("a", "1"),
-        ficha("b", "1"),
-        ficha("c", "2"),
-        ficha("d", "3"),
+    library_zone.cards.extend([
+        token("a", "1"),
+        token("b", "1"),
+        token("c", "2"),
+        token("d", "3"),
     ]);
     let p = mesa::setup::initialize("p".into(), config, 1, 0).unwrap();
-    let nombres: Vec<&str> = p.players[0]
+    let names: Vec<&str> = p.players[0]
         .tokens
         .iter()
         .map(|f| f.deck_card.as_str())
         .collect();
-    assert_eq!(nombres, vec!["a", "c", "d"]);
+    assert_eq!(names, vec!["a", "c", "d"]);
 }
 
 #[test]
 fn extra_ghosts_are_solo_only_and_capped() {
-    let extras = |jugadores: usize, pedidos: Option<u8>| {
-        let mut cfg = config(jugadores);
-        cfg.extra_ghosts = pedidos;
+    let extras = |players: usize, requested: Option<u8>| {
+        let mut cfg = config(players);
+        cfg.extra_ghosts = requested;
         let p = mesa::setup::initialize("p".into(), cfg, 1, 0).unwrap();
         (p.ghost.is_some(), p.extra_ghosts)
     };
-    let (primero, otros) = extras(1, Some(3));
-    assert!(primero);
-    assert_eq!(otros.len(), 3);
-    assert!(otros.iter().all(|f| f.life > 0 && f.visible));
+    let (first, others) = extras(1, Some(3));
+    assert!(first);
+    assert_eq!(others.len(), 3);
+    assert!(others.iter().all(|f| f.life > 0 && f.visible));
     assert_eq!(extras(1, None).1.len(), 0);
     assert_eq!(extras(1, Some(200)).1.len(), mesa::model::MAX_GHOSTS - 1);
     assert_eq!(

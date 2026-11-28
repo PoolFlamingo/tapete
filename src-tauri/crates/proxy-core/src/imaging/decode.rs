@@ -7,20 +7,20 @@ use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbaImage};
 use super::{ImagingError, MAX_SIDE};
 
 pub fn decode(bytes: &[u8]) -> Result<RgbaImage, ImagingError> {
-    let mut lector = ImageReader::new(Cursor::new(bytes))
+    let mut reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|e| ImagingError::Corrupt(e.to_string()))?;
-    if lector.format().is_none() {
+    if reader.format().is_none() {
         return Err(ImagingError::Unsupported);
     }
-    let mut limites = Limits::default();
-    limites.max_image_width = Some(MAX_SIDE);
-    limites.max_image_height = Some(MAX_SIDE);
-    lector.limits(limites);
-    let mut decoder = lector.into_decoder().map_err(error)?;
-    let orientacion = decoder.orientation().ok();
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_SIDE);
+    limits.max_image_height = Some(MAX_SIDE);
+    reader.limits(limits);
+    let mut decoder = reader.into_decoder().map_err(error)?;
+    let orientation = decoder.orientation().ok();
     let mut img = DynamicImage::from_decoder(decoder).map_err(error)?;
-    if let Some(o) = orientacion {
+    if let Some(o) = orientation {
         img.apply_orientation(o);
     }
     Ok(img.into_rgba8())
@@ -30,7 +30,7 @@ fn error(e: image::ImageError) -> ImagingError {
     match e {
         image::ImageError::Limits(_) => ImagingError::TooLarge,
         image::ImageError::Unsupported(_) => ImagingError::Unsupported,
-        otro => ImagingError::Corrupt(otro.to_string()),
+        other => ImagingError::Corrupt(other.to_string()),
     }
 }
 

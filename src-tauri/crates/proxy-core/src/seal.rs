@@ -143,10 +143,10 @@ fn texts() -> &'static Texts {
     T.get_or_init(|| serde_json::from_str(TEXTS).unwrap_or_default())
 }
 
-fn from_table<'a>(t: &'a BTreeMap<String, String>, lang: DesignLang, respaldo: &'a str) -> &'a str {
+fn from_table<'a>(t: &'a BTreeMap<String, String>, lang: DesignLang, fallback: &'a str) -> &'a str {
     t.get(lang.codigo())
         .or_else(|| t.get("en"))
-        .map_or(respaldo, String::as_str)
+        .map_or(fallback, String::as_str)
 }
 
 /// El texto del sello de una carta.
@@ -161,9 +161,8 @@ pub fn sheet_text(lang: DesignLang) -> &'static str {
 
 /// El idioma del sello a partir de un código de Scryfall o de la interfaz; lo que no es uno de
 /// los 15 (latín, hebreo, pirexiano…), en inglés.
-pub fn language(codigo: Option<&str>) -> DesignLang {
-    codigo
-        .and_then(DesignLang::de_codigo)
+pub fn language(code: Option<&str>) -> DesignLang {
+    code.and_then(DesignLang::de_codigo)
         .unwrap_or(DesignLang::En)
 }
 
@@ -177,7 +176,7 @@ pub fn card_language(c: &crate::model::DeckCard, lang_deck: DesignLang) -> Desig
         .image_lang
         .as_deref()
         .or(c.meta.lang.as_deref())
-        .map_or(lang_deck, |codigo| language(Some(codigo)))
+        .map_or(lang_deck, |code| language(Some(code)))
 }
 
 /// La letra de un idioma: sus bytes y si es la variable (Montserrat).
@@ -211,45 +210,45 @@ pub struct TextLine {
     pub width: f32,
 }
 
-fn location(fuente: &FontRef, variable: bool) -> Location {
+fn location(source: &FontRef, variable: bool) -> Location {
     if variable {
-        fuente.axes().location([("wght", WEIGHT)])
+        source.axes().location([("wght", WEIGHT)])
     } else {
         Location::default()
     }
 }
 
 /// Coloca un texto con la letra de su idioma: cada carácter, su glifo y su avance.
-pub fn text_line(texto: &'static str, lang: DesignLang) -> TextLine {
-    let (datos, variable) = font(lang);
-    let mut glifos = Vec::new();
+pub fn text_line(text: &'static str, lang: DesignLang) -> TextLine {
+    let (data, variable) = font(lang);
+    let mut glyphs = Vec::new();
     let mut x = 0.0f32;
-    if let Ok(fuente) = FontRef::new(datos) {
-        let loc = location(&fuente, variable);
+    if let Ok(source) = FontRef::new(data) {
+        let loc = location(&source, variable);
         let upem = f32::from(
-            fuente
+            source
                 .metrics(Size::unscaled(), LocationRef::from(&loc))
                 .units_per_em
                 .max(1),
         );
-        let metricas = fuente.glyph_metrics(Size::unscaled(), LocationRef::from(&loc));
-        let mapa = fuente.charmap();
-        for (i, c) in texto.char_indices() {
-            let id = mapa.map(c).unwrap_or(GlyphId::NOTDEF);
-            let avance = metricas.advance_width(id).unwrap_or(0.0) / upem;
-            glifos.push(Glyph {
+        let metrics = source.glyph_metrics(Size::unscaled(), LocationRef::from(&loc));
+        let map = source.charmap();
+        for (i, c) in text.char_indices() {
+            let id = map.map(c).unwrap_or(GlyphId::NOTDEF);
+            let advance = metrics.advance_width(id).unwrap_or(0.0) / upem;
+            glyphs.push(Glyph {
                 id: id.to_u32(),
                 x,
-                advance: avance,
+                advance,
                 range: i..i + c.len_utf8(),
             });
-            x += avance;
+            x += advance;
         }
     }
     TextLine {
-        text: texto,
+        text,
         lang,
-        glyphs: glifos,
+        glyphs,
         width: x,
     }
 }
@@ -274,15 +273,15 @@ pub struct Rect {
     pub ink: [f64; 4],
 }
 
-pub fn rect(l: &TextLine, ancho: f64, alto: f64, sitio: Position) -> Rect {
-    let em = SIZE * sitio.scale * alto;
+pub fn rect(l: &TextLine, width: f64, height: f64, spot: Position) -> Rect {
+    let em = SIZE * spot.scale * height;
     let w = f64::from(l.width) * em;
-    let x = if sitio.rightward {
-        ancho * RIGHT_MARGIN - w - PADDING_X * em
+    let x = if spot.rightward {
+        width * RIGHT_MARGIN - w - PADDING_X * em
     } else {
-        (ancho - w) / 2.0
+        (width - w) / 2.0
     };
-    let base = alto - sitio.base * alto;
+    let base = height - spot.base * height;
     Rect {
         em,
         x,
@@ -345,7 +344,7 @@ fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
     let y0 = r[1].max(0.0).floor() as u32;
     let x1 = (r[2].ceil().max(0.0) as u32).min(w);
     let y1 = (r[3].ceil().max(0.0) as u32).min(h);
-    let (mut n, mut suma, mut suma2, mut lum) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let (mut n, mut sum, mut sum2, mut lum) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     let mut lumas: Vec<f64> = Vec::new();
     // Lo transparente (las esquinas redondeadas) se ve sobre el papel blanco.
     for y in y0..y1 {
@@ -356,8 +355,8 @@ fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
             let luma =
                 0.299 * f64::from(rgb[0]) + 0.587 * f64::from(rgb[1]) + 0.114 * f64::from(rgb[2]);
             lumas.push(luma);
-            suma += luma;
-            suma2 += luma * luma;
+            sum += luma;
+            sum2 += luma * luma;
             lum += 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
             n += 1.0;
         }
@@ -365,15 +364,15 @@ fn background(img: &RgbaImage, r: [f64; 4]) -> Option<(f64, f64, f64)> {
     if n == 0.0 {
         return None;
     }
-    let media = suma / n;
-    let lejos = lumas
+    let average = sum / n;
+    let far = lumas
         .iter()
-        .filter(|l| (**l - media).abs() > STROKE)
+        .filter(|l| (**l - average).abs() > STROKE)
         .count();
     Some((
-        (suma2 / n - media * media).max(0.0).sqrt(),
+        (sum2 / n - average * average).max(0.0).sqrt(),
         lum / n,
-        lejos as f64 / n,
+        far as f64 / n,
     ))
 }
 
@@ -389,22 +388,22 @@ pub fn place(img: &RgbaImage, l: &TextLine) -> Placement {
 }
 
 /// Como [`colocar`], sabiendo de dónde viene la carta: una diseñada prueba antes [`PIE_ALTO`].
-pub fn place_as(img: &RgbaImage, l: &TextLine, origen: Origin) -> Placement {
+pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
     let (w0, h0) = img.dimensions();
-    let reducida;
+    let shrunk;
     let img = if w0 == LOOK_WIDTH || w0 == 0 {
         img
     } else {
         let h = ((f64::from(h0) * f64::from(LOOK_WIDTH) / f64::from(w0)).round() as u32).max(1);
-        reducida = image::imageops::resize(img, LOOK_WIDTH, h, image::imageops::Triangle);
-        &reducida
+        shrunk = image::imageops::resize(img, LOOK_WIDTH, h, image::imageops::Triangle);
+        &shrunk
     };
     let (w, h) = img.dimensions();
-    let mut mejor: Option<(f64, Position)> = None;
+    let mut best: Option<(f64, Position)> = None;
     // Una imagen propia: los sitios de siempre. Una diseñada: el pie alto y, para cada sitio,
     // también pegado a la derecha (el artista suele ocupar el centro-izquierda del pie y la
     // derecha queda libre).
-    let candidatos: Vec<Position> = match origen {
+    let candidatos: Vec<Position> = match origin {
         Origin::Custom => SPOTS.to_vec(),
         Origin::Design => [UPPER_FOOTER]
             .into_iter()
@@ -420,31 +419,31 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origen: Origin) -> Placement {
             })
             .collect(),
     };
-    for sitio in candidatos {
-        let c = rect(l, f64::from(w), f64::from(h), sitio);
-        let Some((desviacion, y, trazos)) = background(img, c.ink) else {
+    for spot in candidatos {
+        let c = rect(l, f64::from(w), f64::from(h), spot);
+        let Some((std_deviation, y, strokes)) = background(img, c.ink) else {
             continue;
         };
-        let limpio = origen == Origin::Custom || trazos <= MAX_STROKES;
-        if desviacion <= FLAT && limpio {
+        let clean = origin == Origin::Custom || strokes <= MAX_STROKES;
+        if std_deviation <= FLAT && clean {
             // Con blanco o negro, el mejor de los dos da siempre ≥ 4,58:1 (WCAG AA pide 4,5)
             // sobre un fondo liso.
-            let con_blanco = 1.05 / (y + 0.05);
-            let con_negro = (y + 0.05) / 0.05;
+            let with_white = 1.05 / (y + 0.05);
+            let with_black = (y + 0.05) / 0.05;
             return Placement {
-                spot: sitio,
+                spot,
                 background: Backdrop::Band {
-                    light: con_blanco >= con_negro,
+                    light: with_white >= with_black,
                 },
             };
         }
         // Sobre la ilustración, la pastilla va donde ya iba: abajo y centrada.
-        if SPOTS.contains(&sitio) && mejor.is_none_or(|(d, _)| desviacion < d) {
-            mejor = Some((desviacion, sitio));
+        if SPOTS.contains(&spot) && best.is_none_or(|(d, _)| std_deviation < d) {
+            best = Some((std_deviation, spot));
         }
     }
     Placement {
-        spot: mejor.map_or(SPOTS[0], |(_, s)| s),
+        spot: best.map_or(SPOTS[0], |(_, s)| s),
         background: Backdrop::Pill,
     }
 }
@@ -453,21 +452,21 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origen: Origin) -> Placement {
 /// cada idioma pedido: la decodifica, le quita el sangrado y la mira con [`colocar`].
 pub fn placements(
     bytes: &[u8],
-    ancho_mm: f64,
-    sangrado_mm: f64,
+    width_mm: f64,
+    bleed_mm: f64,
     langs: &[DesignLang],
-    origen: Origin,
+    origin: Origin,
 ) -> Result<Vec<(DesignLang, Placement)>, crate::imaging::ImagingError> {
     let img = crate::imaging::decode::decode(bytes)?;
     let (w, h) = img.dimensions();
-    let px_mm = f64::from(w) / (ancho_mm + 2.0 * sangrado_mm).max(f64::EPSILON);
-    let b = ((sangrado_mm * px_mm).round().max(0.0) as u32)
+    let px_mm = f64::from(w) / (width_mm + 2.0 * bleed_mm).max(f64::EPSILON);
+    let b = ((bleed_mm * px_mm).round().max(0.0) as u32)
         .min(w / 4)
         .min(h / 4);
-    let carta = image::imageops::crop_imm(&img, b, b, w - 2 * b, h - 2 * b).to_image();
+    let card = image::imageops::crop_imm(&img, b, b, w - 2 * b, h - 2 * b).to_image();
     Ok(langs
         .iter()
-        .map(|&lang| (lang, place_as(&carta, &card_line(lang), origen)))
+        .map(|&lang| (lang, place_as(&card, &card_line(lang), origin)))
         .collect())
 }
 
@@ -536,11 +535,11 @@ pub fn paint(img: &mut RgbaImage, lang: DesignLang) -> Placement {
 }
 
 /// Como [`pintar`], sabiendo de dónde viene la carta (ver [`colocar_como`]).
-pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origen: Origin) -> Placement {
+pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placement {
     let l = card_line(lang);
-    let colocacion = place_as(img, &l, origen);
+    let placement = place_as(img, &l, origin);
     let (w, h) = img.dimensions();
-    let c = rect(&l, f64::from(w), f64::from(h), colocacion.spot);
+    let c = rect(&l, f64::from(w), f64::from(h), placement.spot);
     // Solo se pinta la caja: un lienzo pequeño que luego se funde sobre la carta.
     let ox = c.x0.max(0.0).floor();
     let oy = c.y0.max(0.0).floor();
@@ -550,18 +549,18 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origen: Origin) -> Placem
     let ph = ((c.y1.ceil() - oy) as u32)
         .min(h.saturating_sub(oy as u32))
         .max(1);
-    let Some(mut lienzo) = Pixmap::new(pw, ph) else {
-        return colocacion;
+    let Some(mut canvas) = Pixmap::new(pw, ph) else {
+        return placement;
     };
-    let mover = |v: f64, o: f64| (v - o) as f32;
+    let move_by = |v: f64, o: f64| (v - o) as f32;
 
-    if colocacion.background == Backdrop::Pill {
+    if placement.background == Backdrop::Pill {
         let mut pb = PathBuilder::new();
         for t in pastilla(
-            mover(c.x0, ox),
-            mover(c.y0, oy),
-            mover(c.x1, ox),
-            mover(c.y1, oy),
+            move_by(c.x0, ox),
+            move_by(c.y0, oy),
+            move_by(c.x1, ox),
+            move_by(c.y1, oy),
         ) {
             match t {
                 Stroke::Move(x, y) => pb.move_to(x, y),
@@ -570,38 +569,38 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origen: Origin) -> Placem
                 Stroke::Close => pb.close(),
             }
         }
-        if let Some(camino) = pb.finish() {
+        if let Some(path) = pb.finish() {
             let mut p = Paint::default();
             p.set_color_rgba8(0, 0, 0, (PILL_OPACITY * 255.0).round() as u8);
             p.anti_alias = true;
-            lienzo.fill_path(&camino, &p, FillRule::Winding, Transform::identity(), None);
+            canvas.fill_path(&path, &p, FillRule::Winding, Transform::identity(), None);
         }
     }
 
-    let (datos, variable) = font(lang);
-    if let Ok(fuente) = FontRef::new(datos) {
-        let loc = location(&fuente, variable);
-        let contornos = fuente.outline_glyphs();
+    let (data, variable) = font(lang);
+    if let Ok(source) = FontRef::new(data) {
+        let loc = location(&source, variable);
+        let outlines = source.outline_glyphs();
         let mut pb = PathBuilder::new();
-        let tam = c.em as f32;
+        let size_pt = c.em as f32;
         for g in &l.glyphs {
-            let Some(contorno) = contornos.get(GlyphId::new(g.id)) else {
+            let Some(outline) = outlines.get(GlyphId::new(g.id)) else {
                 continue;
             };
-            let mut lapiz = Pen {
+            let mut pen = Pen {
                 pb: &mut pb,
-                dx: mover(c.x, ox) + g.x * tam,
-                base: mover(c.base, oy),
+                dx: move_by(c.x, ox) + g.x * size_pt,
+                base: move_by(c.base, oy),
             };
-            let ajustes = DrawSettings::unhinted(Size::new(tam), LocationRef::from(&loc));
-            let _ = contorno.draw(ajustes, &mut lapiz);
+            let adjustments = DrawSettings::unhinted(Size::new(size_pt), LocationRef::from(&loc));
+            let _ = outline.draw(adjustments, &mut pen);
         }
-        if let Some(camino) = pb.finish() {
-            let (r, g, b) = colocacion.color();
+        if let Some(path) = pb.finish() {
+            let (r, g, b) = placement.color();
             let mut p = Paint::default();
             p.set_color_rgba8(r, g, b, 255);
             p.anti_alias = true;
-            lienzo.fill_path(&camino, &p, FillRule::Winding, Transform::identity(), None);
+            canvas.fill_path(&path, &p, FillRule::Winding, Transform::identity(), None);
         }
     }
 
@@ -609,7 +608,7 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origen: Origin) -> Placem
     let (ox, oy) = (ox as u32, oy as u32);
     for y in 0..ph {
         for x in 0..pw {
-            let Some(s) = lienzo.pixel(x, y) else {
+            let Some(s) = canvas.pixel(x, y) else {
                 continue;
             };
             let a = f32::from(s.alpha()) / 255.0;
@@ -617,22 +616,23 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origen: Origin) -> Placem
                 continue;
             }
             let d = img.get_pixel_mut(ox + x, oy + y);
-            let [dr, dg, db, da] = d.0;
-            let fa = f32::from(da) / 255.0;
-            let sale_a = a + fa * (1.0 - a);
-            let mezcla = |s: u8, d: u8| {
-                let v = (f32::from(s) + f32::from(d) * fa * (1.0 - a)) / sale_a.max(f32::EPSILON);
+            let [dr, dg, db, gives] = d.0;
+            let fa = f32::from(gives) / 255.0;
+            let comes_out_at = a + fa * (1.0 - a);
+            let blend = |s: u8, d: u8| {
+                let v =
+                    (f32::from(s) + f32::from(d) * fa * (1.0 - a)) / comes_out_at.max(f32::EPSILON);
                 v.round().clamp(0.0, 255.0) as u8
             };
             d.0 = [
-                mezcla(s.red(), dr),
-                mezcla(s.green(), dg),
-                mezcla(s.blue(), db),
-                (sale_a * 255.0).round() as u8,
+                blend(s.red(), dr),
+                blend(s.green(), dg),
+                blend(s.blue(), db),
+                (comes_out_at * 255.0).round() as u8,
             ];
         }
     }
-    colocacion
+    placement
 }
 
 #[cfg(test)]
@@ -663,34 +663,34 @@ mod tests {
     fn fits_a_card_without_squeezing_and_far_from_cut() {
         for lang in DesignLang::TODOS {
             let l = card_line(lang);
-            for sitio in SPOTS {
-                let c = rect(&l, 63.0, 88.0, sitio);
+            for spot in SPOTS {
+                let c = rect(&l, 63.0, 88.0, spot);
                 // Entera dentro de la carta, con margen a los lados (las esquinas redondeadas).
-                assert!(c.x0 > 63.0 * 0.12, "{lang:?} {sitio:?}: {c:?}");
-                assert!(c.x1 < 63.0 * 0.88, "{lang:?} {sitio:?}: {c:?}");
+                assert!(c.x0 > 63.0 * 0.12, "{lang:?} {spot:?}: {c:?}");
+                assert!(c.x1 < 63.0 * 0.88, "{lang:?} {spot:?}: {c:?}");
                 // Lo que baja, a ~0,5 mm del corte o más; lo más alto, por debajo de la línea
                 // del artista (a ~3,3 % del alto desde abajo en las cartas impresas).
-                assert!(88.0 - c.ink[3] >= 0.5, "{lang:?} {sitio:?}: {c:?}");
-                assert!(88.0 - c.ink[1] < 88.0 * 0.033, "{lang:?} {sitio:?}: {c:?}");
+                assert!(88.0 - c.ink[3] >= 0.5, "{lang:?} {spot:?}: {c:?}");
+                assert!(88.0 - c.ink[1] < 88.0 * 0.033, "{lang:?} {spot:?}: {c:?}");
             }
-            for sitio in SPOTS {
+            for spot in SPOTS {
                 let c = rect(
                     &l,
                     63.0,
                     88.0,
                     Position {
                         rightward: true,
-                        ..sitio
+                        ..spot
                     },
                 );
                 assert!(
                     c.x0 > 63.0 * 0.12 && c.x1 < 63.0 * 0.88,
-                    "{lang:?} {sitio:?}: {c:?}"
+                    "{lang:?} {spot:?}: {c:?}"
                 );
             }
             // El tamaño, nunca por debajo de ~4 pt (1,41 mm de cuadratín).
-            for sitio in SPOTS {
-                assert!(rect(&l, 63.0, 88.0, sitio).em > 1.4);
+            for spot in SPOTS {
+                assert!(rect(&l, 63.0, 88.0, spot).em > 1.4);
             }
         }
     }
@@ -755,16 +755,16 @@ mod tests {
         // la derecha libre (menos la caja de fuerza/resistencia, que llega a la línea alta).
         let l = card_line(DesignLang::Es);
         let mut img = card([0, 0, 0]);
-        let alto = rect(&l, 630.0, 880.0, UPPER_FOOTER);
-        let bajo = rect(&l, 630.0, 880.0, SPOTS[0]);
-        for c in [alto, bajo] {
+        let height = rect(&l, 630.0, 880.0, UPPER_FOOTER);
+        let low = rect(&l, 630.0, 880.0, SPOTS[0]);
+        for c in [height, low] {
             let y = ((c.ink[1] + c.ink[3]) / 2.0) as u32;
             for x in 120..300 {
                 img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
             }
         }
         for x in 400..560 {
-            img.put_pixel(x, alto.ink[3] as u32, image::Rgba([255, 255, 255, 255]));
+            img.put_pixel(x, height.ink[3] as u32, image::Rgba([255, 255, 255, 255]));
         }
         let col = place_as(&img, &l, Origin::Design);
         assert_eq!(
@@ -790,8 +790,8 @@ mod tests {
             img.put_pixel(x, y + 1, image::Rgba([255, 255, 255, 255]));
         }
         // Y el pie alto, ocupado, para que se llegue a los de abajo.
-        let alto = rect(&l, 630.0, 880.0, UPPER_FOOTER);
-        let ya = ((alto.ink[1] + alto.ink[3]) / 2.0) as u32;
+        let height = rect(&l, 630.0, 880.0, UPPER_FOOTER);
+        let ya = ((height.ink[1] + height.ink[3]) / 2.0) as u32;
         for x in 100..560 {
             img.put_pixel(x, ya, image::Rgba([255, 255, 255, 255]));
         }
@@ -822,16 +822,16 @@ mod tests {
     #[test]
     fn on_flat_border_goes_alone_with_contrast() {
         let l = card_line(DesignLang::Es);
-        let banda = |claro| Placement {
+        let band = |light| Placement {
             spot: SPOTS[0],
-            background: Backdrop::Band { light: claro },
+            background: Backdrop::Band { light },
         };
-        assert_eq!(place(&card([10, 10, 12]), &l), banda(true));
-        assert_eq!(place(&card([245, 245, 240]), &l), banda(false));
+        assert_eq!(place(&card([10, 10, 12]), &l), band(true));
+        assert_eq!(place(&card([245, 245, 240]), &l), band(false));
         // Hasta el gris más incómodo tiene 4,5:1 con uno de los dos.
-        for gris in [100u8, 118, 120, 135] {
+        for gray in [100u8, 118, 120, 135] {
             assert!(matches!(
-                place(&card([gris; 3]), &l).background,
+                place(&card([gray; 3]), &l).background,
                 Backdrop::Band { .. }
             ));
         }
@@ -855,36 +855,36 @@ mod tests {
         let l = card_line(DesignLang::Es);
         let mut img = card([0, 0, 0]);
         let c = rect(&l, 630.0, 880.0, SPOTS[0]);
-        let raya = c.ink[1].ceil() as u32 + 1;
+        let dash = c.ink[1].ceil() as u32 + 1;
         for x in 100..530 {
-            img.put_pixel(x, raya, image::Rgba([255, 255, 255, 255]));
+            img.put_pixel(x, dash, image::Rgba([255, 255, 255, 255]));
         }
         let col = place(&img, &l);
         assert_ne!(col.spot, SPOTS[0]);
         assert_eq!(col.background, Backdrop::Band { light: true });
         // Y el sitio elegido no toca la raya.
         let c = rect(&l, 630.0, 880.0, col.spot);
-        assert!(c.ink[1] > f64::from(raya));
+        assert!(c.ink[1] > f64::from(dash));
     }
 
     #[test]
     fn painting_changes_only_the_seal_strip() {
         for lang in [DesignLang::Es, DesignLang::Ja, DesignLang::Ru] {
-            let antes = card([12, 12, 12]);
-            let mut img = antes.clone();
+            let before = card([12, 12, 12]);
+            let mut img = before.clone();
             let col = paint(&mut img, lang);
             assert_eq!(col.background, Backdrop::Band { light: true });
             let c = rect(&card_line(lang), 630.0, 880.0, col.spot);
-            let mut cambiados = 0;
+            let mut changed = 0;
             for (x, y, p) in img.enumerate_pixels() {
-                if p != antes.get_pixel(x, y) {
-                    cambiados += 1;
+                if p != before.get_pixel(x, y) {
+                    changed += 1;
                     let (x, y) = (f64::from(x), f64::from(y));
                     assert!(x >= c.x0.floor() && x <= c.x1.ceil(), "{lang:?} x={x}");
                     assert!(y >= c.y0.floor() && y <= c.y1.ceil(), "{lang:?} y={y}");
                 }
             }
-            assert!(cambiados > 200, "{lang:?}: casi nada pintado ({cambiados})");
+            assert!(changed > 200, "{lang:?}: casi nada pintado ({changed})");
         }
     }
 
@@ -892,11 +892,11 @@ mod tests {
     fn bleed_image_placement_matches_the_card() {
         // Borde negro liso y un sangrado blanco alrededor: sin quitarlo, la caja tocaría lo
         // blanco de abajo y daría otra cosa.
-        let carta_px = card([5, 5, 5]);
+        let card_px = card([5, 5, 5]);
         let b = 30u32;
-        let mut con = RgbaImage::from_pixel(630 + 2 * b, 880 + 2 * b, image::Rgba([255; 4]));
-        image::imageops::overlay(&mut con, &carta_px, i64::from(b), i64::from(b));
-        let png = crate::imaging::encode::png(&con).unwrap();
+        let mut with = RgbaImage::from_pixel(630 + 2 * b, 880 + 2 * b, image::Rgba([255; 4]));
+        image::imageops::overlay(&mut with, &card_px, i64::from(b), i64::from(b));
+        let png = crate::imaging::encode::png(&with).unwrap();
         // 630 px = 63 mm → 10 px/mm → 3 mm de sangrado.
         let r = placements(
             &png,
@@ -907,7 +907,7 @@ mod tests {
         )
         .unwrap();
         for (lang, c) in r {
-            assert_eq!(c, place(&carta_px, &card_line(lang)), "{lang:?}");
+            assert_eq!(c, place(&card_px, &card_line(lang)), "{lang:?}");
         }
     }
 
@@ -915,20 +915,20 @@ mod tests {
     /// mismo (plan B, «una sola geometría»).
     #[test]
     fn thumbnail_and_pdf_choose_the_same() {
-        let mut grande = RgbaImage::from_pixel(1488, 2079, image::Rgba([8, 8, 8, 255]));
+        let mut large = RgbaImage::from_pixel(1488, 2079, image::Rgba([8, 8, 8, 255]));
         // Una línea de pie fina, justo donde iría el sello de siempre.
         let l = card_line(DesignLang::Es);
         let c = rect(&l, 1488.0, 2079.0, SPOTS[0]);
         for y in (c.ink[1] as u32 + 2)..(c.ink[1] as u32 + 6) {
             for x in 300..1200 {
-                grande.put_pixel(x, y, image::Rgba([230, 230, 230, 255]));
+                large.put_pixel(x, y, image::Rgba([230, 230, 230, 255]));
             }
         }
-        let esperado = place(&grande, &l);
-        for ancho in [146u32, 244, 488, 745] {
-            let alto = (2079.0 * f64::from(ancho) / 1488.0).round() as u32;
-            let mini = image::imageops::resize(&grande, ancho, alto, image::imageops::Triangle);
-            assert_eq!(place(&mini, &l), esperado, "{ancho}");
+        let expected = place(&large, &l);
+        for width in [146u32, 244, 488, 745] {
+            let height = (2079.0 * f64::from(width) / 1488.0).round() as u32;
+            let mini = image::imageops::resize(&large, width, height, image::imageops::Triangle);
+            assert_eq!(place(&mini, &l), expected, "{width}");
         }
     }
 

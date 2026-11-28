@@ -201,11 +201,11 @@ fn battlefield(pos: Option<Pos>) -> Destination {
     }
 }
 
-fn a(z: Zone, sitio: Position) -> Destination {
+fn a(z: Zone, position: Position) -> Destination {
     Destination {
         zone: DestinationZone::Owned(z),
         player: None,
-        position: sitio,
+        position,
     }
 }
 
@@ -213,73 +213,73 @@ fn a(z: Zone, sitio: Position) -> Destination {
 fn every_catalog_action() {
     let mut m = Table::is_new(2);
     // Mover: de la mano al campo, con posición.
-    let oso = m.put_on_battlefield("Bear");
-    assert!(m.zone(ME, Zone::Battlefield).contains(&oso));
-    assert!(m.c(oso).pos.is_some());
+    let bear = m.put_on_battlefield("Bear");
+    assert!(m.zone(ME, Zone::Battlefield).contains(&bear));
+    assert!(m.c(bear).pos.is_some());
     m.do_it(Action::Move {
-        cards: vec![oso],
+        cards: vec![bear],
         to: battlefield(Some(Pos::is_new(5_000, 5_000))),
         how: None,
     });
-    assert_eq!(m.c(oso).pos, Some(Pos::is_new(5_000, 5_000)));
+    assert_eq!(m.c(bear).pos, Some(Pos::is_new(5_000, 5_000)));
     // Girar, boca abajo, cambiar de cara.
     m.do_it(Action::Tap {
-        cards: vec![oso],
+        cards: vec![bear],
         tapped: true,
     });
-    assert!(m.c(oso).tapped);
+    assert!(m.c(bear).tapped);
     m.do_it(Action::FaceDown {
-        cards: vec![oso],
+        cards: vec![bear],
         value: true,
     });
-    assert!(m.c(oso).face_down);
+    assert!(m.c(bear).face_down);
     m.do_it(Action::FaceDown {
-        cards: vec![oso],
+        cards: vec![bear],
         value: false,
     });
-    m.do_it(Action::SwitchFace { card: oso });
-    assert_eq!(m.c(oso).face, 0, "una sola cara: se queda en la 0");
+    m.do_it(Action::SwitchFace { card: bear });
+    assert_eq!(m.c(bear).face, 0, "una sola cara: se queda en la 0");
     // Contadores.
     m.do_it(Action::Counter {
-        cards: vec![oso],
+        cards: vec![bear],
         kind: "+1/+1".into(),
         delta: 2,
     });
-    m.do_it(Action::MultiplyCounters { card: oso, by: 2 });
-    assert_eq!(m.c(oso).counters["+1/+1"], 4);
+    m.do_it(Action::MultiplyCounters { card: bear, by: 2 });
+    assert_eq!(m.c(bear).counters["+1/+1"], 4);
     m.do_it(Action::SetCounter {
-        card: oso,
+        card: bear,
         kind: "+1/+1".into(),
         value: 0,
     });
-    assert!(m.c(oso).counters.is_empty());
+    assert!(m.c(bear).counters.is_empty());
     m.do_it(Action::KeywordCounter {
-        cards: vec![oso],
+        cards: vec![bear],
         keyword: "Flying".into(),
         value: true,
     });
-    assert!(m.c(oso).keywords.contains("Flying"));
+    assert!(m.c(bear).keywords.contains("Flying"));
     m.do_it(Action::Pt {
-        card: oso,
+        card: bear,
         row: PtRow::Fixed,
         value: Some((5, 5)),
     });
     m.do_it(Action::PlusXPlusY {
-        cards: vec![oso],
+        cards: vec![bear],
         x: 2,
         y: 2,
         row: PtRow::UntilEndOfTurn,
     });
-    assert_eq!(m.c(oso).pt.until_end_of_turn, (2, 2));
+    assert_eq!(m.c(bear).pt.until_end_of_turn, (2, 2));
     m.do_it(Action::Label {
-        card: oso,
+        card: bear,
         label: Label {
             text: "Copia".into(),
             color: 2,
         },
         add: true,
     });
-    assert_eq!(m.c(oso).labels.len(), 1);
+    assert_eq!(m.c(bear).labels.len(), 1);
     // Bolitas.
     m.do_it(Action::PutMarker {
         battlefield_of: ME,
@@ -300,57 +300,57 @@ fn every_catalog_action() {
         temporary: true,
         private: true,
     });
-    let nota = m.p().notes[0].id;
+    let note = m.p().notes[0].id;
     m.do_it(Action::EditNote {
-        id: nota,
+        id: note,
         text: "3 de maná".into(),
         temporary: false,
         private: false,
     });
     assert_eq!(m.p().notes[0].text, "3 de maná");
-    m.do_it(Action::RemoveNote { id: nota });
+    m.do_it(Action::RemoveNote { id: note });
     assert!(m.p().notes.is_empty());
     // Soltar varias a la vez: un solo evento, cada una en su punto.
-    let antes = m.p().seq;
-    let otra = m.put_on_battlefield("Bear");
+    let before = m.p().seq;
+    let another = m.put_on_battlefield("Bear");
     m.do_it(Action::Place {
         cards: vec![
             (note_to_place(&m), Pos::is_new(100, 100)),
-            (otra, Pos::is_new(900, 900)),
+            (another, Pos::is_new(900, 900)),
         ],
         player: None,
     });
     assert_eq!(
         m.p().seq,
-        antes + 2,
+        before + 2,
         "un evento para traer el oso y otro para colocar"
     );
-    assert_eq!(m.c(otra).pos, Some(Pos::is_new(900, 900)));
+    assert_eq!(m.c(another).pos, Some(Pos::is_new(900, 900)));
     // Notas atadas a una carta del campo: se sueltan y se vuelven a atar, y
     // se sueltan solas cuando la carta sale del campo.
-    let atada = m.put_on_battlefield("Ring");
+    let attached = m.put_on_battlefield("Ring");
     m.do_it(Action::NoteOnCard {
         text: "+2/+0".into(),
         temporary: false,
         private: false,
-        card: Some(atada),
+        card: Some(attached),
     });
-    let nota = m.p().notes[0].id;
-    assert_eq!(m.p().notes[0].card, Some(atada));
+    let note = m.p().notes[0].id;
+    assert_eq!(m.p().notes[0].card, Some(attached));
     m.do_it(Action::AttachNote {
-        id: nota,
+        id: note,
         card: None,
     });
     assert_eq!(m.p().notes[0].card, None);
     m.do_it(Action::AttachNote {
-        id: nota,
-        card: Some(atada),
+        id: note,
+        card: Some(attached),
     });
     assert_eq!(
         m.how(
             ME,
             Action::AttachNote {
-                id: nota,
+                id: note,
                 card: Some(m.zone(ME, Zone::Library)[0]),
             }
         ),
@@ -358,57 +358,57 @@ fn every_catalog_action() {
         "solo a cartas del campo"
     );
     m.do_it(Action::Move {
-        cards: vec![atada],
+        cards: vec![attached],
         to: a(Zone::Graveyard, Position::Top),
         how: None,
     });
     assert_eq!(m.p().notes[0].card, None, "se suelta al salir del campo");
-    m.do_it(Action::RemoveNote { id: nota });
+    m.do_it(Action::RemoveNote { id: note });
     m.do_it(Action::Move {
-        cards: vec![atada],
+        cards: vec![attached],
         to: battlefield(None),
         how: None,
     });
     // Adjuntar.
-    let anillo = m.put_on_battlefield("Ring");
+    let ring = m.put_on_battlefield("Ring");
     m.do_it(Action::Attach {
-        card: anillo,
-        to: Some(oso),
+        card: ring,
+        to: Some(bear),
     });
-    assert_eq!(m.c(anillo).attached_to, Some(oso));
+    assert_eq!(m.c(ring).attached_to, Some(bear));
     assert_eq!(
         m.how(
             ME,
             Action::Attach {
-                card: oso,
-                to: Some(anillo)
+                card: bear,
+                to: Some(ring)
             }
         ),
         Err(Rejection::NotAllowed),
         "sin ciclos"
     );
     m.do_it(Action::PhaseOut {
-        cards: vec![oso],
+        cards: vec![bear],
         value: true,
     });
     m.do_it(Action::DoesNotUntap {
-        cards: vec![oso],
+        cards: vec![bear],
         value: true,
     });
     m.do_it(Action::Highlight {
-        cards: vec![oso],
+        cards: vec![bear],
         color: Some(1),
     });
-    assert!(m.c(oso).phased_out && m.c(oso).does_not_untap && m.c(oso).highlighted == Some(1));
+    assert!(m.c(bear).phased_out && m.c(bear).does_not_untap && m.c(bear).highlighted == Some(1));
     // Copia ficha.
-    let antes = m.zone(ME, Zone::Battlefield).len();
-    m.do_it(Action::TokenCopy { cards: vec![oso] });
-    let copia = *m.zone(ME, Zone::Battlefield).last().unwrap();
-    assert_eq!(m.zone(ME, Zone::Battlefield).len(), antes + 1);
-    assert!(m.c(copia).is_token && m.c(copia).copy_of == Some(oso));
+    let before = m.zone(ME, Zone::Battlefield).len();
+    m.do_it(Action::TokenCopy { cards: vec![bear] });
+    let copy = *m.zone(ME, Zone::Battlefield).last().unwrap();
+    assert_eq!(m.zone(ME, Zone::Battlefield).len(), before + 1);
+    assert!(m.c(copy).is_token && m.c(copy).copy_of == Some(bear));
     // Habilidad a la pila y resolverla: desaparece.
     m.do_it(Action::AbilityOnStack {
-        card: oso,
+        card: bear,
         text: "Tap: draw".into(),
     });
     let h = *m
@@ -423,7 +423,7 @@ fn every_catalog_action() {
     assert!(!m.p().cards.contains_key(&h));
     // Flechas.
     m.do_it(Action::Arrow {
-        from: Endpoint::Card(oso),
+        from: Endpoint::Card(bear),
         to: Endpoint::Player(OTHER),
         kind: ArrowKind::Attack,
     });
@@ -431,52 +431,52 @@ fn every_catalog_action() {
     m.do_it(Action::RemoveArrows { from: None });
     assert!(m.p().arrows.is_empty());
     // Quitar una sola (v7): la de ataque al otro se va y la de objetivo se queda.
-    for tipo in [ArrowKind::Attack, ArrowKind::Target] {
+    for kind in [ArrowKind::Attack, ArrowKind::Target] {
         m.do_it(Action::Arrow {
-            from: Endpoint::Card(oso),
+            from: Endpoint::Card(bear),
             to: Endpoint::Player(OTHER),
-            kind: tipo,
+            kind,
         });
     }
     m.do_it(Action::RemoveArrow {
-        from: Endpoint::Card(oso),
+        from: Endpoint::Card(bear),
         to: Endpoint::Player(OTHER),
         kind: ArrowKind::Attack,
     });
     assert_eq!(m.p().arrows.len(), 1);
     assert_eq!(m.p().arrows[0].kind, ArrowKind::Target);
     // La de otro no se toca, y una que ya no está se rechaza sin cambiar nada.
-    let ajena = Action::RemoveArrow {
-        from: Endpoint::Card(oso),
+    let foreign = Action::RemoveArrow {
+        from: Endpoint::Card(bear),
         to: Endpoint::Player(OTHER),
         kind: ArrowKind::Target,
     };
-    assert_eq!(m.how(OTHER, ajena), Err(Rejection::NotFound));
+    assert_eq!(m.how(OTHER, foreign), Err(Rejection::NotFound));
     assert_eq!(m.p().arrows.len(), 1);
     m.do_it(Action::RemoveArrows { from: None });
     // El tapete (v8): su prueba entera va aparte.
     m.do_it(Action::ChangePlaymat { playmat: None });
     // Dar el control: al campo del otro, sigue siendo mía.
     m.do_it(Action::GiveControl {
-        cards: vec![copia],
+        cards: vec![copy],
         to: OTHER,
     });
-    assert!(m.zone(OTHER, Zone::Battlefield).contains(&copia));
-    assert_eq!(m.c(copia).controller, OTHER);
+    assert!(m.zone(OTHER, Zone::Battlefield).contains(&copy));
+    assert_eq!(m.c(copy).controller, OTHER);
     // Tomar el control: vuelve al campo de quien la toma.
     m.do_it(Action::TakeControl {
-        cards: vec![copia],
+        cards: vec![copy],
         until_end_of_turn: false,
     });
-    assert!(m.zone(ME, Zone::Battlefield).contains(&copia));
-    assert_eq!(m.c(copia).controller, ME);
+    assert!(m.zone(ME, Zone::Battlefield).contains(&copy));
+    assert_eq!(m.c(copy).controller, ME);
     // Por otro jugador: que robe una; y mirar su mano.
-    let suya = m.zone(OTHER, Zone::Hand).len();
+    let theirs = m.zone(OTHER, Zone::Hand).len();
     m.do_it(Action::PerPlayer {
         player: OTHER,
         action: Box::new(Action::Draw { n: 1 }),
     });
-    assert_eq!(m.zone(OTHER, Zone::Hand).len(), suya + 1);
+    assert_eq!(m.zone(OTHER, Zone::Hand).len(), theirs + 1);
     m.do_it(Action::LookAtHand {
         from: OTHER,
         value: true,
@@ -486,18 +486,14 @@ fn every_catalog_action() {
         value: false,
     });
     // Enseñar una carta de la mano a todos y taparla.
-    let ensenada = m.zone(ME, Zone::Hand)[0];
-    m.do_it(Action::ShowEveryone {
-        cards: vec![ensenada],
-    });
-    m.do_it(Action::StopShowing {
-        cards: vec![ensenada],
-    });
+    let shown = m.zone(ME, Zone::Hand)[0];
+    m.do_it(Action::ShowEveryone { cards: vec![shown] });
+    m.do_it(Action::StopShowing { cards: vec![shown] });
 
     // ── Biblioteca ──
-    let mano = m.zone(ME, Zone::Hand).len();
+    let hand = m.zone(ME, Zone::Hand).len();
     m.do_it(Action::Draw { n: 2 });
-    assert_eq!(m.zone(ME, Zone::Hand).len(), mano + 2);
+    assert_eq!(m.zone(ME, Zone::Hand).len(), hand + 2);
     m.do_it(Action::Mill { n: 2 });
     assert_eq!(m.zone(ME, Zone::Graveyard).len(), 2);
     m.do_it(Action::Manifest { n: 1 });
@@ -514,24 +510,26 @@ fn every_catalog_action() {
         n: 3,
         from_side: Side::Top,
     });
-    let tres: Vec<CardId> = m.zone(ME, Zone::Library)[..3].to_vec();
-    assert!(tres.iter().all(|c| m.c(*c).view_for.includes(Some(ME), ME)));
+    let three: Vec<CardId> = m.zone(ME, Zone::Library)[..3].to_vec();
+    assert!(three
+        .iter()
+        .all(|c| m.c(*c).view_for.includes(Some(ME), ME)));
     m.do_it(Action::Reorder {
         from: ME,
-        top: vec![tres[2], tres[1]],
-        bottom: vec![tres[0]],
+        top: vec![three[2], three[1]],
+        bottom: vec![three[0]],
         graveyard: vec![],
         exile: vec![],
     });
     let lib = m.zone(ME, Zone::Library);
-    assert_eq!(&lib[..2], &[tres[2], tres[1]]);
-    assert_eq!(*lib.last().unwrap(), tres[0]);
+    assert_eq!(&lib[..2], &[three[2], three[1]]);
+    assert_eq!(*lib.last().unwrap(), three[0]);
     m.do_it(Action::RevealTop { n: 1 });
-    let arriba = m.zone(ME, Zone::Library)[0];
-    assert_eq!(m.c(arriba).view_for, Visibility::Everyone);
+    let top = m.zone(ME, Zone::Library)[0];
+    assert_eq!(m.c(top).view_for, Visibility::Everyone);
     m.do_it(Action::HideTop { n: 1 });
     assert_eq!(
-        m.c(arriba).view_for,
+        m.c(top).view_for,
         Visibility::Nobody,
         "deja de estar revelada"
     );
@@ -545,19 +543,19 @@ fn every_catalog_action() {
         },
         stop_after: 1,
     });
-    let reveladas: Vec<CardId> = m
+    let revealed: Vec<CardId> = m
         .zone(ME, Zone::Library)
         .into_iter()
         .take_while(|c| m.c(*c).view_for == Visibility::Everyone)
         .collect();
-    assert!(!m.c(*reveladas.last().unwrap()).origin.info.is_land);
-    let (ultima, resto) = reveladas.split_last().unwrap();
+    assert!(!m.c(*revealed.last().unwrap()).origin.info.is_land);
+    let (last, rest) = revealed.split_last().unwrap();
     m.do_it(Action::ResolveDig {
-        chosen: vec![(*ultima, a(Zone::Hand, Position::Top))],
-        rest: resto.to_vec(),
+        chosen: vec![(*last, a(Zone::Hand, Position::Top))],
+        rest: rest.to_vec(),
         to: DigRest::BottomRandom,
     });
-    assert!(m.zone(ME, Zone::Hand).contains(ultima));
+    assert!(m.zone(ME, Zone::Hand).contains(last));
     m.do_it(Action::Search { from: ME });
     assert!(m
         .zone(ME, Zone::Library)
@@ -570,9 +568,9 @@ fn every_catalog_action() {
         .zone(ME, Zone::Library)
         .iter()
         .all(|c| m.c(*c).view_for == Visibility::Nobody));
-    let mano = m.zone(ME, Zone::Hand).len();
+    let hand = m.zone(ME, Zone::Hand).len();
     m.do_it(Action::Wheel { draw: None });
-    assert_eq!(m.zone(ME, Zone::Hand).len(), mano);
+    assert_eq!(m.zone(ME, Zone::Hand).len(), hand);
 
     // ── Campo entero ──
     m.do_it(Action::UntapAll);
@@ -583,15 +581,12 @@ fn every_catalog_action() {
         pile: true,
         pos: None,
     });
-    let monton = *m.zone(ME, Zone::Battlefield).last().unwrap();
-    assert_eq!(m.c(monton).amount, 5);
-    m.do_it(Action::TakeFromPile { pile: monton, n: 2 });
-    assert_eq!(m.c(monton).amount, 3);
-    m.do_it(Action::SwapPile {
-        pile: monton,
-        delta: 4,
-    });
-    assert_eq!(m.c(monton).amount, 7);
+    let pile = *m.zone(ME, Zone::Battlefield).last().unwrap();
+    assert_eq!(m.c(pile).amount, 5);
+    m.do_it(Action::TakeFromPile { pile, n: 2 });
+    assert_eq!(m.c(pile).amount, 3);
+    m.do_it(Action::SwapPile { pile, delta: 4 });
+    assert_eq!(m.c(pile).amount, 7);
     m.do_it(Action::CreateToken {
         from: TokenSource::Free {
             name: "Soldier".into(),
@@ -603,19 +598,19 @@ fn every_catalog_action() {
         pile: false,
         pos: None,
     });
-    let soldados: Vec<CardId> = m
+    let soldiers: Vec<CardId> = m
         .zone(ME, Zone::Battlefield)
         .into_iter()
         .rev()
         .take(2)
         .collect();
     m.do_it(Action::Pile {
-        cards: soldados.clone(),
+        cards: soldiers.clone(),
     });
-    assert_eq!(m.c(soldados[0]).amount, 2);
-    assert!(!m.p().cards.contains_key(&soldados[1]));
-    m.do_it(Action::Detach { pile: soldados[0] });
-    assert_eq!(m.c(soldados[0]).amount, 1);
+    assert_eq!(m.c(soldiers[0]).amount, 2);
+    assert!(!m.p().cards.contains_key(&soldiers[1]));
+    m.do_it(Action::Detach { pile: soldiers[0] });
+    assert_eq!(m.c(soldiers[0]).amount, 1);
 
     // ── Jugadores ──
     m.do_it(Action::Life {
@@ -635,13 +630,13 @@ fn every_catalog_action() {
         player: OTHER,
         delta: 3,
     });
-    let yusri_otro = m.zone(OTHER, Zone::Command)[0];
+    let yusri_other = m.zone(OTHER, Zone::Command)[0];
     m.do_it(Action::CommanderDamage {
         player: ME,
-        commander: yusri_otro,
+        commander: yusri_other,
         delta: 5,
     });
-    assert_eq!(m.p().player(ME).unwrap().commander_damage[&yusri_otro], 5);
+    assert_eq!(m.p().player(ME).unwrap().commander_damage[&yusri_other], 5);
     assert_eq!(m.p().player(ME).unwrap().life, 38);
     m.do_it(Action::PlayerCounter {
         player: ME,
@@ -684,16 +679,16 @@ fn every_catalog_action() {
         value: true,
     });
     m.do_it(Action::RevealHand { value: true });
-    let en_mano = m.zone(ME, Zone::Hand)[0];
+    let in_hand = m.zone(ME, Zone::Hand)[0];
     m.do_it(Action::RevealTo {
-        cards: vec![en_mano],
+        cards: vec![in_hand],
         to: vec![OTHER],
     });
     m.do_it(Action::PlayFaceDown {
-        card: en_mano,
+        card: in_hand,
         pos: None,
     });
-    assert!(m.c(en_mano).face_down);
+    assert!(m.c(in_hand).face_down);
     m.do_it(Action::Discard {
         mode: DiscardMode::Random(1),
     });
@@ -750,7 +745,7 @@ fn every_catalog_action() {
     // ── Exilio, cementerio ──
     m.do_it(Action::Group {
         cards: vec![ex],
-        under: Some(oso),
+        under: Some(bear),
     });
     m.do_it(Action::RandomFrom {
         zone: Zone::Graveyard,
@@ -800,7 +795,7 @@ fn every_catalog_action() {
         },
     });
     assert!(m.p().end.is_some());
-    let mut hechas = m.made.clone();
+    let mut made = m.made.clone();
 
     // Lo del solitario y Planechase/Archenemy, en su mesa.
     let mut s = Table::is_new(1);
@@ -815,19 +810,19 @@ fn every_catalog_action() {
     s.do_it(Action::GhostPoison { delta: -5 });
     assert_eq!(s.p().ghost.as_ref().unwrap().poison, 0, "nunca negativo");
     s.do_it(Action::GhostPoison { delta: 2 });
-    let atacante = s.zone(ME, Zone::Command)[0];
+    let attacker = s.zone(ME, Zone::Command)[0];
     s.do_it(Action::Arrow {
-        from: Endpoint::Card(atacante),
+        from: Endpoint::Card(attacker),
         to: Endpoint::Ghost,
         kind: ArrowKind::Attack,
     });
     assert_eq!(s.p().arrows.last().unwrap().to, Endpoint::Ghost);
     // Los otros rivales imaginados: cada uno con su cuenta, aparte del primero.
-    let primero = s.p().ghost.clone();
+    let first = s.p().ghost.clone();
     s.do_it(Action::AddGhost);
     s.do_it(Action::AddGhost);
-    let inicial = s.p().options.starting_life;
-    assert_eq!(s.p().extra_ghosts[1].life, inicial);
+    let initial = s.p().options.starting_life;
+    assert_eq!(s.p().extra_ghosts[1].life, initial);
     s.do_it(Action::OtherGhostLife {
         ghost: 1,
         delta: -4,
@@ -835,13 +830,13 @@ fn every_catalog_action() {
     s.do_it(Action::OtherGhostPoison { ghost: 1, delta: 2 });
     s.do_it(Action::OtherGhostCommanderDamage {
         ghost: 1,
-        commander: atacante,
+        commander: attacker,
         delta: 3,
     });
     let f = &s.p().extra_ghosts[1];
-    assert_eq!((f.life, f.poison), (inicial - 7, 2));
-    assert_eq!(s.p().extra_ghosts[0].life, inicial);
-    assert_eq!(s.p().ghost, primero, "el primero no se entera");
+    assert_eq!((f.life, f.poison), (initial - 7, 2));
+    assert_eq!(s.p().extra_ghosts[0].life, initial);
+    assert_eq!(s.p().ghost, first, "el primero no se entera");
     assert_eq!(
         s.how(
             ME,
@@ -854,26 +849,26 @@ fn every_catalog_action() {
     );
     // Quitar uno se lleva sus flechas y las de los de detrás siguen a quien apuntaban.
     s.do_it(Action::Arrow {
-        from: Endpoint::Card(atacante),
+        from: Endpoint::Card(attacker),
         to: Endpoint::OtherGhost(0),
         kind: ArrowKind::Attack,
     });
     s.do_it(Action::Arrow {
-        from: Endpoint::Card(atacante),
+        from: Endpoint::Card(attacker),
         to: Endpoint::OtherGhost(1),
         kind: ArrowKind::Attack,
     });
     s.do_it(Action::RemoveGhost { ghost: 0 });
     assert_eq!(s.p().extra_ghosts.len(), 1);
     assert_eq!(s.p().extra_ghosts[0].poison, 2);
-    let a_otros: Vec<Endpoint> = s
+    let to_others: Vec<Endpoint> = s
         .p()
         .arrows
         .iter()
         .map(|f| f.to)
         .filter(|a| matches!(a, Endpoint::OtherGhost(_)))
         .collect();
-    assert_eq!(a_otros, [Endpoint::OtherGhost(0)]);
+    assert_eq!(to_others, [Endpoint::OtherGhost(0)]);
     assert_eq!(
         s.how(ME, Action::RemoveGhost { ghost: 1 }),
         Err(Rejection::NotFound)
@@ -901,12 +896,12 @@ fn every_catalog_action() {
     );
     s.made.insert("DecidirSparring");
     s.do_it(Action::Concede);
-    hechas.extend(s.made);
+    made.extend(s.made);
     // Planos y planes: una partida con ellos.
     let mut cfg = config(1);
     cfg.variants.planechase = true;
-    for (i, nom) in ["Plano A", "Plano B"].iter().enumerate() {
-        let mut o = origin(nom, "Plane — X", 0);
+    for (i, name_text) in ["Plano A", "Plano B"].iter().enumerate() {
+        let mut o = origin(name_text, "Plane — X", 0);
         o.deck_card = format!("pl{i}");
         cfg.players[0]
             .library_zone
@@ -935,27 +930,27 @@ fn every_catalog_action() {
     pc.do_it(Action::Mulligan);
     assert_eq!(pc.p().player(ME).unwrap().mulligans, 1);
     pc.do_it(Action::KeepHand { to_bottom: vec![] });
-    let activo = pc
+    let active = pc
         .p()
         .zone(&ZoneRef::common(SharedZone::ActivePlane))
         .to_vec();
-    assert_eq!(activo.len(), 1);
+    assert_eq!(active.len(), 1);
     pc.do_it(Action::Planeswalk);
     assert_ne!(
         pc.p().zone(&ZoneRef::common(SharedZone::ActivePlane)),
-        activo
+        active
     );
     pc.do_it(Action::SetInMotion);
     let plan = pc.zone(ME, Zone::OngoingSchemes)[0];
     pc.do_it(Action::AbandonScheme { card: plan });
-    hechas.extend(pc.made.clone());
+    made.extend(pc.made.clone());
     // Reiniciar lo hace la sesión: el motor lo rechaza.
     assert_eq!(pc.how(ME, Action::Restart), Err(Rejection::NotAllowed));
-    hechas.insert("Reiniciar");
+    made.insert("Reiniciar");
 
-    let todas: BTreeSet<&str> = ALL.iter().copied().collect();
-    let faltan: Vec<_> = todas.difference(&hechas).collect();
-    assert!(faltan.is_empty(), "acciones sin probar: {faltan:?}");
+    let all: BTreeSet<&str> = ALL.iter().copied().collect();
+    let missing: Vec<_> = all.difference(&made).collect();
+    assert!(missing.is_empty(), "acciones sin probar: {missing:?}");
 }
 
 const ALL: &[&str] = &[
@@ -1075,7 +1070,7 @@ const ALL: &[&str] = &[
 
 #[test]
 fn every_action_round_trips_through_json() {
-    let ejemplos = vec![
+    let examples = vec![
         Action::Move {
             cards: vec![CardId(1)],
             to: battlefield(Some(Pos::is_new(1, 2))),
@@ -1105,7 +1100,7 @@ fn every_action_round_trips_through_json() {
         },
         Action::Undo { until: Some(4) },
     ];
-    for a in ejemplos {
+    for a in examples {
         let j = serde_json::to_string(&a).unwrap();
         assert_eq!(serde_json::from_str::<Action>(&j).unwrap(), a, "{j}");
     }
@@ -1115,9 +1110,9 @@ fn every_action_round_trips_through_json() {
 #[test]
 fn cards_controlled_by_others_return_to_owner_when_drawn() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     m.do_it(Action::GiveControl {
-        cards: vec![oso],
+        cards: vec![bear],
         to: OTHER,
     });
     m.do_it(Action::PassTurn);
@@ -1125,26 +1120,26 @@ fn cards_controlled_by_others_return_to_owner_when_drawn() {
     m.how(
         OTHER,
         Action::Move {
-            cards: vec![oso],
+            cards: vec![bear],
             to: a(Zone::Hand, Position::Top),
             how: None,
         },
     )
     .unwrap();
-    assert!(m.zone(ME, Zone::Hand).contains(&oso));
-    assert_eq!(m.c(oso).controller, ME);
+    assert!(m.zone(ME, Zone::Hand).contains(&bear));
+    assert_eq!(m.c(bear).controller, ME);
 }
 
 #[test]
 fn without_permission_others_things_are_untouched() {
     // Lo oculto de otro (su mano) no se toca mientras no se ve.
     let mut m = Table::is_new(2);
-    let suya = m.zone(OTHER, Zone::Hand)[0];
+    let theirs = m.zone(OTHER, Zone::Hand)[0];
     assert_eq!(
         m.how(
             ME,
             Action::Move {
-                cards: vec![suya],
+                cards: vec![theirs],
                 to: battlefield(None),
                 how: None
             }
@@ -1157,11 +1152,11 @@ fn without_permission_others_things_are_untouched() {
         value: true,
     });
     m.do_it(Action::Move {
-        cards: vec![suya],
+        cards: vec![theirs],
         to: a(Zone::Graveyard, Position::Top),
         how: None,
     });
-    assert!(m.zone(OTHER, Zone::Graveyard).contains(&suya));
+    assert!(m.zone(OTHER, Zone::Graveyard).contains(&theirs));
     // Mirar su biblioteca también se puede (Gonti, Bribery…).
     m.do_it(Action::Look {
         from: OTHER,
@@ -1178,38 +1173,38 @@ fn without_permission_others_things_are_untouched() {
 #[test]
 fn what_is_visible_is_for_everyone() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     // El otro gira mi criatura, le pone contadores y la manda a mi mano.
-    for accion in [
+    for action in [
         Action::Tap {
-            cards: vec![oso],
+            cards: vec![bear],
             tapped: true,
         },
         Action::Counter {
-            cards: vec![oso],
+            cards: vec![bear],
             kind: "-1/-1".into(),
             delta: 1,
         },
     ] {
-        m.how(OTHER, accion).unwrap();
+        m.how(OTHER, action).unwrap();
     }
-    assert!(m.c(oso).tapped);
+    assert!(m.c(bear).tapped);
     // Y la copia que hace de ella es suya (Clone).
-    m.how(OTHER, Action::TokenCopy { cards: vec![oso] })
+    m.how(OTHER, Action::TokenCopy { cards: vec![bear] })
         .unwrap();
-    let copia = *m.zone(OTHER, Zone::Battlefield).last().unwrap();
-    assert_eq!(m.c(copia).controller, OTHER);
+    let copy = *m.zone(OTHER, Zone::Battlefield).last().unwrap();
+    assert_eq!(m.c(copy).controller, OTHER);
     m.how(
         OTHER,
         Action::Move {
-            cards: vec![oso],
+            cards: vec![bear],
             to: a(Zone::Hand, Position::Top),
             how: None,
         },
     )
     .unwrap();
     assert!(
-        m.zone(ME, Zone::Hand).contains(&oso),
+        m.zone(ME, Zone::Hand).contains(&bear),
         "a la mano de su dueño"
     );
 }
@@ -1217,21 +1212,21 @@ fn what_is_visible_is_for_everyone() {
 #[test]
 fn on_behalf_of_another_player() {
     let mut m = Table::is_new(2);
-    let por = |accion: Action| Action::PerPlayer {
+    let by = |action: Action| Action::PerPlayer {
         player: OTHER,
-        action: Box::new(accion),
+        action: Box::new(action),
     };
     let lib = m.zone(OTHER, Zone::Library).len();
-    m.do_it(por(Action::Mill { n: 2 }));
+    m.do_it(by(Action::Mill { n: 2 }));
     assert_eq!(m.zone(OTHER, Zone::Library).len(), lib - 2);
     assert_eq!(m.zone(OTHER, Zone::Graveyard).len(), 2);
     // Bojuka Bog: exiliar su cementerio.
-    m.do_it(por(Action::ExileAll {
+    m.do_it(by(Action::ExileAll {
         zone: Zone::Graveyard,
     }));
     assert!(m.zone(OTHER, Zone::Graveyard).is_empty());
     // Una ficha para él (Beast Within, Forbidden Orchard…).
-    m.do_it(por(Action::CreateToken {
+    m.do_it(by(Action::CreateToken {
         from: TokenSource::Free {
             name: "Beast".into(),
             power: Some("3".into()),
@@ -1242,20 +1237,20 @@ fn on_behalf_of_another_player() {
         pile: false,
         pos: None,
     }));
-    let ficha = *m.zone(OTHER, Zone::Battlefield).last().unwrap();
-    assert_eq!(m.c(ficha).controller, OTHER);
+    let token = *m.zone(OTHER, Zone::Battlefield).last().unwrap();
+    assert_eq!(m.c(token).controller, OTHER);
     // Descarte al azar (Hymn to Tourach).
-    let mano = m.zone(OTHER, Zone::Hand).len();
-    m.do_it(por(Action::Discard {
+    let hand = m.zone(OTHER, Zone::Hand).len();
+    m.do_it(by(Action::Discard {
         mode: DiscardMode::Random(1),
     }));
-    assert_eq!(m.zone(OTHER, Zone::Hand).len(), mano - 1);
+    assert_eq!(m.zone(OTHER, Zone::Hand).len(), hand - 1);
     // Lo del turno no se hace por nadie.
-    assert_eq!(m.how(ME, por(Action::PassTurn)), Err(Rejection::NotAllowed));
+    assert_eq!(m.how(ME, by(Action::PassTurn)), Err(Rejection::NotAllowed));
     // Revelar la de arriba de otro, sí; taparle la que él enseña, no.
-    m.do_it(por(Action::RevealTop { n: 1 }));
+    m.do_it(by(Action::RevealTop { n: 1 }));
     assert_eq!(
-        m.how(ME, por(Action::HideTop { n: 1 })),
+        m.how(ME, by(Action::HideTop { n: 1 })),
         Err(Rejection::NotPermitted)
     );
     // Su dueño sí la deja de revelar.
@@ -1265,62 +1260,62 @@ fn on_behalf_of_another_player() {
 #[test]
 fn leaving_the_battlefield_clears_state_and_tokens_vanish() {
     let mut m = Table::is_new(1);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     m.do_it(Action::Counter {
-        cards: vec![oso],
+        cards: vec![bear],
         kind: "+1/+1".into(),
         delta: 1,
     });
     m.do_it(Action::Tap {
-        cards: vec![oso],
+        cards: vec![bear],
         tapped: true,
     });
-    m.do_it(Action::TokenCopy { cards: vec![oso] });
-    let ficha = *m.zone(ME, Zone::Battlefield).last().unwrap();
+    m.do_it(Action::TokenCopy { cards: vec![bear] });
+    let token = *m.zone(ME, Zone::Battlefield).last().unwrap();
     m.do_it(Action::Move {
-        cards: vec![oso, ficha],
+        cards: vec![bear, token],
         to: a(Zone::Graveyard, Position::Top),
         how: None,
     });
-    let c = m.c(oso);
+    let c = m.c(bear);
     assert!(!c.tapped && c.counters.is_empty() && c.pos.is_none());
-    assert!(!m.p().cards.contains_key(&ficha));
-    assert_eq!(m.zone(ME, Zone::Graveyard), vec![oso]);
+    assert!(!m.p().cards.contains_key(&token));
+    assert_eq!(m.zone(ME, Zone::Graveyard), vec![bear]);
 }
 
 #[test]
 fn removing_extra_commander_damage_only_restores_logged() {
     let mut m = Table::is_new(2);
-    let de_otro = m.zone(OTHER, Zone::Command)[0];
-    let vida = m.p().player(ME).unwrap().life;
+    let of_other = m.zone(OTHER, Zone::Command)[0];
+    let life = m.p().player(ME).unwrap().life;
     m.do_it(Action::CommanderDamage {
         player: ME,
-        commander: de_otro,
+        commander: of_other,
         delta: 3,
     });
-    assert_eq!(m.p().player(ME).unwrap().life, vida - 3);
+    assert_eq!(m.p().player(ME).unwrap().life, life - 3);
     m.do_it(Action::CommanderDamage {
         player: ME,
-        commander: de_otro,
+        commander: of_other,
         delta: -5,
     });
-    let yo = m.p().player(ME).unwrap();
-    assert!(yo.commander_damage.is_empty());
-    assert_eq!(yo.life, vida, "recupera los 3 que había, no 5");
+    let me = m.p().player(ME).unwrap();
+    assert!(me.commander_damage.is_empty());
+    assert_eq!(me.life, life, "recupera los 3 que había, no 5");
     // Sin nada apuntado, quitar no cambia la vida.
     m.do_it(Action::CommanderDamage {
         player: ME,
-        commander: de_otro,
+        commander: of_other,
         delta: -4,
     });
-    assert_eq!(m.p().player(ME).unwrap().life, vida);
+    assert_eq!(m.p().player(ME).unwrap().life, life);
 }
 
 #[test]
 fn same_for_ghost_commander_damage() {
     let mut m = Table::is_new(1);
     let yusri = m.zone(ME, Zone::Command)[0];
-    let vida = m.p().ghost.as_ref().unwrap().life;
+    let life = m.p().ghost.as_ref().unwrap().life;
     m.do_it(Action::GhostCommanderDamage {
         commander: yusri,
         delta: 3,
@@ -1331,31 +1326,31 @@ fn same_for_ghost_commander_damage() {
     });
     let f = m.p().ghost.as_ref().unwrap();
     assert!(f.commander_damage.is_empty());
-    assert_eq!(f.life, vida);
+    assert_eq!(f.life, life);
 }
 
 #[test]
 fn card_put_on_top_is_drawn_next_until_shuffle() {
     let mut m = Table::is_new(1);
     // Un tutor: una carta cualquiera de la biblioteca, arriba.
-    let elegida = m.zone(ME, Zone::Library)[7];
+    let chosen = m.zone(ME, Zone::Library)[7];
     m.do_it(Action::Move {
-        cards: vec![elegida],
+        cards: vec![chosen],
         to: a(Zone::Library, Position::Top),
         how: None,
     });
-    assert_eq!(m.zone(ME, Zone::Library)[0], elegida);
+    assert_eq!(m.zone(ME, Zone::Library)[0], chosen);
     m.do_it(Action::Draw { n: 1 });
-    assert_eq!(m.zone(ME, Zone::Hand).last(), Some(&elegida));
+    assert_eq!(m.zone(ME, Zone::Hand).last(), Some(&chosen));
     // Robada por error: vuelve arriba y es la que se roba otra vez.
     m.do_it(Action::Move {
-        cards: vec![elegida],
+        cards: vec![chosen],
         to: a(Zone::Library, Position::Top),
         how: None,
     });
-    assert_eq!(m.zone(ME, Zone::Library)[0], elegida);
+    assert_eq!(m.zone(ME, Zone::Library)[0], chosen);
     m.do_it(Action::Draw { n: 1 });
-    assert_eq!(m.zone(ME, Zone::Hand).last(), Some(&elegida));
+    assert_eq!(m.zone(ME, Zone::Hand).last(), Some(&chosen));
     // Con varias a la vez, la última de la lista queda arriba del todo.
     let lib = m.zone(ME, Zone::Library);
     let (x, y) = (lib[3], lib[4]);
@@ -1374,76 +1369,76 @@ fn assists_on_pass_turn_and_counters_on_enter() {
     assert_eq!(m.c(pw).counters.get("loyalty"), Some(&3));
     let saga = m.put_on_battlefield("Saga");
     assert_eq!(m.c(saga).counters.get("lore"), Some(&1));
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     m.do_it(Action::Tap {
-        cards: vec![oso],
+        cards: vec![bear],
         tapped: true,
     });
     m.do_it(Action::PlusXPlusY {
-        cards: vec![oso],
+        cards: vec![bear],
         x: 1,
         y: 1,
         row: PtRow::UntilEndOfTurn,
     });
-    let mano_otro = m.zone(OTHER, Zone::Hand).len();
+    let other_hand = m.zone(OTHER, Zone::Hand).len();
     m.do_it(Action::PassTurn);
-    assert_eq!(m.c(oso).pt.until_end_of_turn, (0, 0));
+    assert_eq!(m.c(bear).pt.until_end_of_turn, (0, 0));
     assert_eq!(
         m.zone(OTHER, Zone::Hand).len(),
-        mano_otro + 1,
+        other_hand + 1,
         "roba al empezar"
     );
-    assert!(m.c(oso).tapped, "lo mío no se endereza en su turno");
+    assert!(m.c(bear).tapped, "lo mío no se endereza en su turno");
     m.how(OTHER, Action::PassTurn).unwrap();
-    assert!(!m.c(oso).tapped, "se endereza en el mío");
+    assert!(!m.c(bear).tapped, "se endereza en el mío");
     assert_eq!(m.p().turn.round, 2);
 }
 
 #[test]
 fn temporary_counters_are_lost_on_pass_turn() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
-    for tipo in ["~mana-R", "+1/+1", "~lealtad"] {
+    let bear = m.put_on_battlefield("Bear");
+    for kind in ["~mana-R", "+1/+1", "~lealtad"] {
         m.do_it(Action::Counter {
-            cards: vec![oso],
-            kind: tipo.into(),
+            cards: vec![bear],
+            kind: kind.into(),
             delta: 3,
         });
     }
     // Se editan como cualquier otro: fijar el valor y dejarlo en 0 lo quita.
     m.do_it(Action::SetCounter {
-        card: oso,
+        card: bear,
         kind: "~mana-R".into(),
         value: 1,
     });
-    assert_eq!(m.c(oso).counters["~mana-R"], 1);
+    assert_eq!(m.c(bear).counters["~mana-R"], 1);
     m.do_it(Action::SetCounter {
-        card: oso,
+        card: bear,
         kind: "~lealtad".into(),
         value: 0,
     });
-    assert!(!m.c(oso).counters.contains_key("~lealtad"));
-    for palabra in ["~Flying", "Haste"] {
+    assert!(!m.c(bear).counters.contains_key("~lealtad"));
+    for keyword in ["~Flying", "Haste"] {
         m.do_it(Action::KeywordCounter {
-            cards: vec![oso],
-            keyword: palabra.into(),
+            cards: vec![bear],
+            keyword: keyword.into(),
             value: true,
         });
     }
     m.do_it(Action::PassTurn);
     assert!(
-        !m.c(oso).counters.contains_key("~mana-R"),
+        !m.c(bear).counters.contains_key("~mana-R"),
         "el temporal no sobrevive al fin del turno"
     );
-    assert_eq!(m.c(oso).counters["+1/+1"], 3, "el permanente sí");
-    assert!(!m.c(oso).keywords.contains("~Flying"));
-    assert!(m.c(oso).keywords.contains("Haste"));
+    assert_eq!(m.c(bear).counters["+1/+1"], 3, "el permanente sí");
+    assert!(!m.c(bear).keywords.contains("~Flying"));
+    assert!(m.c(bear).keywords.contains("Haste"));
 }
 
-fn with_counter(m: &mut Table, id: CardId, tipo: &str, delta: i32) {
+fn with_counter(m: &mut Table, id: CardId, kind: &str, delta: i32) {
     m.do_it(Action::Counter {
         cards: vec![id],
-        kind: tipo.into(),
+        kind: kind.into(),
         delta,
     });
 }
@@ -1451,23 +1446,23 @@ fn with_counter(m: &mut Table, id: CardId, tipo: &str, delta: i32) {
 #[test]
 fn giving_control_keeps_counters_and_attachments() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
-    let espada = m.put_on_battlefield("Forest");
-    let bicho = m.put_on_battlefield("Bear");
-    with_counter(&mut m, oso, "+1/+1", 3);
-    with_counter(&mut m, espada, "oil", 2);
+    let bear = m.put_on_battlefield("Bear");
+    let sword = m.put_on_battlefield("Forest");
+    let critter = m.put_on_battlefield("Bear");
+    with_counter(&mut m, bear, "+1/+1", 3);
+    with_counter(&mut m, sword, "oil", 2);
     m.do_it(Action::Attach {
-        card: espada,
-        to: Some(oso),
+        card: sword,
+        to: Some(bear),
     });
     m.do_it(Action::Pile {
-        cards: vec![oso, bicho],
+        cards: vec![bear, critter],
     });
     m.do_it(Action::GiveControl {
-        cards: vec![oso],
+        cards: vec![bear],
         to: OTHER,
     });
-    for id in [oso, espada, bicho] {
+    for id in [bear, sword, critter] {
         assert!(
             m.zone(OTHER, Zone::Battlefield).contains(&id),
             "{id:?} en su campo"
@@ -1475,38 +1470,42 @@ fn giving_control_keeps_counters_and_attachments() {
         assert!(!m.zone(ME, Zone::Battlefield).contains(&id));
         assert_eq!(m.c(id).controller, OTHER);
     }
-    assert_eq!(m.c(oso).counters["+1/+1"], 3, "sus contadores van con ella");
-    assert_eq!(m.c(espada).counters["oil"], 2, "y los del equipo");
-    assert_eq!(m.c(espada).attached_to, Some(oso), "sigue adjunto");
-    assert_eq!(m.c(bicho).grouped_under, Some(oso), "y amontonado");
+    assert_eq!(
+        m.c(bear).counters["+1/+1"],
+        3,
+        "sus contadores van con ella"
+    );
+    assert_eq!(m.c(sword).counters["oil"], 2, "y los del equipo");
+    assert_eq!(m.c(sword).attached_to, Some(bear), "sigue adjunto");
+    assert_eq!(m.c(critter).grouped_under, Some(bear), "y amontonado");
     // El dueño sigue siendo el mismo.
-    assert_eq!(m.c(oso).owner, ME);
+    assert_eq!(m.c(bear).owner, ME);
 }
 
 #[test]
 fn others_attachments_stay_on_their_side_on_control_change() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     let aura = m.put_on_battlefield("Forest");
     m.do_it(Action::GiveControl {
-        cards: vec![oso],
+        cards: vec![bear],
         to: OTHER,
     });
     // Mi aura, en mi campo, sobre la criatura que ahora controla el otro.
     m.do_it(Action::Attach {
         card: aura,
-        to: Some(oso),
+        to: Some(bear),
     });
     // Cuando el otro me la devuelve, lo mío ya estaba aquí: no se mueve ni se suelta.
     m.how(
         OTHER,
         Action::GiveControl {
-            cards: vec![oso],
+            cards: vec![bear],
             to: ME,
         },
     )
     .unwrap();
-    assert_eq!(m.c(aura).attached_to, Some(oso), "sigue adjunta");
+    assert_eq!(m.c(aura).attached_to, Some(bear), "sigue adjunta");
     assert_eq!(m.c(aura).controller, ME);
     assert!(m.zone(ME, Zone::Battlefield).contains(&aura));
 }
@@ -1514,49 +1513,49 @@ fn others_attachments_stay_on_their_side_on_control_change() {
 #[test]
 fn temporary_control_returns_on_pass_turn() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     m.do_it(Action::GiveControl {
-        cards: vec![oso],
+        cards: vec![bear],
         to: OTHER,
     });
     m.do_it(Action::TakeControl {
-        cards: vec![oso],
+        cards: vec![bear],
         until_end_of_turn: true,
     });
-    assert_eq!(m.c(oso).controller, ME);
-    assert_eq!(m.c(oso).return_to, Some(OTHER));
+    assert_eq!(m.c(bear).controller, ME);
+    assert_eq!(m.c(bear).return_to, Some(OTHER));
     // Tomar lo que ya es mío no hace nada.
     assert_eq!(
         m.how(
             ME,
             Action::TakeControl {
-                cards: vec![oso],
+                cards: vec![bear],
                 until_end_of_turn: false
             }
         ),
         Err(Rejection::NotAllowed)
     );
     m.do_it(Action::PassTurn);
-    assert_eq!(m.c(oso).controller, OTHER, "vuelve al pasar el turno");
-    assert!(m.zone(OTHER, Zone::Battlefield).contains(&oso));
-    assert_eq!(m.c(oso).return_to, None);
+    assert_eq!(m.c(bear).controller, OTHER, "vuelve al pasar el turno");
+    assert!(m.zone(OTHER, Zone::Battlefield).contains(&bear));
+    assert_eq!(m.c(bear).return_to, None);
 }
 
 #[test]
 fn permanent_control_is_not_returned() {
     let mut m = Table::is_new(2);
-    let oso = m.put_on_battlefield("Bear");
+    let bear = m.put_on_battlefield("Bear");
     m.do_it(Action::GiveControl {
-        cards: vec![oso],
+        cards: vec![bear],
         to: OTHER,
     });
     m.do_it(Action::TakeControl {
-        cards: vec![oso],
+        cards: vec![bear],
         until_end_of_turn: false,
     });
     m.do_it(Action::PassTurn);
-    assert_eq!(m.c(oso).controller, ME);
-    assert_eq!(m.c(oso).return_to, None);
+    assert_eq!(m.c(bear).controller, ME);
+    assert_eq!(m.c(bear).return_to, None);
 }
 
 #[test]
@@ -1595,22 +1594,27 @@ fn hand_card_shown_to_all_and_hidden_again() {
     use mesa::visibility::{sees, Viewer};
     let mut m = Table::is_new(2);
     let id = m.zone(ME, Zone::Hand)[0];
-    let veria = |m: &Table, mirador| {
+    let would_see = |m: &Table, viewer| {
         let p = m.p();
-        let (zona, i) = p.location(id).unwrap();
-        sees(p, &p.cards[&id], &zona, i, mirador)
+        let (zone, i) = p.location(id).unwrap();
+        sees(p, &p.cards[&id], &zone, i, viewer)
     };
-    assert!(!veria(&m, Viewer::Player(OTHER)), "oculta");
+    assert!(!would_see(&m, Viewer::Player(OTHER)), "oculta");
     m.do_it(Action::ShowEveryone { cards: vec![id] });
-    assert!(veria(&m, Viewer::Player(OTHER)), "la ve el otro");
-    assert!(veria(&m, Viewer::Spectator), "y quien solo mira");
+    assert!(would_see(&m, Viewer::Player(OTHER)), "la ve el otro");
+    assert!(would_see(&m, Viewer::Spectator), "y quien solo mira");
     m.do_it(Action::StopShowing { cards: vec![id] });
-    assert!(!veria(&m, Viewer::Player(OTHER)), "tapada otra vez");
-    assert!(veria(&m, Viewer::Player(ME)), "yo la sigo viendo");
+    assert!(!would_see(&m, Viewer::Player(OTHER)), "tapada otra vez");
+    assert!(would_see(&m, Viewer::Player(ME)), "yo la sigo viendo");
     // No se muestra lo ajeno que no se ve.
-    let suya = m.zone(OTHER, Zone::Hand)[0];
+    let theirs = m.zone(OTHER, Zone::Hand)[0];
     assert_eq!(
-        m.how(ME, Action::ShowEveryone { cards: vec![suya] }),
+        m.how(
+            ME,
+            Action::ShowEveryone {
+                cards: vec![theirs]
+            }
+        ),
         Err(Rejection::NotPermitted)
     );
 }
@@ -1618,59 +1622,74 @@ fn hand_card_shown_to_all_and_hidden_again() {
 #[test]
 fn what_others_show_you_cannot_be_passed_or_hidden() {
     let mut m = Table::is_new(3);
-    let suya = m.zone(OTHER, Zone::Hand)[0];
+    let theirs = m.zone(OTHER, Zone::Hand)[0];
     m.how(
         OTHER,
         Action::RevealTo {
-            cards: vec![suya],
+            cards: vec![theirs],
             to: vec![ME],
         },
     )
     .unwrap();
     // La veo, pero no es mía: ni a todos, ni a un tercero, ni volver a taparla.
     assert_eq!(
-        m.how(ME, Action::ShowEveryone { cards: vec![suya] }),
+        m.how(
+            ME,
+            Action::ShowEveryone {
+                cards: vec![theirs]
+            }
+        ),
         Err(Rejection::NotPermitted)
     );
     assert_eq!(
         m.how(
             ME,
             Action::RevealTo {
-                cards: vec![suya],
+                cards: vec![theirs],
                 to: vec![mesa::PlayerId(2)],
             }
         ),
         Err(Rejection::NotPermitted)
     );
     assert_eq!(
-        m.how(ME, Action::StopShowing { cards: vec![suya] }),
+        m.how(
+            ME,
+            Action::StopShowing {
+                cards: vec![theirs]
+            }
+        ),
         Err(Rejection::NotPermitted)
     );
     // Su dueño sí.
     assert!(m
-        .how(OTHER, Action::StopShowing { cards: vec![suya] })
+        .how(
+            OTHER,
+            Action::StopShowing {
+                cards: vec![theirs]
+            }
+        )
         .is_ok());
 }
 
 #[test]
 fn others_may_show_and_only_they_stop() {
     let mut m = Table::is_new(2);
-    let por = |accion: Action| Action::PerPlayer {
+    let by = |action: Action| Action::PerPlayer {
         player: OTHER,
-        action: Box::new(accion),
+        action: Box::new(action),
     };
     // Telepathy, Lantern of Insight: que lo enseñe, sí.
-    assert!(m.how(ME, por(Action::RevealHand { value: true })).is_ok());
+    assert!(m.how(ME, by(Action::RevealHand { value: true })).is_ok());
     assert!(m
-        .how(ME, por(Action::PlayWithTopRevealed { value: true }))
+        .how(ME, by(Action::PlayWithTopRevealed { value: true }))
         .is_ok());
     // Taparlo es suyo.
     assert_eq!(
-        m.how(ME, por(Action::RevealHand { value: false })),
+        m.how(ME, by(Action::RevealHand { value: false })),
         Err(Rejection::NotPermitted)
     );
     assert_eq!(
-        m.how(ME, por(Action::PlayWithTopRevealed { value: false })),
+        m.how(ME, by(Action::PlayWithTopRevealed { value: false })),
         Err(Rejection::NotPermitted)
     );
     assert!(m.how(OTHER, Action::RevealHand { value: false }).is_ok());
@@ -1685,23 +1704,23 @@ fn others_may_show_and_only_they_stop() {
 fn playmat_changes_mid_game_and_undo_keeps_it() {
     use mesa::model::ImageRef;
     let mut m = Table::is_new(2);
-    let nuevo = ImageRef::Custom {
+    let new_card = ImageRef::Custom {
         sha256: "ab".repeat(32),
         width: 1920,
         height: 1080,
     };
-    let al_campo = m.put_on_battlefield("Bear");
+    let put_on_battlefield = m.put_on_battlefield("Bear");
     m.do_it(Action::ChangePlaymat {
-        playmat: Some(nuevo.clone()),
+        playmat: Some(new_card.clone()),
     });
-    assert_eq!(m.p().player(ME).unwrap().playmat, Some(nuevo.clone()));
-    assert_ne!(m.p().player(OTHER).unwrap().playmat, Some(nuevo.clone()));
+    assert_eq!(m.p().player(ME).unwrap().playmat, Some(new_card.clone()));
+    assert_ne!(m.p().player(OTHER).unwrap().playmat, Some(new_card.clone()));
     // Deshacer se salta el tapete: deshace lo de antes y el tapete se queda.
     m.do_it(Action::Undo { until: None });
-    assert!(!m.zone(ME, Zone::Battlefield).contains(&al_campo));
-    assert_eq!(m.p().player(ME).unwrap().playmat, Some(nuevo.clone()));
+    assert!(!m.zone(ME, Zone::Battlefield).contains(&put_on_battlefield));
+    assert_eq!(m.p().player(ME).unwrap().playmat, Some(new_card.clone()));
     // Lo que no es una imagen propia con sentido se rechaza sin cambiar nada.
-    for malo in [
+    for bad in [
         ImageRef::Generic,
         ImageRef::Scryfall {
             id: "x".into(),
@@ -1720,16 +1739,11 @@ fn playmat_changes_mid_game_and_undo_keeps_it() {
         },
     ] {
         assert_eq!(
-            m.how(
-                ME,
-                Action::ChangePlaymat {
-                    playmat: Some(malo)
-                }
-            ),
+            m.how(ME, Action::ChangePlaymat { playmat: Some(bad) }),
             Err(Rejection::NotAllowed)
         );
     }
-    assert_eq!(m.p().player(ME).unwrap().playmat, Some(nuevo));
+    assert_eq!(m.p().player(ME).unwrap().playmat, Some(new_card));
     m.do_it(Action::ChangePlaymat { playmat: None });
     assert_eq!(m.p().player(ME).unwrap().playmat, None);
 }

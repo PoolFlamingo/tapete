@@ -18,11 +18,11 @@ const J: PlayerId = PlayerId(0);
 const ROUNDS: u32 = 10;
 const GAMES: u64 = 500;
 
-fn card(nombre: &str, tipo: &str, cmc: u16, extra: impl Fn(&mut CardInfo)) -> TableCard {
-    let mut o = origin(nombre, tipo, cmc);
+fn card(name: &str, kind: &str, cmc: u16, extra: impl Fn(&mut CardInfo)) -> TableCard {
+    let mut o = origin(name, kind, cmc);
     extra(&mut o.info);
     TableCard {
-        deck_card: format!("deck-{nombre}"),
+        deck_card: format!("deck-{name}"),
         section: TableSection::Deck,
         origin: o,
     }
@@ -109,12 +109,12 @@ fn deck() -> TableDeck {
     c.push(card("Eterno", "Creature — God", 4, |inf| {
         inf.keywords = vec!["Indestructible".into()]
     }));
-    let mut jefe = card("Jefe", "Legendary Creature — Human", 4, |inf| {
+    let mut boss = card("Jefe", "Legendary Creature — Human", 4, |inf| {
         inf.is_commander = true;
         inf.roles = vec!["draw".into()];
     });
-    jefe.section = TableSection::Commander;
-    c.push(jefe);
+    boss.section = TableSection::Commander;
+    c.push(boss);
     TableDeck {
         name: "Prueba".into(),
         cards: c,
@@ -123,13 +123,13 @@ fn deck() -> TableDeck {
     }
 }
 
-fn game(semilla: u64) -> Game {
-    let variantes = Variants::default();
+fn game(seed: u64) -> Game {
+    let variants = Variants::default();
     let config = Config {
         extra_ghosts: None,
         format: Format::Commander,
-        options: Options::factory_default(Format::Commander, &variantes, 1),
-        variants: variantes,
+        options: Options::factory_default(Format::Commander, &variants, 1),
+        variants,
         players: vec![NewPlayer {
             name: "Yo".into(),
             color: "#e11d48".into(),
@@ -139,14 +139,14 @@ fn game(semilla: u64) -> Game {
         teams: Vec::new(),
         first: Some(J),
     };
-    initialize("p".into(), config, semilla, 0).unwrap()
+    initialize("p".into(), config, seed, 0).unwrap()
 }
 
-fn destination(zona: DestinationZone) -> Destination {
+fn destination(zone: DestinationZone) -> Destination {
     Destination {
-        zone: zona,
+        zone,
         player: Some(J),
-        position: match zona {
+        position: match zone {
             DestinationZone::Owned(Zone::Battlefield) => {
                 Position::OnBattlefield(Pos::is_new(5_000, 5_000))
             }
@@ -155,11 +155,11 @@ fn destination(zona: DestinationZone) -> Destination {
     }
 }
 
-fn move_card(id: CardId, z: DestinationZone, como: Option<MoveStyle>) -> Action {
+fn move_card(id: CardId, z: DestinationZone, how: Option<MoveStyle>) -> Action {
     Action::Move {
         cards: vec![id],
         to: destination(z),
-        how: como,
+        how,
     }
 }
 
@@ -175,17 +175,15 @@ struct Harness {
 }
 
 impl Harness {
-    fn new_card(semilla: u64, intensidad: Intensity) -> Self {
+    fn new_card(seed: u64, intensity: Intensity) -> Self {
         let mut j = Harness {
-            r: Log::new_card(game(semilla), UndoMode::Unlimited),
-            random: Rng::new(semilla ^ 0xa5a5),
-            ghost: Rng::new(semilla.wrapping_mul(31).wrapping_add(7)),
+            r: Log::new_card(game(seed), UndoMode::Unlimited),
+            random: Rng::new(seed ^ 0xa5a5),
+            ghost: Rng::new(seed.wrapping_mul(31).wrapping_add(7)),
             reactions: Vec::new(),
         };
         j.perform(Action::KeepHand { to_bottom: vec![] });
-        j.perform(Action::SparringIntensity {
-            intensity: intensidad,
-        });
+        j.perform(Action::SparringIntensity { intensity });
         j
     }
 
@@ -194,19 +192,15 @@ impl Harness {
     }
 
     /// Hace una jugada y, si el fantasma reacciona, la resuelve.
-    fn perform(&mut self, accion: Action) {
-        let antes = self.p().clone();
-        let Ok(h) = self.r.process(
-            &Intent {
-                actor: J,
-                action: accion,
-            },
-            &mut self.random,
-            0,
-        ) else {
+    fn perform(&mut self, action: Action) {
+        let before = self.p().clone();
+        let Ok(h) = self
+            .r
+            .process(&Intent { actor: J, action }, &mut self.random, 0)
+        else {
             return;
         };
-        let Some(re) = react(&antes, self.r.game(), &h.event, &mut self.ghost) else {
+        let Some(re) = react(&before, self.r.game(), &h.event, &mut self.ghost) else {
             return;
         };
         check(self.p(), &re);
@@ -218,7 +212,7 @@ impl Harness {
                 0,
             )
             .unwrap();
-        let eleccion = (re.kind == ReactionKind::Sacrifice).then(|| {
+        let choice = (re.kind == ReactionKind::Sacrifice).then(|| {
             self.p()
                 .zone(&ZoneRef::from(J, Zone::Battlefield))
                 .iter()
@@ -233,7 +227,7 @@ impl Harness {
                     action: Action::DecideSparring {
                         reaction: re.id,
                         decision: Decision::Accept,
-                        choice: eleccion,
+                        choice,
                     },
                 },
                 &mut self.random,
@@ -252,10 +246,10 @@ impl Harness {
     }
 
     /// Lanza una carta y, si sigue en la pila, la resuelve.
-    fn cast(&mut self, id: CardId, como: Option<MoveStyle>) {
-        self.perform(move_card(id, STACK, como));
-        let pila = ZoneRef::common(SharedZone::Stack);
-        if !self.p().zone(&pila).contains(&id) {
+    fn cast(&mut self, id: CardId, how: Option<MoveStyle>) {
+        self.perform(move_card(id, STACK, how));
+        let stack = ZoneRef::common(SharedZone::Stack);
+        if !self.p().zone(&stack).contains(&id) {
             return;
         }
         let t = types(self.info(id));
@@ -272,7 +266,7 @@ impl Harness {
 
     /// Una ronda del guion.
     fn round(&mut self) {
-        let ronda = self.p().turn.round;
+        let round = self.p().turn.round;
         if let Some(t) = self
             .within(Zone::Hand)
             .into_iter()
@@ -287,15 +281,15 @@ impl Harness {
                 .count(),
         )
         .unwrap();
-        if ronda >= 4 && mana >= 4 {
-            if let Some(&jefe) = self.within(Zone::Command).first() {
-                self.cast(jefe, Some(MoveStyle::Cast));
+        if round >= 4 && mana >= 4 {
+            if let Some(&boss) = self.within(Zone::Command).first() {
+                self.cast(boss, Some(MoveStyle::Cast));
                 mana -= 4;
             }
         }
-        let mut mano = self.within(Zone::Hand);
-        mano.sort_by_key(|c| std::cmp::Reverse(self.info(*c).cmc()));
-        for c in mano {
+        let mut hand = self.within(Zone::Hand);
+        hand.sort_by_key(|c| std::cmp::Reverse(self.info(*c).cmc()));
+        for c in hand {
             let cmc = u32::from(self.info(c).cmc());
             if !self.info(c).is_land && cmc <= mana {
                 mana -= cmc;
@@ -316,8 +310,8 @@ fn check(p: &Game, re: &SparringReaction) {
         f.name,
         p.turn.round
     );
-    let campo = ZoneRef::from(J, Zone::Battlefield);
-    let pila = ZoneRef::common(SharedZone::Stack);
+    let battlefield = ZoneRef::from(J, Zone::Battlefield);
+    let stack = ZoneRef::common(SharedZone::Stack);
     for id in &re.target {
         let c = &p.cards[id];
         let info = &c.origin.info;
@@ -328,8 +322,8 @@ fn check(p: &Game, re: &SparringReaction) {
         assert!(!c.origin.name.starts_with("Island"), "nunca a una básica");
         let (z, _) = p.location(*id).expect("está en la mesa");
         match re.kind {
-            ReactionKind::CounterSpell => assert!(z == pila || z == campo),
-            _ => assert_eq!(z, campo, "lo que quita está en el campo"),
+            ReactionKind::CounterSpell => assert!(z == stack || z == battlefield),
+            _ => assert_eq!(z, battlefield, "lo que quita está en el campo"),
         }
         if matches!(re.kind, ReactionKind::Eliminate | ReactionKind::Bounce) {
             assert!(
@@ -344,8 +338,8 @@ fn check(p: &Game, re: &SparringReaction) {
     }
 }
 
-fn play(semilla: u64, intensidad: Intensity) -> Vec<SparringReaction> {
-    let mut j = Harness::new_card(semilla, intensidad);
+fn play(seed: u64, intensity: Intensity) -> Vec<SparringReaction> {
+    let mut j = Harness::new_card(seed, intensity);
     for _ in 0..ROUNDS {
         j.round();
     }
@@ -357,11 +351,11 @@ struct Summary {
     spread: [f64; 5],
 }
 
-fn summary(intensidad: Intensity) -> Summary {
+fn summary(intensity: Intensity) -> Summary {
     let mut n = [0u32; 5];
     let mut total = 0u32;
     for s in 0..GAMES {
-        for re in play(1_000 + s, intensidad) {
+        for re in play(1_000 + s, intensity) {
             let i = match re.kind {
                 ReactionKind::Eliminate => 0,
                 ReactionKind::CounterSpell => 1,
@@ -390,24 +384,24 @@ const PLAYGROUP: [f64; 5] = [58.0, 19.0, 13.0, 7.0, 3.0];
 
 #[test]
 fn each_intensity_stays_in_band_with_playgroup_spread() {
-    let todos: Vec<_> = BANDS.iter().map(|b| (b, summary(b.0))).collect();
-    for ((intensidad, _, _), r) in &todos {
+    let everyone: Vec<_> = BANDS.iter().map(|b| (b, summary(b.0))).collect();
+    for ((intensity, _, _), r) in &everyone {
         eprintln!(
-            "{intensidad:?}: {:.2} por partida, reparto {:?}",
+            "{intensity:?}: {:.2} por partida, reparto {:?}",
             r.average,
             r.spread.map(|x| (x * 10.0).round() / 10.0)
         );
     }
-    for (&(intensidad, min, max), r) in todos {
+    for (&(intensity, min, max), r) in everyone {
         assert!(
             (min..=max).contains(&r.average),
-            "{intensidad:?}: {:.2} reacciones por partida",
+            "{intensity:?}: {:.2} reacciones por partida",
             r.average
         );
-        for (k, (real, objetivo)) in r.spread.iter().zip(PLAYGROUP).enumerate() {
+        for (k, (actual, target)) in r.spread.iter().zip(PLAYGROUP).enumerate() {
             assert!(
-                (real - objetivo).abs() <= 5.0,
-                "{intensidad:?}: tipo {k} al {real:.1} % (Playgroup, {objetivo} %)"
+                (actual - target).abs() <= 5.0,
+                "{intensity:?}: tipo {k} al {actual:.1} % (Playgroup, {target} %)"
             );
         }
     }
@@ -473,7 +467,7 @@ fn resolving_a_reaction_then_undo_restores_all() {
 
 #[test]
 fn removes_strong_lands_but_never_basics() {
-    let mut cuna = 0;
+    let mut cradle = 0;
     for s in 0..200 {
         let mut j = Harness::new_card(s, Intensity::Ruthless);
         for _ in 0..ROUNDS {
@@ -481,24 +475,24 @@ fn removes_strong_lands_but_never_basics() {
         }
         for re in &j.reactions {
             for id in &re.target {
-                let nombre = &j.p().cards[id].origin.name;
-                assert!(!nombre.starts_with("Island"));
-                if nombre == "Gaea's Cradle" {
-                    cuna += 1;
+                let name = &j.p().cards[id].origin.name;
+                assert!(!name.starts_with("Island"));
+                if name == "Gaea's Cradle" {
+                    cradle += 1;
                 }
             }
         }
     }
-    assert!(cuna > 0, "Gaea's Cradle nunca fue objetivo");
+    assert!(cradle > 0, "Gaea's Cradle nunca fue objetivo");
 }
 
 /// Más fantasmas no traen más reacciones: son solo más marcadores.
 #[test]
 fn more_ghosts_do_not_change_reactions() {
-    let mut hubo = 0;
-    for semilla in 0..20 {
-        let solo = play(semilla, Intensity::Realistic);
-        let mut j = Harness::new_card(semilla, Intensity::Realistic);
+    let mut there_was = 0;
+    for seed in 0..20 {
+        let only = play(seed, Intensity::Realistic);
+        let mut j = Harness::new_card(seed, Intensity::Realistic);
         for _ in 0..4 {
             // Con un azar aparte: añadirlos no debe mover el de la partida.
             j.r.process(
@@ -516,20 +510,20 @@ fn more_ghosts_do_not_change_reactions() {
             j.round();
         }
         // Las mismas, salvo su `id`: es el `seq` del evento, y añadirlos fue un evento más.
-        let sin_id = |v: Vec<SparringReaction>| {
+        let without_id = |v: Vec<SparringReaction>| {
             v.into_iter()
                 .map(|r| SparringReaction { id: 0, ..r })
                 .collect::<Vec<_>>()
         };
-        hubo += solo.len();
-        assert_eq!(sin_id(solo), sin_id(j.reactions), "semilla {semilla}");
+        there_was += only.len();
+        assert_eq!(without_id(only), without_id(j.reactions), "semilla {seed}");
     }
-    assert!(hubo > 0, "sin reacciones no se ha comprobado nada");
+    assert!(there_was > 0, "sin reacciones no se ha comprobado nada");
 }
 
 #[test]
 fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
-    let (mut barridos, mut de_dano) = (0, 0);
+    let (mut wipes, mut of_damage) = (0, 0);
     for s in 0..300 {
         let mut j = Harness::new_card(s, Intensity::Ruthless);
         for _ in 0..ROUNDS {
@@ -539,7 +533,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
                 if re.kind != ReactionKind::Wipe {
                     continue;
                 }
-                barridos += 1;
+                wipes += 1;
                 let f = by_name(&re.card.name).unwrap();
                 assert_eq!(
                     re.reason.params.get("dano").cloned(),
@@ -560,7 +554,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
                         )
                     );
                     if let Some(n) = f.damage {
-                        de_dano += 1;
+                        of_damage += 1;
                         let r: i32 = j.info(*id).toughness.as_deref().unwrap().parse().unwrap();
                         assert!(r <= n, "{} no mata una de resistencia {r}", f.name);
                     }
@@ -569,8 +563,8 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
         }
     }
     assert!(
-        barridos > 0 && de_dano > 0,
-        "{barridos} barridos, {de_dano} de daño"
+        wipes > 0 && of_damage > 0,
+        "{wipes} barridos, {of_damage} de daño"
     );
 }
 

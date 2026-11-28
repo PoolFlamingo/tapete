@@ -67,12 +67,12 @@ pub enum MatchError {
 }
 
 impl Match {
-    pub fn new_card(al_mejor_de: u8) -> Result<Match, MatchError> {
-        if !DURATIONS.contains(&al_mejor_de) {
+    pub fn new_card(best_of: u8) -> Result<Match, MatchError> {
+        if !DURATIONS.contains(&best_of) {
             return Err(MatchError::Duration);
         }
         Ok(Match {
-            best_of: al_mejor_de,
+            best_of,
             closed: Vec::new(),
         })
     }
@@ -83,9 +83,9 @@ impl Match {
     }
 
     /// El marcador de `n` jugadores con las cerradas y, si hay, la de ahora.
-    pub fn score(&self, n: usize, actual: Option<&[PlayerId]>) -> Vec<u8> {
+    pub fn score(&self, n: usize, current: Option<&[PlayerId]>) -> Vec<u8> {
         let mut m = vec![0u8; n];
-        for g in self.closed.iter().map(Vec::as_slice).chain(actual) {
+        for g in self.closed.iter().map(Vec::as_slice).chain(current) {
             for j in g {
                 if let Some(v) = m.get_mut(usize::from(j.0)) {
                     *v = v.saturating_add(1);
@@ -97,77 +97,77 @@ impl Match {
 
     /// Cómo va. `actual`: quién ganó la partida en curso, si ya terminó
     /// (vacío = tablas); `None`, sigue en juego.
-    pub fn state(&self, n: usize, actual: Option<&[PlayerId]>) -> MatchState {
-        let marcador = self.score(n, actual);
-        let jugadas = (self.closed.len() + usize::from(actual.is_some())).min(255) as u8;
-        let necesarias = self.needed();
-        let ganadores: Vec<PlayerId> = marcador
+    pub fn state(&self, n: usize, current: Option<&[PlayerId]>) -> MatchState {
+        let score = self.score(n, current);
+        let plays = (self.closed.len() + usize::from(current.is_some())).min(255) as u8;
+        let needed = self.needed();
+        let winners: Vec<PlayerId> = score
             .iter()
             .enumerate()
-            .filter(|(_, v)| **v >= necesarias)
+            .filter(|(_, v)| **v >= needed)
             .map(|(i, _)| PlayerId(i as u8))
             .collect();
-        let terminado = !ganadores.is_empty() || jugadas >= self.best_of;
+        let finished = !winners.is_empty() || plays >= self.best_of;
         MatchState {
             best_of: self.best_of,
-            score: marcador,
-            plays: jugadas,
-            needed: necesarias,
-            finished: terminado,
-            winners: ganadores,
+            score,
+            plays,
+            needed,
+            finished,
+            winners,
         }
     }
 
     /// Cierra la partida de ahora con su resultado: empieza a contar.
-    pub fn close(&mut self, ganadores: Vec<PlayerId>) {
-        self.closed.push(ganadores);
+    pub fn close(&mut self, winners: Vec<PlayerId>) {
+        self.closed.push(winners);
     }
 
     /// Quién empieza la partida siguiente: el primero de los que perdieron la
     /// anterior (en torneo elige quien perdió). `None`: se decide al azar.
-    pub fn next_first(n: usize, ultimos: &[PlayerId]) -> Option<PlayerId> {
-        if ultimos.is_empty() {
+    pub fn next_first(n: usize, latest: &[PlayerId]) -> Option<PlayerId> {
+        if latest.is_empty() {
             return None;
         }
         (0..n)
             .map(|i| PlayerId(i as u8))
-            .find(|j| !ultimos.contains(j))
+            .find(|j| !latest.contains(j))
     }
 }
 
 /// Cambia cartas entre el mazo y el banquillo de un deck: salen `sale` (del
 /// mazo) y entran `entra` (del banquillo), por el id de carta del deck. El
 /// tamaño del mazo no cambia. No toca nada si algo no encaja.
-pub fn swap(deck: &mut TableDeck, sale: &[String], entra: &[String]) -> Result<(), MatchError> {
-    if sale.len() != entra.len() {
+pub fn swap(deck: &mut TableDeck, leaves: &[String], enters: &[String]) -> Result<(), MatchError> {
+    if leaves.len() != enters.len() {
         return Err(MatchError::Size);
     }
-    let mut vistas: Vec<&str> = Vec::with_capacity(sale.len() + entra.len());
-    for id in sale.iter().chain(entra) {
-        if vistas.contains(&id.as_str()) {
+    let mut views: Vec<&str> = Vec::with_capacity(leaves.len() + enters.len());
+    for id in leaves.iter().chain(enters) {
+        if views.contains(&id.as_str()) {
             return Err(MatchError::Duplicate(id.clone()));
         }
-        vistas.push(id);
+        views.push(id);
     }
-    let esta = |id: &String, en: TableSection| {
+    let this = |id: &String, within: TableSection| {
         deck.cards
             .iter()
-            .any(|c| &c.deck_card == id && c.section == en)
+            .any(|c| &c.deck_card == id && c.section == within)
     };
-    for id in sale {
-        if !esta(id, TableSection::Deck) {
+    for id in leaves {
+        if !this(id, TableSection::Deck) {
             return Err(MatchError::NotInDeck(id.clone()));
         }
     }
-    for id in entra {
-        if !esta(id, TableSection::Sideboard) {
+    for id in enters {
+        if !this(id, TableSection::Sideboard) {
             return Err(MatchError::NotInSideboard(id.clone()));
         }
     }
     for c in &mut deck.cards {
-        if sale.contains(&c.deck_card) {
+        if leaves.contains(&c.deck_card) {
             c.section = TableSection::Sideboard;
-        } else if entra.contains(&c.deck_card) {
+        } else if enters.contains(&c.deck_card) {
             c.section = TableSection::Deck;
         }
     }

@@ -38,60 +38,60 @@ pub struct Signature {
 impl Signature {
     /// La huella de la ilustración de una carta (plana y derecha, de
     /// cualquier medida).
-    pub fn from(carta: &RgbaImage) -> Signature {
-        Signature::of_zone(carta, ART)
+    pub fn from(card: &RgbaImage) -> Signature {
+        Signature::of_zone(card, ART)
     }
 
     /// La huella de una zona de la carta (`x0, y0, x1, y1` en fracciones).
-    pub fn of_zone(carta: &RgbaImage, zona: (f32, f32, f32, f32)) -> Signature {
-        let (w, h) = (carta.width() as f32, carta.height() as f32);
-        let x0 = ((zona.0 * w) as u32).min(carta.width().saturating_sub(1));
-        let y0 = ((zona.1 * h) as u32).min(carta.height().saturating_sub(1));
-        let caja = (
+    pub fn of_zone(card: &RgbaImage, zone: (f32, f32, f32, f32)) -> Signature {
+        let (w, h) = (card.width() as f32, card.height() as f32);
+        let x0 = ((zone.0 * w) as u32).min(card.width().saturating_sub(1));
+        let y0 = ((zone.1 * h) as u32).min(card.height().saturating_sub(1));
+        let rect = (
             x0,
             y0,
-            ((zona.2 * w) as u32).clamp(x0 + 1, carta.width().max(x0 + 1)),
-            ((zona.3 * h) as u32).clamp(y0 + 1, carta.height().max(y0 + 1)),
+            ((zone.2 * w) as u32).clamp(x0 + 1, card.width().max(x0 + 1)),
+            ((zone.3 * h) as u32).clamp(y0 + 1, card.height().max(y0 + 1)),
         );
         Signature {
-            hash: dhash(&averages(carta, caja, 17, 16)),
-            color: lab_centered(&averages(carta, caja, COLUMNS, ROWS)),
+            hash: dhash(&averages(card, rect, 17, 16)),
+            color: lab_centered(&averages(card, rect, COLUMNS, ROWS)),
         }
     }
 
     /// Lo distintas que son dos huellas: 0 = iguales, 1 = nada que ver.
-    pub fn distance(&self, otra: &Signature) -> f32 {
+    pub fn distance(&self, another: &Signature) -> f32 {
         let bits: u32 = self
             .hash
             .iter()
-            .zip(&otra.hash)
+            .zip(&another.hash)
             .map(|(a, b)| (a ^ b).count_ones())
             .sum();
         let hamming = bits as f32 / 256.0;
-        let de: f32 = self
+        let from: f32 = self
             .color
             .iter()
-            .zip(&otra.color)
+            .zip(&another.color)
             .map(|(a, b)| {
                 ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
             })
             .sum::<f32>()
             / self.color.len().max(1) as f32;
-        0.5 * hamming + 0.5 * (de / MAX_DELTA_E).min(1.0)
+        0.5 * hamming + 0.5 * (from / MAX_DELTA_E).min(1.0)
     }
 }
 
 /// dHash de una rejilla de 17 × 16 colores: un bit por zona, si es más clara
 /// que la de su derecha.
-fn dhash(rejilla: &[[f32; 3]]) -> [u64; 4] {
-    let gris: Vec<f32> = rejilla
+fn dhash(grid: &[[f32; 3]]) -> [u64; 4] {
+    let gray: Vec<f32> = grid
         .iter()
         .map(|c| 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])
         .collect();
     let mut hash = [0u64; 4];
     for y in 0..16 {
         for x in 0..16 {
-            if gris[y * 17 + x + 1] > gris[y * 17 + x] {
+            if gray[y * 17 + x + 1] > gray[y * 17 + x] {
                 let bit = y * 16 + x;
                 hash[bit / 64] |= 1 << (bit % 64);
             }
@@ -102,7 +102,7 @@ fn dhash(rejilla: &[[f32; 3]]) -> [u64; 4] {
 
 /// sRGB (0–255) a CIE Lab (D65).
 fn lab(c: [f32; 3]) -> [f32; 3] {
-    let lineal = |v: f32| {
+    let linear = |v: f32| {
         let v = v / 255.0;
         if v <= 0.04045 {
             v / 12.92
@@ -110,7 +110,7 @@ fn lab(c: [f32; 3]) -> [f32; 3] {
             ((v + 0.055) / 1.055).powf(2.4)
         }
     };
-    let (r, g, b) = (lineal(c[0]), lineal(c[1]), lineal(c[2]));
+    let (r, g, b) = (linear(c[0]), linear(c[1]), linear(c[2]));
     let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.950_47;
     let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.088_83;
@@ -126,11 +126,11 @@ fn lab(c: [f32; 3]) -> [f32; 3] {
 }
 
 /// Los colores en Lab, con la luminosidad media restada.
-fn lab_centered(rejilla: &[[f32; 3]]) -> Vec<[f32; 3]> {
-    let mut v: Vec<[f32; 3]> = rejilla.iter().map(|c| lab(*c)).collect();
-    let media = v.iter().map(|c| c[0]).sum::<f32>() / v.len().max(1) as f32;
+fn lab_centered(grid: &[[f32; 3]]) -> Vec<[f32; 3]> {
+    let mut v: Vec<[f32; 3]> = grid.iter().map(|c| lab(*c)).collect();
+    let average = v.iter().map(|c| c[0]).sum::<f32>() / v.len().max(1) as f32;
     for c in &mut v {
-        c[0] -= media;
+        c[0] -= average;
     }
     v
 }
@@ -143,8 +143,8 @@ mod tests {
 
     /// La misma carta como saldría de una foto: más clara, desenfocada y en
     /// un JPEG malo.
-    fn as_photo(carta: &RgbaImage) -> RgbaImage {
-        let mut c = carta.clone();
+    fn as_photo(card: &RgbaImage) -> RgbaImage {
+        let mut c = card.clone();
         for p in c.pixels_mut() {
             for k in 0..3 {
                 p[k] = (p[k] as f32 * 1.2).min(255.0) as u8;
@@ -157,15 +157,15 @@ mod tests {
     #[test]
     fn same_art_is_closer_than_another() {
         let a = extra_tests::card(1);
-        let foto = Signature::from(&as_photo(&a));
+        let photo = Signature::from(&as_photo(&a));
         let fa = Signature::from(&a);
-        for otra in 2..6 {
-            let fb = Signature::from(&extra_tests::card(otra));
+        for another in 2..6 {
+            let fb = Signature::from(&extra_tests::card(another));
             assert!(
-                foto.distance(&fa) < foto.distance(&fb),
-                "semilla {otra}: {} frente a {}",
-                foto.distance(&fa),
-                foto.distance(&fb)
+                photo.distance(&fa) < photo.distance(&fb),
+                "semilla {another}: {} frente a {}",
+                photo.distance(&fa),
+                photo.distance(&fb)
             );
         }
     }
@@ -174,8 +174,8 @@ mod tests {
     fn size_does_not_matter() {
         // Scryfall «small» es de 146 × 204; la foto enderezada, de 630 × 880.
         let a = extra_tests::card(3);
-        let pequena = image::imageops::resize(&a, 146, 204, image::imageops::FilterType::Triangle);
-        let d = Signature::from(&a).distance(&Signature::from(&pequena));
+        let small = image::imageops::resize(&a, 146, 204, image::imageops::FilterType::Triangle);
+        let d = Signature::from(&a).distance(&Signature::from(&small));
         assert!(d < 0.12, "{d}");
         assert_eq!((a.width(), a.height()), (WIDTH, HEIGHT));
     }
@@ -187,21 +187,21 @@ mod tests {
         let mut b = a.clone();
         for (x, y, p) in b.enumerate_pixels_mut() {
             let (u, v) = (x as f32 / WIDTH as f32, y as f32 / HEIGHT as f32);
-            let en_arte = (ART.0..ART.2).contains(&u) && (ART.1..ART.3).contains(&v);
-            if !en_arte {
+            let on_art = (ART.0..ART.2).contains(&u) && (ART.1..ART.3).contains(&v);
+            if !on_art {
                 *p = image::Rgba([60, 70, 110, 255]);
             }
         }
-        let foto = as_photo(&a);
-        let arte = |c: &RgbaImage| Signature::from(&foto).distance(&Signature::from(c));
-        let entera =
-            |c: &RgbaImage| Signature::of_zone(&foto, FULL).distance(&Signature::of_zone(c, FULL));
+        let photo = as_photo(&a);
+        let arte = |c: &RgbaImage| Signature::from(&photo).distance(&Signature::from(c));
+        let whole =
+            |c: &RgbaImage| Signature::of_zone(&photo, FULL).distance(&Signature::of_zone(c, FULL));
         assert!((arte(&a) - arte(&b)).abs() < 0.05, "el arte es el mismo");
         assert!(
-            entera(&a) < entera(&b),
+            whole(&a) < whole(&b),
             "{} frente a {}",
-            entera(&a),
-            entera(&b)
+            whole(&a),
+            whole(&b)
         );
     }
 

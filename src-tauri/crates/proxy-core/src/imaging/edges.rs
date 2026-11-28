@@ -27,28 +27,28 @@ pub fn has_dark_border(img: &RgbaImage) -> bool {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.015).round().max(1.0) as u32;
     let mut v = Vec::new();
-    let paso = (w.min(h) / 150).max(1);
+    let step = (w.min(h) / 150).max(1);
     for d in 0..a {
         let mut x = 0;
         while x < w {
             v.push(luma(img.get_pixel(x, d).0));
             v.push(luma(img.get_pixel(x, h - 1 - d).0));
-            x += paso;
+            x += step;
         }
         let mut y = 0;
         while y < h {
             v.push(luma(img.get_pixel(d, y).0));
             v.push(luma(img.get_pixel(w - 1 - d, y).0));
-            y += paso;
+            y += step;
         }
     }
     if v.is_empty() {
         return false;
     }
     let n = v.len() as f32;
-    let media = v.iter().sum::<f32>() / n;
-    let desv = (v.iter().map(|x| (x - media).powi(2)).sum::<f32>() / n).sqrt();
-    media <= 0.55 && desv <= 0.12
+    let average = v.iter().sum::<f32>() / n;
+    let deviation = (v.iter().map(|x| (x - average).powi(2)).sum::<f32>() / n).sqrt();
+    average <= 0.55 && deviation <= 0.12
 }
 
 /// Aplica el oscurecido. Devuelve `false` si la detección automática lo descartó.
@@ -57,58 +57,58 @@ pub fn apply(img: &mut RgbaImage, e: &EdgeDarkening) -> bool {
         return false;
     }
     let (w, h) = img.dimensions();
-    let banda = ((w as f64) * e.width_pct / 100.0).round().max(1.0) as u32;
-    let cantidad = (e.amount / 100.0).clamp(0.0, 1.0) as f32;
+    let band = ((w as f64) * e.width_pct / 100.0).round().max(1.0) as u32;
+    let amount = (e.amount / 100.0).clamp(0.0, 1.0) as f32;
 
     // Máscara de la zona de borde: desde cada canto hacia dentro, mientras el
     // píxel sea «de borde» y sin pasar de la banda.
-    let mut zona = vec![false; (w * h) as usize];
-    let marcar = |x: u32, y: u32, zona: &mut Vec<bool>| zona[(y * w + x) as usize] = true;
+    let mut zone = vec![false; (w * h) as usize];
+    let mark_it = |x: u32, y: u32, zone: &mut Vec<bool>| zone[(y * w + x) as usize] = true;
     for y in 0..h {
-        for x in 0..banda.min(w) {
+        for x in 0..band.min(w) {
             if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
-            marcar(x, y, &mut zona);
+            mark_it(x, y, &mut zone);
         }
-        for x in (w.saturating_sub(banda)..w).rev() {
+        for x in (w.saturating_sub(band)..w).rev() {
             if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
-            marcar(x, y, &mut zona);
+            mark_it(x, y, &mut zone);
         }
     }
     for x in 0..w {
-        for y in 0..banda.min(h) {
+        for y in 0..band.min(h) {
             if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
-            marcar(x, y, &mut zona);
+            mark_it(x, y, &mut zone);
         }
-        for y in (h.saturating_sub(banda)..h).rev() {
+        for y in (h.saturating_sub(band)..h).rev() {
             if !is_edge_color(img.get_pixel(x, y).0) {
                 break;
             }
-            marcar(x, y, &mut zona);
+            mark_it(x, y, &mut zone);
         }
     }
 
     for y in 0..h {
         for x in 0..w {
-            let en_banda = x < banda || y < banda || x >= w - banda || y >= h - banda;
-            if !en_banda {
+            let in_band = x < band || y < band || x >= w - band || y >= h - band;
+            if !in_band {
                 continue;
             }
             let p = img.get_pixel_mut(x, y);
-            let en_zona = zona[(y * w + x) as usize];
+            let in_zone = zone[(y * w + x) as usize];
             match e.mode {
-                EdgeMode::SolidBlack if en_zona => p.0[..3].fill(0),
-                EdgeMode::ContrastEdges if en_zona => {
+                EdgeMode::SolidBlack if in_zone => p.0[..3].fill(0),
+                EdgeMode::ContrastEdges if in_zone => {
                     for c in &mut p.0[..3] {
-                        *c = (f32::from(*c) * (1.0 - cantidad)).round() as u8;
+                        *c = (f32::from(*c) * (1.0 - amount)).round() as u8;
                     }
                 }
-                EdgeMode::Threshold if luma(p.0) < 0.5 * cantidad => p.0[..3].fill(0),
+                EdgeMode::Threshold if luma(p.0) < 0.5 * amount => p.0[..3].fill(0),
                 _ => {}
             }
         }
@@ -147,9 +147,9 @@ mod tests {
     #[test]
     fn white_border_card_is_untouched() {
         let mut img = card(400, 560, [245, 245, 245, 255], [245, 245, 245, 255]);
-        let antes = img.clone();
+        let before = img.clone();
         assert!(!apply(&mut img, &adjustments(EdgeMode::SolidBlack)));
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
     }
 
     #[test]
@@ -162,8 +162,8 @@ mod tests {
                 255,
             ])
         });
-        let antes = img.clone();
+        let before = img.clone();
         assert!(!apply(&mut img, &adjustments(EdgeMode::SolidBlack)));
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
     }
 }

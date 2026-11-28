@@ -39,9 +39,7 @@ impl Variants {
     pub fn friendly_fire(&self) -> bool {
         match self.teams {
             TeamMode::None => true,
-            TeamMode::Teams {
-                friendly_fire: fuego_amigo,
-            } => fuego_amigo,
+            TeamMode::Teams { friendly_fire } => friendly_fire,
             TeamMode::TwoHeadedGiant => false,
         }
     }
@@ -144,8 +142,8 @@ pub struct Options {
 
 impl Options {
     /// Los valores de fábrica de un formato para `jugadores` jugadores.
-    pub fn factory_default(formato: Format, variantes: &Variants, jugadores: usize) -> Self {
-        let starting_life = match (formato, variantes.teams) {
+    pub fn factory_default(format: Format, variants: &Variants, players: usize) -> Self {
+        let starting_life = match (format, variants.teams) {
             (_, TeamMode::TwoHeadedGiant) => 30,
             (Format::Commander, _) => 40,
             _ => 20,
@@ -153,13 +151,13 @@ impl Options {
         Options {
             starting_life,
             starting_hand: 7,
-            mulligan: if formato == Format::Commander {
+            mulligan: if format == Format::Commander {
                 MulliganMode::LondonFirstFree
             } else {
                 MulliganMode::London
             },
             // Como Playgroup: sí en duelos y solitario, no con 3 o más.
-            first_player_skips_draw: jugadores <= 2,
+            first_player_skips_draw: players <= 2,
             assists: Assists::default(),
             poison_limit: 10,
             commander_damage_limit: 21,
@@ -189,15 +187,15 @@ mod tests {
         assert_eq!(d.starting_hand, 7);
         let s = Options::factory_default(Format::Limited, &v, 1);
         assert!(s.first_player_skips_draw);
-        let dos = Variants {
+        let two = Variants {
             teams: TeamMode::TwoHeadedGiant,
             ..Default::default()
         };
         assert_eq!(
-            Options::factory_default(Format::Constructed, &dos, 4).starting_life,
+            Options::factory_default(Format::Constructed, &two, 4).starting_life,
             30
         );
-        assert!(!dos.friendly_fire());
+        assert!(!two.friendly_fire());
         assert!(Variants::default().friendly_fire());
     }
 }

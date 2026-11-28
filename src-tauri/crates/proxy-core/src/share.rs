@@ -129,9 +129,7 @@ fn slot_of(c: &DeckCard, source: CardSource) -> DeckCard {
 
 fn card_without_proxy(c: &DeckCard) -> DeckCard {
     match &c.source {
-        CardSource::Custom {
-            external: externa, ..
-        } => {
+        CardSource::Custom { external, .. } => {
             if let Some(id) = link(c) {
                 slot_of(
                     c,
@@ -139,7 +137,7 @@ fn card_without_proxy(c: &DeckCard) -> DeckCard {
                         scryfall_id: id.to_string(),
                     },
                 )
-            } else if let Some(e) = externa {
+            } else if let Some(e) = external {
                 slot_of(
                     c,
                     CardSource::Custom {
@@ -180,7 +178,7 @@ pub fn pending(deck: &Deck) -> Vec<PendingImage> {
         .iter()
         .filter(|c| c.front.is_none())
         .filter_map(|c| {
-            let origen = match &c.source {
+            let origin = match &c.source {
                 CardSource::Scryfall { scryfall_id } => Origin::Scryfall(scryfall_id.clone()),
                 CardSource::Token { scryfall_id } => Origin::Token(scryfall_id.clone()),
                 CardSource::Custom {
@@ -194,7 +192,7 @@ pub fn pending(deck: &Deck) -> Vec<PendingImage> {
             };
             Some(PendingImage {
                 card: c.id.clone(),
-                origin: origen,
+                origin,
             })
         })
         .collect()
@@ -203,13 +201,13 @@ pub fn pending(deck: &Deck) -> Vec<PendingImage> {
 /// Pone en `carta` lo que trae la bajada (fuente, imágenes, datos de la
 /// carta) y conserva lo suyo: el id, la marca, si está fijada y su sitio en
 /// el deck.
-pub fn complete(carta: &mut DeckCard, traida: DeckCard) {
-    carta.source = traida.source;
-    carta.front = traida.front;
-    carta.back = traida.back;
-    carta.meta = traida.meta;
-    carta.edits = CardEdits::default();
-    carta.design = None;
+pub fn complete(card: &mut DeckCard, brought: DeckCard) {
+    card.source = brought.source;
+    card.front = brought.front;
+    card.back = brought.back;
+    card.meta = brought.meta;
+    card.edits = CardEdits::default();
+    card.design = None;
 }
 
 #[cfg(test)]
@@ -219,16 +217,16 @@ mod tests {
     use crate::diseno::modelo::{CardData, CardDesign};
     use crate::model::{CardMarker, CardMeta, PrintSettings, DECK_SCHEMA_VERSION};
 
-    fn img(n: u8, origen: ImageOrigin) -> FaceImage {
+    fn img(n: u8, origin: ImageOrigin) -> FaceImage {
         FaceImage {
             blob: format!("{n:064x}"),
             width: 745,
             height: 1040,
-            origin: origen,
+            origin,
         }
     }
 
-    fn card(id: &str, nombre: &str, source: CardSource, front: Option<FaceImage>) -> DeckCard {
+    fn card(id: &str, name: &str, source: CardSource, front: Option<FaceImage>) -> DeckCard {
         DeckCard {
             id: id.into(),
             source,
@@ -237,7 +235,7 @@ mod tests {
             edits: CardEdits::default(),
             locked: false,
             meta: CardMeta {
-                name: nombre.into(),
+                name: name.into(),
                 ..CardMeta::default()
             },
             design: None,
@@ -246,7 +244,7 @@ mod tests {
     }
 
     fn deck_with_everything() -> Deck {
-        let mut cartas = vec![
+        let mut cards = vec![
             // 0: Scryfall tal cual.
             card(
                 "c0",
@@ -321,29 +319,29 @@ mod tests {
                 Some(img(7, ImageOrigin::Designed)),
             ),
         ];
-        let diseno = |scryfall: &str| CardDesign {
+        let design = |scryfall: &str| CardDesign {
             card: CardData {
                 scryfall_id: scryfall.into(),
                 ..CardData::default()
             },
             ..diseno_de_prueba()
         };
-        cartas[6].design = Some(diseno("dis"));
-        cartas[7].design = Some(diseno(""));
-        cartas[2].back = BackSpec::Custom {
+        cards[6].design = Some(design("dis"));
+        cards[7].design = Some(design(""));
+        cards[2].back = BackSpec::Custom {
             image: img(8, ImageOrigin::Upload),
         };
-        cartas[0].back = BackSpec::Dfc {
+        cards[0].back = BackSpec::Dfc {
             image: img(9, ImageOrigin::ScryfallPng),
         };
-        cartas[1].mark = Some(CardMarker::Copies);
-        cartas[2].mark = Some(CardMarker::Sideboard);
-        cartas[2].locked = true;
+        cards[1].mark = Some(CardMarker::Copies);
+        cards[2].mark = Some(CardMarker::Sideboard);
+        cards[2].locked = true;
         Deck {
             id: "d".into(),
             name: "Todo".into(),
             decklist_text: String::new(),
-            cards: cartas,
+            cards,
             settings: PrintSettings::default(),
             default_back: Some(img(10, ImageOrigin::Upload)),
             schema_version: DECK_SCHEMA_VERSION,
@@ -399,26 +397,26 @@ mod tests {
 
     #[test]
     fn ids_marks_and_pins_do_not_change() {
-        let antes = deck_with_everything();
-        let despues = without_proxies(&antes);
+        let before = deck_with_everything();
+        let after = without_proxies(&before);
         let ids = |d: &Deck| d.cards.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
-        assert_eq!(ids(&antes), ids(&despues));
-        for (a, b) in antes.cards.iter().zip(&despues.cards) {
+        assert_eq!(ids(&before), ids(&after));
+        for (a, b) in before.cards.iter().zip(&after.cards) {
             assert_eq!(a.mark, b.mark, "{}", a.id);
             assert_eq!(a.locked, b.locked, "{}", a.id);
         }
-        assert_eq!(antes.id, despues.id);
-        assert_eq!(antes.name, despues.name);
-        assert_eq!(antes.settings, despues.settings);
+        assert_eq!(before.id, after.id);
+        assert_eq!(before.name, after.name);
+        assert_eq!(before.settings, after.settings);
     }
 
     #[test]
     fn idempotent_and_generated_back_stays() {
         let mut d = deck_with_everything();
         d.default_back = Some(img(11, ImageOrigin::Generated));
-        let una = without_proxies(&d);
-        assert_eq!(una.default_back, d.default_back);
-        assert_eq!(without_proxies(&una), una);
+        let one = without_proxies(&d);
+        assert_eq!(one.default_back, d.default_back);
+        assert_eq!(without_proxies(&one), one);
     }
 
     #[test]
@@ -428,27 +426,27 @@ mod tests {
         assert_eq!(r.designed, 2);
         assert_eq!(r.backs_list, 1);
         assert!(r.deck_back_flag && r.has());
-        let limpio = Deck {
+        let clean = Deck {
             cards: vec![deck_with_everything().cards.remove(0)],
             default_back: None,
             ..deck_with_everything()
         };
-        assert!(!proxy_summary(&limpio).has());
+        assert!(!proxy_summary(&clean).has());
     }
 
     #[test]
     fn pending_ones_are_downloadable() {
         let p = pending(&without_proxies(&deck_with_everything()));
-        let por_id = |id: &str| p.iter().find(|x| x.card == id).map(|x| x.origin.clone());
+        let by_id = |id: &str| p.iter().find(|x| x.card == id).map(|x| x.origin.clone());
         // Scryfall y ficha traían imagen: no faltan.
-        assert_eq!(por_id("c0"), None);
-        assert_eq!(por_id("c1"), None);
-        assert_eq!(por_id("c2"), Some(Origin::Scryfall("bolt".into())));
-        assert!(matches!(por_id("c3"), Some(Origin::External(_))));
+        assert_eq!(by_id("c0"), None);
+        assert_eq!(by_id("c1"), None);
+        assert_eq!(by_id("c2"), Some(Origin::Scryfall("bolt".into())));
+        assert!(matches!(by_id("c3"), Some(Origin::External(_))));
         // Un hueco no se puede completar.
-        assert_eq!(por_id("c4"), None);
-        assert_eq!(por_id("c5"), None);
-        assert_eq!(por_id("c6"), Some(Origin::Scryfall("dis".into())));
+        assert_eq!(by_id("c4"), None);
+        assert_eq!(by_id("c5"), None);
+        assert_eq!(by_id("c6"), Some(Origin::Scryfall("dis".into())));
         assert_eq!(p.len(), 3);
     }
 
@@ -456,7 +454,7 @@ mod tests {
     fn complete_keeps_id_mark_and_pin() {
         let d = without_proxies(&deck_with_everything());
         let mut c = d.cards[2].clone();
-        let traida = card(
+        let brought = card(
             "otro-id",
             "Lightning Bolt",
             CardSource::Scryfall {
@@ -464,7 +462,7 @@ mod tests {
             },
             Some(img(20, ImageOrigin::ScryfallPng)),
         );
-        complete(&mut c, traida);
+        complete(&mut c, brought);
         assert_eq!(c.id, "c2");
         assert_eq!(c.mark, Some(CardMarker::Sideboard));
         assert!(c.locked);

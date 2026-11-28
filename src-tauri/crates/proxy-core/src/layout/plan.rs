@@ -181,32 +181,32 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
     let s = &deck.settings;
     let duplex = s.duplex != Duplex::Off;
     let mut out = Vec::with_capacity(deck.cards.len());
-    let mut dfc_sin_dorso = 0u32;
-    let mut sin_reverso = 0u32;
-    let reverso_deck = deck.default_back.clone();
+    let mut dfc_without_back = 0u32;
+    let mut without_back = 0u32;
+    let deck_back = deck.default_back.clone();
 
     for c in &deck.cards {
         let dfc_face = match &c.back {
             BackSpec::Dfc { image } => Some(image.clone()),
             _ => None,
         };
-        let es_dfc = dfc_face.is_some();
-        if es_dfc && s.dfc_filter == DfcFilter::HideDfc {
+        let is_double_faced = dfc_face.is_some();
+        if is_double_faced && s.dfc_filter == DfcFilter::HideDfc {
             continue;
         }
-        let es_hueco = matches!(c.source, crate::model::CardSource::Blank);
+        let is_empty_slot = matches!(c.source, crate::model::CardSource::Blank);
         let dorso_normal = match &c.back {
             BackSpec::Custom { image } => Some(image.clone()),
-            _ => reverso_deck.clone(),
+            _ => deck_back.clone(),
         };
 
-        if es_dfc && s.interleave_dfc {
+        if is_double_faced && s.interleave_dfc {
             for (face, image, edits) in [
                 (SlotFace::Front, c.front.clone(), true),
                 (SlotFace::DfcFace, dfc_face.clone(), false),
             ] {
                 if duplex && dorso_normal.is_none() {
-                    sin_reverso += 1;
+                    without_back += 1;
                 }
                 out.push(Item {
                     card_id: c.id.clone(),
@@ -222,23 +222,27 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
             continue;
         }
 
-        let grande = is_large(c);
+        let large = is_large(c);
         // Una carta grande sin dorso propio no lleva el del deck salvo que
         // se pida (sus reversos no son los de las cartas normales).
         let dorso_normal =
-            if grande && !s.big_cards_back && !matches!(c.back, BackSpec::Custom { .. }) {
+            if large && !s.big_cards_back && !matches!(c.back, BackSpec::Custom { .. }) {
                 None
             } else {
                 dorso_normal
             };
-        let back = if es_dfc { dfc_face } else { dorso_normal };
-        if es_dfc && !duplex {
-            dfc_sin_dorso += 1;
+        let back = if is_double_faced {
+            dfc_face
+        } else {
+            dorso_normal
+        };
+        if is_double_faced && !duplex {
+            dfc_without_back += 1;
         }
-        if duplex && !es_hueco && back.is_none() && !grande {
-            sin_reverso += 1;
+        if duplex && !is_empty_slot && back.is_none() && !large {
+            without_back += 1;
         }
-        let has_back = !es_hueco && (back.is_some() || !grande);
+        let has_back = !is_empty_slot && (back.is_some() || !large);
         out.push(Item {
             card_id: c.id.clone(),
             face: SlotFace::Front,
@@ -246,17 +250,19 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
             apply_edits: true,
             back,
             has_back,
-            large: grande,
+            large,
             seal: crate::seal::card_language(c, s.design_lang),
         });
     }
-    if dfc_sin_dorso > 0 {
+    if dfc_without_back > 0 {
         warnings.push(PlanWarning::DfcWithoutBack {
-            count: dfc_sin_dorso,
+            count: dfc_without_back,
         });
     }
-    if sin_reverso > 0 {
-        warnings.push(PlanWarning::MissingDefaultBack { count: sin_reverso });
+    if without_back > 0 {
+        warnings.push(PlanWarning::MissingDefaultBack {
+            count: without_back,
+        });
     }
     out
 }
@@ -265,19 +271,19 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
 /// `(row, col)` en el marco frontal: completo hacia el exterior de la rejilla,
 /// `min(bleed, gap/2)` hacia otra carta.
 fn bleed_sides(g: &Grid, row: u32, col: u32, bleed: f64, gap: f64) -> [f64; 4] {
-    let interior = bleed.min(gap / 2.0);
-    let l = if col == 0 { bleed } else { interior };
-    let r = if col + 1 == g.cols { bleed } else { interior };
-    let t = if row == 0 { bleed } else { interior };
-    let b = if row + 1 == g.rows { bleed } else { interior };
+    let inner = bleed.min(gap / 2.0);
+    let l = if col == 0 { bleed } else { inner };
+    let r = if col + 1 == g.cols { bleed } else { inner };
+    let t = if row == 0 { bleed } else { inner };
+    let b = if row + 1 == g.rows { bleed } else { inner };
     [l, r, t, b]
 }
 
-fn enlarge(trim: RectMm, [l, r, t, b]: [f64; 4], ancho: f64, alto: f64) -> RectMm {
+fn enlarge(trim: RectMm, [l, r, t, b]: [f64; 4], width: f64, height: f64) -> RectMm {
     let x0 = (trim.x - l).max(0.0);
     let y0 = (trim.y - t).max(0.0);
-    let x1 = (trim.right() + r).min(ancho);
-    let y1 = (trim.bottom() + b).min(alto);
+    let x1 = (trim.right() + r).min(width);
+    let y1 = (trim.bottom() + b).min(height);
     RectMm {
         x: x0,
         y: y0,
@@ -290,34 +296,34 @@ fn enlarge(trim: RectMm, [l, r, t, b]: [f64; 4], ancho: f64, alto: f64) -> RectM
 /// línea de corte. Las de arriba siguen a la primera fila, las de abajo a la
 /// última, y las laterales a cada fila (que puede llevar su desplazamiento).
 fn guides(
-    slots_por_fila: &[Vec<RectMm>],
-    ancho: f64,
-    alto: f64,
+    slots_per_row: &[Vec<RectMm>],
+    width: f64,
+    height: f64,
     offset: f64,
-    largo: f64,
+    length: f64,
 ) -> Vec<LineMm> {
     let mut out = Vec::new();
-    if largo <= 0.0 {
+    if length <= 0.0 {
         return out;
     }
-    let clamp_y = |y: f64| y.clamp(0.0, alto);
-    let clamp_x = |x: f64| x.clamp(0.0, ancho);
-    let filas: Vec<&Vec<RectMm>> = slots_por_fila.iter().filter(|f| !f.is_empty()).collect();
-    let (Some(primera), Some(ultima)) = (filas.first(), filas.last()) else {
+    let clamp_y = |y: f64| y.clamp(0.0, height);
+    let clamp_x = |x: f64| x.clamp(0.0, width);
+    let rows: Vec<&Vec<RectMm>> = slots_per_row.iter().filter(|f| !f.is_empty()).collect();
+    let (Some(first_one), Some(last)) = (rows.first(), rows.last()) else {
         return out;
     };
-    let arriba = primera.iter().map(|r| r.y).fold(f64::INFINITY, f64::min);
-    let abajo = ultima
+    let top = first_one.iter().map(|r| r.y).fold(f64::INFINITY, f64::min);
+    let bottom = last
         .iter()
         .map(|r| r.bottom())
         .fold(f64::NEG_INFINITY, f64::max);
-    let mut verticales = |fila: &Vec<RectMm>, y_desde: f64, hacia_arriba: bool| {
-        for r in fila {
+    let mut portraits = |row: &Vec<RectMm>, y_from: f64, upward: bool| {
+        for r in row {
             for x in [r.x, r.right()] {
-                let (y1, y2) = if hacia_arriba {
-                    (clamp_y(y_desde - offset - largo), clamp_y(y_desde - offset))
+                let (y1, y2) = if upward {
+                    (clamp_y(y_from - offset - length), clamp_y(y_from - offset))
                 } else {
-                    (clamp_y(y_desde + offset), clamp_y(y_desde + offset + largo))
+                    (clamp_y(y_from + offset), clamp_y(y_from + offset + length))
                 };
                 if y2 > y1 {
                     out.push(LineMm {
@@ -330,18 +336,21 @@ fn guides(
             }
         }
     };
-    verticales(primera, arriba, true);
-    verticales(ultima, abajo, false);
-    for fila in &filas {
-        let izq = fila.iter().map(|r| r.x).fold(f64::INFINITY, f64::min);
-        let der = fila
+    portraits(first_one, top, true);
+    portraits(last, bottom, false);
+    for row in &rows {
+        let left_side = row.iter().map(|r| r.x).fold(f64::INFINITY, f64::min);
+        let right_side = row
             .iter()
             .map(|r| r.right())
             .fold(f64::NEG_INFINITY, f64::max);
-        let y_top = fila[0].y;
-        let y_bot = fila[0].bottom();
+        let y_top = row[0].y;
+        let y_bot = row[0].bottom();
         for y in [y_top, y_bot] {
-            let (a1, a2) = (clamp_x(izq - offset - largo), clamp_x(izq - offset));
+            let (a1, a2) = (
+                clamp_x(left_side - offset - length),
+                clamp_x(left_side - offset),
+            );
             if a2 > a1 {
                 out.push(LineMm {
                     x1: a1,
@@ -350,7 +359,10 @@ fn guides(
                     y2: y,
                 });
             }
-            let (b1, b2) = (clamp_x(der + offset), clamp_x(der + offset + largo));
+            let (b1, b2) = (
+                clamp_x(right_side + offset),
+                clamp_x(right_side + offset + length),
+            );
             if b2 > b1 {
                 out.push(LineMm {
                     x1: b1,
@@ -371,25 +383,25 @@ fn paginate(
     g: &Grid,
     cells: &[RectMm],
     s: &PrintSettings,
-    ancho: f64,
-    alto: f64,
-    primera_hoja: u32,
+    width: f64,
+    height: f64,
+    first_sheet: u32,
     big: bool,
     pages: &mut Vec<Page>,
 ) -> u32 {
     let cap = g.capacity() as usize;
     let duplex = s.duplex != Duplex::Off;
-    let hojas: Vec<&[&Item]> = items.chunks(cap.max(1)).collect();
-    for (n, trozo) in hojas.iter().enumerate() {
-        let hoja = primera_hoja + n as u32;
-        let mut frontales = Vec::with_capacity(trozo.len());
-        let mut por_fila: Vec<Vec<RectMm>> = vec![Vec::new(); g.rows as usize];
-        let mut traseras = Vec::new();
+    let sheets: Vec<&[&Item]> = items.chunks(cap.max(1)).collect();
+    for (n, chunk) in sheets.iter().enumerate() {
+        let sheet = first_sheet + n as u32;
+        let mut fronts = Vec::with_capacity(chunk.len());
+        let mut per_row: Vec<Vec<RectMm>> = vec![Vec::new(); g.rows as usize];
+        let mut backs_found = Vec::new();
 
-        for (i, it) in trozo.iter().enumerate() {
+        for (i, it) in chunk.iter().enumerate() {
             let (row, col) = ((i as u32) / g.cols, (i as u32) % g.cols);
             let base = cells[i];
-            let lados = bleed_sides(g, row, col, s.bleed_mm, s.gap_mm);
+            let sides = bleed_sides(g, row, col, s.bleed_mm, s.gap_mm);
 
             // Frente.
             let off = s.row_offsets.front_row(row as usize);
@@ -398,8 +410,8 @@ fn paginate(
                 y: base.y + off.y_mm,
                 ..base
             };
-            por_fila[row as usize].push(trim);
-            frontales.push(Slot {
+            per_row[row as usize].push(trim);
+            fronts.push(Slot {
                 index: i as u32,
                 row,
                 col,
@@ -408,7 +420,7 @@ fn paginate(
                 image: it.image.clone(),
                 apply_edits: it.apply_edits,
                 trim,
-                bleed: enlarge(trim, lados, ancho, alto),
+                bleed: enlarge(trim, sides, width, height),
                 bleed_full_mm: s.bleed_mm,
                 seal: it.seal,
             });
@@ -421,16 +433,16 @@ fn paginate(
                     y: base.y + off.y_mm,
                     ..base
                 };
-                let [l, r, t, b] = if s.bleed_on_backs { lados } else { [0.0; 4] };
+                let [l, r, t, b] = if s.bleed_on_backs { sides } else { [0.0; 4] };
                 // El dorso se refleja en x y no se gira jamás: el contenido
                 // sale siempre derecho, también en el PDF.
                 let trim_b = RectMm {
-                    x: ancho - pre.x - pre.w,
+                    x: width - pre.x - pre.w,
                     ..pre
                 };
-                let lados_b = [r, l, t, b];
+                let sides_b = [r, l, t, b];
                 let bleed_full = if s.bleed_on_backs { s.bleed_mm } else { 0.0 };
-                traseras.push(Slot {
+                backs_found.push(Slot {
                     index: i as u32,
                     row,
                     col,
@@ -439,7 +451,7 @@ fn paginate(
                     image: it.back.clone(),
                     apply_edits: false,
                     trim: trim_b,
-                    bleed: enlarge(trim_b, lados_b, ancho, alto),
+                    bleed: enlarge(trim_b, sides_b, width, height),
                     bleed_full_mm: bleed_full,
                     seal: it.seal,
                 });
@@ -448,9 +460,9 @@ fn paginate(
 
         let guides = if s.cut_guides.enabled {
             guides(
-                &por_fila,
-                ancho,
-                alto,
+                &per_row,
+                width,
+                height,
                 s.cut_guides.offset_mm,
                 s.cut_guides.length_mm,
             )
@@ -460,22 +472,22 @@ fn paginate(
 
         pages.push(Page {
             index: pages.len() as u32,
-            sheet: hoja,
+            sheet,
             side: SheetSide::Front,
-            width_mm: ancho,
-            height_mm: alto,
-            slots: frontales,
+            width_mm: width,
+            height_mm: height,
+            slots: fronts,
             guides,
             big,
         });
         if duplex {
             pages.push(Page {
                 index: pages.len() as u32,
-                sheet: hoja,
+                sheet,
                 side: SheetSide::Back,
-                width_mm: ancho,
-                height_mm: alto,
-                slots: traseras,
+                width_mm: width,
+                height_mm: height,
+                slots: backs_found,
                 // Las guías van solo en el frente: en el dorso, al trasluz, se
                 // confundirían con las del otro lado.
                 guides: Vec::new(),
@@ -483,7 +495,7 @@ fn paginate(
             });
         }
     }
-    hojas.len() as u32
+    sheets.len() as u32
 }
 
 fn grid_cells(g: &Grid, cw: f64, ch: f64, gap: f64) -> Vec<RectMm> {
@@ -498,39 +510,59 @@ fn grid_cells(g: &Grid, cw: f64, ch: f64, gap: f64) -> Vec<RectMm> {
 /// mismo papel, márgenes y separación.
 pub fn plan(deck: &Deck) -> Result<PagePlan, LayoutError> {
     let s: &PrintSettings = &deck.settings;
-    let (ancho, alto) = s.paper.oriented_mm(s.landscape);
+    let (width, height) = s.paper.oriented_mm(s.landscape);
     let (cw, ch) = (s.card_size.width_mm, s.card_size.height_mm);
-    let g = grid(ancho, alto, cw, ch, s.gap_mm, s.min_margin_mm, s.bleed_mm)?;
+    let g = grid(width, height, cw, ch, s.gap_mm, s.min_margin_mm, s.bleed_mm)?;
     let cells = grid_cells(&g, cw, ch, s.gap_mm);
 
     let mut warnings = Vec::new();
     let items = items(deck, &mut warnings);
-    let (grandes, normales): (Vec<&Item>, Vec<&Item>) = items.iter().partition(|i| i.large);
+    let (large_ones, normal_ones): (Vec<&Item>, Vec<&Item>) = items.iter().partition(|i| i.large);
 
     let mut pages = Vec::new();
-    let mut hojas = paginate(&normales, &g, &cells, s, ancho, alto, 0, false, &mut pages);
+    let mut sheets = paginate(
+        &normal_ones,
+        &g,
+        &cells,
+        s,
+        width,
+        height,
+        0,
+        false,
+        &mut pages,
+    );
     let (mut big_grid, mut big_cells) = (None, Vec::new());
-    let mut colocadas = normales.len() as u32;
-    if !grandes.is_empty() {
+    let mut placed = normal_ones.len() as u32;
+    if !large_ones.is_empty() {
         let (gw, gh) = crate::diseno::maquetacion::medida_grande();
-        match grid(ancho, alto, gw, gh, s.gap_mm, s.min_margin_mm, s.bleed_mm) {
+        match grid(width, height, gw, gh, s.gap_mm, s.min_margin_mm, s.bleed_mm) {
             Ok(g2) => {
                 let c2 = grid_cells(&g2, gw, gh, s.gap_mm);
-                hojas += paginate(&grandes, &g2, &c2, s, ancho, alto, hojas, true, &mut pages);
-                colocadas += grandes.len() as u32;
+                sheets += paginate(
+                    &large_ones,
+                    &g2,
+                    &c2,
+                    s,
+                    width,
+                    height,
+                    sheets,
+                    true,
+                    &mut pages,
+                );
+                placed += large_ones.len() as u32;
                 big_grid = Some(g2);
                 big_cells = c2;
             }
             // En un papel pequeño no caben: las normales salen igual.
             Err(_) => warnings.push(PlanWarning::BigCardsDoNotFit {
-                count: grandes.len() as u32,
+                count: large_ones.len() as u32,
             }),
         }
     }
 
     Ok(PagePlan {
-        sheets: hojas,
-        placed: colocadas,
+        sheets,
+        placed,
         grid: g,
         cells,
         pages,
@@ -616,9 +648,9 @@ mod tests {
             ..Default::default()
         };
         let p = plan(&deck(n(10), s)).unwrap();
-        let lados: Vec<SheetSide> = p.pages.iter().map(|pg| pg.side).collect();
+        let sides: Vec<SheetSide> = p.pages.iter().map(|pg| pg.side).collect();
         use SheetSide::*;
-        assert_eq!(lados, vec![Front, Back, Front, Back]);
+        assert_eq!(sides, vec![Front, Back, Front, Back]);
     }
 
     #[test]
@@ -629,11 +661,11 @@ mod tests {
         };
         let p = plan(&deck(n(9), s)).unwrap();
         let frente = &p.pages[0].slots[0];
-        let dorso = &p.pages[1].slots[0];
+        let back = &p.pages[1].slots[0];
         // (fila 0, col 0) → su dorso cae donde está la columna 2.
-        assert!(near(dorso.trim.x, p.cells[2].x), "{dorso:?}");
-        assert!(near(dorso.trim.y, frente.trim.y));
-        assert_eq!(dorso.image, Some(img("b")));
+        assert!(near(back.trim.x, p.cells[2].x), "{back:?}");
+        assert!(near(back.trim.y, frente.trim.y));
+        assert_eq!(back.image, Some(img("b")));
     }
 
     #[test]
@@ -645,9 +677,9 @@ mod tests {
                 ..Default::default()
             };
             let p = plan(&deck(n(9), s)).unwrap();
-            let dorso = &p.pages[1].slots[0];
+            let back = &p.pages[1].slots[0];
             // Siempre espejo en x: la fila no cambia.
-            assert!(near(dorso.trim.y, p.pages[0].slots[0].trim.y), "{dorso:?}");
+            assert!(near(back.trim.y, p.pages[0].slots[0].trim.y), "{back:?}");
         }
     }
 
@@ -664,13 +696,13 @@ mod tests {
             duplex: Duplex::LongEdge,
             ..Default::default()
         };
-        let sin = plan(&deck(n(1), s.clone())).unwrap().pages[1].slots[0].trim;
+        let without = plan(&deck(n(1), s.clone())).unwrap().pages[1].slots[0].trim;
         s.row_offsets.back = vec![Offset {
             x_mm: 1.0,
             y_mm: 0.0,
         }];
-        let con = plan(&deck(n(1), s)).unwrap().pages[1].slots[0].trim;
-        assert!(near(con.x, sin.x - 1.0), "{sin:?} → {con:?}");
+        let with = plan(&deck(n(1), s)).unwrap().pages[1].slots[0].trim;
+        assert!(near(with.x, without.x - 1.0), "{without:?} → {with:?}");
     }
 
     #[test]
@@ -768,11 +800,11 @@ mod tests {
             let p = plan(&deck(n(9), s.clone())).unwrap();
             let (w, _) = s.paper.oriented_mm(landscape);
             for (f, b) in p.pages[0].slots.iter().zip(&p.pages[1].slots) {
-                let vuelta = RectMm {
+                let roundtrip = RectMm {
                     x: w - b.trim.x - b.trim.w,
                     ..b.trim
                 };
-                assert!(near(vuelta.x, f.trim.x) && near(vuelta.y, f.trim.y));
+                assert!(near(roundtrip.x, f.trim.x) && near(roundtrip.y, f.trim.y));
             }
         }
     }
@@ -814,9 +846,9 @@ mod tests {
             ..Default::default()
         };
         let p = plan(&deck(vec![dfc("x"), card("y")], s)).unwrap();
-        let dorsos = &p.pages[1].slots;
-        assert_eq!(dorsos[0].image, Some(img("d")));
-        assert_eq!(dorsos[1].image, Some(img("b")));
+        let backs = &p.pages[1].slots;
+        assert_eq!(backs[0].image, Some(img("d")));
+        assert_eq!(backs[1].image, Some(img("b")));
     }
 
     #[test]
@@ -828,9 +860,9 @@ mod tests {
         };
         let p = plan(&deck(vec![dfc("x")], s)).unwrap();
         assert_eq!(p.pages[0].slots.len(), 2);
-        let dorsos = &p.pages[1].slots;
-        assert_eq!(dorsos.len(), 2);
-        assert!(dorsos.iter().all(|d| d.image == Some(img("b"))));
+        let backs = &p.pages[1].slots;
+        assert_eq!(backs.len(), 2);
+        assert!(backs.iter().all(|d| d.image == Some(img("b"))));
     }
 
     #[test]
@@ -884,8 +916,8 @@ mod tests {
             duplex: Duplex::LongEdge,
             ..Default::default()
         };
-        let mut cartas = n(2);
-        cartas.insert(
+        let mut cards = n(2);
+        cards.insert(
             1,
             DeckCard {
                 source: CardSource::Blank,
@@ -893,7 +925,7 @@ mod tests {
                 ..card("hueco")
             },
         );
-        let p = plan(&deck(cartas, s)).unwrap();
+        let p = plan(&deck(cards, s)).unwrap();
         assert_eq!(p.pages[0].slots.len(), 3);
         assert_eq!(p.pages[1].slots.len(), 2);
         assert!(p.warnings.is_empty());
@@ -913,30 +945,30 @@ mod tests {
     /// después las de planos, con su medida exacta.
     #[test]
     fn big_cards_go_last_on_their_own_sheets() {
-        let mut cartas: Vec<DeckCard> = (0..60).map(|i| card(&format!("n{i}"))).collect();
+        let mut cards: Vec<DeckCard> = (0..60).map(|i| card(&format!("n{i}"))).collect();
         // Mezcladas en el deck: el plan las saca al final igual.
         for i in 0..10 {
-            cartas.insert(i * 6, flat_one(&format!("p{i}")));
+            cards.insert(i * 6, flat_one(&format!("p{i}")));
         }
         let s = PrintSettings::default();
-        let p = plan(&deck(cartas, s)).unwrap();
+        let p = plan(&deck(cards, s)).unwrap();
         let g2 = p.big_grid.clone().unwrap();
         assert_eq!((g2.cols, g2.rows), (2, 2), "A4: 4 planos por hoja");
-        let normales: Vec<_> = p.pages.iter().filter(|x| !x.big).collect();
-        let grandes: Vec<_> = p.pages.iter().filter(|x| x.big).collect();
-        assert_eq!(normales.len(), 7, "60 cartas de 9 en 9");
-        assert_eq!(grandes.len(), 3, "10 planos de 4 en 4");
+        let normal_ones: Vec<_> = p.pages.iter().filter(|x| !x.big).collect();
+        let large_ones: Vec<_> = p.pages.iter().filter(|x| x.big).collect();
+        assert_eq!(normal_ones.len(), 7, "60 cartas de 9 en 9");
+        assert_eq!(large_ones.len(), 3, "10 planos de 4 en 4");
         assert!(
             p.pages.iter().position(|x| x.big) == Some(7),
             "las grandes, al final"
         );
-        for pg in &grandes {
+        for pg in &large_ones {
             for sl in &pg.slots {
                 assert!(sl.card_id.starts_with('p'));
                 assert!((sl.trim.w - 88.9).abs() < 1e-9 && (sl.trim.h - 127.0).abs() < 1e-9);
             }
         }
-        for pg in &normales {
+        for pg in &normal_ones {
             assert!(pg.slots.iter().all(|sl| sl.card_id.starts_with('n')));
         }
         assert_eq!(p.sheets, 10);
@@ -946,8 +978,8 @@ mod tests {
     /// Sin cartas grandes, el plan es exactamente el de antes.
     #[test]
     fn without_big_cards_plan_is_unchanged() {
-        let cartas: Vec<DeckCard> = (0..20).map(|i| card(&format!("n{i}"))).collect();
-        let p = plan(&deck(cartas, PrintSettings::default())).unwrap();
+        let cards: Vec<DeckCard> = (0..20).map(|i| card(&format!("n{i}"))).collect();
+        let p = plan(&deck(cards, PrintSettings::default())).unwrap();
         assert!(p.big_grid.is_none() && p.big_cells.is_empty());
         assert!(p.pages.iter().all(|x| !x.big));
         assert_eq!(p.pages.len(), 3);

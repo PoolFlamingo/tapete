@@ -115,17 +115,17 @@ pub struct GhostCard {
 
 impl GhostCard {
     /// En la ronda N el fantasma tiene N manás (las gratis, siempre).
-    pub fn can_pay(&self, ronda: u32) -> bool {
-        self.free || u32::from(self.pays.unwrap_or(self.mana_value)) <= ronda
+    pub fn can_pay(&self, round: u32) -> bool {
+        self.free || u32::from(self.pays.unwrap_or(self.mana_value)) <= round
     }
 
     /// Si puede responder a esta carta (por sus tipos, su coste y sus colores).
     pub fn valid_for(&self, info: &CardInfo) -> bool {
         let t = types(info);
-        let mv = info.cmc();
+        let mana_value = info.cmc();
         self.responds.iter().any(|c| c.includes(&t))
-            && self.min_mana_value.is_none_or(|m| mv >= m)
-            && self.max_mana_value.is_none_or(|m| mv <= m)
+            && self.min_mana_value.is_none_or(|m| mana_value >= m)
+            && self.max_mana_value.is_none_or(|m| mana_value <= m)
             && (!self.monocolored || info.colors.len() == 1)
     }
 }
@@ -139,8 +139,8 @@ pub fn all() -> &'static [GhostCard] {
     })
 }
 
-pub fn by_name(nombre: &str) -> Option<&'static GhostCard> {
-    all().iter().find(|c| c.name == nombre)
+pub fn by_name(name: &str) -> Option<&'static GhostCard> {
+    all().iter().find(|c| c.name == name)
 }
 
 #[cfg(test)]
@@ -151,18 +151,18 @@ mod tests {
     fn json_reads_fully_without_duplicates() {
         let v = all();
         assert!(v.len() >= 110, "{} cartas", v.len());
-        let mut nombres: Vec<&str> = v.iter().map(|c| c.name.as_str()).collect();
-        nombres.sort_unstable();
-        nombres.dedup();
-        assert_eq!(nombres.len(), v.len());
-        for tipo in [
+        let mut names: Vec<&str> = v.iter().map(|c| c.name.as_str()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), v.len());
+        for kind in [
             ReactionKind::Eliminate,
             ReactionKind::CounterSpell,
             ReactionKind::Wipe,
             ReactionKind::Bounce,
             ReactionKind::Sacrifice,
         ] {
-            assert!(v.iter().any(|c| c.kind == tipo), "{tipo:?}");
+            assert!(v.iter().any(|c| c.kind == kind), "{kind:?}");
         }
         // Los sacrificios nunca apuntan.
         assert!(v

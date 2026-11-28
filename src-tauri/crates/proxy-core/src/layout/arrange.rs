@@ -27,51 +27,52 @@ fn key(c: &DeckCard) -> String {
 }
 
 /// El nuevo orden, como lista de ids. Los huecos no fijados desaparecen.
-pub fn arrange(cartas: &[DeckCard]) -> Vec<String> {
-    let quedan: Vec<(usize, &DeckCard)> = cartas
+pub fn arrange(cards: &[DeckCard]) -> Vec<String> {
+    let remaining: Vec<(usize, &DeckCard)> = cards
         .iter()
         .enumerate()
         .filter(|(_, c)| c.locked || !matches!(c.source, CardSource::Blank))
         .collect();
-    let n = quedan.len();
+    let n = remaining.len();
 
     // Grupos en orden de primera aparición; las DFC, después.
-    let mut orden_grupos: Vec<String> = Vec::new();
-    let mut grupos: HashMap<String, Vec<&DeckCard>> = HashMap::new();
-    for (_, c) in quedan.iter().filter(|(_, c)| !c.locked) {
+    let mut group_order: Vec<String> = Vec::new();
+    let mut groups: HashMap<String, Vec<&DeckCard>> = HashMap::new();
+    for (_, c) in remaining.iter().filter(|(_, c)| !c.locked) {
         let k = key(c);
-        if !grupos.contains_key(&k) {
-            orden_grupos.push(k.clone());
+        if !groups.contains_key(&k) {
+            group_order.push(k.clone());
         }
-        grupos.entry(k).or_default().push(c);
+        groups.entry(k).or_default().push(c);
     }
-    let es_dfc = |k: &String| {
-        grupos
+    let is_double_faced = |k: &String| {
+        groups
             .get(k)
             .and_then(|g| g.first())
             .is_some_and(|c| c.meta.is_dfc)
     };
-    let (dfc, simples): (Vec<String>, Vec<String>) = orden_grupos.into_iter().partition(es_dfc);
-    let mut libres = simples
+    let (dfc, simple_ones): (Vec<String>, Vec<String>) =
+        group_order.into_iter().partition(is_double_faced);
+    let mut free_ones = simple_ones
         .iter()
         .chain(dfc.iter())
-        .flat_map(|k| grupos.get(k).into_iter().flatten())
+        .flat_map(|k| groups.get(k).into_iter().flatten())
         .map(|c| c.id.clone());
 
     // Las fijadas, en su sitio si cabe; si no, al final.
-    let mut huecos: Vec<Option<String>> = vec![None; n];
-    let mut sin_sitio = Vec::new();
-    for (i, c) in quedan.iter().filter(|(_, c)| c.locked) {
-        if *i < n && huecos[*i].is_none() {
-            huecos[*i] = Some(c.id.clone());
+    let mut empty_slots: Vec<Option<String>> = vec![None; n];
+    let mut no_spot = Vec::new();
+    for (i, c) in remaining.iter().filter(|(_, c)| c.locked) {
+        if *i < n && empty_slots[*i].is_none() {
+            empty_slots[*i] = Some(c.id.clone());
         } else {
-            sin_sitio.push(c.id.clone());
+            no_spot.push(c.id.clone());
         }
     }
-    let mut sin_sitio = sin_sitio.into_iter();
-    huecos
+    let mut no_spot = no_spot.into_iter();
+    empty_slots
         .into_iter()
-        .filter_map(|h| h.or_else(|| libres.next()).or_else(|| sin_sitio.next()))
+        .filter_map(|h| h.or_else(|| free_ones.next()).or_else(|| no_spot.next()))
         .collect()
 }
 
@@ -80,18 +81,18 @@ mod tests {
     use super::*;
     use crate::model::*;
 
-    fn card(id: &str, nombre: &str) -> DeckCard {
+    fn card(id: &str, name: &str) -> DeckCard {
         DeckCard {
             id: id.into(),
             source: CardSource::Scryfall {
-                scryfall_id: format!("sf-{nombre}"),
+                scryfall_id: format!("sf-{name}"),
             },
             front: None,
             back: BackSpec::DeckDefault,
             edits: CardEdits::default(),
             locked: false,
             meta: CardMeta {
-                name: nombre.into(),
+                name: name.into(),
                 ..CardMeta::default()
             },
             design: None,
@@ -141,13 +142,13 @@ mod tests {
         assert_eq!(r[5], "c5");
         // El resto, agrupado en orden de primera aparición: Y (c1 es la
         // primera libre) y luego X.
-        let resto: Vec<&str> = r
+        let rest: Vec<&str> = r
             .iter()
             .enumerate()
             .filter(|(i, _)| *i != 0 && *i != 5)
             .map(|(_, s)| s.as_str())
             .collect();
-        assert_eq!(resto, ["c1", "c3", "c7", "c2", "c4", "c6"]);
+        assert_eq!(rest, ["c1", "c3", "c7", "c2", "c4", "c6"]);
     }
 
     #[test]

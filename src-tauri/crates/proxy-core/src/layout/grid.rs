@@ -75,26 +75,26 @@ pub fn grid(
         return Err(LayoutError::InvalidSettings);
     }
     let m = min_margin.max(bleed);
-    let cuantas = |papel: f64, carta: f64| -> u32 {
-        let util = papel - 2.0 * m + gap;
+    let count = |paper: f64, card: f64| -> u32 {
+        let util = paper - 2.0 * m + gap;
         if util <= 0.0 {
             0
         } else {
-            ((util / (carta + gap)) + EPS).floor() as u32
+            ((util / (card + gap)) + EPS).floor() as u32
         }
     };
-    let cols = cuantas(paper_w, card_w);
-    let rows = cuantas(paper_h, card_h);
+    let cols = count(paper_w, card_w);
+    let rows = count(paper_h, card_h);
     if cols == 0 || rows == 0 {
         return Err(LayoutError::CardDoesNotFit);
     }
-    let ancho = f64::from(cols) * card_w + f64::from(cols - 1) * gap;
-    let alto = f64::from(rows) * card_h + f64::from(rows - 1) * gap;
+    let width = f64::from(cols) * card_w + f64::from(cols - 1) * gap;
+    let height = f64::from(rows) * card_h + f64::from(rows - 1) * gap;
     Ok(Grid {
         cols,
         rows,
-        origin_x: (paper_w - ancho) / 2.0,
-        origin_y: (paper_h - alto) / 2.0,
+        origin_x: (paper_w - width) / 2.0,
+        origin_y: (paper_h - height) / 2.0,
         margin_mm: m,
     })
 }
@@ -144,8 +144,8 @@ mod tests {
     fn a5_is_2x2_and_photo_4x6_is_one() {
         let a5 = from(PaperFormat::A5, false);
         assert_eq!((a5.cols, a5.rows), (2, 2));
-        let foto = from(PaperFormat::Photo4x6, false);
-        assert_eq!((foto.cols, foto.rows), (1, 1));
+        let photo = from(PaperFormat::Photo4x6, false);
+        assert_eq!((photo.cols, photo.rows), (1, 1));
     }
 
     #[test]

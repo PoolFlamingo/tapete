@@ -11,8 +11,8 @@
 pub struct SplitMix64(u64);
 
 impl SplitMix64 {
-    pub fn new(semilla: u64) -> Self {
-        SplitMix64(semilla)
+    pub fn new(seed: u64) -> Self {
+        SplitMix64(seed)
     }
 
     pub fn next_u64(&mut self) -> u64 {
@@ -31,8 +31,8 @@ pub struct Rng {
 }
 
 impl Rng {
-    pub fn new(semilla: u64) -> Self {
-        let mut sm = SplitMix64::new(semilla);
+    pub fn new(seed: u64) -> Self {
+        let mut sm = SplitMix64::new(seed);
         let s = [sm.next_u64(), sm.next_u64(), sm.next_u64(), sm.next_u64()];
         Rng { s }
     }
@@ -43,7 +43,7 @@ impl Rng {
     }
 
     pub fn next_u64(&mut self) -> u64 {
-        let resultado = self.s[1].wrapping_mul(5).rotate_left(7).wrapping_mul(9);
+        let outcome = self.s[1].wrapping_mul(5).rotate_left(7).wrapping_mul(9);
         let t = self.s[1] << 17;
         self.s[2] ^= self.s[0];
         self.s[3] ^= self.s[1];
@@ -51,7 +51,7 @@ impl Rng {
         self.s[0] ^= self.s[3];
         self.s[2] ^= t;
         self.s[3] = self.s[3].rotate_left(45);
-        resultado
+        outcome
     }
 
     /// Un número de `0..n` sin sesgo (por rechazo). `n == 0` da 0.
@@ -60,19 +60,19 @@ impl Rng {
             return 0;
         }
         // El mayor múltiplo de n que cabe: lo de encima se descarta.
-        let zona = u64::MAX - (u64::MAX % n);
+        let zone = u64::MAX - (u64::MAX % n);
         loop {
             let x = self.next_u64();
-            if x < zona {
+            if x < zone {
                 return x % n;
             }
         }
     }
 
     /// Un número de `1..=caras`.
-    pub fn entre(&mut self, caras: u32) -> u32 {
+    pub fn entre(&mut self, faces: u32) -> u32 {
         // `menor_que(caras)` es menor que `caras`, que cabe en u32.
-        (self.below(u64::from(caras)) as u32) + 1
+        (self.below(u64::from(faces)) as u32) + 1
     }
 
     pub fn coin(&mut self) -> bool {
@@ -105,14 +105,14 @@ mod tests {
     #[test]
     fn splitmix64_reference_vector() {
         let mut s = SplitMix64::new(1_234_567);
-        let esperado = [
+        let expected = [
             6_457_827_717_110_365_317u64,
             3_203_168_211_198_807_973,
             9_817_491_932_198_370_423,
             4_593_380_528_125_082_431,
             16_408_922_859_458_223_821,
         ];
-        for e in esperado {
+        for e in expected {
             assert_eq!(s.next_u64(), e);
         }
     }
@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn xoshiro_reference_vector() {
         let mut a = Rng::from_state([1, 2, 3, 4]);
-        let esperado = [
+        let expected = [
             11_520u64,
             0,
             1_509_978_240,
@@ -133,7 +133,7 @@ mod tests {
             10_595_114_339_597_558_777,
             2_904_607_092_377_533_576,
         ];
-        for e in esperado {
+        for e in expected {
             assert_eq!(a.next_u64(), e);
         }
     }
@@ -141,14 +141,14 @@ mod tests {
     #[test]
     fn d20_unbiased() {
         let mut a = Rng::new(42);
-        let mut cuenta = [0u32; 20];
+        let mut count = [0u32; 20];
         let n = 100_000;
         for _ in 0..n {
             let x = a.entre(20);
             assert!((1..=20).contains(&x));
-            cuenta[(x - 1) as usize] += 1;
+            count[(x - 1) as usize] += 1;
         }
-        for c in cuenta {
+        for c in count {
             let f = f64::from(c) / f64::from(n);
             assert!((0.047..=0.053).contains(&f), "frecuencia {f}");
         }

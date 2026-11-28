@@ -108,8 +108,8 @@ static RE_SET: LazyLock<Option<Regex>> = LazyLock::new(|| {
 static RE_MARKS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"(?i)\s*\*(?:F|E|CMDR|Foil|Etched)\*").ok());
 
-fn header_section(texto: &str) -> Option<Section> {
-    let t = texto.trim().trim_end_matches(':').trim().to_lowercase();
+fn header_section(text: &str) -> Option<Section> {
+    let t = text.trim().trim_end_matches(':').trim().to_lowercase();
     // «Commander (1)», «Sideboard (15)»: Moxfield y otros ponen el recuento.
     let t = match t.find('(') {
         Some(i) if t.ends_with(')') => t[..i].trim().to_string(),
@@ -136,24 +136,24 @@ fn clean_name(s: &str) -> String {
 /// Quita y devuelve las categorías de Archidekt (`[Commander{top}]`) y las
 /// etiquetas (`^Have,#37d67a^`) del final de la línea.
 fn strip_archidekt(s: &str) -> (String, Option<String>) {
-    let mut resto = s.trim_end().to_string();
+    let mut rest = s.trim_end().to_string();
     // `^…^` al final.
-    if resto.ends_with('^') {
-        if let Some(i) = resto[..resto.len() - 1].rfind('^') {
-            resto = resto[..i].trim_end().to_string();
+    if rest.ends_with('^') {
+        if let Some(i) = rest[..rest.len() - 1].rfind('^') {
+            rest = rest[..i].trim_end().to_string();
         }
     }
-    let mut categoria = None;
-    if resto.ends_with(']') {
-        if let Some(i) = resto.rfind('[') {
-            categoria = Some(resto[i + 1..resto.len() - 1].to_string());
-            resto = resto[..i].trim_end().to_string();
+    let mut category = None;
+    if rest.ends_with(']') {
+        if let Some(i) = rest.rfind('[') {
+            category = Some(rest[i + 1..rest.len() - 1].to_string());
+            rest = rest[..i].trim_end().to_string();
         }
     }
-    (resto, categoria)
+    (rest, category)
 }
 
-fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool) -> ParsedLine {
+fn text_line(line_no: u32, raw: &str, section: &mut Section, in_about: &mut bool) -> ParsedLine {
     let mut p = ParsedLine {
         line_no,
         raw: raw.to_string(),
@@ -163,56 +163,56 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
         set: None,
         collector: None,
         foil: false,
-        section: *seccion,
+        section: *section,
         included: false,
         error: None,
     };
     let t = raw.trim();
     if t.is_empty() {
-        *en_about = false;
+        *in_about = false;
         return p;
     }
     // Hay sitios que ponen la cabecera como comentario al copiar la lista como
     // texto («#SIDEBOARD», «// Sideboard (15)»): si lo de detrás es una
     // cabecera, cuenta como tal; si no, es un comentario.
-    let comentario = t.starts_with("//") || t.starts_with('#');
-    let cabecera = if comentario {
+    let comment = t.starts_with("//") || t.starts_with('#');
+    let header = if comment {
         t.trim_start_matches(['/', '#']).trim()
     } else {
         t
     };
-    if let Some(s) = header_section(cabecera) {
-        *seccion = s;
-        *en_about = cabecera.trim_end_matches(':').eq_ignore_ascii_case("about");
+    if let Some(s) = header_section(header) {
+        *section = s;
+        *in_about = header.trim_end_matches(':').eq_ignore_ascii_case("about");
         p.kind = LineKind::Section;
         p.section = s;
         return p;
     }
-    if comentario {
+    if comment {
         p.kind = LineKind::Comment;
         return p;
     }
     // MTG Arena: «About» / «Name Mi mazo».
-    if *en_about && t.len() > 5 && t[..5].eq_ignore_ascii_case("name ") {
+    if *in_about && t.len() > 5 && t[..5].eq_ignore_ascii_case("name ") {
         p.kind = LineKind::Comment;
         return p;
     }
 
-    let mut cuerpo = t.to_string();
-    let mut seccion_linea = *seccion;
-    if cuerpo.len() >= 3 && cuerpo[..3].eq_ignore_ascii_case("sb:") {
-        seccion_linea = Section::Sideboard;
-        cuerpo = cuerpo[3..].trim_start().to_string();
+    let mut body = t.to_string();
+    let mut line_section = *section;
+    if body.len() >= 3 && body[..3].eq_ignore_ascii_case("sb:") {
+        line_section = Section::Sideboard;
+        body = body[3..].trim_start().to_string();
     }
-    p.section = seccion_linea;
+    p.section = line_section;
 
-    let (sin_archidekt, categoria) = strip_archidekt(&cuerpo);
-    cuerpo = sin_archidekt;
-    let mut incluida = seccion_linea.included_by_default();
-    if let Some(c) = &categoria {
+    let (without_archidekt, category) = strip_archidekt(&body);
+    body = without_archidekt;
+    let mut included_one = line_section.included_by_default();
+    if let Some(c) = &category {
         let c = c.to_lowercase();
         if c.contains("{nodeck}") || c.starts_with("maybeboard") {
-            incluida = false;
+            included_one = false;
             if c.starts_with("maybeboard") {
                 p.section = Section::Maybeboard;
             }
@@ -224,14 +224,14 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
     }
 
     if let Some(re) = RE_MARKS.as_ref() {
-        if re.is_match(&cuerpo) {
+        if re.is_match(&body) {
             p.foil = true;
-            cuerpo = re.replace_all(&cuerpo, "").trim().to_string();
+            body = re.replace_all(&body, "").trim().to_string();
         }
     }
 
     // Cantidad.
-    let (qty, resto) = match RE_QUANTITY.as_ref().and_then(|re| re.captures(&cuerpo)) {
+    let (qty, rest) = match RE_QUANTITY.as_ref().and_then(|re| re.captures(&body)) {
         Some(c) => {
             let n: u64 = c[1].parse().unwrap_or(u64::MAX);
             (n, c[2].to_string())
@@ -239,12 +239,12 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
         None => {
             if RE_BAD_QUANTITY
                 .as_ref()
-                .is_some_and(|re| re.is_match(&cuerpo))
+                .is_some_and(|re| re.is_match(&body))
             {
                 p.kind = LineKind::Invalid;
                 p.error = Some(
-                    if cuerpo.split_whitespace().count() <= 1
-                        && cuerpo
+                    if body.split_whitespace().count() <= 1
+                        && body
                             .chars()
                             .all(|c| c.is_ascii_digit() || c == 'x' || c == 'X')
                     {
@@ -255,7 +255,7 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
                 );
                 return p;
             }
-            (1, cuerpo.clone())
+            (1, body.clone())
         }
     };
     if qty == 0 {
@@ -270,16 +270,16 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
     }
 
     // Set y número.
-    let (nombre, set, num) = match RE_SET.as_ref().and_then(|re| re.captures(&resto)) {
+    let (name, set, num) = match RE_SET.as_ref().and_then(|re| re.captures(&rest)) {
         Some(c) => (
             c["name"].to_string(),
             Some(c["set"].to_lowercase()),
             c.name("num").map(|m| m.as_str().to_string()),
         ),
-        None => (resto.clone(), None, None),
+        None => (rest.clone(), None, None),
     };
-    let nombre = clean_name(&nombre);
-    if nombre.is_empty() {
+    let name = clean_name(&name);
+    if name.is_empty() {
         p.kind = LineKind::Invalid;
         p.error = Some(LineError::EmptyName);
         return p;
@@ -287,21 +287,21 @@ fn text_line(line_no: u32, raw: &str, seccion: &mut Section, en_about: &mut bool
 
     p.kind = LineKind::Card;
     p.qty = qty as u32;
-    p.name = nombre;
+    p.name = name;
     p.set = set;
     p.collector = num;
-    p.included = incluida;
+    p.included = included_one;
     p
 }
 
 /// Lee una lista entera.
-pub fn parse(texto: &str) -> ParsedDecklist {
-    let mut seccion = Section::Main;
-    let mut en_about = false;
-    let lines: Vec<ParsedLine> = texto
+pub fn parse(text: &str) -> ParsedDecklist {
+    let mut section = Section::Main;
+    let mut in_about = false;
+    let lines: Vec<ParsedLine> = text
         .lines()
         .enumerate()
-        .map(|(i, l)| text_line(i as u32 + 1, l, &mut seccion, &mut en_about))
+        .map(|(i, l)| text_line(i as u32 + 1, l, &mut section, &mut in_about))
         .collect();
     let card_count = lines
         .iter()
@@ -334,16 +334,16 @@ mod tests {
 
     #[test]
     fn headers_written_as_comments() {
-        for cab in [
+        for header in [
             "SIDEBOARD",
             "#SIDEBOARD",
             "# Sideboard:",
             "//Sideboard (15)",
             "// SIDEBOARD",
         ] {
-            let p = parse(&format!("4 Island\n{cab}\n2 Duress"));
-            assert_eq!(p.lines[1].kind, LineKind::Section, "«{cab}»");
-            assert_eq!(p.lines[2].section, Section::Sideboard, "«{cab}»");
+            let p = parse(&format!("4 Island\n{header}\n2 Duress"));
+            assert_eq!(p.lines[1].kind, LineKind::Section, "«{header}»");
+            assert_eq!(p.lines[2].section, Section::Sideboard, "«{header}»");
             assert_eq!(p.lines[0].section, Section::Main);
         }
         let p = parse("#Commander\n1 Atraxa, Praetors' Voice\n# mi nota\n// mi mazo\n1 Sol Ring");
@@ -378,7 +378,7 @@ mod tests {
 
     #[test]
     fn arena_moxfield_and_archidekt_formats() {
-        let casos: &[Case] = &[
+        let cases: &[Case] = &[
             (
                 "4 Lightning Bolt (M10) 146",
                 4,
@@ -520,7 +520,7 @@ mod tests {
                 Some("104"),
             ),
         ];
-        for (l, q, n, st, num) in casos {
+        for (l, q, n, st, num) in cases {
             assert_eq!(
                 card(l),
                 (
@@ -543,7 +543,7 @@ mod tests {
 
     #[test]
     fn unreadable_lines() {
-        let casos = [
+        let cases = [
             ("0 Sol Ring", LineError::ZeroQuantity),
             ("x3 Sol Ring", LineError::BadQuantity),
             ("3xx Sol Ring", LineError::BadQuantity),
@@ -551,7 +551,7 @@ mod tests {
             ("4", LineError::EmptyName),
             ("4x", LineError::EmptyName),
         ];
-        for (l, e) in casos {
+        for (l, e) in cases {
             let p = parse(l);
             assert_eq!(p.lines[0].kind, LineKind::Invalid, "«{l}»");
             assert_eq!(p.lines[0].error, Some(e), "«{l}»");

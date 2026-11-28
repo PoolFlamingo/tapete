@@ -37,8 +37,8 @@ fn only_1_3_and_5_are_offered() {
     for ok in [1u8, 3, 5] {
         assert!(Match::new_card(ok).is_ok());
     }
-    for mal in [0u8, 2, 4, 7] {
-        assert_eq!(Match::new_card(mal), Err(MatchError::Duration));
+    for bad in [0u8, 2, 4, 7] {
+        assert_eq!(Match::new_card(bad), Err(MatchError::Duration));
     }
 }
 
@@ -110,7 +110,7 @@ fn loser_starts_the_next_one() {
 #[test]
 fn swapping_two_cards_leaves_them_in_next_game_library() {
     let mut d = deck("D0");
-    let antes: usize = d
+    let before: usize = d
         .cards
         .iter()
         .filter(|c| c.section == TableSection::Deck)
@@ -125,55 +125,67 @@ fn swapping_two_cards_leaves_them_in_next_game_library() {
     extra.deck_card = "deck-Pyroblast 2".into();
     extra.origin.deck_card = "deck-Pyroblast 2".into();
     d.cards.push(extra);
-    let sale = vec!["deck-Forest 0".to_string(), "deck-Forest 1".to_string()];
-    let entra = vec!["deck-Pyroblast".to_string(), "deck-Pyroblast 2".to_string()];
-    swap(&mut d, &sale, &entra).unwrap();
+    let leaves = vec!["deck-Forest 0".to_string(), "deck-Forest 1".to_string()];
+    let enters = vec!["deck-Pyroblast".to_string(), "deck-Pyroblast 2".to_string()];
+    swap(&mut d, &leaves, &enters).unwrap();
 
     let mut cfg = config(2);
     cfg.format = mesa::format::Format::Constructed;
     cfg.players[0].library_zone = d;
     let p = initialize("p".into(), cfg, 7, 0).unwrap();
-    let cartas = in_game(&p, A);
-    for id in &entra {
-        assert!(cartas.contains(id), "{id} debería estar en el mazo");
+    let cards = in_game(&p, A);
+    for id in &enters {
+        assert!(cards.contains(id), "{id} debería estar en el mazo");
     }
-    for id in &sale {
-        assert!(!cartas.contains(id), "{id} debería estar fuera");
+    for id in &leaves {
+        assert!(!cards.contains(id), "{id} debería estar fuera");
     }
     // El resto sigue donde estaba y el tamaño es el mismo.
-    assert!(cartas.contains(&"deck-Forest 2".to_string()));
-    assert_eq!(count(&p, A), antes);
+    assert!(cards.contains(&"deck-Forest 2".to_string()));
+    assert_eq!(count(&p, A), before);
 }
 
 #[test]
 fn swap_validates_before_changing_anything() {
     let mut d = deck("D0");
     let original = d.clone();
-    let uno = |s: &str| vec![s.to_string()];
+    let one_item = |s: &str| vec![s.to_string()];
     assert_eq!(
-        swap(&mut d, &uno("deck-Forest 0"), &[]),
+        swap(&mut d, &one_item("deck-Forest 0"), &[]),
         Err(MatchError::Size)
     );
     assert_eq!(
-        swap(&mut d, &uno("deck-Pyroblast"), &uno("deck-Pyroblast")),
+        swap(
+            &mut d,
+            &one_item("deck-Pyroblast"),
+            &one_item("deck-Pyroblast")
+        ),
         Err(MatchError::Duplicate("deck-Pyroblast".into()))
     );
     // Lo que sale tiene que estar en el mazo (no en el banquillo, ni ser el comandante).
     assert!(matches!(
-        swap(&mut d, &uno("deck-Pyroblast"), &uno("deck-Forest 0")),
+        swap(
+            &mut d,
+            &one_item("deck-Pyroblast"),
+            &one_item("deck-Forest 0")
+        ),
         Err(MatchError::NotInDeck(_))
     ));
     assert!(matches!(
-        swap(&mut d, &uno("deck-Yusri"), &uno("deck-Pyroblast")),
+        swap(&mut d, &one_item("deck-Yusri"), &one_item("deck-Pyroblast")),
         Err(MatchError::NotInDeck(_))
     ));
     // Lo que entra tiene que estar en el banquillo.
     assert!(matches!(
-        swap(&mut d, &uno("deck-Forest 0"), &uno("deck-Forest 1")),
+        swap(
+            &mut d,
+            &one_item("deck-Forest 0"),
+            &one_item("deck-Forest 1")
+        ),
         Err(MatchError::NotInSideboard(_))
     ));
     assert!(matches!(
-        swap(&mut d, &uno("deck-Forest 0"), &uno("no-existe")),
+        swap(&mut d, &one_item("deck-Forest 0"), &one_item("no-existe")),
         Err(MatchError::NotInSideboard(_))
     ));
     // Y si una de dos falla, no se ha movido ninguna.

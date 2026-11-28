@@ -10,12 +10,12 @@ use mesa::model::{SharedZone, Team, Zone, ZoneRef};
 use mesa::setup::{initialize, Config, TableCard, TableSection};
 use mesa::{Action, CardId, Log, PlayerId, Rejection, Rng, TeamId, UndoMode};
 
-fn plano(config: &mut Config, jugador: usize, nombre: &str, tipo: &str, seccion: TableSection) {
-    let mut o = origin(nombre, tipo, 0);
-    o.deck_card = format!("x-{nombre}");
-    config.players[jugador].library_zone.cards.push(TableCard {
+fn plano(config: &mut Config, player: usize, name: &str, kind: &str, section: TableSection) {
+    let mut o = origin(name, kind, 0);
+    o.deck_card = format!("x-{name}");
+    config.players[player].library_zone.cards.push(TableCard {
         deck_card: o.deck_card.clone(),
-        section: seccion,
+        section,
         origin: o,
     });
 }
@@ -26,20 +26,26 @@ fn start(config: Config) -> (Log, Rng) {
         initialize("p".into(), config, 5, 1_000).unwrap(),
         UndoMode::Unlimited,
     );
-    let mut azar = Rng::new(8);
+    let mut random = Rng::new(8);
     for j in 0..n as u8 {
-        do_it(&mut r, &mut azar, j, Action::KeepHand { to_bottom: vec![] }).unwrap();
+        do_it(
+            &mut r,
+            &mut random,
+            j,
+            Action::KeepHand { to_bottom: vec![] },
+        )
+        .unwrap();
     }
-    (r, azar)
+    (r, random)
 }
 
-fn do_it(r: &mut Log, azar: &mut Rng, actor: u8, accion: Action) -> Result<(), Rejection> {
+fn do_it(r: &mut Log, random: &mut Rng, actor: u8, action: Action) -> Result<(), Rejection> {
     r.process(
         &Intent {
             actor: PlayerId(actor),
-            action: accion,
+            action,
         },
-        azar,
+        random,
         3_000,
     )
     .map(|_| ())
@@ -57,24 +63,24 @@ fn name(r: &Log, id: CardId) -> String {
 
 #[test]
 fn factory_values_per_format() {
-    let ninguno = Variants::default();
+    let none = Variants::default();
     let o = |f, v: &Variants, n| Options::factory_default(f, v, n);
-    assert_eq!(o(Format::Commander, &ninguno, 4).starting_life, 40);
-    assert_eq!(o(Format::Constructed, &ninguno, 2).starting_life, 20);
-    let dos = Variants {
+    assert_eq!(o(Format::Commander, &none, 4).starting_life, 40);
+    assert_eq!(o(Format::Constructed, &none, 2).starting_life, 20);
+    let two = Variants {
         teams: TeamMode::TwoHeadedGiant,
         ..Variants::default()
     };
-    assert_eq!(o(Format::Constructed, &dos, 4).starting_life, 30);
+    assert_eq!(o(Format::Constructed, &two, 4).starting_life, 30);
     // Con 3 o más se roba el primero; en duelo, no.
-    assert!(!o(Format::Commander, &ninguno, 4).first_player_skips_draw);
-    assert!(o(Format::Constructed, &ninguno, 2).first_player_skips_draw);
+    assert!(!o(Format::Commander, &none, 4).first_player_skips_draw);
+    assert!(o(Format::Constructed, &none, 2).first_player_skips_draw);
     assert_eq!(ARCHENEMY_LIFE, 40);
 }
 
 #[test]
 fn archenemy_starts_at_40_others_at_default() {
-    let variantes = Variants {
+    let variants = Variants {
         teams: TeamMode::Teams {
             friendly_fire: false,
         },
@@ -84,16 +90,16 @@ fn archenemy_starts_at_40_others_at_default() {
     };
     let mut c = config(4);
     c.format = Format::Constructed;
-    c.options = Options::factory_default(Format::Constructed, &variantes, 4);
-    c.variants = variantes;
+    c.options = Options::factory_default(Format::Constructed, &variants, 4);
+    c.variants = variants;
     let p = initialize("p".into(), c, 1, 0).unwrap();
-    let vida = |j: u8| p.player(PlayerId(j)).unwrap().life;
-    assert_eq!([vida(0), vida(1), vida(2), vida(3)], [40, 20, 20, 20]);
+    let life = |j: u8| p.player(PlayerId(j)).unwrap().life;
+    assert_eq!([life(0), life(1), life(2), life(3)], [40, 20, 20, 20]);
 }
 
 #[test]
 fn against_archenemy_the_rest_are_one_team() {
-    let variantes = Variants {
+    let variants = Variants {
         teams: TeamMode::Teams {
             friendly_fire: false,
         },
@@ -102,8 +108,8 @@ fn against_archenemy_the_rest_are_one_team() {
         ..Variants::default()
     };
     let mut c = config(4);
-    c.options = Options::factory_default(Format::Commander, &variantes, 4);
-    c.variants = variantes;
+    c.options = Options::factory_default(Format::Commander, &variants, 4);
+    c.variants = variants;
     c.teams = vec![Team {
         id: TeamId(0),
         name: "Héroes".into(),
@@ -136,22 +142,22 @@ fn schemes_go_to_archenemy_deck_and_get_set_in_motion() {
             TableSection::Scheme,
         );
     }
-    let (mut r, mut azar) = start(c);
-    let planes = ZoneRef::from(PlayerId(0), Zone::Schemes);
-    let en_marcha = ZoneRef::from(PlayerId(0), Zone::OngoingSchemes);
-    assert_eq!(r.game().zone(&planes).len(), 3);
+    let (mut r, mut random) = start(c);
+    let schemes = ZoneRef::from(PlayerId(0), Zone::Schemes);
+    let in_motion = ZoneRef::from(PlayerId(0), Zone::OngoingSchemes);
+    assert_eq!(r.game().zone(&schemes).len(), 3);
     // Sin planes, nada que poner en marcha.
     assert_eq!(
-        do_it(&mut r, &mut azar, 1, Action::SetInMotion),
+        do_it(&mut r, &mut random, 1, Action::SetInMotion),
         Err(Rejection::EmptyZone)
     );
-    do_it(&mut r, &mut azar, 0, Action::SetInMotion).unwrap();
-    assert_eq!(r.game().zone(&planes).len(), 2);
-    let plan = r.game().zone(&en_marcha)[0];
+    do_it(&mut r, &mut random, 0, Action::SetInMotion).unwrap();
+    assert_eq!(r.game().zone(&schemes).len(), 2);
+    let plan = r.game().zone(&in_motion)[0];
     // Abandonar: vuelve al fondo del mazo de planes.
-    do_it(&mut r, &mut azar, 0, Action::AbandonScheme { card: plan }).unwrap();
-    assert!(r.game().zone(&en_marcha).is_empty());
-    assert_eq!(r.game().zone(&planes).last(), Some(&plan));
+    do_it(&mut r, &mut random, 0, Action::AbandonScheme { card: plan }).unwrap();
+    assert!(r.game().zone(&in_motion).is_empty());
+    assert_eq!(r.game().zone(&schemes).last(), Some(&plan));
 }
 
 #[test]
@@ -167,23 +173,23 @@ fn planechase_starts_with_a_plane_and_planeswalk_rotates() {
             TableSection::Plane,
         );
     }
-    let (mut r, mut azar) = start(c);
-    let comun = ZoneRef::common(SharedZone::Planes);
+    let (mut r, mut random) = start(c);
+    let common = ZoneRef::common(SharedZone::Planes);
     assert_eq!(active(&r).len(), 1);
-    assert_eq!(r.game().zone(&comun).len(), 2);
-    let primero = active(&r)[0];
-    let mut vistos = vec![name(&r, primero)];
+    assert_eq!(r.game().zone(&common).len(), 2);
+    let first = active(&r)[0];
+    let mut seen = vec![name(&r, first)];
     for _ in 0..2 {
-        do_it(&mut r, &mut azar, 0, Action::Planeswalk).unwrap();
+        do_it(&mut r, &mut random, 0, Action::Planeswalk).unwrap();
         assert_eq!(active(&r).len(), 1);
-        vistos.push(name(&r, active(&r)[0]));
+        seen.push(name(&r, active(&r)[0]));
     }
     // Pasan los tres, y al cuarto salto vuelve el primero.
-    vistos.sort();
-    vistos.dedup();
-    assert_eq!(vistos.len(), 3);
-    do_it(&mut r, &mut azar, 1, Action::Planeswalk).unwrap();
-    assert_eq!(active(&r), vec![primero]);
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), 3);
+    do_it(&mut r, &mut random, 1, Action::Planeswalk).unwrap();
+    assert_eq!(active(&r), vec![first]);
 }
 
 #[test]
@@ -205,46 +211,46 @@ fn without_planechase_planes_wait_in_shared_deck() {
 
 #[test]
 fn planeswalk_without_planes_is_rejected() {
-    let (mut r, mut azar) = start(config(2));
+    let (mut r, mut random) = start(config(2));
     assert_eq!(
-        do_it(&mut r, &mut azar, 0, Action::Planeswalk),
+        do_it(&mut r, &mut random, 0, Action::Planeswalk),
         Err(Rejection::EmptyZone)
     );
 }
 
 #[test]
 fn planar_die_costs_one_more_each_time_and_resets_per_turn() {
-    let (mut r, mut azar) = start(config(2));
+    let (mut r, mut random) = start(config(2));
     assert_eq!(r.game().turn.planar_rolls, 0);
-    do_it(&mut r, &mut azar, 0, Action::PlanarDie).unwrap();
-    do_it(&mut r, &mut azar, 0, Action::PlanarDie).unwrap();
+    do_it(&mut r, &mut random, 0, Action::PlanarDie).unwrap();
+    do_it(&mut r, &mut random, 0, Action::PlanarDie).unwrap();
     assert_eq!(r.game().turn.planar_rolls, 2);
-    do_it(&mut r, &mut azar, 0, Action::PassTurn).unwrap();
+    do_it(&mut r, &mut random, 0, Action::PassTurn).unwrap();
     assert_eq!(r.game().turn.planar_rolls, 0);
 }
 
 #[test]
 fn planar_die_faces_are_one_walk_one_chaos_four_blank() {
-    let mut cuentas = [0u32; 3];
+    let mut counts = [0u32; 3];
     for v in 0..6 {
         match mesa::apply::planar_face(v) {
-            mesa::action::PlanarFace::Planeswalk => cuentas[0] += 1,
-            mesa::action::PlanarFace::Chaos => cuentas[1] += 1,
-            mesa::action::PlanarFace::Blank => cuentas[2] += 1,
+            mesa::action::PlanarFace::Planeswalk => counts[0] += 1,
+            mesa::action::PlanarFace::Chaos => counts[1] += 1,
+            mesa::action::PlanarFace::Blank => counts[2] += 1,
         }
     }
-    assert_eq!(cuentas, [1, 1, 4]);
+    assert_eq!(counts, [1, 1, 4]);
 }
 
 #[test]
 fn commander_damage_lowers_life_and_counts_per_commander() {
-    let (mut r, mut azar) = start(config(3));
+    let (mut r, mut random) = start(config(3));
     let yusri = |j: u8| r.game().zone(&ZoneRef::from(PlayerId(j), Zone::Command))[0];
     let (c0, c2) = (yusri(0), yusri(2));
     for _ in 0..3 {
         do_it(
             &mut r,
-            &mut azar,
+            &mut random,
             0,
             Action::CommanderDamage {
                 player: PlayerId(1),
@@ -256,7 +262,7 @@ fn commander_damage_lowers_life_and_counts_per_commander() {
     }
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         2,
         Action::CommanderDamage {
             player: PlayerId(1),
@@ -273,7 +279,7 @@ fn commander_damage_lowers_life_and_counts_per_commander() {
     // más de lo que hay devolvería vida de más; la pantalla nunca lo pide.)
     do_it(
         &mut r,
-        &mut azar,
+        &mut random,
         0,
         Action::CommanderDamage {
             player: PlayerId(1),

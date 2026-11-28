@@ -50,39 +50,39 @@ pub fn svg(c: &IconColors) -> String {
     let f = FACTORY;
     // Primero a marcas y luego a los colores: un color nuevo igual a uno de
     // fábrica no se vuelve a cambiar.
-    let pares = [
+    let pairs = [
         (f.light, c.light, "\u{1}claro"),
         (f.middle, c.middle, "\u{1}medio"),
         (f.dark, c.dark, "\u{1}oscuro"),
         (f.shape, c.shape, "\u{1}figura"),
     ];
     let mut s = SVG.to_string();
-    for (de, _, marca) in pares {
-        s = s.replace(&hex(de), marca);
+    for (from, _, mark) in pairs {
+        s = s.replace(&hex(from), mark);
     }
-    for (_, a, marca) in pares {
-        s = s.replace(marca, &hex(a));
+    for (_, a, mark) in pairs {
+        s = s.replace(mark, &hex(a));
     }
     s
 }
 
 /// El icono de `lado` × `lado` px, sin premultiplicar (como lo quieren el PNG
 /// y las ventanas). `None` si el SVG no se entiende (no pasa: es el nuestro).
-pub fn paint(c: &IconColors, lado: u32) -> Option<RgbaImage> {
-    let arbol = resvg::usvg::Tree::from_str(&svg(c), &resvg::usvg::Options::default()).ok()?;
-    let mut lienzo = tiny_skia::Pixmap::new(lado, lado)?;
-    let escala = lado as f32 / arbol.size().width();
+pub fn paint(c: &IconColors, side: u32) -> Option<RgbaImage> {
+    let tree = resvg::usvg::Tree::from_str(&svg(c), &resvg::usvg::Options::default()).ok()?;
+    let mut canvas = tiny_skia::Pixmap::new(side, side)?;
+    let scale = side as f32 / tree.size().width();
     resvg::render(
-        &arbol,
-        tiny_skia::Transform::from_scale(escala, escala),
-        &mut lienzo.as_mut(),
+        &tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut canvas.as_mut(),
     );
-    let mut rgba = Vec::with_capacity((lado * lado * 4) as usize);
-    for p in lienzo.pixels() {
+    let mut rgba = Vec::with_capacity((side * side * 4) as usize);
+    for p in canvas.pixels() {
         let c = p.demultiply();
         rgba.extend_from_slice(&[c.red(), c.green(), c.blue(), c.alpha()]);
     }
-    RgbaImage::from_raw(lado, lado, rgba)
+    RgbaImage::from_raw(side, side, rgba)
 }
 
 #[cfg(test)]
@@ -100,15 +100,15 @@ mod tests {
 
     #[test]
     fn paints_with_requested_colors() {
-        let naranja = IconColors {
+        let orange = IconColors {
             light: [0xc2, 0x41, 0x0c],
             middle: [0x9a, 0x34, 0x12],
             dark: [0x7c, 0x2d, 0x12],
             shape: [0xff, 0xf7, 0xed],
         };
-        let s = svg(&naranja);
+        let s = svg(&orange);
         assert!(!s.contains("#14532d") && s.contains("#9a3412") && s.contains("#fff7ed"));
-        let img = paint(&naranja, 64).unwrap();
+        let img = paint(&orange, 64).unwrap();
         assert_eq!(img.dimensions(), (64, 64));
         // En la esquina de abajo, el paño (opaco y naranja, no verde).
         let p = img.get_pixel(8, 56);

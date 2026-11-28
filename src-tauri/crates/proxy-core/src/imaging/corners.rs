@@ -21,31 +21,31 @@ pub fn edge_color(img: &RgbaImage) -> [u8; 4] {
     let (w, h) = img.dimensions();
     let a = ((w as f32) * 0.01).round().max(1.0) as u32;
     let b = ((w as f32) * 0.025).round().max(2.0) as u32;
-    let mut canales: [Vec<u8>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-    let mut meter = |x: u32, y: u32| {
+    let mut channels: [Vec<u8>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+    let mut insert = |x: u32, y: u32| {
         let p = img.get_pixel(x, y).0;
         if p[3] > 200 {
-            for (i, c) in canales.iter_mut().enumerate() {
+            for (i, c) in channels.iter_mut().enumerate() {
                 c.push(p[i]);
             }
         }
     };
-    let paso = (w.min(h) / 200).max(1);
+    let step = (w.min(h) / 200).max(1);
     for d in a..b.min(w / 2).min(h / 2) {
         let mut x = 0;
         while x < w {
-            meter(x, d);
-            meter(x, h - 1 - d);
-            x += paso;
+            insert(x, d);
+            insert(x, h - 1 - d);
+            x += step;
         }
         let mut y = 0;
         while y < h {
-            meter(d, y);
-            meter(w - 1 - d, y);
-            y += paso;
+            insert(d, y);
+            insert(w - 1 - d, y);
+            y += step;
         }
     }
-    let mediana = |v: &mut Vec<u8>| {
+    let median = |v: &mut Vec<u8>| {
         if v.is_empty() {
             0
         } else {
@@ -53,8 +53,8 @@ pub fn edge_color(img: &RgbaImage) -> [u8; 4] {
             v[v.len() / 2]
         }
     };
-    let [r, g, bb] = &mut canales;
-    [mediana(r), mediana(g), mediana(bb), 255]
+    let [r, g, bb] = &mut channels;
+    [median(r), median(g), median(bb), 255]
 }
 
 /// Qué parte de la caja de una esquina puede ocupar lo que se rellena. Lo que
@@ -70,10 +70,10 @@ fn radius_by_alpha(img: &RgbaImage) -> Option<u32> {
     if img.get_pixel(0, 0).0[3] == 255 {
         return None;
     }
-    let tope = (w.min(h) / 8).max(1);
-    let d = (0..tope).find(|&d| img.get_pixel(d, d).0[3] == 255)?;
+    let cap = (w.min(h) / 8).max(1);
+    let d = (0..cap).find(|&d| img.get_pixel(d, d).0[3] == 255)?;
     let r = (d as f32 / (1.0 - std::f32::consts::FRAC_1_SQRT_2)).round() as u32;
-    Some(r.clamp(1, tope))
+    Some(r.clamp(1, cap))
 }
 
 /// Sin rellenar: lo transparente (las esquinas de los PNG de Scryfall) se
@@ -93,7 +93,7 @@ pub fn on_white(img: &mut RgbaImage) {
 /// Rellena esquinas transparentes y, en imágenes opacas, las esquinas claras
 /// que no casan con el borde. Devuelve el color de borde usado.
 pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
-    let borde = edge_color(img);
+    let edge = edge_color(img);
     let (w, h) = img.dimensions();
 
     // (0) Esquinas redondeadas con alfa (los PNG de Scryfall): todo lo que
@@ -102,7 +102,7 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
     // al imprimir— se pinta del color del borde.
     if let Some(r) = radius_by_alpha(img) {
         let r_f = r as f32;
-        let limite = (r_f - 1.5).max(0.0);
+        let limit = (r_f - 1.5).max(0.0);
         for (cx, cy, x0, y0) in [
             (r_f, r_f, 0u32, 0u32),
             (w as f32 - 1.0 - r_f, r_f, w - r, 0),
@@ -112,8 +112,8 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
             for y in y0..(y0 + r).min(h) {
                 for x in x0..(x0 + r).min(w) {
                     let d = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt();
-                    if d > limite {
-                        img.put_pixel(x, y, Rgba(borde));
+                    if d > limit {
+                        img.put_pixel(x, y, Rgba(edge));
                     }
                 }
             }
@@ -121,19 +121,19 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
     }
 
     // (1) Lo transparente que quede se compone sobre el color del borde.
-    let mut hubo_alfa = false;
+    let mut had_alpha = false;
     for p in img.pixels_mut() {
         let a = u32::from(p.0[3]);
         if a < 255 {
-            hubo_alfa = true;
-            for (c, &b) in p.0[..3].iter_mut().zip(&borde[..3]) {
+            had_alpha = true;
+            for (c, &b) in p.0[..3].iter_mut().zip(&edge[..3]) {
                 *c = ((u32::from(*c) * a + u32::from(b) * (255 - a)) / 255) as u8;
             }
             p.0[3] = 255;
         }
     }
-    if hubo_alfa {
-        return borde;
+    if had_alpha {
+        return edge;
     }
 
     // (2) Sin alfa: inundar desde cada vértice, sin salir de una caja del 4 %.
@@ -141,54 +141,53 @@ pub fn fill(img: &mut RgbaImage) -> [u8; 4] {
     // caja). En una carta a sangre con una franja oscura abajo, la «esquina» es
     // la franja entera: llenaba toda la caja y salía un cuadrado del color del
     // borde en cada esquina de abajo (Pablo, 13/10/2026).
-    let caja = ((w as f32) * 0.04).round().max(2.0) as u32;
+    let rect = ((w as f32) * 0.04).round().max(2.0) as u32;
     for (vx, vy) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
-        let semilla = img.get_pixel(vx, vy).0;
-        if distance(semilla, borde) <= 0.25 {
+        let seed = img.get_pixel(vx, vy).0;
+        if distance(seed, edge) <= 0.25 {
             continue;
         }
-        let x0 = if vx == 0 { 0 } else { w - caja };
-        let y0 = if vy == 0 { 0 } else { h - caja };
-        let mut pila = vec![(vx, vy)];
-        let mut visto = vec![false; (caja * caja) as usize];
-        let mut inundados = Vec::new();
-        while let Some((x, y)) = pila.pop() {
-            let i = ((y - y0) * caja + (x - x0)) as usize;
-            if visto[i] {
+        let x0 = if vx == 0 { 0 } else { w - rect };
+        let y0 = if vy == 0 { 0 } else { h - rect };
+        let mut stack = vec![(vx, vy)];
+        let mut seen = vec![false; (rect * rect) as usize];
+        let mut flooded = Vec::new();
+        while let Some((x, y)) = stack.pop() {
+            let i = ((y - y0) * rect + (x - x0)) as usize;
+            if seen[i] {
                 continue;
             }
-            visto[i] = true;
-            if distance(img.get_pixel(x, y).0, semilla) > 0.12 {
+            seen[i] = true;
+            if distance(img.get_pixel(x, y).0, seed) > 0.12 {
                 continue;
             }
-            inundados.push((x, y));
+            flooded.push((x, y));
             if x > x0 {
-                pila.push((x - 1, y));
+                stack.push((x - 1, y));
             }
-            if x + 1 < x0 + caja {
-                pila.push((x + 1, y));
+            if x + 1 < x0 + rect {
+                stack.push((x + 1, y));
             }
             if y > y0 {
-                pila.push((x, y - 1));
+                stack.push((x, y - 1));
             }
-            if y + 1 < y0 + caja {
-                pila.push((x, y + 1));
+            if y + 1 < y0 + rect {
+                stack.push((x, y + 1));
             }
         }
         // Una esquina redondeada llega más o menos igual de lejos por el canto
         // de arriba (o abajo) que por el de al lado; una franja, no.
-        let por_fila = inundados.iter().filter(|(_, y)| *y == vy).count() as f32;
-        let por_columna = inundados.iter().filter(|(x, _)| *x == vx).count() as f32;
-        let simetrica =
-            (por_fila - por_columna).abs() <= (0.25 * por_fila.max(por_columna)).max(2.0);
-        if !simetrica || inundados.len() as f32 > MAX_CORNER * (caja * caja) as f32 {
+        let per_row = flooded.iter().filter(|(_, y)| *y == vy).count() as f32;
+        let per_column = flooded.iter().filter(|(x, _)| *x == vx).count() as f32;
+        let symmetric = (per_row - per_column).abs() <= (0.25 * per_row.max(per_column)).max(2.0);
+        if !symmetric || flooded.len() as f32 > MAX_CORNER * (rect * rect) as f32 {
             continue;
         }
-        for (x, y) in inundados {
-            img.put_pixel(x, y, Rgba(borde));
+        for (x, y) in flooded {
+            img.put_pixel(x, y, Rgba(edge));
         }
     }
-    borde
+    edge
 }
 
 #[cfg(test)]
@@ -197,13 +196,13 @@ pub(crate) mod tests {
 
     /// Una carta de mentira: borde de 35 px del color dado, interior gris
     /// claro, y esquinas redondeadas de radio 30 con el color `esquina`.
-    pub fn card(w: u32, h: u32, borde: [u8; 4], esquina: [u8; 4]) -> RgbaImage {
+    pub fn card(w: u32, h: u32, edge: [u8; 4], corner: [u8; 4]) -> RgbaImage {
         let mut img = RgbaImage::from_pixel(w, h, Rgba([180, 170, 160, 255]));
         let g = 35;
         for y in 0..h {
             for x in 0..w {
                 if x < g || y < g || x >= w - g || y >= h - g {
-                    img.put_pixel(x, y, Rgba(borde));
+                    img.put_pixel(x, y, Rgba(edge));
                 }
             }
         }
@@ -216,10 +215,10 @@ pub(crate) mod tests {
         ] {
             for y in 0..h as i64 {
                 for x in 0..w as i64 {
-                    let fuera_x = (x < r && cx == r) || (x > w as i64 - 1 - r && cx != r);
-                    let fuera_y = (y < r && cy == r) || (y > h as i64 - 1 - r && cy != r);
-                    if fuera_x && fuera_y && (x - cx).pow(2) + (y - cy).pow(2) > r * r {
-                        img.put_pixel(x as u32, y as u32, Rgba(esquina));
+                    let outside_x = (x < r && cx == r) || (x > w as i64 - 1 - r && cx != r);
+                    let outside_y = (y < r && cy == r) || (y > h as i64 - 1 - r && cy != r);
+                    if outside_x && outside_y && (x - cx).pow(2) + (y - cy).pow(2) > r * r {
+                        img.put_pixel(x as u32, y as u32, Rgba(corner));
                     }
                 }
             }
@@ -289,9 +288,9 @@ pub(crate) mod tests {
                 Rgba([5, 5, 5, 255])
             }
         });
-        let antes = img.clone();
+        let before = img.clone();
         fill(&mut img);
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
 
         // Y con una franja estrecha (menos alta que la caja de la esquina).
         let mut img = RgbaImage::from_fn(w, h, |_, y| {
@@ -301,9 +300,9 @@ pub(crate) mod tests {
                 Rgba([5, 5, 5, 255])
             }
         });
-        let antes = img.clone();
+        let before = img.clone();
         fill(&mut img);
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
     }
 
     #[test]
@@ -317,9 +316,9 @@ pub(crate) mod tests {
     #[test]
     fn white_border_card_is_unchanged() {
         let mut img = card(745, 1040, [250, 250, 250, 255], [255, 255, 255, 255]);
-        let antes = img.clone();
+        let before = img.clone();
         fill(&mut img);
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
     }
 }
 
@@ -332,17 +331,17 @@ mod en_vivo {
     fn changed_pixels() {
         let bytes = std::fs::read(std::env::var("PB_IMG").unwrap()).unwrap();
         let img = crate::imaging::decode::decode(&bytes).unwrap();
-        let mut despues = img.clone();
-        super::fill(&mut despues);
-        let cambiados = img
+        let mut after = img.clone();
+        super::fill(&mut after);
+        let changed = img
             .pixels()
-            .zip(despues.pixels())
+            .zip(after.pixels())
             .filter(|(a, b)| a != b)
             .count();
-        println!("{cambiados} píxeles cambiados");
+        println!("{changed} píxeles cambiados");
         for (x, y, p) in img.enumerate_pixels() {
-            if p != despues.get_pixel(x, y) {
-                println!("  ({x},{y}) {:?} → {:?}", p.0, despues.get_pixel(x, y).0);
+            if p != after.get_pixel(x, y) {
+                println!("  ({x},{y}) {:?} → {:?}", p.0, after.get_pixel(x, y).0);
                 break;
             }
         }

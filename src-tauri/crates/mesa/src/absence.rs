@@ -8,8 +8,8 @@ use crate::ids::PlayerId;
 use crate::model::{Game, Zone, ZoneRef};
 
 /// Cuántas cartas van al fondo al quedarse (`None`: las que se quieran).
-pub fn bottoms_owed(modo: MulliganMode, mulligans: u8) -> Option<usize> {
-    match modo {
+pub fn bottoms_owed(mode: MulliganMode, mulligans: u8) -> Option<usize> {
+    match mode {
         MulliganMode::London => Some(usize::from(mulligans)),
         MulliganMode::LondonFirstFree => Some(usize::from(mulligans.saturating_sub(1))),
         MulliganMode::Friendly => Some(0),
@@ -25,9 +25,9 @@ pub fn default_keep(p: &Game, j: PlayerId) -> Option<Action> {
     if x.eliminated.is_some() || m.decided.contains(&j) {
         return None;
     }
-    let mano = p.zone(&ZoneRef::from(j, Zone::Hand));
-    let toca = bottoms_owed(p.options.mulligan, x.mulligans).map_or(0, |t| t.min(mano.len()));
+    let hand = p.zone(&ZoneRef::from(j, Zone::Hand));
+    let touches = bottoms_owed(p.options.mulligan, x.mulligans).map_or(0, |t| t.min(hand.len()));
     Some(Action::KeepHand {
-        to_bottom: mano[mano.len() - toca..].to_vec(),
+        to_bottom: hand[hand.len() - touches..].to_vec(),
     })
 }

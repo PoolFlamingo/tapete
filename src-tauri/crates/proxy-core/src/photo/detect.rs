@@ -48,35 +48,35 @@ pub(crate) fn to_gray(g: &GrayImage) -> Option<Corners> {
     if w < 16 || h < 16 {
         return None;
     }
-    let suave = crate::imaging::blur::gauss(&g.px, w, h, 1.2);
-    let bordes = sobel(&suave, w, h);
-    let mascara = threshold(&bordes, w, h);
-    let contornos = find_contours(mascara.view(), RetrievalMode::List);
+    let soft = crate::imaging::blur::gauss(&g.px, w, h, 1.2);
+    let edges = sobel(&soft, w, h);
+    let mask = threshold(&edges, w, h);
+    let outlines = find_contours(mask.view(), RetrievalMode::List);
 
-    let area_foto = (w * h) as f32;
-    let mut mejor: Option<(f32, Corners)> = None;
-    for contorno in contornos.iter() {
-        if contorno.len() < 16 {
+    let photo_area = (w * h) as f32;
+    let mut best: Option<(f32, Corners)> = None;
+    for outline in outlines.iter() {
+        if outline.len() < 16 {
             continue;
         }
-        let puntos: Vec<PointF> = contorno.iter().map(|p| p.to_f32()).collect();
-        let casco = convex_hull(&puntos);
-        let area = polygon_area(&casco);
-        if area < MIN_AREA * area_foto || area > 0.995 * area_foto {
+        let dots: Vec<PointF> = outline.iter().map(|p| p.to_f32()).collect();
+        let hull = convex_hull(&dots);
+        let area = polygon_area(&hull);
+        if area < MIN_AREA * photo_area || area > 0.995 * photo_area {
             continue;
         }
-        let Some(q) = quad(&casco, area) else {
+        let Some(q) = quad(&hull, area) else {
             continue;
         };
         if !looks_like_card(&q) {
             continue;
         }
         let area_q = polygon_area(&q);
-        if mejor.as_ref().is_none_or(|(a, _)| area_q > *a) {
-            mejor = Some((area_q, sort(&q)?));
+        if best.as_ref().is_none_or(|(a, _)| area_q > *a) {
+            best = Some((area_q, sort(&q)?));
         }
     }
-    mejor.map(|(_, q)| q)
+    best.map(|(_, q)| q)
 }
 
 /// Magnitud del gradiente (Sobel 3 × 3); el borde de la imagen queda a 0.
@@ -96,24 +96,24 @@ fn sobel(p: &[f32], w: usize, h: usize) -> Vec<f32> {
 /// Los píxeles de borde (por encima del percentil, y no del ruido de una foto
 /// lisa), engordados un píxel para cerrar los huecos del contorno.
 fn threshold(m: &[f32], w: usize, h: usize) -> NdTensor<bool, 2> {
-    let mut orden: Vec<f32> = m.to_vec();
-    let k = ((orden.len() as f32 * EDGE_PERCENTILE) as usize).min(orden.len() - 1);
-    let (_, corte, _) = orden.select_nth_unstable_by(k, f32::total_cmp);
-    let corte = corte.max(24.0);
-    let mut mascara = NdTensor::<bool, 2>::zeros([h, w]);
+    let mut order: Vec<f32> = m.to_vec();
+    let k = ((order.len() as f32 * EDGE_PERCENTILE) as usize).min(order.len() - 1);
+    let (_, cut, _) = order.select_nth_unstable_by(k, f32::total_cmp);
+    let cut = cut.max(24.0);
+    let mut mask = NdTensor::<bool, 2>::zeros([h, w]);
     for y in 0..h {
         for x in 0..w {
-            if m[y * w + x] <= corte {
+            if m[y * w + x] <= cut {
                 continue;
             }
             for yy in y.saturating_sub(1)..=(y + 1).min(h - 1) {
                 for xx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
-                    mascara[[yy, xx]] = true;
+                    mask[[yy, xx]] = true;
                 }
             }
         }
     }
-    mascara
+    mask
 }
 
 /// Área de un polígono (fórmula del cordón), en valor absoluto.
@@ -122,13 +122,13 @@ fn polygon_area(p: &[PointF]) -> f32 {
     if n < 3 {
         return 0.0;
     }
-    let doble: f32 = (0..n)
+    let double: f32 = (0..n)
         .map(|i| {
             let (a, b) = (p[i], p[(i + 1) % n]);
             a.x * b.y - b.x * a.y
         })
         .sum();
-    doble.abs() / 2.0
+    double.abs() / 2.0
 }
 
 fn perimeter(p: &[PointF]) -> f32 {
@@ -140,30 +140,30 @@ fn perimeter(p: &[PointF]) -> f32 {
 /// Cuatro vértices para el casco convexo: simplificándolo poco a poco o, si
 /// no sale, el rectángulo mínimo que lo encierra (una esquina tapada por un
 /// dedo, una funda con las esquinas muy redondas).
-fn quad(casco: &[PointF], area: f32) -> Option<Vec<PointF>> {
-    if casco.len() < 4 {
+fn quad(hull: &[PointF], area: f32) -> Option<Vec<PointF>> {
+    if hull.len() < 4 {
         return None;
     }
     // Douglas-Peucker conserva siempre el primer punto: se empieza por el más
     // alejado del centro, que es una esquina (si no, recorta una).
     let (cx, cy) = (
-        casco.iter().map(|p| p.x).sum::<f32>() / casco.len() as f32,
-        casco.iter().map(|p| p.y).sum::<f32>() / casco.len() as f32,
+        hull.iter().map(|p| p.x).sum::<f32>() / hull.len() as f32,
+        hull.iter().map(|p| p.y).sum::<f32>() / hull.len() as f32,
     );
-    let centro = PointF::from_yx(cy, cx);
-    let lejos = (0..casco.len())
+    let center = PointF::from_yx(cy, cx);
+    let far = (0..hull.len())
         .max_by(|&a, &b| {
-            casco[a]
-                .distance(centro)
-                .total_cmp(&casco[b].distance(centro))
+            hull[a]
+                .distance(center)
+                .total_cmp(&hull[b].distance(center))
         })
         .unwrap_or(0);
-    let mut girado = casco.to_vec();
-    girado.rotate_left(lejos);
-    let casco = girado.as_slice();
-    let p = perimeter(casco);
-    for paso in 1..=10 {
-        let s = simplify_polygon(casco, p * 0.008 * paso as f32);
+    let mut rotated = hull.to_vec();
+    rotated.rotate_left(far);
+    let hull = rotated.as_slice();
+    let p = perimeter(hull);
+    for step in 1..=10 {
+        let s = simplify_polygon(hull, p * 0.008 * step as f32);
         match s.len() {
             4 => {
                 let a = polygon_area(&s);
@@ -174,7 +174,7 @@ fn quad(casco: &[PointF], area: f32) -> Option<Vec<PointF>> {
             _ => {}
         }
     }
-    let r = min_area_rect(casco)?;
+    let r = min_area_rect(hull)?;
     (area >= 0.85 * r.area()).then(|| r.corners().to_vec())
 }
 
@@ -194,8 +194,8 @@ fn looks_like_card(q: &[PointF]) -> bool {
     if a.min(b) < 1.0 {
         return false;
     }
-    let proporcion = a.min(b) / a.max(b);
-    (proporcion - ASPECT_RATIO).abs() <= ASPECT_RATIO * ASPECT_TOLERANCE
+    let ratio = a.min(b) / a.max(b);
+    (ratio - ASPECT_RATIO).abs() <= ASPECT_RATIO * ASPECT_TOLERANCE
 }
 
 /// Las pone en el sentido del reloj empezando por la esquina de arriba a la
@@ -219,30 +219,30 @@ pub(crate) fn sort(q: &[PointF]) -> Option<Corners> {
     });
     let l = |i: usize| p[i].distance(p[(i + 1) % 4]);
     // Los lados cortos: 0 y 2, o 1 y 3.
-    let cortos = if l(0) + l(2) <= l(1) + l(3) {
+    let short_ones = if l(0) + l(2) <= l(1) + l(3) {
         [0, 2]
     } else {
         [1, 3]
     };
-    let medio = |i: usize| {
+    let middle = |i: usize| {
         let (a, b) = (p[i], p[(i + 1) % 4]);
         Point {
             x: (a.x + b.x) / 2.0,
             y: (a.y + b.y) / 2.0,
         }
     };
-    let (m0, m1) = (medio(cortos[0]), medio(cortos[1]));
-    let corto = l(cortos[0]).min(l(cortos[1]));
-    let inicio = if (m0.y - m1.y).abs() > 0.25 * corto {
+    let (m0, m1) = (middle(short_ones[0]), middle(short_ones[1]));
+    let short = l(short_ones[0]).min(l(short_ones[1]));
+    let inicio = if (m0.y - m1.y).abs() > 0.25 * short {
         if m0.y < m1.y {
-            cortos[0]
+            short_ones[0]
         } else {
-            cortos[1]
+            short_ones[1]
         }
     } else if m0.x <= m1.x {
-        cortos[0]
+        short_ones[0]
     } else {
-        cortos[1]
+        short_ones[1]
     };
     Some([0, 1, 2, 3].map(|k| p[(inicio + k) % 4]))
 }
@@ -253,28 +253,28 @@ mod tests {
     use super::*;
 
     /// Cada esquina esperada tiene una detectada a menos de `tolerancia` px.
-    fn same_ones(detectadas: &Corners, esperadas: &Corners, tolerancia: f32) -> bool {
-        esperadas
+    fn same_ones(detected_ones: &Corners, expected_values: &Corners, tolerancia: f32) -> bool {
+        expected_values
             .iter()
-            .all(|e| detectadas.iter().any(|d| d.distance(*e) <= tolerancia))
+            .all(|e| detected_ones.iter().any(|d| d.distance(*e) <= tolerancia))
     }
 
-    fn attempt(grados: f32) {
-        let carta = extra_tests::card(1);
-        let esquinas = extra_tests::tapped(500.0, 420.0, 600.0, grados);
-        let foto = extra_tests::photo(&carta, 1000, 840, esquinas);
-        let d = detect(&foto).unwrap_or_else(|| panic!("sin carta a {grados}°"));
+    fn attempt(degrees: f32) {
+        let card = extra_tests::card(1);
+        let corners = extra_tests::tapped(500.0, 420.0, 600.0, degrees);
+        let photo = extra_tests::photo(&card, 1000, 840, corners);
+        let d = detect(&photo).unwrap_or_else(|| panic!("sin carta a {degrees}°"));
         assert!(
-            same_ones(&d, &esquinas, 600.0 * 0.02),
-            "{grados}°: {d:?} frente a {esquinas:?}"
+            same_ones(&d, &corners, 600.0 * 0.02),
+            "{degrees}°: {d:?} frente a {corners:?}"
         );
         // El primer lado es corto y va en el sentido del reloj.
         assert!(
             d[0].distance(d[1]) < d[1].distance(d[2]),
-            "{grados}°: {d:?}"
+            "{degrees}°: {d:?}"
         );
         let cruz = (d[1].x - d[0].x) * (d[2].y - d[1].y) - (d[1].y - d[0].y) * (d[2].x - d[1].x);
-        assert!(cruz > 0.0, "{grados}°: no va en el sentido del reloj");
+        assert!(cruz > 0.0, "{degrees}°: no va en el sentido del reloj");
     }
 
     #[test]
@@ -309,61 +309,61 @@ mod tests {
 
     #[test]
     fn in_perspective() {
-        let carta = extra_tests::card(4);
-        let esquinas = [
+        let card = extra_tests::card(4);
+        let corners = [
             (330.0, 160.0),
             (700.0, 190.0),
             (760.0, 700.0),
             (250.0, 690.0),
         ]
         .map(|(x, y)| Point { x, y });
-        let foto = extra_tests::photo(&carta, 1000, 840, esquinas);
-        let d = detect(&foto).expect("carta");
-        assert!(same_ones(&d, &esquinas, 14.0), "{d:?}");
+        let photo = extra_tests::photo(&card, 1000, 840, corners);
+        let d = detect(&photo).expect("carta");
+        assert!(same_ones(&d, &corners, 14.0), "{d:?}");
     }
 
     #[test]
     fn a_big_photo_gives_corners_in_its_pixels() {
-        let carta = extra_tests::card(2);
-        let esquinas = extra_tests::tapped(1500.0, 1200.0, 1800.0, 8.0);
-        let foto = extra_tests::photo(&carta, 3000, 2400, esquinas);
-        let d = detect(&foto).expect("carta");
-        assert!(same_ones(&d, &esquinas, 1800.0 * 0.02), "{d:?}");
+        let card = extra_tests::card(2);
+        let corners = extra_tests::tapped(1500.0, 1200.0, 1800.0, 8.0);
+        let photo = extra_tests::photo(&card, 3000, 2400, corners);
+        let d = detect(&photo).expect("carta");
+        assert!(same_ones(&d, &corners, 1800.0 * 0.02), "{d:?}");
     }
 
     #[test]
     fn no_card_no_corners() {
-        let mut azar = extra_tests::Lcg(3);
-        let foto = RgbaImage::from_fn(800, 600, |_, _| {
-            let v = 40 + (azar.sig() % 30) as u8;
+        let mut random = extra_tests::Lcg(3);
+        let photo = RgbaImage::from_fn(800, 600, |_, _| {
+            let v = 40 + (random.sig() % 30) as u8;
             image::Rgba([v, v, v, 255])
         });
-        assert_eq!(detect(&foto), None);
+        assert_eq!(detect(&photo), None);
     }
 
     #[test]
     fn a_16_9_screen_is_not_a_card() {
         // Una tele o un móvil de frente: 16:9 = 0,5625, fuera del margen.
-        let foto = RgbaImage::from_fn(1000, 800, |x, y| {
+        let photo = RgbaImage::from_fn(1000, 800, |x, y| {
             if (300..525).contains(&x) && (200..600).contains(&y) {
                 image::Rgba([220, 220, 220, 255])
             } else {
                 image::Rgba([40, 40, 40, 255])
             }
         });
-        assert_eq!(detect(&foto), None);
+        assert_eq!(detect(&photo), None);
     }
 
     #[test]
     fn a_non_card_rectangle_is_rejected() {
         // Una caja apaisada de 2:1 no es una carta.
-        let foto = RgbaImage::from_fn(1000, 800, |x, y| {
+        let photo = RgbaImage::from_fn(1000, 800, |x, y| {
             if (200..800).contains(&x) && (250..550).contains(&y) {
                 image::Rgba([220, 220, 220, 255])
             } else {
                 image::Rgba([40, 40, 40, 255])
             }
         });
-        assert_eq!(detect(&foto), None);
+        assert_eq!(detect(&photo), None);
     }
 }

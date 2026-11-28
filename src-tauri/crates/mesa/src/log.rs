@@ -57,7 +57,7 @@ pub struct Log {
 
 fn undoable(ev: &Event) -> bool {
     match &ev.change {
-        Change::Action { action: accion, .. } => !accion.outside_game_rules(),
+        Change::Action { action, .. } => !action.outside_game_rules(),
         Change::Restore { .. } => false,
         _ => true,
     }
@@ -80,9 +80,9 @@ impl Log {
     /// Un registro guardado (la partida inicial y sus eventos), vuelto a
     /// aplicar. Lo que se pierde es solo lo que no viaja en los eventos: las
     /// intenciones para rehacer.
-    pub fn rebuild(inicial: Game, eventos: Vec<Event>, modo: UndoMode) -> Result<Self, Rejection> {
-        let mut r = Log::new_card(inicial, modo);
-        for ev in eventos {
+    pub fn rebuild(initial: Game, events: Vec<Event>, mode: UndoMode) -> Result<Self, Rejection> {
+        let mut r = Log::new_card(initial, mode);
+        for ev in events {
             r.insert(ev)?;
         }
         Ok(r)
@@ -133,50 +133,45 @@ impl Log {
     pub fn process(
         &mut self,
         i: &Intent,
-        azar: &mut Rng,
-        ahora_ms: u64,
+        random: &mut Rng,
+        now_ms: u64,
     ) -> Result<Done, Rejection> {
         match &i.action {
-            Action::Undo { until: hasta } => self.deshacer(i.actor, *hasta, ahora_ms),
-            Action::Redo => self.redo_one(azar, ahora_ms),
+            Action::Undo { until } => self.deshacer(i.actor, *until, now_ms),
+            Action::Redo => self.redo_one(random, now_ms),
             _ => {
-                let ev = resolve(&self.current, i, azar, ahora_ms)?;
+                let ev = resolve(&self.current, i, random, now_ms)?;
                 let seq = ev.seq;
-                let hecho = self.insert(ev)?;
-                if undoable(&hecho.event) {
+                let done = self.insert(ev)?;
+                if undoable(&done.event) {
                     self.intents.insert(seq, i.clone());
                     self.redo.clear();
                 }
-                Ok(hecho)
+                Ok(done)
             }
         }
     }
 
     /// Un evento que genera la propia mesa (la reacción del sparring).
-    pub fn from_table(&mut self, cambio: Change, ahora_ms: u64) -> Result<Done, Rejection> {
+    pub fn from_table(&mut self, change: Change, now_ms: u64) -> Result<Done, Rejection> {
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
             actor: Actor::Table,
-            t_ms: ahora_ms,
-            change: cambio,
+            t_ms: now_ms,
+            change,
         };
         self.insert(ev)
     }
 
     /// Cambia la partida entera (reiniciar): no se puede deshacer más allá.
-    pub fn replace(
-        &mut self,
-        actor: PlayerId,
-        partida: Game,
-        ahora_ms: u64,
-    ) -> Result<Done, Rejection> {
+    pub fn replace(&mut self, actor: PlayerId, game: Game, now_ms: u64) -> Result<Done, Rejection> {
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
             actor: Actor::Player(actor),
-            t_ms: ahora_ms,
+            t_ms: now_ms,
             change: Change::Restore {
                 undone: None,
-                game: Box::new(partida),
+                game: Box::new(game),
             },
         };
         self.redo.clear();
@@ -189,7 +184,7 @@ impl Log {
     }
 
     fn insert(&mut self, ev: Event) -> Result<Done, Rejection> {
-        let tocado = apply(&mut self.current, &ev)?;
+        let touched = apply(&mut self.current, &ev)?;
         match &ev.change {
             Change::Restore {
                 undone: Some(k), ..
@@ -202,18 +197,15 @@ impl Log {
             self.snapshots.push((ev.seq, self.current.clone()));
         }
         self.events.push(ev.clone());
-        Ok(Done {
-            event: ev,
-            touched: tocado,
-        })
+        Ok(Done { event: ev, touched })
     }
 
     /// Desde qué `seq` se deshace (y si se puede).
-    fn to_undo(&self, actor: PlayerId, hasta: Option<u64>) -> Result<u64, Rejection> {
-        let ultimo = *self.alive.last().ok_or(Rejection::NotAllowed)?;
+    fn to_undo(&self, actor: PlayerId, until: Option<u64>) -> Result<u64, Rejection> {
+        let last = *self.alive.last().ok_or(Rejection::NotAllowed)?;
         match self.mode {
             UndoMode::Unlimited => {
-                let k = hasta.unwrap_or(ultimo);
+                let k = until.unwrap_or(last);
                 if self.alive.contains(&k) {
                     Ok(k)
                 } else {
@@ -221,22 +213,22 @@ impl Log {
                 }
             }
             UndoMode::OwnLast => {
-                if hasta.is_some_and(|h| h != ultimo) {
+                if until.is_some_and(|h| h != last) {
                     return Err(Rejection::NotAllowed);
                 }
                 // El último evento que cuenta (sin el chat) tiene que ser
                 // ese y del actor.
-                let ultimo_ev = self
+                let last_event = self
                     .events
                     .iter()
                     .rev()
                     .find(|e| match &e.change {
-                        Change::Action { action: accion, .. } => !accion.outside_game_rules(),
+                        Change::Action { action, .. } => !action.outside_game_rules(),
                         _ => true,
                     })
                     .ok_or(Rejection::NotAllowed)?;
-                if ultimo_ev.seq == ultimo && ultimo_ev.actor == Actor::Player(actor) {
-                    Ok(ultimo)
+                if last_event.seq == last && last_event.actor == Actor::Player(actor) {
+                    Ok(last)
                 } else {
                     Err(Rejection::NotAllowed)
                 }
@@ -247,19 +239,19 @@ impl Log {
     fn deshacer(
         &mut self,
         actor: PlayerId,
-        hasta: Option<u64>,
-        ahora_ms: u64,
+        until: Option<u64>,
+        now_ms: u64,
     ) -> Result<Done, Rejection> {
-        let k = self.to_undo(actor, hasta)?;
-        let mut antes = self.within(k.saturating_sub(1))?;
+        let k = self.to_undo(actor, until)?;
+        let mut before = self.within(k.saturating_sub(1))?;
         // Las notas y los tapetes no son del juego: deshacer no se los lleva.
-        antes.notes = self.current.notes.clone();
-        for j in &mut antes.players {
-            if let Some(ahora) = self.current.player(j.id) {
-                j.playmat = ahora.playmat.clone();
+        before.notes = self.current.notes.clone();
+        for j in &mut before.players {
+            if let Some(now) = self.current.player(j.id) {
+                j.playmat = now.playmat.clone();
             }
         }
-        let deshechas: Vec<Intent> = self
+        let undone: Vec<Intent> = self
             .alive
             .iter()
             .filter(|s| **s >= k)
@@ -268,31 +260,31 @@ impl Log {
         let ev = Event {
             seq: self.current.seq.saturating_add(1),
             actor: Actor::Player(actor),
-            t_ms: ahora_ms,
+            t_ms: now_ms,
             change: Change::Restore {
                 undone: Some(k),
-                game: Box::new(antes),
+                game: Box::new(before),
             },
         };
-        let hecho = self.insert(ev)?;
+        let done = self.insert(ev)?;
         // Se rehacen en el orden en que se hicieron.
-        for i in deshechas.into_iter().rev() {
+        for i in undone.into_iter().rev() {
             self.redo.push(i);
         }
-        Ok(hecho)
+        Ok(done)
     }
 
-    fn redo_one(&mut self, azar: &mut Rng, ahora_ms: u64) -> Result<Done, Rejection> {
+    fn redo_one(&mut self, random: &mut Rng, now_ms: u64) -> Result<Done, Rejection> {
         if self.mode != UndoMode::Unlimited {
             return Err(Rejection::NotAllowed);
         }
         let i = self.redo.last().cloned().ok_or(Rejection::NotAllowed)?;
-        let ev = resolve(&self.current, &i, azar, ahora_ms)?;
+        let ev = resolve(&self.current, &i, random, now_ms)?;
         let seq = ev.seq;
-        let hecho = self.insert(ev)?;
+        let done = self.insert(ev)?;
         self.redo.pop();
         self.intents.insert(seq, i);
-        Ok(hecho)
+        Ok(done)
     }
 
     /// La partida justo después del evento `seq` (la repetición). Con las
@@ -302,14 +294,18 @@ impl Log {
         if seq < base || seq > self.current.seq {
             return Err(Rejection::NotFound);
         }
-        let (desde, mut p) = self
+        let (from_side, mut p) = self
             .snapshots
             .iter()
             .rev()
             .find(|(s, _)| *s <= seq)
             .map(|(s, p)| (*s, p.clone()))
             .unwrap_or((base, self.initial.clone()));
-        for ev in self.events.iter().filter(|e| e.seq > desde && e.seq <= seq) {
+        for ev in self
+            .events
+            .iter()
+            .filter(|e| e.seq > from_side && e.seq <= seq)
+        {
             apply(&mut p, ev)?;
         }
         Ok(p)

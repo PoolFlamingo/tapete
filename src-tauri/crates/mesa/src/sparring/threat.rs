@@ -26,35 +26,35 @@ pub struct Types {
 
 pub fn types(info: &CardInfo) -> Types {
     let t = info.kind.as_deref().unwrap_or_default().to_lowercase();
-    let delante = t.split(" // ").next().unwrap_or_default();
-    let tiene = |p: &str| delante.contains(p);
+    let front = t.split(" // ").next().unwrap_or_default();
+    let has = |p: &str| front.contains(p);
     Types {
-        creature: info.is_creature || tiene("creature"),
-        artifact: tiene("artifact"),
-        enchantment: tiene("enchantment"),
-        planeswalker: tiene("planeswalker"),
-        battle: tiene("battle"),
-        instant: tiene("instant"),
-        sorcery: tiene("sorcery"),
-        land: info.is_land || tiene("land"),
-        basic: tiene("basic"),
+        creature: info.is_creature || has("creature"),
+        artifact: has("artifact"),
+        enchantment: has("enchantment"),
+        planeswalker: has("planeswalker"),
+        battle: has("battle"),
+        instant: has("instant"),
+        sorcery: has("sorcery"),
+        land: info.is_land || has("land"),
+        basic: has("basic"),
     }
 }
 
-fn has_keyword(info: &CardInfo, carta: Option<&Card>, palabra: &str) -> bool {
+fn has_keyword(info: &CardInfo, card: Option<&Card>, keyword: &str) -> bool {
     info.keywords
         .iter()
-        .any(|k| k.eq_ignore_ascii_case(palabra))
-        || carta.is_some_and(|c| c.keywords.iter().any(|k| k.eq_ignore_ascii_case(palabra)))
+        .any(|k| k.eq_ignore_ascii_case(keyword))
+        || card.is_some_and(|c| c.keywords.iter().any(|k| k.eq_ignore_ascii_case(keyword)))
 }
 
 /// Antimaleficio o velo: no se le puede apuntar.
-pub fn protected(info: &CardInfo, carta: Option<&Card>) -> bool {
-    has_keyword(info, carta, "Hexproof") || has_keyword(info, carta, "Shroud")
+pub fn protected(info: &CardInfo, card: Option<&Card>) -> bool {
+    has_keyword(info, card, "Hexproof") || has_keyword(info, card, "Shroud")
 }
 
-pub fn indestructible(info: &CardInfo, carta: Option<&Card>) -> bool {
-    has_keyword(info, carta, "Indestructible")
+pub fn indestructible(info: &CardInfo, card: Option<&Card>) -> bool {
+    has_keyword(info, card, "Indestructible")
 }
 
 /// Tierras que no son legendarias pero se quitan igual (las que más pesan en
@@ -77,8 +77,8 @@ const STRONG_LANDS: [&str; 14] = [
 ];
 
 /// Si una tierra es de las que el fantasma quita.
-pub fn strong_land(info: &CardInfo, nombre: &str) -> bool {
-    let n = nombre.split(" // ").next().unwrap_or(nombre).trim();
+pub fn strong_land(info: &CardInfo, name: &str) -> bool {
+    let n = name.split(" // ").next().unwrap_or(name).trim();
     info.is_legendary
         || info
             .kind
@@ -113,17 +113,17 @@ const BY_MANA: f64 = 0.7;
 /// El peso de una carta como amenaza: ~0,4 (una roca barata) a 2,5 (el
 /// comandante caro que roba y busca). 0 = no se quita nunca (las tierras
 /// que no son fuertes).
-pub fn weight(info: &CardInfo, nombre: &str, es_ficha: bool) -> f64 {
+pub fn weight(info: &CardInfo, name: &str, is_token: bool) -> f64 {
     let t = types(info);
     if t.land && !t.creature && !t.artifact {
-        return if !t.basic && strong_land(info, nombre) {
+        return if !t.basic && strong_land(info, name) {
             LAND_WEIGHT
         } else {
             0.0
         };
     }
-    let mv = f64::from(info.cmc().min(7));
-    let mut p = 0.55 + 0.15 * mv;
+    let mana_value = f64::from(info.cmc().min(7));
+    let mut p = 0.55 + 0.15 * mana_value;
     if info.is_commander {
         p *= 1.7;
     }
@@ -138,7 +138,7 @@ pub fn weight(info: &CardInfo, nombre: &str, es_ficha: bool) -> f64 {
     if only_makes_mana(info, &t) {
         p *= BY_MANA;
     }
-    if es_ficha {
+    if is_token {
         p *= 0.6;
     }
     p.min(2.5)
@@ -162,34 +162,34 @@ pub fn toughness(c: &Card) -> Option<i32> {
             .parse::<i32>()
             .ok()?
     };
-    let contadores: i32 = c
+    let counters: i32 = c
         .counters
         .iter()
-        .filter_map(|(tipo, n)| {
-            let t = tipo.strip_prefix('~').unwrap_or(tipo);
+        .filter_map(|(kind, n)| {
+            let t = kind.strip_prefix('~').unwrap_or(kind);
             let (_, r) = t.split_once('/')?;
-            let signo = match r.chars().next()? {
+            let sign = match r.chars().next()? {
                 '+' => 1,
                 '-' => -1,
                 _ => return None,
             };
             let v: i32 = r.get(1..)?.parse().ok()?;
-            t.starts_with(['+', '-']).then_some(signo * v * n)
+            t.starts_with(['+', '-']).then_some(sign * v * n)
         })
         .sum();
-    Some(base + contadores + c.pt.others.1 + c.pt.until_end_of_turn.1)
+    Some(base + counters + c.pt.others.1 + c.pt.until_end_of_turn.1)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn info(tipo: &str, cmc: u16) -> CardInfo {
+    fn info(kind: &str, cmc: u16) -> CardInfo {
         CardInfo {
-            kind: Some(tipo.into()),
+            kind: Some(kind.into()),
             cmc_tenths: Some(cmc * 10),
-            is_creature: tipo.contains("Creature"),
-            is_land: tipo.contains("Land"),
+            is_creature: kind.contains("Creature"),
+            is_land: kind.contains("Land"),
             ..CardInfo::default()
         }
     }
@@ -201,47 +201,47 @@ mod tests {
             0.0
         );
         assert_eq!(weight(&info("Land", 0), "Command Tower", false), 0.0);
-        let cuna = CardInfo {
+        let cradle = CardInfo {
             is_legendary: true,
             ..info("Legendary Land", 0)
         };
-        assert!(weight(&cuna, "Gaea's Cradle", false) > 1.0);
+        assert!(weight(&cradle, "Gaea's Cradle", false) > 1.0);
         assert!(weight(&info("Land", 0), "Cabal Coffers", false) > 1.0);
         // Una legendaria básica (Snow-Covered…) no: solo las fuertes.
-        let basica = CardInfo {
+        let basic = CardInfo {
             is_legendary: true,
             ..info("Legendary Basic Land — Forest", 0)
         };
-        assert_eq!(weight(&basica, "Forest", false), 0.0);
+        assert_eq!(weight(&basic, "Forest", false), 0.0);
     }
 
     #[test]
     fn mana_rocks_and_elves_weigh_less_but_get_removed() {
-        let roca = CardInfo {
+        let mana_rock = CardInfo {
             roles: vec!["ramp".into()],
             ..info("Artifact", 2)
         };
-        let elfo = CardInfo {
+        let elf = CardInfo {
             roles: vec!["ramp".into()],
             ..info("Creature — Elf Druid", 1)
         };
-        let artefacto = weight(&info("Artifact", 2), "Otro", false);
-        assert!(weight(&roca, "Sol Ring", false) > 0.0);
-        assert!(weight(&roca, "Sol Ring", false) < artefacto);
-        assert!(weight(&elfo, "Llanowar Elves", false) > 0.0);
+        let artifact = weight(&info("Artifact", 2), "Otro", false);
+        assert!(weight(&mana_rock, "Sol Ring", false) > 0.0);
+        assert!(weight(&mana_rock, "Sol Ring", false) < artifact);
+        assert!(weight(&elf, "Llanowar Elves", false) > 0.0);
     }
 
     #[test]
     fn commander_and_roles_weigh_more() {
-        let oso = weight(&info("Creature — Bear", 2), "Oso", false);
-        let jefe = CardInfo {
+        let bear = weight(&info("Creature — Bear", 2), "Oso", false);
+        let boss = CardInfo {
             is_commander: true,
             roles: vec!["draw".into(), "tutor".into()],
             ..info("Legendary Creature — Human", 4)
         };
-        assert!(weight(&jefe, "Jefe", false) > 2.0 * oso);
-        assert!(weight(&info("Creature — Bear", 2), "Oso", true) < oso);
-        assert!(weight(&jefe, "Jefe", false) <= 2.5);
+        assert!(weight(&boss, "Jefe", false) > 2.0 * bear);
+        assert!(weight(&info("Creature — Bear", 2), "Oso", true) < bear);
+        assert!(weight(&boss, "Jefe", false) <= 2.5);
     }
 
     #[test]

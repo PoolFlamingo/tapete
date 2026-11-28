@@ -27,7 +27,7 @@ fn pt(mm: f64) -> f32 {
 /// elegido, se usa borde largo.
 pub fn calibration(
     settings: &PrintSettings,
-    textos: &CalibrationTexts,
+    texts: &CalibrationTexts,
 ) -> Result<Vec<u8>, PdfError> {
     let mut s = settings.clone();
     if s.duplex == Duplex::Off {
@@ -66,23 +66,23 @@ pub fn calibration(
         ..base
     };
     let p = plan(&deck).map_err(|_| PdfError::Geometry)?;
-    let fuente = Font::new(FONT.to_vec().into(), 0).ok_or(PdfError::Write("letra".into()))?;
+    let source = Font::new(FONT.to_vec().into(), 0).ok_or(PdfError::Write("letra".into()))?;
     let mut doc = document(&PdfMeta {
-        title: textos.title.clone(),
+        title: texts.title.clone(),
         document_id: "proxy-builder-calibracion".into(),
         sheet: None,
     });
 
-    for pagina in p.pages.iter().take(2) {
-        let mut hoja = doc.start_page_with(PageSettings::new(page_size(pagina)?));
-        let mut sup = hoja.surface();
-        match pagina.side {
+    for page in p.pages.iter().take(2) {
+        let mut sheet = doc.start_page_with(PageSettings::new(page_size(page)?));
+        let mut sup = sheet.surface();
+        match page.side {
             SheetSide::Front => {
-                let mut contornos = Vec::new();
-                let mut reglas = Vec::new();
-                for slot in &pagina.slots {
+                let mut outlines = Vec::new();
+                let mut rules = Vec::new();
+                for slot in &page.slots {
                     let t = slot.trim;
-                    contornos.extend([
+                    outlines.extend([
                         LineMm {
                             x1: t.x,
                             y1: t.y,
@@ -109,61 +109,61 @@ pub fn calibration(
                         },
                     ]);
                     let (cx, cy) = (t.x + t.w / 2.0, t.y + t.h / 2.0);
-                    reglas.push(LineMm {
+                    rules.push(LineMm {
                         x1: cx - 5.0,
                         y1: cy,
                         x2: cx + 5.0,
                         y2: cy,
                     });
-                    reglas.push(LineMm {
+                    rules.push(LineMm {
                         x1: cx,
                         y1: cy - 5.0,
                         x2: cx,
                         y2: cy + 5.0,
                     });
                     for k in -5i32..=5 {
-                        let largo = if k % 5 == 0 { 1.6 } else { 0.8 };
+                        let length = if k % 5 == 0 { 1.6 } else { 0.8 };
                         let d = f64::from(k);
-                        reglas.push(LineMm {
+                        rules.push(LineMm {
                             x1: cx + d,
-                            y1: cy - largo,
+                            y1: cy - length,
                             x2: cx + d,
-                            y2: cy + largo,
+                            y2: cy + length,
                         });
-                        reglas.push(LineMm {
-                            x1: cx - largo,
+                        rules.push(LineMm {
+                            x1: cx - length,
                             y1: cy + d,
-                            x2: cx + largo,
+                            x2: cx + length,
                             y2: cy + d,
                         });
                     }
-                    let etiqueta = format!("R{}C{}", slot.row + 1, slot.col + 1);
+                    let label = format!("R{}C{}", slot.row + 1, slot.col + 1);
                     sup.draw_text(
                         Point::from_xy(pt(t.x + 2.0), pt(t.y + 5.0)),
-                        fuente.clone(),
+                        source.clone(),
                         8.0,
-                        &etiqueta,
+                        &label,
                         false,
                         TextDirection::Auto,
                     );
                     sup.draw_text(
                         Point::from_xy(pt(cx + 1.0), pt(cy - 2.5)),
-                        fuente.clone(),
+                        source.clone(),
                         4.5,
                         "+5 →",
                         false,
                         TextDirection::Auto,
                     );
                 }
-                draw_lines(&mut sup, &contornos, (0, 0, 0), 0.6)?;
-                draw_lines(&mut sup, &reglas, (40, 40, 40), 0.3)?;
+                draw_lines(&mut sup, &outlines, (0, 0, 0), 0.6)?;
+                draw_lines(&mut sup, &rules, (40, 40, 40), 0.3)?;
                 let mut y = 4.0;
-                for linea in &textos.instructions {
+                for text_line in &texts.instructions {
                     sup.draw_text(
                         Point::from_xy(pt(5.0), pt(y)),
-                        fuente.clone(),
+                        source.clone(),
                         6.5,
-                        linea,
+                        text_line,
                         false,
                         TextDirection::Auto,
                     );
@@ -172,7 +172,7 @@ pub fn calibration(
             }
             SheetSide::Back => {
                 let mut cruces = Vec::new();
-                for slot in &pagina.slots {
+                for slot in &page.slots {
                     let t = slot.trim;
                     let (cx, cy) = (t.x + t.w / 2.0, t.y + t.h / 2.0);
                     cruces.push(LineMm {
@@ -192,7 +192,7 @@ pub fn calibration(
             }
         }
         sup.finish();
-        hoja.finish();
+        sheet.finish();
     }
     doc.finish().map_err(|e| PdfError::Write(format!("{e:?}")))
 }
@@ -226,8 +226,8 @@ mod tests {
         let pdf = calibration(&s, &texts()).unwrap();
         let doc = Lop::load_mem(&pdf).unwrap();
         assert_eq!(doc.get_pages().len(), 2);
-        let dorso = doc.get_pages()[&2];
-        let ops = Content::decode(&doc.get_page_content(dorso))
+        let back = doc.get_pages()[&2];
+        let ops = Content::decode(&doc.get_page_content(back))
             .unwrap()
             .operations;
         // 9 casillas × 2 segmentos, en un solo trazo.
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn back_offset_moves_cross_mirrored() {
-        let x_cruz = |off: f64| {
+        let cross_x = |off: f64| {
             let mut s = PrintSettings {
                 duplex: Duplex::LongEdge,
                 ..Default::default()
@@ -270,6 +270,6 @@ mod tests {
             let p = plan(&d).unwrap();
             p.pages[1].slots[0].trim.x
         };
-        assert!((x_cruz(-0.5) - x_cruz(0.0) - 0.5).abs() < 1e-9);
+        assert!((cross_x(-0.5) - cross_x(0.0) - 0.5).abs() < 1e-9);
     }
 }

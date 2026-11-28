@@ -144,41 +144,39 @@ pub fn normalize(oracle: &str) -> String {
     }
 }
 
-fn any_one(patrones: &[Regex], texto: &str) -> bool {
-    patrones.iter().any(|r| r.is_match(texto))
+fn any_one(patterns: &[Regex], text: &str) -> bool {
+    patterns.iter().any(|r| r.is_match(text))
 }
 
 /// Como `alguno`, pero no cuenta lo que se hace a lo propio («exile target
 /// creature you control» es un parpadeo, no una eliminación).
-fn someone_else(patrones: &[Regex], texto: &str) -> bool {
-    patrones
+fn someone_else(patterns: &[Regex], text: &str) -> bool {
+    patterns
         .iter()
-        .any(|r| r.captures_iter(texto).any(|c| c.name("tuyo").is_none()))
+        .any(|r| r.captures_iter(text).any(|c| c.name("tuyo").is_none()))
 }
 
 /// ¿Busca en la biblioteca algo que no sea una tierra?
-fn is_tutor(texto: &str) -> bool {
-    texto
-        .match_indices("search your library for")
-        .any(|(i, f)| {
-            let resto = &texto[i + f.len()..];
-            let hasta = resto.find(['.', ',']).unwrap_or(resto.len());
-            let busca = &resto[..hasta];
-            !["land", "forest", "island", "swamp", "mountain", "plains"]
-                .iter()
-                .any(|t| busca.contains(t))
-        })
+fn is_tutor(text: &str) -> bool {
+    text.match_indices("search your library for").any(|(i, f)| {
+        let rest = &text[i + f.len()..];
+        let until = rest.find(['.', ',']).unwrap_or(rest.len());
+        let find = &rest[..until];
+        !["land", "forest", "island", "swamp", "mountain", "plains"]
+            .iter()
+            .any(|t| find.contains(t))
+    })
 }
 
 /// Las funciones de una carta (claves de `FUNCIONES`).
 pub fn roles(c: &Text) -> Vec<&'static str> {
     let t = normalize(c.oracle);
-    let palabra = |k: &str| c.keywords.iter().any(|w| w.eq_ignore_ascii_case(k));
+    let keyword = |k: &str| c.keywords.iter().any(|w| w.eq_ignore_ascii_case(k));
     let mut f = Vec::new();
     // Las tierras dan maná, pero eso no es rampa.
-    let rampa = !c.is_land && (!c.produced_mana.is_empty() || any_one(&P.ramp, &t));
-    let pares: [(&str, bool); 14] = [
-        ("ramp", rampa),
+    let ramp = !c.is_land && (!c.produced_mana.is_empty() || any_one(&P.ramp, &t));
+    let pairs: [(&str, bool); 14] = [
+        ("ramp", ramp),
         ("draw", any_one(&P.card_draw, &t)),
         ("removal", someone_else(&P.removal_kind, &t)),
         ("wipe", someone_else(&P.wipe, &t)),
@@ -188,13 +186,13 @@ pub fn roles(c: &Text) -> Vec<&'static str> {
         ("recursion", any_one(&P.recursion, &t)),
         ("tokens", any_one(&P.tokens, &t)),
         ("anthem", any_one(&P.hymn, &t)),
-        ("lifegain", palabra("Lifelink") || any_one(&P.life, &t)),
-        ("mill", palabra("Mill") || any_one(&P.mill, &t)),
+        ("lifegain", keyword("Lifelink") || any_one(&P.life, &t)),
+        ("mill", keyword("Mill") || any_one(&P.mill, &t)),
         ("extraTurn", any_one(&P.turn, &t)),
         ("landDenial", any_one(&P.lands, &t)),
     ];
-    for (k, si) in pares {
-        if si {
+    for (k, value) in pairs {
+        if value {
             f.push(k);
         }
     }
@@ -320,7 +318,7 @@ mod tests {
     fn every_pattern_compiles() {
         let total: usize = SOURCES.iter().map(|f| f.len()).sum();
         let p = &*P;
-        let compilados = [
+        let compiled = [
             p.ramp.len(),
             p.card_draw.len(),
             p.removal_kind.len(),
@@ -335,7 +333,7 @@ mod tests {
             p.turn.len(),
             p.lands.len(),
         ];
-        assert_eq!(compilados.iter().sum::<usize>(), total);
+        assert_eq!(compiled.iter().sum::<usize>(), total);
     }
 
     #[test]

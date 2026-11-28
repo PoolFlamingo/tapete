@@ -7,20 +7,20 @@ use mesa::model::{CardInfo, CardOrigin, Game, ImageRef};
 use mesa::setup::{initialize, Config, NewPlayer, TableCard, TableDeck, TableSection};
 use mesa::{Action, Log, PlayerId, Rng};
 
-pub fn origin(nombre: &str, tipo: &str, cmc: u16) -> CardOrigin {
-    let t = tipo.to_lowercase();
+pub fn origin(name: &str, kind: &str, cmc: u16) -> CardOrigin {
+    let t = kind.to_lowercase();
     CardOrigin {
-        deck_card: format!("deck-{nombre}"),
-        name: nombre.into(),
+        deck_card: format!("deck-{name}"),
+        name: name.into(),
         faces: vec![ImageRef::Custom {
-            sha256: format!("{nombre:0>64}"),
+            sha256: format!("{name:0>64}"),
             width: 745,
             height: 1040,
         }],
         back: ImageRef::Generic,
-        scryfall_id: Some(format!("sf-{nombre}")),
+        scryfall_id: Some(format!("sf-{name}")),
         info: CardInfo {
-            kind: Some(tipo.into()),
+            kind: Some(kind.into()),
             cmc_tenths: Some(cmc * 10),
             is_land: t.contains("land"),
             is_creature: t.contains("creature"),
@@ -33,20 +33,20 @@ pub fn origin(nombre: &str, tipo: &str, cmc: u16) -> CardOrigin {
     }
 }
 
-fn card(nombre: &str, tipo: &str, cmc: u16, seccion: TableSection) -> TableCard {
+fn card(name: &str, kind: &str, cmc: u16, section: TableSection) -> TableCard {
     TableCard {
-        deck_card: format!("deck-{nombre}"),
-        section: seccion,
-        origin: origin(nombre, tipo, cmc),
+        deck_card: format!("deck-{name}"),
+        section,
+        origin: origin(name, kind, cmc),
     }
 }
 
 /// Un deck de 40 cartas: 16 tierras, 14 criaturas, 6 instantáneos, 2
 /// artefactos, 1 planeswalker, 1 saga; un comandante y una ficha.
-pub fn deck(nombre: &str) -> TableDeck {
-    let mut cartas = Vec::new();
+pub fn deck(name: &str) -> TableDeck {
+    let mut cards = Vec::new();
     for i in 0..16 {
-        cartas.push(card(
+        cards.push(card(
             &format!("Forest {i}"),
             "Basic Land — Forest",
             0,
@@ -54,7 +54,7 @@ pub fn deck(nombre: &str) -> TableDeck {
         ));
     }
     for i in 0..14 {
-        cartas.push(card(
+        cards.push(card(
             &format!("Bear {i}"),
             "Creature — Bear",
             2,
@@ -62,7 +62,7 @@ pub fn deck(nombre: &str) -> TableDeck {
         ));
     }
     for i in 0..6 {
-        cartas.push(card(
+        cards.push(card(
             &format!("Shock {i}"),
             "Instant",
             1,
@@ -70,49 +70,49 @@ pub fn deck(nombre: &str) -> TableDeck {
         ));
     }
     for i in 0..2 {
-        cartas.push(card(
+        cards.push(card(
             &format!("Ring {i}"),
             "Artifact",
             1,
             TableSection::Deck,
         ));
     }
-    cartas.push(card(
+    cards.push(card(
         "Garruk",
         "Legendary Planeswalker — Garruk",
         4,
         TableSection::Deck,
     ));
-    cartas.push(card("Saga", "Enchantment — Saga", 3, TableSection::Deck));
-    cartas.push(card(
+    cards.push(card("Saga", "Enchantment — Saga", 3, TableSection::Deck));
+    cards.push(card(
         "Yusri",
         "Legendary Creature — Efreet",
         3,
         TableSection::Commander,
     ));
-    cartas.push(card("Pyroblast", "Instant", 1, TableSection::Sideboard));
-    cartas.push(card(
+    cards.push(card("Pyroblast", "Instant", 1, TableSection::Sideboard));
+    cards.push(card(
         "Treasure",
         "Token Artifact — Treasure",
         0,
         TableSection::Token,
     ));
     TableDeck {
-        name: nombre.into(),
-        cards: cartas,
+        name: name.into(),
+        cards,
         playmat: None,
         back: ImageRef::Generic,
     }
 }
 
-pub fn config(jugadores: usize) -> Config {
-    let variantes = Variants::default();
+pub fn config(players: usize) -> Config {
+    let variants = Variants::default();
     Config {
         extra_ghosts: None,
         format: Format::Commander,
-        options: Options::factory_default(Format::Commander, &variantes, jugadores),
-        variants: variantes,
-        players: (0..jugadores)
+        options: Options::factory_default(Format::Commander, &variants, players),
+        variants,
+        players: (0..players)
             .map(|i| NewPlayer {
                 name: format!("J{i}"),
                 color: "#e11d48".into(),
@@ -125,26 +125,26 @@ pub fn config(jugadores: usize) -> Config {
     }
 }
 
-pub fn game(jugadores: usize) -> Game {
-    initialize("p".into(), config(jugadores), 1234, 1_000).unwrap()
+pub fn game(players: usize) -> Game {
+    initialize("p".into(), config(players), 1234, 1_000).unwrap()
 }
 
 /// Una partida ya empezada (todos se quedan con su mano).
-pub fn started(jugadores: usize, modo: mesa::UndoMode) -> (Log, Rng) {
-    let mut r = Log::new_card(game(jugadores), modo);
-    let mut azar = Rng::new(99);
-    for j in 0..jugadores {
+pub fn started(players: usize, mode: mesa::UndoMode) -> (Log, Rng) {
+    let mut r = Log::new_card(game(players), mode);
+    let mut random = Rng::new(99);
+    for j in 0..players {
         r.process(
             &Intent {
                 actor: PlayerId(j as u8),
                 action: Action::KeepHand { to_bottom: vec![] },
             },
-            &mut azar,
+            &mut random,
             2_000,
         )
         .unwrap();
     }
-    (r, azar)
+    (r, random)
 }
 
 use mesa::action::{
@@ -154,29 +154,29 @@ use mesa::action::{
 use mesa::model::{ArrowKind, Endpoint, Pos, SharedZone, Zone, ZoneRef};
 use mesa::CardId;
 
-fn one_of<T: Clone>(azar: &mut Rng, v: &[T]) -> Option<T> {
+fn one_of<T: Clone>(random: &mut Rng, v: &[T]) -> Option<T> {
     if v.is_empty() {
         None
     } else {
-        v.get(azar.below(v.len() as u64) as usize).cloned()
+        v.get(random.below(v.len() as u64) as usize).cloned()
     }
 }
 
-fn random_card(p: &Game, azar: &mut Rng) -> CardId {
+fn random_card(p: &Game, random: &mut Rng) -> CardId {
     // A veces una que no existe.
-    if azar.below(20) == 0 {
+    if random.below(20) == 0 {
         return CardId(99_999);
     }
     let ids: Vec<CardId> = p.cards.keys().copied().collect();
-    one_of(azar, &ids).unwrap_or(CardId(1))
+    one_of(random, &ids).unwrap_or(CardId(1))
 }
 
-fn of_zone(p: &Game, azar: &mut Rng, z: ZoneRef) -> CardId {
+fn of_zone(p: &Game, random: &mut Rng, z: ZoneRef) -> CardId {
     let v = p.zone(&z).to_vec();
-    one_of(azar, &v).unwrap_or(CardId(99_998))
+    one_of(random, &v).unwrap_or(CardId(99_998))
 }
 
-fn random_zone(azar: &mut Rng) -> DestinationZone {
+fn random_zone(random: &mut Rng) -> DestinationZone {
     let zs = [
         DestinationZone::Owned(Zone::Library),
         DestinationZone::Owned(Zone::Hand),
@@ -187,79 +187,83 @@ fn random_zone(azar: &mut Rng) -> DestinationZone {
         DestinationZone::Owned(Zone::Command),
         DestinationZone::Common(SharedZone::Stack),
     ];
-    one_of(azar, &zs).unwrap_or(DestinationZone::Owned(Zone::Battlefield))
+    one_of(random, &zs).unwrap_or(DestinationZone::Owned(Zone::Battlefield))
 }
 
-fn random_position(azar: &mut Rng) -> Position {
-    match azar.below(7) {
+fn random_position(random: &mut Rng) -> Position {
+    match random.below(7) {
         0 => Position::Top,
         1 => Position::Bottom,
-        2 => Position::Index(azar.below(5) as u32),
-        3 => Position::XFromTop(azar.below(4) as u32 + 1),
+        2 => Position::Index(random.below(5) as u32),
+        3 => Position::XFromTop(random.below(4) as u32 + 1),
         4 => Position::Random,
         5 => Position::ShuffleIn,
         _ => Position::OnBattlefield(Pos::is_new(
-            azar.below(10_001) as u16,
-            azar.below(10_001) as u16,
+            random.below(10_001) as u16,
+            random.below(10_001) as u16,
         )),
     }
 }
 
 /// Una intención al azar (válida o no) para `n` jugadores.
-pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
+pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     // Casi siempre el activo, para que haya partida.
-    let actor = if azar.below(3) == 0 {
-        PlayerId(azar.below(n as u64) as u8)
+    let actor = if random.below(3) == 0 {
+        PlayerId(random.below(n as u64) as u8)
     } else {
         p.turn.active
     };
-    let campo = ZoneRef::from(actor, Zone::Battlefield);
-    let mano = ZoneRef::from(actor, Zone::Hand);
+    let battlefield = ZoneRef::from(actor, Zone::Battlefield);
+    let hand = ZoneRef::from(actor, Zone::Hand);
     let lib = ZoneRef::from(actor, Zone::Library);
-    let accion = match azar.below(52) {
+    let action = match random.below(52) {
         0..=3 => Action::Move {
-            cards: vec![if azar.coin() {
-                of_zone(p, azar, mano)
+            cards: vec![if random.coin() {
+                of_zone(p, random, hand)
             } else {
-                random_card(p, azar)
+                random_card(p, random)
             }],
             to: Destination {
-                zone: random_zone(azar),
+                zone: random_zone(random),
                 player: None,
-                position: random_position(azar),
+                position: random_position(random),
             },
             how: None,
         },
         4 => Action::Tap {
-            cards: vec![of_zone(p, azar, campo)],
-            tapped: azar.coin(),
+            cards: vec![of_zone(p, random, battlefield)],
+            tapped: random.coin(),
         },
         5 => Action::FaceDown {
-            cards: vec![of_zone(p, azar, campo)],
-            value: azar.coin(),
+            cards: vec![of_zone(p, random, battlefield)],
+            value: random.coin(),
         },
         6 => Action::SwitchFace {
-            card: of_zone(p, azar, campo),
+            card: of_zone(p, random, battlefield),
         },
         7 => Action::Counter {
-            cards: vec![of_zone(p, azar, campo)],
+            cards: vec![of_zone(p, random, battlefield)],
             kind: "+1/+1".into(),
-            delta: azar.below(5) as i32 - 2,
+            delta: random.below(5) as i32 - 2,
         },
         8 => Action::Draw {
-            n: azar.below(4) as u32,
+            n: random.below(4) as u32,
         },
         9 => Action::Mill {
-            n: azar.below(3) as u32 + 1,
+            n: random.below(3) as u32 + 1,
         },
         10 => Action::Look {
             from: actor,
             n: 3,
-            from_side: if azar.coin() { Side::Top } else { Side::Bottom },
+            from_side: if random.coin() {
+                Side::Top
+            } else {
+                Side::Bottom
+            },
         },
         11 => {
             let v: Vec<CardId> = p.zone(&lib).iter().take(3).copied().collect();
-            let (a, b) = v.split_at(v.len().min(azar.below(4) as usize));
+            let (a, b) = v.split_at(v.len().min(random.below(4) as usize));
             Action::Reorder {
                 from: actor,
                 top: b.to_vec(),
@@ -271,11 +275,11 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
         12 => Action::Shuffle,
         13..=15 => Action::PassTurn,
         16 => Action::Life {
-            player: PlayerId(azar.below(n as u64) as u8),
-            delta: azar.below(11) as i32 - 5,
+            player: PlayerId(random.below(n as u64) as u8),
+            delta: random.below(11) as i32 - 5,
         },
         17 => Action::CreateToken {
-            from: if azar.coin() {
+            from: if random.coin() {
                 TokenSource::FromDeck { index: 0 }
             } else {
                 TokenSource::Free {
@@ -285,12 +289,12 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
                     colors: vec!['W'],
                 }
             },
-            amount: azar.below(3) as u32 + 1,
-            pile: azar.coin(),
+            amount: random.below(3) as u32 + 1,
+            pile: random.coin(),
             pos: None,
         },
         18 => Action::Dig {
-            mode: if azar.coin() {
+            mode: if random.coin() {
                 DigMode::UntilMatch
             } else {
                 DigMode::RevealN(3)
@@ -302,13 +306,13 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
             stop_after: 1,
         },
         19 => {
-            let reveladas: Vec<CardId> = p
+            let revealed: Vec<CardId> = p
                 .zone(&lib)
                 .iter()
                 .copied()
                 .filter(|id| p.cards[id].view_for == mesa::model::Visibility::Everyone)
                 .collect();
-            let (a, b) = reveladas.split_at(reveladas.len().min(1));
+            let (a, b) = revealed.split_at(revealed.len().min(1));
             Action::ResolveDig {
                 chosen: a
                     .iter()
@@ -324,7 +328,7 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
                     })
                     .collect(),
                 rest: b.to_vec(),
-                to: if azar.coin() {
+                to: if random.coin() {
                     DigRest::BottomRandom
                 } else {
                     DigRest::Graveyard
@@ -338,22 +342,25 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
             mode: DiscardMode::Random(1),
         },
         24 => Action::Pile {
-            cards: vec![of_zone(p, azar, campo), of_zone(p, azar, campo)],
+            cards: vec![
+                of_zone(p, random, battlefield),
+                of_zone(p, random, battlefield),
+            ],
         },
         25 => Action::Detach {
-            pile: of_zone(p, azar, campo),
+            pile: of_zone(p, random, battlefield),
         },
         26 => Action::Attach {
-            card: of_zone(p, azar, campo),
-            to: Some(of_zone(p, azar, campo)),
+            card: of_zone(p, random, battlefield),
+            to: Some(of_zone(p, random, battlefield)),
         },
         27 => Action::GiveControl {
-            cards: vec![of_zone(p, azar, campo)],
-            to: PlayerId(azar.below(n as u64) as u8),
+            cards: vec![of_zone(p, random, battlefield)],
+            to: PlayerId(random.below(n as u64) as u8),
         },
         28 => Action::Arrow {
-            from: Endpoint::Card(of_zone(p, azar, campo)),
-            to: Endpoint::Player(PlayerId(azar.below(n as u64) as u8)),
+            from: Endpoint::Card(of_zone(p, random, battlefield)),
+            to: Endpoint::Player(PlayerId(random.below(n as u64) as u8)),
             kind: ArrowKind::Attack,
         },
         29 => Action::RollDice {
@@ -361,31 +368,35 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
         },
         30 => Action::Coin {
             count: 2,
-            until_lost: azar.coin(),
-            thumbs: azar.below(2) as u8,
+            until_lost: random.coin(),
+            thumbs: random.below(2) as u8,
         },
         31 => Action::Resolve {
-            card: of_zone(p, azar, ZoneRef::common(SharedZone::Stack)),
+            card: of_zone(p, random, ZoneRef::common(SharedZone::Stack)),
             how: mesa::action::ResolveMode::Auto,
         },
         32 => Action::StackAfter {
-            card: of_zone(p, azar, mano),
+            card: of_zone(p, random, hand),
         },
         33 => Action::PlayFaceDown {
-            card: of_zone(p, azar, mano),
+            card: of_zone(p, random, hand),
             pos: None,
         },
         34 => Action::ExileFromTop {
             n: 1,
-            mode: match azar.below(3) {
+            mode: match random.below(3) {
                 0 => ExileMode::Normal,
                 1 => ExileMode::FaceDown,
                 _ => ExileMode::Hidden,
             },
         },
         35 => Action::Manifest { n: 1 },
-        36 => Action::RevealHand { value: azar.coin() },
-        37 => Action::PlayWithTopRevealed { value: azar.coin() },
+        36 => Action::RevealHand {
+            value: random.coin(),
+        },
+        37 => Action::PlayWithTopRevealed {
+            value: random.coin(),
+        },
         38 => Action::Arrange,
         39 => Action::UntapAll,
         40 => Action::Drain { n: 1 },
@@ -399,36 +410,33 @@ pub fn random_intent(p: &Game, azar: &mut Rng, n: usize) -> Intent {
             zone: Zone::Graveyard,
         },
         44 => Action::AbilityOnStack {
-            card: of_zone(p, azar, campo),
+            card: of_zone(p, random, battlefield),
             text: "Draw a card".into(),
         },
         47 => Action::PerPlayer {
-            player: PlayerId(azar.below(n as u64) as u8),
+            player: PlayerId(random.below(n as u64) as u8),
             action: Box::new(Action::Mill { n: 1 }),
         },
         49 => Action::HideTop { n: 1 },
         50 => Action::ShowEveryone {
-            cards: vec![of_zone(p, azar, mano)],
+            cards: vec![of_zone(p, random, hand)],
         },
         51 => Action::StopShowing {
-            cards: vec![of_zone(p, azar, mano)],
+            cards: vec![of_zone(p, random, hand)],
         },
         48 => Action::LookAtHand {
-            from: PlayerId(azar.below(n as u64) as u8),
-            value: azar.coin(),
+            from: PlayerId(random.below(n as u64) as u8),
+            value: random.coin(),
         },
         46 => Action::TakeControl {
-            cards: vec![random_card(p, azar)],
-            until_end_of_turn: azar.coin(),
+            cards: vec![random_card(p, random)],
+            until_end_of_turn: random.coin(),
         },
         _ => Action::TokenCopy {
-            cards: vec![of_zone(p, azar, campo)],
+            cards: vec![of_zone(p, random, battlefield)],
         },
     };
-    Intent {
-        actor,
-        action: accion,
-    }
+    Intent { actor, action }
 }
 
 use mesa::view::TableView;
@@ -436,76 +444,73 @@ use mesa::visibility::Viewer;
 
 /// La regla de los equipos escrita otra vez a mano: compañeros (mismo equipo
 /// y distinto jugador) y la mano no se ha hecho privada.
-fn are_teammates_with_open_hands(p: &Game, yo: Option<PlayerId>, dueno: PlayerId) -> bool {
-    let Some(yo) = yo else { return false };
-    if yo == dueno || p.variants.private_hands_in_team {
+fn are_teammates_with_open_hands(p: &Game, me: Option<PlayerId>, owner: PlayerId) -> bool {
+    let Some(me) = me else { return false };
+    if me == owner || p.variants.private_hands_in_team {
         return false;
     }
-    let (a, b) = (p.player(yo).unwrap().team, p.player(dueno).unwrap().team);
+    let (a, b) = (p.player(me).unwrap().team, p.player(owner).unwrap().team);
     a.is_some() && a == b
 }
 
 /// Comprueba, con las reglas escritas otra vez a mano, que la vista no
 /// enseña nada que el mirador no deba ver.
 pub fn no_leaks(p: &Game, v: &TableView, m: Viewer) {
-    let yo = m.player();
+    let me = m.player();
     // Las notas privadas son de su autor y de nadie más (tampoco de «todo a la vista»).
     for n in &v.general.notes {
         assert!(
-            !n.private || Some(n.author) == yo,
+            !n.private || Some(n.author) == me,
             "nota privada de {:?} para {:?}",
             n.author,
             m
         );
     }
     for z in &v.zones {
-        let publica = z.zone.is_public();
-        let mia = match z.zone {
-            ZoneRef::Owned {
-                player: jugador,
-                zone: zona,
-            } => {
-                (zona == Zone::Hand || zona == Zone::Sideboard)
-                    && (Some(jugador) == yo
-                        || (zona == Zone::Hand
-                            && (p.player(jugador).unwrap().hand_revealed
-                                || are_teammates_with_open_hands(p, yo, jugador))))
+        let public = z.zone.is_public();
+        let mine = match z.zone {
+            ZoneRef::Owned { player, zone } => {
+                (zone == Zone::Hand || zone == Zone::Sideboard)
+                    && (Some(player) == me
+                        || (zone == Zone::Hand
+                            && (p.player(player).unwrap().hand_revealed
+                                || are_teammates_with_open_hands(p, me, player))))
             }
             _ => false,
         };
-        if !publica && !mia {
+        if !public && !mine {
             assert!(z.cards.is_none(), "zona oculta con ids: {:?}", z.zone);
         }
         assert_eq!(z.count as usize, p.zone(&z.zone).len());
     }
     for c in &v.cards {
-        let real = &p.cards[&c.id];
-        let (zona, i) = p.location(c.id).unwrap();
+        let actual = &p.cards[&c.id];
+        let (zone, i) = p.location(c.id).unwrap();
         if c.origin.is_none() {
             continue;
         }
-        let ensenada = real.view_for.includes(yo, real.owner);
-        let ok = match zona {
-            z if z.is_public() => !real.face_down || ensenada,
+        let shown = actual.view_for.includes(me, actual.owner);
+        let ok = match zone {
+            z if z.is_public() => !actual.face_down || shown,
             ZoneRef::Owned {
-                player: jugador,
+                player,
                 zone: Zone::Hand,
             } => {
-                ensenada
-                    || Some(jugador) == yo
-                    || p.player(jugador).unwrap().hand_revealed
-                    || are_teammates_with_open_hands(p, yo, jugador)
+                shown
+                    || Some(player) == me
+                    || p.player(player).unwrap().hand_revealed
+                    || are_teammates_with_open_hands(p, me, player)
             }
             ZoneRef::Owned {
-                player: jugador,
+                player,
                 zone: Zone::Sideboard,
-            } => ensenada || Some(jugador) == yo,
+            } => shown || Some(player) == me,
             ZoneRef::Owned {
-                player: jugador,
+                player,
                 zone: Zone::Library,
-            } => ensenada || (i == 0 && p.player(jugador).unwrap().top_revealed),
-            _ => ensenada,
+            } => shown || (i == 0 && p.player(player).unwrap().top_revealed),
+            _ => shown,
         };
-        assert!(ok, "fuga: {:?} en {:?} para {:?}", c.id, zona, m);
+        assert!(ok, "fuga: {:?} en {:?} para {:?}", c.id, zone, m);
     }
 }

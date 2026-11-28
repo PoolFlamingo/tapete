@@ -60,124 +60,122 @@ pub struct GameSummary {
 /// resultado, los que siguen en pie comparten el primer puesto).
 pub fn summarize(r: &Log) -> GameSummary {
     let p = r.game();
-    let eventos = r.in_effect();
-    let empezada_ms = eventos.first().map_or(0, |e| e.t_ms);
-    let terminada_ms = eventos.last().map_or(0, |e| e.t_ms);
+    let events = r.in_effect();
+    let started_ms = events.first().map_or(0, |e| e.t_ms);
+    let finished_ms = events.last().map_or(0, |e| e.t_ms);
 
     // Quién cayó, en el orden en que cayó.
-    let mut orden: Vec<PlayerId> = Vec::new();
-    for ev in &eventos {
-        let Change::Action { action: accion, .. } = &ev.change else {
+    let mut order: Vec<PlayerId> = Vec::new();
+    for ev in &events {
+        let Change::Action { action, .. } = &ev.change else {
             continue;
         };
-        let cae = match accion {
-            Action::Eliminate {
-                player: jugador, ..
-            } => Some(*jugador),
+        let falls = match action {
+            Action::Eliminate { player, .. } => Some(*player),
             Action::Concede => match ev.actor {
                 Actor::Player(j) => Some(j),
                 Actor::Table => None,
             },
             _ => None,
         };
-        if let Some(j) = cae {
-            if p.player(j).is_some_and(|x| x.eliminated.is_some()) && !orden.contains(&j) {
-                orden.push(j);
+        if let Some(j) = falls {
+            if p.player(j).is_some_and(|x| x.eliminated.is_some()) && !order.contains(&j) {
+                order.push(j);
             }
         }
     }
     // Lo que el estado dice eliminado y los eventos no (por si acaso): antes.
-    let mut sueltos: Vec<(u32, PlayerId)> = p
+    let mut loose: Vec<(u32, PlayerId)> = p
         .players
         .iter()
-        .filter(|x| x.eliminated.is_some() && !orden.contains(&x.id))
+        .filter(|x| x.eliminated.is_some() && !order.contains(&x.id))
         .map(|x| (x.eliminated.as_ref().map_or(0, |e| e.round), x.id))
         .collect();
-    sueltos.sort();
-    orden.splice(0..0, sueltos.into_iter().map(|(_, j)| j));
+    loose.sort();
+    order.splice(0..0, loose.into_iter().map(|(_, j)| j));
 
-    let en_pie: Vec<PlayerId> = p
+    let standing: Vec<PlayerId> = p
         .players
         .iter()
         .filter(|x| x.eliminated.is_none())
         .map(|x| x.id)
         .collect();
-    let (ganadores, gana_otro) = winners(p, &en_pie);
+    let (winners, other_wins) = winners(p, &standing);
 
     // Los grupos, del mejor al peor: ganadores, el resto de los que siguen
     // en pie y luego los eliminados, el último en caer primero.
-    let mut grupos: Vec<Vec<PlayerId>> = vec![ganadores.clone()];
-    let resto: Vec<PlayerId> = en_pie
+    let mut groups: Vec<Vec<PlayerId>> = vec![winners.clone()];
+    let rest: Vec<PlayerId> = standing
         .iter()
         .copied()
-        .filter(|j| !ganadores.contains(j))
+        .filter(|j| !winners.contains(j))
         .collect();
-    if !resto.is_empty() {
-        grupos.push(resto);
+    if !rest.is_empty() {
+        groups.push(rest);
     }
-    for j in orden.iter().rev() {
-        if !ganadores.contains(j) {
-            grupos.push(vec![*j]);
+    for j in order.iter().rev() {
+        if !winners.contains(j) {
+            groups.push(vec![*j]);
         }
     }
 
-    let mut puestos: Vec<Placing> = Vec::new();
+    let mut placings: Vec<Placing> = Vec::new();
     // Si ganó alguien de fuera (el rival del solitario), el primer puesto es suyo.
-    let mut arriba = u32::from(gana_otro);
-    for g in grupos.iter().filter(|g| !g.is_empty()) {
+    let mut top = u32::from(other_wins);
+    for g in groups.iter().filter(|g| !g.is_empty()) {
         for j in g {
-            let fuera = p.player(*j).and_then(|x| x.eliminated.as_ref());
-            puestos.push(Placing {
+            let out = p.player(*j).and_then(|x| x.eliminated.as_ref());
+            placings.push(Placing {
                 player: *j,
-                placing: arriba + 1,
-                round: fuera.map(|e| e.round),
-                by: fuera.and_then(|e| e.by),
+                placing: top + 1,
+                round: out.map(|e| e.round),
+                by: out.and_then(|e| e.by),
             });
         }
-        arriba += g.len() as u32;
+        top += g.len() as u32;
     }
     // Los compañeros de equipo acaban en el mismo puesto: el mejor de ellos.
-    let equipo_de = |j: PlayerId| p.player(j).and_then(|x| x.team);
-    let mut mejor: BTreeMap<TeamId, u32> = BTreeMap::new();
-    for x in &puestos {
-        if let Some(e) = equipo_de(x.player) {
-            let m = mejor.entry(e).or_insert(x.placing);
+    let team_of = |j: PlayerId| p.player(j).and_then(|x| x.team);
+    let mut best: BTreeMap<TeamId, u32> = BTreeMap::new();
+    for x in &placings {
+        if let Some(e) = team_of(x.player) {
+            let m = best.entry(e).or_insert(x.placing);
             *m = (*m).min(x.placing);
         }
     }
-    for x in &mut puestos {
-        if let Some(m) = equipo_de(x.player).and_then(|e| mejor.get(&e)) {
+    for x in &mut placings {
+        if let Some(m) = team_of(x.player).and_then(|e| best.get(&e)) {
             x.placing = *m;
         }
     }
-    let asiento = |j: PlayerId| {
+    let seat = |j: PlayerId| {
         p.players
             .iter()
             .position(|x| x.id == j)
             .unwrap_or(usize::MAX)
     };
-    puestos.sort_by_key(|x| (x.placing, asiento(x.player)));
+    placings.sort_by_key(|x| (x.placing, seat(x.player)));
 
     GameSummary {
-        placings: puestos,
+        placings,
         rounds: p.turn.round,
         turns: p.turn.number,
-        duration_ms: terminada_ms.saturating_sub(empezada_ms),
-        started_ms: empezada_ms,
-        finished_ms: terminada_ms,
+        duration_ms: finished_ms.saturating_sub(started_ms),
+        started_ms,
+        finished_ms,
     }
 }
 
 /// Los del primer puesto: los que dice el resultado (más sus compañeros de
 /// equipo) o, sin resultado, los que siguen en pie. El segundo valor es
 /// `true` si ganó alguien que no está en la mesa («El rival (perdí)»).
-fn winners(p: &Game, en_pie: &[PlayerId]) -> (Vec<PlayerId>, bool) {
-    let Some(fin) = p.end.as_ref() else {
-        return (en_pie.to_vec(), false);
+fn winners(p: &Game, standing: &[PlayerId]) -> (Vec<PlayerId>, bool) {
+    let Some(end) = p.end.as_ref() else {
+        return (standing.to_vec(), false);
     };
-    if fin.winners.is_empty() {
-        return if fin.how == WinMethod::Draw {
-            (en_pie.to_vec(), false)
+    if end.winners.is_empty() {
+        return if end.how == WinMethod::Draw {
+            (standing.to_vec(), false)
         } else {
             (Vec::new(), true)
         };
@@ -186,9 +184,9 @@ fn winners(p: &Game, en_pie: &[PlayerId]) -> (Vec<PlayerId>, bool) {
         .players
         .iter()
         .filter(|x| {
-            fin.winners.contains(&x.id)
+            end.winners.contains(&x.id)
                 || x.team.is_some_and(|e| {
-                    fin.winners
+                    end.winners
                         .iter()
                         .any(|g| p.player(*g).and_then(|y| y.team) == Some(e))
                 })

@@ -139,8 +139,8 @@ pub struct DeckRules {
 }
 
 impl DeckRules {
-    pub fn from(formato: Format) -> Option<DeckRules> {
-        match formato {
+    pub fn from(format: Format) -> Option<DeckRules> {
+        match format {
             Format::Commander => Some(DeckRules {
                 from_side: 100,
                 until: Some(100),
@@ -171,73 +171,73 @@ impl DeckRules {
 }
 
 /// Comprueba una lista contra las cartas del deck y el formato.
-pub fn check(cartas: &[ListCard], lista: &GameList, formato: Format) -> Vec<ListWarning> {
-    let mut avisos = Vec::new();
-    let por_id: BTreeMap<&str, &ListCard> = cartas.iter().map(|c| (c.id.as_str(), c)).collect();
-    let mut faltan = 0u32;
-    let mut coger = |ids: &[String]| -> Vec<&ListCard> {
-        let mut vistas = BTreeSet::new();
+pub fn check(cards: &[ListCard], list: &GameList, format: Format) -> Vec<ListWarning> {
+    let mut notices = Vec::new();
+    let by_id: BTreeMap<&str, &ListCard> = cards.iter().map(|c| (c.id.as_str(), c)).collect();
+    let mut missing = 0u32;
+    let mut take = |ids: &[String]| -> Vec<&ListCard> {
+        let mut views = BTreeSet::new();
         ids.iter()
-            .filter(|id| vistas.insert(id.as_str()))
+            .filter(|id| views.insert(id.as_str()))
             .filter_map(|id| {
-                let c = por_id.get(id.as_str()).copied();
+                let c = by_id.get(id.as_str()).copied();
                 if c.is_none() {
-                    faltan += 1;
+                    missing += 1;
                 }
                 c
             })
             .collect()
     };
-    let comandantes = coger(&lista.commanders);
-    let resto = coger(&lista.cards);
-    if faltan > 0 {
-        avisos.push(ListWarning::NoLongerThere { n: faltan });
+    let commanders = take(&list.commanders);
+    let rest = take(&list.cards);
+    if missing > 0 {
+        notices.push(ListWarning::NoLongerThere { n: missing });
     }
-    let Some(reglas) = DeckRules::from(formato) else {
-        return avisos;
+    let Some(rules) = DeckRules::from(format) else {
+        return notices;
     };
 
     // El tamaño.
-    let hay = (comandantes.len() + resto.len()) as u32;
-    if hay < reglas.from_side || reglas.until.is_some_and(|h| hay > h) {
-        avisos.push(ListWarning::Size {
-            has: hay,
-            from_side: reglas.from_side,
-            until: reglas.until,
+    let has = (commanders.len() + rest.len()) as u32;
+    if has < rules.from_side || rules.until.is_some_and(|h| has > h) {
+        notices.push(ListWarning::Size {
+            has,
+            from_side: rules.from_side,
+            until: rules.until,
         });
     }
 
     // Los comandantes.
-    if reglas.commander {
-        match comandantes.len() {
-            0 => avisos.push(ListWarning::NoCommander),
+    if rules.commander {
+        match commanders.len() {
+            0 => notices.push(ListWarning::NoCommander),
             1 | 2 => {}
-            _ => avisos.push(ListWarning::TooManyCommanders),
+            _ => notices.push(ListWarning::TooManyCommanders),
         }
-        for c in &comandantes {
+        for c in &commanders {
             if !c.can_be_commander {
-                avisos.push(ListWarning::CannotBeCommander {
+                notices.push(ListWarning::CannotBeCommander {
                     name: c.name.clone(),
                 });
             }
         }
-        if comandantes.len() == 2 && comandantes.iter().any(|c| !c.with_partner) {
-            avisos.push(ListWarning::NoPartner);
+        if commanders.len() == 2 && commanders.iter().any(|c| !c.with_partner) {
+            notices.push(ListWarning::NoPartner);
         }
     }
 
     // Las copias de más, por nombre (las variantes de diseño son la misma carta).
-    if let Some(max) = reglas.copies {
-        let mut veces: BTreeMap<&str, u32> = BTreeMap::new();
-        for c in comandantes.iter().chain(resto.iter()) {
+    if let Some(max) = rules.copies {
+        let mut times: BTreeMap<&str, u32> = BTreeMap::new();
+        for c in commanders.iter().chain(rest.iter()) {
             if !c.unlimited {
-                *veces.entry(c.name.as_str()).or_default() += 1;
+                *times.entry(c.name.as_str()).or_default() += 1;
             }
         }
-        for (nombre, n) in veces {
+        for (name, n) in times {
             if n > max {
-                avisos.push(ListWarning::Duplicate {
-                    name: nombre.to_string(),
+                notices.push(ListWarning::Duplicate {
+                    name: name.to_string(),
                     times: n,
                 });
             }
@@ -245,24 +245,23 @@ pub fn check(cartas: &[ListCard], lista: &GameList, formato: Format) -> Vec<List
     }
 
     // La identidad de color.
-    if reglas.commander && !comandantes.is_empty() {
-        let identidad: BTreeSet<char> = comandantes
+    if rules.commander && !commanders.is_empty() {
+        let color_identity: BTreeSet<char> = commanders
             .iter()
             .flat_map(|c| c.color_identity.iter().copied())
             .collect();
-        let mut fuera = BTreeSet::new();
-        for c in &resto {
-            if c.color_identity.iter().any(|x| !identidad.contains(x)) {
-                fuera.insert(c.name.clone());
+        let mut out = BTreeSet::new();
+        for c in &rest {
+            if c.color_identity.iter().any(|x| !color_identity.contains(x)) {
+                out.insert(c.name.clone());
             }
         }
-        avisos.extend(
-            fuera
-                .into_iter()
-                .map(|nombre| ListWarning::OutsideColorIdentity { name: nombre }),
+        notices.extend(
+            out.into_iter()
+                .map(|name| ListWarning::OutsideColorIdentity { name }),
         );
     }
-    avisos
+    notices
 }
 
 /// Si el texto de reglas permite cualquier número de copias.
@@ -272,15 +271,15 @@ pub fn unlimited_by_text(oracle: &str) -> bool {
 }
 
 /// Si una carta puede ir de comandante, y si puede ir con otro.
-pub fn commander_by_text(tipo: &str, oracle: &str, keywords: &[String]) -> (bool, bool) {
-    let tipo = tipo.to_lowercase();
-    let delante = tipo.split(" // ").next().unwrap_or(&tipo);
+pub fn commander_by_text(kind: &str, oracle: &str, keywords: &[String]) -> (bool, bool) {
+    let kind = kind.to_lowercase();
+    let front = kind.split(" // ").next().unwrap_or(&kind);
     let t = oracle.to_lowercase();
-    let trasfondo = delante.contains("background");
-    let puede = (delante.contains("legendary") && delante.contains("creature"))
-        || trasfondo
+    let background = front.contains("background");
+    let can = (front.contains("legendary") && front.contains("creature"))
+        || background
         || t.contains("can be your commander");
-    let pareja = trasfondo
+    let partner = background
         || keywords.iter().any(|k| {
             let k = k.to_lowercase();
             k.starts_with("partner") || k == "friends forever" || k == "doctor's companion"
@@ -289,19 +288,19 @@ pub fn commander_by_text(tipo: &str, oracle: &str, keywords: &[String]) -> (bool
         || t.contains("choose a background")
         || t.contains("friends forever")
         || t.contains("doctor's companion");
-    (puede, pareja)
+    (can, partner)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn card(id: &str, nombre: &str, identidad: &str) -> ListCard {
+    fn card(id: &str, name: &str, color_identity: &str) -> ListCard {
         ListCard {
             id: id.into(),
-            name: nombre.into(),
+            name: name.into(),
             kind: Some("Creature".into()),
-            color_identity: identidad.chars().collect(),
+            color_identity: color_identity.chars().collect(),
             can_be_commander: false,
             with_partner: false,
             unlimited: false,
@@ -330,69 +329,69 @@ mod tests {
         v
     }
 
-    fn list(comandantes: &[&str], cartas: Vec<String>) -> GameList {
+    fn list(commanders: &[&str], cards: Vec<String>) -> GameList {
         GameList {
             id: "l".into(),
             name: "Prueba".into(),
-            commanders: comandantes.iter().map(|s| s.to_string()).collect(),
-            cards: cartas,
+            commanders: commanders.iter().map(|s| s.to_string()).collect(),
+            cards,
         }
     }
 
     #[test]
     fn one_commander_variant_and_99_is_valid() {
-        let mut cartas: Vec<String> = (0..96).map(|i| format!("c{i}")).collect();
-        cartas.extend((0..3).map(|i| format!("b{i}")));
-        let avisos = check(&deck(), &list(&["cmd-b"], cartas), Format::Commander);
-        assert!(avisos.is_empty(), "{avisos:?}");
+        let mut cards: Vec<String> = (0..96).map(|i| format!("c{i}")).collect();
+        cards.extend((0..3).map(|i| format!("b{i}")));
+        let notices = check(&deck(), &list(&["cmd-b"], cards), Format::Commander);
+        assert!(notices.is_empty(), "{notices:?}");
     }
 
     #[test]
     fn too_many_no_commander_and_duplicates() {
-        let cartas: Vec<String> = (0..105).map(|i| format!("c{i}")).collect();
-        let avisos = check(&deck(), &list(&[], cartas), Format::Commander);
-        assert!(avisos.contains(&ListWarning::NoCommander));
-        assert!(avisos.contains(&ListWarning::Size {
+        let cards: Vec<String> = (0..105).map(|i| format!("c{i}")).collect();
+        let notices = check(&deck(), &list(&[], cards), Format::Commander);
+        assert!(notices.contains(&ListWarning::NoCommander));
+        assert!(notices.contains(&ListWarning::Size {
             has: 105,
             from_side: 100,
             until: Some(100)
         }));
         // Las dos variantes del comandante son la misma carta.
-        let mut cartas: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
-        cartas.push("cmd-a".into());
-        let avisos = check(&deck(), &list(&["cmd-b"], cartas), Format::Commander);
+        let mut cards: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
+        cards.push("cmd-a".into());
+        let notices = check(&deck(), &list(&["cmd-b"], cards), Format::Commander);
         assert_eq!(
-            avisos,
+            notices,
             vec![ListWarning::Duplicate {
                 name: "Kruphix".into(),
                 times: 2
             }]
         );
-        assert!(avisos.iter().all(ListWarning::prevents));
+        assert!(notices.iter().all(ListWarning::prevents));
     }
 
     #[test]
     fn identity_only_warns() {
         let mut d = deck();
         d.push(card("roja", "Shock", "R"));
-        let mut cartas: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
-        cartas.push("roja".into());
-        let avisos = check(&d, &list(&["cmd-a"], cartas), Format::Commander);
+        let mut cards: Vec<String> = (0..98).map(|i| format!("c{i}")).collect();
+        cards.push("roja".into());
+        let notices = check(&d, &list(&["cmd-a"], cards), Format::Commander);
         assert_eq!(
-            avisos,
+            notices,
             vec![ListWarning::OutsideColorIdentity {
                 name: "Shock".into()
             }]
         );
-        assert!(!avisos[0].prevents());
+        assert!(!notices[0].prevents());
     }
 
     #[test]
     fn missing_cards_are_counted_apart() {
-        let mut cartas: Vec<String> = (0..99).map(|i| format!("c{i}")).collect();
-        cartas.push("borrada".into());
-        let avisos = check(&deck(), &list(&["cmd-a"], cartas), Format::Commander);
-        assert_eq!(avisos, vec![ListWarning::NoLongerThere { n: 1 }]);
+        let mut cards: Vec<String> = (0..99).map(|i| format!("c{i}")).collect();
+        cards.push("borrada".into());
+        let notices = check(&deck(), &list(&["cmd-a"], cards), Format::Commander);
+        assert_eq!(notices, vec![ListWarning::NoLongerThere { n: 1 }]);
     }
 
     #[test]
@@ -401,11 +400,11 @@ mod tests {
         for i in 0..5 {
             d.push(card(&format!("bolt{i}"), "Lightning Bolt", "R"));
         }
-        let mut cartas: Vec<String> = (0..55).map(|i| format!("c{i}")).collect();
-        cartas.extend((0..5).map(|i| format!("bolt{i}")));
-        let avisos = check(&d, &list(&[], cartas), Format::Constructed);
+        let mut cards: Vec<String> = (0..55).map(|i| format!("c{i}")).collect();
+        cards.extend((0..5).map(|i| format!("bolt{i}")));
+        let notices = check(&d, &list(&[], cards), Format::Constructed);
         assert_eq!(
-            avisos,
+            notices,
             vec![ListWarning::Duplicate {
                 name: "Lightning Bolt".into(),
                 times: 5

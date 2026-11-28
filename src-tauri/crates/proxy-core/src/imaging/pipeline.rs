@@ -125,9 +125,9 @@ fn passthrough(bytes: &[u8], s: &RenderSpec) -> bool {
     }
     match probe(bytes) {
         Ok(p) if p.kind == Kind::Jpeg => {
-            let aspecto = f64::from(p.width) / f64::from(p.height);
-            let carta = s.card.width_mm / s.card.height_mm;
-            (aspecto / carta - 1.0).abs() <= 0.005
+            let aspect = f64::from(p.width) / f64::from(p.height);
+            let card = s.card.width_mm / s.card.height_mm;
+            (aspect / card - 1.0).abs() <= 0.005
         }
         _ => false,
     }
@@ -142,10 +142,10 @@ pub fn render_from_image(img: &RgbaImage, s: &RenderSpec) -> Result<Rendered, Im
     let b = (s.bleed_mm * px_mm).round().max(0.0) as u32;
     let img = match s.seal {
         Some(lang) => {
-            let mut con = img.clone();
+            let mut with = img.clone();
             // Esta tubería solo recibe cartas diseñadas (ya a la medida del corte).
-            crate::seal::paint_as(&mut con, lang, crate::seal::Origin::Design);
-            bleed::extend(&con, b, s.bleed_mode)
+            crate::seal::paint_as(&mut with, lang, crate::seal::Origin::Design);
+            bleed::extend(&with, b, s.bleed_mode)
         }
         None => bleed::extend(img, b, s.bleed_mode),
     };
@@ -208,17 +208,17 @@ pub fn render_rgba(bytes: &[u8], s: &RenderSpec) -> Result<RgbaImage, ImagingErr
 }
 
 /// ¿Se oscurece esta imagen? Según el origen y si es un dorso.
-pub fn edge_for(e: &EdgeDarkening, origin: ImageOrigin, es_dorso: bool) -> Option<EdgeDarkening> {
+pub fn edge_for(e: &EdgeDarkening, origin: ImageOrigin, is_back: bool) -> Option<EdgeDarkening> {
     // Las cartas diseñadas ya traen su marco: nunca se oscurecen.
     if !e.enabled || origin == ImageOrigin::Designed {
         return None;
     }
-    let por_origen = match origin {
+    let by_origin = match origin {
         ImageOrigin::ScryfallPng | ImageOrigin::ScryfallLarge => e.apply_scryfall,
         ImageOrigin::Upload => e.apply_uploads,
         ImageOrigin::Generated | ImageOrigin::Designed => false,
     };
-    let ok = if es_dorso { e.apply_backs } else { por_origen };
+    let ok = if is_back { e.apply_backs } else { by_origin };
     ok.then_some(*e)
 }
 
@@ -280,23 +280,23 @@ mod tests {
         let img = card(630, 880, [20, 20, 20, 255], [20, 20, 20, 255]);
         let jpg = encode::jpeg(&img, 95).unwrap();
         let mut s = spec(0.0);
-        let sin = render_rgba(&jpg, &s).unwrap();
+        let without = render_rgba(&jpg, &s).unwrap();
         s.seal = Some(crate::diseno::modelo::DesignLang::Es);
         assert_ne!(s.key(), spec(0.0).key());
         assert!(matches!(
             render(&jpg, &s).unwrap(),
             Rendered::Encoded { .. }
         ));
-        let con = render_rgba(&jpg, &s).unwrap();
-        let (_, alto) = con.dimensions();
-        let mut abajo = 0;
-        for (x, y, p) in con.enumerate_pixels() {
-            if p != sin.get_pixel(x, y) {
-                assert!(f64::from(y) > f64::from(alto) * 0.96, "cambia y={y}");
-                abajo += 1;
+        let with = render_rgba(&jpg, &s).unwrap();
+        let (_, height) = with.dimensions();
+        let mut bottom = 0;
+        for (x, y, p) in with.enumerate_pixels() {
+            if p != without.get_pixel(x, y) {
+                assert!(f64::from(y) > f64::from(height) * 0.96, "cambia y={y}");
+                bottom += 1;
             }
         }
-        assert!(abajo > 100);
+        assert!(bottom > 100);
     }
 
     #[test]

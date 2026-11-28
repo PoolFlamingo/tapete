@@ -14,23 +14,23 @@ pub struct Cost {
     pub x: bool,
 }
 
-pub fn read(coste: &str) -> Cost {
+pub fn read(cost: &str) -> Cost {
     let mut c = Cost::default();
-    let mut resto = coste;
-    while let Some(i) = resto.find('{') {
-        let Some(j) = resto[i..].find('}') else {
+    let mut rest = cost;
+    while let Some(i) = rest.find('{') {
+        let Some(j) = rest[i..].find('}') else {
             break;
         };
-        let simbolo = &resto[i + 1..i + j];
-        for parte in simbolo.split('/') {
-            let parte = parte.trim().to_ascii_uppercase();
-            if parte == "X" {
+        let symbol = &rest[i + 1..i + j];
+        for part in symbol.split('/') {
+            let part = part.trim().to_ascii_uppercase();
+            if part == "X" {
                 c.x = true;
-            } else if let Some(k) = COLORS.iter().position(|col| *col == parte) {
+            } else if let Some(k) = COLORS.iter().position(|col| *col == part) {
                 c.pips[k] += 1;
             }
         }
-        resto = &resto[i + j + 1..];
+        rest = &rest[i + j + 1..];
     }
     c
 }

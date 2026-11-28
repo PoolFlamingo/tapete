@@ -24,17 +24,17 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     }
     let (w, h) = (img.width() as usize, img.height() as usize);
     let px_mm = px_mm as f32;
-    let mut planos: [Vec<f32>; 3] = std::array::from_fn(|_| vec![0.0; w * h]);
+    let mut planes: [Vec<f32>; 3] = std::array::from_fn(|_| vec![0.0; w * h]);
     for (i, p) in img.pixels().enumerate() {
-        for (plano, &v) in planos.iter_mut().zip(&p.0[..3]) {
-            plano[i] = f32::from(v) / 255.0;
+        for (flat_one, &v) in planes.iter_mut().zip(&p.0[..3]) {
+            flat_one[i] = f32::from(v) / 255.0;
         }
     }
 
     // 1. Reducción de ruido: desenfoque suave (σ = 0,04 mm a tope).
     if a.noise_reduction > 0.0 {
         let s = 0.04 * px_mm * (a.noise_reduction as f32 / 100.0);
-        for p in &mut planos {
+        for p in &mut planes {
             *p = gauss(p, w, h, s);
         }
     }
@@ -42,18 +42,18 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     // 2–7. Operaciones punto a punto.
     let exp = 2f32.powf(a.exposure as f32 / 50.0);
     let bri = a.brightness as f32 / 200.0;
-    let con = 1.0 + a.contrast as f32 / 100.0;
+    let with = 1.0 + a.contrast as f32 / 100.0;
     let cal = a.warmth as f32 / 400.0;
     let sat = 1.0 + a.saturation as f32 / 100.0;
     let vib = a.vibrance as f32 / 100.0;
-    let [r, g, b] = &mut planos;
+    let [r, g, b] = &mut planes;
     r.par_iter_mut()
         .zip(g.par_iter_mut())
         .zip(b.par_iter_mut())
         .for_each(|((r, g), b)| {
             let mut px = [*r, *g, *b];
             for v in &mut px {
-                *v = ((*v * exp + bri) - 0.5) * con + 0.5;
+                *v = ((*v * exp + bri) - 0.5) * with + 0.5;
             }
             px[0] += cal;
             px[2] -= cal;
@@ -64,8 +64,8 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
             if vib != 0.0 {
                 let max = px[0].max(px[1]).max(px[2]);
                 let min = px[0].min(px[1]).min(px[2]);
-                let s_actual = (max - min).clamp(0.0, 1.0);
-                let f = 1.0 + vib * (1.0 - s_actual);
+                let current_s = (max - min).clamp(0.0, 1.0);
+                let f = 1.0 + vib * (1.0 - current_s);
                 let l = px[0] * LUMA[0] + px[1] * LUMA[1] + px[2] * LUMA[2];
                 for v in &mut px {
                     *v = l + (*v - l) * f;
@@ -78,9 +78,9 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     if a.clarity > 0.0 {
         let s = 1.5 * px_mm;
         let k = 0.6 * a.clarity as f32 / 100.0;
-        for p in &mut planos {
-            let borroso = gauss(p, w, h, s);
-            p.par_iter_mut().zip(borroso.par_iter()).for_each(|(v, b)| {
+        for p in &mut planes {
+            let blurry = gauss(p, w, h, s);
+            p.par_iter_mut().zip(blurry.par_iter()).for_each(|(v, b)| {
                 let l = v.clamp(0.0, 1.0);
                 *v += k * 4.0 * l * (1.0 - l) * (*v - b);
             });
@@ -91,10 +91,10 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     if a.sharpness > 0.0 {
         let s = (0.08 * px_mm).max(0.5);
         let k = 1.5 * a.sharpness as f32 / 100.0;
-        for p in &mut planos {
-            let borroso = gauss(p, w, h, s);
+        for p in &mut planes {
+            let blurry = gauss(p, w, h, s);
             p.par_iter_mut()
-                .zip(borroso.par_iter())
+                .zip(blurry.par_iter())
                 .for_each(|(v, b)| *v += k * (*v - b));
         }
     }
@@ -105,27 +105,25 @@ pub fn apply(img: &mut RgbaImage, a: &Adjustments, px_mm: f64) {
     let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
     let dmax = (cx * cx + cy * cy).sqrt();
     let rgba = img.as_mut();
-    rgba.par_chunks_mut(w * 4)
-        .enumerate()
-        .for_each(|(y, fila)| {
-            for x in 0..w {
-                let i = y * w + x;
-                let factor = if vig > 0.0 {
-                    let d = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt() / dmax;
-                    1.0 - vig * smoothstep(0.5, 1.0, d)
-                } else {
-                    1.0
-                };
-                for c in 0..3 {
-                    let mut v = planos[c][i];
-                    if fade > 0.0 {
-                        v = v * (1.0 - fade / 2.0) + fade / 4.0;
-                    }
-                    v *= factor;
-                    fila[x * 4 + c] = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    rgba.par_chunks_mut(w * 4).enumerate().for_each(|(y, row)| {
+        for x in 0..w {
+            let i = y * w + x;
+            let factor = if vig > 0.0 {
+                let d = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt() / dmax;
+                1.0 - vig * smoothstep(0.5, 1.0, d)
+            } else {
+                1.0
+            };
+            for c in 0..3 {
+                let mut v = planes[c][i];
+                if fade > 0.0 {
+                    v = v * (1.0 - fade / 2.0) + fade / 4.0;
                 }
+                v *= factor;
+                row[x * 4 + c] = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
             }
-        });
+        }
+    });
 }
 
 #[cfg(test)]
@@ -142,9 +140,9 @@ mod tests {
         let mut img = RgbaImage::from_fn(30, 20, |x, y| {
             Rgba([(x * 8) as u8, (y * 12) as u8, 77, 255])
         });
-        let antes = img.clone();
+        let before = img.clone();
         apply(&mut img, &Adjustments::default(), 10.0);
-        assert_eq!(img, antes);
+        assert_eq!(img, before);
     }
 
     #[test]
@@ -230,7 +228,7 @@ mod tests {
         let mut img = RgbaImage::from_fn(1488, 2079, |x, y| {
             Rgba([(x % 256) as u8, (y % 256) as u8, 100, 255])
         });
-        let todo = Adjustments {
+        let all = Adjustments {
             brightness: 10.0,
             exposure: 10.0,
             contrast: 10.0,
@@ -244,7 +242,7 @@ mod tests {
             fade: 20.0,
         };
         let t = std::time::Instant::now();
-        apply(&mut img, &todo, 23.62);
+        apply(&mut img, &all, 23.62);
         println!("once retoques a 600 PPP: {:?}", t.elapsed());
     }
 }

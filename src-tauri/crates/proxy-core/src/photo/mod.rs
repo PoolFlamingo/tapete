@@ -69,9 +69,9 @@ fn block(i: usize, n: usize, total: usize) -> (usize, usize) {
 /// La foto en grises con el lado mayor en `lado_max` como mucho (media de
 /// cada bloque: sin aliasing, y rápido aunque la foto sea de 12 MP). Da
 /// también cuántos píxeles de la original hay por píxel reducido (x, y).
-pub(crate) fn reduced_gray(img: &RgbaImage, lado_max: u32) -> (GrayImage, f32, f32) {
+pub(crate) fn reduced_gray(img: &RgbaImage, max_side: u32) -> (GrayImage, f32, f32) {
     let (w, h) = (img.width() as usize, img.height() as usize);
-    let factor = (w.max(h) as f32 / lado_max as f32).max(1.0);
+    let factor = (w.max(h) as f32 / max_side as f32).max(1.0);
     let dw = ((w as f32 / factor).round() as usize).clamp(1, w.max(1));
     let dh = ((h as f32 / factor).round() as usize).clamp(1, h.max(1));
     let mut px = vec![0.0f32; dw * dh];
@@ -79,13 +79,13 @@ pub(crate) fn reduced_gray(img: &RgbaImage, lado_max: u32) -> (GrayImage, f32, f
         let (y0, y1) = block(dy, dh, h);
         for dx in 0..dw {
             let (x0, x1) = block(dx, dw, w);
-            let mut suma = 0.0f32;
+            let mut sum = 0.0f32;
             for y in y0..y1 {
                 for x in x0..x1 {
-                    suma += luma(img.get_pixel(x as u32, y as u32));
+                    sum += luma(img.get_pixel(x as u32, y as u32));
                 }
             }
-            px[dy * dw + dx] = suma / ((y1 - y0) * (x1 - x0)) as f32;
+            px[dy * dw + dx] = sum / ((y1 - y0) * (x1 - x0)) as f32;
         }
     }
     let g = GrayImage {
@@ -101,15 +101,15 @@ pub(crate) fn reduced_gray(img: &RgbaImage, lado_max: u32) -> (GrayImage, f32, f
 pub(crate) fn averages(
     img: &RgbaImage,
     (x0, y0, x1, y1): (u32, u32, u32, u32),
-    columnas: usize,
-    filas: usize,
+    columns: usize,
+    rows: usize,
 ) -> Vec<[f32; 3]> {
-    let (ancho, alto) = ((x1 - x0).max(1) as usize, (y1 - y0).max(1) as usize);
-    let mut v = Vec::with_capacity(columnas * filas);
-    for f in 0..filas {
-        let (ya, yb) = block(f, filas, alto);
-        for c in 0..columnas {
-            let (xa, xb) = block(c, columnas, ancho);
+    let (width, height) = ((x1 - x0).max(1) as usize, (y1 - y0).max(1) as usize);
+    let mut v = Vec::with_capacity(columns * rows);
+    for f in 0..rows {
+        let (ya, yb) = block(f, rows, height);
+        for c in 0..columns {
+            let (xa, xb) = block(c, columns, width);
             let mut s = [0.0f32; 3];
             for y in ya..yb {
                 for x in xa..xb {
@@ -134,18 +134,18 @@ pub fn sharpness(img: &RgbaImage) -> f32 {
     if g.width < 3 || g.height < 3 {
         return 0.0;
     }
-    let mut valores = Vec::with_capacity((g.width - 2) * (g.height - 2));
+    let mut values = Vec::with_capacity((g.width - 2) * (g.height - 2));
     for y in 1..g.height - 1 {
         for x in 1..g.width - 1 {
             let l =
                 g.within(x - 1, y) + g.within(x + 1, y) + g.within(x, y - 1) + g.within(x, y + 1)
                     - 4.0 * g.within(x, y);
-            valores.push(l);
+            values.push(l);
         }
     }
-    let n = valores.len() as f32;
-    let media = valores.iter().sum::<f32>() / n;
-    valores.iter().map(|v| (v - media).powi(2)).sum::<f32>() / n
+    let n = values.len() as f32;
+    let average = values.iter().sum::<f32>() / n;
+    values.iter().map(|v| (v - average).powi(2)).sum::<f32>() / n
 }
 
 #[cfg(test)]
@@ -172,8 +172,8 @@ pub(crate) mod extra_tests {
     }
 
     /// Una ilustración suave e inventada (`semilla` la cambia).
-    pub fn illustration(semilla: u32, x: f32, y: f32) -> [f32; 3] {
-        let s = semilla as f32;
+    pub fn illustration(seed: u32, x: f32, y: f32) -> [f32; 3] {
+        let s = seed as f32;
         let a = ((x * (3.0 + s * 0.7)).sin() * (y * (2.0 + s * 0.3)).cos() + 1.0) * 0.5;
         let b = ((x * (1.5 + s * 0.2) + y * (4.0 - s * 0.4)).sin() + 1.0) * 0.5;
         [
@@ -185,13 +185,13 @@ pub(crate) mod extra_tests {
 
     /// Una carta plana de `ANCHO × ALTO`: borde negro, marco claro, una
     /// ilustración (de 0,11 a 0,55 de alto) y una caja de texto.
-    pub fn card(semilla: u32) -> RgbaImage {
+    pub fn card(seed: u32) -> RgbaImage {
         RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
             let (u, v) = (x as f32 / WIDTH as f32, y as f32 / HEIGHT as f32);
             let c = if !(0.04..=0.96).contains(&u) || !(0.03..=0.97).contains(&v) {
                 [15.0, 15.0, 15.0]
             } else if (0.08..0.92).contains(&u) && (0.11..0.55).contains(&v) {
-                illustration(semilla, u * 6.0, v * 6.0)
+                illustration(seed, u * 6.0, v * 6.0)
             } else if (0.08..0.92).contains(&u) && (0.6..0.9).contains(&v) {
                 [235.0, 228.0, 210.0]
             } else {
@@ -203,50 +203,50 @@ pub(crate) mod extra_tests {
 
     /// Pega `carta` en una foto de `w × h` con fondo de ruido oscuro, con sus
     /// esquinas (TL, TR, BR, BL) en `esquinas`.
-    pub fn photo(carta: &RgbaImage, w: u32, h: u32, esquinas: [Point; 4]) -> RgbaImage {
+    pub fn photo(card: &RgbaImage, w: u32, h: u32, corners: [Point; 4]) -> RgbaImage {
         // De la foto a la carta: la inversa de la que endereza.
-        let destino = [
+        let destination = [
             Point { x: 0.0, y: 0.0 },
             Point {
-                x: carta.width() as f32,
+                x: card.width() as f32,
                 y: 0.0,
             },
             Point {
-                x: carta.width() as f32,
-                y: carta.height() as f32,
+                x: card.width() as f32,
+                y: card.height() as f32,
             },
             Point {
                 x: 0.0,
-                y: carta.height() as f32,
+                y: card.height() as f32,
             },
         ];
-        let hacia_carta = Homography::from(&esquinas, &destino);
-        let mut azar = Lcg(7);
+        let toward_card = Homography::from(&corners, &destination);
+        let mut random = Lcg(7);
         RgbaImage::from_fn(w, h, |x, y| {
-            let ruido = 40 + (azar.sig() % 30) as u8;
-            let fondo = Rgba([ruido, ruido.saturating_sub(5), ruido + 10, 255]);
-            let Some(hc) = &hacia_carta else {
-                return fondo;
+            let noise = 40 + (random.sig() % 30) as u8;
+            let background = Rgba([noise, noise.saturating_sub(5), noise + 10, 255]);
+            let Some(hc) = &toward_card else {
+                return background;
             };
             let (u, v) = hc.apply(x as f32 + 0.5, y as f32 + 0.5);
-            if u < 0.0 || v < 0.0 || u >= carta.width() as f32 || v >= carta.height() as f32 {
-                fondo
+            if u < 0.0 || v < 0.0 || u >= card.width() as f32 || v >= card.height() as f32 {
+                background
             } else {
-                *carta.get_pixel(u as u32, v as u32)
+                *card.get_pixel(u as u32, v as u32)
             }
         })
     }
 
     /// Las cuatro esquinas de un rectángulo de carta de `alto` px centrado en
     /// (cx, cy) y girado `grados` (en el sentido del reloj).
-    pub fn tapped(cx: f32, cy: f32, alto: f32, grados: f32) -> [Point; 4] {
-        let ancho = alto * super::ASPECT_RATIO;
-        let (s, c) = grados.to_radians().sin_cos();
+    pub fn tapped(cx: f32, cy: f32, height: f32, degrees: f32) -> [Point; 4] {
+        let width = height * super::ASPECT_RATIO;
+        let (s, c) = degrees.to_radians().sin_cos();
         [
-            (-ancho / 2.0, -alto / 2.0),
-            (ancho / 2.0, -alto / 2.0),
-            (ancho / 2.0, alto / 2.0),
-            (-ancho / 2.0, alto / 2.0),
+            (-width / 2.0, -height / 2.0),
+            (width / 2.0, -height / 2.0),
+            (width / 2.0, height / 2.0),
+            (-width / 2.0, height / 2.0),
         ]
         .map(|(x, y)| Point {
             x: cx + x * c - y * s,
@@ -270,13 +270,13 @@ mod tests {
 
     #[test]
     fn a_moved_image_is_less_sharp() {
-        let carta = extra_tests::card(1);
-        let plano: Vec<f32> = carta.pixels().map(luma).collect();
-        let borroso = crate::imaging::blur::gauss(&plano, WIDTH as usize, HEIGHT as usize, 4.0);
-        let movida = RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
-            let v = borroso[(y * WIDTH + x) as usize] as u8;
+        let card = extra_tests::card(1);
+        let flat_one: Vec<f32> = card.pixels().map(luma).collect();
+        let blurry = crate::imaging::blur::gauss(&flat_one, WIDTH as usize, HEIGHT as usize, 4.0);
+        let moved = RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
+            let v = blurry[(y * WIDTH + x) as usize] as u8;
             image::Rgba([v, v, v, 255])
         });
-        assert!(sharpness(&carta) > 2.0 * sharpness(&movida));
+        assert!(sharpness(&card) > 2.0 * sharpness(&moved));
     }
 }

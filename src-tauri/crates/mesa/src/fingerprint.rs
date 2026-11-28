@@ -11,9 +11,9 @@ use sha2::{Digest, Sha256};
 use crate::model::Game;
 
 pub fn fingerprint(p: &Game) -> String {
-    let mut sin_seq = p.clone();
-    sin_seq.seq = 0;
-    let json = serde_json::to_vec(&sin_seq).unwrap_or_default();
+    let mut without_seq = p.clone();
+    without_seq.seq = 0;
+    let json = serde_json::to_vec(&without_seq).unwrap_or_default();
     let h = Sha256::digest(&json);
     h.iter().take(8).map(|b| format!("{b:02x}")).collect()
 }

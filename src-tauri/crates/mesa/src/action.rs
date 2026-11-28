@@ -400,9 +400,9 @@ impl Filter {
             }
         }
         if !self.colors.is_empty() {
-            let incolora = i.colors.is_empty();
+            let colorless = i.colors.is_empty();
             let ok = self.colors.iter().any(|c| {
-                (*c == 'C' && incolora) || i.colors.iter().any(|x| x.eq_ignore_ascii_case(c))
+                (*c == 'C' && colorless) || i.colors.iter().any(|x| x.eq_ignore_ascii_case(c))
             });
             if !ok {
                 return false;

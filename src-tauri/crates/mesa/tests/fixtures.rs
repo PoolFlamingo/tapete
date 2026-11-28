@@ -11,34 +11,34 @@ use mesa::{PlayerId, Rng, UndoMode, Viewer};
 
 #[test]
 fn sample_view_and_patches() {
-    let (mut r, mut azar) = started(2, UndoMode::Unlimited);
-    let yo = Viewer::Player(PlayerId(0));
-    let inicial = view(r.game(), yo);
+    let (mut r, mut random) = started(2, UndoMode::Unlimited);
+    let me = Viewer::Player(PlayerId(0));
+    let initial = view(r.game(), me);
     let mut gen = Rng::new(21);
-    let mut parches = Vec::new();
+    let mut patches = Vec::new();
     let mut t = 0;
-    while parches.len() < 60 {
+    while patches.len() < 60 {
         t += 1;
         let i = random_intent(r.game(), &mut gen, 2);
-        if let Ok(h) = r.process(&i, &mut azar, t) {
+        if let Ok(h) = r.process(&i, &mut random, t) {
             if matches!(h.event.change, mesa::Change::Restore { .. }) {
                 continue;
             }
-            parches.push(patch(r.game(), &h.touched, yo));
+            patches.push(patch(r.game(), &h.touched, me));
         }
     }
-    let fin = view(r.game(), yo);
-    let mut v = inicial.clone();
-    for p in &parches {
+    let end = view(r.game(), me);
+    let mut v = initial.clone();
+    for p in &patches {
         mesa::view::apply_patch(&mut v, p);
     }
-    assert_eq!(v, fin);
+    assert_eq!(v, end);
     if std::env::var("PB_FIXTURES").is_ok() {
-        let j = serde_json::json!({ "inicial": inicial, "parches": parches, "final": fin });
-        let ruta = format!(
+        let j = serde_json::json!({ "inicial": initial, "parches": patches, "final": end });
+        let path = format!(
             "{}/../../../src/stores/__tests__/fixtures/mesa-parches.json",
             env!("CARGO_MANIFEST_DIR")
         );
-        std::fs::write(ruta, serde_json::to_string(&j).unwrap()).unwrap();
+        std::fs::write(path, serde_json::to_string(&j).unwrap()).unwrap();
     }
 }
