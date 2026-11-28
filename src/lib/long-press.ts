@@ -7,7 +7,7 @@ export const PRESS_TOLERANCE = 8;
 
 export interface PressDetector {
 	start(x: number, y: number): void;
-	mover(x: number, y: number): void;
+	move(x: number, y: number): void;
 	cancel(): void;
 	/** Has the long press fired and not been consumed yet? */
 	consume(): boolean;
@@ -44,7 +44,7 @@ export function createDetector(
 				onFire(x0, y0);
 			}, ms);
 		},
-		mover(x, y) {
+		move(x, y) {
 			if (timer !== null && Math.hypot(x - x0, y - y0) > tolerance) stop();
 		},
 		cancel: stop,
@@ -82,7 +82,7 @@ export function useLongPress(
 			if (e.pointerType === "mouse") return;
 			detector.start(e.clientX, e.clientY);
 		},
-		onPointerMove: (e: PointerEvent) => detector.mover(e.clientX, e.clientY),
+		onPointerMove: (e: PointerEvent) => detector.move(e.clientX, e.clientY),
 		onPointerUp: () => detector.cancel(),
 		onPointerCancel: () => detector.cancel(),
 		onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {

@@ -53,7 +53,7 @@ export async function choosePhotos(filterName: string): Promise<void> {
 	if (!paths?.length) return;
 	await useRecognize
 		.getState()
-		.leer(paths.map((path) => ({ path: path, name: nameFromPath(path) })));
+		.read(paths.map((path) => ({ path: path, name: nameFromPath(path) })));
 }
 
 /**
@@ -77,7 +77,7 @@ function useDropPhotos(mobile: boolean): boolean {
 						path: path,
 						name: nameFromPath(path),
 					}));
-					if (photos.length > 0) void useRecognize.getState().leer(photos);
+					if (photos.length > 0) void useRecognize.getState().read(photos);
 				}
 			})
 			.then((f) => {

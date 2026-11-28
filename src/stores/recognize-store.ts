@@ -35,7 +35,7 @@ interface RecognizeState {
 	/** Switches from the scanner to the dialog (or back) without losing the tray. */
 	showLive: (alive: boolean) => void;
 	/** Reads some photos (paths or Android URIs), one after another. */
-	leer: (photos: { path: string; name?: string }[]) => Promise<void>;
+	read: (photos: { path: string; name?: string }[]) => Promise<void>;
 	/** What the live scanner recognises. */
 	receive: (r: RecognizedCard) => void;
 	choose: (key: string, id: string) => void;
@@ -58,7 +58,7 @@ export const useRecognize = create<RecognizeState>((set, get) => ({
 	open: (mode, alive) => set({ mode: mode, isOpen: !alive, live: alive, items: [] }),
 	close: () => set({ isOpen: false, live: false, items: [] }),
 	showLive: (alive) => set({ live: alive, isOpen: !alive }),
-	leer: (photos) => {
+	read: (photos) => {
 		const keys = photos.map((f) => ({ ...f, key: newKey("photo") }));
 		set((s) => ({ items: keys.reduce((v, f) => startItem(v, f.key, f.name), s.items) }));
 		const job = queue.then(async () => {
@@ -78,7 +78,7 @@ export const useRecognize = create<RecognizeState>((set, get) => ({
 		queue = job.catch(() => {});
 		return job;
 	},
-	receive: (r) => set((s) => ({ items: resolveItem(s.items, newKey("vivo"), r) })),
+	receive: (r) => set((s) => ({ items: resolveItem(s.items, newKey("live"), r) })),
 	choose: (key, id) => set((s) => ({ items: chooseCard(s.items, key, id) })),
 	amount: (key, n) => set((s) => ({ items: changeQuantity(s.items, key, n) })),
 	remove: (key) => set((s) => ({ items: removeEntries(s.items, key) })),

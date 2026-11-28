@@ -355,9 +355,9 @@ pub async fn handle_guest<M: Table>(
                             notify_links(&table, &conn, &clock, &rows, app_rtt);
                         }
                     }
-                    Datagram::Links { rows: fresh_rows, absent_players: ausentes, .. } => {
+                    Datagram::Links { rows: fresh_rows, absent_players: absent, .. } => {
                         rows = fresh_rows;
-                        table.notify(NetNotice::AbsentPlayers { rows: ausentes });
+                        table.notify(NetNotice::AbsentPlayers { rows: absent });
                         notify_links(&table, &conn, &clock, &rows, app_rtt);
                     }
                     Datagram::Ghost { player, t, .. } => {

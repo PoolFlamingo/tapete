@@ -209,7 +209,7 @@ export function SendPanel({ initialIds, onClose }: { initialIds: string[]; onClo
 							<ModePicker
 								mode={mode}
 								onChange={setMode}
-								sinProxies={t(
+								withoutProxiesNote={t(
 									"Only the original cards go: your own linked ones become their card and the receiver downloads the images.",
 								)}
 							/>

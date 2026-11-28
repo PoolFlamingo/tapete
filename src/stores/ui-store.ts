@@ -155,7 +155,7 @@ export type DialogName =
 	| { kind: "batchLink"; ids?: string[]; selectionOnly?: boolean }
 	/** `en`: position where it goes in; `hueco`: blank slot the card replaces. */
 	| { kind: "add"; at?: number; slot?: string; change?: string }
-	| { kind: "moverA"; ids: string[] }
+	| { kind: "moveTo"; ids: string[] }
 	| { kind: "tokens" }
 	| { kind: "sets" }
 	| { kind: "stats" }

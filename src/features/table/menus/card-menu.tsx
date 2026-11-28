@@ -503,11 +503,11 @@ function HandCardItems({ c }: { c: CardView }) {
 	);
 }
 
-const RESOLVE_OPTIONS: { como: ResolveMode; name: string }[] = [
-	{ como: "permanent", name: markForTranslation("To battlefield") },
-	{ como: "spell", name: markForTranslation("To graveyard") },
-	{ como: "adventureHalf", name: markForTranslation("To exile (adventure)") },
-	{ como: "omenHalf", name: markForTranslation("Shuffle it in (omen)") },
+const RESOLVE_OPTIONS: { mode: ResolveMode; name: string }[] = [
+	{ mode: "permanent", name: markForTranslation("To battlefield") },
+	{ mode: "spell", name: markForTranslation("To graveyard") },
+	{ mode: "adventureHalf", name: markForTranslation("To exile (adventure)") },
+	{ mode: "omenHalf", name: markForTranslation("Shuffle it in (omen)") },
 ];
 
 function StackCardItems({ c }: { c: CardView }) {
@@ -524,8 +524,8 @@ function StackCardItems({ c }: { c: CardView }) {
 					<ContextMenuSubContent className="text-xs">
 						{RESOLVE_OPTIONS.map((r) => (
 							<ContextMenuItem
-								key={r.como}
-								onSelect={() => perform({ type: "resolve", card: c.id, how: r.como })}
+								key={r.mode}
+								onSelect={() => perform({ type: "resolve", card: c.id, how: r.mode })}
 							>
 								{t(r.name)}
 							</ContextMenuItem>

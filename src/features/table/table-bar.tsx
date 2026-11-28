@@ -116,7 +116,7 @@ function DesktopBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPr
 	const viewing = useTable(boardOf);
 	const panel = useScreen((s) => s.panel);
 	const setPanel = useScreen((s) => s.setPanel);
-	const unread = useChat((s) => s.sinLeer);
+	const unread = useChat((s) => s.unreadCount);
 	const noteCount = useTable((s) => s.general?.notes.length ?? 0);
 	const dayNight = useTable((s) => s.general?.designations.dayNight ?? null);
 	const several = useTable((s) => s.seats.length > 1);
@@ -370,7 +370,7 @@ function MobileBar({ className, onExit: onLeave, onEditDeck, onRestart }: BarPro
 	const viewing = useTable(boardOf);
 	const panel = useScreen((s) => s.panel);
 	const setPanel = useScreen((s) => s.setPanel);
-	const unread = useChat((s) => s.sinLeer);
+	const unread = useChat((s) => s.unreadCount);
 	const noteCount = useTable((s) => s.general?.notes.length ?? 0);
 	const several = useTable((s) => s.seats.length > 1);
 	const dayNight = useTable((s) => s.general?.designations.dayNight ?? null);

@@ -21,7 +21,7 @@ describe("createDetector", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.start(0, 0);
-		d.mover(9, 0);
+		d.move(9, 0);
 		vi.advanceTimersByTime(1000);
 		expect(f).not.toHaveBeenCalled();
 		expect(d.consume()).toBe(false);
@@ -31,7 +31,7 @@ describe("createDetector", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.start(0, 0);
-		d.mover(5, 6);
+		d.move(5, 6);
 		vi.advanceTimersByTime(500);
 		expect(f).toHaveBeenCalledTimes(1);
 	});

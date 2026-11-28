@@ -115,7 +115,7 @@ wezen / істота; commander = commander (all four; in Ukrainian «коман
 
 ## Game table terms
 
-The game actions in `mesa.json`. In the languages with printed cards,
+The game actions in `table.json`. In the languages with printed cards,
 those of the official rules; in `ro`, `pl`, `nl` and `uk`, the usual word in
 their community (often the English one). Marked with `*`, not confirmed on an official card.
 In Chinese, mulligan is «调度 / 調度» (the official term). In Russian, `Mill` in

@@ -373,12 +373,12 @@
 
 /* ── Status lights ───────────────────────────────────────────────────────
    LED colours, outside the theme palette on purpose: green and red mean the same
-   in any theme and with any accent. `--led-duda` is the amber of «I don't know»,
+   in any theme and with any accent. `--led-unsure` is the amber of «I don't know»,
    which is not the same as «it is wrong». */
 :root {
   --led-ok: oklch(0.72 0.17 152);
-  --led-duda: oklch(0.76 0.15 78);
-  --led-mal: oklch(0.63 0.21 25);
+  --led-unsure: oklch(0.76 0.15 78);
+  --led-bad: oklch(0.63 0.21 25);
   --led-off: oklch(0.6 0.02 260 / 45%);
 }
 

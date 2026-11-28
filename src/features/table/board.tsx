@@ -317,7 +317,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 			};
 			cancelGesture.current = cancel;
 			const handlePointerMove = (ev: PointerEvent) => {
-				detector?.mover(ev.clientX, ev.clientY);
+				detector?.move(ev.clientX, ev.clientY);
 				if (useNet.getState().role === "spectator") return; // is not dragged
 				if (othersBattlefield(useTable.getState(), c)) return; // nor what I do not control
 				const p = point(ev);

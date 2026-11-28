@@ -18,7 +18,7 @@ import { moveTo } from "./card-actions";
 export function MoveToDialog() {
 	const { t } = useLang();
 	const dialog = useUi((s) => s.dialog);
-	const ids = dialog?.kind === "moverA" ? dialog.ids : null;
+	const ids = dialog?.kind === "moveTo" ? dialog.ids : null;
 	const total = useDeck((s) => s.deck?.cards.length ?? 0);
 	const [pos, setPos] = useState(1);
 	const close = () => useUi.getState().open(null);

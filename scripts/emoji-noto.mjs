@@ -74,7 +74,7 @@ async function main() {
 	const indexFile = join(TARGET, "sources.json");
 	const sources = existsSync(indexFile)
 		? JSON.parse(readFileSync(indexFile, "utf8"))
-		: { commit: COMMIT, ficheros: {} };
+		: { commit: COMMIT, files: {} };
 	if (sources.commit !== COMMIT)
 		throw new Error(`sources.json is from another commit (${sources.commit})`);
 	for (const e of emoji) {
@@ -92,16 +92,16 @@ async function main() {
 			});
 			rmSync(svg);
 		} else writeFileSync(join(TARGET, file), data);
-		delete sources.ficheros[file === name ? name.replace(/\.svg$/, ".png") : name];
-		sources.ficheros[file] = {
-			ruta: path,
+		delete sources.files[file === name ? name.replace(/\.svg$/, ".png") : name];
+		sources.files[file] = {
+			path,
 			sha256,
 			...(file !== name ? { png: "128 px, Inkscape" } : {}),
 		};
 		console.log(`✓ ${e}  ${file}  ${readFileSync(join(TARGET, file)).length} B`);
 	}
-	sources.ficheros = Object.fromEntries(
-		Object.entries(sources.ficheros).sort(([a], [b]) => a.localeCompare(b)),
+	sources.files = Object.fromEntries(
+		Object.entries(sources.files).sort(([a], [b]) => a.localeCompare(b)),
 	);
 	writeFileSync(indexFile, `${JSON.stringify(sources, null, "\t")}\n`);
 }

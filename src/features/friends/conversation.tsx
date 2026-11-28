@@ -60,7 +60,7 @@ export function Conversation({
 		void call("friends_typing", { key: friend.key }).catch(() => {});
 	};
 	const field = useRef<HTMLInputElement>(null);
-	const cursor = useRef<{ start: number | null; fin: number | null } | null>(null);
+	const cursor = useRef<{ start: number | null; end: number | null } | null>(null);
 	const final = useRef<HTMLDivElement>(null);
 	const gameCode = useNet((s) => (s.role === "host" && !s.started ? s.code : null));
 	// Without a game of your own waiting you can still invite (it is created on arriving at “Play”);
@@ -147,12 +147,12 @@ export function Conversation({
 		const el = field.current;
 		const hadFocus = el !== null && document.activeElement === el;
 		const sel = hadFocus
-			? { start: el.selectionStart, fin: el.selectionEnd }
-			: (cursor.current ?? { start: null, fin: null });
-		const r = insertAtCursor(text, sel.start, sel.fin, emoji, MAX_MESSAGE);
+			? { start: el.selectionStart, end: el.selectionEnd }
+			: (cursor.current ?? { start: null, end: null });
+		const r = insertAtCursor(text, sel.start, sel.end, emoji, MAX_MESSAGE);
 		if (!r) return;
 		setText(r.text);
-		cursor.current = { start: r.cursor, fin: r.cursor };
+		cursor.current = { start: r.cursor, end: r.cursor };
 		requestAnimationFrame(() => {
 			const c = field.current;
 			if (!c) return;
@@ -298,7 +298,7 @@ export function Conversation({
 						onBlur={(e) => {
 							cursor.current = {
 								start: e.currentTarget.selectionStart,
-								fin: e.currentTarget.selectionEnd,
+								end: e.currentTarget.selectionEnd,
 							};
 						}}
 						onKeyDown={(e) => {

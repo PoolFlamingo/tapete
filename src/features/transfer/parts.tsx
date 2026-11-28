@@ -13,18 +13,18 @@ import { errorText, formatBytes, packageSize } from "./logic";
 
 /**
  * How a package goes: optimized, in original quality or without proxies. With `info` it shows what
- * each option weighs. `sinProxies`: what happens to whoever receives it.
+ * each option weighs. `withoutProxiesNote`: what happens to whoever receives it.
  */
 export function ModePicker({
 	mode,
 	onChange: onUpdate,
 	info,
-	sinProxies: withoutProxies,
+	withoutProxiesNote,
 }: {
 	mode: PackageMode;
 	onChange: (m: PackageMode) => void;
 	info?: PackageInfo;
-	sinProxies: string;
+	withoutProxiesNote: string;
 }) {
 	const { t, lang } = useLang();
 	const sizeLabel = (m: PackageMode) => formatBytes(packageSize(info, m), lang);
@@ -59,7 +59,7 @@ export function ModePicker({
 						)
 					: mode === "original"
 						? t("Your own images and designs are sent as they are, uncompressed.")
-						: withoutProxies}
+						: withoutProxiesNote}
 			</p>
 		</>
 	);

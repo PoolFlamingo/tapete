@@ -89,16 +89,16 @@ const latest = () => useUi.getState().lastAction;
 
 type Args = Record<string, unknown>;
 type JobEnd = { result: ResolveResult | null; error: unknown };
-type Responses = { [cmd: string]: ((args: Args) => unknown) | JobEnd | undefined; fin?: JobEnd };
+type Responses = { [cmd: string]: ((args: Args) => unknown) | JobEnd | undefined; end?: JobEnd };
 
 /**
  * Fake Rust. `resolve_decklist` returns id 7 and, on the next turn of the loop, sends the phases
- * and the end with `fin`.
+ * and the end with `end`.
  */
 function rust(r: Responses) {
 	vi.mocked(call).mockImplementation((async (cmd: string, args: Args) => {
-		if (cmd === "resolve_decklist" && r.fin) {
-			const finished = r.fin;
+		if (cmd === "resolve_decklist" && r.end) {
+			const finished = r.end;
 			setTimeout(() => {
 				for (const phase of ["lookup", "images"])
 					bus.emit("resolve://progress", { jobId: 7, progress: { phase, done: 1, total: 2 } });
@@ -129,7 +129,7 @@ describe("resolve", () => {
 	it("sends the panel preferences and returns the result", async () => {
 		useUi.setState({ lang: "es", imagePolicy: "withImage", addTokens: true });
 		const r = result([makeCard("a")]);
-		rust({ fin: { result: r, error: null } });
+		rust({ end: { result: r, error: null } });
 		await expect(resolveDecklist(list(1), t)).resolves.toEqual(r);
 		const [cmd, args] = vi.mocked(call).mock.calls[0];
 		expect(cmd).toBe("resolve_decklist");
@@ -142,7 +142,7 @@ describe("resolve", () => {
 
 	it("the options can remove the tokens even if the panel asks for them", async () => {
 		useUi.setState({ addTokens: true });
-		rust({ fin: { result: result([]), error: null } });
+		rust({ end: { result: result([]), error: null } });
 		await resolveDecklist(list(1), t, { addTokens: false });
 		const args = vi.mocked(call).mock.calls[0][1] as { options: { addTokens: boolean } };
 		expect(args.options.addTokens).toBe(false);
@@ -151,7 +151,7 @@ describe("resolve", () => {
 	it("tracks the running job with its phases and closes it when done", async () => {
 		const phases: (string | undefined)[] = [];
 		const unlisten = useJob.subscribe((s) => phases.push(s.current?.phase));
-		rust({ fin: { result: result([]), error: null } });
+		rust({ end: { result: result([]), error: null } });
 		const r = resolveDecklist(list(1), t);
 		expect(useJob.getState().current?.kind).toBe("resolve");
 		await r;
@@ -169,13 +169,13 @@ describe("resolve", () => {
 	});
 
 	it("cancelled returns null", async () => {
-		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
+		rust({ end: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).resolves.toBeNull();
 		expect(useJob.getState().current).toBeNull();
 	});
 
 	it("any other error is thrown and the job is closed anyway", async () => {
-		rust({ fin: { result: null, error: { code: "Network", params: {} } } });
+		rust({ end: { result: null, error: { code: "Network", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Network", params: {} });
 		expect(useJob.getState().current).toBeNull();
 	});
@@ -199,7 +199,7 @@ describe("loadList", () => {
 		useUi.getState().select(["x"], "x");
 		rust({
 			parse_decklist: () => list(2),
-			fin: { result: result([makeCard("a"), makeCard("b")]), error: null },
+			end: { result: result([makeCard("a"), makeCard("b")]), error: null },
 		});
 		await expect(loadList("2 Sol Ring", "replace", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["a", "b"]);
@@ -211,7 +211,7 @@ describe("loadList", () => {
 	});
 
 	it("“+ Add” puts them at the end", async () => {
-		rust({ parse_decklist: () => list(1), fin: { result: result([makeCard("a")]), error: null } });
+		rust({ parse_decklist: () => list(1), end: { result: result([makeCard("a")]), error: null } });
 		await loadList("Sol Ring", "add", t);
 		expect(ids()).toEqual(["x", "y", "a"]);
 		expect(latest()).toBe("1 cards added");
@@ -219,20 +219,20 @@ describe("loadList", () => {
 
 	it("warns about the ones not found (five names and the rest counted)", async () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
-		rust({ parse_decklist: () => list(8), fin: { result: result([], names), error: null } });
+		rust({ parse_decklist: () => list(8), end: { result: result([], names), error: null } });
 		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
 	});
 
 	it("with exactly five not found it does not add the “+”", async () => {
 		const names = ["A", "B", "C", "D", "E"];
-		rust({ parse_decklist: () => list(5), fin: { result: result([], names), error: null } });
+		rust({ parse_decklist: () => list(5), end: { result: result([], names), error: null } });
 		await expect(loadList("…", "add", t)).resolves.toBe("Not found: A, B, C, D, E");
 	});
 
 	it("cancelled changes nothing", async () => {
 		rust({
 			parse_decklist: () => list(1),
-			fin: { result: null, error: { code: "Cancelled", params: {} } },
+			end: { result: null, error: { code: "Cancelled", params: {} } },
 		});
 		await expect(loadList("Sol Ring", "replace", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["x", "y"]);
@@ -262,7 +262,7 @@ describe("reapplyLanguage", () => {
 			meta: { ...makeCard("z").meta, name: "Uno ES", lang: "es" },
 		});
 		const third = makeCard("n3", "Tres ES");
-		rust({ fin: { result: result([only, third]), error: null } });
+		rust({ end: { result: result([only, third]), error: null } });
 		await reapplyLanguage(t);
 		const args = vi.mocked(call).mock.calls[0][1] as {
 			list: { cardCount: number };
@@ -280,7 +280,7 @@ describe("reapplyLanguage", () => {
 	});
 
 	it("cancelled touches nothing", async () => {
-		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
+		rust({ end: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(reapplyLanguage(t)).resolves.toBeNull();
 		expect(useDeck.getState().past).toHaveLength(0);
 	});

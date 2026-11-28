@@ -17,7 +17,7 @@ export type SpeechBubble = {
 type ChatStore = {
 	bubbles: Record<number, SpeechBubble | undefined>;
 	muted: PlayerId[];
-	sinLeer: number;
+	unreadCount: number;
 	set: (player: PlayerId, b: SpeechBubble) => void;
 	/** Removes the bubble if it is still that message (not a newer one). */
 	remove: (player: PlayerId, seq: number) => void;
@@ -30,7 +30,7 @@ type ChatStore = {
 export const useChat = create<ChatStore>((set) => ({
 	bubbles: {},
 	muted: [],
-	sinLeer: 0,
+	unreadCount: 0,
 	set: (player, b) => set((s) => ({ bubbles: { ...s.bubbles, [player]: b } })),
 	remove: (player, seq) =>
 		set((s) =>
@@ -40,7 +40,7 @@ export const useChat = create<ChatStore>((set) => ({
 		set((s) => ({
 			muted: s.muted.includes(player) ? s.muted.filter((x) => x !== player) : [...s.muted, player],
 		})),
-	addUnread: () => set((s) => ({ sinLeer: s.sinLeer + 1 })),
-	markRead: () => set((s) => (s.sinLeer === 0 ? s : { sinLeer: 0 })),
-	clear: () => set({ bubbles: {}, muted: [], sinLeer: 0 }),
+	addUnread: () => set((s) => ({ unreadCount: s.unreadCount + 1 })),
+	markRead: () => set((s) => (s.unreadCount === 0 ? s : { unreadCount: 0 })),
+	clear: () => set({ bubbles: {}, muted: [], unreadCount: 0 }),
 }));

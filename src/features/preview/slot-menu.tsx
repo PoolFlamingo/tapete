@@ -234,7 +234,7 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 					<Icon icon="lucide:arrow-right" />
 					{t("Move later")}
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => useUi.getState().open({ kind: "moverA", ids: ids() })}>
+				<ContextMenuItem onSelect={() => useUi.getState().open({ kind: "moveTo", ids: ids() })}>
 					<Icon icon="lucide:hash" />
 					{t("Move to position…")}
 				</ContextMenuItem>

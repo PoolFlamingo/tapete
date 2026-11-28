@@ -37,7 +37,7 @@ export function SearchScreen() {
 	const results = useSearch((s) => s.results);
 	const total = useSearch((s) => s.total);
 	const searching = useSearch((s) => s.searching);
-	const hasMore = useSearch((s) => s.hayMas);
+	const hasMore = useSearch((s) => s.hasMore);
 	const nextPageFailed = useSearch((s) => s.followFailure);
 	const update = useSearch((s) => s.set);
 	const [filtersSheet, setFiltersSheet] = useState(false);

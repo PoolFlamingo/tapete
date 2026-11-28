@@ -14,7 +14,7 @@ type State = {
 	results: CardSummary[] | null;
 	total: number;
 	page: number;
-	hayMas: boolean;
+	hasMore: boolean;
 	searching: boolean;
 	/** Requesting the next page failed: it is no longer requested automatically on scrolling down. */
 	followFailure: boolean;
@@ -37,7 +37,7 @@ export const useSearch = create<State>((set, get) => ({
 	results: null,
 	total: 0,
 	page: 1,
-	hayMas: false,
+	hasMore: false,
 	searching: false,
 	followFailure: false,
 	details: null,
@@ -57,22 +57,22 @@ export const useSearch = create<State>((set, get) => ({
 		const { filters } = get();
 		const ticket = ++turn;
 		if (!hasCriteria(filters)) {
-			set({ results: null, total: 0, hayMas: false, searching: false, followFailure: false });
+			set({ results: null, total: 0, hasMore: false, searching: false, followFailure: false });
 			return;
 		}
 		set({ searching: true, followFailure: false });
 		try {
 			const r = await call("search_cards_page", { filters: filters, page: 1 });
 			if (ticket !== turn) return;
-			set({ results: r.cards, total: r.total, hayMas: r.hasMore, page: 1, searching: false });
+			set({ results: r.cards, total: r.total, hasMore: r.hasMore, page: 1, searching: false });
 		} catch (e) {
 			if (ticket !== turn) return;
-			set({ results: [], total: 0, hayMas: false, searching: false });
+			set({ results: [], total: 0, hasMore: false, searching: false });
 			throw e;
 		}
 	},
 	follow: async () => {
-		const { filters, results, page, hayMas: hasMore, searching } = get();
+		const { filters, results, page, hasMore, searching } = get();
 		if (!results || !hasMore || searching) return;
 		const ticket = ++turn;
 		set({ searching: true, followFailure: false });
@@ -82,7 +82,7 @@ export const useSearch = create<State>((set, get) => ({
 			set({
 				// Scryfall may repeat a card between pages if its index changes.
 				results: [...results, ...r.cards.filter((c) => !results.some((x) => x.id === c.id))],
-				hayMas: r.hasMore,
+				hasMore: r.hasMore,
 				page: page + 1,
 				searching: false,
 			});

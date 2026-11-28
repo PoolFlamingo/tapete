@@ -101,7 +101,7 @@ function FullPanel({ panel }: { panel: TablePanel }) {
 function PanelTabs({ panel, withClose }: { panel: TablePanel; withClose: boolean }) {
 	const { t } = useLang();
 	const setPanel = useScreen((s) => s.setPanel);
-	const unread = useChat((s) => s.sinLeer);
+	const unread = useChat((s) => s.unreadCount);
 	const change = (p: string) => {
 		setPanel(p as TablePanel);
 		if (p === "chat") useChat.getState().markRead();

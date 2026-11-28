@@ -126,7 +126,7 @@ function Content({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 								mode={mode}
 								onChange={setMode}
 								info={info}
-								sinProxies={t(
+								withoutProxiesNote={t(
 									"Only the original cards go: whoever opens it downloads the images of the linked ones.",
 								)}
 							/>
