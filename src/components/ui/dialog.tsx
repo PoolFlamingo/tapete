@@ -5,10 +5,10 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Formulario } from "@/components/ui/formulario";
-import { type Salida, SalidaDelDialogo } from "@/components/ui/salida-dialogo";
+import { type DialogExit, DialogExitContext } from "@/components/ui/dialog-exit";
+import { Form } from "@/components/ui/form";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useFocoEnMarcos } from "@/hooks/use-foco-en-marcos";
+import { useFrameFocus } from "@/hooks/use-frame-focus";
 import { cn } from "@/lib/utils";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -29,15 +29,15 @@ function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.
  * `DialogContent`).
  */
 function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-	const salida = React.useContext(SalidaDelDialogo);
+	const dialogExit = React.useContext(DialogExitContext);
 	return (
 		<DialogPrimitive.Close
 			data-slot="dialog-close"
 			onClick={(e) => {
 				onClick?.(e);
-				if (!e.defaultPrevented && salida?.hayQuePreguntar()) {
+				if (!e.defaultPrevented && dialogExit?.hayQuePreguntar()) {
 					e.preventDefault();
-					salida.pedirSalida(salida.cerrar);
+					dialogExit.pedirSalida(dialogExit.cerrar);
 				}
 			}}
 			{...props}
@@ -71,19 +71,19 @@ function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPr
  * escrito. No se apaga mientras la acción trabaja: es justo la forma de
  * interrumpirla.
  */
-function DialogCancelar({ onClick, ...props }: React.ComponentProps<typeof Button>) {
-	const salida = React.useContext(SalidaDelDialogo);
+function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>) {
+	const dialogExit = React.useContext(DialogExitContext);
 	return (
 		<Button
 			type="button"
 			variant="outline"
 			data-salida-dialogo=""
 			onClick={(e) => {
-				if (!salida) {
+				if (!dialogExit) {
 					onClick?.(e);
 					return;
 				}
-				salida.pedirSalida(() => onClick?.(e));
+				dialogExit.pedirSalida(() => onClick?.(e));
 			}}
 			{...props}
 		/>
@@ -91,11 +91,11 @@ function DialogCancelar({ onClick, ...props }: React.ComponentProps<typeof Butto
 }
 
 /** La pregunta antes de salir. */
-function ConfirmarSalida({
-	abierta,
-	enCurso,
-	onSeguir,
-	onSalir,
+function ConfirmExit({
+	abierta: isOpen,
+	enCurso: inProgress,
+	onSeguir: onStay,
+	onSalir: onLeave,
 }: {
 	abierta: boolean;
 	enCurso: boolean;
@@ -104,7 +104,7 @@ function ConfirmarSalida({
 }) {
 	const { t } = useLang();
 	return (
-		<DialogPrimitive.Root open={abierta} onOpenChange={(o) => !o && onSeguir()}>
+		<DialogPrimitive.Root open={isOpen} onOpenChange={(o) => !o && onStay()}>
 			<DialogPortal>
 				<DialogOverlay />
 				<DialogPrimitive.Content
@@ -114,10 +114,10 @@ function ConfirmarSalida({
 				>
 					<DialogHeader>
 						<DialogTitle className="text-sm">
-							{enCurso ? t("¿Interrumpir lo que está en marcha?") : t("¿Salir sin guardar?")}
+							{inProgress ? t("¿Interrumpir lo que está en marcha?") : t("¿Salir sin guardar?")}
 						</DialogTitle>
 						<DialogDescription className="text-xs">
-							{enCurso
+							{inProgress
 								? t(
 										"Si sales ahora, se para. Lo que ya se haya enviado termina por su cuenta, pero no se sigue con lo que faltaba ni se guarda lo que quedó a medias.",
 									)
@@ -125,11 +125,11 @@ function ConfirmarSalida({
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
-						<Button type="button" variant="outline" size="sm" onClick={onSeguir}>
-							{enCurso ? t("Seguir esperando") : t("Seguir editando")}
+						<Button type="button" variant="outline" size="sm" onClick={onStay}>
+							{inProgress ? t("Seguir esperando") : t("Seguir editando")}
 						</Button>
-						<Button type="button" variant="destructive" size="sm" onClick={onSalir}>
-							{enCurso ? t("Interrumpir y salir") : t("Salir sin guardar")}
+						<Button type="button" variant="destructive" size="sm" onClick={onLeave}>
+							{inProgress ? t("Interrumpir y salir") : t("Salir sin guardar")}
 						</Button>
 					</DialogFooter>
 				</DialogPrimitive.Content>
@@ -172,9 +172,9 @@ function DialogContent({
 	children,
 	showCloseButton = true,
 	ref,
-	ocupado = false,
-	alInterrumpir,
-	cambiosSinGuardar,
+	ocupado: busy = false,
+	alInterrumpir: onInterrupt,
+	cambiosSinGuardar: unsavedChanges,
 	onEscapeKeyDown,
 	onPointerDownOutside,
 	onFocusOutside,
@@ -196,26 +196,27 @@ function DialogContent({
 	// `useFocoEnMarcos`: vale para TODOS los diálogos, no solo el del visor.
 	// El nodo va en un estado, no en una ref: el portal de Radix monta el
 	// contenido un instante DESPUÉS que este componente.
-	const [nodo, setNodo] = React.useState<HTMLDivElement | null>(null);
-	useFocoEnMarcos(nodo);
+	const [node, setNode] = React.useState<HTMLDivElement | null>(null);
+	useFrameFocus(node);
 
 	// Lo que decide si salir pregunta. En refs, porque lo leen manejadores
 	// que Radix guarda.
-	const procesos = React.useRef(new Set<() => void>());
+	const processes = React.useRef(new Set<() => void>());
 	/** Dónde se ha escrito: el formulario del campo (o el campo, si no va en
 	 *  uno). Cuenta mientras siga en pantalla: un formulario que se va —el
 	 *  alta de una cuenta que ya se guardó y vuelve a la lista— se lleva lo
 	 *  suyo. */
-	const tocados = React.useRef(new Set<Element>());
-	const [pregunta, setPregunta] = React.useState<{ salir: () => void; enCurso: boolean } | null>(
-		null,
-	);
-	const estado = React.useRef({ ocupado, cambiosSinGuardar });
-	estado.current = { ocupado, cambiosSinGuardar };
-	const sinGuardarAhora = () =>
-		estado.current.cambiosSinGuardar ?? [...tocados.current].some((el) => el.isConnected);
-	const enCursoAhora = () => estado.current.ocupado || procesos.current.size > 0;
-	const cerrarRef = React.useRef<HTMLButtonElement>(null);
+	const touchedElements = React.useRef(new Set<Element>());
+	const [exitPrompt, setExitPrompt] = React.useState<{
+		salir: () => void;
+		enCurso: boolean;
+	} | null>(null);
+	const state = React.useRef({ ocupado: busy, cambiosSinGuardar: unsavedChanges });
+	state.current = { ocupado: busy, cambiosSinGuardar: unsavedChanges };
+	const hasUnsavedNow = () =>
+		state.current.cambiosSinGuardar ?? [...touchedElements.current].some((el) => el.isConnected);
+	const isInProgress = () => state.current.ocupado || processes.current.size > 0;
+	const closeRef = React.useRef<HTMLButtonElement>(null);
 
 	// Lo escrito: lo que se teclea en los campos de ESTE diálogo (no de uno
 	// anidado) y las casillas que se pulsan. Solo lo que hace la persona
@@ -223,53 +224,53 @@ function DialogContent({
 	// cuenta lo que busca o mueve en vez de guardar: lo que va en
 	// `data-filtro` (`CampoBuscar` ya lo lleva) y los deslizadores.
 	React.useEffect(() => {
-		if (!nodo) return;
-		const esDeAqui = (t: EventTarget | null) => {
+		if (!node) return;
+		const isOwn = (t: EventTarget | null) => {
 			const el = t instanceof Element ? t : null;
 			return (
 				!!el &&
-				el.closest('[data-slot="dialog-content"]') === nodo &&
+				el.closest('[data-slot="dialog-content"]') === node &&
 				!el.closest('[data-filtro], [role="slider"], input[type="range"], input[type="search"]')
 			);
 		};
-		const apuntar = (el: Element) => tocados.current.add(el.closest("form") ?? el);
-		const alEscribir = (e: Event) => {
-			if (e.isTrusted && e.target instanceof Element && esDeAqui(e.target)) apuntar(e.target);
+		const record = (el: Element) => touchedElements.current.add(el.closest("form") ?? el);
+		const onType = (e: Event) => {
+			if (e.isTrusted && e.target instanceof Element && isOwn(e.target)) record(e.target);
 		};
-		const alPulsar = (e: Event) => {
+		const onPress = (e: Event) => {
 			if (!e.isTrusted || !(e.target instanceof Element)) return;
-			const casilla = e.target.closest('[role="checkbox"], [role="switch"], [role="radio"]');
-			if (casilla && esDeAqui(casilla)) apuntar(casilla);
+			const checkbox = e.target.closest('[role="checkbox"], [role="switch"], [role="radio"]');
+			if (checkbox && isOwn(checkbox)) record(checkbox);
 		};
-		nodo.addEventListener("input", alEscribir, true);
-		nodo.addEventListener("click", alPulsar, true);
+		node.addEventListener("input", onType, true);
+		node.addEventListener("click", onPress, true);
 		return () => {
-			nodo.removeEventListener("input", alEscribir, true);
-			nodo.removeEventListener("click", alPulsar, true);
+			node.removeEventListener("input", onType, true);
+			node.removeEventListener("click", onPress, true);
 		};
-	}, [nodo]);
+	}, [node]);
 
-	const salida = React.useMemo<Salida>(
+	const dialogExit = React.useMemo<DialogExit>(
 		() => ({
-			empezarProceso: (interrumpir) => {
-				procesos.current.add(interrumpir);
-				return () => procesos.current.delete(interrumpir);
+			empezarProceso: (interrupt) => {
+				processes.current.add(interrupt);
+				return () => processes.current.delete(interrupt);
 			},
-			hayQuePreguntar: () => enCursoAhora() || sinGuardarAhora(),
-			pedirSalida: (salir) => {
-				const enCurso = enCursoAhora();
-				if (enCurso || sinGuardarAhora()) setPregunta({ salir, enCurso });
-				else salir();
+			hayQuePreguntar: () => isInProgress() || hasUnsavedNow(),
+			pedirSalida: (leave) => {
+				const inProgress = isInProgress();
+				if (inProgress || hasUnsavedNow()) setExitPrompt({ salir: leave, enCurso: inProgress });
+				else leave();
 			},
-			cerrar: () => cerrarRef.current?.click(),
+			cerrar: () => closeRef.current?.click(),
 		}),
 		[],
 	);
-	const interrumpirRef = React.useRef(alInterrumpir);
-	interrumpirRef.current = alInterrumpir;
-	const refDelNodo = React.useCallback(
+	const interruptRef = React.useRef(onInterrupt);
+	interruptRef.current = onInterrupt;
+	const nodeRef = React.useCallback(
 		(n: HTMLDivElement | null) => {
-			setNodo(n);
+			setNode(n);
 			if (typeof ref === "function") ref(n);
 			else if (ref) (ref as React.RefObject<HTMLDivElement | null>).current = n;
 		},
@@ -280,25 +281,25 @@ function DialogContent({
 			<DialogOverlay />
 			<DialogPrimitive.Content
 				data-slot="dialog-content"
-				ref={refDelNodo}
+				ref={nodeRef}
 				onEscapeKeyDown={(e) => {
 					onEscapeKeyDown?.(e);
-					if (!e.defaultPrevented && salida.hayQuePreguntar()) {
+					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) {
 						e.preventDefault();
-						salida.pedirSalida(salida.cerrar);
+						dialogExit.pedirSalida(dialogExit.cerrar);
 					}
 				}}
 				onPointerDownOutside={(e) => {
 					onPointerDownOutside?.(e);
-					if (!e.defaultPrevented && salida.hayQuePreguntar()) {
+					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) {
 						e.preventDefault();
-						salida.pedirSalida(salida.cerrar);
+						dialogExit.pedirSalida(dialogExit.cerrar);
 					}
 				}}
 				onFocusOutside={(e) => {
 					onFocusOutside?.(e);
 					// Que el foco se vaya (un aviso, otra ventana) no es salir.
-					if (!e.defaultPrevented && salida.hayQuePreguntar()) e.preventDefault();
+					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) e.preventDefault();
 				}}
 				className={cn(
 					// 🛑 **El ancho por defecto va SIN variante (`max-w-lg`, no `sm:max-w-lg`),
@@ -362,20 +363,20 @@ function DialogContent({
 				)}
 				{...props}
 			>
-				<SalidaDelDialogo.Provider value={salida}>{children}</SalidaDelDialogo.Provider>
+				<DialogExitContext.Provider value={dialogExit}>{children}</DialogExitContext.Provider>
 				{/* La salida «de verdad», sin pregunta: la pulsa el código cuando la
 				    persona ya ha dicho que sí. */}
-				<DialogPrimitive.Close ref={cerrarRef} hidden tabIndex={-1} aria-hidden />
-				<ConfirmarSalida
-					abierta={pregunta !== null}
-					enCurso={pregunta?.enCurso ?? false}
-					onSeguir={() => setPregunta(null)}
+				<DialogPrimitive.Close ref={closeRef} hidden tabIndex={-1} aria-hidden />
+				<ConfirmExit
+					abierta={exitPrompt !== null}
+					enCurso={exitPrompt?.enCurso ?? false}
+					onSeguir={() => setExitPrompt(null)}
 					onSalir={() => {
-						const p = pregunta;
-						setPregunta(null);
-						if (enCursoAhora()) {
-							for (const parar of procesos.current) parar();
-							interrumpirRef.current?.();
+						const p = exitPrompt;
+						setExitPrompt(null);
+						if (isInProgress()) {
+							for (const stop of processes.current) stop();
+							interruptRef.current?.();
 						}
 						p?.salir();
 					}}
@@ -384,9 +385,9 @@ function DialogContent({
 					<DialogPrimitive.Close
 						data-slot="dialog-close"
 						onClick={(e) => {
-							if (salida.hayQuePreguntar()) {
+							if (dialogExit.hayQuePreguntar()) {
 								e.preventDefault();
-								salida.pedirSalida(salida.cerrar);
+								dialogExit.pedirSalida(dialogExit.cerrar);
 							}
 						}}
 						className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
@@ -437,7 +438,7 @@ function DialogContent({
  * El `-mr-1` / `pr-1` es para que la barra caiga en el borde del diálogo y no
  * se coma un milímetro del texto.
  */
-function DialogCuerpo({
+function DialogBody({
 	className,
 	viewportClassName,
 	children,
@@ -482,9 +483,9 @@ function DialogCuerpo({
  * botones volverían a salirse de la ventana (las reglas de `DialogCuerpo`,
  * más arriba). El `gap-4` y el `min-w-0` repiten los del propio diálogo.
  */
-function DialogFormulario({ className, ...props }: React.ComponentProps<typeof Formulario>) {
+function DialogForm({ className, ...props }: React.ComponentProps<typeof Form>) {
 	return (
-		<Formulario
+		<Form
 			data-slot="dialog-formulario"
 			className={cn("flex min-h-0 flex-1 flex-col gap-4 [&>*]:min-w-0", className)}
 			{...props}
@@ -510,7 +511,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
 	showCloseButton?: boolean;
 }) {
-	const salida = React.useContext(SalidaDelDialogo);
+	const dialogExit = React.useContext(DialogExitContext);
 	return (
 		<div
 			data-slot="dialog-footer"
@@ -522,9 +523,9 @@ function DialogFooter({
 				<DialogPrimitive.Close
 					asChild
 					onClick={(e) => {
-						if (salida?.hayQuePreguntar()) {
+						if (dialogExit?.hayQuePreguntar()) {
 							e.preventDefault();
-							salida.pedirSalida(salida.cerrar);
+							dialogExit.pedirSalida(dialogExit.cerrar);
 						}
 					}}
 				>
@@ -560,13 +561,13 @@ function DialogDescription({
 
 export {
 	Dialog,
-	DialogCancelar,
+	DialogBody as DialogCuerpo,
+	DialogCancel as DialogCancelar,
 	DialogClose,
 	DialogContent,
-	DialogCuerpo,
 	DialogDescription,
 	DialogFooter,
-	DialogFormulario,
+	DialogForm as DialogFormulario,
 	DialogHeader,
 	DialogOverlay,
 	DialogPortal,

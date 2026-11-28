@@ -8,10 +8,10 @@ import {
 	useState,
 } from "react";
 
-import { cargarDiccionario, diccionarioCargado, EN } from "@/i18n/cargar";
-import { traducir, type Vars } from "@/i18n/traducir";
-import { mensajeDeError } from "@/lib/errores";
-import { esLang, type Lang, localeDe } from "@/lib/idiomas";
+import { EN, loadDictionary, loadedDictionary } from "@/i18n/load";
+import { translate, type Vars } from "@/i18n/translate";
+import { errorMessage } from "@/lib/errors";
+import { isLang, type Lang, localeOf } from "@/lib/languages";
 
 /**
  * Idioma de la interfaz (patrón de judlex).
@@ -38,15 +38,15 @@ const LANG_KEY = "proxybuilder.lang";
  * ejecución no hace nada; existe para que `scripts/idiomas.mjs` la vea cuando
  * el texto vive en una tabla de datos y se traduce lejos de donde se escribe.
  */
-export function paraTraducir<T extends string>(es: T): T {
+export function markForTranslation<T extends string>(es: T): T {
 	return es;
 }
 
 /** El idioma elegido; sin elegir (o uno que ya no existe), inglés. */
-export function leerIdioma(): Lang {
+export function readLanguage(): Lang {
 	try {
 		const l = localStorage.getItem(LANG_KEY);
-		return esLang(l) ? l : "en";
+		return isLang(l) ? l : "en";
 	} catch {
 		return "en";
 	}
@@ -57,9 +57,9 @@ export function leerIdioma(): Lang {
  * `LimiteError`, que tiene que envolverlo para que un fallo dentro del propio
  * proveedor no deje la ventana en blanco.
  */
-export function traduccionSuelta(es: string, vars?: Vars): string {
-	const lang = leerIdioma();
-	return traducir(es, lang, vars, diccionarioCargado(lang), EN);
+export function standaloneTranslation(es: string, vars?: Vars): string {
+	const lang = readLanguage();
+	return translate(es, lang, vars, loadedDictionary(lang), EN);
 }
 
 type Ctx = {
@@ -73,24 +73,24 @@ type Ctx = {
 const LanguageContext = createContext<Ctx | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-	const [lang, setLangState] = useState<Lang>(leerIdioma);
+	const [lang, setLangState] = useState<Lang>(readLanguage);
 	// El último idioma pedido: si se piden dos seguidos, gana el último aunque
 	// su diccionario llegue antes.
-	const pedido = useRef(lang);
+	const requested = useRef(lang);
 
 	useEffect(() => {
 		// El locale entero y no el código: así WebKit elige bien las letras
 		// japonesas o chinas para los ideogramas que comparten.
-		document.documentElement.setAttribute("lang", localeDe(lang));
+		document.documentElement.setAttribute("lang", localeOf(lang));
 	}, [lang]);
 
 	const value = useMemo<Ctx>(() => {
-		const dic = diccionarioCargado(lang);
-		const t = (es: string, vars?: Vars) => traducir(es, lang, vars, dic, EN);
+		const dictionary = loadedDictionary(lang);
+		const t = (es: string, vars?: Vars) => translate(es, lang, vars, dictionary, EN);
 		return {
 			lang,
 			setLang: (l) => {
-				pedido.current = l;
+				requested.current = l;
 				try {
 					localStorage.setItem(LANG_KEY, l);
 				} catch {
@@ -98,12 +98,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 				}
 				// Primero el diccionario y luego el cambio: mientras carga se
 				// queda el idioma de antes, sin parpadeo de textos a medias.
-				void cargarDiccionario(l).then(() => {
-					if (pedido.current === l) setLangState(l);
+				void loadDictionary(l).then(() => {
+					if (requested.current === l) setLangState(l);
 				});
 			},
 			t,
-			mensaje: (e) => mensajeDeError(e, t),
+			mensaje: (e) => errorMessage(e, t),
 		};
 	}, [lang]);
 

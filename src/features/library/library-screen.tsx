@@ -1,35 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { DeckSummary } from "@/bindings/DeckSummary";
-import { Confirmar } from "@/components/confirmar";
-import { DialogoAdaptable } from "@/components/dialogo-adaptable";
-import { FilaMenu } from "@/components/hoja-menu";
-import { Icono } from "@/components/icono";
+import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { ConfirmDialog } from "@/components/confirm";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
+import { MenuRow } from "@/components/menu-sheet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { megas, nombreSeguro } from "@/features/export/acciones";
-import { usePasarUi } from "@/features/pasar/store";
-import { abrirParaImportar, guardarParaExportar } from "@/lib/dialogos";
-import { useFormato } from "@/lib/formato";
+import { megabytes, safeName } from "@/features/export/actions";
+import { useTransferUi } from "@/features/transfer/store";
+import { openForImport, saveForExport } from "@/lib/dialogs";
+import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
-import { esMovil } from "@/lib/plataforma";
-import { useNombreDeck } from "@/lib/use-nombre-deck";
+import { isMobile } from "@/lib/platform";
+import { useDeckName } from "@/lib/use-deck-name";
 import { cn } from "@/lib/utils";
-import { abrirDeck, guardarAhora, useDeck } from "@/stores/deck-store";
+import { openDeck, saveNow, useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
-import { BarraHerramientas } from "./barra-herramientas";
-import { BarraLateral } from "./barra-lateral";
-import { useEtiquetasUi } from "./etiquetas-ui";
-import { DialogoLiberar } from "./liberar-dialog";
-import { type Acciones, AccionesDeck, BotonMenuDeck } from "./menu-deck";
-import { alPulsarDeck, entrarEnSeleccion, seleccionar } from "./organizar";
-import { useFiltros, usePrefs } from "./preferencias";
-import { PropiedadesDialog } from "./propiedades-dialog";
-import { useBiblioteca } from "./store";
-import { type Seleccion, SeleccionDecks } from "./vista-cuadricula";
-import { useOrganizados, ZonaDecks } from "./zona-decks";
+import { type Actions, DeckActionsContext, DeckMenuButton } from "./deck-menu";
+import { DecksArea, useOrganized } from "./decks-area";
+import { FreeSpaceDialog } from "./free-space-dialog";
+import { type DeckSelection, DeckSelectionContext } from "./grid-view";
+import { clickIntent, enterSelection, updateSelection } from "./organize";
+import { useFilters, usePrefs } from "./preferences";
+import { PropertiesDialog } from "./properties-dialog";
+import { Sidebar } from "./sidebar";
+import { useLibrary } from "./store";
+import { useTagsUi } from "./tags-ui";
+import { Toolbar } from "./toolbar";
 
 /**
  * **Biblioteca**: los decks guardados en este equipo, con etiquetas,
@@ -39,213 +39,217 @@ import { useOrganizados, ZonaDecks } from "./zona-decks";
  * usa nadie.
  */
 export function LibraryScreen() {
-	const { t, mensaje } = useLang();
-	const movil = useFormato().tamano === "movil";
-	const actual = useDeck((s) => s.deck?.id ?? null);
-	const decks = useBiblioteca((s) => s.decks);
+	const { t, mensaje: message } = useLang();
+	const mobile = useFormFactor().tamano === "movil";
+	const current = useDeck((s) => s.deck?.id ?? null);
+	const decks = useLibrary((s) => s.decks);
 	const prefs = usePrefs();
-	const { filtros, ponerFiltros } = useFiltros();
-	const org = useOrganizados();
-	const { enPantalla } = org;
-	const etiquetasUi = useEtiquetasUi();
-	const nombreDeck = useNombreDeck();
+	const { filtros: filters, ponerFiltros: updateFilters } = useFilters();
+	const organized = useOrganized();
+	const { enPantalla: onScreen } = organized;
+	const tagsUi = useTagsUi();
+	const deckName = useDeckName();
 
-	const [seleccion, setSeleccion] = useState<string[]>([]);
-	const ancla = useRef<string | null>(null);
-	const [renombrar, setRenombrar] = useState<DeckSummary | null>(null);
-	const [borrar, setBorrar] = useState<string[] | null>(null);
-	const [propiedades, setPropiedades] = useState<string | null>(null);
-	const [liberando, setLiberando] = useState(false);
-	const buscar = useRef<HTMLInputElement>(null);
+	const [selection, setSelection] = useState<string[]>([]);
+	const anchor = useRef<string | null>(null);
+	const [rename, setRename] = useState<DeckSummary | null>(null);
+	const [remove, setToRemove] = useState<string[] | null>(null);
+	const [propertiesId, setPropertiesId] = useState<string | null>(null);
+	const [freeing, setFreeing] = useState(false);
+	const searchRef = useRef<HTMLInputElement>(null);
 
-	const intentar = useCallback(
+	const guarded = useCallback(
 		<A extends unknown[]>(f: (...a: A) => Promise<unknown>) =>
 			(...a: A) => {
-				f(...a).catch((e) => toast.error(mensaje(e)));
+				f(...a).catch((e) => toast.error(message(e)));
 			},
-		[mensaje],
+		[message],
 	);
 
 	useEffect(() => {
-		useBiblioteca
+		useLibrary
 			.getState()
 			.cargar()
-			.catch((e) => toast.error(mensaje(e)));
-	}, [mensaje]);
+			.catch((e) => toast.error(message(e)));
+	}, [message]);
 
 	// Fuera de la selección lo que ya no existe.
 	useEffect(() => {
 		if (!decks) return;
-		const hay = new Set(decks.map((d) => d.id));
-		setSeleccion((s) => (s.every((id) => hay.has(id)) ? s : s.filter((id) => hay.has(id))));
+		const existingIds = new Set(decks.map((d) => d.id));
+		setSelection((s) =>
+			s.every((id) => existingIds.has(id)) ? s : s.filter((id) => existingIds.has(id)),
+		);
 	}, [decks]);
 
-	const refrescar = () => useBiblioteca.getState().refrescar();
-	const recargar = () => useBiblioteca.getState().cargar();
+	const refresh = () => useLibrary.getState().refrescar();
+	const reload = () => useLibrary.getState().cargar();
 
-	const abrir = intentar(async (id: string) => {
-		await abrirDeck(id);
+	const open = guarded(async (id: string) => {
+		await openDeck(id);
 		useUi.getState().setVista("deck");
 	});
 
-	const nuevo = intentar(async () => {
-		await guardarAhora();
+	const next = guarded(async () => {
+		await saveNow();
 		const d = await call("deck_create", { name: t("Deck sin título") });
 		// Si se está mirando una etiqueta, el deck nuevo nace con ella.
-		if (filtros.etiquetas.length === 1)
-			await call("deck_tags_set", { decks: [d.id], add: filtros.etiquetas, remove: [] });
-		await abrirDeck(d.id);
+		if (filters.etiquetas.length === 1)
+			await call("deck_tags_set", { decks: [d.id], add: filters.etiquetas, remove: [] });
+		await openDeck(d.id);
 		useUi.getState().setVista("deck");
 	});
 
-	const duplicar = intentar(async (d: DeckSummary) => {
-		await guardarAhora();
-		await call("deck_duplicate", { id: d.id, name: t("{n} (copia)", { n: nombreDeck(d.name) }) });
-		await recargar();
+	const duplicate = guarded(async (d: DeckSummary) => {
+		await saveNow();
+		await call("deck_duplicate", { id: d.id, name: t("{n} (copia)", { n: deckName(d.name) }) });
+		await reload();
 	});
 
-	const exportarPaquete = intentar(async (d: DeckSummary) => {
-		await guardarAhora();
-		const destino = await guardarParaExportar(
+	const exportPackage = guarded(async (d: DeckSummary) => {
+		await saveNow();
+		const destination = await saveForExport(
 			{
 				title: t("Exportar deck con sus imágenes"),
 				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
 			},
-			nombreSeguro(d.name, "pbdeck"),
+			safeName(d.name, "pbdeck"),
 		);
-		if (!destino) return;
-		const bytes = await call("deck_export_package", { id: d.id, path: destino });
-		toast.success(t("Deck exportado ({mb})", { mb: megas(bytes) }), {
+		if (!destination) return;
+		const bytes = await call("deck_export_package", { id: d.id, path: destination });
+		toast.success(t("Deck exportado ({mb})", { mb: megabytes(bytes) }), {
 			// En móvil no hay carpeta que enseñar (es un `content://`): se comparte.
-			action: (await esMovil())
+			action: (await isMobile())
 				? {
 						label: t("Compartir"),
-						onClick: () => void call("file_share", { path: destino }),
+						onClick: () => void call("file_share", { path: destination }),
 					}
 				: {
 						label: t("Mostrar en carpeta"),
-						onClick: () => void call("export_reveal", { path: destino }),
+						onClick: () => void call("export_reveal", { path: destination }),
 					},
 		});
 	});
 
-	const importarPaquete = intentar(async () => {
-		const ruta = (
-			await abrirParaImportar({
+	const importPackage = guarded(async () => {
+		const path = (
+			await openForImport({
 				title: t("Importar deck"),
 				multiple: false,
 				directory: false,
 				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
 			})
 		)?.[0];
-		if (!ruta) return;
+		if (!path) return;
 		// Enseña lo que trae y pregunta (con proxies o solo originales, y si ya
 		// lo tienes): el mismo diálogo que al recibir de otro equipo.
-		usePasarUi.getState().abrirImportar(ruta);
+		useTransferUi.getState().abrirImportar(path);
 	});
 
-	const liberar = () => setLiberando(true);
+	const openFreeSpace = () => setFreeing(true);
 
-	const acciones: Acciones = {
-		abrir,
-		propiedades: setPropiedades,
-		renombrar: setRenombrar,
-		duplicar,
-		exportar: exportarPaquete,
-		borrar: setBorrar,
-		nuevaEtiqueta: (ids) => etiquetasUi.editar({ tipo: "nueva", para: ids }),
-		seleccion,
+	const actions: Actions = {
+		abrir: open,
+		propiedades: setPropertiesId,
+		renombrar: setRename,
+		duplicar: duplicate,
+		exportar: exportPackage,
+		borrar: setToRemove,
+		nuevaEtiqueta: (ids) => tagsUi.editar({ tipo: "nueva", para: ids }),
+		seleccion: selection,
 	};
 
-	const sel: Seleccion = {
-		seleccion,
+	const sel: DeckSelection = {
+		seleccion: selection,
 		casillas: true,
-		abierto: actual,
+		abierto: current,
 		pulsar: (id, e) => {
-			const que = alPulsarDeck(seleccion.length, e);
-			if (que === "tramo") {
-				setSeleccion((s) => seleccionar(s, enPantalla, id, ancla.current, "tramo"));
-			} else if (que === "alternar") {
+			const what = clickIntent(selection.length, e);
+			if (what === "tramo") {
+				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
+			} else if (what === "alternar") {
 				// Con algo elegido, pulsar sigue eligiendo (abrir: doble clic o el menú).
-				setSeleccion((s) => seleccionar(s, enPantalla, id, null, "alternar"));
-				ancla.current = id;
+				setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
+				anchor.current = id;
 			} else {
-				abrir(id);
+				open(id);
 			}
 		},
 		alternar: (id, e) => {
 			if (e?.shiftKey) {
-				setSeleccion((s) => seleccionar(s, enPantalla, id, ancla.current, "tramo"));
+				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
 				return;
 			}
-			setSeleccion((s) => seleccionar(s, enPantalla, id, null, "alternar"));
-			ancla.current = id;
+			setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
+			anchor.current = id;
 		},
 		// Con el dedo: mantener pulsado un deck entra en el modo selección con él
 		// elegido; después los toques suman o quitan (`pulsar`, con algo elegido).
 		entrarSeleccion: (id) => {
-			setSeleccion((s) => entrarEnSeleccion(s, id));
-			ancla.current = id;
+			setSelection((s) => enterSelection(s, id));
+			anchor.current = id;
 		},
-		marcar: (ids, si) =>
-			setSeleccion((s) => (si ? [...new Set([...s, ...ids])] : s.filter((x) => !ids.includes(x)))),
-		abrir,
+		marcar: (ids, enabled) =>
+			setSelection((s) =>
+				enabled ? [...new Set([...s, ...ids])] : s.filter((x) => !ids.includes(x)),
+			),
+		abrir: open,
 	};
 
 	// Teclado: Ctrl+F busca, Ctrl+A elige todo lo visible, Esc suelta, Supr borra.
 	useEffect(() => {
-		const tecla = (e: KeyboardEvent) => {
+		const onKey = (e: KeyboardEvent) => {
 			// El «atrás» de Android manda un Escape al `document` (`lib/atras.ts`): no es un elemento.
 			const el = e.target instanceof Element ? e.target : null;
 			if (el?.closest('[role="dialog"],[role="menu"],[role="alertdialog"]')) return;
-			const escribiendo = !!el?.closest("input,textarea,[contenteditable=true]");
+			const typing = !!el?.closest("input,textarea,[contenteditable=true]");
 			const ctrl = e.ctrlKey || e.metaKey;
 			if (ctrl && e.key.toLowerCase() === "f") {
 				e.preventDefault();
-				buscar.current?.focus();
-				buscar.current?.select();
-			} else if (escribiendo) {
-				if (e.key === "Escape" && el === buscar.current && filtros.texto) {
-					ponerFiltros({ texto: "" });
+				searchRef.current?.focus();
+				searchRef.current?.select();
+			} else if (typing) {
+				if (e.key === "Escape" && el === searchRef.current && filters.texto) {
+					updateFilters({ texto: "" });
 				}
 			} else if (ctrl && e.key.toLowerCase() === "a") {
 				e.preventDefault();
-				setSeleccion(enPantalla);
-			} else if (e.key === "Escape" && seleccion.length > 0) {
-				setSeleccion([]);
-			} else if ((e.key === "Delete" || e.key === "Supr") && seleccion.length > 0) {
-				setBorrar(seleccion);
+				setSelection(onScreen);
+			} else if (e.key === "Escape" && selection.length > 0) {
+				setSelection([]);
+			} else if ((e.key === "Delete" || e.key === "Supr") && selection.length > 0) {
+				setToRemove(selection);
 			}
 		};
-		window.addEventListener("keydown", tecla);
-		return () => window.removeEventListener("keydown", tecla);
-	}, [enPantalla, seleccion, filtros.texto, ponerFiltros]);
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onScreen, selection, filters.texto, updateFilters]);
 
 	return (
-		<AccionesDeck.Provider value={acciones}>
-			<SeleccionDecks.Provider value={sel}>
+		<DeckActionsContext.Provider value={actions}>
+			<DeckSelectionContext.Provider value={sel}>
 				<section className="flex h-full min-h-0 flex-col">
-					<BarraHerramientas
-						ref={buscar}
+					<Toolbar
+						ref={searchRef}
 						titulo={t("Biblioteca")}
 						acciones={
-							movil ? (
-								<Button size="sm" onClick={nuevo}>
-									<Icono icon="lucide:plus" />
+							mobile ? (
+								<Button size="sm" onClick={next}>
+									<Icon icon="lucide:plus" />
 									{t("Nuevo deck")}
 								</Button>
 							) : (
 								<>
-									<Button size="sm" variant="ghost" onClick={liberar}>
-										<Icono icon="lucide:hard-drive-download" />
+									<Button size="sm" variant="ghost" onClick={openFreeSpace}>
+										<Icon icon="lucide:hard-drive-download" />
 										{t("Liberar espacio")}
 									</Button>
-									<Button size="sm" variant="outline" onClick={importarPaquete}>
-										<Icono icon="lucide:import" />
+									<Button size="sm" variant="outline" onClick={importPackage}>
+										<Icon icon="lucide:import" />
 										{t("Importar .pbdeck")}
 									</Button>
-									<Button size="sm" onClick={nuevo}>
-										<Icono icon="lucide:plus" />
+									<Button size="sm" onClick={next}>
+										<Icon icon="lucide:plus" />
 										{t("Nuevo deck")}
 									</Button>
 								</>
@@ -253,38 +257,38 @@ export function LibraryScreen() {
 						}
 						menu={
 							<>
-								<FilaMenu
+								<MenuRow
 									icono="lucide:import"
 									texto={t("Importar .pbdeck")}
-									onClick={importarPaquete}
+									onClick={importPackage}
 								/>
-								<FilaMenu
+								<MenuRow
 									icono="lucide:hard-drive-download"
 									texto={t("Liberar espacio")}
-									onClick={liberar}
+									onClick={openFreeSpace}
 								/>
 							</>
 						}
 					/>
 					<div className="flex min-h-0 flex-1">
 						{/* Móvil: la barra lateral es una hoja (se abre con «Etiquetas»). */}
-						{(prefs.lateral || movil) && (
-							<BarraLateral
-								onNuevaEtiqueta={() => etiquetasUi.editar({ tipo: "nueva", para: seleccion })}
-								onEditarEtiqueta={(tag) => etiquetasUi.editar({ tipo: "editar", tag })}
-								onBorrarEtiqueta={etiquetasUi.borrar}
+						{(prefs.lateral || mobile) && (
+							<Sidebar
+								onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: selection })}
+								onEditarEtiqueta={(tag) => tagsUi.editar({ tipo: "editar", tag })}
+								onBorrarEtiqueta={tagsUi.borrar}
 							/>
 						)}
-						<ZonaDecks
-							org={org}
+						<DecksArea
+							org={organized}
 							flotante={
-								seleccion.length > 0 && (
-									<BarraSeleccion
-										seleccion={seleccion}
-										visibles={enPantalla}
-										onTodos={() => setSeleccion(enPantalla)}
-										onSoltar={() => setSeleccion([])}
-										onBorrar={() => setBorrar(seleccion)}
+								selection.length > 0 && (
+									<SelectionBar
+										seleccion={selection}
+										visibles={onScreen}
+										onTodos={() => setSelection(onScreen)}
+										onSoltar={() => setSelection([])}
+										onBorrar={() => setToRemove(selection)}
 									/>
 								)
 							}
@@ -292,50 +296,50 @@ export function LibraryScreen() {
 					</div>
 				</section>
 
-				<DialogoRenombrar
-					deck={renombrar}
-					onCerrar={() => setRenombrar(null)}
-					onHecho={intentar(async (id: string, nombre: string) => {
-						await call("deck_rename", { id, name: nombre });
+				<RenameDialog
+					deck={rename}
+					onCerrar={() => setRename(null)}
+					onHecho={guarded(async (id: string, name: string) => {
+						await call("deck_rename", { id, name: name });
 						if (id === useDeck.getState().deck?.id)
-							useDeck.getState().setSinHistorial({ name: nombre });
-						await refrescar();
+							useDeck.getState().setSinHistorial({ name: name });
+						await refresh();
 					})}
 				/>
-				<DialogoLiberar abierto={liberando} onCerrar={() => setLiberando(false)} />
-				<PropiedadesDialog
-					id={propiedades}
-					onCerrar={() => setPropiedades(null)}
-					onNuevaEtiqueta={(para) => etiquetasUi.editar({ tipo: "nueva", para })}
+				<FreeSpaceDialog abierto={freeing} onCerrar={() => setFreeing(false)} />
+				<PropertiesDialog
+					id={propertiesId}
+					onCerrar={() => setPropertiesId(null)}
+					onNuevaEtiqueta={(deckIds) => tagsUi.editar({ tipo: "nueva", para: deckIds })}
 				/>
-				{etiquetasUi.dialogos}
-				<ConfirmarBorrar
-					ids={borrar}
-					onCerrar={() => setBorrar(null)}
-					onConfirmar={intentar(async () => {
-						if (!borrar) return;
-						const abierto = useDeck.getState().deck?.id;
-						for (const id of borrar) await call("deck_delete", { id });
-						if (abierto && borrar.includes(abierto)) {
+				{tagsUi.dialogos}
+				<ConfirmDelete
+					ids={remove}
+					onCerrar={() => setToRemove(null)}
+					onConfirmar={guarded(async () => {
+						if (!remove) return;
+						const isOpen = useDeck.getState().deck?.id;
+						for (const id of remove) await call("deck_delete", { id });
+						if (isOpen && remove.includes(isOpen)) {
 							const d = await call("deck_create", { name: t("Deck sin título") });
-							await abrirDeck(d.id);
+							await openDeck(d.id);
 						}
-						setSeleccion((s) => s.filter((x) => !borrar.includes(x)));
-						await recargar();
+						setSelection((s) => s.filter((x) => !remove.includes(x)));
+						await reload();
 					})}
 				/>
-			</SeleccionDecks.Provider>
-		</AccionesDeck.Provider>
+			</DeckSelectionContext.Provider>
+		</DeckActionsContext.Provider>
 	);
 }
 
 /** La franja de arriba cuando hay decks elegidos. */
-function BarraSeleccion({
-	seleccion,
-	visibles,
-	onTodos,
-	onSoltar,
-	onBorrar,
+function SelectionBar({
+	seleccion: selection,
+	visibles: visibleList,
+	onTodos: onSelectAll,
+	onSoltar: onClear,
+	onBorrar: onRemove,
 }: {
 	seleccion: string[];
 	visibles: string[];
@@ -344,152 +348,157 @@ function BarraSeleccion({
 	onBorrar: () => void;
 }) {
 	const { t } = useLang();
-	const decks = useBiblioteca((s) => s.decks) ?? [];
-	const elegidos = decks.filter((d) => seleccion.includes(d.id));
-	const primero = elegidos[0];
-	const todosFavoritos = elegidos.length > 0 && elegidos.every((d) => d.pinned);
-	const faltan = visibles.some((id) => !seleccion.includes(id));
-	const movil = useFormato().tamano === "movil";
-	const favorito = todosFavoritos ? t("Quitar de favoritos") : t("Añadir a favoritos");
+	const decks = useLibrary((s) => s.decks) ?? [];
+	const chosen = decks.filter((d) => selection.includes(d.id));
+	const first = chosen[0];
+	const allFavorites = chosen.length > 0 && chosen.every((d) => d.pinned);
+	const missing = visibleList.some((id) => !selection.includes(id));
+	const mobile = useFormFactor().tamano === "movil";
+	const favoriteLabel = allFavorites ? t("Quitar de favoritos") : t("Añadir a favoritos");
 	return (
 		<div
 			className={cn(
 				"absolute z-10 flex rounded-xl border bg-popover text-xs shadow-lg",
-				movil
+				mobile
 					? "inset-x-2 bottom-9 flex-col gap-1 p-1.5 pl-3"
 					: "bottom-9 left-1/2 -translate-x-1/2 items-center gap-1.5 py-1.5 pr-1.5 pl-3 whitespace-nowrap",
 			)}
 		>
 			<div className="flex items-center gap-1.5">
 				<span className="font-medium">
-					{seleccion.length === 1
+					{selection.length === 1
 						? t("1 deck elegido")
-						: t("{n} decks elegidos", { n: seleccion.length })}
+						: t("{n} decks elegidos", { n: selection.length })}
 				</span>
-				{faltan && (
-					<Button size="xs" variant="ghost" className={cn(movil && "ml-auto")} onClick={onTodos}>
+				{missing && (
+					<Button
+						size="xs"
+						variant="ghost"
+						className={cn(mobile && "ml-auto")}
+						onClick={onSelectAll}
+					>
 						{t("Elegir todos")}
 					</Button>
 				)}
 			</div>
-			<div className={cn("flex items-center gap-1.5", movil ? "justify-around" : "ml-2")}>
+			<div className={cn("flex items-center gap-1.5", mobile ? "justify-around" : "ml-2")}>
 				<Button
-					size={movil ? "icon-xs" : "xs"}
+					size={mobile ? "icon-xs" : "xs"}
 					variant="ghost"
-					aria-label={favorito}
-					onClick={() => void useBiblioteca.getState().favorito(seleccion, !todosFavoritos)}
+					aria-label={favoriteLabel}
+					onClick={() => void useLibrary.getState().favorito(selection, !allFavorites)}
 				>
-					<Icono
+					<Icon
 						icon="lucide:star"
-						className={cn(todosFavoritos && "fill-amber-400 text-amber-500")}
+						className={cn(allFavorites && "fill-amber-400 text-amber-500")}
 					/>
-					{!movil && favorito}
+					{!mobile && favoriteLabel}
 				</Button>
-				{primero && (
-					<BotonMenuDeck deck={primero}>
-						<Button size={movil ? "icon-xs" : "xs"} variant="outline" aria-label={t("Acciones")}>
-							<Icono icon="lucide:more-horizontal" />
-							{!movil && t("Acciones")}
+				{first && (
+					<DeckMenuButton deck={first}>
+						<Button size={mobile ? "icon-xs" : "xs"} variant="outline" aria-label={t("Acciones")}>
+							<Icon icon="lucide:more-horizontal" />
+							{!mobile && t("Acciones")}
 						</Button>
-					</BotonMenuDeck>
+					</DeckMenuButton>
 				)}
 				<Button
-					size={movil ? "icon-xs" : "xs"}
+					size={mobile ? "icon-xs" : "xs"}
 					variant="ghost"
 					className="text-destructive"
 					aria-label={t("Eliminar")}
-					onClick={onBorrar}
+					onClick={onRemove}
 				>
-					<Icono icon="lucide:trash-2" />
-					{!movil && t("Eliminar")}
+					<Icon icon="lucide:trash-2" />
+					{!mobile && t("Eliminar")}
 				</Button>
 				<Button
 					size="icon-xs"
 					variant="ghost"
-					onClick={onSoltar}
+					onClick={onClear}
 					aria-label={t("Soltar la selección")}
 				>
-					<Icono icon="lucide:x" />
+					<Icon icon="lucide:x" />
 				</Button>
 			</div>
 		</div>
 	);
 }
 
-function ConfirmarBorrar({
+function ConfirmDelete({
 	ids,
-	onCerrar,
-	onConfirmar,
+	onCerrar: onClose,
+	onConfirmar: onConfirm,
 }: {
 	ids: string[] | null;
 	onCerrar: () => void;
 	onConfirmar: () => void;
 }) {
 	const { t } = useLang();
-	const decks = useBiblioteca((s) => s.decks) ?? [];
-	const nombreDeck = useNombreDeck();
-	const uno = ids?.length === 1 ? decks.find((d) => d.id === ids[0]) : undefined;
+	const decks = useLibrary((s) => s.decks) ?? [];
+	const deckName = useDeckName();
+	const only = ids?.length === 1 ? decks.find((d) => d.id === ids[0]) : undefined;
 	return (
-		<Confirmar
+		<ConfirmDialog
 			abierto={ids !== null}
-			onCerrar={onCerrar}
+			onCerrar={onClose}
 			titulo={
-				uno
-					? t("¿Eliminar «{n}»?", { n: nombreDeck(uno.name) })
+				only
+					? t("¿Eliminar «{n}»?", { n: deckName(only.name) })
 					: t("¿Eliminar {n} decks?", { n: ids?.length ?? 0 })
 			}
 			descripcion={
-				uno
+				only
 					? t("El deck se borra de la biblioteca. Esto no se puede deshacer.")
 					: t("Los decks se borran de la biblioteca. Esto no se puede deshacer.")
 			}
 			accion={t("Eliminar")}
 			destructiva
-			onConfirmar={onConfirmar}
+			onConfirmar={onConfirm}
 		/>
 	);
 }
 
-function DialogoRenombrar({
+function RenameDialog({
 	deck,
-	onCerrar,
-	onHecho,
+	onCerrar: onClose,
+	onHecho: onDone,
 }: {
 	deck: DeckSummary | null;
 	onCerrar: () => void;
-	onHecho: (id: string, nombre: string) => void;
+	onHecho: (id: string, name: string) => void;
 }) {
 	const { t } = useLang();
-	const nombreDeck = useNombreDeck();
-	const [nombre, setNombre] = useState("");
-	useEffect(() => setNombre(nombreDeck(deck?.name ?? "")), [deck, nombreDeck]);
-	const hecho = () => {
-		if (!deck || !nombre.trim()) return;
-		onHecho(deck.id, nombre.trim());
-		onCerrar();
+	const deckName = useDeckName();
+	const [name, setName] = useState("");
+	useEffect(() => setName(deckName(deck?.name ?? "")), [deck, deckName]);
+	const done = () => {
+		if (!deck || !name.trim()) return;
+		onDone(deck.id, name.trim());
+		onClose();
 	};
 	return (
-		<Dialog open={deck !== null} onOpenChange={(o) => !o && onCerrar()}>
-			<DialogoAdaptable compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
+		<Dialog open={deck !== null} onOpenChange={(o) => !o && onClose()}>
+			<AdaptiveDialog compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
 					<DialogTitle>{t("Renombrar deck")}</DialogTitle>
 				</DialogHeader>
 				<Input
 					autoFocus
-					value={nombre}
-					onChange={(e) => setNombre(e.target.value)}
-					onKeyDown={(e) => e.key === "Enter" && hecho()}
+					value={name}
+					onChange={(e) => setName(e.target.value)}
+					onKeyDown={(e) => e.key === "Enter" && done()}
 					className="text-sm"
 				/>
 				<DialogFooter>
-					<Button size="sm" variant="outline" onClick={onCerrar}>
+					<Button size="sm" variant="outline" onClick={onClose}>
 						{t("Cancelar")}
 					</Button>
-					<Button size="sm" onClick={hecho} disabled={!nombre.trim()}>
+					<Button size="sm" onClick={done} disabled={!name.trim()}>
 						{t("Guardar")}
 					</Button>
 				</DialogFooter>
-			</DialogoAdaptable>
+			</AdaptiveDialog>
 		</Dialog>
 	);
 }

@@ -16,10 +16,10 @@
  * (pulsación larga, un toque, un botón «⋯»…). Mientras no esté hecho, el
  * comentario dice «pendiente de M3.x».
  *
- * No se miran `components/ui/` ni `components/tooltips-nativos.tsx`, que son de
+ * No se miran `components/ui/` ni `components/native-tooltips.tsx`, que son de
  * solo lectura (heredados de judlex). Este último escucha `pointerover` en todo
  * el documento para los `title`: con el dedo no hay tooltip, y el nombre de un
- * botón de icono sale al mantenerlo pulsado (`components/etiquetas-tactiles.tsx`).
+ * botón de icono sale al mantenerlo pulsado (`components/touch-labels.tsx`).
  *
  * Uso: `node scripts/sin-hover-solo.mjs` (va en `pnpm check`).
  */
@@ -34,7 +34,7 @@ const ESCUCHA =
 	/addEventListener\(\s*["'`](mouseenter|pointerenter|mouseover|pointerover|contextmenu)["'`]/;
 const MARCA = /táctil:/;
 
-const SOLO_LECTURA = new Set([join("components", "tooltips-nativos.tsx")]);
+const SOLO_LECTURA = new Set([join("components", "native-tooltips.tsx")]);
 
 function* ficheros(dir) {
 	for (const nombre of readdirSync(dir)) {

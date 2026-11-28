@@ -1,4 +1,4 @@
-import { Icono } from "@/components/icono";
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +21,7 @@ export function Logo({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			<Icono icon="game-icons:card-play" className="size-[62%]" />
+			<Icon icon="game-icons:card-play" className="size-[62%]" />
 		</span>
 	);
 }

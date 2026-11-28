@@ -11,7 +11,7 @@
 // y pinta, y el hueco solo se ve con la app en ese idioma. Este script es la
 // forma de enterarse.
 //
-// Cuenta como «pedido» todo literal dentro de `t("…")` y `paraTraducir("…")`.
+// Cuenta como «pedido» todo literal dentro de `t("…")` y `markForTranslation("…")`.
 // Por idioma comprueba (fallo): que no falte ninguna cadena, que ninguna esté
 // en dos áreas ni dos veces en la misma, que cada traducción (y cada forma de
 // un plural) traiga los mismos `{x}` que la española, que cada plural tenga
@@ -78,7 +78,10 @@ export function leerPedidas(raiz = RAIZ) {
 	for (const f of fuentes(join(raiz, "src"))) {
 		if (f.startsWith(I18N)) continue;
 		const texto = readFileSync(f, "utf8");
-		const patrones = [/\bt\(\s*"((?:[^"\\]|\\.)*)"/g, /\bparaTraducir\(\s*"((?:[^"\\]|\\.)*)"/g];
+		const patrones = [
+			/\bt\(\s*"((?:[^"\\]|\\.)*)"/g,
+			/\b(?:markForTranslation|paraTraducir)\(\s*"((?:[^"\\]|\\.)*)"/g,
+		];
 		for (const re of patrones) {
 			for (const m of texto.matchAll(re)) {
 				const k = desescapar(m[1]);
@@ -89,10 +92,10 @@ export function leerPedidas(raiz = RAIZ) {
 	return pedidas;
 }
 
-/** Los códigos de `src/lib/idiomas.ts` y su locale. */
+/** Los códigos de `src/lib/languages.ts` y su locale. */
 export async function leerTabla() {
-	const { IDIOMAS } = await importarTs(join(RAIZ, "src/lib/idiomas.ts"));
-	return IDIOMAS.map((i) => ({ codigo: i.codigo, locale: i.locale }));
+	const { LANGUAGES } = await importarTs(join(RAIZ, "src/lib/languages.ts"));
+	return LANGUAGES.map((i) => ({ codigo: i.codigo, locale: i.locale }));
 }
 
 /**
@@ -293,7 +296,7 @@ async function main() {
 	for (const codigo of Object.keys(dics)) {
 		if (!tabla.some((i) => i.codigo === codigo)) {
 			mal = true;
-			console.error(`✖ ${codigo}: el directorio no es de ningún idioma de src/lib/idiomas.ts`);
+			console.error(`✖ ${codigo}: el directorio no es de ningún idioma de src/lib/languages.ts`);
 		}
 	}
 	if (mal) process.exit(1);

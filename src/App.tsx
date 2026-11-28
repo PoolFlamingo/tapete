@@ -1,37 +1,34 @@
-import { BuscarScreen } from "@/features/buscar/buscar-screen";
 import { CardEditorDialog } from "@/features/card-editor/card-editor-dialog";
 import { DecklistPanel } from "@/features/decklist/decklist-panel";
-import { FichasDialog } from "@/features/decklist/fichas-dialog";
-import { ColeccionesDialog } from "@/features/disenar/colecciones-dialog";
-import { DisenarScreen } from "@/features/disenar/disenar-screen";
-import { LoteDialog } from "@/features/disenar/lote-dialog";
-import { PngDialog } from "@/features/disenar/png-dialog";
-import { RecursosDialog } from "@/features/disenar/recursos-dialog";
+import { TokensDialog } from "@/features/decklist/tokens-dialog";
+import { BatchDialog } from "@/features/design/batch-dialog";
+import { CollectionsDialog } from "@/features/design/collections-dialog";
+import { DesignScreen } from "@/features/design/design-screen";
+import { PngDialog } from "@/features/design/png-dialog";
+import { ResourcesDialog } from "@/features/design/resources-dialog";
 import { ExportPanel } from "@/features/export/export-panel";
 import { LibraryScreen } from "@/features/library/library-screen";
-import { MesaScreen } from "@/features/mesa/mesa-screen";
-import { MoverADialog } from "@/features/preview/mover-a-dialog";
+import { MoveToDialog } from "@/features/preview/move-to-dialog";
 import { PreviewPane } from "@/features/preview/preview-pane";
-import { EscanerVivo } from "@/features/reconocer/escaner-vivo";
-import { ReconocerDialog } from "@/features/reconocer/reconocer-dialog";
+import { LiveScanner } from "@/features/recognize/live-scanner";
+import { RecognizeDialog } from "@/features/recognize/recognize-dialog";
+import { SearchScreen } from "@/features/search/search-screen";
 import { SetBrowserDialog } from "@/features/set-browser/set-browser-dialog";
-import { SincronizarTemas } from "@/features/settings/temas-tweakcn";
-import {
-	useActualizacionAutomatica,
-	useAvisosActualizacion,
-} from "@/features/shell/actualizacion-automatica";
+import { SyncThemes } from "@/features/settings/tweakcn-themes";
 import { AppShell } from "@/features/shell/app-shell";
-import { useDeckInicial } from "@/features/shell/use-deck-inicial";
+import { useAutoUpdate, useUpdateNotices } from "@/features/shell/auto-update";
+import { useInitialDeck } from "@/features/shell/use-initial-deck";
 import { StatsDialog } from "@/features/stats/stats-dialog";
+import { TableScreen } from "@/features/table/table-screen";
 import { AddCardDialog } from "@/features/variants/add-card-dialog";
+import { BatchLinkDialog } from "@/features/variants/batch-link";
+import { LinkDialog } from "@/features/variants/link-dialog";
 import { VariantDialog } from "@/features/variants/variant-dialog";
-import { VincularDialog } from "@/features/variants/vincular-dialog";
-import { VincularLoteDialog } from "@/features/variants/vincular-lote";
 
 export default function App() {
-	useDeckInicial();
-	useActualizacionAutomatica();
-	useAvisosActualizacion();
+	useInitialDeck();
+	useAutoUpdate();
+	useUpdateNotices();
 	return (
 		<>
 			<AppShell
@@ -39,25 +36,25 @@ export default function App() {
 				centro={<PreviewPane />}
 				derecha={<ExportPanel />}
 				biblioteca={<LibraryScreen />}
-				buscar={<BuscarScreen />}
-				disenar={<DisenarScreen />}
-				mesa={<MesaScreen />}
+				buscar={<SearchScreen />}
+				disenar={<DesignScreen />}
+				mesa={<TableScreen />}
 			/>
 			<AddCardDialog />
-			<ReconocerDialog />
-			<EscanerVivo />
+			<RecognizeDialog />
+			<LiveScanner />
 			<VariantDialog />
-			<VincularDialog />
-			<VincularLoteDialog />
+			<LinkDialog />
+			<BatchLinkDialog />
 			<CardEditorDialog />
-			<MoverADialog />
-			<FichasDialog />
-			<SincronizarTemas />
+			<MoveToDialog />
+			<TokensDialog />
+			<SyncThemes />
 			<StatsDialog />
 			<SetBrowserDialog />
-			<ColeccionesDialog />
-			<RecursosDialog />
-			<LoteDialog />
+			<CollectionsDialog />
+			<ResourcesDialog />
+			<BatchDialog />
 			<PngDialog />
 		</>
 	);

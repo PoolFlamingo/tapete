@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
-import { CampoNumero } from "@/components/campos";
-import { DialogoAdaptable } from "@/components/dialogo-adaptable";
-import { Icono } from "@/components/icono";
+import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { NumberField } from "@/components/fields";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,19 +15,19 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { scryfallDe } from "@/features/disenar/grupos";
-import { cartaPorId } from "@/features/preview/acciones-carta";
-import { RaizScroll } from "@/features/preview/visibilidad";
-import { BotonReconocer } from "@/features/reconocer/boton-reconocer";
-import { insertar, nuevoId, quitar } from "@/lib/deck-ops";
-import { useFormato } from "@/lib/formato";
+import { scryfallIdOf } from "@/features/design/groups";
+import { cardById } from "@/features/preview/card-actions";
+import { ScrollRootContext } from "@/features/preview/visibility";
+import { RecognizeButton } from "@/features/recognize/recognize-button";
+import { insertCards, newId, removeEntries } from "@/lib/deck-ops";
+import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
-import { FiltrosBusqueda, idiomaParaRust } from "./filtros";
-import { RejillaCartas } from "./rejilla-cartas";
-import { useSugerencias } from "./sugerencias";
-import { traerCarta } from "./traer";
+import { CardGrid } from "./card-grid";
+import { fetchCard } from "./fetch-card";
+import { languageForRust, SearchFilters } from "./filters";
+import { useSuggestions } from "./suggestions";
 
 /**
  * «Añadir carta»: buscar en Scryfall (con su sintaxis o por nombre, con
@@ -37,86 +37,98 @@ import { traerCarta } from "./traer";
  * misma carta, y no se elige cantidad.
  */
 export function AddCardDialog() {
-	const dialogo = useUi((s) => s.dialogo);
-	const abierto = dialogo?.tipo === "anadir";
-	const en = dialogo?.tipo === "anadir" ? dialogo.en : undefined;
-	const hueco = dialogo?.tipo === "anadir" ? dialogo.hueco : undefined;
-	const cambiar = dialogo?.tipo === "anadir" ? dialogo.cambiar : undefined;
+	const dialog = useUi((s) => s.dialogo);
+	const isOpen = dialog?.tipo === "anadir";
+	const en = dialog?.tipo === "anadir" ? dialog.en : undefined;
+	const hole = dialog?.tipo === "anadir" ? dialog.hueco : undefined;
+	const change = dialog?.tipo === "anadir" ? dialog.cambiar : undefined;
 	return (
-		<Dialog open={abierto} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{abierto && <Contenido en={en} hueco={hueco} cambiar={cambiar} />}
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+			{isOpen && <Content en={en} hueco={hole} cambiar={change} />}
 		</Dialog>
 	);
 }
 
-function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambiar?: string }) {
-	const { t, mensaje } = useLang();
-	const { tactil } = useFormato();
-	const vieja = cambiar ? cartaPorId(cambiar) : undefined;
-	const viejaScryfall = vieja ? scryfallDe(vieja) : null;
+function Content({
+	en,
+	hueco: hole,
+	cambiar: change,
+}: {
+	en?: number;
+	hueco?: string;
+	cambiar?: string;
+}) {
+	const { t, mensaje: message } = useLang();
+	const { tactil: isTouch } = useFormFactor();
+	const previous = change ? cardById(change) : undefined;
+	const previousScryfallId = previous ? scryfallIdOf(previous) : null;
 	// Las copias de la misma carta (con esta), para «cambiar todas».
-	const copias = useDeck((s) =>
-		viejaScryfall ? (s.deck?.cards.filter((c) => scryfallDe(c) === viejaScryfall).length ?? 0) : 0,
+	const copies = useDeck((s) =>
+		previousScryfallId
+			? (s.deck?.cards.filter((c) => scryfallIdOf(c) === previousScryfallId).length ?? 0)
+			: 0,
 	);
-	const idiomaDeck = useUi((s) => s.lang);
+	const deckLanguage = useUi((s) => s.lang);
 	const [q, setQ] = useState("");
-	const [sugerencias, setSugerencias] = useSugerencias(q);
-	const [lang, setLang] = useState(idiomaDeck === "en" ? "any" : idiomaDeck);
-	const [altaRes, setAltaRes] = useState(false);
-	const [resultados, setResultados] = useState<CardSummary[] | null>(null);
-	const [elegida, setElegida] = useState<CardSummary | null>(null);
-	const [cantidad, setCantidad] = useState(1);
-	const [buscando, setBuscando] = useState(false);
-	const [anadiendo, setAnadiendo] = useState(false);
+	const [suggestions, setSuggestions] = useSuggestions(q);
+	const [lang, setLang] = useState(deckLanguage === "en" ? "any" : deckLanguage);
+	const [highRes, setHighRes] = useState(false);
+	const [results, setResults] = useState<CardSummary[] | null>(null);
+	const [chosen, setChosen] = useState<CardSummary | null>(null);
+	const [quantity, setQuantity] = useState(1);
+	const [searching, setSearching] = useState(false);
+	const [adding, setAdding] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 
-	const buscar = async (texto: string, exacto = false) => {
-		const consulta = exacto ? `!"${texto.replace(/"/g, "")}"` : texto.trim();
-		if (!consulta) return;
-		setSugerencias([]);
-		setBuscando(true);
-		setElegida(null);
+	const search = async (text: string, exact = false) => {
+		const query = exact ? `!"${text.replace(/"/g, "")}"` : text.trim();
+		if (!query) return;
+		setSuggestions([]);
+		setSearching(true);
+		setChosen(null);
 		try {
-			const r = exacto
+			const r = exact
 				? await call("card_prints", {
-						name: texto,
-						lang: idiomaParaRust(lang),
-						highresOnly: altaRes,
+						name: text,
+						lang: languageForRust(lang),
+						highresOnly: highRes,
 					})
 				: await call("card_search", {
-						q: consulta,
-						lang: idiomaParaRust(lang),
-						highresOnly: altaRes,
+						q: query,
+						lang: languageForRust(lang),
+						highresOnly: highRes,
 					});
-			setResultados(r);
-			if (r.length === 1) setElegida(r[0]);
+			setResults(r);
+			if (r.length === 1) setChosen(r[0]);
 		} catch (e) {
-			setResultados([]);
-			const codigo = (e as { code?: string }).code;
-			if (codigo !== "NotFound") toast.error(mensaje(e));
+			setResults([]);
+			const code = (e as { code?: string }).code;
+			if (code !== "NotFound") toast.error(message(e));
 		} finally {
-			setBuscando(false);
+			setSearching(false);
 		}
 	};
 
-	const anadir = async (c: CardSummary | null = elegida) => {
+	const add = async (c: CardSummary | null = chosen) => {
 		if (!c) return;
-		setAnadiendo(true);
+		setAdding(true);
 		try {
-			const base = await traerCarta(c);
-			const nuevas = Array.from({ length: Math.max(1, cantidad) }, (_, i) =>
-				i === 0 ? base : { ...base, id: nuevoId() },
+			const base = await fetchCard(c);
+			const freshCards = Array.from({ length: Math.max(1, quantity) }, (_, i) =>
+				i === 0 ? base : { ...base, id: newId() },
 			);
 			// Un hueco en blanco se sustituye: la carta ocupa su posición.
-			useDeck.getState().setCartas((cs) => insertar(hueco ? quitar(cs, [hueco]) : cs, nuevas, en));
+			useDeck
+				.getState()
+				.setCartas((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
 			useUi
 				.getState()
-				.anunciar(t("{n} × {carta} añadida", { n: nuevas.length, carta: base.meta.name }));
+				.anunciar(t("{n} × {carta} añadida", { n: freshCards.length, carta: base.meta.name }));
 			useUi.getState().abrir(null);
 		} catch (e) {
-			toast.error(mensaje(e));
+			toast.error(message(e));
 		} finally {
-			setAnadiendo(false);
+			setAdding(false);
 		}
 	};
 
@@ -125,14 +137,15 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 	 * de su misma carta) se queda con su sitio, lo fijado, la marca y un
 	 * reverso propio; lo demás (retoques, diseño) era de la carta anterior.
 	 */
-	const sustituir = async (todas: boolean, c: CardSummary | null = elegida) => {
-		if (!c || !vieja) return;
-		setAnadiendo(true);
+	const substitute = async (all: boolean, c: CardSummary | null = chosen) => {
+		if (!c || !previous) return;
+		setAdding(true);
 		try {
-			const base = await traerCarta(c);
+			const base = await fetchCard(c);
 			useDeck.getState().setCartas((cs) =>
 				cs.map((x) =>
-					x.id === vieja.id || (todas && viejaScryfall && scryfallDe(x) === viejaScryfall)
+					x.id === previous.id ||
+					(all && previousScryfallId && scryfallIdOf(x) === previousScryfallId)
 						? {
 								...base,
 								id: x.id,
@@ -146,20 +159,20 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 			useUi.getState().anunciar(t("Cambiada por {carta}", { carta: base.meta.name }));
 			useUi.getState().abrir(null);
 		} catch (e) {
-			toast.error(mensaje(e));
+			toast.error(message(e));
 		} finally {
-			setAnadiendo(false);
+			setAdding(false);
 		}
 	};
 
 	return (
-		<DialogoAdaptable className="flex max-h-[85vh] flex-col sm:max-w-4xl" ocupado={anadiendo}>
+		<AdaptiveDialog className="flex max-h-[85vh] flex-col sm:max-w-4xl" ocupado={adding}>
 			<DialogHeader>
-				<DialogTitle>{vieja ? t("Cambiar carta") : t("Añadir carta")}</DialogTitle>
+				<DialogTitle>{previous ? t("Cambiar carta") : t("Añadir carta")}</DialogTitle>
 				<DialogDescription>
-					{vieja
+					{previous
 						? t("Busca la carta que sustituye a esta. Doble clic para cambiar solo esta copia.")
-						: tactil
+						: isTouch
 							? t(
 									"Busca por nombre o con la sintaxis de Scryfall (t:dragon c:r). Toca las cartas que quieras y pulsa «Añadir».",
 								)
@@ -171,7 +184,7 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 			<div className="flex flex-col gap-2.5" data-filtro="">
 				<div className="relative flex gap-1.5">
 					<div className="relative flex-1">
-						<Icono
+						<Icon
 							icon="lucide:search"
 							className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground"
 						/>
@@ -179,20 +192,20 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 							autoFocus
 							value={q}
 							onChange={(e) => setQ(e.target.value)}
-							onKeyDown={(e) => e.key === "Enter" && void buscar(q)}
+							onKeyDown={(e) => e.key === "Enter" && void search(q)}
 							placeholder={t("Nombre de la carta…")}
 							className="h-8 pl-8 text-xs"
 						/>
-						{sugerencias.length > 0 && (
+						{suggestions.length > 0 && (
 							<div className="absolute inset-x-0 top-9 z-10 flex flex-col rounded-md border bg-popover p-1 shadow-lg">
-								{sugerencias.map((s) => (
+								{suggestions.map((s) => (
 									<button
 										key={s}
 										type="button"
 										className="rounded-sm px-2 py-1 text-left text-xs hover:bg-accent"
 										onClick={() => {
 											setQ(s);
-											void buscar(s, true);
+											void search(s, true);
 										}}
 									>
 										{s}
@@ -201,71 +214,71 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 							</div>
 						)}
 					</div>
-					<Button size="sm" onClick={() => buscar(q)} disabled={buscando || !q.trim()}>
-						{buscando ? (
-							<Icono icon="lucide:loader-2" className="animate-spin" />
+					<Button size="sm" onClick={() => search(q)} disabled={searching || !q.trim()}>
+						{searching ? (
+							<Icon icon="lucide:loader-2" className="animate-spin" />
 						) : (
-							<Icono icon="lucide:search" />
+							<Icon icon="lucide:search" />
 						)}
 						{t("Buscar")}
 					</Button>
-					{!vieja && (
-						<BotonReconocer
-							modo={{ tipo: "deck", en, hueco }}
+					{!previous && (
+						<RecognizeButton
+							modo={{ tipo: "deck", en, hueco: hole }}
 							antes={() => useUi.getState().abrir(null)}
 						/>
 					)}
 				</div>
-				<FiltrosBusqueda lang={lang} onLang={setLang} altaRes={altaRes} onAltaRes={setAltaRes} />
+				<SearchFilters lang={lang} onLang={setLang} altaRes={highRes} onAltaRes={setHighRes} />
 			</div>
 			<DialogCuerpo className="min-h-64" onViewportChange={setViewport}>
-				<RaizScroll.Provider value={viewport}>
-					{resultados === null ? (
+				<ScrollRootContext.Provider value={viewport}>
+					{results === null ? (
 						<p className="py-16 text-center text-xs text-muted-foreground">
 							{t("Escribe un nombre y pulsa Enter.")}
 						</p>
-					) : resultados.length === 0 ? (
+					) : results.length === 0 ? (
 						<p className="py-16 text-center text-xs text-muted-foreground">
 							{t("Sin resultados.")}
 						</p>
 					) : (
-						<RejillaCartas
-							cartas={resultados}
-							elegidas={new Set(elegida ? [elegida.id] : [])}
-							onElegir={(c) => setElegida(c)}
+						<CardGrid
+							cartas={results}
+							elegidas={new Set(chosen ? [chosen.id] : [])}
+							onElegir={(c) => setChosen(c)}
 							onDoble={(c) => {
-								setElegida(c);
-								void (vieja ? sustituir(false, c) : anadir(c));
+								setChosen(c);
+								void (previous ? substitute(false, c) : add(c));
 							}}
 						/>
 					)}
-				</RaizScroll.Provider>
+				</ScrollRootContext.Provider>
 			</DialogCuerpo>
 			<DialogFooter className="items-center">
 				<span className="mr-auto truncate text-xs text-muted-foreground">
-					{elegida
-						? `${elegida.printedName ?? elegida.name} · ${elegida.set.toUpperCase()} ${elegida.collectorNumber}`
-						: resultados
-							? t("{n} resultados", { n: resultados.length })
+					{chosen
+						? `${chosen.printedName ?? chosen.name} · ${chosen.set.toUpperCase()} ${chosen.collectorNumber}`
+						: results
+							? t("{n} resultados", { n: results.length })
 							: ""}
 				</span>
-				{vieja ? (
+				{previous ? (
 					<>
-						{copias > 1 && (
+						{copies > 1 && (
 							<Button
 								size="sm"
 								variant="outline"
-								onClick={() => sustituir(true)}
-								disabled={!elegida || anadiendo}
+								onClick={() => substitute(true)}
+								disabled={!chosen || adding}
 							>
 								{t("Cambiar todas las copias")}
 							</Button>
 						)}
-						<Button size="sm" onClick={() => sustituir(false)} disabled={!elegida || anadiendo}>
-							{anadiendo ? (
-								<Icono icon="lucide:loader-2" className="animate-spin" />
+						<Button size="sm" onClick={() => substitute(false)} disabled={!chosen || adding}>
+							{adding ? (
+								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
-								<Icono icon="lucide:repeat-2" />
+								<Icon icon="lucide:repeat-2" />
 							)}
 							{t("Cambiar")}
 						</Button>
@@ -275,26 +288,26 @@ function Contenido({ en, hueco, cambiar }: { en?: number; hueco?: string; cambia
 						{/* En móvil el pie va apilado: «Copias» y su campo, en una fila. */}
 						<div className="flex items-center justify-between gap-2 sm:contents">
 							<span className="text-xs">{t("Copias")}</span>
-							<CampoNumero
-								valor={cantidad}
-								onChange={(v) => setCantidad(Math.max(1, Math.round(v ?? 1)))}
+							<NumberField
+								valor={quantity}
+								onChange={(v) => setQuantity(Math.max(1, Math.round(v ?? 1)))}
 								min={1}
 								max={99}
 								paso={1}
 								ancho="w-16"
 							/>
 						</div>
-						<Button size="sm" onClick={() => anadir()} disabled={!elegida || anadiendo}>
-							{anadiendo ? (
-								<Icono icon="lucide:loader-2" className="animate-spin" />
+						<Button size="sm" onClick={() => add()} disabled={!chosen || adding}>
+							{adding ? (
+								<Icon icon="lucide:loader-2" className="animate-spin" />
 							) : (
-								<Icono icon="lucide:plus" />
+								<Icon icon="lucide:plus" />
 							)}
 							{t("Añadir")}
 						</Button>
 					</>
 				)}
 			</DialogFooter>
-		</DialogoAdaptable>
+		</AdaptiveDialog>
 	);
 }

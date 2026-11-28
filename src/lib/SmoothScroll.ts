@@ -83,14 +83,14 @@ declare global {
  * Pura, para poder probarla. `alto` es lo que se ve (`clientHeight`, o la
  * altura de la ventana si es la raíz del documento).
  */
-export function puedeMoverseY(
+export function canScrollY(
 	scrollTop: number,
-	alto: number,
+	height: number,
 	scrollHeight: number,
 	deltaY: number,
 ): boolean {
 	if (!deltaY) return true;
-	if (deltaY > 0) return scrollTop + alto < scrollHeight - 1;
+	if (deltaY > 0) return scrollTop + height < scrollHeight - 1;
 	return scrollTop > 0;
 }
 
@@ -489,15 +489,15 @@ export class SmoothScroll {
 		// hacíamos nosotros al interceptar el evento.
 		// Solo en vertical y mientras la rueda sea sobre todo vertical.
 		for (
-			let saltos = 0;
+			let hops = 0;
 			overflowing &&
-			saltos < 20 &&
+			hops < 20 &&
 			Math.abs(deltaY) >= Math.abs(deltaX) &&
 			!this.puedeMoverseY(overflowing, deltaY);
-			saltos++
+			hops++
 		) {
-			const padre: Element | null = overflowing.parentElement;
-			overflowing = padre ? this.overflowingAncestor(padre) : null;
+			const parent: Element | null = overflowing.parentElement;
+			overflowing = parent ? this.overflowingAncestor(parent) : null;
 		}
 
 		if (!overflowing) {
@@ -711,8 +711,8 @@ export class SmoothScroll {
 
 	private puedeMoverseY(el: Element, deltaY: number): boolean {
 		const e = el as HTMLElement;
-		const alto = el === this.getScrollRoot() ? window.innerHeight : e.clientHeight;
-		return puedeMoverseY(e.scrollTop, alto, e.scrollHeight, deltaY);
+		const height = el === this.getScrollRoot() ? window.innerHeight : e.clientHeight;
+		return canScrollY(e.scrollTop, height, e.scrollHeight, deltaY);
 	}
 
 	private isContentOverflowing(el: Element): boolean {

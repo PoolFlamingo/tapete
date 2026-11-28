@@ -4,8 +4,8 @@ import type { Offset } from "@/bindings/Offset";
 import type { Preset } from "@/bindings/Preset";
 import type { PresetKind } from "@/bindings/PresetKind";
 import type { PrintSettings } from "@/bindings/PrintSettings";
-import { Confirmar } from "@/components/confirmar";
-import { Icono } from "@/components/icono";
+import { ConfirmDialog } from "@/components/confirm";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,81 +29,81 @@ import { useUi } from "@/stores/ui-store";
  */
 function Presets({
 	kind,
-	actual,
-	aplicar,
+	actual: current,
+	aplicar: apply,
 }: {
 	kind: PresetKind;
 	actual: () => string;
 	aplicar: (json: string) => void;
 }) {
-	const { t, mensaje } = useLang();
-	const [lista, setLista] = useState<Preset[]>([]);
-	const [elegido, setElegido] = useState<string>("");
-	const [nombre, setNombre] = useState("");
-	const [confirmarBorrar, setConfirmarBorrar] = useState(false);
-	const [abierto, setAbierto] = useState(false);
+	const { t, mensaje: message } = useLang();
+	const [list, setList] = useState<Preset[]>([]);
+	const [picked, setPicked] = useState<string>("");
+	const [name, setName] = useState("");
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [isOpen, setIsOpen] = useState(false);
 
-	const refrescar = useCallback(() => {
+	const refresh = useCallback(() => {
 		call("preset_list", { kind })
-			.then(setLista)
-			.catch((e) => toast.error(mensaje(e)));
-	}, [kind, mensaje]);
-	useEffect(refrescar, []);
+			.then(setList)
+			.catch((e) => toast.error(message(e)));
+	}, [kind, message]);
+	useEffect(refresh, []);
 
-	const cargar = (id: string) => {
-		const p = lista.find((x) => x.id === id);
+	const load = (id: string) => {
+		const p = list.find((x) => x.id === id);
 		if (!p) return;
-		setElegido(id);
+		setPicked(id);
 		try {
-			aplicar(p.json);
+			apply(p.json);
 			useUi.getState().anunciar(t("Preset «{n}» cargado", { n: p.name }));
 		} catch {
 			toast.error(t("Ese preset está dañado"));
 		}
 	};
 
-	const guardar = async () => {
+	const save = async () => {
 		try {
-			const p = await call("preset_save", { kind, name: nombre.trim(), json: actual() });
-			setElegido(p.id);
-			setNombre("");
-			setAbierto(false);
-			refrescar();
+			const p = await call("preset_save", { kind, name: name.trim(), json: current() });
+			setPicked(p.id);
+			setName("");
+			setIsOpen(false);
+			refresh();
 			useUi.getState().anunciar(t("Preset «{n}» guardado", { n: p.name }));
 		} catch (e) {
-			toast.error(mensaje(e));
+			toast.error(message(e));
 		}
 	};
 
-	const borrar = async () => {
+	const deletion = async () => {
 		try {
-			await call("preset_delete", { id: elegido });
-			setElegido("");
-			refrescar();
+			await call("preset_delete", { id: picked });
+			setPicked("");
+			refresh();
 		} catch (e) {
-			toast.error(mensaje(e));
+			toast.error(message(e));
 		}
 	};
 
 	return (
 		<div className="flex items-center gap-1.5">
-			<Select value={elegido} onValueChange={cargar}>
+			<Select value={picked} onValueChange={load}>
 				<SelectTrigger
 					size="sm"
 					className="h-7 min-w-0 flex-1 text-xs [[data-tactil]_&]:h-11"
-					disabled={lista.length === 0}
+					disabled={list.length === 0}
 				>
-					<SelectValue placeholder={lista.length ? t("Cargar preset…") : t("Sin presets")} />
+					<SelectValue placeholder={list.length ? t("Cargar preset…") : t("Sin presets")} />
 				</SelectTrigger>
 				<SelectContent>
-					{lista.map((p) => (
+					{list.map((p) => (
 						<SelectItem key={p.id} value={p.id} className="text-xs">
 							{p.name}
 						</SelectItem>
 					))}
 				</SelectContent>
 			</Select>
-			<Popover open={abierto} onOpenChange={setAbierto}>
+			<Popover open={isOpen} onOpenChange={setIsOpen}>
 				<WithTooltip content={t("Guardar como preset")}>
 					<PopoverTrigger asChild>
 						<Button
@@ -112,7 +112,7 @@ function Presets({
 							className="size-7"
 							aria-label={t("Guardar como preset")}
 						>
-							<Icono icon="lucide:save" />
+							<Icon icon="lucide:save" />
 						</Button>
 					</PopoverTrigger>
 				</WithTooltip>
@@ -120,13 +120,13 @@ function Presets({
 					<span className="text-xs font-medium">{t("Nombre del preset")}</span>
 					<Input
 						autoFocus
-						value={nombre}
-						onChange={(e) => setNombre(e.target.value)}
-						onKeyDown={(e) => e.key === "Enter" && nombre.trim() && void guardar()}
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						onKeyDown={(e) => e.key === "Enter" && name.trim() && void save()}
 						placeholder={t("p. ej. Brother HL-L2350")}
 						className="h-7 text-xs [[data-tactil]_&]:h-11"
 					/>
-					<Button size="sm" disabled={!nombre.trim()} onClick={guardar}>
+					<Button size="sm" disabled={!name.trim()} onClick={save}>
 						{t("Guardar")}
 					</Button>
 				</PopoverContent>
@@ -136,45 +136,45 @@ function Presets({
 					size="icon-sm"
 					variant="ghost"
 					className="size-7"
-					disabled={!elegido}
-					onClick={() => setConfirmarBorrar(true)}
+					disabled={!picked}
+					onClick={() => setConfirmDelete(true)}
 					aria-label={t("Borrar el preset elegido")}
 				>
-					<Icono icon="lucide:trash-2" />
+					<Icon icon="lucide:trash-2" />
 				</Button>
 			</WithTooltip>
-			<Confirmar
-				abierto={confirmarBorrar}
-				onCerrar={() => setConfirmarBorrar(false)}
+			<ConfirmDialog
+				abierto={confirmDelete}
+				onCerrar={() => setConfirmDelete(false)}
 				titulo={t("¿Borrar el preset «{n}»?", {
-					n: lista.find((x) => x.id === elegido)?.name ?? "",
+					n: list.find((x) => x.id === picked)?.name ?? "",
 				})}
 				accion={t("Borrar")}
 				destructiva
-				onConfirmar={() => void borrar()}
+				onConfirmar={() => void deletion()}
 			/>
 		</div>
 	);
 }
 
-export function PresetsOffsets({ kind }: { kind: "frontOffsets" | "backOffsets" }) {
-	const cara = kind === "frontOffsets" ? "front" : "back";
+export function OffsetPresets({ kind }: { kind: "frontOffsets" | "backOffsets" }) {
+	const face = kind === "frontOffsets" ? "front" : "back";
 	return (
 		<Presets
 			kind={kind}
-			actual={() => JSON.stringify(useDeck.getState().deck?.settings.rowOffsets[cara] ?? [])}
+			actual={() => JSON.stringify(useDeck.getState().deck?.settings.rowOffsets[face] ?? [])}
 			aplicar={(json) => {
-				const filas = JSON.parse(json) as Offset[];
-				if (!Array.isArray(filas)) throw new Error("preset");
+				const rows = JSON.parse(json) as Offset[];
+				if (!Array.isArray(rows)) throw new Error("preset");
 				useDeck
 					.getState()
-					.setAjustes((s) => ({ ...s, rowOffsets: { ...s.rowOffsets, [cara]: filas } }));
+					.setAjustes((s) => ({ ...s, rowOffsets: { ...s.rowOffsets, [face]: rows } }));
 			}}
 		/>
 	);
 }
 
-export function PresetsImpresion() {
+export function PrintPresets() {
 	return (
 		<Presets
 			kind="print"
@@ -183,8 +183,8 @@ export function PresetsImpresion() {
 				const s = JSON.parse(json) as PrintSettings;
 				if (typeof s !== "object" || !s || !("paper" in s)) throw new Error("preset");
 				// El idioma de las cartas diseñadas es del deck, no de la impresión.
-				const { designLang: _, ...resto } = s;
-				useDeck.getState().setAjustes((actual) => ({ ...actual, ...resto }));
+				const { designLang: _, ...rest } = s;
+				useDeck.getState().setAjustes((current) => ({ ...current, ...rest }));
 			}}
 		/>
 	);

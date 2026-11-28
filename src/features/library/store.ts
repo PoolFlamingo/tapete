@@ -3,8 +3,8 @@ import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckSummary } from "@/bindings/DeckSummary";
 import type { Tag } from "@/bindings/Tag";
 import { call } from "@/lib/ipc";
-import { guardarAhora } from "@/stores/deck-store";
-import type { Detalles } from "./organizar";
+import { saveNow } from "@/stores/deck-store";
+import type { DetailsById } from "./organize";
 
 /**
  * Los datos de la biblioteca: los decks (lo barato, al momento), sus
@@ -13,7 +13,7 @@ import type { Detalles } from "./organizar";
  */
 type Store = {
 	decks: DeckSummary[] | null;
-	detalles: Detalles;
+	detalles: DetailsById;
 	etiquetas: Tag[];
 	/** Calculando los detalles. */
 	contando: boolean;
@@ -21,31 +21,31 @@ type Store = {
 	/** Solo la lista y las etiquetas (tras etiquetar, marcar favorito…). */
 	refrescar: () => Promise<void>;
 	etiquetar: (decks: string[], add: string[], remove: string[]) => Promise<void>;
-	crearEtiqueta: (nombre: string, color: string, icono?: string | null) => Promise<Tag>;
+	crearEtiqueta: (name: string, color: string, icon?: string | null) => Promise<Tag>;
 	editarEtiqueta: (
 		id: string,
-		nombre: string,
+		name: string,
 		color: string,
 		/** Sin pasar: el icono no cambia. */
-		icono?: string | null,
+		icon?: string | null,
 	) => Promise<void>;
 	borrarEtiqueta: (id: string) => Promise<void>;
-	favorito: (decks: string[], si: boolean) => Promise<void>;
+	favorito: (decks: string[], enabled: boolean) => Promise<void>;
 	/** El idioma elegido a mano (`null`: el que se calcula). */
 	idioma: (decks: string[], lang: string | null) => Promise<void>;
 	/** El formato elegido a mano (`null`: el que se deduce de las cartas). */
 	clase: (decks: string[], kind: DeckKind | null) => Promise<void>;
-	notas: (id: string, texto: string) => Promise<void>;
-	portada: (id: string, carta: string | null) => Promise<void>;
+	notas: (id: string, text: string) => Promise<void>;
+	portada: (id: string, card: string | null) => Promise<void>;
 };
 
-export const useBiblioteca = create<Store>((set, get) => ({
+export const useLibrary = create<Store>((set, get) => ({
 	decks: null,
 	detalles: {},
 	etiquetas: [],
 	contando: false,
 	cargar: async () => {
-		await guardarAhora();
+		await saveNow();
 		await get().refrescar();
 		set({ contando: true });
 		try {
@@ -56,8 +56,8 @@ export const useBiblioteca = create<Store>((set, get) => ({
 		}
 	},
 	refrescar: async () => {
-		const [decks, etiquetas] = await Promise.all([call("deck_list", {}), call("tag_list", {})]);
-		set({ decks, etiquetas });
+		const [decks, tags] = await Promise.all([call("deck_list", {}), call("tag_list", {})]);
+		set({ decks, etiquetas: tags });
 	},
 	etiquetar: async (decks, add, remove) => {
 		await call("deck_tags_set", { decks, add, remove });

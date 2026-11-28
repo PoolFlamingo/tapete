@@ -501,9 +501,9 @@ export interface Events {
 
 /** Escucha un evento de Rust. Devuelve la función que deja de escuchar. */
 export async function on<E extends keyof Events>(
-	evento: E,
-	f: (carga: Events[E]) => void,
+	eventName: E,
+	f: (payload: Events[E]) => void,
 ): Promise<() => void> {
 	const { listen } = await import("@tauri-apps/api/event");
-	return listen<Events[E]>(evento, (e) => f(e.payload));
+	return listen<Events[E]>(eventName, (e) => f(e.payload));
 }

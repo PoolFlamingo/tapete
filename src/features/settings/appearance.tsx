@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
-import { CampoNumero } from "@/components/campos";
-import { Icono } from "@/components/icono";
+import { NumberField } from "@/components/fields";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
-import { TemasTweakcn } from "./temas-tweakcn";
+import { TweakcnThemes } from "./tweakcn-themes";
 
 /** Tamaño de la interfaz, en %: de 5 en 5 entre estos topes. */
-const ESCALA_MIN = 70;
-const ESCALA_MAX = 150;
+const MIN_SCALE = 70;
+const MAX_SCALE = 150;
 
 function SettingCard({
 	title,
@@ -64,7 +64,7 @@ function MiniCheck({
 					checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
 				)}
 			>
-				{checked && <Icono icon="lucide:check" className="size-2.5" />}
+				{checked && <Icon icon="lucide:check" className="size-2.5" />}
 			</span>
 			{label}
 		</button>
@@ -138,7 +138,7 @@ export function Appearance() {
 		setSmoothScroll,
 	} = useTheme();
 	const { t } = useLang();
-	const [masTemas, setMasTemas] = useState(false);
+	const [moreThemes, setMoreThemes] = useState(false);
 
 	const shadowNames = [t("Ninguna"), t("Suave"), t("Normal"), t("Fuerte"), t("Muy fuerte")];
 
@@ -154,15 +154,15 @@ export function Appearance() {
 						onValueChange={(v) => v && setMode(v as typeof mode)}
 					>
 						<ToggleGroupItem value="light" className="gap-1.5 px-3 text-xs">
-							<Icono icon="lucide:sun" className="size-3.5" />
+							<Icon icon="lucide:sun" className="size-3.5" />
 							{t("Claro")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="dark" className="gap-1.5 px-3 text-xs">
-							<Icono icon="lucide:moon" className="size-3.5" />
+							<Icon icon="lucide:moon" className="size-3.5" />
 							{t("Oscuro")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="system" className="gap-1.5 px-3 text-xs">
-							<Icono icon="lucide:monitor" className="size-3.5" />
+							<Icon icon="lucide:monitor" className="size-3.5" />
 							{t("Sistema")}
 						</ToggleGroupItem>
 					</ToggleGroup>
@@ -184,17 +184,17 @@ export function Appearance() {
 							size="icon-sm"
 							variant="outline"
 							className="size-7"
-							disabled={Math.round(scale * 100) <= ESCALA_MIN}
-							onClick={() => setScale(Math.max(ESCALA_MIN, Math.round(scale * 100) - 5) / 100)}
+							disabled={Math.round(scale * 100) <= MIN_SCALE}
+							onClick={() => setScale(Math.max(MIN_SCALE, Math.round(scale * 100) - 5) / 100)}
 							aria-label={t("Reducir")}
 						>
-							<Icono icon="lucide:minus" />
+							<Icon icon="lucide:minus" />
 						</Button>
-						<CampoNumero
+						<NumberField
 							valor={Math.round(scale * 100)}
 							onChange={(v) => setScale((v ?? 100) / 100)}
-							min={ESCALA_MIN}
-							max={ESCALA_MAX}
+							min={MIN_SCALE}
+							max={MAX_SCALE}
 							paso={5}
 							sufijo="%"
 							ancho="w-20"
@@ -204,11 +204,11 @@ export function Appearance() {
 							size="icon-sm"
 							variant="outline"
 							className="size-7"
-							disabled={Math.round(scale * 100) >= ESCALA_MAX}
-							onClick={() => setScale(Math.min(ESCALA_MAX, Math.round(scale * 100) + 5) / 100)}
+							disabled={Math.round(scale * 100) >= MAX_SCALE}
+							onClick={() => setScale(Math.min(MAX_SCALE, Math.round(scale * 100) + 5) / 100)}
 							aria-label={t("Ampliar")}
 						>
-							<Icono icon="lucide:plus" />
+							<Icon icon="lucide:plus" />
 						</Button>
 						<Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setScale(1)}>
 							100 %
@@ -346,8 +346,8 @@ export function Appearance() {
 					title={t("Tema de color")}
 					span
 					headerRight={
-						<Button size="sm" variant="outline" onClick={() => setMasTemas(true)}>
-							<Icono icon="lucide:palette" />
+						<Button size="sm" variant="outline" onClick={() => setMoreThemes(true)}>
+							<Icon icon="lucide:palette" />
 							{t("Más temas…")}
 						</Button>
 					}
@@ -356,29 +356,29 @@ export function Appearance() {
 						{/* `tema` y no `t`: `t` es ya la función de traducción de esta
                 pantalla, y volver a llamar así al tema la tapaba dentro del
                 bucle. */}
-						{THEMES.map((tema) => (
+						{THEMES.map((themeEntry) => (
 							<button
-								key={tema.name}
-								onClick={() => setTheme(tema.name)}
+								key={themeEntry.name}
+								onClick={() => setTheme(themeEntry.name)}
 								className={cn(
 									"soft-hover relative flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors",
-									theme === tema.name && "border-primary ring-1 ring-primary",
+									theme === themeEntry.name && "border-primary ring-1 ring-primary",
 								)}
 							>
 								<span
 									className="size-4 shrink-0 rounded-full border"
-									style={{ background: tema.swatch }}
+									style={{ background: themeEntry.swatch }}
 								/>
-								<span className="truncate text-xs font-medium">{tema.label}</span>
-								{theme === tema.name && (
-									<Icono icon="lucide:check" className="ml-auto size-3.5 shrink-0 text-primary" />
+								<span className="truncate text-xs font-medium">{themeEntry.label}</span>
+								{theme === themeEntry.name && (
+									<Icon icon="lucide:check" className="ml-auto size-3.5 shrink-0 text-primary" />
 								)}
 							</button>
 						))}
 					</div>
 				</SettingCard>
 			</div>
-			<TemasTweakcn abierto={masTemas} onCerrar={() => setMasTemas(false)} />
+			<TweakcnThemes abierto={moreThemes} onCerrar={() => setMoreThemes(false)} />
 		</div>
 	);
 }

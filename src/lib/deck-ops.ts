@@ -7,67 +7,67 @@ import type { DeckCard } from "@/bindings/DeckCard";
  */
 
 /** Un id nuevo para una copia (uuid v4). */
-export function nuevoId(): string {
+export function newId(): string {
 	return crypto.randomUUID();
 }
 
 /** Mueve la carta de `desde` a `hasta` (índices de la lista). */
-export function mover(cartas: DeckCard[], desde: number, hasta: number): DeckCard[] {
-	if (desde === hasta || desde < 0 || desde >= cartas.length) return cartas;
-	const destino = Math.max(0, Math.min(hasta, cartas.length - 1));
-	const copia = cartas.slice();
-	const [c] = copia.splice(desde, 1);
-	copia.splice(destino, 0, c);
-	return copia;
+export function moveCard(cards: DeckCard[], from: number, target: number): DeckCard[] {
+	if (from === target || from < 0 || from >= cards.length) return cards;
+	const destination = Math.max(0, Math.min(target, cards.length - 1));
+	const copy = cards.slice();
+	const [c] = copy.splice(from, 1);
+	copy.splice(destination, 0, c);
+	return copy;
 }
 
 /** Mueve un grupo de cartas (por id) para que empiecen en `hasta`. */
-export function moverGrupo(cartas: DeckCard[], ids: string[], hasta: number): DeckCard[] {
+export function moveGroup(cards: DeckCard[], ids: string[], target: number): DeckCard[] {
 	const set = new Set(ids);
-	const grupo = cartas.filter((c) => set.has(c.id));
-	if (grupo.length === 0) return cartas;
-	const resto = cartas.filter((c) => !set.has(c.id));
-	const pos = Math.max(0, Math.min(hasta, resto.length));
-	return [...resto.slice(0, pos), ...grupo, ...resto.slice(pos)];
+	const group = cards.filter((c) => set.has(c.id));
+	if (group.length === 0) return cards;
+	const rest = cards.filter((c) => !set.has(c.id));
+	const pos = Math.max(0, Math.min(target, rest.length));
+	return [...rest.slice(0, pos), ...group, ...rest.slice(pos)];
 }
 
 /** Duplica las cartas indicadas, cada copia justo detrás de su original. */
-export function duplicar(
-	cartas: DeckCard[],
+export function duplicateCards(
+	cards: DeckCard[],
 	ids: string[],
-	id: () => string = nuevoId,
+	id: () => string = newId,
 ): DeckCard[] {
 	const set = new Set(ids);
 	const out: DeckCard[] = [];
-	for (const c of cartas) {
+	for (const c of cards) {
 		out.push(c);
 		if (set.has(c.id)) out.push({ ...c, id: id(), locked: false });
 	}
 	return out;
 }
 
-export function quitar(cartas: DeckCard[], ids: string[]): DeckCard[] {
+export function removeEntries(cards: DeckCard[], ids: string[]): DeckCard[] {
 	const set = new Set(ids);
-	return cartas.filter((c) => !set.has(c.id));
+	return cards.filter((c) => !set.has(c.id));
 }
 
 /** Inserta cartas en una posición (al final si no se dice). */
-export function insertar(cartas: DeckCard[], nuevas: DeckCard[], en?: number): DeckCard[] {
-	const pos = en === undefined ? cartas.length : Math.max(0, Math.min(en, cartas.length));
-	return [...cartas.slice(0, pos), ...nuevas, ...cartas.slice(pos)];
+export function insertCards(cards: DeckCard[], fresh: DeckCard[], en?: number): DeckCard[] {
+	const pos = en === undefined ? cards.length : Math.max(0, Math.min(en, cards.length));
+	return [...cards.slice(0, pos), ...fresh, ...cards.slice(pos)];
 }
 
-export function actualizar(
-	cartas: DeckCard[],
+export function updateCards(
+	cards: DeckCard[],
 	ids: string[],
-	cambio: (c: DeckCard) => DeckCard,
+	change: (c: DeckCard) => DeckCard,
 ): DeckCard[] {
 	const set = new Set(ids);
-	return cartas.map((c) => (set.has(c.id) ? cambio(c) : c));
+	return cards.map((c) => (set.has(c.id) ? change(c) : c));
 }
 
 /** `n` huecos en blanco (lo que añade «+ Añadir página»). */
-export function huecos(n: number, id: () => string = nuevoId): DeckCard[] {
+export function emptySlots(n: number, id: () => string = newId): DeckCard[] {
 	return Array.from({ length: n }, () => ({
 		id: id(),
 		source: { kind: "blank" },

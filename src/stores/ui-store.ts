@@ -1,21 +1,21 @@
 import { create } from "zustand";
 import type { ImagePolicy } from "@/bindings/ImagePolicy";
 import type { Intensity } from "@/bindings/Intensity";
-import type { ConfigDisposicion } from "@/features/mesa/disposicion";
-import type { Intensidad3d } from "@/features/mesa/profundidad";
-import { formatoActual } from "@/lib/formato";
-import type { AnchoMiniatura } from "@/lib/image-url";
+import type { BoardLayoutConfig } from "@/features/table/board-layout";
+import type { Intensity3d } from "@/features/table/depth";
+import { currentFormFactor } from "@/lib/form-factor";
+import type { ThumbnailWidth } from "@/lib/image-url";
 
 /**
  * Estado de pantalla que no es del deck: zoom, selección, diálogos abiertos,
  * la última acción del pie y las preferencias de la lista (idioma, política
  * de imagen…), estas últimas recordadas en este equipo.
  */
-type Preferencias = {
+type Preferences = {
 	lang: string;
 	imagePolicy: ImagePolicy;
 	addTokens: boolean;
-	calidadVista: AnchoMiniatura;
+	calidadVista: ThumbnailWidth;
 	pedirConfirmacionAlCargar: boolean;
 	zoom: number;
 	infoCarta: boolean;
@@ -24,19 +24,19 @@ type Preferencias = {
 	/** En Diseñar, las flechas pasan también por las copias de cada carta. */
 	disenarCopias: boolean;
 	/** Las pantallas cuyo tutorial ya ha salido (solo sale solo la primera vez). */
-	tutorialesVistos: Vista[];
+	tutorialesVistos: View[];
 	/** Ajustes > Mesa. */
-	mesa: PreferenciasMesa;
+	mesa: TablePreferences;
 };
 
 /**
  * Cómo se pintan los dados y las monedas: 3D (three.js y física), CSS 3D
  * (low poly, sin WebGL), 2D o lo mejor que aguante el equipo.
  */
-export type NivelDados = "auto" | "3d" | "css" | "2d";
+export type DiceLevel = "auto" | "3d" | "css" | "2d";
 
 /** Los ajustes de la mesa de juego (Ajustes > Mesa). */
-export type PreferenciasMesa = {
+export type TablePreferences = {
 	/** Tamaño de las cartas del campo, en % (25–200). */
 	tamanoCartas: number;
 	/** Ancho de la imagen de las cartas del campo. */
@@ -50,11 +50,11 @@ export type PreferenciasMesa = {
 	/** Efecto 3D: la carta arrastrada se levanta e inclina, y la mano tiene profundidad. */
 	efecto3d: boolean;
 	/** Cuánto se nota el efecto 3D (`PRESETS_3D` de `mesa/profundidad.ts`). */
-	intensidad3d: Intensidad3d;
+	intensidad3d: Intensity3d;
 	/** Contador de fotogramas (depuración). */
 	fps: boolean;
 	/** Cómo se pintan las tiradas. */
-	dados: NivelDados;
+	dados: DiceLevel;
 	/** Volumen de los sonidos de la mesa (0–100). */
 	volumen: number;
 	/** Sonido al tirar dados y lanzar monedas. */
@@ -92,14 +92,14 @@ export type PreferenciasMesa = {
 	/** Los contadores de jugador que se enseñan junto a la vida. */
 	trackers: string[];
 	/** Cómo se reparten los tableros, recordado por número de jugadores. */
-	disposicion: Record<number, ConfigDisposicion>;
+	disposicion: Record<number, BoardLayoutConfig>;
 	/** Los contadores de carta escritos a mano que no son del catálogo (el último, primero). */
 	contadoresPropios: string[];
 	/** Los contadores de carta favoritos (del catálogo o propios), arriba en «Añadir contador». */
 	contadoresFavoritos: string[];
 };
 
-export const MESA_DE_FABRICA: PreferenciasMesa = {
+export const DEFAULT_TABLE_PREFS: TablePreferences = {
 	tamanoCartas: 100,
 	calidad: 244,
 	vistaGrande: 320,
@@ -140,12 +140,12 @@ export const MESA_DE_FABRICA: PreferenciasMesa = {
  * imagen sigue en 244 (plan del móvil, M3.9). Solo son el punto de partida:
  * lo que la persona haya guardado manda.
  */
-export function mesaDeFabricaPara(tactil: boolean): PreferenciasMesa {
-	return tactil ? { ...MESA_DE_FABRICA, sombras: false, dados: "css" } : MESA_DE_FABRICA;
+export function defaultTablePrefs(touch: boolean): TablePreferences {
+	return touch ? { ...DEFAULT_TABLE_PREFS, sombras: false, dados: "css" } : DEFAULT_TABLE_PREFS;
 }
 
 /** Los diálogos que se abren desde las cartas o las barras. */
-export type Dialogo =
+export type DialogName =
 	| { tipo: "editar"; id: string }
 	| { tipo: "variante"; id: string }
 	| { tipo: "vincular"; id: string }
@@ -165,15 +165,15 @@ export type Dialogo =
 	| { tipo: "disenarDeck" }
 	| { tipo: "exportarPng" };
 
-export type Vista = "deck" | "biblioteca" | "buscar" | "disenar" | "mesa";
+export type View = "deck" | "biblioteca" | "buscar" | "disenar" | "mesa";
 
-type UiStore = Preferencias & {
-	vista: Vista;
+type UiStore = Preferences & {
+	vista: View;
 	/** El tutorial abierto (el de una pantalla), si lo hay. */
-	tutorial: Vista | null;
+	tutorial: View | null;
 	/** Abre el tutorial de una pantalla (y lo apunta como visto) o lo cierra. */
-	abrirTutorial: (v: Vista | null) => void;
-	setVista: (v: Vista) => void;
+	abrirTutorial: (v: View | null) => void;
+	setVista: (v: View) => void;
 	/** La carta que se está diseñando (id de una copia) en la vista «Diseñar». */
 	disenando: string | null;
 	disenar: (id: string | null) => void;
@@ -181,26 +181,26 @@ type UiStore = Preferencias & {
 	seleccion: string[];
 	/** Última carta pulsada, para seleccionar un tramo con Mayús. */
 	ancla: string | null;
-	dialogo: Dialogo | null;
+	dialogo: DialogName | null;
 	/** Lo último que ha pasado, para el pie («PDF guardado (6 páginas)»). */
 	ultimaAccion: string | null;
 	setZoom: (z: number) => void;
 	setVerReversos: (b: boolean) => void;
 	setInfoCarta: (b: boolean) => void;
 	/** Enciende o apaga el editor; al apagarlo se sale de «Diseñar» y de sus diálogos. */
-	seleccionar: (ids: string[], ancla?: string | null) => void;
-	abrir: (d: Dialogo | null) => void;
-	anunciar: (texto: string | null) => void;
-	setPreferencia: <K extends keyof Preferencias>(k: K, v: Preferencias[K]) => void;
-	setMesa: (cambio: Partial<PreferenciasMesa>) => void;
+	seleccionar: (ids: string[], anchor?: string | null) => void;
+	abrir: (d: DialogName | null) => void;
+	anunciar: (text: string | null) => void;
+	setPreferencia: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
+	setMesa: (change: Partial<TablePreferences>) => void;
 };
 
-const CLAVE = "proxybuilder.preferencias";
+const STORAGE_KEY = "proxybuilder.preferencias";
 
 export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2.5;
 
-const PREDETERMINADAS: Preferencias = {
+const DEFAULTS: Preferences = {
 	lang: "en",
 	imagePolicy: "withImage",
 	addTokens: false,
@@ -211,7 +211,7 @@ const PREDETERMINADAS: Preferencias = {
 	actualizarSola: true,
 	disenarCopias: false,
 	tutorialesVistos: [],
-	mesa: MESA_DE_FABRICA,
+	mesa: DEFAULT_TABLE_PREFS,
 };
 
 /**
@@ -219,33 +219,33 @@ const PREDETERMINADAS: Preferencias = {
  * pequeña (un teléfono modesto no aguanta decenas de imágenes de 488 px); si
  * la persona ya eligió una, manda la suya.
  */
-export function calidadVistaDeFabrica(tactil: boolean, escritorio: boolean): AnchoMiniatura {
-	return tactil && !escritorio ? 244 : PREDETERMINADAS.calidadVista;
+export function defaultPreviewQuality(touch: boolean, desktop: boolean): ThumbnailWidth {
+	return touch && !desktop ? 244 : DEFAULTS.calidadVista;
 }
 
-function leer(): Preferencias {
-	const formato = formatoActual();
-	const fabrica = mesaDeFabricaPara(formato.tactil);
-	const predeterminadas: Preferencias = {
-		...PREDETERMINADAS,
-		calidadVista: calidadVistaDeFabrica(formato.tactil, formato.tamano === "escritorio"),
+function readStored(): Preferences {
+	const format = currentFormFactor();
+	const factory = defaultTablePrefs(format.tactil);
+	const defaults: Preferences = {
+		...DEFAULTS,
+		calidadVista: defaultPreviewQuality(format.tactil, format.tamano === "escritorio"),
 	};
 	try {
-		const crudo = localStorage.getItem(CLAVE);
-		if (!crudo) return { ...predeterminadas, mesa: fabrica };
-		const leidas = JSON.parse(crudo) as Partial<Preferencias>;
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return { ...defaults, mesa: factory };
+		const stored = JSON.parse(raw) as Partial<Preferences>;
 		return {
-			...predeterminadas,
-			...leidas,
-			mesa: { ...fabrica, ...(leidas.mesa ?? {}) },
+			...defaults,
+			...stored,
+			mesa: { ...factory, ...(stored.mesa ?? {}) },
 		};
 	} catch {
-		return { ...predeterminadas, mesa: fabrica };
+		return { ...defaults, mesa: factory };
 	}
 }
 
-function guardar(s: Preferencias) {
-	const p: Preferencias = {
+function savePrefs(s: Preferences) {
+	const p: Preferences = {
 		lang: s.lang,
 		imagePolicy: s.imagePolicy,
 		addTokens: s.addTokens,
@@ -259,26 +259,24 @@ function guardar(s: Preferencias) {
 		mesa: s.mesa,
 	};
 	try {
-		localStorage.setItem(CLAVE, JSON.stringify(p));
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
 	} catch {
 		/* sin almacenamiento: solo esta sesión */
 	}
 }
 
 export const useUi = create<UiStore>((set, get) => ({
-	...leer(),
+	...readStored(),
 	vista: "deck",
-	setVista: (vista) => set({ vista }),
+	setVista: (view) => set({ vista: view }),
 	tutorial: null,
 	abrirTutorial: (tutorial) => {
-		const vistos = get().tutorialesVistos;
+		const seen = get().tutorialesVistos;
 		set({
 			tutorial,
-			...(tutorial && !vistos.includes(tutorial)
-				? { tutorialesVistos: [...vistos, tutorial] }
-				: {}),
+			...(tutorial && !seen.includes(tutorial) ? { tutorialesVistos: [...seen, tutorial] } : {}),
 		});
-		guardar(get());
+		savePrefs(get());
 	},
 	disenando: null,
 	disenar: (id) => {
@@ -291,23 +289,23 @@ export const useUi = create<UiStore>((set, get) => ({
 	ultimaAccion: null,
 	setZoom: (z) => {
 		set({ zoom: Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)) * 100) / 100 });
-		guardar(get());
+		savePrefs(get());
 	},
-	setVerReversos: (verReversos) => set({ verReversos }),
-	setInfoCarta: (infoCarta) => {
-		set({ infoCarta });
-		guardar(get());
+	setVerReversos: (showBacks) => set({ verReversos: showBacks }),
+	setInfoCarta: (cardInfo) => {
+		set({ infoCarta: cardInfo });
+		savePrefs(get());
 	},
-	seleccionar: (seleccion, ancla) =>
-		set({ seleccion, ancla: ancla === undefined ? get().ancla : ancla }),
-	abrir: (dialogo) => set({ dialogo }),
-	anunciar: (ultimaAccion) => set({ ultimaAccion }),
+	seleccionar: (selection, anchor) =>
+		set({ seleccion: selection, ancla: anchor === undefined ? get().ancla : anchor }),
+	abrir: (dialog) => set({ dialogo: dialog }),
+	anunciar: (lastAction) => set({ ultimaAccion: lastAction }),
 	setPreferencia: (k, v) => {
 		set({ [k]: v } as Partial<UiStore>);
-		guardar(get());
+		savePrefs(get());
 	},
-	setMesa: (cambio) => {
-		set({ mesa: { ...get().mesa, ...cambio } });
-		guardar(get());
+	setMesa: (change) => {
+		set({ mesa: { ...get().mesa, ...change } });
+		savePrefs(get());
 	},
 }));

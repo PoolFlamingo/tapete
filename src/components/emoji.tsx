@@ -6,21 +6,21 @@ import { cn } from "@/lib/utils";
  * banderas) y macOS. Solo están los que usa la app: los copia
  * `scripts/emoji-noto.mjs` a `src/assets/emoji/`.
  */
-const IMAGENES = import.meta.glob<string>("@/assets/emoji/*.{svg,png}", {
+const IMAGES = import.meta.glob<string>("@/assets/emoji/*.{svg,png}", {
 	eager: true,
 	query: "?url",
 	import: "default",
 });
 
-const POR_NOMBRE = new Map(
-	Object.entries(IMAGENES).map(([ruta, url]) => [
-		ruta.slice(ruta.lastIndexOf("/") + 1).replace(/\.(svg|png)$/, ""),
+const BY_NAME = new Map(
+	Object.entries(IMAGES).map(([path, url]) => [
+		path.slice(path.lastIndexOf("/") + 1).replace(/\.(svg|png)$/, ""),
 		url,
 	]),
 );
 
 /** Los puntos de código de Noto (`emoji_u1f1ea_1f1f8`), sin el selector de variante. */
-export function nombreNoto(emoji: string): string {
+export function notoName(emoji: string): string {
 	return `emoji_u${[...emoji]
 		.map((c) => c.codePointAt(0) ?? 0)
 		.filter((p) => p !== 0xfe0f)
@@ -29,13 +29,13 @@ export function nombreNoto(emoji: string): string {
 }
 
 /** La URL de la imagen de un emoji, si la app la trae. */
-export function urlEmoji(emoji: string): string | undefined {
-	return POR_NOMBRE.get(nombreNoto(emoji));
+export function emojiUrl(emoji: string): string | undefined {
+	return BY_NAME.get(notoName(emoji));
 }
 
 /** Dos letras de país (ISO 3166) → su bandera, como texto. */
-export function banderaDe(pais: string): string {
-	return [...pais.toUpperCase()]
+export function flagOf(country: string): string {
+	return [...country.toUpperCase()]
 		.map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
 		.join("");
 }
@@ -50,7 +50,7 @@ export function Emoji({
 	alt?: string;
 	className?: string;
 }) {
-	const url = urlEmoji(children);
+	const url = emojiUrl(children);
 	if (!url) return <span className={className}>{children}</span>;
 	return (
 		<img
@@ -63,8 +63,8 @@ export function Emoji({
 }
 
 /** La bandera de un país (`pais="ES"`). */
-export function Bandera({
-	pais,
+export function Flag({
+	pais: country,
 	alt,
 	className,
 }: {
@@ -73,8 +73,8 @@ export function Bandera({
 	className?: string;
 }) {
 	return (
-		<Emoji alt={alt ?? pais} className={className}>
-			{banderaDe(pais)}
+		<Emoji alt={alt ?? country} className={className}>
+			{flagOf(country)}
 		</Emoji>
 	);
 }

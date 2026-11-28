@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import type { CardMarker } from "@/bindings/CardMarker";
-import { ContenidoContextual } from "@/components/contenido-contextual";
-import { Icono } from "@/components/icono";
+import { ContextualContent } from "@/components/contextual-content";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import {
 	ContextMenu,
@@ -16,28 +16,28 @@ import {
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { quitarDiseno, disenable as sePuedeDisenar } from "@/features/disenar/grupos";
-import { IDIOMAS } from "@/features/library/piezas";
-import { estaVinculada } from "@/features/variants/vincular";
-import { MARCAS } from "@/lib/cartas";
+import { removeDesign, designable as sePuedeDisenar } from "@/features/design/groups";
+import { LANGUAGES } from "@/features/library/parts";
+import { isLinked } from "@/features/variants/link";
+import { MARKS } from "@/lib/cards";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 import {
-	anadirEnHueco,
-	cambiarReverso,
-	cartaPorId,
-	duplicarCartas,
-	eliminarCartas,
-	exportarImagen,
-	fijarCartas,
-	idiomaDeImagen,
-	marcarCartas,
-	moverUno,
-	objetivo,
-	reemplazarImagen,
-	reversoDelDeck,
-	tieneReverso,
-} from "./acciones-carta";
+	addAtBlank,
+	cardById,
+	changeBack,
+	duplicateCards,
+	exportImage,
+	hasBack,
+	markCards,
+	moveByOne,
+	pinCards,
+	removeCards,
+	replaceImage,
+	resetToDeckBack,
+	setImageLanguage,
+	targetIds,
+} from "./card-actions";
 
 /**
  * El menú del clic derecho de una carta (captura 2 de fabricard). Actúa sobre
@@ -45,133 +45,133 @@ import {
  * selecciona).
  */
 export function SlotMenu({ id, children }: { id: string; children: ReactNode }) {
-	const { t, mensaje } = useLang();
-	const intentar = (f: () => Promise<void>) => () => {
-		f().catch((e) => toast.error(mensaje(e)));
+	const { t, mensaje: message } = useLang();
+	const attempt = (f: () => Promise<void>) => () => {
+		f().catch((e) => toast.error(message(e)));
 	};
-	const abrirMenu = (abierto: boolean) => {
-		if (!abierto) return;
+	const onMenuOpenChange = (isOpen: boolean) => {
+		if (!isOpen) return;
 		const ui = useUi.getState();
 		if (!ui.seleccion.includes(id)) ui.seleccionar([id], id);
 	};
-	const ids = () => objetivo(id);
-	const carta = cartaPorId(id);
-	const varias = useUi((s) => s.seleccion.length > 1 && s.seleccion.includes(id));
-	const esScryfall = carta?.source.kind === "scryfall" || carta?.source.kind === "token";
-	const fijada = carta?.locked ?? false;
-	const disenable = !!carta && sePuedeDisenar(carta);
-	const quitarDisenos = () => {
-		const quitar = new Set(ids());
-		useDeck.getState().setCartas((cs) => quitarDiseno(cs, quitar));
+	const ids = () => targetIds(id);
+	const card = cardById(id);
+	const several = useUi((s) => s.seleccion.length > 1 && s.seleccion.includes(id));
+	const isScryfall = card?.source.kind === "scryfall" || card?.source.kind === "token";
+	const pinned = card?.locked ?? false;
+	const designable = !!card && sePuedeDisenar(card);
+	const removeDesigns = () => {
+		const remove = new Set(ids());
+		useDeck.getState().setCartas((cs) => removeDesign(cs, remove));
 	};
 
 	return (
-		<ContextMenu onOpenChange={abrirMenu}>
+		<ContextMenu onOpenChange={onMenuOpenChange}>
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-			<ContenidoContextual className="w-72 text-xs">
-				{carta?.source.kind === "blank" && !varias && (
+			<ContextualContent className="w-72 text-xs">
+				{card?.source.kind === "blank" && !several && (
 					<>
-						<ContextMenuItem onSelect={() => anadirEnHueco(id)}>
-							<Icono icon="lucide:search" />
+						<ContextMenuItem onSelect={() => addAtBlank(id)}>
+							<Icon icon="lucide:search" />
 							{t("Añadir carta de Scryfall…")}
 						</ContextMenuItem>
 						<ContextMenuSeparator />
 					</>
 				)}
-				<ContextMenuItem onSelect={() => duplicarCartas(ids())}>
-					<Icono icon="lucide:copy" />
+				<ContextMenuItem onSelect={() => duplicateCards(ids())}>
+					<Icon icon="lucide:copy" />
 					{t("Duplicar")}
 					<ContextMenuShortcut>Ctrl+D</ContextMenuShortcut>
 				</ContextMenuItem>
 				<ContextMenuItem
-					disabled={varias || !carta?.front}
+					disabled={several || !card?.front}
 					onSelect={() => useUi.getState().abrir({ tipo: "editar", id })}
 				>
-					<Icono icon="lucide:sliders-horizontal" />
+					<Icon icon="lucide:sliders-horizontal" />
 					{t("Editar carta")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					disabled={varias || !esScryfall}
+					disabled={several || !isScryfall}
 					onSelect={() => useUi.getState().abrir({ tipo: "variante", id })}
 				>
-					<Icono icon="lucide:palette" />
+					<Icon icon="lucide:palette" />
 					{t("Cambiar variante")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					disabled={varias || !esScryfall}
+					disabled={several || !isScryfall}
 					onSelect={() => useUi.getState().abrir({ tipo: "anadir", cambiar: id })}
 				>
-					<Icono icon="lucide:repeat-2" />
+					<Icon icon="lucide:repeat-2" />
 					{t("Cambiar carta…")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					disabled={varias || !disenable}
+					disabled={several || !designable}
 					onSelect={() => useUi.getState().disenar(id)}
 				>
-					<Icono icon="lucide:brush" />
-					{carta?.design ? t("Editar diseño") : t("Diseñar proxy")}
+					<Icon icon="lucide:brush" />
+					{card?.design ? t("Editar diseño") : t("Diseñar proxy")}
 				</ContextMenuItem>
-				{carta?.design && (
-					<ContextMenuItem onSelect={quitarDisenos}>
-						<Icono icon="lucide:eraser" />
-						{varias ? t("Quitar el diseño de las seleccionadas") : t("Quitar diseño")}
+				{card?.design && (
+					<ContextMenuItem onSelect={removeDesigns}>
+						<Icon icon="lucide:eraser" />
+						{several ? t("Quitar el diseño de las seleccionadas") : t("Quitar diseño")}
 					</ContextMenuItem>
 				)}
-				{varias && (
+				{several && (
 					<ContextMenuItem
 						onSelect={() =>
 							useUi.getState().abrir({ tipo: "vincularLote", ids: ids(), soloSeleccion: true })
 						}
 					>
-						<Icono icon="lucide:link-2" />
+						<Icon icon="lucide:link-2" />
 						{t("Vincular las seleccionadas…")}
 					</ContextMenuItem>
 				)}
-				{carta?.source.kind === "custom" && !varias && (
+				{card?.source.kind === "custom" && !several && (
 					<ContextMenuItem
-						disabled={!carta.front}
+						disabled={!card.front}
 						onSelect={() => useUi.getState().abrir({ tipo: "vincular", id })}
 					>
-						<Icono icon="lucide:link-2" />
-						{estaVinculada(carta) ? t("Cambiar el vínculo…") : t("Vincular con una carta…")}
+						<Icon icon="lucide:link-2" />
+						{isLinked(card) ? t("Cambiar el vínculo…") : t("Vincular con una carta…")}
 					</ContextMenuItem>
 				)}
-				{carta?.source.kind === "custom" && (
+				{card?.source.kind === "custom" && (
 					<ContextMenuSub>
 						<ContextMenuSubTrigger>
-							<Icono icon="lucide:languages" />
+							<Icon icon="lucide:languages" />
 							{t("Idioma de la imagen")}
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="text-xs">
 							<ContextMenuRadioGroup
-								value={carta.meta.imageLang ?? ""}
-								onValueChange={(v) => idiomaDeImagen(ids(), v || null)}
+								value={card.meta.imageLang ?? ""}
+								onValueChange={(v) => setImageLanguage(ids(), v || null)}
 							>
 								<ContextMenuRadioItem value="">{t("Sin indicar")}</ContextMenuRadioItem>
-								{Object.entries(IDIOMAS).map(([codigo, nombre]) => (
-									<ContextMenuRadioItem key={codigo} value={codigo}>
-										{t(nombre)}
+								{Object.entries(LANGUAGES).map(([code, name]) => (
+									<ContextMenuRadioItem key={code} value={code}>
+										{t(name)}
 									</ContextMenuRadioItem>
 								))}
 							</ContextMenuRadioGroup>
 						</ContextMenuSubContent>
 					</ContextMenuSub>
 				)}
-				{carta && carta.source.kind !== "blank" && (
+				{card && card.source.kind !== "blank" && (
 					<ContextMenuSub>
 						<ContextMenuSubTrigger>
-							<Icono icon="lucide:tag" />
+							<Icon icon="lucide:tag" />
 							{t("Marca")}
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="max-w-64 text-xs">
 							<ContextMenuRadioGroup
-								value={carta.marca ?? ""}
-								onValueChange={(v) => marcarCartas(ids(), (v || null) as CardMarker | null)}
+								value={card.marca ?? ""}
+								onValueChange={(v) => markCards(ids(), (v || null) as CardMarker | null)}
 							>
 								<ContextMenuRadioItem value="">{t("Ninguna")}</ContextMenuRadioItem>
-								{(Object.keys(MARCAS) as CardMarker[]).map((m) => (
+								{(Object.keys(MARKS) as CardMarker[]).map((m) => (
 									<ContextMenuRadioItem key={m} value={m}>
-										{t(MARCAS[m].nombre)}
+										{t(MARKS[m].nombre)}
 									</ContextMenuRadioItem>
 								))}
 							</ContextMenuRadioGroup>
@@ -183,38 +183,38 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 						</ContextMenuSubContent>
 					</ContextMenuSub>
 				)}
-				<ContextMenuItem disabled={varias} onSelect={intentar(() => reemplazarImagen(id, t))}>
-					<Icono icon="lucide:image-up" />
+				<ContextMenuItem disabled={several} onSelect={attempt(() => replaceImage(id, t))}>
+					<Icon icon="lucide:image-up" />
 					{t("Reemplazar imagen…")}
 				</ContextMenuItem>
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>
-						<Icono icon="lucide:square-stack" />
+						<Icon icon="lucide:square-stack" />
 						{t("Cambiar reverso")}
 					</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="text-xs">
-						<ContextMenuItem onSelect={intentar(() => cambiarReverso(ids(), t))}>
-							<Icono icon="lucide:replace" />
+						<ContextMenuItem onSelect={attempt(() => changeBack(ids(), t))}>
+							<Icon icon="lucide:replace" />
 							{t("Elegir imagen…")}
 						</ContextMenuItem>
-						<ContextMenuItem onSelect={() => reversoDelDeck(ids())}>
+						<ContextMenuItem onSelect={() => resetToDeckBack(ids())}>
 							{t("Usar el reverso del deck")}
 						</ContextMenuItem>
 					</ContextMenuSubContent>
 				</ContextMenuSub>
-				{carta?.front && (
+				{card?.front && (
 					<ContextMenuSub>
-						<ContextMenuSubTrigger disabled={varias}>
-							<Icono icon="lucide:download" />
+						<ContextMenuSubTrigger disabled={several}>
+							<Icon icon="lucide:download" />
 							{t("Exportar imagen")}
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="text-xs">
-							<ContextMenuItem onSelect={intentar(() => exportarImagen(id, false, t))}>
+							<ContextMenuItem onSelect={attempt(() => exportImage(id, false, t))}>
 								{t("Frente…")}
 							</ContextMenuItem>
 							<ContextMenuItem
-								disabled={!tieneReverso(carta)}
-								onSelect={intentar(() => exportarImagen(id, true, t))}
+								disabled={!hasBack(card)}
+								onSelect={attempt(() => exportImage(id, true, t))}
 							>
 								{t("Reverso…")}
 							</ContextMenuItem>
@@ -227,29 +227,29 @@ export function SlotMenu({ id, children }: { id: string; children: ReactNode }) 
 					</ContextMenuSub>
 				)}
 				<ContextMenuSeparator />
-				<ContextMenuItem onSelect={() => moverUno(ids(), -1)}>
-					<Icono icon="lucide:arrow-left" />
+				<ContextMenuItem onSelect={() => moveByOne(ids(), -1)}>
+					<Icon icon="lucide:arrow-left" />
 					{t("Mover antes")}
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => moverUno(ids(), 1)}>
-					<Icono icon="lucide:arrow-right" />
+				<ContextMenuItem onSelect={() => moveByOne(ids(), 1)}>
+					<Icon icon="lucide:arrow-right" />
 					{t("Mover después")}
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => useUi.getState().abrir({ tipo: "moverA", ids: ids() })}>
-					<Icono icon="lucide:hash" />
+					<Icon icon="lucide:hash" />
 					{t("Mover a posición…")}
 				</ContextMenuItem>
-				<ContextMenuItem onSelect={() => fijarCartas(ids(), !fijada)}>
-					{fijada ? <Icono icon="lucide:lock-open" /> : <Icono icon="lucide:lock" />}
-					{fijada ? t("Desfijar") : t("Fijar")}
+				<ContextMenuItem onSelect={() => pinCards(ids(), !pinned)}>
+					{pinned ? <Icon icon="lucide:lock-open" /> : <Icon icon="lucide:lock" />}
+					{pinned ? t("Desfijar") : t("Fijar")}
 				</ContextMenuItem>
 				<ContextMenuSeparator />
-				<ContextMenuItem variant="destructive" onSelect={() => eliminarCartas(ids())}>
-					<Icono icon="lucide:trash-2" />
-					{varias ? t("Eliminar las seleccionadas") : t("Eliminar")}
+				<ContextMenuItem variant="destructive" onSelect={() => removeCards(ids())}>
+					<Icon icon="lucide:trash-2" />
+					{several ? t("Eliminar las seleccionadas") : t("Eliminar")}
 					<ContextMenuShortcut>Supr</ContextMenuShortcut>
 				</ContextMenuItem>
-			</ContenidoContextual>
+			</ContextualContent>
 		</ContextMenu>
 	);
 }

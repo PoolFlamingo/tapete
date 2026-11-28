@@ -3,7 +3,7 @@
  * **Los iconos de la app, dentro de la app.** Busca en `src/` cada id de
  * Iconify escrito tal cual (`"lucide:crown"`, `"game-icons:crossed-swords"`),
  * saca sus datos de `@iconify/json` (con los alias resueltos) y escribe
- * `src/lib/iconos/incluidos.ts`: el `<Icono>` los pinta como un `<svg>` sin
+ * `src/lib/icons/bundled.ts`: el `<Icono>` los pinta como un `<svg>` sin
  * esperar a nada. Los iconos que elige la persona (el selector) no van aquí:
  * los baja Rust (`iconos.rs`) y se guardan en `app_data_dir/iconos/`.
  *
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { getIconData, iconToSVG } from "@iconify/utils";
 
 const RAIZ = join(fileURLToPath(import.meta.url), "..", "..");
-const SALIDA = join(RAIZ, "src", "lib", "iconos", "incluidos.ts");
+const SALIDA = join(RAIZ, "src", "lib", "icons", "bundled.ts");
 const JSON_DIR = join(RAIZ, "node_modules", "@iconify", "json", "json");
 const SALTAR = new Set(["node_modules", "bindings", "assets", "__tests__"]);
 const EXTENSIONES = new Set([".ts", ".tsx"]);
@@ -67,7 +67,7 @@ for (const id of [...ids].sort()) {
 const texto = `// GENERADO por scripts/iconos.mjs (\`pnpm iconos\`): no se edita a mano.
 // Los iconos que la app escribe tal cual, listos para pintar sin esperar.
 
-export const INCLUIDOS: Record<string, { body: string; vb: string }> = ${JSON.stringify(datos)};
+export const BUNDLED: Record<string, { body: string; vb: string }> = ${JSON.stringify(datos)};
 `;
 
 if (faltan.length) {

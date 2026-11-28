@@ -1,26 +1,26 @@
 import type { DeckStats } from "@/bindings/DeckStats";
-import { Icono } from "@/components/icono";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
-import { Bloque, Lista } from "./piezas";
-import { COLORES } from "./textos";
+import { FilterBlock, FriendList } from "./parts";
+import { COLORS } from "./texts";
 
 /** Diferencia (en puntos) a partir de la que se avisa de pocas fuentes. */
-const AVISO_FUENTES = 0.1;
+const SOURCES_WARNING = 0.1;
 
 /** Lo que piden los costes frente a lo que dan las tierras, color a color. */
 export function Mana({ s }: { s: DeckStats }) {
 	const { t } = useLang();
 	const totalPips = s.colors.reduce((a, c) => a + c.pips, 0);
-	const totalFuentes = s.colors.reduce((a, c) => a + c.landSources, 0);
-	const filas = s.colors.filter((c) => c.pips + c.landSources + c.otherSources + c.cards > 0);
-	const pocas = filas.filter(
+	const totalSources = s.colors.reduce((a, c) => a + c.landSources, 0);
+	const rows = s.colors.filter((c) => c.pips + c.landSources + c.otherSources + c.cards > 0);
+	const few = rows.filter(
 		(c) =>
 			totalPips > 0 &&
-			totalFuentes > 0 &&
-			c.pips / totalPips - c.landSources / totalFuentes > AVISO_FUENTES,
+			totalSources > 0 &&
+			c.pips / totalPips - c.landSources / totalSources > SOURCES_WARNING,
 	);
-	const nombresColores = [
+	const colorNames = [
 		t("Incoloras"),
 		t("Monocolor"),
 		t("2 colores"),
@@ -31,44 +31,44 @@ export function Mana({ s }: { s: DeckStats }) {
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			<Bloque titulo={t("Símbolos de maná frente a fuentes")}>
+			<FilterBlock titulo={t("Símbolos de maná frente a fuentes")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
 						"Qué parte de los símbolos de color de los costes es de cada color, y qué parte de las tierras lo produce. Si un color pide mucho más de lo que dan las tierras, costará lanzarlo a tiempo.",
 					)}
 				</p>
-				{filas.length === 0 ? (
+				{rows.length === 0 ? (
 					<p className="text-[11px] text-muted-foreground">{t("Sin datos de maná.")}</p>
 				) : (
 					<div className="flex flex-col gap-2">
-						{filas.map((c) => {
+						{rows.map((c) => {
 							const pp = totalPips ? c.pips / totalPips : 0;
-							const pf = totalFuentes ? c.landSources / totalFuentes : 0;
+							const pf = totalSources ? c.landSources / totalSources : 0;
 							return (
 								<div key={c.color} className="grid grid-cols-[2.5rem_1fr] items-center gap-2.5">
 									<span
 										className={cn(
 											"flex h-8 items-center justify-center rounded-md font-mono text-sm font-bold",
-											COLORES[c.color]?.chip,
+											COLORS[c.color]?.chip,
 										)}
 									>
 										{c.color}
 									</span>
 									<div className="flex flex-col gap-1 text-[11px]">
-										<Barra
+										<Bar
 											etiqueta={t("Costes")}
 											pct={pp}
 											texto={t("{n} símbolos · {p} %", { n: c.pips, p: Math.round(pp * 100) })}
-											clase={COLORES[c.color]?.barra}
+											clase={COLORS[c.color]?.barra}
 										/>
-										<Barra
+										<Bar
 											etiqueta={t("Tierras")}
 											pct={pf}
 											texto={t("{n} tierras · {p} %", {
 												n: c.landSources,
 												p: Math.round(pf * 100),
 											})}
-											clase={COLORES[c.color]?.barra}
+											clase={COLORS[c.color]?.barra}
 											rayada
 										/>
 										{c.otherSources > 0 && (
@@ -82,48 +82,48 @@ export function Mana({ s }: { s: DeckStats }) {
 						})}
 					</div>
 				)}
-				{pocas.length > 0 && (
+				{few.length > 0 && (
 					<p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-						<Icono icon="lucide:alert-triangle" className="size-3.5" />
+						<Icon icon="lucide:alert-triangle" className="size-3.5" />
 						{t("Pocas fuentes para lo que piden los costes: {c}", {
-							c: pocas.map((c) => t(COLORES[c.color]?.nombre ?? c.color)).join(", "),
+							c: few.map((c) => t(COLORS[c.color]?.nombre ?? c.color)).join(", "),
 						})}
 					</p>
 				)}
-			</Bloque>
+			</FilterBlock>
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<Bloque titulo={t("Cartas por número de colores")}>
-					<Lista
+				<FilterBlock titulo={t("Cartas por número de colores")}>
+					<FriendList
 						filas={s.colorCount.map((n, i) => ({
 							k: String(i),
 							n,
-							txt: nombresColores[i] ?? String(i),
+							txt: colorNames[i] ?? String(i),
 						}))}
 					/>
-				</Bloque>
-				<Bloque titulo={t("Cartas de cada color")}>
-					<Lista
+				</FilterBlock>
+				<FilterBlock titulo={t("Cartas de cada color")}>
+					<FriendList
 						ancho="5rem"
 						filas={s.colors.map((c) => ({
 							k: c.color,
 							n: c.cards,
-							txt: t(COLORES[c.color]?.nombre ?? c.color),
-							clase: COLORES[c.color]?.barra,
+							txt: t(COLORS[c.color]?.nombre ?? c.color),
+							clase: COLORS[c.color]?.barra,
 						}))}
 					/>
-				</Bloque>
+				</FilterBlock>
 			</div>
 		</div>
 	);
 }
 
-function Barra({
-	etiqueta,
+function Bar({
+	etiqueta: label,
 	pct,
-	texto,
-	clase,
-	rayada,
+	texto: text,
+	clase: className,
+	rayada: striped,
 }: {
 	etiqueta: string;
 	pct: number;
@@ -133,14 +133,14 @@ function Barra({
 }) {
 	return (
 		<div className="grid grid-cols-[3.5rem_1fr_8rem] items-center gap-2">
-			<span className="text-muted-foreground">{etiqueta}</span>
+			<span className="text-muted-foreground">{label}</span>
 			<div className="h-2.5 overflow-hidden rounded-full bg-muted">
 				<div
-					className={cn("h-full rounded-full", clase ?? "bg-primary", rayada && "opacity-60")}
+					className={cn("h-full rounded-full", className ?? "bg-primary", striped && "opacity-60")}
 					style={{ width: `${pct * 100}%` }}
 				/>
 			</div>
-			<span className="text-right font-mono tabular-nums">{texto}</span>
+			<span className="text-right font-mono tabular-nums">{text}</span>
 		</div>
 	);
 }

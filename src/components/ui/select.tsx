@@ -49,7 +49,7 @@ function SelectContent({
 	children,
 	position = "item-aligned",
 	align = "center",
-	pie,
+	pie: footer,
 	...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
 	/**
@@ -86,7 +86,7 @@ function SelectContent({
 					{children}
 				</SelectPrimitive.Viewport>
 				<SelectScrollDownButton />
-				{pie}
+				{footer}
 			</SelectPrimitive.Content>
 		</SelectPrimitive.Portal>
 	);

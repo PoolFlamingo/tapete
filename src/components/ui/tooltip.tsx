@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
  * único sitio donde está**: no se pasa `delayDuration` a mano en ningún otro
  * (Pablo, 08/10/2026).
  */
-export const RETARDO_TOOLTIPS = 700;
+export const TOOLTIP_DELAY = 700;
 
 function TooltipProvider({
-	delayDuration = RETARDO_TOOLTIPS,
+	delayDuration = TOOLTIP_DELAY,
 	// Radix deja abrir al instante el tooltip siguiente si se llega a él antes de
 	// 300 ms desde que se cerró el anterior. Aquí no: siempre el mismo retardo.
 	skipDelayDuration = 0,
@@ -41,10 +41,10 @@ function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimiti
 }
 
 /** Escapes que ya hemos reenviado nosotros: no se vuelven a reenviar. */
-const escapesReenviados = new WeakSet<Event>();
+const forwardedEscapes = new WeakSet<Event>();
 
 /** Lo que puede haber DEBAJO de un tooltip y querer cerrarse con Escape. */
-const CAPAS_CERRABLES = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+const CLOSABLE_LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
 /**
  * 🛑 **Un tooltip no se queda con el Escape** (1/10/2026).
@@ -61,25 +61,25 @@ const CAPAS_CERRABLES = '[role="dialog"], [role="alertdialog"], [role="menu"], [
  * hay alguna debajo: con un tooltip sobre la pantalla normal, Escape se queda
  * donde estaba. Y el reenviado va marcado para no reenviarse otra vez.
  */
-function reenviarEscape(e: KeyboardEvent) {
-	if (escapesReenviados.has(e)) return;
-	if (!document.querySelector(CAPAS_CERRABLES)) return;
-	let intentos = 0;
-	const lanzar = () => {
-		if (document.querySelector('[data-slot="tooltip-content"]') && intentos++ < 60) {
-			requestAnimationFrame(lanzar);
+function forwardEscape(e: KeyboardEvent) {
+	if (forwardedEscapes.has(e)) return;
+	if (!document.querySelector(CLOSABLE_LAYERS)) return;
+	let attempts = 0;
+	const launch = () => {
+		if (document.querySelector('[data-slot="tooltip-content"]') && attempts++ < 60) {
+			requestAnimationFrame(launch);
 			return;
 		}
-		const nuevo = new KeyboardEvent("keydown", {
+		const replacement = new KeyboardEvent("keydown", {
 			key: "Escape",
 			code: "Escape",
 			bubbles: true,
 			cancelable: true,
 		});
-		escapesReenviados.add(nuevo);
-		document.dispatchEvent(nuevo);
+		forwardedEscapes.add(replacement);
+		document.dispatchEvent(replacement);
 	};
-	requestAnimationFrame(lanzar);
+	requestAnimationFrame(launch);
 }
 
 function TooltipContent({
@@ -96,7 +96,7 @@ function TooltipContent({
 				sideOffset={sideOffset}
 				onEscapeKeyDown={(e) => {
 					onEscapeKeyDown?.(e);
-					if (!e.defaultPrevented) reenviarEscape(e);
+					if (!e.defaultPrevented) forwardEscape(e);
 				}}
 				className={cn(
 					// Tokens del tema: el par bg-popover / text-popover-foreground SIEMPRE

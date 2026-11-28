@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { DeckKind } from "@/bindings/DeckKind";
 import type { DeckStats } from "@/bindings/DeckStats";
-import { DialogoAdaptable } from "@/components/dialogo-adaptable";
-import { Icono } from "@/components/icono";
+import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
-import { BarraSeccion, ListaSecciones } from "@/components/lista-secciones";
+import { SectionBar, SectionList } from "@/components/section-list";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -22,29 +22,22 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useBiblioteca } from "@/features/library/store";
-import { useFormato } from "@/lib/formato";
+import { useLibrary } from "@/features/library/store";
+import { useFormFactor } from "@/lib/form-factor";
 import { call } from "@/lib/ipc";
-import { volverConEscape } from "@/lib/seccion-movil";
+import { backOnEscape } from "@/lib/mobile-section";
 import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
-import { Funciones } from "./funciones";
-import { Legalidad } from "./legalidad";
+import { LegalityTab } from "./legality";
 import { Mana } from "./mana";
-import { Precios } from "./precios";
-import { Probabilidades } from "./probabilidades";
-import { Resumen } from "./resumen";
-import { CLASES_MAZO, type Moneda } from "./textos";
-import { Tipos } from "./tipos";
+import { Overview } from "./overview";
+import { PriceList } from "./prices";
+import { ProbabilitiesTab } from "./probabilities";
+import { RolesTab } from "./roles";
+import { type Currency, DECK_KIND_NAMES } from "./texts";
+import { TypesTab } from "./types";
 
-type Pestana =
-	| "resumen"
-	| "mana"
-	| "tipos"
-	| "funciones"
-	| "probabilidades"
-	| "precios"
-	| "legalidad";
+type Tab = "resumen" | "mana" | "tipos" | "funciones" | "probabilidades" | "precios" | "legalidad";
 
 /**
  * Estadísticas del deck: las calcula Rust con los datos de Scryfall (de la
@@ -52,62 +45,62 @@ type Pestana =
  * se pintan, repartidas en pestañas.
  */
 export function StatsDialog() {
-	const abierto = useUi((s) => s.dialogo?.tipo === "estadisticas");
+	const isOpen = useUi((s) => s.dialogo?.tipo === "estadisticas");
 	return (
-		<Dialog open={abierto} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
-			{abierto && <Contenido />}
+		<Dialog open={isOpen} onOpenChange={(o) => !o && useUi.getState().abrir(null)}>
+			{isOpen && <Content />}
 		</Dialog>
 	);
 }
 
-function Contenido() {
-	const { t, mensaje } = useLang();
-	const cartas = useDeck((s) => s.deck?.cards);
+function Content() {
+	const { t, mensaje: message } = useLang();
+	const cards = useDeck((s) => s.deck?.cards);
 	const deckId = useDeck((s) => s.deck?.id ?? null);
 	// El formato elegido a mano se guarda con el deck (como en la biblioteca).
-	const [kind, setKindEstado] = useState<DeckKind | null>(null);
+	const [kind, setKindState] = useState<DeckKind | null>(null);
 	useEffect(() => {
 		if (!deckId) return;
 		call("deck_kind_get", { id: deckId })
-			.then(setKindEstado)
+			.then(setKindState)
 			.catch(() => {});
 	}, [deckId]);
 	const setKind = (k: DeckKind | null) => {
-		setKindEstado(k);
+		setKindState(k);
 		if (deckId)
 			call("deck_kind_set", { decks: [deckId], kind: k })
-				.then(() => useBiblioteca.getState().refrescar())
+				.then(() => useLibrary.getState().refrescar())
 				.catch(() => {});
 	};
 	const [s, setS] = useState<DeckStats | null>(null);
-	const [cargando, setCargando] = useState(true);
+	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<unknown>(null);
-	const [pestana, setPestana] = useState<Pestana>("resumen");
+	const [tab, setTab] = useState<Tab>("resumen");
 	// En móvil las pestañas son una lista que entra en cada sección (`null` = la lista).
-	const { tamano, horizontal } = useFormato();
-	const movil = tamano === "movil";
-	const [entrada, setEntrada] = useState<Pestana | null>(null);
-	const enSeccion = movil && entrada !== null;
+	const { tamano: size, horizontal } = useFormFactor();
+	const mobile = size === "movil";
+	const [entered, setEntered] = useState<Tab | null>(null);
+	const inSection = mobile && entered !== null;
 	// De lado, la barra de la sección comparte fila con el selector: cada fila cuenta.
-	const seccionEnLinea = enSeccion && horizontal;
-	const [moneda, setMoneda] = useState<Moneda>("eur");
-	const [intento, setIntento] = useState(0);
+	const inlineSection = inSection && horizontal;
+	const [currency, setCurrency] = useState<Currency>("eur");
+	const [attempt, setAttempt] = useState(0);
 
 	useEffect(() => {
-		if (!cartas) return;
-		let vigente = true;
-		setCargando(true);
+		if (!cards) return;
+		let isCurrent = true;
+		setLoading(true);
 		setError(null);
-		call("deck_stats", { cards: cartas, kind })
-			.then((r) => vigente && setS(r))
-			.catch((e) => vigente && setError(e))
-			.finally(() => vigente && setCargando(false));
+		call("deck_stats", { cards: cards, kind })
+			.then((r) => isCurrent && setS(r))
+			.catch((e) => isCurrent && setError(e))
+			.finally(() => isCurrent && setLoading(false));
 		return () => {
-			vigente = false;
+			isCurrent = false;
 		};
-	}, [cartas, kind, intento]);
+	}, [cards, kind, attempt]);
 
-	const pestanas: { valor: Pestana; texto: string; icono: string }[] = [
+	const tabs: { valor: Tab; texto: string; icono: string }[] = [
 		{ valor: "resumen", texto: t("Resumen"), icono: "lucide:layout-dashboard" },
 		{ valor: "mana", texto: t("Maná"), icono: "lucide:droplet" },
 		{ valor: "tipos", texto: t("Tipos"), icono: "lucide:shapes" },
@@ -118,16 +111,16 @@ function Contenido() {
 	];
 
 	return (
-		<DialogoAdaptable
+		<AdaptiveDialog
 			className="flex h-[88vh] flex-col sm:max-w-5xl [&_button[data-slot=tooltip-trigger]]:text-xs"
 			cambiosSinGuardar={false}
-			onEscapeKeyDown={volverConEscape(enSeccion, () => setEntrada(null))}
+			onEscapeKeyDown={backOnEscape(inSection, () => setEntered(null))}
 		>
 			<DialogHeader className="pr-6">
 				<DialogTitle className="flex items-center gap-2">
 					{t("Estadísticas del deck")}
-					{cargando && s && (
-						<Icono icon="lucide:loader-2" className="size-4 animate-spin text-muted-foreground" />
+					{loading && s && (
+						<Icon icon="lucide:loader-2" className="size-4 animate-spin text-muted-foreground" />
 					)}
 				</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -138,38 +131,34 @@ function Contenido() {
 			</DialogHeader>
 			{error !== null ? (
 				<div className="flex flex-col items-center gap-2.5 py-10 text-xs">
-					<p className="text-center text-destructive">{mensaje(error)}</p>
-					<Button size="sm" variant="outline" onClick={() => setIntento((n) => n + 1)}>
-						<Icono icon="lucide:refresh-cw" className="size-4" />
+					<p className="text-center text-destructive">{message(error)}</p>
+					<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+						<Icon icon="lucide:refresh-cw" className="size-4" />
 						{t("Reintentar")}
 					</Button>
 				</div>
 			) : !s ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-					<Icono icon="lucide:loader-2" className="size-5 animate-spin" />
+					<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
 					{t("Leyendo los datos de las cartas…")}
 				</div>
 			) : (
-				<Tabs
-					value={pestana}
-					onValueChange={(v) => setPestana(v as Pestana)}
-					className="min-h-0 flex-1"
-				>
+				<Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-0 flex-1">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						{!movil && (
+						{!mobile && (
 							<TabsList>
-								{pestanas.map((p) => (
+								{tabs.map((p) => (
 									<TabsTrigger key={p.valor} value={p.valor}>
 										{p.texto}
 									</TabsTrigger>
 								))}
 							</TabsList>
 						)}
-						{seccionEnLinea && (
+						{inlineSection && (
 							<div className="min-w-0 flex-1">
-								<BarraSeccion
-									titulo={pestanas.find((p) => p.valor === entrada)?.texto ?? ""}
-									onVolver={() => setEntrada(null)}
+								<SectionBar
+									titulo={tabs.find((p) => p.valor === entered)?.texto ?? ""}
+									onVolver={() => setEntered(null)}
 								/>
 							</div>
 						)}
@@ -186,11 +175,13 @@ function Contenido() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value="auto" className="text-xs">
-										{t("Automático: {c}", { c: t(CLASES_MAZO[s.detectedKind] ?? s.detectedKind) })}
+										{t("Automático: {c}", {
+											c: t(DECK_KIND_NAMES[s.detectedKind] ?? s.detectedKind),
+										})}
 									</SelectItem>
 									{(["commander", "constructed", "limited"] as const).map((k) => (
 										<SelectItem key={k} value={k} className="text-xs">
-											{t(CLASES_MAZO[k])}
+											{t(DECK_KIND_NAMES[k])}
 										</SelectItem>
 									))}
 								</SelectContent>
@@ -199,8 +190,8 @@ function Contenido() {
 								type="single"
 								variant="outline"
 								size="sm"
-								value={moneda}
-								onValueChange={(v) => v && setMoneda(v as Moneda)}
+								value={currency}
+								onValueChange={(v) => v && setCurrency(v as Currency)}
 							>
 								<ToggleGroupItem value="eur" className="h-7 px-2 text-[11px]">
 									€
@@ -212,51 +203,51 @@ function Contenido() {
 						</div>
 					</div>
 					<DialogCuerpo>
-						{movil && entrada === null && (
-							<ListaSecciones
-								secciones={pestanas.map((p) => ({ id: p.valor, titulo: p.texto, icono: p.icono }))}
+						{mobile && entered === null && (
+							<SectionList
+								secciones={tabs.map((p) => ({ id: p.valor, titulo: p.texto, icono: p.icono }))}
 								onElegir={(id) => {
-									setPestana(id as Pestana);
-									setEntrada(id as Pestana);
+									setTab(id as Tab);
+									setEntered(id as Tab);
 								}}
 							/>
 						)}
-						{enSeccion && !seccionEnLinea && (
+						{inSection && !inlineSection && (
 							<div className="pb-2.5">
-								<BarraSeccion
-									titulo={pestanas.find((p) => p.valor === entrada)?.texto ?? ""}
-									onVolver={() => setEntrada(null)}
+								<SectionBar
+									titulo={tabs.find((p) => p.valor === entered)?.texto ?? ""}
+									onVolver={() => setEntered(null)}
 								/>
 							</div>
 						)}
-						{!(movil && entrada === null) && (
+						{!(mobile && entered === null) && (
 							<>
 								<TabsContent value="resumen">
-									<Resumen s={s} moneda={moneda} />
+									<Overview s={s} moneda={currency} />
 								</TabsContent>
 								<TabsContent value="mana">
 									<Mana s={s} />
 								</TabsContent>
 								<TabsContent value="tipos">
-									<Tipos s={s} />
+									<TypesTab s={s} />
 								</TabsContent>
 								<TabsContent value="funciones">
-									<Funciones s={s} />
+									<RolesTab s={s} />
 								</TabsContent>
 								<TabsContent value="probabilidades">
-									<Probabilidades s={s} />
+									<ProbabilitiesTab s={s} />
 								</TabsContent>
 								<TabsContent value="precios">
-									<Precios s={s} moneda={moneda} />
+									<PriceList s={s} moneda={currency} />
 								</TabsContent>
 								<TabsContent value="legalidad">
-									<Legalidad s={s} />
+									<LegalityTab s={s} />
 								</TabsContent>
 							</>
 						)}
 					</DialogCuerpo>
 				</Tabs>
 			)}
-		</DialogoAdaptable>
+		</AdaptiveDialog>
 	);
 }

@@ -21,49 +21,49 @@ type PlanStore = {
 
 export const usePlan = create<PlanStore>(() => ({ plan: null, error: null, deDeck: null }));
 
-export function iniciarPlan(retardoMs = 100): () => void {
-	let temporizador: ReturnType<typeof setTimeout> | null = null;
-	let peticion = 0;
+export function startPlan(delayMs = 100): () => void {
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	let requestSeq = 0;
 
-	const pedir = async () => {
+	const fetchNow = async () => {
 		const deck = useDeck.getState().deck;
 		if (!deck) {
 			usePlan.setState({ plan: null, error: null, deDeck: null });
 			return;
 		}
-		const mia = ++peticion;
+		const mine = ++requestSeq;
 		try {
 			const plan = await call("compute_page_plan", { deck });
-			if (mia === peticion) usePlan.setState({ plan, error: null, deDeck: deck });
+			if (mine === requestSeq) usePlan.setState({ plan, error: null, deDeck: deck });
 		} catch (error) {
-			if (mia === peticion) usePlan.setState({ error });
+			if (mine === requestSeq) usePlan.setState({ error });
 		}
 	};
 
-	const programar = (inmediato: boolean) => {
-		if (temporizador) clearTimeout(temporizador);
-		temporizador = setTimeout(
+	const schedule = (immediate: boolean) => {
+		if (timer) clearTimeout(timer);
+		timer = setTimeout(
 			() => {
-				temporizador = null;
-				void pedir();
+				timer = null;
+				void fetchNow();
 			},
-			inmediato ? 0 : retardoMs,
+			immediate ? 0 : delayMs,
 		);
 	};
 
-	const parar = useDeck.subscribe((s, antes) => {
+	const stop = useDeck.subscribe((s, before) => {
 		const d = s.deck;
-		const a = antes.deck;
+		const a = before.deck;
 		if (d === a) return;
 		// Un deck distinto se pinta sin esperar.
-		if (!d || !a || d.id !== a.id) return programar(true);
+		if (!d || !a || d.id !== a.id) return schedule(true);
 		if (d.cards !== a.cards || d.settings !== a.settings || d.defaultBack !== a.defaultBack)
-			programar(false);
+			schedule(false);
 	});
-	programar(true);
+	schedule(true);
 
 	return () => {
-		parar();
-		if (temporizador) clearTimeout(temporizador);
+		stop();
+		if (timer) clearTimeout(timer);
 	};
 }

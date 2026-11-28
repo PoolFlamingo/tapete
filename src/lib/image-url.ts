@@ -9,15 +9,15 @@ import type { PrintSettings } from "@/bindings/PrintSettings";
  * (`pbimg://localhost/` en Linux y macOS, `http://pbimg.localhost/` en Windows),
  * el mismo truco que `media-url.ts` de judlex.
  */
-const ESQUEMA = "pbimg";
+const SCHEME = "pbimg";
 
 let base: string | null = null;
-function raiz(): string {
+function protocolRoot(): string {
 	if (base === null) {
 		try {
-			base = convertFileSrc("", ESQUEMA);
+			base = convertFileSrc("", SCHEME);
 		} catch {
-			base = `${ESQUEMA}://localhost/`;
+			base = `${SCHEME}://localhost/`;
 		}
 		if (!base.endsWith("/")) base += "/";
 	}
@@ -25,23 +25,23 @@ function raiz(): string {
 }
 
 /** La raíz del protocolo (para las `@font-face` de los temas instalados). */
-export function raizProtocolo(): string {
-	return raiz();
+export function protocolRootUrl(): string {
+	return protocolRoot();
 }
 
 /** base64url sin relleno de un texto ASCII (el JSON de los parámetros). */
-function b64url(texto: string): string {
-	const bytes = new TextEncoder().encode(texto);
+function b64url(text: string): string {
+	const bytes = new TextEncoder().encode(text);
 	let bin = "";
 	for (const b of bytes) bin += String.fromCharCode(b);
 	return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /** Anchos que acepta el protocolo (el del trim, sin sangrado). */
-export const ANCHOS = [146, 244, 488, 672, 745, 1000] as const;
-export type AnchoMiniatura = (typeof ANCHOS)[number];
+export const WIDTHS = [146, 244, 488, 672, 745, 1000] as const;
+export type ThumbnailWidth = (typeof WIDTHS)[number];
 
-export const EDICION_NEUTRA: CardEdits = {
+export const NEUTRAL_EDITS: CardEdits = {
 	rotation: "r0",
 	crop: { zoom: 1, offsetX: 0, offsetY: 0 },
 	adjust: {
@@ -60,73 +60,73 @@ export const EDICION_NEUTRA: CardEdits = {
 };
 
 /** Parámetros de una miniatura a partir de los ajustes del deck. */
-export function parametros(
-	ajustes: PrintSettings,
-	edicion: CardEdits | null,
-	dorso: boolean,
-	sangradoMm: number,
+export function encodeParams(
+	settings: PrintSettings,
+	edits: CardEdits | null,
+	back: boolean,
+	bleedMm: number,
 ): PreviewParams {
 	return {
-		edits: edicion ?? EDICION_NEUTRA,
-		edge: ajustes.edgeDarkening,
-		back: dorso,
-		bleedMm: sangradoMm,
-		bleedMode: ajustes.bleedMode,
-		fillCorners: ajustes.fillCorners,
-		card: ajustes.cardSize,
+		edits: edits ?? NEUTRAL_EDITS,
+		edge: settings.edgeDarkening,
+		back: back,
+		bleedMm: bleedMm,
+		bleedMode: settings.bleedMode,
+		fillCorners: settings.fillCorners,
+		card: settings.cardSize,
 	};
 }
 
 /** URL de la miniatura procesada de un blob. */
-export function urlMiniatura(blob: string, p: PreviewParams, ancho: AnchoMiniatura): string {
-	return `${raiz()}r/${blob}/${b64url(JSON.stringify(p))}/${ancho}`;
+export function thumbnailUrl(blob: string, p: PreviewParams, width: ThumbnailWidth): string {
+	return `${protocolRoot()}r/${blob}/${b64url(JSON.stringify(p))}/${width}`;
 }
 
 /** URL de la miniatura de un resultado de búsqueda (la descarga Rust). */
-export function urlBusqueda(huella: string): string {
-	return `${raiz()}t/${huella}`;
+export function searchUrl(fingerprint: string): string {
+	return `${protocolRoot()}t/${fingerprint}`;
 }
 
 /** La vista previa de un diseño registrado en Rust (`design_register`). */
-export function urlDiseno(huella: string, ancho: AnchoMiniatura): string {
-	return `${raiz()}d/${huella}/${ancho}`;
+export function designUrl(fingerprint: string, width: ThumbnailWidth): string {
+	return `${protocolRoot()}d/${fingerprint}/${width}`;
 }
 
 /** Ese diseño sin la ilustración (`design_overlay`). */
-export function urlCapa(huella: string, ancho: AnchoMiniatura): string {
-	return `${raiz()}c/${huella}/${ancho}`;
+export function layerUrl(fingerprint: string, width: ThumbnailWidth): string {
+	return `${protocolRoot()}c/${fingerprint}/${width}`;
 }
 
 /** Lados de la ilustración reducida que acepta el protocolo. */
-export type LadoArte = 1000 | 2000;
+export type ArtSide = 1000 | 2000;
 
 /** Una ilustración del almacén reducida a `lado` px (el lado más largo). */
-export function urlArte(blob: string, lado: LadoArte): string {
-	return `${raiz()}b/${blob}/${lado}`;
+export function artUrl(blob: string, side: ArtSide): string {
+	return `${protocolRoot()}b/${blob}/${side}`;
 }
 
 /** Una imagen extra de un pack de marcos descargable (reverso, carta hecha…). */
-export function urlExtra(pack: string, indice: number): string {
-	return `${raiz()}x/${encodeURIComponent(pack)}/${indice}`;
+export function extraUrl(pack: string, index: number): string {
+	return `${protocolRoot()}x/${encodeURIComponent(pack)}/${index}`;
 }
 
 /** Anchos de las imágenes de la mesa (los de siempre y el del tapete). */
-export type AnchoMesa = AnchoMiniatura | 1920;
+export type TableWidth = ThumbnailWidth | 1920;
 
 /**
  * Una imagen de la mesa de juego (`src-tauri/src/mesa/imagenes.rs`): la de
  * una cara preparada (`propia`) o la de Scryfall sin retoques. La genérica
  * (el reverso de la app) no tiene URL: la pinta la pantalla.
  */
-export function urlMesa(
+export function tableUrl(
 	ref: import("@/bindings/ImageRef").ImageRef,
-	ancho: AnchoMesa,
+	width: TableWidth,
 ): string | null {
 	switch (ref.tipo) {
 		case "propia":
-			return `${raiz()}m/${ref.sha256}/${ancho}`;
+			return `${protocolRoot()}m/${ref.sha256}/${width}`;
 		case "scryfall":
-			return `${raiz()}m/s/${ref.id}/${ref.cara}/${ancho}`;
+			return `${protocolRoot()}m/s/${ref.id}/${ref.cara}/${width}`;
 		default:
 			return null;
 	}

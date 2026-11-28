@@ -15,41 +15,41 @@ import { call } from "@/lib/ipc";
  * cada vez), así que ninguna pantalla llama a `deck_save` por su cuenta.
  */
 
-export type EstadoGuardado = "saved" | "saving" | "dirty" | "error";
+export type SaveState = "saved" | "saving" | "dirty" | "error";
 
 /** Lo que se deshace: cartas, ajustes y reverso (no el texto de la lista). */
-type Instantanea = Pick<Deck, "cards" | "settings" | "defaultBack">;
+type Snapshot = Pick<Deck, "cards" | "settings" | "defaultBack">;
 
-const MAX_HISTORIAL = 100;
+const MAX_HISTORY = 100;
 
 type DeckStore = {
 	deck: Deck | null;
-	guardado: EstadoGuardado;
+	guardado: SaveState;
 	errorGuardado: unknown;
 	/** Versión que crece con cada cambio (el autoguardado la compara). */
 	version: number;
-	pasado: Instantanea[];
-	futuro: Instantanea[];
+	pasado: Snapshot[];
+	futuro: Snapshot[];
 
 	cargar: (deck: Deck) => void;
-	aplicar: (cambio: (d: Deck) => Partial<Deck>) => void;
+	aplicar: (change: (d: Deck) => Partial<Deck>) => void;
 	setCartas: (f: (c: DeckCard[]) => DeckCard[]) => void;
 	setAjustes: (f: (s: PrintSettings) => PrintSettings) => void;
 	/** Cambios que no se deshacen (nombre, texto de la lista). */
-	setSinHistorial: (cambio: Partial<Pick<Deck, "name" | "decklistText">>) => void;
+	setSinHistorial: (change: Partial<Pick<Deck, "name" | "decklistText">>) => void;
 	/**
 	 * Cambia cartas sin apuntarlo en el historial: para lo que no es un cambio
 	 * del usuario (miniaturas de diseño rehechas). Solo toca las cartas que
 	 * siguen siendo el mismo objeto que `antes` (si el usuario las cambió
 	 * entretanto, gana su cambio).
 	 */
-	refrescarCartas: (antes: DeckCard[], nuevas: DeckCard[]) => void;
+	refrescarCartas: (before: DeckCard[], fresh: DeckCard[]) => void;
 	deshacer: () => void;
 	rehacer: () => void;
-	_marcarGuardado: (estado: EstadoGuardado, error?: unknown) => void;
+	_marcarGuardado: (state: SaveState, error?: unknown) => void;
 };
 
-const instantanea = (d: Deck): Instantanea => ({
+const snapshot = (d: Deck): Snapshot => ({
 	cards: d.cards,
 	settings: d.settings,
 	defaultBack: d.defaultBack,
@@ -66,13 +66,13 @@ export const useDeck = create<DeckStore>((set, get) => ({
 	cargar: (deck) =>
 		set({ deck, guardado: "saved", errorGuardado: null, pasado: [], futuro: [], version: 0 }),
 
-	aplicar: (cambio) => {
-		const { deck, pasado, version } = get();
+	aplicar: (change) => {
+		const { deck, pasado: past, version } = get();
 		if (!deck) return;
-		const parche = cambio(deck);
+		const patch = change(deck);
 		set({
-			deck: { ...deck, ...parche },
-			pasado: [...pasado, instantanea(deck)].slice(-MAX_HISTORIAL),
+			deck: { ...deck, ...patch },
+			pasado: [...past, snapshot(deck)].slice(-MAX_HISTORY),
 			futuro: [],
 			guardado: "dirty",
 			version: version + 1,
@@ -82,55 +82,55 @@ export const useDeck = create<DeckStore>((set, get) => ({
 	setCartas: (f) => get().aplicar((d) => ({ cards: f(d.cards) })),
 	setAjustes: (f) => get().aplicar((d) => ({ settings: f(d.settings) })),
 
-	setSinHistorial: (cambio) => {
+	setSinHistorial: (change) => {
 		const { deck, version } = get();
 		if (!deck) return;
-		set({ deck: { ...deck, ...cambio }, guardado: "dirty", version: version + 1 });
+		set({ deck: { ...deck, ...change }, guardado: "dirty", version: version + 1 });
 	},
 
-	refrescarCartas: (antes, nuevas) => {
+	refrescarCartas: (before, fresh) => {
 		const { deck, version } = get();
-		if (!deck || nuevas.length === 0) return;
-		const previas = new Map(antes.map((c) => [c.id, c]));
-		const porId = new Map(nuevas.map((c) => [c.id, c]));
-		let cambiadas = 0;
+		if (!deck || fresh.length === 0) return;
+		const previousById = new Map(before.map((c) => [c.id, c]));
+		const byId = new Map(fresh.map((c) => [c.id, c]));
+		let changedCount = 0;
 		const cards = deck.cards.map((c) => {
-			const n = porId.get(c.id);
-			if (!n || previas.get(c.id) !== c) return c;
-			cambiadas++;
+			const n = byId.get(c.id);
+			if (!n || previousById.get(c.id) !== c) return c;
+			changedCount++;
 			return n;
 		});
-		if (cambiadas === 0) return;
+		if (changedCount === 0) return;
 		set({ deck: { ...deck, cards }, guardado: "dirty", version: version + 1 });
 	},
 
 	deshacer: () => {
-		const { deck, pasado, futuro, version } = get();
-		const anterior = pasado.at(-1);
-		if (!deck || !anterior) return;
+		const { deck, pasado: past, futuro: future, version } = get();
+		const previous = past.at(-1);
+		if (!deck || !previous) return;
 		set({
-			deck: { ...deck, ...anterior },
-			pasado: pasado.slice(0, -1),
-			futuro: [instantanea(deck), ...futuro],
+			deck: { ...deck, ...previous },
+			pasado: past.slice(0, -1),
+			futuro: [snapshot(deck), ...future],
 			guardado: "dirty",
 			version: version + 1,
 		});
 	},
 
 	rehacer: () => {
-		const { deck, pasado, futuro, version } = get();
-		const siguiente = futuro[0];
-		if (!deck || !siguiente) return;
+		const { deck, pasado: past, futuro: future, version } = get();
+		const nextNumber = future[0];
+		if (!deck || !nextNumber) return;
 		set({
-			deck: { ...deck, ...siguiente },
-			pasado: [...pasado, instantanea(deck)],
-			futuro: futuro.slice(1),
+			deck: { ...deck, ...nextNumber },
+			pasado: [...past, snapshot(deck)],
+			futuro: future.slice(1),
 			guardado: "dirty",
 			version: version + 1,
 		});
 	},
 
-	_marcarGuardado: (guardado, error) => set({ guardado, errorGuardado: error ?? null }),
+	_marcarGuardado: (saved, error) => set({ guardado: saved, errorGuardado: error ?? null }),
 }));
 
 /**
@@ -138,102 +138,102 @@ export const useDeck = create<DeckStore>((set, get) => ({
  * si llega otro cambio mientras guarda, al terminar se encadena el siguiente
  * con la última versión. Devuelve la función que lo para.
  */
-export function iniciarAutoguardado(retardoMs = 800): () => void {
-	let temporizador: ReturnType<typeof setTimeout> | null = null;
-	let enVuelo = false;
-	let pendiente = false;
+export function startAutosave(delayMs = 800): () => void {
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	let inFlight = false;
+	let pending = false;
 
-	const guardar = async () => {
-		const { deck, version, _marcarGuardado } = useDeck.getState();
+	const save = async () => {
+		const { deck, version, _marcarGuardado: _markSaved } = useDeck.getState();
 		if (!deck) return;
-		if (enVuelo) {
-			pendiente = true;
+		if (inFlight) {
+			pending = true;
 			return;
 		}
 		// Rust está reescribiendo este deck: se espera a que lo devuelva (y
 		// si al volver se recargó, ya no hay nada que guardar).
-		if (prestamo?.id === deck.id) {
-			programar();
+		if (loan?.id === deck.id) {
+			schedule();
 			return;
 		}
 		if (useDeck.getState().guardado === "saved") return;
-		enVuelo = true;
-		_marcarGuardado("saving");
-		let fin = () => {};
-		guardadoEnVuelo = new Promise<void>((r) => {
-			fin = r;
+		inFlight = true;
+		_markSaved("saving");
+		let finished = () => {};
+		saveInFlight = new Promise<void>((r) => {
+			finished = r;
 		});
 		try {
 			await call("deck_save", { deck });
 			// Si hubo cambios mientras guardaba, sigue sucio.
-			_marcarGuardado(useDeck.getState().version === version ? "saved" : "dirty");
+			_markSaved(useDeck.getState().version === version ? "saved" : "dirty");
 		} catch (e) {
-			_marcarGuardado("error", e);
+			_markSaved("error", e);
 		} finally {
-			enVuelo = false;
-			fin();
-			guardadoEnVuelo = null;
-			if (pendiente || useDeck.getState().guardado === "dirty") {
-				pendiente = false;
-				programar();
+			inFlight = false;
+			finished();
+			saveInFlight = null;
+			if (pending || useDeck.getState().guardado === "dirty") {
+				pending = false;
+				schedule();
 			}
 		}
 	};
 
-	const programar = () => {
-		if (temporizador) clearTimeout(temporizador);
-		temporizador = setTimeout(() => {
-			temporizador = null;
-			void guardar();
-		}, retardoMs);
+	const schedule = () => {
+		if (timer) clearTimeout(timer);
+		timer = setTimeout(() => {
+			timer = null;
+			void save();
+		}, delayMs);
 	};
 
-	const parar = useDeck.subscribe((s, antes) => {
-		if (s.version !== antes.version && s.guardado === "dirty") programar();
+	const stop = useDeck.subscribe((s, before) => {
+		if (s.version !== before.version && s.guardado === "dirty") schedule();
 	});
 
 	return () => {
-		parar();
-		if (temporizador) clearTimeout(temporizador);
+		stop();
+		if (timer) clearTimeout(timer);
 	};
 }
 
 /**
  * Abre el último deck usado o, si no hay (o ya no existe), crea uno nuevo.
  */
-export async function abrirDeckInicial(nombreNuevo: string): Promise<Deck> {
-	const ultimo = await call("app_setting_get", { key: "last_deck_id" });
+export async function openInitialDeck(newName: string): Promise<Deck> {
+	const last = await call("app_setting_get", { key: "last_deck_id" });
 	let deck: Deck | null = null;
-	if (ultimo) {
+	if (last) {
 		try {
-			deck = await call("deck_open", { id: ultimo });
+			deck = await call("deck_open", { id: last });
 		} catch {
 			deck = null;
 		}
 	}
-	if (!deck) deck = await call("deck_create", { name: nombreNuevo });
+	if (!deck) deck = await call("deck_create", { name: newName });
 	await call("app_setting_set", { key: "last_deck_id", value: deck.id });
 	useDeck.getState().cargar(deck);
 	return deck;
 }
 
 /** Guarda ya lo que haya pendiente (antes de cambiar de deck). */
-export async function guardarAhora(): Promise<void> {
-	const { deck, guardado, version, _marcarGuardado } = useDeck.getState();
-	if (!deck || guardado === "saved") return;
-	if (prestamo?.id === deck.id) {
+export async function saveNow(): Promise<void> {
+	const { deck, guardado: saved, version, _marcarGuardado: _markSaved } = useDeck.getState();
+	if (!deck || saved === "saved") return;
+	if (loan?.id === deck.id) {
 		// Mientras Rust lo reemplaza, lo de la pantalla ya no vale; mientras
 		// le completa las imágenes, se guarda mezclado con lo que ya bajó.
-		if (!prestamo.conservar) return;
-		const enRust = await call("deck_open", { id: deck.id });
-		const actual = useDeck.getState().deck ?? deck;
+		if (!loan.conservar) return;
+		const inRust = await call("deck_open", { id: deck.id });
+		const current = useDeck.getState().deck ?? deck;
 		await call("deck_save", {
-			deck: { ...actual, cards: mezclarCartas(prestamo.cartas, actual.cards, enRust.cards) },
+			deck: { ...current, cards: mergeCards(loan.cartas, current.cards, inRust.cards) },
 		});
 		return;
 	}
 	await call("deck_save", { deck });
-	if (useDeck.getState().version === version) _marcarGuardado("saved");
+	if (useDeck.getState().version === version) _markSaved("saved");
 }
 
 /**
@@ -242,7 +242,7 @@ export async function guardarAhora(): Promise<void> {
  * imágenes que faltan), el autoguardado de la pantalla lo pisaría con la
  * copia vieja. Mientras dura el préstamo no se guarda nada de la pantalla.
  */
-type Prestamo = {
+type Loan = {
 	id: string;
 	/** Completar: lo que la persona cambie entretanto se conserva. */
 	conservar: boolean;
@@ -251,29 +251,29 @@ type Prestamo = {
 	version: number;
 	veces: number;
 };
-let prestamo: Prestamo | null = null;
-let guardadoEnVuelo: Promise<void> | null = null;
+let loan: Loan | null = null;
+let saveInFlight: Promise<void> | null = null;
 /** La vuelta del último préstamo (volver a leer el deck), mientras dura. */
-let devolviendo: Promise<void> | null = null;
+let returning: Promise<void> | null = null;
 
 /** Lo que devuelve el préstamo: vuelve a leer el deck de Rust. */
-export type Devolver = () => Promise<void>;
+export type ReturnDeck = () => Promise<void>;
 
 /**
  * Las cartas tras el préstamo con `conservar`: la de Rust para las que la
  * persona no tocó (siguen siendo el mismo objeto que `antes`), la suya para
  * las demás.
  */
-export function mezclarCartas(
-	antes: DeckCard[],
-	actuales: DeckCard[],
-	deRust: DeckCard[],
+export function mergeCards(
+	before: DeckCard[],
+	currentCards: DeckCard[],
+	fromRust: DeckCard[],
 ): DeckCard[] {
-	const previas = new Map(antes.map((c) => [c.id, c]));
-	const porId = new Map(deRust.map((c) => [c.id, c]));
-	return actuales.map((c) => {
-		const r = porId.get(c.id);
-		return r && previas.get(c.id) === c ? r : c;
+	const previousById = new Map(before.map((c) => [c.id, c]));
+	const byId = new Map(fromRust.map((c) => [c.id, c]));
+	return currentCards.map((c) => {
+		const r = byId.get(c.id);
+		return r && previousById.get(c.id) === c ? r : c;
 	});
 }
 
@@ -284,52 +284,52 @@ export function mezclarCartas(
  * `conservar: false` (reemplazar) tira lo de la pantalla y carga lo de Rust
  * sin historial; `true` (completar) mezcla con `mezclarCartas`.
  */
-export async function prestarDeck(
+export async function lendDeck(
 	id: string,
-	{ conservar }: { conservar: boolean },
-): Promise<Devolver | null> {
-	while (devolviendo) await devolviendo;
+	{ conservar: keep }: { conservar: boolean },
+): Promise<ReturnDeck | null> {
+	while (returning) await returning;
 	if (useDeck.getState().deck?.id !== id) return null;
-	if (guardadoEnVuelo) await guardadoEnVuelo;
-	if (prestamo?.id === id && prestamo.veces > 0) {
-		prestamo.veces += 1;
-		prestamo.conservar &&= conservar;
+	if (saveInFlight) await saveInFlight;
+	if (loan?.id === id && loan.veces > 0) {
+		loan.veces += 1;
+		loan.conservar &&= keep;
 	} else {
-		await guardarAhora();
+		await saveNow();
 		const s = useDeck.getState();
 		if (s.deck?.id !== id) return null;
-		prestamo = { id, conservar, cartas: s.deck.cards, version: s.version, veces: 1 };
+		loan = { id, conservar: keep, cartas: s.deck.cards, version: s.version, veces: 1 };
 	}
-	const p = prestamo;
-	let devuelto = false;
+	const p = loan;
+	let returned = false;
 	return async () => {
-		if (devuelto || prestamo !== p) return;
-		devuelto = true;
+		if (returned || loan !== p) return;
+		returned = true;
 		p.veces -= 1;
 		if (p.veces > 0) return;
-		const vuelta = (async () => {
+		const returnJob = (async () => {
 			try {
 				if (useDeck.getState().deck?.id !== id) return;
-				const enRust = await call("deck_open", { id });
-				const ahora = useDeck.getState();
-				if (ahora.deck?.id !== id) return;
-				if (!p.conservar || ahora.version === p.version) ahora.cargar(enRust);
-				else ahora.refrescarCartas(p.cartas, enRust.cards);
+				const inRust = await call("deck_open", { id });
+				const now = useDeck.getState();
+				if (now.deck?.id !== id) return;
+				if (!p.conservar || now.version === p.version) now.cargar(inRust);
+				else now.refrescarCartas(p.cartas, inRust.cards);
 			} catch {
 				// Si ya no existe o no se puede leer, se queda lo de la pantalla.
 			} finally {
-				prestamo = null;
+				loan = null;
 			}
 		})();
-		devolviendo = vuelta;
-		await vuelta;
-		if (devolviendo === vuelta) devolviendo = null;
+		returning = returnJob;
+		await returnJob;
+		if (returning === returnJob) returning = null;
 	};
 }
 
 /** Abre otro deck de la biblioteca (guardando antes el actual). */
-export async function abrirDeck(id: string): Promise<Deck> {
-	await guardarAhora();
+export async function openDeck(id: string): Promise<Deck> {
+	await saveNow();
 	const deck = await call("deck_open", { id });
 	await call("app_setting_set", { key: "last_deck_id", value: deck.id });
 	useDeck.getState().cargar(deck);

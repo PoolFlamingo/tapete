@@ -1,10 +1,10 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
-import { DialogoAdaptable } from "@/components/dialogo-adaptable";
-import { Icono } from "@/components/icono";
+import { AdaptiveDialog } from "@/components/adaptive-dialog";
+import { Icon } from "@/components/icon";
+import { LanguagePicker } from "@/components/language-picker";
 import { useLang } from "@/components/language-provider";
-import { BarraSeccion, type EntradaSeccion, ListaSecciones } from "@/components/lista-secciones";
-import { SelectorIdioma } from "@/components/selector-idioma";
+import { SectionBar, type SectionEntry, SectionList } from "@/components/section-list";
 import {
 	Dialog,
 	DialogCuerpo,
@@ -12,14 +12,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { useFormato } from "@/lib/formato";
-import { volverConEscape } from "@/lib/seccion-movil";
-import { Actualizaciones, ReiniciarParaActualizar } from "./actualizaciones";
-import { Almacenamiento } from "./almacenamiento";
+import { useFormFactor } from "@/lib/form-factor";
+import { backOnEscape } from "@/lib/mobile-section";
 import { Appearance } from "./appearance";
-import { AjustesMarcos } from "./marcos";
-import { AjustesMesa } from "./mesa";
-import { NombresIdiomas } from "./nombres-idiomas";
+import { FramePackSettings } from "./frame-packs";
+import { LanguageNames } from "./language-names";
+import { StorageSettings } from "./storage";
+import { TableSettings } from "./table";
+import { RestartToUpdate, Updates } from "./updates";
 
 /** Ajustes de la app: idioma, actualizaciones, nombres en otros idiomas y apariencia. */
 export function SettingsDialog({
@@ -27,18 +27,18 @@ export function SettingsDialog({
 	onOpenChange,
 }: {
 	open: boolean;
-	onOpenChange: (abierto: boolean) => void;
+	onOpenChange: (isOpen: boolean) => void;
 }) {
 	const { t, lang, setLang } = useLang();
 	const version = useVersion();
-	const movil = useFormato().tamano === "movil";
+	const mobile = useFormFactor().tamano === "movil";
 	// En móvil, una lista que entra en cada sección (`null` = la lista).
-	const [seccion, setSeccion] = useState<string | null>(null);
+	const [section, setSection] = useState<string | null>(null);
 	useEffect(() => {
-		if (!open) setSeccion(null);
+		if (!open) setSection(null);
 	}, [open]);
 
-	const secciones: (EntradaSeccion & { cuerpo: ReactNode })[] = [
+	const sections: (SectionEntry & { cuerpo: ReactNode })[] = [
 		{
 			id: "idioma",
 			titulo: t("Idioma"),
@@ -46,10 +46,10 @@ export function SettingsDialog({
 			cuerpo: (
 				<div className="flex items-center justify-between gap-2.5 rounded-lg border p-2.5">
 					<span className="flex items-center gap-2 text-xs font-medium">
-						<Icono icon="lucide:languages" className="size-3.5" />
+						<Icon icon="lucide:languages" className="size-3.5" />
 						{t("Idioma")}
 					</span>
-					<SelectorIdioma valor={lang} onCambio={setLang} ariaLabel={t("Idioma")} />
+					<LanguagePicker valor={lang} onCambio={setLang} ariaLabel={t("Idioma")} />
 				</div>
 			),
 		},
@@ -57,13 +57,13 @@ export function SettingsDialog({
 			id: "actualizaciones",
 			titulo: t("Actualizaciones"),
 			icono: "lucide:refresh-cw",
-			cuerpo: <Actualizaciones />,
+			cuerpo: <Updates />,
 		},
 		{
 			id: "nombres",
 			titulo: t("Nombres en otros idiomas"),
 			icono: "lucide:globe",
-			cuerpo: <NombresIdiomas />,
+			cuerpo: <LanguageNames />,
 		},
 		{
 			id: "aspecto",
@@ -75,29 +75,29 @@ export function SettingsDialog({
 			id: "mesa",
 			titulo: t("Mesa de juego"),
 			icono: "lucide:swords",
-			cuerpo: <AjustesMesa fija={movil} />,
+			cuerpo: <TableSettings fija={mobile} />,
 		},
 		{
 			id: "marcos",
 			titulo: t("Packs de marcos"),
 			icono: "lucide:frame",
-			cuerpo: <AjustesMarcos />,
+			cuerpo: <FramePackSettings />,
 		},
 		{
 			id: "almacenamiento",
 			titulo: t("Almacenamiento"),
 			icono: "lucide:hard-drive",
-			cuerpo: <Almacenamiento />,
+			cuerpo: <StorageSettings />,
 		},
 	];
-	const abierta = movil ? secciones.find((s) => s.id === seccion) : undefined;
+	const isOpen = mobile ? sections.find((s) => s.id === section) : undefined;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogoAdaptable
+			<AdaptiveDialog
 				className="sm:max-w-3xl"
 				cambiosSinGuardar={false}
-				onEscapeKeyDown={volverConEscape(abierta !== undefined, () => setSeccion(null))}
+				onEscapeKeyDown={backOnEscape(isOpen !== undefined, () => setSection(null))}
 			>
 				<DialogHeader>
 					<DialogTitle>{t("Ajustes")}</DialogTitle>
@@ -110,7 +110,7 @@ export function SettingsDialog({
 							</span>
 						</span>
 						<span className="flex items-center gap-2">
-							<ReiniciarParaActualizar />
+							<RestartToUpdate />
 							{version && (
 								<span className="rounded-md border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
 									Tapete {version}
@@ -120,22 +120,22 @@ export function SettingsDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<DialogCuerpo>
-					{!movil ? (
+					{!mobile ? (
 						<div className="flex flex-col gap-4">
-							{secciones.map((s) => (
+							{sections.map((s) => (
 								<Fragment key={s.id}>{s.cuerpo}</Fragment>
 							))}
 						</div>
-					) : abierta ? (
+					) : isOpen ? (
 						<div className="flex flex-col gap-2.5">
-							<BarraSeccion titulo={abierta.titulo} onVolver={() => setSeccion(null)} />
-							{abierta.cuerpo}
+							<SectionBar titulo={isOpen.titulo} onVolver={() => setSection(null)} />
+							{isOpen.cuerpo}
 						</div>
 					) : (
-						<ListaSecciones secciones={secciones} onElegir={setSeccion} />
+						<SectionList secciones={sections} onElegir={setSection} />
 					)}
 				</DialogCuerpo>
-			</DialogoAdaptable>
+			</AdaptiveDialog>
 		</Dialog>
 	);
 }

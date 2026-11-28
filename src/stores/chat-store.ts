@@ -8,7 +8,7 @@ import type { QuickMessage } from "@/bindings/QuickMessage";
  * mensajes en sí salen del registro de la partida; esto es solo de pantalla
  * y nunca viaja (silenciar a alguien lo oculta solo para mí).
  */
-export type Bocadillo = {
+export type SpeechBubble = {
 	/** `seq` del evento: distingue un mensaje nuevo del anterior. */
 	seq: number;
 	texto: string | null;
@@ -16,13 +16,13 @@ export type Bocadillo = {
 };
 
 type ChatStore = {
-	bocadillos: Record<number, Bocadillo | undefined>;
+	bocadillos: Record<number, SpeechBubble | undefined>;
 	silenciados: PlayerId[];
 	sinLeer: number;
-	poner: (jugador: PlayerId, b: Bocadillo) => void;
+	poner: (player: PlayerId, b: SpeechBubble) => void;
 	/** Quita el bocadillo si sigue siendo ese mensaje (no uno más nuevo). */
-	quitar: (jugador: PlayerId, seq: number) => void;
-	alternarSilencio: (jugador: PlayerId) => void;
+	quitar: (player: PlayerId, seq: number) => void;
+	alternarSilencio: (player: PlayerId) => void;
 	sumarSinLeer: () => void;
 	marcarLeido: () => void;
 	limpiar: () => void;
@@ -32,18 +32,18 @@ export const useChat = create<ChatStore>((set) => ({
 	bocadillos: {},
 	silenciados: [],
 	sinLeer: 0,
-	poner: (jugador, b) => set((s) => ({ bocadillos: { ...s.bocadillos, [jugador]: b } })),
-	quitar: (jugador, seq) =>
+	poner: (player, b) => set((s) => ({ bocadillos: { ...s.bocadillos, [player]: b } })),
+	quitar: (player, seq) =>
 		set((s) =>
-			s.bocadillos[jugador]?.seq === seq
-				? { bocadillos: { ...s.bocadillos, [jugador]: undefined } }
+			s.bocadillos[player]?.seq === seq
+				? { bocadillos: { ...s.bocadillos, [player]: undefined } }
 				: s,
 		),
-	alternarSilencio: (jugador) =>
+	alternarSilencio: (player) =>
 		set((s) => ({
-			silenciados: s.silenciados.includes(jugador)
-				? s.silenciados.filter((x) => x !== jugador)
-				: [...s.silenciados, jugador],
+			silenciados: s.silenciados.includes(player)
+				? s.silenciados.filter((x) => x !== player)
+				: [...s.silenciados, player],
 		})),
 	sumarSinLeer: () => set((s) => ({ sinLeer: s.sinLeer + 1 })),
 	marcarLeido: () => set((s) => (s.sinLeer === 0 ? s : { sinLeer: 0 })),

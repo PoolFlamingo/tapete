@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copia a `src/assets/emoji/` los SVG de Noto Color Emoji que usa la interfaz.
 //
-//   node scripts/emoji-noto.mjs                       # las banderas de src/lib/idiomas.ts
+//   node scripts/emoji-noto.mjs                       # las banderas de src/lib/languages.ts
 //   node scripts/emoji-noto.mjs 😀 ✨                  # además, estos emoji
 //   node scripts/emoji-noto.mjs --desde <clon> …      # de un clon local, sin red
 //
@@ -46,13 +46,13 @@ const esBandera = (emoji) =>
 	[...emoji].every((c) => (c.codePointAt(0) ?? 0) >= 0x1f1e6 && (c.codePointAt(0) ?? 0) <= 0x1f1ff);
 
 async function paises() {
-	const js = ts.transpileModule(readFileSync(join(RAIZ, "src/lib/idiomas.ts"), "utf8"), {
+	const js = ts.transpileModule(readFileSync(join(RAIZ, "src/lib/languages.ts"), "utf8"), {
 		compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 	}).outputText;
-	const { IDIOMAS } = await import(
+	const { LANGUAGES } = await import(
 		`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`
 	);
-	return IDIOMAS.map((i) => i.pais);
+	return LANGUAGES.map((i) => i.pais);
 }
 
 async function leer(ruta, desde) {
@@ -70,12 +70,12 @@ async function main() {
 	const desde = i >= 0 ? args.splice(i, 2)[1] : null;
 	const emoji = [...(await paises()).map(bandera), ...args];
 	mkdirSync(DESTINO, { recursive: true });
-	const indice = join(DESTINO, "fuentes.json");
+	const indice = join(DESTINO, "sources.json");
 	const fuentes = existsSync(indice)
 		? JSON.parse(readFileSync(indice, "utf8"))
 		: { commit: COMMIT, ficheros: {} };
 	if (fuentes.commit !== COMMIT)
-		throw new Error(`fuentes.json es de otro commit (${fuentes.commit})`);
+		throw new Error(`sources.json es de otro commit (${fuentes.commit})`);
 	for (const e of emoji) {
 		const nombre = nombreNoto(e);
 		const ruta = esBandera(e) ? `third_party/region-flags/waved-svg/${nombre}` : `2D/svg/${nombre}`;

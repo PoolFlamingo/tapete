@@ -12,7 +12,7 @@ function Slider({
 	max = 100,
 	...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
-	const valores = Array.isArray(value)
+	const values = Array.isArray(value)
 		? value
 		: Array.isArray(defaultValue)
 			? defaultValue
@@ -36,7 +36,7 @@ function Slider({
 			>
 				<SliderPrimitive.Range data-slot="slider-range" className="absolute h-full bg-primary" />
 			</SliderPrimitive.Track>
-			{valores.map((_, i) => (
+			{values.map((_, i) => (
 				<SliderPrimitive.Thumb
 					data-slot="slider-thumb"
 					key={i}

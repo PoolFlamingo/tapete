@@ -6,19 +6,19 @@ import { cn } from "@/lib/utils";
  * Los hijos del `ScrollArea`, entregados por contexto al interior del
  * viewport. Ver `ScrollArea`, más abajo, para el porqué.
  */
-const HijosDelViewport = React.createContext<React.ReactNode>(null);
+const ViewportChildrenContext = React.createContext<React.ReactNode>(null);
 
-function ContenidoDelViewport() {
-	return <>{React.useContext(HijosDelViewport)}</>;
+function ViewportContent() {
+	return <>{React.useContext(ViewportChildrenContext)}</>;
 }
 
 /** Dos `style` con las mismas propiedades y los mismos valores. */
-function mismoEstilo(a: React.CSSProperties | undefined, b: React.CSSProperties | undefined) {
+function sameStyle(a: React.CSSProperties | undefined, b: React.CSSProperties | undefined) {
 	if (a === b) return true;
 	if (!a || !b) return false;
-	const claves = Object.keys(a) as (keyof React.CSSProperties)[];
-	if (claves.length !== Object.keys(b).length) return false;
-	return claves.every((k) => a[k] === b[k]);
+	const keys = Object.keys(a) as (keyof React.CSSProperties)[];
+	if (keys.length !== Object.keys(b).length) return false;
+	return keys.every((k) => a[k] === b[k]);
 }
 
 function ScrollArea({
@@ -76,9 +76,9 @@ function ScrollArea({
 	// cambian, se repinta ese hijo y no el viewport ni su `<style>`. Para que
 	// el `useMemo` aguante, el `style` se compara por valor —`Table` pasa un
 	// objeto nuevo en cada render— y la clase es una cadena.
-	const estiloRef = React.useRef(viewportStyle);
-	if (!mismoEstilo(estiloRef.current, viewportStyle)) estiloRef.current = viewportStyle;
-	const estiloViewport = estiloRef.current;
+	const styleRef = React.useRef(viewportStyle);
+	if (!sameStyle(styleRef.current, viewportStyle)) styleRef.current = viewportStyle;
+	const stableViewportStyle = styleRef.current;
 	// 🛑 `relative` en el viewport, y no es adorno (12/10/2026). Lo que va
 	// posicionado en absoluto dentro —los `<input>` ocultos que Radix pone junto
 	// a cada `Checkbox` de un formulario, por ejemplo— tomaba como referencia la
@@ -87,7 +87,7 @@ function ScrollArea({
 	// NVIDIA, el cuerpo del diálogo medía 1.188 px de contenido y 2.500 de
 	// scroll: un hueco vacío enorme debajo. Con el viewport como referencia, lo
 	// absoluto vive dentro de lo que se desplaza.
-	const claseViewport = cn(
+	const viewportClasses = cn(
 		"relative size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1",
 		viewportClassName,
 	);
@@ -96,13 +96,13 @@ function ScrollArea({
 			<ScrollAreaPrimitive.Viewport
 				ref={setViewportRef}
 				data-slot="scroll-area-viewport"
-				style={estiloViewport}
-				className={claseViewport}
+				style={stableViewportStyle}
+				className={viewportClasses}
 			>
-				<ContenidoDelViewport />
+				<ViewportContent />
 			</ScrollAreaPrimitive.Viewport>
 		),
-		[setViewportRef, estiloViewport, claseViewport],
+		[setViewportRef, stableViewportStyle, viewportClasses],
 	);
 
 	return (
@@ -112,7 +112,9 @@ function ScrollArea({
 			className={cn("relative", className)}
 			{...props}
 		>
-			<HijosDelViewport.Provider value={children}>{viewport}</HijosDelViewport.Provider>
+			<ViewportChildrenContext.Provider value={children}>
+				{viewport}
+			</ViewportChildrenContext.Provider>
 			{/* Las dos barras van AQUÍ, hermanas del viewport. Radix las esconde
           sola cuando no hay nada que desplazar en ese eje. Antes la
           horizontal la pasaba `Table` como hijo, y un hijo de `ScrollArea`

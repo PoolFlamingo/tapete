@@ -72,11 +72,11 @@ const SMOOTH_KEY = "proxybuilder.smoothScroll";
  * da `Number(null) === 0`, que es un número válido, y el valor de fábrica no
  * se aplicaba nunca (en judlex lo tapaba una migración de una sola vez).
  */
-function numeroGuardado(clave: string, defecto: number, valido: (n: number) => boolean): number {
-	const crudo = localStorage.getItem(clave);
-	if (crudo === null || crudo.trim() === "") return defecto;
-	const n = Number(crudo);
-	return Number.isFinite(n) && valido(n) ? n : defecto;
+function storedNumber(key: string, fallback: number, isValid: (n: number) => boolean): number {
+	const raw = localStorage.getItem(key);
+	if (raw === null || raw.trim() === "") return fallback;
+	const n = Number(raw);
+	return Number.isFinite(n) && isValid(n) ? n : fallback;
 }
 
 function prefersDark() {
@@ -92,7 +92,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		() => (localStorage.getItem(MODE_KEY) as Mode) || "dark",
 	);
 	const [scale, setScaleState] = useState<number>(() =>
-		numeroGuardado(SCALE_KEY, DEFAULT_SCALE, (s) => s > 0),
+		storedNumber(SCALE_KEY, DEFAULT_SCALE, (s) => s > 0),
 	);
 	const [skin, setSkinState] = useState<Skin>(
 		() => (localStorage.getItem(SKIN_KEY) as Skin) || "none",
@@ -104,13 +104,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		() => (localStorage.getItem(MATERIAL_KEY) as Material) || DEFAULT_MATERIAL,
 	);
 	const [blur, setBlurState] = useState<number>(() =>
-		numeroGuardado(BLUR_KEY, DEFAULT_BLUR, (n) => n >= 0),
+		storedNumber(BLUR_KEY, DEFAULT_BLUR, (n) => n >= 0),
 	);
 	const [noise, setNoiseState] = useState<number>(() =>
-		numeroGuardado(NOISE_KEY, DEFAULT_NOISE, (n) => n >= 0),
+		storedNumber(NOISE_KEY, DEFAULT_NOISE, (n) => n >= 0),
 	);
 	const [shadow, setShadowState] = useState<number>(() =>
-		numeroGuardado(SHADOW_KEY, DEFAULT_SHADOW, (n) => n >= 0 && n <= 4),
+		storedNumber(SHADOW_KEY, DEFAULT_SHADOW, (n) => n >= 0 && n <= 4),
 	);
 	const [fxSidebar, setFxSidebarState] = useState<boolean>(
 		() => localStorage.getItem(FXSIDEBAR_KEY) === "1",
@@ -150,9 +150,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 	// escala todo igual (Tailwind trabaja en rem) y la geometría sigue siendo
 	// correcta. MacUp no lo detectó porque no usa diálogos.
 	useEffect(() => {
-		const raiz = document.documentElement;
-		(raiz.style as CSSStyleDeclaration & { zoom?: string }).removeProperty("zoom");
-		raiz.style.fontSize = scale === 1 ? "" : `${Math.round(scale * 100)}%`;
+		const root = document.documentElement;
+		(root.style as CSSStyleDeclaration & { zoom?: string }).removeProperty("zoom");
+		root.style.fontSize = scale === 1 ? "" : `${Math.round(scale * 100)}%`;
 	}, [scale]);
 
 	/**
@@ -169,27 +169,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 	 * Lo que el usuario tenga elegido NO se borra: se guarda igual y vuelve en
 	 * cuanto elige otro tema. Aquí solo se deja de aplicar.
 	 */
-	const limpio = theme === "base";
+	const clean = theme === "base";
 
 	// Apply surface skin (Zeus / Hera) to <html>.
 	useEffect(() => {
 		const root = document.documentElement;
-		if (limpio || skin === "none") root.removeAttribute("data-skin");
+		if (clean || skin === "none") root.removeAttribute("data-skin");
 		else root.setAttribute("data-skin", skin);
-	}, [skin, limpio]);
+	}, [skin, clean]);
 
 	// Apply background + card material options to <html>.
 	useEffect(() => {
 		const root = document.documentElement;
-		if (limpio || bg === "none") root.removeAttribute("data-bg");
+		if (clean || bg === "none") root.removeAttribute("data-bg");
 		else root.setAttribute("data-bg", bg);
-	}, [bg, limpio]);
+	}, [bg, clean]);
 
 	useEffect(() => {
 		const root = document.documentElement;
-		if (limpio || material === "solid") root.removeAttribute("data-material");
+		if (clean || material === "solid") root.removeAttribute("data-material");
 		else root.setAttribute("data-material", material);
-	}, [material, limpio]);
+	}, [material, clean]);
 
 	// Blur strength + noise opacity as CSS vars (driven by the sliders).
 	useEffect(() => {
@@ -209,23 +209,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		];
 		document.documentElement.style.setProperty(
 			"--macup-shadow",
-			limpio ? "none" : (SHADOWS[shadow] ?? SHADOWS[2]),
+			clean ? "none" : (SHADOWS[shadow] ?? SHADOWS[2]),
 		);
-	}, [shadow, limpio]);
+	}, [shadow, clean]);
 
 	// Extend card effects (glass/matte) to the sidebar + header when enabled.
 	useEffect(() => {
 		const root = document.documentElement;
-		if (fxSidebar && !limpio) root.setAttribute("data-fx-sidebar", "1");
+		if (fxSidebar && !clean) root.setAttribute("data-fx-sidebar", "1");
 		else root.removeAttribute("data-fx-sidebar");
-	}, [fxSidebar, limpio]);
+	}, [fxSidebar, clean]);
 
 	// Filigrana (hairlines finas) sobre el skin Hera cuando se activa.
 	useEffect(() => {
 		const root = document.documentElement;
-		if (heraFiligree && !limpio) root.setAttribute("data-hera-filigree", "1");
+		if (heraFiligree && !clean) root.setAttribute("data-hera-filigree", "1");
 		else root.removeAttribute("data-hera-filigree");
-	}, [heraFiligree, limpio]);
+	}, [heraFiligree, clean]);
 
 	const value = useMemo<ThemeState>(
 		() => ({
