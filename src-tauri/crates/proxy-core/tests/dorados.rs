@@ -829,7 +829,7 @@ fn original_with_its_images() {
 fn free_fonts_by_eye() {
     let base = PathBuf::from(std::env::var("PB_GF").expect("PB_GF"));
     let catalog: serde_json::Value =
-        serde_json::from_str(include_str!("../../../assets/letras-libres.json")).unwrap();
+        serde_json::from_str(include_str!("../../../assets/free-fonts.json")).unwrap();
     let (pack, symbols, arts) = environment();
     let rec = Resources {
         pack: &pack,
@@ -837,9 +837,9 @@ fn free_fonts_by_eye() {
         images: &arts,
     };
     let mut engine = Engine::factory_default().unwrap();
-    for f in catalog["familias"].as_array().unwrap() {
-        for x in f["ficheros"].as_array().unwrap() {
-            let path = x["ruta"].as_str().unwrap();
+    for f in catalog["families"].as_array().unwrap() {
+        for x in f["files"].as_array().unwrap() {
+            let path = x["path"].as_str().unwrap();
             engine
                 .fonts
                 .load(std::fs::read(base.join(path)).unwrap())
@@ -847,7 +847,7 @@ fn free_fonts_by_eye() {
         }
     }
     let c = &cases()[0];
-    for f in catalog["familias"].as_array().unwrap() {
+    for f in catalog["families"].as_array().unwrap() {
         let family = f["familia"].as_str().unwrap();
         let mut col = collection();
         col.font_title = Some(family.into());

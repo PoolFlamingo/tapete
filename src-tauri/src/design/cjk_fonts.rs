@@ -1,6 +1,6 @@
 //! **Japanese, Korean and Chinese fonts** for the cards designed in those languages: Noto Sans JP,
 //! KR, SC and TC (OFL) from Google Fonts, from a fixed version of their repository and with the
-//! SHA-256 of each file (`assets/letras-cjk.json`). They weigh 10 to 18 MB each: they do not go in
+//! SHA-256 of each file (`assets/cjk-fonts.json`). They weigh 10 to 18 MB each: they do not go in
 //! the installer; they are downloaded the first time a deck picks one of those design languages (or
 //! from the "fonts missing" notice) and are saved in `<app data>/cjk-fonts/<code>.ttf`. Only the
 //! Sans: with the Serif it would be twice as much.
@@ -13,7 +13,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-const CATALOG: &str = include_str!("../../assets/letras-cjk.json");
+const CATALOG: &str = include_str!("../../assets/cjk-fonts.json");
 const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
 /// Cap on what is read from a response (the largest weighs 17.8 MB).
 const CAP: usize = 32 << 20;

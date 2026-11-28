@@ -664,7 +664,7 @@ struct PrintedFile {
 fn printed_types(lang: DesignLang) -> Option<&'static PrintedTypes> {
     static FILE: OnceLock<PrintedFile> = OnceLock::new();
     FILE.get_or_init(|| {
-        serde_json::from_str(include_str!("../../assets/tipos-impresos.json")).unwrap_or_default()
+        serde_json::from_str(include_str!("../../assets/printed-types.json")).unwrap_or_default()
     })
     .languages
     .get(lang.code())

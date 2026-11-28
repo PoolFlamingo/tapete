@@ -862,7 +862,7 @@ pub(crate) fn sparring_card_key(name: &str) -> String {
 }
 
 /// The card the sparring ghost reacts with. The ghost's cards
-/// go by name (`mesa/assets/sparring/cartas.json`): the first
+/// go by name (`mesa/assets/sparring/cards.json`): the first
 /// time it is searched in Scryfall and its id is remembered in `app_settings`
 /// (`table.sparring.<name>`).
 #[tauri::command]

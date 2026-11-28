@@ -38,7 +38,7 @@ const FONT_JA: &[u8] = include_bytes!("../assets/sello/sello-ja.ttf");
 const FONT_KO: &[u8] = include_bytes!("../assets/sello/sello-ko.ttf");
 const FONT_ZHS: &[u8] = include_bytes!("../assets/sello/sello-zhs.ttf");
 const FONT_ZHT: &[u8] = include_bytes!("../assets/sello/sello-zht.ttf");
-const TEXTS: &str = include_str!("../assets/sello/textos.json");
+const TEXTS: &str = include_str!("../assets/sello/texts.json");
 
 /// Montserrat's weight (variable; its default instance is 100, too thin for 5 pt on
 /// paper). The CJK subsets already come at this weight.

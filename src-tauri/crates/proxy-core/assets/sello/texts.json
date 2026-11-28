@@ -1,6 +1,6 @@
 {
-	"nota": "El sello de Tapete (plan Fase B). «carta»: lo que va en cada carta, en el idioma de la carta. «hoja»: la línea del margen de cada hoja del PDF, en el idioma de la app. Lo leen proxy-core (sello.rs) y scripts/sello-letras.py, que saca de aquí los caracteres de las letras CJK recortadas: si se cambia un texto en ja, ko, zhs o zht, hay que volver a pasar el script.",
-	"carta": {
+	"note": "The Tapete seal. `card`: what goes on each card, in the card's language. `sheet`: the margin line of each PDF sheet, in the app's language. Read by proxy-core (seal.rs) and scripts/sello-letras.py, which takes from here the characters of the trimmed CJK fonts: if a ja, ko, zhs or zht text changes, run the script again.",
+	"card": {
 		"es": "Tapete · No a la venta",
 		"en": "Tapete · Not for sale",
 		"fr": "Tapete · Ne peut être vendue",
@@ -17,7 +17,7 @@
 		"zhs": "Tapete · 非卖品",
 		"zht": "Tapete · 非賣品"
 	},
-	"hoja": {
+	"sheet": {
 		"es": "Hecho con Tapete · No a la venta",
 		"en": "Made with Tapete · Not for sale",
 		"fr": "Créé avec Tapete · Ne peut être vendu",

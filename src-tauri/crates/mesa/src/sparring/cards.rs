@@ -1,5 +1,5 @@
 //! **The ghost's cards**: about 120 real Commander interaction cards
-//! (`assets/sparring/cartas.json`), each with what it does, which card types it can
+//! (`assets/sparring/cards.json`), each with what it does, which card types it can
 //! respond to and what it costs. They go by name: the app looks up the image on Scryfall
 //! when showing it.
 
@@ -135,7 +135,7 @@ impl GhostCard {
 pub fn all() -> &'static [GhostCard] {
     static CARDS: OnceLock<Vec<GhostCard>> = OnceLock::new();
     CARDS.get_or_init(|| {
-        serde_json::from_str(include_str!("../../assets/sparring/cartas.json")).unwrap_or_default()
+        serde_json::from_str(include_str!("../../assets/sparring/cards.json")).unwrap_or_default()
     })
 }
 

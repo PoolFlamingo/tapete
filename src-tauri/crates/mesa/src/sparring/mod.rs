@@ -5,7 +5,7 @@
 //!   like everything else.
 //! - `reactions.rs`: when and how it reacts (`react`).
 //! - `threat.rs`: how much each card weighs as a threat.
-//! - `cards.rs`: the ghost's cards (`assets/sparring/cartas.json`).
+//! - `cards.rs`: the ghost's cards (`assets/sparring/cards.json`).
 //!
 //! The reaction arrives as `Change::Sparring` with `Actor::Table` (the app's session
 //! inserts it after each player event) and the player decides it with

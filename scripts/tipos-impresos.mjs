@@ -11,7 +11,7 @@
 // Artifact Creature") with the printed one ("Criatura artefacto legendaria"),
 // and each single subtype in English with the printed one. Among several forms
 // it keeps the most frequent one (the most recent on a tie). Writes
-// `src-tauri/crates/proxy-core/assets/tipos-impresos.json` and reports the types
+// `src-tauri/crates/proxy-core/assets/printed-types.json` and reports the types
 // and subtypes of the Scryfall catalogs that a language does not have.
 //
 // The languages without printed cards (ro, pl, nl, uk) are not here: for them
@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const OUTPUT = join(ROOT, "src-tauri/crates/proxy-core/assets/tipos-impresos.json");
+const OUTPUT = join(ROOT, "src-tauri/crates/proxy-core/assets/printed-types.json");
 const LANGUAGES = ["es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zhs", "zht"];
 const CATALOGS = [
 	"creature-types",
@@ -164,12 +164,12 @@ async function wholeLanguage(lang) {
 		Object.fromEntries(
 			[...m].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, winner(v)]),
 		);
-	return { tipos: sorted(types), subtipos: sorted(subtypes) };
+	return { types: sorted(types), subtypes: sorted(subtypes) };
 }
 
 const requested = process.argv.slice(2);
 const list = requested.length ? requested : LANGUAGES;
-let previous = { idiomas: {} };
+let previous = { languages: {} };
 try {
 	previous = JSON.parse(readFileSync(OUTPUT, "utf8"));
 } catch {}
@@ -180,14 +180,16 @@ for (const c of CATALOGS)
 const supertypes = (await request("https://api.scryfall.com/catalog/supertypes")).data;
 const cardTypes = (await request("https://api.scryfall.com/catalog/card-types")).data;
 
-const byLanguage = { ...previous.idiomas };
+const byLanguage = { ...previous.languages };
 
 /** Saved when each language finishes: if it is interrupted, what was downloaded is not lost. */
 function save() {
 	const output = {
-		fuente:
-			"Scryfall: tipo en inglés y tipo impreso de cada cara, por idioma (scripts/tipos-impresos.mjs)",
-		idiomas: Object.fromEntries(Object.entries(byLanguage).sort(([a], [b]) => a.localeCompare(b))),
+		source:
+			"Scryfall: English type and printed type of each face, by language (scripts/tipos-impresos.mjs)",
+		languages: Object.fromEntries(
+			Object.entries(byLanguage).sort(([a], [b]) => a.localeCompare(b)),
+		),
 	};
 	writeFileSync(OUTPUT, `${JSON.stringify(output, null, "\t")}\n`);
 }
@@ -206,10 +208,10 @@ for (let i = 0; i < list.length; i += 3) {
 for (const lang of list) {
 	const d = byLanguage[lang];
 	const missingTypes = [...supertypes, ...cardTypes].filter(
-		(t) => !d.tipos[t] && !Object.keys(d.tipos).some((k) => k.split(" ").includes(t)),
+		(t) => !d.types[t] && !Object.keys(d.types).some((k) => k.split(" ").includes(t)),
 	);
 	const all = [...catalogs.values()].flat();
-	const missingSubtypes = all.filter((s) => !d.subtipos[s]);
+	const missingSubtypes = all.filter((s) => !d.subtypes[s]);
 	console.error(
 		`${lang}: missing types ${missingTypes.join(", ") || "—"}; untranslated subtypes ${missingSubtypes.length}/${all.length}`,
 	);

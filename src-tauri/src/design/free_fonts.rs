@@ -14,7 +14,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::blobs::write_atomic;
 
-const CATALOG: &str = include_str!("../../assets/letras-libres.json");
+const CATALOG: &str = include_str!("../../assets/free-fonts.json");
 const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
 
 /// What a font is best suited for.
