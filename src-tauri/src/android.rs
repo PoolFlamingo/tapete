@@ -32,7 +32,7 @@ fn plugin(
 /// Comparte un fichero (ya escrito en la caché) con otra app: `ACTION_SEND`.
 #[cfg(target_os = "android")]
 pub fn compartir(app: &AppHandle, ruta: &Path, tipo: &str) -> AppResult<()> {
-    plugin(app).compartir(ruta, tipo).map_err(de_plugin)
+    plugin(app).share(ruta, tipo).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -59,7 +59,7 @@ fn de_camara(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
 /// hilo aparte.
 #[cfg(target_os = "android")]
 pub fn escaner_abrir(app: &AppHandle) -> AppResult<()> {
-    plugin(app).escaner_abrir().map_err(de_camara)
+    plugin(app).scanner_open().map_err(de_camara)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -69,7 +69,7 @@ pub fn escaner_abrir(_app: &AppHandle) -> AppResult<()> {
 
 #[cfg(target_os = "android")]
 pub fn escaner_cerrar(app: &AppHandle) -> AppResult<()> {
-    plugin(app).escaner_cerrar().map_err(de_plugin)
+    plugin(app).scanner_close().map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -80,7 +80,7 @@ pub fn escaner_cerrar(_app: &AppHandle) -> AppResult<()> {
 /// Enciende o apaga la linterna; `false` si la cámara no tiene.
 #[cfg(target_os = "android")]
 pub fn escaner_linterna(app: &AppHandle, si: bool) -> AppResult<bool> {
-    plugin(app).escaner_linterna(si).map_err(de_plugin)
+    plugin(app).scanner_torch(si).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -116,7 +116,7 @@ pub fn pantalla_encendida(app: &AppHandle, uso: UsoPantalla, si: bool) -> AppRes
 
 #[cfg(target_os = "android")]
 fn pantalla_sistema(app: &AppHandle, si: bool) -> AppResult<()> {
-    plugin(app).pantalla_encendida(si).map_err(de_plugin)
+    plugin(app).keep_screen_on(si).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -127,7 +127,7 @@ fn pantalla_sistema(_app: &AppHandle, _si: bool) -> AppResult<()> {
 /// Comparte un texto con otra app (el selector del sistema): `ACTION_SEND`.
 #[cfg(target_os = "android")]
 pub fn compartir_texto(app: &AppHandle, texto: &str) -> AppResult<()> {
-    plugin(app).compartir_texto(texto).map_err(de_plugin)
+    plugin(app).share_text(texto).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -138,7 +138,7 @@ pub fn compartir_texto(_app: &AppHandle, _texto: &str) -> AppResult<()> {
 /// Esconde o enseña las barras del sistema (pantalla completa de la mesa).
 #[cfg(target_os = "android")]
 pub fn pantalla_completa(app: &AppHandle, si: bool) -> AppResult<()> {
-    plugin(app).pantalla_completa(si).map_err(de_plugin)
+    plugin(app).fullscreen(si).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -201,7 +201,7 @@ fn multicast_sistema(_app: &AppHandle, _si: bool) -> AppResult<()> {
 /// `Unsupported` con `motivo: instalar_permiso` (la persona vuelve y repite).
 #[cfg(target_os = "android")]
 pub fn instalar_apk(app: &AppHandle, ruta: &Path) -> AppResult<()> {
-    match plugin(app).instalar_apk(ruta).map_err(de_plugin)? {
+    match plugin(app).install_apk(ruta).map_err(de_plugin)? {
         true => Ok(()),
         false => Err(AppError::new(ErrorCode::Unsupported).with("motivo", "instalar_permiso")),
     }
@@ -216,7 +216,7 @@ pub fn instalar_apk(_app: &AppHandle, _ruta: &Path) -> AppResult<()> {
 /// extensión, que la URI no siempre lleva.
 #[cfg(target_os = "android")]
 pub fn nombre_de_uri(app: &AppHandle, uri: &str) -> Option<String> {
-    plugin(app).nombre_de_uri(uri).ok().flatten()
+    plugin(app).uri_name(uri).ok().flatten()
 }
 
 #[cfg(not(target_os = "android"))]
@@ -228,7 +228,7 @@ pub fn nombre_de_uri(_app: &AppHandle, _uri: &str) -> Option<String> {
 /// Android y, si no hay, su marca y modelo; en escritorio, el del ordenador.
 #[cfg(target_os = "android")]
 pub fn nombre_equipo(app: &AppHandle) -> Option<String> {
-    plugin(app).nombre_equipo().ok().flatten()
+    plugin(app).device_name().ok().flatten()
 }
 
 #[cfg(not(target_os = "android"))]
@@ -248,7 +248,7 @@ fn sin_dominio(nombre: &str) -> Option<String> {
 /// la app cerrada no hay nada que avisar.
 #[cfg(target_os = "android")]
 pub fn avisos_amigos(app: &AppHandle, datos: Option<&Path>) -> AppResult<()> {
-    plugin(app).avisos_amigos(datos).map_err(de_plugin)
+    plugin(app).friend_checks(datos).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -262,7 +262,7 @@ pub fn avisos_amigos(_app: &AppHandle, _datos: Option<&Path>) -> AppResult<()> {
 #[cfg(target_os = "android")]
 pub fn aviso_amigo(app: &AppHandle, amigo: &str, titulo: &str, cuerpo: &str) -> AppResult<()> {
     plugin(app)
-        .aviso_amigo(amigo, titulo, cuerpo)
+        .friend_notification(amigo, titulo, cuerpo)
         .map_err(de_plugin)
 }
 
@@ -295,22 +295,22 @@ pub fn pedir_permiso_avisos(_app: &AppHandle) {}
 struct CofreAndroid(AppHandle);
 
 #[cfg(target_os = "android")]
-impl crate::red::identidad::Cofre for CofreAndroid {
-    fn sellar(&self, claro: &[u8]) -> AppResult<Vec<u8>> {
+impl crate::red::identity::Vault for CofreAndroid {
+    fn seal(&self, claro: &[u8]) -> AppResult<Vec<u8>> {
         use base64::Engine;
         let b = base64::engine::general_purpose::STANDARD;
         let s = plugin(&self.0)
-            .cofre_sellar(&b.encode(claro))
+            .vault_seal(&b.encode(claro))
             .map_err(de_plugin)?;
         b.decode(s)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
     }
 
-    fn abrir(&self, sellado: &[u8]) -> AppResult<Vec<u8>> {
+    fn open(&self, sellado: &[u8]) -> AppResult<Vec<u8>> {
         use base64::Engine;
         let b = base64::engine::general_purpose::STANDARD;
         let s = plugin(&self.0)
-            .cofre_abrir(&b.encode(sellado))
+            .vault_open(&b.encode(sellado))
             .map_err(de_plugin)?;
         b.decode(s)
             .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
@@ -320,12 +320,12 @@ impl crate::red::identidad::Cofre for CofreAndroid {
 /// Dónde guardar secretos en este sistema: en el escritorio, en ningún cofre (el
 /// fichero con permisos del usuario).
 #[cfg(target_os = "android")]
-pub fn cofre(app: &AppHandle) -> Option<Box<dyn crate::red::identidad::Cofre>> {
+pub fn cofre(app: &AppHandle) -> Option<Box<dyn crate::red::identity::Vault>> {
     Some(Box::new(CofreAndroid(app.clone())))
 }
 
 #[cfg(not(target_os = "android"))]
-pub fn cofre(_app: &AppHandle) -> Option<Box<dyn crate::red::identidad::Cofre>> {
+pub fn cofre(_app: &AppHandle) -> Option<Box<dyn crate::red::identity::Vault>> {
     None
 }
 
@@ -333,7 +333,7 @@ pub fn cofre(_app: &AppHandle) -> Option<Box<dyn crate::red::identidad::Cofre>> 
 /// el que arrancó la app) llegue a `f` como `content://`.
 #[cfg(target_os = "android")]
 pub fn al_abrir(app: &AppHandle, f: impl Fn(String) + Send + Sync + 'static) -> AppResult<()> {
-    plugin(app).al_abrir(f).map_err(de_plugin)
+    plugin(app).on_open(f).map_err(de_plugin)
 }
 
 #[cfg(not(target_os = "android"))]

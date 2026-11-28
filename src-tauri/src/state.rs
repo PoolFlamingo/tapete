@@ -44,15 +44,15 @@ pub struct AppState {
     /// Cuántas miniaturas se procesan a la vez (una por núcleo).
     pub renders: tokio::sync::Semaphore,
     /// La partida de la mesa de juego, si hay una abierta.
-    pub mesa: Mutex<Option<crate::mesa::sesion::Sesion>>,
+    pub mesa: Mutex<Option<crate::mesa::session::Session>>,
     /// La identidad y el nodo de la partida en red.
-    pub red: crate::red::Red,
+    pub red: crate::red::Net,
     /// Lo que ve esta app si mira una partida en red como espectador.
-    pub mirada: Mutex<Option<crate::red::mirada::Mirada>>,
+    pub mirada: Mutex<Option<crate::red::spectator::SpectatorView>>,
     /// Pasar decks a otro equipo: lo que hay en marcha (`pasar/`).
-    pub pasar: crate::pasar::Pasar,
+    pub pasar: crate::pasar::Transfer,
     /// Amigos y mensajes con el servidor de Tapete (`amigos/`).
-    pub amigos: crate::amigos::Amigos,
+    pub amigos: crate::amigos::Friends,
     /// Trabajos de resolución/exportación en marcha (la limpieza de imágenes
     /// no corre mientras haya alguno).
     trabajos: AtomicUsize,
@@ -66,7 +66,7 @@ impl AppState {
     /// Con el `cofre` donde guardar la clave de la identidad (Android).
     pub fn open_con(
         paths: Paths,
-        cofre: Option<&dyn crate::red::identidad::Cofre>,
+        cofre: Option<&dyn crate::red::identity::Vault>,
     ) -> AppResult<AppState> {
         std::fs::create_dir_all(&paths.data)?;
         std::fs::create_dir_all(&paths.cache)?;
@@ -76,7 +76,7 @@ impl AppState {
         let blobs = BlobStore::new(paths.data.join("blobs"));
         let diseno = crate::diseno::resources::DesignResources::open(&paths.data);
         let red =
-            crate::red::Red::nueva(crate::red::identidad::cargar_o_crear(&paths.data, cofre)?);
+            crate::red::Net::create(crate::red::identity::load_or_create(&paths.data, cofre)?);
         Ok(AppState {
             db,
             blobs,

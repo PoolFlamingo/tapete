@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { PaqueteLeido } from "@/bindings/PaqueteLeido";
+import type { ReadPackage } from "@/bindings/ReadPackage";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -49,7 +49,7 @@ export function DialogoImportar() {
 
 function Contenido({ ruta, onCerrar }: { ruta: string; onCerrar: () => void }) {
 	const { t, mensaje } = useLang();
-	const [leido, setLeido] = useState<PaqueteLeido | null>(null);
+	const [leido, setLeido] = useState<ReadPackage | null>(null);
 	const [fallo, setFallo] = useState<string | null>(null);
 	const [elegidos, setElegidos] = useState<Elegido[]>([]);
 	const [importando, setImportando] = useState(false);

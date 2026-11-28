@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { VistaRepeticion } from "@/bindings/VistaRepeticion";
+import type { ReplayView } from "@/bindings/ReplayView";
 
 /**
  * Si se está viendo una repetición (H3) y dónde va. Es la respuesta de Rust
@@ -7,7 +7,7 @@ import type { VistaRepeticion } from "@/bindings/VistaRepeticion";
  * repetición mientras haya una.
  */
 type Estado = {
-	activa: VistaRepeticion | null;
+	activa: ReplayView | null;
 	/**
 	 * Cuánto dura (ms) el desplazamiento de las cartas al pasar al siguiente
 	 * punto. Rust manda la partida entera de cada punto, sin el movimiento de
@@ -16,7 +16,7 @@ type Estado = {
 	animarMs: number;
 	/** Cuántos saltos sin animar van: las cartas vuelven a apuntar dónde están. */
 	saltos: number;
-	poner: (v: VistaRepeticion | null) => void;
+	poner: (v: ReplayView | null) => void;
 	animar: (ms: number) => void;
 };
 

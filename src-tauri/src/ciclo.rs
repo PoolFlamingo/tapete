@@ -35,9 +35,9 @@ pub fn evento(window: &Window, event: &WindowEvent) {
 #[cfg(mobile)]
 fn al_irse(app: &AppHandle) {
     if let Some(estado) = app.try_state::<AppState>() {
-        crate::commands::mesa::guardar_si_toca(&estado, true);
+        crate::commands::mesa::save_if_due(&estado, true);
         // En segundo plano no se llama al servidor de amigos (plan D1).
-        estado.amigos.segundo_plano(true);
+        estado.amigos.set_background(true);
     }
     let _ = app.emit("ciclo://pausa", ());
 }
@@ -46,12 +46,12 @@ fn al_irse(app: &AppHandle) {
 fn al_volver(app: &AppHandle) {
     let _ = app.emit("ciclo://vuelta", ());
     if let Some(estado) = app.try_state::<AppState>() {
-        estado.amigos.segundo_plano(false);
+        estado.amigos.set_background(false);
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Some(estado) = app.try_state::<AppState>() {
-            estado.red.cambio_de_red().await;
+            estado.red.network_changed().await;
         }
     });
 }

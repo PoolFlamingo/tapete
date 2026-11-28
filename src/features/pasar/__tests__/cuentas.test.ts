@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DeckRevisado } from "@/bindings/DeckRevisado";
-import type { EstadoReceptor } from "@/bindings/EstadoReceptor";
+import type { ReceiverState } from "@/bindings/ReceiverState";
+import type { ReviewedDeck } from "@/bindings/ReviewedDeck";
 import {
 	aDecisiones,
 	cuentaAtras,
@@ -20,7 +20,7 @@ import {
 	textoDeError,
 } from "../cuentas";
 
-function deck(nombre: string, proxies: boolean, conflicto = false): DeckRevisado {
+function deck(nombre: string, proxies: boolean, conflicto = false): ReviewedDeck {
 	return {
 		deck: {
 			nombre,
@@ -119,7 +119,7 @@ describe("textos y cuentas", () => {
 	});
 
 	it("sabe cuándo cerrar la pantalla cancelaría algo", () => {
-		const r = (fase: EstadoReceptor["fase"]) => ({ fase }) as EstadoReceptor;
+		const r = (fase: ReceiverState["fase"]) => ({ fase }) as ReceiverState;
 		expect(receptorEnCurso(r("esperando"))).toBe(false);
 		expect(receptorEnCurso(r("oferta"))).toBe(true);
 		expect(receptorEnCurso(r("terminado"))).toBe(false);

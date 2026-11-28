@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { EnSala } from "@/bindings/EnSala";
+import type { RoomMember } from "@/bindings/RoomMember";
 import { mismoOrden, sentados, sincronizarAsientos } from "../config-sala";
 
-const fila = (id: number, rol: "jugador" | "espectador", deck: string | null): EnSala => ({
+const fila = (id: number, rol: "jugador" | "espectador", deck: string | null): RoomMember => ({
 	id,
 	apodo: `J${id}`,
 	rol,

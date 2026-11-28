@@ -1,6 +1,6 @@
-import type { EstadoResultado } from "@/bindings/EstadoResultado";
-import type { InfoPaquete } from "@/bindings/InfoPaquete";
 import type { ModoPaquete } from "@/bindings/ModoPaquete";
+import type { OpStatus } from "@/bindings/OpStatus";
+import type { PackageInfo } from "@/bindings/PackageInfo";
 import type { ResultadoPasar } from "@/bindings/ResultadoPasar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -23,7 +23,7 @@ export function SelectorModo({
 }: {
 	modo: ModoPaquete;
 	onCambio: (m: ModoPaquete) => void;
-	info?: InfoPaquete;
+	info?: PackageInfo;
 	sinProxies: string;
 }) {
 	const { t, lang } = useLang();
@@ -63,7 +63,7 @@ export function SelectorModo({
 	);
 }
 
-const ICONO: Record<EstadoResultado, { icono: string; clase: string }> = {
+const ICONO: Record<OpStatus, { icono: string; clase: string }> = {
 	hecho: { icono: "lucide:check", clase: "text-emerald-500" },
 	rechazado: { icono: "lucide:minus", clase: "text-muted-foreground" },
 	fallo: { icono: "lucide:x", clase: "text-destructive" },

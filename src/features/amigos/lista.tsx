@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { AmigoVista } from "@/bindings/AmigoVista";
-import type { EstadoAmigos } from "@/bindings/EstadoAmigos";
-import type { SolicitudVista } from "@/bindings/SolicitudVista";
+import type { FriendsState } from "@/bindings/FriendsState";
+import type { FriendView } from "@/bindings/FriendView";
+import type { RequestView } from "@/bindings/RequestView";
 import { Confirmar } from "@/components/confirmar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -28,7 +28,7 @@ export function Lista({
 	onError,
 	onAviso,
 }: {
-	estado: EstadoAmigos;
+	estado: FriendsState;
 	onError: (e: unknown) => void;
 	onAviso: (texto: string) => void;
 }) {
@@ -293,7 +293,7 @@ export function Lista({
 	);
 }
 
-function FilaSolicitud({ s, children }: { s: SolicitudVista; children: React.ReactNode }) {
+function FilaSolicitud({ s, children }: { s: RequestView; children: React.ReactNode }) {
 	return (
 		<div className="flex items-center gap-2 rounded-lg border p-2">
 			<Icono icon="lucide:user-round" className="size-4 shrink-0 text-muted-foreground" />
@@ -303,7 +303,7 @@ function FilaSolicitud({ s, children }: { s: SolicitudVista; children: React.Rea
 	);
 }
 
-function FilaAmigo({ a }: { a: AmigoVista }) {
+function FilaAmigo({ a }: { a: FriendView }) {
 	const { t, lang } = useLang();
 	const visto = a.enLinea ? null : vistoHace(a.visto, localeDe(lang));
 	const escribe = useEscribiendo(a.clave);

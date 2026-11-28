@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import type { Ausente } from "@/bindings/Ausente";
-import type { Enlace } from "@/bindings/Enlace";
-import type { EnSala } from "@/bindings/EnSala";
-import type { PapelRed } from "@/bindings/PapelRed";
+import type { AbsentPlayer } from "@/bindings/AbsentPlayer";
+import type { NetRole } from "@/bindings/NetRole";
 import type { PlayerId } from "@/bindings/PlayerId";
+import type { PlayerLink } from "@/bindings/PlayerLink";
+import type { RoomMember } from "@/bindings/RoomMember";
 
 /** Cómo va la conexión con la partida en red (para el aviso de la mesa). */
 export type EstadoConexion = "conectada" | "reconectando" | "buscando" | "perdida";
@@ -12,7 +12,7 @@ export type EstadoConexion = "conectada" | "reconectando" | "buscando" | "perdid
 export type MayoriaRed = { activa: boolean; conectados: number; total: number };
 
 /** Un jugador que falta de la partida: desde hace `haceMs` cuando se supo, en `visto` (reloj de aquí). */
-export type AusenteVisto = Ausente & { visto: number };
+export type AusenteVisto = AbsentPlayer & { visto: number };
 
 /**
  * **La partida en red** en pantalla: el papel de esta app, el código para
@@ -21,9 +21,9 @@ export type AusenteVisto = Ausente & { visto: number };
  * (`red_estado` y los avisos `red://aviso`).
  */
 type RedStore = {
-	papel: PapelRed | null;
+	papel: NetRole | null;
 	codigo: string | null;
-	sala: EnSala[];
+	sala: RoomMember[];
 	empezada: boolean;
 	conexion: EstadoConexion;
 	/** El intento de reconexión en curso (1–5). */
@@ -34,7 +34,7 @@ type RedStore = {
 	 */
 	desfaseMs: number;
 	/** Cómo va el enlace de cada jugador con el anfitrión (RTT y camino). */
-	enlaces: Enlace[];
+	enlaces: PlayerLink[];
 	/** Los jugadores que no están conectados con el anfitrión (G8). */
 	ausentes: AusenteVisto[];
 	/** Con quién se prueba mientras se busca otro anfitrión (Fase K). */
@@ -59,7 +59,7 @@ const VACIA = {
 	conexion: "conectada" as const,
 	intento: 0,
 	desfaseMs: 0,
-	enlaces: [] as Enlace[],
+	enlaces: [] as PlayerLink[],
 	ausentes: [] as AusenteVisto[],
 	candidato: null as PlayerId | null,
 	mayoria: null as MayoriaRed | null,

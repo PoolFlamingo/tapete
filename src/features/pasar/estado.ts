@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { EquipoCerca } from "@/bindings/EquipoCerca";
-import type { EstadoEmisor } from "@/bindings/EstadoEmisor";
-import type { EstadoReceptor } from "@/bindings/EstadoReceptor";
+import type { ReceiverState } from "@/bindings/ReceiverState";
+import type { SenderState } from "@/bindings/SenderState";
 import { type Events, on } from "@/lib/ipc";
 
 /**
@@ -28,12 +28,12 @@ function useEventoRust<E extends keyof Events, T extends Events[E]>(evento: E): 
 }
 
 /** Lo que va de «Recibir». */
-export function useReceptor(): EstadoReceptor | null {
+export function useReceptor(): ReceiverState | null {
 	return useEventoRust("pasar://receptor");
 }
 
 /** Lo que va del envío en marcha. */
-export function useEmisor(): EstadoEmisor | null {
+export function useEmisor(): SenderState | null {
 	return useEventoRust("pasar://emisor");
 }
 

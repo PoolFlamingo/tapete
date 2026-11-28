@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { PlayerId } from "@/bindings/PlayerId";
-import type { VistaBanquillo } from "@/bindings/VistaBanquillo";
+import type { SideboardView } from "@/bindings/SideboardView";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -34,7 +34,7 @@ import {
 
 type Datos = { id: PlayerId; mazo: GrupoCartas[]; banquillo: GrupoCartas[] };
 
-const agrupado = (b: VistaBanquillo, id: PlayerId): Datos => ({
+const agrupado = (b: SideboardView, id: PlayerId): Datos => ({
 	id,
 	mazo: agrupar(b.mazo),
 	banquillo: agrupar(b.banquillo),

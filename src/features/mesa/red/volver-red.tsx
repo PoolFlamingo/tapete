@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { VueltaRed } from "@/bindings/VueltaRed";
+import type { RejoinInfo } from "@/bindings/RejoinInfo";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { volverARed } from "./conexion-red";
  */
 export function VolverARed() {
 	const { t, lang } = useLang();
-	const [vuelta, setVuelta] = useState<VueltaRed | null>(null);
+	const [vuelta, setVuelta] = useState<RejoinInfo | null>(null);
 	const enRed = useRed((s) => s.papel !== null);
 	const trabajo = useTrabajo((s) => s.actual !== null);
 	useEffect(() => {

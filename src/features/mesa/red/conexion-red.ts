@@ -1,9 +1,9 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { toast } from "sonner";
-import type { AvisoRed } from "@/bindings/AvisoRed";
-import type { ConfigMesa } from "@/bindings/ConfigMesa";
 import type { Format } from "@/bindings/Format";
-import type { PeticionUnion } from "@/bindings/PeticionUnion";
+import type { JoinRequest } from "@/bindings/JoinRequest";
+import type { NetNotice } from "@/bindings/NetNotice";
+import type { TableConfig } from "@/bindings/TableConfig";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { mensajeDeError } from "@/lib/errores";
 import { call } from "@/lib/ipc";
@@ -23,7 +23,7 @@ import { marcarArrastradas } from "../flip";
 let escucha: Promise<UnlistenFn> | null = null;
 
 export function escuchar(): Promise<UnlistenFn> {
-	escucha ??= listen<AvisoRed>("red://aviso", (e) => alAviso(e.payload));
+	escucha ??= listen<NetNotice>("red://aviso", (e) => alAviso(e.payload));
 	return escucha;
 }
 
@@ -48,7 +48,7 @@ export function escucharVuelta(): Promise<UnlistenFn> {
 	return escuchaVuelta;
 }
 
-function alAviso(a: AvisoRed) {
+function alAviso(a: NetNotice) {
 	const r = useRed.getState();
 	switch (a.tipo) {
 		case "sala":
@@ -199,7 +199,7 @@ export function cambiarDeckInvitado(
 }
 
 /** Se une con un código (prepara antes el deck, con su progreso). */
-export async function unirsePartida(peticion: PeticionUnion): Promise<boolean> {
+export async function unirsePartida(peticion: JoinRequest): Promise<boolean> {
 	await escuchar();
 	const ok = await conProgreso(
 		() => call("red_unirse", { peticion }),
@@ -228,7 +228,7 @@ export async function volverARed(): Promise<boolean> {
 }
 
 /** El anfitrión empieza con los de la sala; `invitados` son sus ids (`EnSala.id`) por asiento. */
-export async function empezarRed(config: ConfigMesa, invitados: number[]): Promise<boolean> {
+export async function empezarRed(config: TableConfig, invitados: number[]): Promise<boolean> {
 	const ok = await conRuleta(config, () =>
 		conProgreso(() => call("red_empezar", { config, invitados })),
 	);

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import type { Acabado } from "@/bindings/Acabado";
-import type { AspectoDados } from "@/bindings/AspectoDados";
+import type { DiceFinish } from "@/bindings/DiceFinish";
+import type { DiceLook } from "@/bindings/DiceLook";
+import type { DiceLookView } from "@/bindings/DiceLookView";
 import type { Metal } from "@/bindings/Metal";
-import type { VistaAspectoDados } from "@/bindings/VistaAspectoDados";
 import { call } from "@/lib/ipc";
 import { useMesa } from "@/stores/mesa-store";
 import { useRed } from "@/stores/red-store";
@@ -15,7 +15,7 @@ import { useRed } from "@/stores/red-store";
  * tres niveles. Solo es pintura: el resultado lo decide el motor.
  */
 
-export const ASPECTO_DE_FABRICA: AspectoDados = {
+export const ASPECTO_DE_FABRICA: DiceLook = {
 	color: null,
 	numeros: "#ffffff",
 	acabado: "liso",
@@ -24,9 +24,9 @@ export const ASPECTO_DE_FABRICA: AspectoDados = {
 };
 
 type Estado = {
-	vista: VistaAspectoDados | null;
+	vista: DiceLookView | null;
 	cargar: () => Promise<void>;
-	poner: (a: AspectoDados) => Promise<void>;
+	poner: (a: DiceLook) => Promise<void>;
 	/** Una imagen del equipo (o ninguna, con `null`). */
 	ponerImagen: (ruta: string | null) => Promise<void>;
 };
@@ -53,7 +53,7 @@ export type Estilo = {
 	numeros: string;
 	/** El trazo que rodea los números para que se lean sobre cualquier fondo. */
 	contorno: string;
-	acabado: Acabado;
+	acabado: DiceFinish;
 	/** La imagen propia (`data:` URL), que tapa el color y el acabado. */
 	imagen: string | null;
 	moneda: Metal;
@@ -143,11 +143,7 @@ export function useQuienTira(actor: number | null): { color: string; mia: boolea
  * (`useQuienTira`), y si no, el de fábrica con el color de quien tiró.
  * (En línea, cada jugador mandará el suyo.)
  */
-export function estiloDe(
-	vista: VistaAspectoDados | null,
-	colorJugador: string,
-	esMia: boolean,
-): Estilo {
+export function estiloDe(vista: DiceLookView | null, colorJugador: string, esMia: boolean): Estilo {
 	const a = esMia && vista ? vista.aspecto : ASPECTO_DE_FABRICA;
 	return {
 		color: a.color ?? colorJugador,

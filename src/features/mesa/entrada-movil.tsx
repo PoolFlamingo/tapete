@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
-import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
 import { Fila } from "@/components/campos";
 import { HojaMenu } from "@/components/hoja-menu";
 import { Icono } from "@/components/icono";
@@ -61,7 +61,7 @@ export function PanelEmpezarMovil({
 	formatos: { valor: Format; etiqueta: string }[];
 	onFormato: (f: Format) => void;
 	/** Las listas del deck elegido (`null`: sin deck o aún no han llegado). */
-	listas: ListasDeDeck | null;
+	listas: DeckGameLists | null;
 	listaId: string | null;
 	onLista: (id: string | null) => void;
 	pideLista: boolean;

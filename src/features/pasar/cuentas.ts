@@ -1,14 +1,14 @@
 import type { AppError } from "@/bindings/AppError";
 import type { DecisionPasar } from "@/bindings/DecisionPasar";
-import type { DeckRevisado } from "@/bindings/DeckRevisado";
 import type { EleccionPasar } from "@/bindings/EleccionPasar";
-import type { EstadoEmisor } from "@/bindings/EstadoEmisor";
-import type { EstadoReceptor } from "@/bindings/EstadoReceptor";
-import type { InfoPaquete } from "@/bindings/InfoPaquete";
-import type { MasReciente } from "@/bindings/MasReciente";
 import type { ModoPaquete } from "@/bindings/ModoPaquete";
+import type { Newer } from "@/bindings/Newer";
+import type { PackageInfo } from "@/bindings/PackageInfo";
 import type { ProgresoPasar } from "@/bindings/ProgresoPasar";
+import type { ReceiverState } from "@/bindings/ReceiverState";
 import type { ResolucionPasar } from "@/bindings/ResolucionPasar";
+import type { ReviewedDeck } from "@/bindings/ReviewedDeck";
+import type { SenderState } from "@/bindings/SenderState";
 import { paraTraducir } from "@/components/language-provider";
 
 /**
@@ -25,12 +25,12 @@ export type Elegido = {
 };
 
 /** Al llegar la oferta: todo «con proxies» (o el deck tal cual) y nada resuelto. */
-export function eleccionesIniciales(oferta: DeckRevisado[]): Elegido[] {
+export function eleccionesIniciales(oferta: ReviewedDeck[]): Elegido[] {
 	return oferta.map(() => ({ eleccion: "conProxies", resolucion: null }));
 }
 
 /** Los decks aceptados que ya existen aquí y aún no dicen qué hacer. */
-export function faltaResolver(oferta: DeckRevisado[], elegidos: Elegido[]): number[] {
+export function faltaResolver(oferta: ReviewedDeck[], elegidos: Elegido[]): number[] {
 	return oferta
 		.map((d, i) =>
 			d.conflicto && elegidos[i]?.eleccion !== "no" && !elegidos[i]?.resolucion ? i : -1,
@@ -44,12 +44,12 @@ export function quedaAlgo(elegidos: Elegido[]): boolean {
 }
 
 /** Se puede mandar la respuesta: algo aceptado y nada por resolver. */
-export function puedeResponder(oferta: DeckRevisado[], elegidos: Elegido[]): boolean {
+export function puedeResponder(oferta: ReviewedDeck[], elegidos: Elegido[]): boolean {
 	return elegidos.length === oferta.length && faltaResolver(oferta, elegidos).length === 0;
 }
 
 /** Lo que se manda a Rust. */
-export function aDecisiones(oferta: DeckRevisado[], elegidos: Elegido[]): DecisionPasar[] {
+export function aDecisiones(oferta: ReviewedDeck[], elegidos: Elegido[]): DecisionPasar[] {
 	return oferta.map((d, i) => {
 		const e = elegidos[i] ?? { eleccion: "no" as const, resolucion: null };
 		return {
@@ -61,7 +61,7 @@ export function aDecisiones(oferta: DeckRevisado[], elegidos: Elegido[]): Decisi
 }
 
 /** Los decks de aquí que se van a reemplazar (sus ids). */
-export function reemplazados(oferta: DeckRevisado[], elegidos: Elegido[]): string[] {
+export function reemplazados(oferta: ReviewedDeck[], elegidos: Elegido[]): string[] {
 	return oferta.flatMap((d, i) => {
 		const e = elegidos[i];
 		return d.conflicto && e && e.eleccion !== "no" && e.resolucion === "reemplazar"
@@ -71,12 +71,12 @@ export function reemplazados(oferta: DeckRevisado[], elegidos: Elegido[]): strin
 }
 
 /** «Solo cartas originales» solo tiene sentido si el deck trae proxies. */
-export function opcionesDe(d: DeckRevisado): EleccionPasar[] {
+export function opcionesDe(d: ReviewedDeck): EleccionPasar[] {
 	return d.deck.proxies ? ["conProxies", "soloOriginales", "no"] : ["conProxies", "no"];
 }
 
 /** Cuál de las dos copias es más reciente, para el aviso de «ya lo tienes». */
-export function quienEsMasReciente(m: MasReciente): "aqui" | "llega" | "igual" | "desconocido" {
+export function quienEsMasReciente(m: Newer): "aqui" | "llega" | "igual" | "desconocido" {
 	return m;
 }
 
@@ -92,7 +92,7 @@ export function pesar(bytes: number, locale = "es"): string {
 }
 
 /** Lo que pesa un paquete en este modo. */
-export function pesoDe(i: InfoPaquete | undefined, modo: ModoPaquete): number {
+export function pesoDe(i: PackageInfo | undefined, modo: ModoPaquete): number {
 	if (!i) return 0;
 	return modo === "optimizado"
 		? i.tamanoOptimizado
@@ -120,15 +120,15 @@ export function porcentaje(p: ProgresoPasar | null): number {
 }
 
 /** Hay un intercambio en curso que cerrar la pantalla cancelaría. */
-export function receptorEnCurso(e: EstadoReceptor | null): boolean {
+export function receptorEnCurso(e: ReceiverState | null): boolean {
 	return !!e && ["peticion", "conectado", "oferta", "recibiendo"].includes(e.fase);
 }
 
-export function receptorTerminado(e: EstadoReceptor | null): boolean {
+export function receptorTerminado(e: ReceiverState | null): boolean {
 	return !!e && ["terminado", "cancelado", "caducado", "error"].includes(e.fase);
 }
 
-export function emisorEnCurso(e: EstadoEmisor | null): boolean {
+export function emisorEnCurso(e: SenderState | null): boolean {
 	return !!e && !["terminado", "cancelado", "error"].includes(e.fase);
 }
 

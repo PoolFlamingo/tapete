@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { DestinoPasar } from "@/bindings/DestinoPasar";
-import type { EstadoEmisor } from "@/bindings/EstadoEmisor";
-import type { InfoPaquete } from "@/bindings/InfoPaquete";
 import type { ModoPaquete } from "@/bindings/ModoPaquete";
+import type { PackageInfo } from "@/bindings/PackageInfo";
+import type { SenderState } from "@/bindings/SenderState";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -50,10 +50,10 @@ export function PanelEnviar({
 	const decks = useBiblioteca((s) => s.decks);
 	const [ids, setIds] = useState<string[]>(idsIniciales);
 	const [modo, setModo] = useState<ModoPaquete>("optimizado");
-	const [info, setInfo] = useState<Record<string, InfoPaquete>>({});
+	const [info, setInfo] = useState<Record<string, PackageInfo>>({});
 	const [codigo, setCodigo] = useState("");
 	const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
-	const [primero, setPrimero] = useState<EstadoEmisor | null>(null);
+	const [primero, setPrimero] = useState<SenderState | null>(null);
 	const [enviando, setEnviando] = useState(false);
 	const [escaneando, setEscaneando] = useState(false);
 	const [hayEscaner, setHayEscaner] = useState(false);
@@ -61,7 +61,7 @@ export function PanelEnviar({
 	const evento = useEmisor();
 	// El último evento se queda en el hook: «Enviar más» lo aparta para volver
 	// a elegir, y el siguiente envío trae uno nuevo.
-	const [apartado, setApartado] = useState<EstadoEmisor | null>(null);
+	const [apartado, setApartado] = useState<SenderState | null>(null);
 	const emisor = (evento !== apartado ? evento : null) ?? primero;
 	const cerca = useCerca();
 
@@ -327,7 +327,7 @@ function VistaEmisor({
 	onCerrar,
 	onOtro,
 }: {
-	estado: EstadoEmisor;
+	estado: SenderState;
 	onCerrar: () => void;
 	onOtro: () => void;
 }) {

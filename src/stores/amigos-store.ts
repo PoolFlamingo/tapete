@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import type { AmigoVista } from "@/bindings/AmigoVista";
-import type { EstadoAmigos } from "@/bindings/EstadoAmigos";
+import type { FriendsState } from "@/bindings/FriendsState";
+import type { FriendView } from "@/bindings/FriendView";
 import { call, on } from "@/lib/ipc";
 
 /**
@@ -10,7 +10,7 @@ import { call, on } from "@/lib/ipc";
  * el código de una invitación que hay que llevar a «Unirse con un código».
  */
 type AmigosStore = {
-	estado: EstadoAmigos | null;
+	estado: FriendsState | null;
 	/** El diálogo de amigos está abierto. */
 	abierto: boolean;
 	/** La clave del amigo cuya conversación se ve (null: la lista). */
@@ -24,7 +24,7 @@ type AmigosStore = {
 	anadir: string | null;
 	/** Quién me está escribiendo: su clave → hasta cuándo se enseña (ms). */
 	escribiendo: Record<string, number>;
-	poner: (e: EstadoAmigos) => void;
+	poner: (e: FriendsState) => void;
 	abrir: (chat?: string | null) => void;
 	cerrar: () => void;
 	verChat: (clave: string | null) => void;
@@ -54,7 +54,7 @@ export const useAmigos = create<AmigosStore>((set) => ({
 export const ESCRIBIENDO_MS = 6000;
 
 /** El nombre con el que veo a un amigo: el que le puse yo o, si no, el suyo. */
-export function nombreAmigo(a: Pick<AmigoVista, "alias" | "apodo">): string {
+export function nombreAmigo(a: Pick<FriendView, "alias" | "apodo">): string {
 	return a.alias ?? a.apodo;
 }
 
@@ -81,7 +81,7 @@ function anotarEscribiendo(clave: string, hasta: number | null): void {
 }
 
 /** Lo que hay que mirar: mensajes sin leer y solicitudes recibidas. */
-export function pendientes(e: EstadoAmigos | null): number {
+export function pendientes(e: FriendsState | null): number {
 	if (!e?.activo) return 0;
 	return e.amigos.reduce((n, a) => n + a.sinLeer, 0) + e.recibidas.length;
 }

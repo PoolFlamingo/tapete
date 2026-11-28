@@ -6,374 +6,375 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use ts_rs::TS;
 
-use crate::amigos::avisar::{self, TextosAvisos};
-use crate::amigos::cifrado::{self, Carta, Contenido};
-use crate::amigos::sincronizar::{self, activo, estado_inicial, publicar};
-use crate::amigos::{ahora_ms, EstadoAmigos, ACTIVO, CODIGO, CURSOR, HOLA};
+use crate::amigos::encryption::{self, Content, Letter};
+use crate::amigos::notifications::{self, NoticeTexts};
+use crate::amigos::sync_now::{self, initial_state, is_active, publish};
+use crate::amigos::{now_ms, FriendsState, ACTIVE, CODE, CURSOR, HELLO};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::amigos::{self as almacen, Mensaje};
 use crate::store::settings;
 
-fn apagado() -> AppError {
+fn disabled() -> AppError {
     AppError::new(ErrorCode::InvalidInput).with("motivo", "amigos_apagado")
 }
 
-fn exigir_activo(st: &AppState) -> AppResult<()> {
-    if activo(st) {
+fn require_enabled(st: &AppState) -> AppResult<()> {
+    if is_active(st) {
         Ok(())
     } else {
-        Err(apagado())
+        Err(disabled())
     }
 }
 
 /// Lo último que se sabe (sin llamar al servidor).
 #[tauri::command]
-pub fn amigos_estado(state: State<'_, AppState>) -> EstadoAmigos {
-    let e = state.amigos.estado();
-    if e.activo || e.sincronizado.is_some() {
+pub fn friends_state(state: State<'_, AppState>) -> FriendsState {
+    let e = state.amigos.state();
+    if e.active || e.synced_at.is_some() {
         e
     } else {
-        estado_inicial(&state)
+        initial_state(&state)
     }
 }
 
 /// La persona acepta usar el servidor (D0): se presenta, sincroniza y arranca el bucle.
 #[tauri::command]
-pub async fn amigos_activar(app: AppHandle) -> AppResult<EstadoAmigos> {
+pub async fn friends_enable(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
-    settings::set(&st.db, ACTIVO, "1")?;
+    settings::set(&st.db, ACTIVE, "1")?;
     // Con la app cerrada, los avisos los da el sistema (D4b): el permiso se pide ahora, al
     // aceptar usar el servidor, y no antes.
     crate::android::pedir_permiso_avisos(&app);
-    sincronizar::arrancar(app.clone());
-    if let Err(e) = sincronizar::sincronizar(&app).await {
-        let mut actual = estado_inicial(&st);
-        actual.error = Some(e.clone());
-        publicar(&app, actual);
+    sync_now::start(app.clone());
+    if let Err(e) = sync_now::sync_now(&app).await {
+        let mut current = initial_state(&st);
+        current.error = Some(e.clone());
+        publish(&app, current);
         return Err(e);
     }
-    Ok(st.amigos.estado())
+    Ok(st.amigos.state())
 }
 
 /// Deja de usar el servidor. Con `borrar_servidor`, antes le pide que borre esta clave con sus
 /// amistades y mensajes; con `borrar_local`, borra también las conversaciones de este equipo.
 #[tauri::command]
-pub async fn amigos_desactivar(
+pub async fn friends_disable(
     app: AppHandle,
-    borrar_servidor: bool,
-    borrar_local: bool,
-) -> AppResult<EstadoAmigos> {
+    delete_server: bool,
+    delete_local: bool,
+) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
-    if borrar_servidor && activo(&st) {
-        let clave = st.red.clave();
-        match st.amigos.cliente()?.borrarme(&clave).await {
+    if delete_server && is_active(&st) {
+        let key = st.red.key();
+        match st.amigos.client()?.delete_me(&key).await {
             Ok(()) => {}
             // Ya no estaba: da igual.
             Err(e) if e.params.get("code").map(String::as_str) == Some("not_registered") => {}
             Err(e) => return Err(e),
         }
-        for k in [CODIGO, CURSOR, HOLA] {
+        for k in [CODE, CURSOR, HELLO] {
             settings::set(&st.db, k, "")?;
         }
     }
-    settings::set(&st.db, ACTIVO, "0")?;
+    settings::set(&st.db, ACTIVE, "0")?;
     // Cierra `/events`; la escucha ve que ya no está activo y se para.
-    st.amigos.cortar.notify_waiters();
+    st.amigos.cut_off.notify_waiters();
     if let Err(e) = crate::android::avisos_amigos(&app, None) {
         tracing::info!(codigo = ?e.code, "amigos: no se pudieron cancelar los avisos");
     }
-    if borrar_local {
+    if delete_local {
         almacen::borrar_todo(&st.db)?;
     }
-    st.amigos.ya();
-    let e = estado_inicial(&st);
-    publicar(&app, e.clone());
+    st.amigos.now_please();
+    let e = initial_state(&st);
+    publish(&app, e.clone());
     Ok(e)
 }
 
 /// Sincroniza ya (el botón de recargar, al abrir la pantalla de amigos).
 #[tauri::command]
-pub async fn amigos_sincronizar(app: AppHandle) -> AppResult<EstadoAmigos> {
+pub async fn friends_sync(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    sincronizar::sincronizar(&app).await?;
-    Ok(st.amigos.estado())
+    require_enabled(&st)?;
+    sync_now::sync_now(&app).await?;
+    Ok(st.amigos.state())
 }
 
 /// Pide amistad con un código (`TAP-XXXX-XXXX`). Devuelve `pending` o `accepted` (si el otro
 /// ya te la había pedido).
 #[tauri::command]
-pub async fn amigos_pedir(app: AppHandle, codigo: String) -> AppResult<String> {
+pub async fn friends_request(app: AppHandle, code: String) -> AppResult<String> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
+    require_enabled(&st)?;
     // Vale el código suelto o el enlace entero (pegado o leído de un QR).
-    let Some(codigo) = crate::enlace::codigo_amigo_pegado(&codigo) else {
+    let Some(code) = crate::enlace::codigo_amigo_pegado(&code) else {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "codigo"));
     };
     let r = st
         .amigos
-        .cliente()?
-        .pedir_amistad(&st.red.clave(), &codigo)
+        .client()?
+        .request_friend(&st.red.key(), &code)
         .await?;
-    st.amigos.ya();
+    st.amigos.now_please();
     Ok(r.status)
 }
 
 /// El QR de mi código de amigo: el enlace de la web, que cualquier cámara abre (y la app lee).
 #[tauri::command]
-pub fn amigos_qr(app: AppHandle) -> AppResult<Option<String>> {
+pub fn friends_qr(app: AppHandle) -> AppResult<Option<String>> {
     let st = app.state::<AppState>();
-    let Some(codigo) = sincronizar::estado_inicial(&st).codigo else {
+    let Some(code) = sync_now::initial_state(&st).code else {
         return Ok(None);
     };
-    crate::enlace::enlace_amigo(codigo)
-        .map(|e| crate::pasar::encontrar::qr_svg(&e))
+    crate::enlace::enlace_amigo(code)
+        .map(|e| crate::pasar::discover::qr_svg(&e))
         .transpose()
 }
 
 #[tauri::command]
-pub async fn amigos_responder(app: AppHandle, id: String, aceptar: bool) -> AppResult<()> {
+pub async fn friends_respond(app: AppHandle, id: String, accept: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
+    require_enabled(&st)?;
     st.amigos
-        .cliente()?
-        .responder(&st.red.clave(), &id, aceptar)
+        .client()?
+        .respond(&st.red.key(), &id, accept)
         .await?;
-    st.amigos.ya();
+    st.amigos.now_please();
     Ok(())
 }
 
 /// Quita a un amigo (y borra aquí la conversación).
 #[tauri::command]
-pub async fn amigos_quitar(app: AppHandle, clave: String) -> AppResult<()> {
+pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    st.amigos.cliente()?.quitar(&st.red.clave(), &clave).await?;
-    almacen::olvidar(&st.db, &clave)?;
-    st.amigos.ya();
+    require_enabled(&st)?;
+    st.amigos.client()?.remove(&st.red.key(), &key).await?;
+    almacen::olvidar(&st.db, &key)?;
+    st.amigos.now_please();
     Ok(())
 }
 
 /// Bloquea (quita la amistad y borra aquí la conversación) o desbloquea.
 #[tauri::command]
-pub async fn amigos_bloquear(app: AppHandle, clave: String, bloquear: bool) -> AppResult<()> {
+pub async fn friends_block(app: AppHandle, key: String, block: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
+    require_enabled(&st)?;
     st.amigos
-        .cliente()?
-        .bloquear(&st.red.clave(), &clave, bloquear)
+        .client()?
+        .block(&st.red.key(), &key, block)
         .await?;
-    if bloquear {
-        almacen::olvidar(&st.db, &clave)?;
+    if block {
+        almacen::olvidar(&st.db, &key)?;
     }
-    st.amigos.ya();
+    st.amigos.now_please();
     Ok(())
 }
 
 /// Denuncia (con motivo; nunca con mensajes salvo lo que la persona pegue en la nota).
 #[tauri::command]
-pub async fn amigos_denunciar(
+pub async fn friends_report(
     app: AppHandle,
-    clave: String,
-    motivo: String,
-    nota: Option<String>,
+    key: String,
+    reason: String,
+    note: Option<String>,
 ) -> AppResult<()> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    if !["spam", "abuse", "impersonation", "cheating", "other"].contains(&motivo.as_str()) {
+    require_enabled(&st)?;
+    if !["spam", "abuse", "impersonation", "cheating", "other"].contains(&reason.as_str()) {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "motivo"));
     }
-    let nota = nota
+    let note = note
         .map(|n| n.chars().take(2000).collect::<String>())
         .filter(|n| !n.trim().is_empty());
     st.amigos
-        .cliente()?
-        .denunciar(&st.red.clave(), &clave, &motivo, nota.as_deref())
+        .client()?
+        .report(&st.red.key(), &key, &reason, note.as_deref())
         .await
 }
 
 /// Un código de amigo nuevo (el viejo deja de valer).
 #[tauri::command]
-pub async fn amigos_nuevo_codigo(app: AppHandle) -> AppResult<String> {
+pub async fn friends_new_code(app: AppHandle) -> AppResult<String> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    let c = st.amigos.cliente()?.nuevo_codigo(&st.red.clave()).await?;
-    settings::set(&st.db, CODIGO, &c)?;
-    st.amigos.ya();
+    require_enabled(&st)?;
+    let c = st.amigos.client()?.new_code(&st.red.key()).await?;
+    settings::set(&st.db, CODE, &c)?;
+    st.amigos.now_please();
     Ok(c)
 }
 
 /// Lo que devuelve mandar: el mensaje tal como quedó y, si el servidor dijo que no, por qué.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
-pub struct Envio {
-    pub mensaje: Mensaje,
+pub struct SendResult {
+    #[serde(rename = "mensaje")]
+    pub message: Mensaje,
     pub error: Option<AppError>,
 }
 
-async fn mandar(app: &AppHandle, clave: &str, contenido: Contenido) -> AppResult<Envio> {
+async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult<SendResult> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    let amigo = st
+    require_enabled(&st)?;
+    let friend = st
         .amigos
-        .amigos
+        .friends
         .lock()
         .ok()
-        .and_then(|a| a.get(clave).cloned())
+        .and_then(|a| a.get(key).cloned())
         .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "not_friends"))?;
-    let yo = st.red.clave();
-    let carta = Carta {
-        contenido,
-        enviado: ahora_ms(),
+    let me = st.red.key();
+    let card = Letter {
+        content,
+        sent_at: now_ms(),
     };
     // Antes de guardarlo: que se pueda cifrar y quepa.
-    let para = cifrado::clave_de_amigo(
-        &amigo.key,
-        &amigo.encryption_key,
-        &amigo.encryption_key_signature,
+    let to = encryption::friend_key(
+        &friend.key,
+        &friend.encryption_key,
+        &friend.encryption_key_signature,
     )
     .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "bad_encryption_key"))?;
-    cifrado::cerrar(&yo, &para, &carta)?;
-    let mut id_cliente = [0u8; 16];
-    getrandom::fill(&mut id_cliente)
+    encryption::close(&me, &to, &card)?;
+    let mut client_id = [0u8; 16];
+    getrandom::fill(&mut client_id)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    let id_cliente = crate::amigos::firma::hex(&id_cliente);
-    let id = almacen::guardar_mio(&st.db, clave, &carta, &id_cliente, ahora_ms())?;
-    let error = sincronizar::mandar_guardado(&st, &yo, &amigo, &carta, &id_cliente)
+    let client_id = crate::amigos::signature::hex(&client_id);
+    let id = almacen::guardar_mio(&st.db, key, &card, &client_id, now_ms())?;
+    let error = sync_now::send_stored(&st, &me, &friend, &card, &client_id)
         .await
         .err();
-    let mensaje = almacen::mio(&st.db, id)?
+    let message = almacen::mio(&st.db, id)?
         .map(|(m, _)| m)
         .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detalle", "mensaje perdido"))?;
-    Ok(Envio { mensaje, error })
+    Ok(SendResult { message, error })
 }
 
 #[tauri::command]
-pub async fn amigos_mandar(app: AppHandle, clave: String, texto: String) -> AppResult<Envio> {
-    let texto = texto.trim().to_string();
-    if texto.is_empty() {
+pub async fn friends_send(app: AppHandle, key: String, text: String) -> AppResult<SendResult> {
+    let text = text.trim().to_string();
+    if text.is_empty() {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "vacio"));
     }
-    mandar(&app, &clave, Contenido::Texto { texto }).await
+    send_message(&app, &key, Content::Text { text }).await
 }
 
 /// Invita a una partida: manda el código directo que lleva solo el relé (`codigoMensaje`),
 /// nunca el del QR con las IP (plan D5).
 #[tauri::command]
-pub async fn amigos_invitar(app: AppHandle, clave: String, codigo: String) -> AppResult<Envio> {
+pub async fn friends_invite(app: AppHandle, key: String, code: String) -> AppResult<SendResult> {
     // Sin las IP del anfitrión, aunque la pantalla mande el código entero.
-    let codigo = crate::red::codigo::solo_rele(codigo.trim())?;
-    mandar(&app, &clave, Contenido::Invitacion { codigo }).await
+    let code = crate::red::code::relay_only(code.trim())?;
+    send_message(&app, &key, Content::Invitation { code }).await
 }
 
 /// Vuelve a mandar uno que falló (con el mismo `clientId`: el servidor no lo duplica).
 #[tauri::command]
-pub async fn amigos_reintentar(app: AppHandle, id: i64) -> AppResult<Envio> {
+pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
     let st = app.state::<AppState>();
-    exigir_activo(&st)?;
-    let (m, id_cliente) =
+    require_enabled(&st)?;
+    let (m, client_id) =
         almacen::mio(&st.db, id)?.ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
-    let amigo = st
+    let friend = st
         .amigos
-        .amigos
+        .friends
         .lock()
         .ok()
         .and_then(|a| a.get(&m.amigo).cloned())
         .ok_or_else(|| AppError::new(ErrorCode::Server).with("code", "not_friends"))?;
-    almacen::poner_estado(&st.db, &id_cliente, "pendiente")?;
-    let carta = Carta {
-        contenido: if m.tipo == "invitacion" {
-            Contenido::Invitacion { codigo: m.texto }
+    almacen::poner_estado(&st.db, &client_id, "pendiente")?;
+    let card = Letter {
+        content: if m.tipo == "invitacion" {
+            Content::Invitation { code: m.texto }
         } else {
-            Contenido::Texto { texto: m.texto }
+            Content::Text { text: m.texto }
         },
-        enviado: m.enviado,
+        sent_at: m.enviado,
     };
-    let error = sincronizar::mandar_guardado(&st, &st.red.clave(), &amigo, &carta, &id_cliente)
+    let error = sync_now::send_stored(&st, &st.red.key(), &friend, &card, &client_id)
         .await
         .err();
-    let mensaje = almacen::mio(&st.db, id)?
+    let message = almacen::mio(&st.db, id)?
         .map(|(m, _)| m)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
-    Ok(Envio { mensaje, error })
+    Ok(SendResult { message, error })
 }
 
 /// La conversación con un amigo (los últimos 50, o los 50 anteriores a `antes`).
 #[tauri::command]
-pub fn amigos_conversacion(
+pub fn friends_conversation(
     state: State<'_, AppState>,
-    clave: String,
-    antes: Option<i64>,
+    key: String,
+    before: Option<i64>,
 ) -> AppResult<Vec<Mensaje>> {
-    almacen::conversacion(&state.db, &clave, antes, 50)
+    almacen::conversacion(&state.db, &key, before, 50)
 }
 
 /// La conversación se ha visto: deja de contar como sin leer.
 #[tauri::command]
-pub fn amigos_leido(app: AppHandle, clave: String) -> AppResult<()> {
+pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
-    almacen::marcar_leido(&st.db, &clave)?;
-    let mut e = st.amigos.estado();
-    if let Some(a) = e.amigos.iter_mut().find(|a| a.clave == clave) {
-        a.sin_leer = 0;
+    almacen::marcar_leido(&st.db, &key)?;
+    let mut e = st.amigos.state();
+    if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
+        a.unread = 0;
     }
-    publicar(&app, e);
+    publish(&app, e);
     Ok(())
 }
 
 /// Se comprobó (o se retira) el número de seguridad. También quita el aviso de clave cambiada.
 #[tauri::command]
-pub fn amigos_verificar(app: AppHandle, clave: String, verificado: bool) -> AppResult<()> {
+pub fn friends_verify(app: AppHandle, key: String, verified: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
-    almacen::verificar(&st.db, &clave, verificado)?;
-    let mut e = st.amigos.estado();
-    if let Some(a) = e.amigos.iter_mut().find(|a| a.clave == clave) {
-        a.verificado = verificado;
-        a.clave_cambio = false;
+    almacen::verificar(&st.db, &key, verified)?;
+    let mut e = st.amigos.state();
+    if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
+        a.verified = verified;
+        a.key_changed = false;
     }
-    publicar(&app, e);
+    publish(&app, e);
     Ok(())
 }
 
 /// Pone (o quita, con vacío) el nombre con el que veo a un amigo y mi nota sobre él, solo en este
 /// equipo. Devuelve el estado con el cambio ya puesto.
 #[tauri::command]
-pub fn amigos_personal(
+pub fn friends_personal(
     app: AppHandle,
     st: State<'_, AppState>,
-    clave: String,
+    key: String,
     alias: String,
-    nota: String,
-) -> AppResult<EstadoAmigos> {
-    let queda = almacen::poner_personal(&st.db, &clave, &alias, &nota)?;
+    note: String,
+) -> AppResult<FriendsState> {
+    let stored = almacen::poner_personal(&st.db, &key, &alias, &note)?;
     // Para los avisos con la app cerrada (Android), que no leen la base de datos.
     if cfg!(target_os = "android") {
-        let todos = almacen::alias(&st.db)?;
-        if let Err(e) = crate::amigos::fondo::guardar_alias(&st.paths.data, &todos) {
+        let all = almacen::alias(&st.db)?;
+        if let Err(e) = crate::amigos::background::save_aliases(&st.paths.data, &all) {
             tracing::info!(codigo = ?e.code, "amigos: no se guardaron los nombres para los avisos");
         }
     }
-    let mut e = st.amigos.estado();
-    if let Some(a) = e.amigos.iter_mut().find(|a| a.clave == clave) {
-        a.alias = queda.alias;
-        a.nota = queda.nota;
+    let mut e = st.amigos.state();
+    if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
+        a.alias = stored.alias;
+        a.note = stored.nota;
     }
-    publicar(&app, e.clone());
+    publish(&app, e.clone());
     Ok(e)
 }
 
 /// «Estoy escribiendo» a un amigo: el servidor se lo pasa al momento si está conectado. La
 /// pantalla lo manda como mucho cada 3 s mientras se escribe; un fallo no importa.
 #[tauri::command]
-pub async fn amigos_escribiendo(app: AppHandle, clave: String) {
+pub async fn friends_typing(app: AppHandle, key: String) {
     let st = app.state::<AppState>();
-    if !activo(&st) {
+    if !is_active(&st) {
         return;
     }
-    let yo = st.red.clave();
-    if let Ok(c) = st.amigos.cliente() {
-        if let Err(e) = c.escribiendo(&yo, &clave).await {
+    let me = st.red.key();
+    if let Ok(c) = st.amigos.client() {
+        if let Err(e) = c.typing(&me, &key).await {
             tracing::debug!(codigo = ?e.code, "amigos: no se pudo avisar de que se escribe");
         }
     }
@@ -381,28 +382,28 @@ pub async fn amigos_escribiendo(app: AppHandle, clave: String) {
 
 /// El ritmo de `sync`: cada 10 s con un chat abierto, cada 60 s si no.
 #[tauri::command]
-pub fn amigos_ritmo(state: State<'_, AppState>, chat_abierto: bool) {
-    state.amigos.ritmo(chat_abierto);
+pub fn friends_pace(state: State<'_, AppState>, chat_open: bool) {
+    state.amigos.pace(chat_open);
 }
 
 /// Los textos de los avisos del sistema, ya traducidos (Rust no escribe prosa).
 #[tauri::command]
-pub fn amigos_textos(st: State<'_, AppState>, textos: TextosAvisos) {
+pub fn friends_texts(st: State<'_, AppState>, texts: NoticeTexts) {
     // También para los avisos con la app cerrada (`amigos::fondo`), que no tienen la pantalla.
     if cfg!(target_os = "android") {
-        if let Err(e) = crate::amigos::fondo::guardar_textos(&st.paths.data, &textos) {
+        if let Err(e) = crate::amigos::background::save_texts(&st.paths.data, &texts) {
             tracing::info!(codigo = ?e.code, "amigos: no se guardaron los textos de los avisos");
         }
     }
-    avisar::poner_textos(textos);
+    notifications::set_texts(texts);
 }
 
 /// La política de privacidad del servidor, en el navegador del sistema (la vista web no sale a
 /// internet). La enlaza la pantalla de consentimiento (D0).
 #[tauri::command]
-pub fn amigos_privacidad(app: AppHandle) -> AppResult<()> {
+pub fn friends_privacy(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let url = format!("{}/privacy", crate::amigos::cliente::base());
+    let url = format!("{}/privacy", crate::amigos::client::base());
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))

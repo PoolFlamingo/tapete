@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CardId } from "@/bindings/CardId";
+import type { CardRules } from "@/bindings/CardRules";
 import type { PtRow } from "@/bindings/PtRow";
-import type { ReglasCarta } from "@/bindings/ReglasCarta";
 import { CampoNumero, FilaInterruptor } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -570,7 +570,7 @@ export function InspeccionDialog() {
 	const { t, mensaje } = useLang();
 	const id = useMesa((s) => s.inspeccion);
 	const c = useMesa((s) => (s.inspeccion !== null ? s.cartas[s.inspeccion] : undefined));
-	const [reglas, setReglas] = useState<ReglasCarta | null>(null);
+	const [reglas, setReglas] = useState<CardRules | null>(null);
 	useEffect(() => {
 		setReglas(null);
 		if (id === null) return;

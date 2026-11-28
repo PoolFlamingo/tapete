@@ -1,6 +1,6 @@
-import type { ConfigMesa } from "@/bindings/ConfigMesa";
 import type { Format } from "@/bindings/Format";
-import type { JugadorMesa } from "@/bindings/JugadorMesa";
+import type { TableConfig } from "@/bindings/TableConfig";
+import type { TablePlayer } from "@/bindings/TablePlayer";
 import type { Team } from "@/bindings/Team";
 import type { Variants } from "@/bindings/Variants";
 import { COLOR_CONTRA_ARCHIENEMIGO, COLORES_EQUIPO, COLORES_JUGADOR } from "./colores";
@@ -141,12 +141,12 @@ export function construirConfig(
 	a: AjustesLocal,
 	nombre: NombreDeEquipo,
 	heroes?: string,
-): ConfigMesa {
+): TableConfig {
 	const variantes = variantesDe(a, asientos.length);
 	const opciones = opcionesDeFabrica(a.formato, asientos.length, variantes.equipos);
 	const porEquipos = a.modo === "equipos";
 	const archienemigo = variantes.archenemy;
-	const jugadores: JugadorMesa[] = asientos.map((s, i) => ({
+	const jugadores: TablePlayer[] = asientos.map((s, i) => ({
 		deckId: s.deckId,
 		nombre: s.nombre.trim(),
 		color: COLORES_JUGADOR[i % COLORES_JUGADOR.length],

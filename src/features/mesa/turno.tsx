@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { PapelRed } from "@/bindings/PapelRed";
+import type { NetRole } from "@/bindings/NetRole";
 import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
 import { type Mesa, tableroDe, useMesa } from "@/stores/mesa-store";
@@ -26,7 +26,7 @@ export type QuienJuega = {
  */
 export function quienJuega(
 	m: Pick<Mesa, "general" | "jugadores" | "asientos" | "yo">,
-	papel: PapelRed | null,
+	papel: NetRole | null,
 ): QuienJuega | null {
 	const g = m.general;
 	if (!g || m.asientos.length < 2 || g.fin != null) return null;

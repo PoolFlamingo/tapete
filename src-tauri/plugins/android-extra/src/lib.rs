@@ -24,9 +24,9 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::Runtime;
 
 #[cfg(target_os = "android")]
-mod movil;
+mod mobile;
 #[cfg(target_os = "android")]
-pub use movil::AndroidExtra;
+pub use mobile::AndroidExtra;
 
 /// Registra el plugin. En Android carga el Kotlin y deja `AndroidExtra` en el
 /// estado de la app.
@@ -37,8 +37,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     {
         constructor = constructor.setup(|app, api| {
             use tauri::Manager;
-            let handle = api.register_android_plugin(movil::IDENTIFICADOR, "AndroidExtraPlugin")?;
-            app.manage(AndroidExtra::nuevo(handle));
+            let handle = api.register_android_plugin(mobile::IDENTIFIER, "AndroidExtraPlugin")?;
+            app.manage(AndroidExtra::create(handle));
             Ok(())
         });
     }

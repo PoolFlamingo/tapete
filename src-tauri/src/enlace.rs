@@ -161,7 +161,7 @@ pub fn enlace_pendiente(_state: tauri::State<'_, AppState>) -> Option<EnlaceEntr
 /// anfitrión (solo el relé), como en las invitaciones a amigos.
 #[tauri::command]
 pub fn enlace_invitacion(codigo: String) -> crate::error::AppResult<String> {
-    let solo = crate::red::codigo::solo_rele(codigo.trim())?;
+    let solo = crate::red::code::relay_only(codigo.trim())?;
     Ok(format!("{WEB}/join/{solo}"))
 }
 

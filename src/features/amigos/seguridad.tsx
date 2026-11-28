@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AmigoVista } from "@/bindings/AmigoVista";
+import type { FriendView } from "@/bindings/FriendView";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { paraTraducir, useLang } from "@/components/language-provider";
@@ -24,7 +24,7 @@ export function Seguridad({
 	abierto,
 	onCerrar,
 }: {
-	amigo: AmigoVista;
+	amigo: FriendView;
 	abierto: boolean;
 	onCerrar: () => void;
 }) {
@@ -87,7 +87,7 @@ export function Denunciar({
 	onCerrar,
 	onError,
 }: {
-	amigo: AmigoVista;
+	amigo: FriendView;
 	abierto: boolean;
 	onCerrar: () => void;
 	onError: (e: unknown) => void;

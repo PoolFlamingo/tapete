@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { CartaBanquillo } from "@/bindings/CartaBanquillo";
-import type { VistaEncuentro } from "@/bindings/VistaEncuentro";
+import type { MatchView } from "@/bindings/MatchView";
+import type { SideboardCard } from "@/bindings/SideboardCard";
 import { call } from "@/lib/ipc";
 import { useMesa } from "@/stores/mesa-store";
 
@@ -23,7 +23,7 @@ export type CambioDeJugador = { sale: Cuantas; entra: Cuantas };
 export const SIN_CAMBIOS: CambioDeJugador = { sale: {}, entra: {} };
 
 /** Junta las cartas de igual nombre, en el orden en que llegan. */
-export function agrupar(cartas: CartaBanquillo[]): GrupoCartas[] {
+export function agrupar(cartas: SideboardCard[]): GrupoCartas[] {
 	const por = new Map<string, GrupoCartas>();
 	for (const c of cartas) {
 		const g = por.get(c.nombre);
@@ -59,9 +59,9 @@ export function hayCambio(c: CambioDeJugador): boolean {
 }
 
 /** Cómo va la partida y el encuentro, al día: cambia al terminar y al empezar la siguiente partida. */
-export function useEncuentro(): VistaEncuentro | null {
+export function useEncuentro(): MatchView | null {
 	const fin = useMesa((s) => s.general?.fin ?? null);
-	const [v, setV] = useState<VistaEncuentro | null>(null);
+	const [v, setV] = useState<MatchView | null>(null);
 	useEffect(() => {
 		let vivo = true;
 		call("mesa_encuentro")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Hito } from "@/bindings/Hito";
+import type { Milestone } from "@/bindings/Milestone";
 import {
 	duracionMovimiento,
 	ESPERA_MAXIMA_MS,
@@ -10,7 +10,7 @@ import {
 	pausaEntre,
 } from "../cuentas-repeticion";
 
-const hito = (pos: number): Hito => ({ pos, turno: pos, ronda: 1, activo: 0, tMs: 0 });
+const hito = (pos: number): Milestone => ({ pos, turno: pos, ronda: 1, activo: 0, tMs: 0 });
 const hitos = [hito(4), hito(10), hito(17)];
 
 describe("hitoAnterior y hitoSiguiente", () => {

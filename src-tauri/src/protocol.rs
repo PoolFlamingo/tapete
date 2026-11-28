@@ -64,7 +64,7 @@ pub enum Route {
     },
     /// Una imagen de la mesa de juego.
     Table {
-        image: crate::mesa::imagenes::ImagenMesa,
+        image: crate::mesa::images::TableImage,
         width: u32,
     },
 }
@@ -142,14 +142,14 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 index: n.parse().map_err(|_| RouteError::Malformed)?,
             })
         }
-        ["m", "s", id, face, width] if crate::mesa::imagenes::es_id_scryfall(id) => {
+        ["m", "s", id, face, width] if crate::mesa::images::is_scryfall_id(id) => {
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
             let face: u8 = face.parse().map_err(|_| RouteError::Malformed)?;
             if !TABLE_WIDTHS.contains(&width) || face > 1 {
                 return Err(RouteError::Malformed);
             }
             Ok(Route::Table {
-                image: crate::mesa::imagenes::ImagenMesa::Scryfall((*id).to_string(), face),
+                image: crate::mesa::images::TableImage::Scryfall((*id).to_string(), face),
                 width,
             })
         }
@@ -159,7 +159,7 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 return Err(RouteError::Malformed);
             }
             Ok(Route::Table {
-                image: crate::mesa::imagenes::ImagenMesa::Propia((*sha).to_string()),
+                image: crate::mesa::images::TableImage::Custom((*sha).to_string()),
                 width,
             })
         }
@@ -251,16 +251,16 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             }
         }
         Ok(Route::Table { image, width }) => {
-            let serve = |image: crate::mesa::imagenes::ImagenMesa| {
+            let serve = |image: crate::mesa::images::TableImage| {
                 let app2 = app.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    crate::mesa::imagenes::servir(&app2.state::<AppState>(), &image, width)
+                    crate::mesa::images::serve(&app2.state::<AppState>(), &image, width)
                 })
             };
             let mut r = serve(image.clone()).await;
             // En red, la de otro jugador se trae ahora (primero lo que se ve).
             if matches!(&r, Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound)
-                && crate::red::imagenes::asegurar(&app, &image).await.is_ok()
+                && crate::red::images::ensure(&app, &image).await.is_ok()
             {
                 r = serve(image).await;
             }

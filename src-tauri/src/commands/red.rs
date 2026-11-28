@@ -10,36 +10,36 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
-use super::mesa::{preparar_mazo, MesaDoneEvent, Progreso};
-use crate::commands::mesa::lanzar_trabajo;
+use super::mesa::{prepare_deck, Progress, TableDoneEvent};
+use crate::commands::mesa::spawn_job;
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::mesa::sesion::ConfigMesa;
-use crate::red::anfitrion::{atender, empezar_partida, Anfitrion};
-use crate::red::codigo::{secreto_nuevo, Codigo};
-use crate::red::identidad::{self, Identidad};
-use crate::red::invitado::{unirse, Union};
-use crate::red::mesa::MesaDeApp;
-use crate::red::nodo::{relay_de_entorno, Relay};
-use crate::red::protocolo::{EnSala, Rol};
-use crate::red::vuelta::{self, VueltaRed};
-use crate::red::Sala;
+use crate::mesa::session::TableConfig;
+use crate::red::code::{new_secret, Code};
+use crate::red::guest::{join_game, JoinInfo};
+use crate::red::host::{handle, start_game, Host};
+use crate::red::identity::{self, Identity};
+use crate::red::node::{relay_from_env, Relay};
+use crate::red::protocol::{RoomMember, RoomRole};
+use crate::red::rejoin::{self, RejoinInfo};
+use crate::red::table::AppTable;
+use crate::red::Room;
 use crate::state::AppState;
 
 /// La identidad con la que se juega en red (clave pública, apodo, avatar).
 #[tauri::command]
-pub fn red_identidad(state: State<'_, AppState>) -> AppResult<Identidad> {
-    identidad::leer(&state.db, &state.red.clave())
+pub fn net_identity(state: State<'_, AppState>) -> AppResult<Identity> {
+    identity::read(&state.db, &state.red.key())
 }
 
 /// Cambia el apodo y el avatar (una huella de blob o ninguno).
 #[tauri::command]
-pub fn red_identidad_set(
+pub fn net_identity_set(
     state: State<'_, AppState>,
-    apodo: String,
+    nickname: String,
     avatar: Option<String>,
-) -> AppResult<Identidad> {
-    identidad::guardar(&state.db, &apodo, avatar.as_deref())?;
-    identidad::leer(&state.db, &state.red.clave())
+) -> AppResult<Identity> {
+    identity::save(&state.db, &nickname, avatar.as_deref())?;
+    identity::read(&state.db, &state.red.key())
 }
 
 /// Guarda la identidad de la instalación en `ruta` (un fichero que permite
@@ -47,100 +47,110 @@ pub fn red_identidad_set(
 /// Android `ruta` es un `content://`: se escribe en la caché (privado) y se
 /// copia al destino.
 #[tauri::command]
-pub fn red_identidad_exportar(
+pub fn net_identity_export(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-    ruta: String,
+    path: String,
 ) -> AppResult<()> {
-    let clave = state.red.clave();
-    crate::fichero::escribir(&app, &ruta, Some("identidad.json"), |destino| {
-        identidad::exportar(&clave, destino)
+    let key = state.red.key();
+    crate::fichero::escribir(&app, &path, Some("identidad.json"), |destination| {
+        identity::export_identity(&key, destination)
     })
 }
 
 /// Cambia la identidad de esta instalación por la de un fichero exportado.
 /// Con una partida, una sala o un salón abiertos no se puede (`Busy`).
 #[tauri::command]
-pub async fn red_identidad_importar(
+pub async fn net_identity_import(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-    ruta: String,
-) -> AppResult<Identidad> {
-    if state.red.ocupada() || state.hay_partida() || state.hay_mirada() {
+    path: String,
+) -> AppResult<Identity> {
+    if state.red.busy() || state.hay_partida() || state.hay_mirada() {
         return Err(AppError::new(ErrorCode::Busy).with("motivo", "partida"));
     }
-    let nueva = {
-        let copia = crate::fichero::leer(&app, &ruta, Some("identidad.json"))?;
-        let cofre = crate::android::cofre(&app);
-        identidad::importar(&state.paths.data, &copia, cofre.as_deref())?
+    let fresh = {
+        let copy = crate::fichero::leer(&app, &path, Some("identidad.json"))?;
+        let vault = crate::android::cofre(&app);
+        identity::import_file(&state.paths.data, &copy, vault.as_deref())?
     };
-    state.red.cambiar_clave(nueva).await;
-    crate::amigos::sincronizar::otra_clave(&app).await?;
-    identidad::leer(&state.db, &state.red.clave())
+    state.red.change_key(fresh).await;
+    crate::amigos::sync_now::key_replaced(&app).await?;
+    identity::read(&state.db, &state.red.key())
 }
 
 /// Qué hace esta app en la partida en red.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum PapelRed {
-    Anfitrion,
-    Jugador,
-    Espectador,
+pub enum NetRole {
+    #[serde(rename = "anfitrion")]
+    Host,
+    #[serde(rename = "jugador")]
+    Player,
+    #[serde(rename = "espectador")]
+    Spectator,
 }
 
 /// La partida en red de esta app, para la pantalla.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct EstadoRed {
-    pub papel: Option<PapelRed>,
+pub struct NetState {
+    #[serde(rename = "papel")]
+    pub role: Option<NetRole>,
     /// El código para invitar (solo el anfitrión).
-    pub codigo: Option<String>,
+    #[serde(rename = "codigo")]
+    pub code: Option<String>,
     /// Quién hay en la sala (solo el anfitrión; el invitado lo recibe por
     /// `red://aviso`).
-    pub sala: Vec<EnSala>,
-    pub empezada: bool,
+    #[serde(rename = "sala")]
+    pub room: Vec<RoomMember>,
+    #[serde(rename = "empezada")]
+    pub started: bool,
     /// Solo el anfitrión: si al salir la partida sigue con otro jugador (si
     /// no, se cierra para todos).
-    pub puede_ceder: bool,
+    #[serde(rename = "puedeCeder")]
+    pub can_hand_over: bool,
 }
 
-fn ocupada() -> AppError {
+fn busy() -> AppError {
     AppError::new(ErrorCode::Busy).with("motivo", "partida")
 }
 
 /// En una partida no se abre otra por código.
-fn ocupado(state: &AppState) -> bool {
+fn is_busy(state: &AppState) -> bool {
     state.hay_partida() || state.hay_mirada()
 }
 
 #[tauri::command]
-pub fn red_estado(state: State<'_, AppState>) -> EstadoRed {
-    state.red.con_sala(|s| match s {
-        None => EstadoRed {
-            papel: None,
-            codigo: None,
-            sala: Vec::new(),
-            empezada: false,
-            puede_ceder: false,
+pub fn net_state(state: State<'_, AppState>) -> NetState {
+    state.red.with_room(|s| match s {
+        None => NetState {
+            role: None,
+            code: None,
+            room: Vec::new(),
+            started: false,
+            can_hand_over: false,
         },
-        Some(Sala::Anfitrion { anf, codigo, .. }) => EstadoRed {
-            papel: Some(PapelRed::Anfitrion),
-            codigo: Some(codigo.clone()),
-            sala: anf.vista_sala(),
-            empezada: anf.empezada(),
-            puede_ceder: anf.puede_ceder(),
+        Some(Room::Host {
+            host_state, code, ..
+        }) => NetState {
+            role: Some(NetRole::Host),
+            code: Some(code.clone()),
+            room: host_state.room_view(),
+            started: host_state.started(),
+            can_hand_over: host_state.can_hand_over(),
         },
-        Some(Sala::Invitado { rol, .. }) => EstadoRed {
-            papel: Some(match rol {
-                Rol::Jugador => PapelRed::Jugador,
-                Rol::Espectador => PapelRed::Espectador,
+        Some(Room::Guest { role, .. }) => NetState {
+            role: Some(match role {
+                RoomRole::Player => NetRole::Player,
+                RoomRole::Spectator => NetRole::Spectator,
             }),
-            codigo: None,
-            sala: Vec::new(),
-            empezada: state.hay_partida() || state.hay_mirada(),
-            puede_ceder: false,
+            code: None,
+            room: Vec::new(),
+            started: state.hay_partida() || state.hay_mirada(),
+            can_hand_over: false,
         },
     })
 }
@@ -149,44 +159,44 @@ pub fn red_estado(state: State<'_, AppState>) -> EstadoRed {
 /// llegue con el código y lo devuelve (`PB1-…`). `deck` es el nombre del
 /// deck del anfitrión, para la sala.
 #[tauri::command]
-pub async fn red_crear(
+pub async fn net_create(
     app: AppHandle,
     state: State<'_, AppState>,
-    apodo: String,
+    nickname: String,
     deck: Option<String>,
 ) -> AppResult<String> {
-    if ocupado(&state) {
-        return Err(ocupada());
+    if is_busy(&state) {
+        return Err(busy());
     }
-    if let Some(vieja) = state.red.quitar_sala() {
-        vieja.cerrar().await;
+    if let Some(old) = state.red.take_room() {
+        old.close().await;
     }
-    let ep = state.red.nodo().await?;
+    let ep = state.red.node().await?;
     // Con relé, el código lleva el suyo: se espera (un poco) a tenerlo.
-    if relay_de_entorno() != Relay::Ninguno {
+    if relay_from_env() != Relay::None {
         let _ = tokio::time::timeout(Duration::from_secs(5), ep.online()).await;
     }
-    let anf = Anfitrion::nuevo(apodo, secreto_nuevo()?);
-    if let Ok(mut d) = anf.deck.lock() {
+    let host_state = Host::create(nickname, new_secret()?);
+    if let Ok(mut d) = host_state.deck.lock() {
         *d = deck;
     }
-    let codigo = Codigo {
+    let code = Code {
         addr: ep.addr(),
-        secreto: anf.secreto().to_string(),
+        secret: host_state.secret().to_string(),
     }
-    .a_texto()?;
-    let tarea = tokio::spawn(atender(ep, anf.clone(), MesaDeApp(app)));
-    state.red.con_sala(|s| {
-        *s = Some(Sala::Anfitrion {
-            anf,
-            tarea: tarea.abort_handle(),
-            codigo: codigo.clone(),
+    .to_text()?;
+    let task = tokio::spawn(handle(ep, host_state.clone(), AppTable(app)));
+    state.red.with_room(|s| {
+        *s = Some(Room::Host {
+            host_state,
+            task: task.abort_handle(),
+            code: code.clone(),
         })
     });
-    Ok(codigo)
+    Ok(code)
 }
 
-fn sin_sala() -> AppError {
+fn no_room() -> AppError {
     AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala")
 }
 
@@ -194,18 +204,18 @@ fn sin_sala() -> AppError {
 /// cuenta a todos al momento; un invitado se lo pide al anfitrión, que hace
 /// lo mismo. Sin sala, `NotFound`.
 #[tauri::command]
-pub fn red_apodo(app: AppHandle, state: State<'_, AppState>, apodo: String) -> AppResult<()> {
-    let anfitrion = state.red.con_sala(|s| match s {
-        Some(Sala::Anfitrion { anf, .. }) => Ok(Some(anf.clone())),
-        Some(Sala::Invitado { conexion, .. }) => {
-            conexion.cambiar_apodo(&apodo);
+pub fn net_nickname(app: AppHandle, state: State<'_, AppState>, nickname: String) -> AppResult<()> {
+    let host = state.red.with_room(|s| match s {
+        Some(Room::Host { host_state, .. }) => Ok(Some(host_state.clone())),
+        Some(Room::Guest { connection, .. }) => {
+            connection.change_nickname(&nickname);
             Ok(None)
         }
-        None => Err(sin_sala()),
+        None => Err(no_room()),
     })?;
-    if let Some(anf) = anfitrion {
-        if anf.poner_apodo(&apodo) {
-            anf.avisar_sala(&MesaDeApp(app));
+    if let Some(host_state) = host {
+        if host_state.set_nickname(&nickname) {
+            host_state.notify_room(&AppTable(app));
         }
     }
     Ok(())
@@ -214,26 +224,28 @@ pub fn red_apodo(app: AppHandle, state: State<'_, AppState>, apodo: String) -> A
 /// El anfitrión cambia el deck con el que se le ve en la sala de espera (el
 /// suyo se prepara al empezar, no hace falta antes). `None`: sin deck.
 #[tauri::command]
-pub fn red_anfitrion_deck(
+pub fn net_host_deck(
     app: AppHandle,
     state: State<'_, AppState>,
     deck_id: Option<String>,
 ) -> AppResult<()> {
-    let anf = state
+    let host_state = state
         .red
-        .con_sala(|s| match s {
-            Some(Sala::Anfitrion { anf, .. }) if !anf.empezada() => Some(anf.clone()),
+        .with_room(|s| match s {
+            Some(Room::Host { host_state, .. }) if !host_state.started() => {
+                Some(host_state.clone())
+            }
             _ => None,
         })
-        .ok_or_else(sin_sala)?;
-    let nombre = match deck_id {
+        .ok_or_else(no_room)?;
+    let name = match deck_id {
         Some(id) => Some(crate::store::decks::open(&state.db, &id)?.name),
         None => None,
     };
-    if let Ok(mut d) = anf.deck.lock() {
-        *d = nombre;
+    if let Ok(mut d) = host_state.deck.lock() {
+        *d = name;
     }
-    anf.avisar_sala(&MesaDeApp(app));
+    host_state.notify_room(&AppTable(app));
     Ok(())
 }
 
@@ -241,61 +253,62 @@ pub fn red_anfitrion_deck(
 /// espera: lo prepara y se lo manda al anfitrión, que se lo cuenta a todos. Es
 /// un trabajo (`mesa://progress`, `mesa://done`), como unirse.
 #[tauri::command]
-pub fn red_deck(
+pub fn net_deck(
     app: AppHandle,
     state: State<'_, AppState>,
     deck_id: String,
-    lista: Option<String>,
-    formato: Format,
+    list: Option<String>,
+    format: Format,
 ) -> AppResult<u32> {
-    let juega = state.red.con_sala(|s| {
+    let plays = state.red.with_room(|s| {
         matches!(
             s,
-            Some(Sala::Invitado {
-                rol: Rol::Jugador,
+            Some(Room::Guest {
+                role: RoomRole::Player,
                 ..
             })
         )
     });
-    if !juega {
-        return Err(sin_sala());
+    if !plays {
+        return Err(no_room());
     }
     let (job_id, _) = state.jobs.alta();
-    lanzar_trabajo(app.clone(), job_id, async move {
-        let estado = app.state::<AppState>();
+    spawn_job(app.clone(), job_id, async move {
+        let current_state = app.state::<AppState>();
         let r = async {
-            let _marca = estado.trabajo();
-            let p = Progreso {
+            let _job_guard = current_state.trabajo();
+            let p = Progress {
                 job_id,
-                mazo: 0,
-                mazos: 1,
+                deck: 0,
+                decks: 1,
             };
-            let deck = preparar_mazo(&app, &estado, p, &deck_id, lista.as_deref(), formato).await?;
-            crate::red::recordar_mi_deck(Some(crate::red::MiDeck {
+            let deck =
+                prepare_deck(&app, &current_state, p, &deck_id, list.as_deref(), format).await?;
+            crate::red::remember_my_deck(Some(crate::red::MyDeck {
                 deck_id: deck_id.clone(),
-                lista: lista.clone(),
-                nombre: deck.name.clone(),
+                list: list.clone(),
+                name: deck.name.clone(),
             }));
-            estado.red.con_sala(|s| match s {
-                Some(Sala::Invitado { conexion, .. }) => {
-                    conexion.cambiar_deck(deck);
+            current_state.red.with_room(|s| match s {
+                Some(Room::Guest { connection, .. }) => {
+                    connection.change_deck(deck);
                     Ok(())
                 }
-                _ => Err(sin_sala()),
+                _ => Err(no_room()),
             })
         }
         .await;
-        terminar(&app, job_id, r);
+        finish(&app, job_id, r);
     });
     Ok(job_id)
 }
 
-fn terminar(app: &AppHandle, job_id: u32, r: AppResult<()>) {
-    let estado = app.state::<AppState>();
-    estado.jobs.baja(job_id);
+fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
+    let current_state = app.state::<AppState>();
+    current_state.jobs.baja(job_id);
     let _ = app.emit(
         "mesa://done",
-        MesaDoneEvent {
+        TableDoneEvent {
             job_id,
             error: r.err(),
         },
@@ -309,89 +322,95 @@ fn terminar(app: &AppHandle, job_id: u32, r: AppResult<()>) {
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct PeticionUnion {
+pub struct JoinRequest {
     /// El código del anfitrión (`PB1-…`).
-    pub codigo: String,
-    pub apodo: String,
-    pub rol: Rol,
+    #[serde(rename = "codigo")]
+    pub code: String,
+    #[serde(rename = "apodo")]
+    pub nickname: String,
+    #[serde(rename = "rol")]
+    pub role: RoomRole,
     /// El deck con el que juega (los espectadores no traen).
     pub deck_id: Option<String>,
-    pub lista: Option<String>,
+    #[serde(rename = "lista")]
+    pub list: Option<String>,
     /// El formato con el que se comprueba la lista.
-    pub formato: Format,
+    #[serde(rename = "formato")]
+    pub format: Format,
 }
 
 #[tauri::command]
-pub fn red_unirse(
+pub fn net_join(
     app: AppHandle,
     state: State<'_, AppState>,
-    peticion: PeticionUnion,
+    request: JoinRequest,
 ) -> AppResult<u32> {
-    let PeticionUnion {
-        codigo,
-        apodo,
-        rol,
+    let JoinRequest {
+        code,
+        nickname,
+        role,
         deck_id,
-        lista,
-        formato,
-    } = peticion;
-    if ocupado(&state) {
-        return Err(ocupada());
+        list,
+        format,
+    } = request;
+    if is_busy(&state) {
+        return Err(busy());
     }
-    let codigo = Codigo::de_texto(&codigo)?;
-    let deck_id = match rol {
-        Rol::Jugador => Some(
+    let code = Code::from_text(&code)?;
+    let deck_id = match role {
+        RoomRole::Player => Some(
             deck_id.ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "deck"))?,
         ),
-        Rol::Espectador => None,
+        RoomRole::Spectator => None,
     };
     let (job_id, _) = state.jobs.alta();
-    lanzar_trabajo(app.clone(), job_id, async move {
-        let estado = app.state::<AppState>();
+    spawn_job(app.clone(), job_id, async move {
+        let current_state = app.state::<AppState>();
         let r = async {
-            let _marca = estado.trabajo();
-            if let Some(vieja) = estado.red.quitar_sala() {
-                vieja.cerrar().await;
+            let _job_guard = current_state.trabajo();
+            if let Some(old) = current_state.red.take_room() {
+                old.close().await;
             }
             let deck = match &deck_id {
                 Some(id) => {
-                    let p = Progreso {
+                    let p = Progress {
                         job_id,
-                        mazo: 0,
-                        mazos: 1,
+                        deck: 0,
+                        decks: 1,
                     };
-                    let d = preparar_mazo(&app, &estado, p, id, lista.as_deref(), formato).await?;
-                    crate::red::recordar_mi_deck(Some(crate::red::MiDeck {
+                    let d =
+                        prepare_deck(&app, &current_state, p, id, list.as_deref(), format).await?;
+                    crate::red::remember_my_deck(Some(crate::red::MyDeck {
                         deck_id: id.clone(),
-                        lista: lista.clone(),
-                        nombre: d.name.clone(),
+                        list: list.clone(),
+                        name: d.name.clone(),
                     }));
                     Some(d)
                 }
                 None => {
-                    crate::red::recordar_mi_deck(None);
+                    crate::red::remember_my_deck(None);
                     None
                 }
             };
-            let ep = estado.red.nodo().await?;
-            let conexion = unirse(
+            let ep = current_state.red.node().await?;
+            let connection = join_game(
                 ep,
-                Union {
-                    codigo,
-                    apodo,
-                    rol,
+                JoinInfo {
+                    code,
+                    nickname,
+                    role,
                     deck,
                 },
-                MesaDeApp(app.clone()),
+                AppTable(app.clone()),
             )
             .await?;
-            estado
+            current_state
                 .red
-                .con_sala(|s| *s = Some(Sala::Invitado { conexion, rol }));
+                .with_room(|s| *s = Some(Room::Guest { connection, role }));
             Ok(())
         }
         .await;
-        terminar(&app, job_id, r);
+        finish(&app, job_id, r);
     });
     Ok(job_id)
 }
@@ -399,14 +418,14 @@ pub fn red_unirse(
 /// La partida en red de la que se cayó este invitado y a la que puede volver
 /// (`red/vuelta.rs`), si la hay.
 #[tauri::command]
-pub fn red_vuelta(state: State<'_, AppState>) -> AppResult<Option<VueltaRed>> {
-    vuelta::leer(&state.db)
+pub fn net_rejoin_info(state: State<'_, AppState>) -> AppResult<Option<RejoinInfo>> {
+    rejoin::read(&state.db)
 }
 
 /// Ya no se quiere volver a esa partida.
 #[tauri::command]
-pub fn red_vuelta_olvidar(state: State<'_, AppState>) -> AppResult<()> {
-    vuelta::olvidar(&state.db)
+pub fn net_rejoin_forget(state: State<'_, AppState>) -> AppResult<()> {
+    rejoin::forget(&state.db)
 }
 
 /// Vuelve a la partida en red de la que se cayó: se une con el mismo código
@@ -415,53 +434,53 @@ pub fn red_vuelta_olvidar(state: State<'_, AppState>) -> AppResult<()> {
 /// perder la conexión (la sesión de invitado se pone al día). Si el
 /// anfitrión ya no la tiene, la olvida.
 #[tauri::command]
-pub fn red_volver(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> {
-    let invitado_caido = state
+pub fn net_rejoin(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> {
+    let dropped_guest = state
         .mesa
         .lock()
         .map_err(|_| AppError::new(ErrorCode::Internal))?
         .as_ref()
-        .is_some_and(|s| matches!(s.red, Some(crate::mesa::sesion::RedSesion::Invitado(_))));
-    if !invitado_caido && ocupado(&state) {
-        return Err(ocupada());
+        .is_some_and(|s| matches!(s.net, Some(crate::mesa::session::NetSession::Guest(_))));
+    if !dropped_guest && is_busy(&state) {
+        return Err(busy());
     }
-    let (codigo, apodo) = vuelta::para_volver(&state.db)?
+    let (code, nickname) = rejoin::to_rejoin(&state.db)?
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_vuelta"))?;
     let (job_id, _) = state.jobs.alta();
-    lanzar_trabajo(app.clone(), job_id, async move {
-        let estado = app.state::<AppState>();
+    spawn_job(app.clone(), job_id, async move {
+        let current_state = app.state::<AppState>();
         let r = async {
-            let _marca = estado.trabajo();
-            if let Some(vieja) = estado.red.quitar_sala() {
-                vieja.cerrar().await;
+            let _job_guard = current_state.trabajo();
+            if let Some(old) = current_state.red.take_room() {
+                old.close().await;
             }
-            let ep = estado.red.nodo().await?;
-            let union = Union {
-                codigo,
-                apodo,
-                rol: Rol::Jugador,
+            let ep = current_state.red.node().await?;
+            let join = JoinInfo {
+                code,
+                nickname,
+                role: RoomRole::Player,
                 deck: None,
             };
-            let conexion = match unirse(ep, union, MesaDeApp(app.clone())).await {
+            let connection = match join_game(ep, join, AppTable(app.clone())).await {
                 Ok(c) => c,
                 Err(e) => {
                     // Ya no hay a qué volver (cerrada, otra partida, expulsado).
                     if e.code == ErrorCode::Rejected {
-                        vuelta::olvidar(&estado.db)?;
+                        rejoin::forget(&current_state.db)?;
                     }
                     return Err(e);
                 }
             };
-            estado.red.con_sala(|s| {
-                *s = Some(Sala::Invitado {
-                    conexion,
-                    rol: Rol::Jugador,
+            current_state.red.with_room(|s| {
+                *s = Some(Room::Guest {
+                    connection,
+                    role: RoomRole::Player,
                 })
             });
             Ok(())
         }
         .await;
-        terminar(&app, job_id, r);
+        finish(&app, job_id, r);
     });
     Ok(job_id)
 }
@@ -471,57 +490,59 @@ pub fn red_volver(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> 
 /// los invitados; `invitados` son sus conexiones por asiento (vacío, por orden
 /// de llegada). En red no hay sparring. Es un trabajo, como `mesa_empezar`.
 #[tauri::command]
-pub fn red_empezar(
+pub fn net_start(
     app: AppHandle,
     state: State<'_, AppState>,
-    mut config: ConfigMesa,
-    invitados: Vec<u64>,
+    mut config: TableConfig,
+    guests: Vec<u64>,
 ) -> AppResult<u32> {
-    let anf = state
+    let host_state = state
         .red
-        .con_sala(|s| match s {
-            Some(Sala::Anfitrion { anf, .. }) if !anf.empezada() => Some(anf.clone()),
+        .with_room(|s| match s {
+            Some(Room::Host { host_state, .. }) if !host_state.started() => {
+                Some(host_state.clone())
+            }
             _ => None,
         })
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala"))?;
     // El anfitrión y, tras él, lo que eligió de cada invitado (color y
     // equipo), por el mismo orden que `invitados`.
-    if config.jugadores.is_empty() || config.jugadores.len() > 1 + invitados.len() {
+    if config.players.is_empty() || config.players.len() > 1 + guests.len() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
-    config.intensidad = Intensity::Off;
+    config.intensity = Intensity::Off;
     let (job_id, _) = state.jobs.alta();
-    lanzar_trabajo(app.clone(), job_id, async move {
-        let estado = app.state::<AppState>();
+    spawn_job(app.clone(), job_id, async move {
+        let current_state = app.state::<AppState>();
         let r = async {
-            let _marca = estado.trabajo();
-            let j = &config.jugadores[0];
-            let p = Progreso {
+            let _job_guard = current_state.trabajo();
+            let j = &config.players[0];
+            let p = Progress {
                 job_id,
-                mazo: 0,
-                mazos: 1,
+                deck: 0,
+                decks: 1,
             };
-            let deck = preparar_mazo(
+            let deck = prepare_deck(
                 &app,
-                &estado,
+                &current_state,
                 p,
                 &j.deck_id,
-                j.lista.as_deref(),
-                config.formato,
+                j.list.as_deref(),
+                config.format,
             )
             .await?;
-            let ep = estado.red.nodo().await?;
-            empezar_partida(
-                &anf,
-                &MesaDeApp(app.clone()),
+            let ep = current_state.red.node().await?;
+            start_game(
+                &host_state,
+                &AppTable(app.clone()),
                 ep.id(),
                 config,
                 deck,
-                &invitados,
+                &guests,
             )
         }
         .await;
-        terminar(&app, job_id, r);
+        finish(&app, job_id, r);
     });
     Ok(job_id)
 }
@@ -531,29 +552,29 @@ pub fn red_empezar(
 /// Va por datagrama al anfitrión, que lo reparte; sin partida en red o
 /// siendo espectador, no hace nada. Nada de esto se guarda.
 #[tauri::command]
-pub fn mesa_fantasma(
+pub fn table_ghost(
     state: State<'_, AppState>,
-    tablero: PlayerId,
-    carta: Option<CardId>,
-    mas: Option<Vec<CardId>>,
+    board: PlayerId,
+    card: Option<CardId>,
+    more: Option<Vec<CardId>>,
     x: u16,
     y: u16,
 ) {
-    crate::red::latencia::mover_fantasma(&state, tablero, carta, mas.unwrap_or_default(), x, y);
+    crate::red::latency::move_ghost(&state, board, card, more.unwrap_or_default(), x, y);
 }
 
 /// Señala una carta o a un jugador: un aro de 2 s en todas las pantallas.
 #[tauri::command]
-pub fn mesa_senal(state: State<'_, AppState>, carta: Option<CardId>, a: Option<PlayerId>) {
-    crate::red::latencia::senalar(&state, carta, a);
+pub fn table_signal(state: State<'_, AppState>, card: Option<CardId>, a: Option<PlayerId>) {
+    crate::red::latency::send_signal(&state, card, a);
 }
 
 /// Sale de la partida en red (en la sala o empezada): el anfitrión la
 /// cierra para todos, el invitado se despide. La mesa la cierra `mesa_salir`.
 #[tauri::command]
-pub async fn red_salir(state: State<'_, AppState>) -> AppResult<()> {
-    if let Some(s) = state.red.quitar_sala() {
-        s.cerrar().await;
+pub async fn net_leave(state: State<'_, AppState>) -> AppResult<()> {
+    if let Some(s) = state.red.take_room() {
+        s.close().await;
     }
     Ok(())
 }
@@ -562,40 +583,34 @@ pub async fn red_salir(state: State<'_, AppState>) -> AppResult<()> {
 /// entra y, con la partida empezada, se le da por eliminado. Antes iba por el servidor de salas
 /// (retirado en el plan Tapete, D7), que con un código directo no llegaba a encontrar el nodo.
 #[tauri::command]
-pub fn red_expulsar(app: AppHandle, state: State<'_, AppState>, jugador: u8) -> AppResult<()> {
-    use crate::red::mesa::Mesa;
-    let anf = state
+pub fn net_kick(app: AppHandle, state: State<'_, AppState>, player: u8) -> AppResult<()> {
+    use crate::red::table::Table;
+    let host_state = state
         .red
-        .con_sala(|s| match s {
-            Some(Sala::Anfitrion { anf, .. }) => Some(anf.clone()),
+        .with_room(|s| match s {
+            Some(Room::Host { host_state, .. }) => Some(host_state.clone()),
             _ => None,
         })
         .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("motivo", "no_anfitrion"))?;
-    let yo = state.red.clave().public();
-    let nodo = anf
-        .nodos(yo)
+    let me = state.red.key().public();
+    let node = host_state
+        .nodes(me)
         .into_iter()
-        .find(|n| n.jugador == PlayerId(jugador))
-        .and_then(|n| n.nodo.parse::<iroh::EndpointId>().ok())
-        .filter(|n| *n != yo)
+        .find(|n| n.player == PlayerId(player))
+        .and_then(|n| n.node.parse::<iroh::EndpointId>().ok())
+        .filter(|n| *n != me)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
-    let mesa = MesaDeApp(app.clone());
-    match anf.expulsar(nodo) {
-        Some(jugador) => mesa.con(|m| {
+    let table = AppTable(app.clone());
+    match host_state.kick(node) {
+        Some(player) => table.with_session(|m| {
             if let Some(s) = m.as_mut() {
-                let yo = s.yo;
-                if let Err(e) = s.suplir(
-                    yo,
-                    mesa::Action::Eliminate {
-                        player: jugador,
-                        by: None,
-                    },
-                ) {
+                let me = s.me;
+                if let Err(e) = s.act_for(me, mesa::Action::Eliminate { player, by: None }) {
                     tracing::warn!(error = ?e.code, "no se pudo eliminar al expulsado");
                 }
             }
         }),
-        None => anf.avisar_sala(&mesa),
+        None => host_state.notify_room(&table),
     }
     Ok(())
 }

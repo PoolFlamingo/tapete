@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { AspectoDados } from "@/bindings/AspectoDados";
+import type { DiceLook } from "@/bindings/DiceLook";
 import { Fila, FilaInterruptor, Selector } from "@/components/campos";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -39,7 +39,7 @@ function muestra(semilla: number): Tirada {
 export function AjustesDados() {
 	const { t, mensaje } = useLang();
 	const vista = useAspectoDados((s) => s.vista);
-	const [local, setLocal] = useState<AspectoDados>(vista?.aspecto ?? ASPECTO_DE_FABRICA);
+	const [local, setLocal] = useState<DiceLook>(vista?.aspecto ?? ASPECTO_DE_FABRICA);
 	const [semilla, setSemilla] = useState(1);
 	const [sonar, setSonar] = useState(false);
 	const [ocupado, setOcupado] = useState(false);
@@ -55,7 +55,7 @@ export function AjustesDados() {
 	}, [vista]);
 	useEffect(() => () => window.clearTimeout(espera.current), []);
 
-	const cambiar = (c: Partial<AspectoDados>) => {
+	const cambiar = (c: Partial<DiceLook>) => {
 		const nuevo = { ...local, ...c };
 		setLocal(nuevo);
 		window.clearTimeout(espera.current);
@@ -148,7 +148,7 @@ export function AjustesDados() {
 				/>
 			</Fila>
 			<Fila etiqueta={t("Acabado")}>
-				<Selector<AspectoDados["acabado"]>
+				<Selector<DiceLook["acabado"]>
 					valor={local.acabado}
 					onChange={(v) => cambiar({ acabado: v })}
 					opciones={[
@@ -186,7 +186,7 @@ export function AjustesDados() {
 				</div>
 			</Fila>
 			<Fila etiqueta={t("Moneda")}>
-				<Selector<AspectoDados["moneda"]>
+				<Selector<DiceLook["moneda"]>
 					valor={local.moneda}
 					onChange={(v) => cambiar({ moneda: v })}
 					opciones={[

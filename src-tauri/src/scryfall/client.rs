@@ -262,7 +262,7 @@ impl CardApi for Scryfall {
 
     async fn card(&self, id: &str) -> AppResult<Option<ScryCard>> {
         // El id puede venir de un deck recibido: que no se convierta en otra ruta.
-        if !crate::mesa::imagenes::es_id_scryfall(id) {
+        if !crate::mesa::images::is_scryfall_id(id) {
             return Ok(None);
         }
         let url = format!("{API}/cards/{id}");

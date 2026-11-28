@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { OrigenTapete } from "@/bindings/OrigenTapete";
-import type { Tapete } from "@/bindings/Tapete";
+import type { Playmat } from "@/bindings/Playmat";
+import type { PlaymatSource } from "@/bindings/PlaymatSource";
 import { FilaDeslizador } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -38,7 +38,7 @@ export function TapeteDialog({
 	const { t, mensaje } = useLang();
 	const [general, setGeneral] = useState(false);
 	const deck = general ? null : deckId;
-	const [tapete, setTapete] = useState<Tapete | null>(null);
+	const [tapete, setTapete] = useState<Playmat | null>(null);
 	const [velo, setVelo] = useState(40);
 	const [desenfoque, setDesenfoque] = useState(0);
 	const [q, setQ] = useState("");
@@ -58,7 +58,7 @@ export function TapeteDialog({
 			.catch(() => setTapete(null));
 	}, [abierto, deck]);
 
-	const poner = async (origen: OrigenTapete | null) => {
+	const poner = async (origen: PlaymatSource | null) => {
 		setOcupado(true);
 		try {
 			setTapete(await call("mesa_tapete_set", { deck, origen, velo, desenfoque }));

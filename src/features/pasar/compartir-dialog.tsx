@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { InfoPaquete } from "@/bindings/InfoPaquete";
 import type { ModoPaquete } from "@/bindings/ModoPaquete";
+import type { PackageInfo } from "@/bindings/PackageInfo";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -44,7 +44,7 @@ function Contenido({ ids, onCerrar }: { ids: string[]; onCerrar: () => void }) {
 	const movil = useEsMovil();
 	const decks = useBiblioteca((s) => s.decks) ?? [];
 	const uno = ids.length === 1 ? (decks.find((d) => d.id === ids[0]) ?? null) : null;
-	const [info, setInfo] = useState<InfoPaquete | null>(null);
+	const [info, setInfo] = useState<PackageInfo | null>(null);
 	const [modo, setModo] = useState<ModoPaquete>("optimizado");
 	const [ocupado, setOcupado] = useState(false);
 

@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
-import type { OriginalMesa } from "@/bindings/OriginalMesa";
 import type { PlayerId } from "@/bindings/PlayerId";
+import type { TableOriginal } from "@/bindings/TableOriginal";
 import { leerIdioma } from "@/components/language-provider";
 import { idioma as datosDeIdioma } from "@/lib/idiomas";
 import { call } from "@/lib/ipc";
@@ -31,7 +31,7 @@ const pedidas = new Set<string>();
 function escuchar() {
 	if (escucha) return;
 	escucha = true;
-	void listen<OriginalMesa>("mesa://originales", (e) => {
+	void listen<TableOriginal>("mesa://originales", (e) => {
 		if (e.payload.idioma !== idiomaDeCartas()) return;
 		useOriginales.getState().recibir(e.payload);
 		useMesa.getState().reaplicarOriginales();

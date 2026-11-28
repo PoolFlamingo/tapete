@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import type { CardView } from "@/bindings/CardView";
 import type { ImageRef } from "@/bindings/ImageRef";
-import type { OriginalMesa } from "@/bindings/OriginalMesa";
 import type { PlayerId } from "@/bindings/PlayerId";
+import type { TableOriginal } from "@/bindings/TableOriginal";
 
 /**
  * **Originales en mi idioma** (E9) en pantalla: de qué jugadores se ven las
@@ -21,7 +21,7 @@ type OriginalesStore = {
 	/** El idioma (de cartas) de `caras`; si cambia la interfaz, se rehace. */
 	idioma: string | null;
 	activar: (jugador: PlayerId, si: boolean) => void;
-	recibir: (o: OriginalMesa) => void;
+	recibir: (o: TableOriginal) => void;
 	ponerSinImagen: (ids: string[]) => void;
 	/** Tira lo resuelto (otro idioma). */
 	olvidarCaras: (idioma: string) => void;

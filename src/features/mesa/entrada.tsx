@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { EstadoMesa } from "@/bindings/EstadoMesa";
+import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
 import type { GameList } from "@/bindings/GameList";
 import type { Intensity } from "@/bindings/Intensity";
-import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
 import type { MulliganMode } from "@/bindings/MulliganMode";
 import type { Options } from "@/bindings/Options";
+import type { TableState } from "@/bindings/TableState";
 import { CampoNumero, Fila, FilaInterruptor, Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
 import { FilaMenu } from "@/components/hoja-menu";
@@ -80,7 +80,7 @@ function Entrada() {
 	const etiquetasUi = useEtiquetasUi();
 	const buscar = useRef<HTMLInputElement>(null);
 	const [propiedades, setPropiedades] = useState<string | null>(null);
-	const [estado, setEstado] = useState<EstadoMesa | null>(null);
+	const [estado, setEstado] = useState<TableState | null>(null);
 	const [elegido, setElegido] = useState<string | null>(null);
 	const sparring = useUi((s) => s.mesa.sparring);
 	const rivales = useUi((s) => s.mesa.rivalesFantasma);
@@ -92,7 +92,7 @@ function Entrada() {
 	const [descartar, setDescartar] = useState(false);
 	const [reemplazar, setReemplazar] = useState(false);
 	// Las listas para jugar del deck elegido y la que se usa.
-	const [listas, setListas] = useState<ListasDeDeck | null>(null);
+	const [listas, setListas] = useState<DeckGameLists | null>(null);
 	const [listaId, setListaId] = useState<string | null>(null);
 	// De qué deck son las listas que hay: la sala de espera espera a tenerlas.
 	const [listasDe, setListasDe] = useState<string | null>(null);

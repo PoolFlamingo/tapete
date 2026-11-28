@@ -1,6 +1,6 @@
-import type { DeckRevisado } from "@/bindings/DeckRevisado";
 import type { EleccionPasar } from "@/bindings/EleccionPasar";
 import type { ResolucionPasar } from "@/bindings/ResolucionPasar";
+import type { ReviewedDeck } from "@/bindings/ReviewedDeck";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -19,7 +19,7 @@ export function OfertaDecks({
 	elegidos,
 	onCambio,
 }: {
-	oferta: DeckRevisado[];
+	oferta: ReviewedDeck[];
 	elegidos: Elegido[];
 	onCambio: (i: number, e: Elegido) => void;
 }) {
@@ -43,7 +43,7 @@ function TarjetaDeck({
 	elegido,
 	onCambio,
 }: {
-	deck: DeckRevisado;
+	deck: ReviewedDeck;
 	elegido: Elegido;
 	onCambio: (e: Elegido) => void;
 }) {
@@ -121,7 +121,7 @@ function Conflicto({
 	onCambio,
 	onCancelar,
 }: {
-	deck: DeckRevisado;
+	deck: ReviewedDeck;
 	resolucion: ResolucionPasar | null;
 	onCambio: (r: ResolucionPasar) => void;
 	/** «Cancelar»: este deck no se recibe. */

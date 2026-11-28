@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AmigoVista } from "@/bindings/AmigoVista";
+import type { FriendView } from "@/bindings/FriendView";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -33,7 +33,7 @@ export function NombreYNota({
 	onCerrar,
 	onError,
 }: {
-	amigo: AmigoVista;
+	amigo: FriendView;
 	abierto: boolean;
 	onCerrar: () => void;
 	onError: (e: unknown) => void;

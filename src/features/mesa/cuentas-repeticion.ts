@@ -1,4 +1,4 @@
-import type { Hito } from "@/bindings/Hito";
+import type { Milestone } from "@/bindings/Milestone";
 
 /**
  * **Cuentas de la línea de tiempo de la repetición** (H3): a dónde llevan
@@ -31,7 +31,7 @@ export function pausaEntre(
 }
 
 /** El principio del turno anterior al punto `pos` (0 si no hay). */
-export function hitoAnterior(hitos: readonly Hito[], pos: number): number {
+export function hitoAnterior(hitos: readonly Milestone[], pos: number): number {
 	for (let i = hitos.length - 1; i >= 0; i--) {
 		const h = hitos[i];
 		if (h && h.pos < pos) return h.pos;
@@ -40,7 +40,7 @@ export function hitoAnterior(hitos: readonly Hito[], pos: number): number {
 }
 
 /** El principio del turno siguiente a `pos` (el final si no hay). */
-export function hitoSiguiente(hitos: readonly Hito[], pos: number, total: number): number {
+export function hitoSiguiente(hitos: readonly Milestone[], pos: number, total: number): number {
 	return hitos.find((h) => h.pos > pos)?.pos ?? total;
 }
 

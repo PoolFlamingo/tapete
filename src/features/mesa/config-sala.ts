@@ -1,4 +1,4 @@
-import type { EnSala } from "@/bindings/EnSala";
+import type { RoomMember } from "@/bindings/RoomMember";
 
 /**
  * **Los asientos de la sala de espera en red.** El anfitrión (id 0) siempre
@@ -11,7 +11,7 @@ import type { EnSala } from "@/bindings/EnSala";
 export const ID_ANFITRION = 0;
 
 /** Los que se sentarían ahora: el anfitrión y los jugadores con deck. */
-export function sentados(sala: EnSala[]): number[] {
+export function sentados(sala: RoomMember[]): number[] {
 	return sala
 		.filter((j) => j.id === ID_ANFITRION || (j.rol === "jugador" && j.deck !== null))
 		.map((j) => j.id);

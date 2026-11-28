@@ -1,7 +1,7 @@
 import { Channel } from "@tauri-apps/api/core";
 import { toast } from "sonner";
-import type { ConfigMesa } from "@/bindings/ConfigMesa";
-import type { MensajeMesa } from "@/bindings/MensajeMesa";
+import type { TableConfig } from "@/bindings/TableConfig";
+import type { TableMessage } from "@/bindings/TableMessage";
 import type { TableView } from "@/bindings/TableView";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { mensajeDeError } from "@/lib/errores";
@@ -25,7 +25,7 @@ import { cerrar as cerrarRuleta, girar, parar, tocaRuleta, useRuleta } from "./r
  * (`tauri::ipc::Channel`, en orden): llega la vista entera y luego un parche
  * por evento. Si un parche no sigue al anterior, se pide la vista.
  */
-let canal: Channel<MensajeMesa> | null = null;
+let canal: Channel<TableMessage> | null = null;
 
 export async function pedirVista() {
 	try {
@@ -39,7 +39,7 @@ export async function pedirVista() {
  * Mientras se precargan las imágenes de la primera vista, lo que llega espera
  * aquí y luego se aplica en orden (un parche nunca se adelanta a su vista).
  */
-let enEspera: MensajeMesa[] | null = null;
+let enEspera: TableMessage[] | null = null;
 
 /**
  * El invitado se entera de que la partida empieza por un aviso, sin haber lanzado
@@ -88,7 +88,7 @@ async function sorteoDeOtraPartida(v: TableView) {
 	cerrarRuleta();
 }
 
-function alMensaje(m: MensajeMesa) {
+function alMensaje(m: TableMessage) {
 	if (enEspera) {
 		enEspera.push(m);
 		return;
@@ -108,7 +108,7 @@ function alMensaje(m: MensajeMesa) {
 	aplicar(m);
 }
 
-function aplicar(m: MensajeMesa) {
+function aplicar(m: TableMessage) {
 	const s = useMesa.getState();
 	switch (m.tipo) {
 		case "vista": {
@@ -145,7 +145,7 @@ function aplicar(m: MensajeMesa) {
 
 /** Se suscribe a la partida abierta (si la hay). */
 export async function suscribir(): Promise<boolean> {
-	const c = new Channel<MensajeMesa>();
+	const c = new Channel<TableMessage>();
 	c.onmessage = alMensaje;
 	canal = c;
 	try {
@@ -202,7 +202,7 @@ export async function conProgreso(
  * mientras tanto (el orden de los asientos es el de `config`). Si algo falla, se quita.
  */
 export async function conRuleta(
-	config: ConfigMesa,
+	config: TableConfig,
 	preparar: () => Promise<boolean>,
 ): Promise<boolean> {
 	if (config.primero == null) {
@@ -213,7 +213,7 @@ export async function conRuleta(
 	return ok;
 }
 
-export function empezar(config: ConfigMesa): Promise<boolean> {
+export function empezar(config: TableConfig): Promise<boolean> {
 	return conRuleta(config, () => conProgreso(() => call("mesa_empezar", { config })));
 }
 

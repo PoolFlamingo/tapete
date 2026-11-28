@@ -8,7 +8,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::db::Db;
-use crate::amigos::cifrado::{Carta, Contenido};
+use crate::amigos::encryption::{Content, Letter};
 use crate::error::AppResult;
 
 /// Un mensaje de la conversación, como lo pinta la pantalla.
@@ -31,10 +31,10 @@ pub struct Mensaje {
     pub estado: String,
 }
 
-fn partes(c: &Carta) -> (&'static str, &str) {
-    match &c.contenido {
-        Contenido::Texto { texto } => ("texto", texto),
-        Contenido::Invitacion { codigo } => ("invitacion", codigo),
+fn partes(c: &Letter) -> (&'static str, &str) {
+    match &c.content {
+        Content::Text { text: texto } => ("texto", texto),
+        Content::Invitation { code: codigo } => ("invitacion", codigo),
     }
 }
 
@@ -42,7 +42,7 @@ fn partes(c: &Carta) -> (&'static str, &str) {
 pub fn guardar_recibido(
     db: &Db,
     amigo: &str,
-    carta: &Carta,
+    carta: &Letter,
     id_servidor: &str,
     orden: i64,
 ) -> AppResult<bool> {
@@ -51,7 +51,7 @@ pub fn guardar_recibido(
         "INSERT OR IGNORE INTO amigos_mensajes
              (amigo, mio, tipo, texto, enviado, orden, estado, id_servidor)
          VALUES (?1, 0, ?2, ?3, ?4, ?5, 'recibido', ?6)",
-        (amigo, tipo, texto, carta.enviado, orden, id_servidor),
+        (amigo, tipo, texto, carta.sent_at, orden, id_servidor),
     )?;
     Ok(n > 0)
 }
@@ -60,7 +60,7 @@ pub fn guardar_recibido(
 pub fn guardar_mio(
     db: &Db,
     amigo: &str,
-    carta: &Carta,
+    carta: &Letter,
     id_cliente: &str,
     orden: i64,
 ) -> AppResult<i64> {
@@ -70,7 +70,7 @@ pub fn guardar_mio(
         "INSERT INTO amigos_mensajes
              (amigo, mio, tipo, texto, enviado, orden, estado, id_cliente)
          VALUES (?1, 1, ?2, ?3, ?4, ?5, 'pendiente', ?6)",
-        (amigo, tipo, texto, carta.enviado, orden, id_cliente),
+        (amigo, tipo, texto, carta.sent_at, orden, id_cliente),
     )?;
     Ok(c.last_insert_rowid())
 }
@@ -318,10 +318,10 @@ pub fn alias(db: &Db) -> AppResult<BTreeMap<String, String>> {
 mod tests {
     use super::*;
 
-    fn texto(t: &str, enviado: i64) -> Carta {
-        Carta {
-            contenido: Contenido::Texto { texto: t.into() },
-            enviado,
+    fn texto(t: &str, enviado: i64) -> Letter {
+        Letter {
+            content: Content::Text { text: t.into() },
+            sent_at: enviado,
         }
     }
 
@@ -360,11 +360,11 @@ mod tests {
         // El `ack` se perdió y vuelve a llegar: no se duplica.
         assert!(!guardar_recibido(&db, "ana", &texto("hola", 1), "s1", 150).unwrap());
         guardar_mio(&db, "ana", &texto("qué tal", 2), "c1", 200).unwrap();
-        let inv = Carta {
-            contenido: Contenido::Invitacion {
-                codigo: "PB1-x".into(),
+        let inv = Letter {
+            content: Content::Invitation {
+                code: "PB1-x".into(),
             },
-            enviado: 3,
+            sent_at: 3,
         };
         guardar_recibido(&db, "ana", &inv, "s2", 300).unwrap();
         guardar_recibido(&db, "bea", &texto("otra", 1), "s3", 120).unwrap();

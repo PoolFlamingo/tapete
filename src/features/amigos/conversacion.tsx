@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AmigoVista } from "@/bindings/AmigoVista";
+import type { FriendView } from "@/bindings/FriendView";
 import type { MensajeAmigo } from "@/bindings/MensajeAmigo";
 import { BotonEmoji } from "@/components/emoji/boton-emoji";
 import { insertarEnCursor } from "@/components/emoji/insertar";
@@ -40,7 +40,7 @@ export function Conversacion({
 	amigo,
 	onError,
 }: {
-	amigo: AmigoVista;
+	amigo: FriendView;
 	onError: (e: unknown) => void;
 }) {
 	const { t, lang } = useLang();

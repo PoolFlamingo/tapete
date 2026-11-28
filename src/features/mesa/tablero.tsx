@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CardId } from "@/bindings/CardId";
 import type { CardView } from "@/bindings/CardView";
+import type { Playmat as TapeteGuardado } from "@/bindings/Playmat";
 import type { Pos } from "@/bindings/Pos";
-import type { Tapete as TapeteGuardado } from "@/bindings/Tapete";
 import type { Zone } from "@/bindings/Zone";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";

@@ -1,7 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { AppError } from "@/bindings/AppError";
-import type { EstadoReceptor } from "@/bindings/EstadoReceptor";
+import type { ReceiverState } from "@/bindings/ReceiverState";
 import type { ResultadoPasar } from "@/bindings/ResultadoPasar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -49,11 +49,11 @@ export function PanelRecibir({ onCerrar }: { onCerrar: () => void }) {
 	const [fallo, setFallo] = useState<string | null>(null);
 	// Lo que contesta `pasar_recibir_abrir` vale hasta que llega el primer
 	// evento (que puede perderse si se emite antes de empezar a escuchar).
-	const [primero, setPrimero] = useState<EstadoReceptor | null>(null);
+	const [primero, setPrimero] = useState<ReceiverState | null>(null);
 	const evento = useReceptor();
 	// «Recibir otro» aparta el último evento (el de «terminado»): si no, seguiría
 	// mandando sobre lo que contesta `pasar_recibir_abrir`.
-	const [apartado, setApartado] = useState<EstadoReceptor | null>(null);
+	const [apartado, setApartado] = useState<ReceiverState | null>(null);
 	const estado = (evento !== apartado ? evento : null) ?? primero;
 	// El deck abierto que se va a reemplazar, prestado a Rust hasta que acabe.
 	const prestados = useRef<Devolver[]>([]);
@@ -244,7 +244,7 @@ function NombreEquipo() {
 }
 
 /** Nada ha llegado aún: el nombre, el QR, el código, el equipo en la red local. */
-function Esperando({ estado, onCerrar }: { estado: EstadoReceptor; onCerrar: () => void }) {
+function Esperando({ estado, onCerrar }: { estado: ReceiverState; onCerrar: () => void }) {
 	const { t, mensaje } = useLang();
 	const [ahora, setAhora] = useState(() => Date.now());
 	const puedeCompartir = useEsMovil();
@@ -342,7 +342,7 @@ function Esperando({ estado, onCerrar }: { estado: EstadoReceptor; onCerrar: () 
 }
 
 /** Alguien de la red local quiere enviar: el mismo código en los dos equipos. */
-function Peticion({ estado }: { estado: EstadoReceptor }) {
+function Peticion({ estado }: { estado: ReceiverState }) {
 	const { t } = useLang();
 	return (
 		<>
@@ -383,7 +383,7 @@ function Oferta({
 	estado,
 	prestados,
 }: {
-	estado: EstadoReceptor;
+	estado: ReceiverState;
 	prestados: RefObject<Devolver[]>;
 }) {
 	const { t, mensaje } = useLang();
@@ -430,7 +430,7 @@ function Oferta({
 	);
 }
 
-function Avance({ estado }: { estado: EstadoReceptor }) {
+function Avance({ estado }: { estado: ReceiverState }) {
 	const { t, lang } = useLang();
 	const { tactil } = useFormato();
 	const p = estado.progreso;
@@ -467,7 +467,7 @@ function Final({
 	onCerrar,
 	onOtro,
 }: {
-	estado: EstadoReceptor;
+	estado: ReceiverState;
 	onCerrar: () => void;
 	onOtro: () => void;
 }) {

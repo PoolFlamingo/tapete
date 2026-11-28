@@ -11,12 +11,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fichero;
 use crate::package::{self, Modo, Opciones};
-use crate::pasar::encontrar::Busqueda;
-use crate::pasar::tipos::{
-    Cerca, Decision, DeckOfrecido, Destino, Eleccion, EstadoEmisor, EstadoReceptor, ImagenesFin,
-    ImagenesProgreso, InfoPaquete, PaqueteImportado, PaqueteLeido, Resolucion,
+use crate::pasar::discover::Search;
+use crate::pasar::types::{
+    Choice, Decision, ImagesDone, ImagesProgress, ImportedPackage, NearbyDevice, OfferedDeck,
+    PackageInfo, ReadPackage, ReceiverState, Resolution, SendTarget, SenderState,
 };
-use crate::pasar::{self, cerrojo, Entorno};
+use crate::pasar::{self, lock, TransferEnv};
 use crate::state::AppState;
 use crate::store::decks;
 
@@ -25,71 +25,71 @@ use crate::store::decks;
 /// Abre «Recibir»: el código, su QR y, si se puede, el anuncio en la red
 /// local durante 15 minutos. Da `Cancelled` si se cierra antes de terminar.
 #[tauri::command]
-pub async fn pasar_recibir_abrir(
+pub async fn transfer_receive_open(
     app: AppHandle,
     state: State<'_, AppState>,
-) -> AppResult<EstadoReceptor> {
-    let ep = state.red.nodo().await?;
-    let apodo = pasar::nombre_equipo(&app);
-    let con_rele = crate::red::nodo::relay_de_entorno() != crate::red::nodo::Relay::Ninguno;
-    pasar::recibir::abrir(&app, ep, &apodo, con_rele).await
+) -> AppResult<ReceiverState> {
+    let ep = state.red.node().await?;
+    let nickname = pasar::device_name(&app);
+    let with_relay = crate::red::node::relay_from_env() != crate::red::node::Relay::None;
+    pasar::receive::open(&app, ep, &nickname, with_relay).await
 }
 
 /// El nombre con el que este equipo se presenta a los demás. `async`: en
 /// Android pregunta al Kotlin, que no puede esperar en el hilo principal.
 #[tauri::command]
-pub async fn pasar_nombre(app: AppHandle) -> String {
-    pasar::nombre_equipo(&app)
+pub async fn transfer_name(app: AppHandle) -> String {
+    pasar::device_name(&app)
 }
 
 /// Lo cambia (vacío: el de fábrica) y devuelve el que queda. Si «Recibir» está
 /// abierto, los demás lo ven enseguida.
 #[tauri::command]
-pub async fn pasar_nombre_set(
+pub async fn transfer_name_set(
     app: AppHandle,
     state: State<'_, AppState>,
-    nombre: String,
+    name: String,
 ) -> AppResult<String> {
-    crate::red::identidad::guardar_apodo(&state.db, &nombre)?;
-    let queda = pasar::nombre_equipo(&app);
-    pasar::recibir::renombrar(&app, &queda);
+    crate::red::identity::save_nickname(&state.db, &name)?;
+    let stored = pasar::device_name(&app);
+    pasar::receive::rename(&app, &stored);
     // Es también el nombre para los amigos: el siguiente `sync` se presenta con él (`hello`) y el
     // servidor se lo cuenta a todos al momento.
-    state.amigos.ya();
-    Ok(queda)
+    state.amigos.now_please();
+    Ok(stored)
 }
 
 #[tauri::command]
-pub fn pasar_recibir_estado(app: AppHandle) -> Option<EstadoReceptor> {
-    pasar::recibir::estado(&app)
+pub fn transfer_receive_state(app: AppHandle) -> Option<ReceiverState> {
+    pasar::receive::state(&app)
 }
 
 /// Cierra «Recibir» (y corta lo que hubiera en curso). `async`: en Android suelta
 /// el `MulticastLock` preguntando al Kotlin, que no puede esperar en el hilo
 /// principal; lo mismo vale para `pasar_recibir_cancelar` y `pasar_cerca_parar`.
 #[tauri::command]
-pub async fn pasar_recibir_cerrar(app: AppHandle) {
-    pasar::recibir::cerrar(&app);
+pub async fn transfer_receive_close(app: AppHandle) {
+    pasar::receive::close(&app);
 }
 
 /// Acepta o rechaza al equipo de la red local que quiere enviar (el código
 /// de 8 cifras).
 #[tauri::command]
-pub fn pasar_peticion(app: AppHandle, aceptar: bool) {
-    pasar::aceptar_peticion(&app, aceptar);
+pub fn transfer_answer_request(app: AppHandle, accept: bool) {
+    pasar::answer_request(&app, accept);
 }
 
 /// Lo que se elige de cada deck de la oferta.
 #[tauri::command]
-pub fn pasar_responder(app: AppHandle, decisiones: Vec<Decision>) -> AppResult<()> {
-    pasar::responder(&app, decisiones)
+pub fn transfer_respond(app: AppHandle, decisions: Vec<Decision>) -> AppResult<()> {
+    pasar::respond(&app, decisions)
 }
 
 /// Cancela lo que se esté recibiendo (se ve el resultado) o, si no había nada
 /// en curso, cierra «Recibir».
 #[tauri::command]
-pub async fn pasar_recibir_cancelar(app: AppHandle) {
-    pasar::recibir::cancelar(&app);
+pub async fn transfer_receive_cancel(app: AppHandle) {
+    pasar::receive::cancel(&app);
 }
 
 // ── Enviar ──────────────────────────────────────────────────────────────
@@ -97,90 +97,88 @@ pub async fn pasar_recibir_cancelar(app: AppHandle) {
 /// Empieza a buscar equipos cerca (los que tienen «Recibir» abierto en la
 /// misma red). La lista llega por `pasar://cerca`.
 #[tauri::command]
-pub async fn pasar_cerca_buscar(
+pub async fn transfer_nearby_search(
     app: AppHandle,
     state: State<'_, AppState>,
-) -> AppResult<Vec<Cerca>> {
-    let pedido = state.pasar.nuevo_pedido_busqueda();
-    parar_busqueda(&app);
-    let ep = state.red.nodo().await?;
-    let emisor = app.clone();
-    let b = Busqueda::nueva(&ep, move |l| emisor.emitir_cerca(&l)).await?;
-    let lista = b.lista();
-    let primera = {
-        let mut g = cerrojo(&state.pasar.busqueda);
+) -> AppResult<Vec<NearbyDevice>> {
+    let ticket = state.pasar.new_search_request();
+    stop_search(&app);
+    let ep = state.red.node().await?;
+    let emitter = app.clone();
+    let b = Search::create(&ep, move |l| emitter.emit_nearby(&l)).await?;
+    let list = b.list();
+    let first_one = {
+        let mut g = lock(&state.pasar.search);
         // Si mientras tanto se paró o se volvió a buscar, esta ya sobra (al
         // soltarla se para sola).
-        if state.pasar.pedido_busqueda() != pedido {
-            return Ok(lista);
+        if state.pasar.search_request() != ticket {
+            return Ok(list);
         }
         g.replace(b).is_none()
     };
-    if primera {
+    if first_one {
         app.multicast(crate::android::UsoMulticast::Buscar, true);
     }
-    app.emitir_cerca(&lista);
-    Ok(lista)
+    app.emit_nearby(&list);
+    Ok(list)
 }
 
-fn parar_busqueda(app: &AppHandle) {
-    let habia = cerrojo(&app.state::<AppState>().pasar.busqueda)
-        .take()
-        .is_some();
-    if habia {
+fn stop_search(app: &AppHandle) {
+    let existed = lock(&app.state::<AppState>().pasar.search).take().is_some();
+    if existed {
         app.multicast(crate::android::UsoMulticast::Buscar, false);
     }
 }
 
 #[tauri::command]
-pub async fn pasar_cerca_parar(app: AppHandle) {
-    app.state::<AppState>().pasar.nuevo_pedido_busqueda();
-    parar_busqueda(&app);
+pub async fn transfer_nearby_stop(app: AppHandle) {
+    app.state::<AppState>().pasar.new_search_request();
+    stop_search(&app);
 }
 
 /// Manda el código de «Recibir» por otra app (WhatsApp, Telegram…), con el
 /// selector del sistema. Solo en Android; en el escritorio se copia.
 #[tauri::command]
-pub async fn pasar_compartir_codigo(app: AppHandle, texto: String) -> AppResult<()> {
-    crate::red::codigo::Codigo::de_texto_deck(&texto)?;
-    crate::android::compartir_texto(&app, &texto)
+pub async fn transfer_share_code(app: AppHandle, text: String) -> AppResult<()> {
+    crate::red::code::Code::from_deck_text(&text)?;
+    crate::android::compartir_texto(&app, &text)
 }
 
 /// Comprueba un código pegado o leído de un QR antes de enviar: uno de una
 /// partida (`PB1-`) da su error.
 #[tauri::command]
-pub fn pasar_codigo_comprobar(texto: String) -> AppResult<()> {
-    crate::red::codigo::Codigo::de_texto_deck(&texto).map(|_| ())
+pub fn transfer_code_check(text: String) -> AppResult<()> {
+    crate::red::code::Code::from_deck_text(&text).map(|_| ())
 }
 
 /// Envía estos decks. Vuelve al momento; el avance llega por `pasar://emisor`.
 #[tauri::command]
-pub async fn pasar_enviar(
+pub async fn transfer_send(
     app: AppHandle,
     state: State<'_, AppState>,
-    destino: Destino,
+    destination: SendTarget,
     decks: Vec<String>,
-    modo: Modo,
+    mode: Modo,
 ) -> AppResult<()> {
-    let ep = state.red.nodo().await?;
-    pasar::enviar::enviar(&app, ep, destino, decks, modo).await
+    let ep = state.red.node().await?;
+    pasar::send::send(&app, ep, destination, decks, mode).await
 }
 
 /// Cancela el envío en marcha.
 #[tauri::command]
-pub fn pasar_enviar_cancelar(app: AppHandle) {
-    pasar::enviar::cancelar(&app);
+pub fn transfer_send_cancel(app: AppHandle) {
+    pasar::send::cancel(&app);
 }
 
 #[tauri::command]
-pub fn pasar_emisor_estado(app: AppHandle) -> Option<EstadoEmisor> {
-    pasar::enviar::estado(&app)
+pub fn transfer_sender_state(app: AppHandle) -> Option<SenderState> {
+    pasar::send::state(&app)
 }
 
 /// Olvida un envío terminado (al empezar otro o cerrar la pantalla).
 #[tauri::command]
-pub fn pasar_emisor_olvidar(app: AppHandle) {
-    pasar::enviar::olvidar(&app);
+pub fn transfer_sender_forget(app: AppHandle) {
+    pasar::send::forget(&app);
 }
 
 // ── Las imágenes que faltan ─────────────────────────────────────────────
@@ -189,213 +187,200 @@ pub fn pasar_emisor_olvidar(app: AppHandle) {
 /// originales». Devuelve el id del trabajo; el avance llega por
 /// `pasar://imagenes-progress` y el final por `pasar://imagenes-done`.
 #[tauri::command]
-pub fn pasar_completar(
+pub fn transfer_complete(
     app: AppHandle,
     state: State<'_, AppState>,
     deck_id: String,
 ) -> AppResult<u32> {
     // El deck tiene que existir.
     decks::open(&state.db, &deck_id)?;
-    let (job_id, cancelado) = state.jobs.alta();
+    let (job_id, cancelled) = state.jobs.alta();
     tauri::async_runtime::spawn(async move {
-        let estado = app.state::<AppState>();
-        let _marca = estado.trabajo();
-        let emisor = app.clone();
-        let r = pasar::imagenes::completar(
-            estado.scryfall.as_ref(),
-            &estado,
+        let current_state = app.state::<AppState>();
+        let _job_guard = current_state.trabajo();
+        let emitter = app.clone();
+        let r = pasar::images::complete(
+            current_state.scryfall.as_ref(),
+            &current_state,
             &deck_id,
-            &cancelado,
-            |hechas, total| {
-                let _ = emisor.emit(
+            &cancelled,
+            |done_count, total| {
+                let _ = emitter.emit(
                     "pasar://imagenes-progress",
-                    ImagenesProgreso {
+                    ImagesProgress {
                         job_id,
-                        hechas,
+                        done_count,
                         total,
                     },
                 );
             },
         )
         .await;
-        estado.jobs.baja(job_id);
-        let fin = match r {
-            Ok(b) => ImagenesFin {
+        current_state.jobs.baja(job_id);
+        let end = match r {
+            Ok(b) => ImagesDone {
                 job_id,
-                bajadas: b.bajadas,
-                fallidas: b.fallidas,
-                cancelado: b.cancelado,
+                downloaded: b.downloaded,
+                failed: b.failed,
+                cancelled: b.cancelled,
                 error: None,
             },
-            Err(e) => ImagenesFin {
+            Err(e) => ImagesDone {
                 job_id,
-                bajadas: 0,
-                fallidas: 0,
-                cancelado: e.code == ErrorCode::Cancelled,
+                downloaded: 0,
+                failed: 0,
+                cancelled: e.code == ErrorCode::Cancelled,
                 error: Some(e),
             },
         };
-        let _ = app.emit("pasar://imagenes-done", fin);
+        let _ = app.emit("pasar://imagenes-done", end);
     });
     Ok(job_id)
 }
 
 // ── El fichero `.pbdeck` ────────────────────────────────────────────────
 
-fn nombre_paquete(d: &Deck) -> String {
+fn package_name(d: &Deck) -> String {
     fichero::nombre_seguro(&format!("{}.pbdeck", d.name))
 }
 
 /// Lo que pesa el paquete de un deck en cada modo y si lleva proxies (para
 /// elegir al compartirlo).
 #[tauri::command]
-pub async fn deck_paquete_info(state: State<'_, AppState>, id: String) -> AppResult<InfoPaquete> {
+pub async fn deck_package_info(state: State<'_, AppState>, id: String) -> AppResult<PackageInfo> {
     let deck = decks::open(&state.db, &id)?;
-    Ok(InfoPaquete {
+    Ok(PackageInfo {
         proxies: proxy_core::share::proxy_summary(&deck).has(),
-        tamano: package::tamano_estimado(&deck, &state.blobs, &state.db, Modo::Original),
-        tamano_optimizado: package::tamano_estimado(
-            &deck,
-            &state.blobs,
-            &state.db,
-            Modo::Optimizado,
-        ),
-        tamano_originales: package::tamano_estimado(
-            &deck,
-            &state.blobs,
-            &state.db,
-            Modo::SinProxies,
-        ),
+        size: package::tamano_estimado(&deck, &state.blobs, &state.db, Modo::Original),
+        optimized_size: package::tamano_estimado(&deck, &state.blobs, &state.db, Modo::Optimizado),
+        originals_size: package::tamano_estimado(&deck, &state.blobs, &state.db, Modo::SinProxies),
     })
 }
 
 /// Guarda el deck en un `.pbdeck` (una ruta o un `content://`), en el modo
 /// elegido.
 #[tauri::command]
-pub async fn deck_paquete_guardar(
+pub async fn deck_package_save(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
-    ruta: String,
-    modo: Modo,
+    path: String,
+    mode: Modo,
 ) -> AppResult<u64> {
     let deck = decks::open(&state.db, &id)?;
-    if fichero::es_uri(&ruta) {
-        let tmp = fichero::temporal(&app, &nombre_paquete(&deck))?;
-        let bytes = pasar::bloqueante(|| {
-            package::export_con(&deck, tmp.ruta(), &state.blobs, &state.db, modo)
+    if fichero::es_uri(&path) {
+        let tmp = fichero::temporal(&app, &package_name(&deck))?;
+        let bytes = pasar::blocking(|| {
+            package::export_con(&deck, tmp.ruta(), &state.blobs, &state.db, mode)
         })?;
-        fichero::copiar_a(&app, &ruta, tmp.ruta())?;
+        fichero::copiar_a(&app, &path, tmp.ruta())?;
         return Ok(bytes);
     }
-    pasar::bloqueante(|| {
-        package::export_con(&deck, &PathBuf::from(&ruta), &state.blobs, &state.db, modo)
+    pasar::blocking(|| {
+        package::export_con(&deck, &PathBuf::from(&path), &state.blobs, &state.db, mode)
     })
 }
 
 /// Comparte el deck con otra app del móvil (el selector del sistema), en el
 /// modo elegido: se escribe en la caché y se ofrece desde allí.
 #[tauri::command]
-pub async fn deck_paquete_compartir(
+pub async fn deck_package_share(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
-    modo: Modo,
+    mode: Modo,
 ) -> AppResult<()> {
     let deck = decks::open(&state.db, &id)?;
-    let tmp = fichero::temporal(&app, &nombre_paquete(&deck))?;
-    pasar::bloqueante(|| package::export_con(&deck, tmp.ruta(), &state.blobs, &state.db, modo))?;
-    let ruta = tmp.conservar();
-    crate::commands::fichero::compartir_fichero(app, ruta.to_string_lossy().into_owned()).await
+    let tmp = fichero::temporal(&app, &package_name(&deck))?;
+    pasar::blocking(|| package::export_con(&deck, tmp.ruta(), &state.blobs, &state.db, mode))?;
+    let path = tmp.conservar();
+    crate::commands::fichero::compartir_fichero(app, path.to_string_lossy().into_owned()).await
 }
 
 /// Lee un `.pbdeck` sin importarlo: qué trae y si ya hay uno igual aquí.
 #[tauri::command]
-pub async fn paquete_leer(
+pub async fn package_read(
     app: AppHandle,
     state: State<'_, AppState>,
-    ruta: String,
-) -> AppResult<PaqueteLeido> {
+    path: String,
+) -> AppResult<ReadPackage> {
     use base64::Engine;
-    let copia = fichero::leer(&app, &ruta, None)?;
-    let tamano = std::fs::metadata(copia.ruta())?.len();
-    let f = std::fs::File::open(copia.ruta())?;
+    let copy = fichero::leer(&app, &path, None)?;
+    let size = std::fs::metadata(copy.ruta())?.len();
+    let f = std::fs::File::open(copy.ruta())?;
     let r = package::resumen(std::io::BufReader::new(f))?;
-    let deck = DeckOfrecido {
-        nombre: r.nombre,
-        cartas: r.cartas,
+    let deck = OfferedDeck {
+        name: r.nombre,
+        cards: r.cartas,
         proxies: r.proxies,
-        tamano,
-        tamano_originales: r.tamano_originales.min(tamano),
-        linaje: r.linaje,
-        actualizado: r.actualizado,
-        portada: r
+        size,
+        originals_size: r.tamano_originales.min(size),
+        lineage: r.linaje,
+        updated_at: r.actualizado,
+        cover: r
             .portada
             .map(|p| base64::engine::general_purpose::STANDARD.encode(p)),
-        optimizado: r.optimizado,
+        optimized: r.optimizado,
     };
-    let conflicto = pasar::recibir::conflicto_en(&state.db, &deck);
-    Ok(PaqueteLeido { deck, conflicto })
+    let conflict = pasar::receive::conflict_in(&state.db, &deck);
+    Ok(ReadPackage { deck, conflict })
 }
 
 /// Importa un `.pbdeck` con lo que eligió la persona.
 #[tauri::command]
-pub async fn paquete_importar(
+pub async fn package_import(
     app: AppHandle,
     state: State<'_, AppState>,
-    ruta: String,
-    eleccion: Eleccion,
-    resolucion: Option<Resolucion>,
-) -> AppResult<PaqueteImportado> {
-    if eleccion == Eleccion::No {
+    path: String,
+    choice: Choice,
+    resolution: Option<Resolution>,
+) -> AppResult<ImportedPackage> {
+    if choice == Choice::No {
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "eleccion"));
     }
-    let copia = fichero::leer(&app, &ruta, None)?;
+    let copy = fichero::leer(&app, &path, None)?;
     // El deck de aquí con el que coincide, mirado ahora y no fiado a la pantalla.
-    let resumen = {
-        let f = std::fs::File::open(copia.ruta())?;
+    let summary = {
+        let f = std::fs::File::open(copy.ruta())?;
         package::resumen(std::io::BufReader::new(f))?
     };
-    let ofrecido = DeckOfrecido {
-        nombre: resumen.nombre,
-        cartas: resumen.cartas,
-        proxies: resumen.proxies,
-        tamano: 0,
-        tamano_originales: 0,
-        linaje: resumen.linaje,
-        actualizado: resumen.actualizado,
-        portada: None,
-        optimizado: resumen.optimizado,
+    let offered = OfferedDeck {
+        name: summary.nombre,
+        cards: summary.cartas,
+        proxies: summary.proxies,
+        size: 0,
+        originals_size: 0,
+        lineage: summary.linaje,
+        updated_at: summary.actualizado,
+        cover: None,
+        optimized: summary.optimizado,
     };
-    let destino = match (
-        pasar::recibir::conflicto_en(&state.db, &ofrecido),
-        resolucion,
-    ) {
-        (Some(c), Some(Resolucion::Reemplazar)) => package::Destino::Reemplazar(c.deck_id),
-        (Some(_), Some(Resolucion::GuardarLosDos)) => package::Destino::GuardarLosDos,
+    let destination = match (pasar::receive::conflict_in(&state.db, &offered), resolution) {
+        (Some(c), Some(Resolution::Replace)) => package::Destino::Reemplazar(c.deck_id),
+        (Some(_), Some(Resolution::KeepBoth)) => package::Destino::GuardarLosDos,
         (Some(_), None) => {
             return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "falta_resolucion"))
         }
         (None, _) => package::Destino::Nuevo,
     };
-    let reemplazado = matches!(destino, package::Destino::Reemplazar(_));
-    let opciones = Opciones {
-        solo_originales: eleccion == Eleccion::SoloOriginales,
-        destino,
+    let replaced = matches!(destination, package::Destino::Reemplazar(_));
+    let options = Opciones {
+        solo_originales: choice == Choice::OriginalsOnly,
+        destino: destination,
     };
-    let f = std::fs::File::open(copia.ruta())?;
-    let deck = pasar::bloqueante(|| {
+    let f = std::fs::File::open(copy.ruta())?;
+    let deck = pasar::blocking(|| {
         package::import_con(
             std::io::BufReader::new(f),
             &state.blobs,
             &state.db,
-            &opciones,
+            &options,
         )
     })?;
-    Ok(PaqueteImportado {
+    Ok(ImportedPackage {
         deck_id: deck.id.clone(),
-        nombre: deck.name.clone(),
-        faltan_imagenes: proxy_core::share::pending(&deck).len() as u32,
-        reemplazado,
+        name: deck.name.clone(),
+        missing_images: proxy_core::share::pending(&deck).len() as u32,
+        replaced,
     })
 }

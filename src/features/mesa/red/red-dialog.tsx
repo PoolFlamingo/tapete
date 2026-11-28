@@ -1,7 +1,7 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { DeckGameLists } from "@/bindings/DeckGameLists";
 import type { Format } from "@/bindings/Format";
-import type { ListasDeDeck } from "@/bindings/ListasDeDeck";
 import type { Options } from "@/bindings/Options";
 import type { RolEnSala } from "@/bindings/RolEnSala";
 import { FilaInterruptor, Selector } from "@/components/campos";
@@ -68,7 +68,7 @@ export type Preparacion = {
 	/** El deck pasa del tamaño del formato: no vale jugar con todo el deck. */
 	pideLista: boolean;
 	/** Las listas para jugar del deck elegido (`null` mientras se leen). */
-	listas: ListasDeDeck | null;
+	listas: DeckGameLists | null;
 	/** Ya se leyeron las listas del deck elegido (o no hay deck). */
 	listo: boolean;
 	/** Cambia el deck y la lista desde la sala de espera (son los de la entrada de «Jugar»). */
