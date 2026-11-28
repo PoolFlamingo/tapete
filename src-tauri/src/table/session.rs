@@ -1,21 +1,21 @@
 //! **The game session**: the app's live game, with its local host.
 //!
-//! The session keeps the engine log (`mesa::log::Log`), the generator
+//! The session keeps the engine log (`table_engine::log::Log`), the generator
 //! seeded with system entropy and the channel through which the screen
 //! receives the view and its patches (`tauri::ipc::Channel`, in order). Each
 //! intent is resolved, applied and recorded on the spot (they are
 //! milliseconds); Phase E puts the network transport in front without touching
 //! this.
 
-use mesa::action::{Action, Event, Intent};
-use mesa::format::{Format, Options, Variants};
-use mesa::matches::Match;
-use mesa::model::{Game, ImageRef, Team};
-use mesa::setup::{initialize, Config, NewPlayer, TableDeck};
-use mesa::sparring::Intensity;
-use mesa::view::{patch, view, TableView, ViewPatch};
-use mesa::{Change, Log, PlayerId, Rejection, Rng, TeamId, UndoMode, Viewer};
 use serde::{Deserialize, Serialize};
+use table_engine::action::{Action, Event, Intent};
+use table_engine::format::{Format, Options, Variants};
+use table_engine::matches::Match;
+use table_engine::model::{Game, ImageRef, Team};
+use table_engine::setup::{initialize, Config, NewPlayer, TableDeck};
+use table_engine::sparring::Intensity;
+use table_engine::view::{patch, view, TableView, ViewPatch};
+use table_engine::{Change, Log, PlayerId, Rejection, Rng, TeamId, UndoMode, Viewer};
 use tauri::ipc::Channel;
 use ts_rs::TS;
 
@@ -478,7 +478,7 @@ impl Session {
                 .process(&Intent { actor, action }, &mut self.random, now)?
         };
         let reaction = before.and_then(|a| {
-            mesa::sparring::react(&a, self.log.game(), &done.event, &mut self.random)
+            table_engine::sparring::react(&a, self.log.game(), &done.event, &mut self.random)
         });
         // The new playmat stays in "Another game" and in the next one of the
         // match: the new game comes from the decks.
@@ -515,11 +515,11 @@ impl Session {
         let Ok(touched) = self.log.receive(ev.clone()) else {
             return Received::OutOfSync;
         };
-        if fingerprint.is_some_and(|h| h != mesa::fingerprint(self.game())) {
+        if fingerprint.is_some_and(|h| h != table_engine::fingerprint(self.game())) {
             tracing::warn!(seq = ev.seq, "the game does not match the host's");
             return Received::OutOfSync;
         }
-        self.publish(mesa::log::Done { event: ev, touched }, None);
+        self.publish(table_engine::log::Done { event: ev, touched }, None);
         Received::Applied
     }
 
@@ -554,7 +554,11 @@ impl Session {
 
     /// Records a done event, sends it to the screen and, on the host,
     /// to the others (`origin`: which remote intent it comes from).
-    pub(super) fn publish(&mut self, done: mesa::log::Done, origin: Option<(PlayerId, u64)>) {
+    pub(super) fn publish(
+        &mut self,
+        done: table_engine::log::Done,
+        origin: Option<(PlayerId, u64)>,
+    ) {
         if let Some(NetSession::Host(a)) = &self.net {
             a.distribute(self.log.game(), &done, origin);
         }
@@ -592,8 +596,8 @@ impl Session {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use mesa::model::{CardInfo, CardOrigin, ImageRef};
-    use mesa::setup::{TableCard, TableSection};
+    use table_engine::model::{CardInfo, CardOrigin, ImageRef};
+    use table_engine::setup::{TableCard, TableSection};
 
     pub fn test_deck() -> TableDeck {
         let card = |i: usize, kind: &str| TableCard {
@@ -667,8 +671,8 @@ pub(crate) mod tests {
                 done_count += 1;
                 let ev = s.log.events[before].clone();
                 let mut p = s.log.within(ev.seq - 1).unwrap();
-                let t = mesa::apply(&mut p, &ev).unwrap();
-                mesa::view::apply_patch(&mut v, &patch(s.game(), &t, s.viewer()));
+                let t = table_engine::apply(&mut p, &ev).unwrap();
+                table_engine::view::apply_patch(&mut v, &patch(s.game(), &t, s.viewer()));
             }
         }
         assert_eq!(v, s.view());
@@ -701,9 +705,9 @@ pub(crate) mod tests {
     /// reaction; "Resolve it" removes the card and undoing gives it back.
     #[test]
     fn ghost_reacts_and_undo_restores_everything() {
-        use mesa::action::{Destination, DestinationZone, Position};
-        use mesa::model::{Pos, Zone, ZoneRef};
-        use mesa::sparring::{Decision, ReactionKind};
+        use table_engine::action::{Destination, DestinationZone, Position};
+        use table_engine::model::{Pos, Zone, ZoneRef};
+        use table_engine::sparring::{Decision, ReactionKind};
         let mut c = config();
         c.intensity = Intensity::Ruthless;
         let mut s = Session::create(c, vec![test_deck()]).unwrap();
@@ -746,7 +750,7 @@ pub(crate) mod tests {
             };
             // It arrived as a table event, right behind.
             let last = s.log.events.last().unwrap();
-            assert_eq!(last.actor, mesa::action::Actor::Table);
+            assert_eq!(last.actor, table_engine::action::Actor::Table);
             assert_eq!(last.seq, r.reaction.id);
             let before = s.game().clone();
             let choice = (r.reaction.kind == ReactionKind::Sacrifice).then_some(id);
@@ -785,8 +789,8 @@ pub(crate) mod tests {
         Session::create(c, vec![test_deck(), test_deck()]).unwrap()
     }
 
-    fn visible_hand(s: &Session, from: u8) -> Option<Vec<mesa::CardId>> {
-        let z = mesa::model::ZoneRef::from(PlayerId(from), mesa::model::Zone::Hand);
+    fn visible_hand(s: &Session, from: u8) -> Option<Vec<table_engine::CardId>> {
+        let z = table_engine::model::ZoneRef::from(PlayerId(from), table_engine::model::Zone::Hand);
         s.view()
             .zones
             .into_iter()

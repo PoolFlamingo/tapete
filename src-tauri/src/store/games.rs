@@ -2,11 +2,11 @@
 //! its result and, if whoever saves it had it whole, its compressed log to replay it. Apart from
 //! the deck: playing does not change its `updated_at`, and when a deck is deleted its games stay.
 
-use mesa::format::Format;
-use mesa::model::WinMethod;
-use mesa::{PlayerId, CATALOG_VERSION};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use table_engine::format::Format;
+use table_engine::model::WinMethod;
+use table_engine::{PlayerId, CATALOG_VERSION};
 use ts_rs::TS;
 
 use super::db::Db;
@@ -525,7 +525,7 @@ mod tests {
         let list = game_lists::save(
             &db,
             &d.id,
-            &mesa::list::GameList {
+            &table_engine::list::GameList {
                 id: String::new(),
                 name: "Cien".into(),
                 commanders: vec!["c1".into()],

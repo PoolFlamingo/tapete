@@ -1,5 +1,5 @@
 //! **The game table in the app**: the game session (with the engine of the
-//! `mesa` crate), the table deck with its images and the saved game.
+//! `table_engine` crate), the table deck with its images and the saved game.
 
 pub mod dice;
 pub mod history;

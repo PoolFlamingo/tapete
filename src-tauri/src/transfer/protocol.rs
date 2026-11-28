@@ -84,7 +84,7 @@ pub enum ToReceiver {
     #[serde(alias = "fin")]
     Finished,
 }
-mesa::legacy_tags!(ToReceiver, [("t", "type")]);
+table_engine::legacy_tags!(ToReceiver, [("t", "type")]);
 
 /// From receiver to sender.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -120,7 +120,7 @@ pub enum ToSender {
     #[serde(alias = "adios")]
     Goodbye,
 }
-mesa::legacy_tags!(ToSender, [("t", "type")]);
+table_engine::legacy_tags!(ToSender, [("t", "type")]);
 
 pub async fn write<W: AsyncWrite + Unpin, T: Serialize>(
     w: &mut W,

@@ -4,11 +4,11 @@
 mod common;
 
 use common::*;
-use mesa::action::Intent;
-use mesa::format::{Format, Options, TeamMode, Variants};
-use mesa::model::{Outcome, Team, WinMethod};
-use mesa::setup::initialize;
-use mesa::{summarize, Action, Log, PlayerId, Rng, TeamId, UndoMode};
+use table_engine::action::Intent;
+use table_engine::format::{Format, Options, TeamMode, Variants};
+use table_engine::model::{Outcome, Team, WinMethod};
+use table_engine::setup::initialize;
+use table_engine::{summarize, Action, Log, PlayerId, Rng, TeamId, UndoMode};
 
 fn start(mut r: Log, n: u8) -> (Log, Rng) {
     let mut random = Rng::new(5);

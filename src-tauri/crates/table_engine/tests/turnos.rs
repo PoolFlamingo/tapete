@@ -4,9 +4,9 @@
 mod common;
 
 use common::*;
-use mesa::action::Intent;
-use mesa::setup::initialize;
-use mesa::{Action, Log, PlayerId, Rng, UndoMode};
+use table_engine::action::Intent;
+use table_engine::setup::initialize;
+use table_engine::{Action, Log, PlayerId, Rng, UndoMode};
 
 /// `n` players who have already kept their hand, and `first` starts.
 fn table(n: usize, first: u8) -> (Log, Rng) {

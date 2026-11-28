@@ -11,9 +11,6 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::LazyLock;
 
-use mesa::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
-use mesa::model::{CardInfo, CardOrigin, ImageRef};
-use mesa::setup::{list_candidates, table_sections, TableCard, TableDeck};
 use proxy_core::design::model::CardData;
 use proxy_core::design::render::RenderTarget;
 use proxy_core::imaging::pipeline::{edge_for, render_rgba, RenderSpec, SpecTarget};
@@ -23,6 +20,9 @@ use proxy_core::model::{
 };
 use rayon::prelude::*;
 use regex::Regex;
+use table_engine::list::{commander_by_text, unlimited_by_text, GameList, ListCard};
+use table_engine::model::{CardInfo, CardOrigin, ImageRef};
+use table_engine::setup::{list_candidates, table_sections, TableCard, TableDeck};
 
 use super::images::{self, TABLE_WIDTH};
 use crate::design::paint::{collections_by_id, effective_of, fingerprint_of, paint};

@@ -1,13 +1,13 @@
 //! The view and patches of a sample game, for the screen store's test
 //! (`src/stores/__tests__/table-store.test.ts`): applying the patches to the first view
 //! has to give the last one. It is rewritten with
-//! `PB_FIXTURES=1 cargo test -p mesa --test fixtures`.
+//! `PB_FIXTURES=1 cargo test -p table_engine --test fixtures`.
 
 mod common;
 
 use common::*;
-use mesa::view::{patch, view};
-use mesa::{PlayerId, Rng, UndoMode, Viewer};
+use table_engine::view::{patch, view};
+use table_engine::{PlayerId, Rng, UndoMode, Viewer};
 
 #[test]
 fn sample_view_and_patches() {
@@ -21,7 +21,7 @@ fn sample_view_and_patches() {
         t += 1;
         let i = random_intent(r.game(), &mut gen, 2);
         if let Ok(h) = r.process(&i, &mut random, t) {
-            if matches!(h.event.change, mesa::Change::Restore { .. }) {
+            if matches!(h.event.change, table_engine::Change::Restore { .. }) {
                 continue;
             }
             patches.push(patch(r.game(), &h.touched, me));
@@ -30,7 +30,7 @@ fn sample_view_and_patches() {
     let end = view(r.game(), me);
     let mut v = initial.clone();
     for p in &patches {
-        mesa::view::apply_patch(&mut v, p);
+        table_engine::view::apply_patch(&mut v, p);
     }
     assert_eq!(v, end);
     if std::env::var("PB_FIXTURES").is_ok() {

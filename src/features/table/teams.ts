@@ -4,7 +4,7 @@ import type { Variants } from "@/bindings/Variants";
 
 /**
  * The little about teams that the screen decides: warning of an attack on a
- * teammate. Who is whose opponent is decided by `crates/mesa`.
+ * teammate. Who is whose opponent is decided by `crates/table_engine`.
  */
 
 /** Do they have the same team? Without a team, never. */

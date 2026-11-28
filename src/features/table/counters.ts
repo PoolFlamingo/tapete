@@ -2,7 +2,7 @@ import { CARD_COUNTERS, KEYWORDS, OTHER_COUNTERS, PLAYER_COUNTERS, PT_COUNTERS }
 
 /**
  * **Temporary** counters: a kind that starts with `~` is lost at the end of the
- * turn (the engine deletes it, `mesa::model::TEMP_PREFIX`). It applies to
+ * turn (the engine deletes it, `table_engine::model::TEMP_PREFIX`). It applies to
  * counters and to keyword ones, so the screen always paints the name without the
  * prefix and with the clock.
  */

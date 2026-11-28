@@ -5,7 +5,7 @@ import type { ViewPatch } from "@/bindings/ViewPatch";
 import { fromView, useTable, withPatch } from "@/stores/table-store";
 import data from "./fixtures/mesa-parches.json";
 
-// A sample game played in Rust (`crates/mesa/tests/fixtures.rs`): the first view, the
+// A sample game played in Rust (`crates/table_engine/tests/fixtures.rs`): the first view, the
 // patches of 60 actions and the final view.
 const { initial, patches, final } = data as unknown as {
 	initial: TableView;

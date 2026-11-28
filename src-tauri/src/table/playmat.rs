@@ -6,9 +6,9 @@
 //! settings (veil and blur) go with it in `app_settings`
 //! (`table.playmat.<deck>` and `table.playmat`).
 
-use mesa::model::ImageRef;
 use proxy_core::model::ImageOrigin;
 use serde::{Deserialize, Serialize};
+use table_engine::model::ImageRef;
 use ts_rs::TS;
 
 use super::images;

@@ -3,10 +3,10 @@
 
 use std::time::Duration;
 
-use mesa::format::Format;
-use mesa::sparring::Intensity;
-use mesa::{CardId, PlayerId};
 use serde::{Deserialize, Serialize};
+use table_engine::format::Format;
+use table_engine::sparring::Intensity;
+use table_engine::{CardId, PlayerId};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
@@ -592,7 +592,8 @@ pub fn net_kick(app: AppHandle, state: State<'_, AppState>, player: u8) -> AppRe
         Some(player) => table.with_session(|m| {
             if let Some(s) = m.as_mut() {
                 let me = s.me;
-                if let Err(e) = s.act_for(me, mesa::Action::Eliminate { player, by: None }) {
+                if let Err(e) = s.act_for(me, table_engine::Action::Eliminate { player, by: None })
+                {
                     tracing::warn!(error = ?e.code, "could not eliminate the kicked player");
                 }
             }

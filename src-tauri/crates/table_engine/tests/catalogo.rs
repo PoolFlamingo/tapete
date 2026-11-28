@@ -1,13 +1,13 @@
 //! Events saved with earlier catalogue versions are still read (A4): old replays and
 //! saved games depend on it. `catalogo/v<N>.json` is written once with its version
-//! (`PB_CATALOGO_ESCRIBIR=1 cargo test -p mesa --test catalogo`) and is never touched
+//! (`PB_CATALOGO_ESCRIBIR=1 cargo test -p table_engine --test catalogo`) and is never touched
 //! again.
 
 mod common;
 
 use common::*;
-use mesa::action::{Action, Event, Intent};
-use mesa::{PlayerId, Rng, UndoMode, CATALOG_VERSION};
+use table_engine::action::{Action, Event, Intent};
+use table_engine::{PlayerId, Rng, UndoMode, CATALOG_VERSION};
 
 fn sample_events() -> Vec<Event> {
     let (mut r, mut random) = started(2, UndoMode::Unlimited);
@@ -31,15 +31,15 @@ fn sample_events() -> Vec<Event> {
     let mut events: Vec<Event> = r
         .events
         .into_iter()
-        .filter(|e| !matches!(e.change, mesa::Change::Restore { .. }))
+        .filter(|e| !matches!(e.change, table_engine::Change::Restore { .. }))
         .collect();
     // What each version added, by hand, in case randomness did not generate it (v2: `TakeControl`).
     let last = events.last().cloned().unwrap();
     events.push(Event {
         seq: last.seq + 1,
-        change: mesa::Change::Action {
+        change: table_engine::Change::Action {
             action: Action::TakeControl {
-                cards: vec![mesa::CardId(1)],
+                cards: vec![table_engine::CardId(1)],
                 until_end_of_turn: true,
             },
             random: None,
@@ -63,27 +63,30 @@ fn sample_events() -> Vec<Event> {
         // v4: the ghost as one more player and notes attached to cards.
         Action::GhostPoison { delta: 2 },
         Action::Place {
-            cards: vec![(mesa::CardId(1), mesa::model::Pos::is_new(10, 20))],
+            cards: vec![(
+                table_engine::CardId(1),
+                table_engine::model::Pos::is_new(10, 20),
+            )],
             player: None,
         },
         Action::Arrow {
-            from: mesa::model::Endpoint::Card(mesa::CardId(1)),
-            to: mesa::model::Endpoint::Ghost,
-            kind: mesa::model::ArrowKind::Attack,
+            from: table_engine::model::Endpoint::Card(table_engine::CardId(1)),
+            to: table_engine::model::Endpoint::Ghost,
+            kind: table_engine::model::ArrowKind::Attack,
         },
         Action::NoteOnCard {
             text: "+2/+0 hasta el final del turno".into(),
             temporary: true,
             private: false,
-            card: Some(mesa::CardId(1)),
+            card: Some(table_engine::CardId(1)),
         },
         Action::AttachNote { id: 2, card: None },
         // v5: the friendly chat phrases.
         Action::QuickNotice {
-            kind: mesa::action::QuickMessage::GoodGame,
+            kind: table_engine::action::QuickMessage::GoodGame,
         },
         Action::QuickNotice {
-            kind: mesa::action::QuickMessage::BeRightBack,
+            kind: table_engine::action::QuickMessage::BeRightBack,
         },
         // v6: more imagined opponents in solo play.
         Action::AddGhost,
@@ -94,24 +97,24 @@ fn sample_events() -> Vec<Event> {
         Action::OtherGhostPoison { ghost: 0, delta: 1 },
         Action::OtherGhostCommanderDamage {
             ghost: 0,
-            commander: mesa::CardId(1),
+            commander: table_engine::CardId(1),
             delta: 2,
         },
         Action::Arrow {
-            from: mesa::model::Endpoint::Card(mesa::CardId(1)),
-            to: mesa::model::Endpoint::OtherGhost(0),
-            kind: mesa::model::ArrowKind::Attack,
+            from: table_engine::model::Endpoint::Card(table_engine::CardId(1)),
+            to: table_engine::model::Endpoint::OtherGhost(0),
+            kind: table_engine::model::ArrowKind::Attack,
         },
         Action::RemoveGhost { ghost: 0 },
         // v7: removing a single arrow.
         Action::RemoveArrow {
-            from: mesa::model::Endpoint::Card(mesa::CardId(1)),
-            to: mesa::model::Endpoint::Ghost,
-            kind: mesa::model::ArrowKind::Attack,
+            from: table_engine::model::Endpoint::Card(table_engine::CardId(1)),
+            to: table_engine::model::Endpoint::Ghost,
+            kind: table_engine::model::ArrowKind::Attack,
         },
         // v8: changing the playmat mid-game.
         Action::ChangePlaymat {
-            playmat: Some(mesa::model::ImageRef::Custom {
+            playmat: Some(table_engine::model::ImageRef::Custom {
                 sha256: "ab".repeat(32),
                 width: 1920,
                 height: 1080,
@@ -123,7 +126,7 @@ fn sample_events() -> Vec<Event> {
     {
         events.push(Event {
             seq: last.seq + 2 + k as u64,
-            change: mesa::Change::Action {
+            change: table_engine::Change::Action {
                 action,
                 random: None,
             },

@@ -100,7 +100,7 @@ pub enum Content {
         code: String,
     },
 }
-mesa::legacy_tags!(Content, [("tipo", "type")]);
+table_engine::legacy_tags!(Content, [("tipo", "type")]);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Letter {

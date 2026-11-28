@@ -3,9 +3,9 @@
 mod common;
 
 use common::*;
-use mesa::apply::apply;
-use mesa::view::{apply_patch, patch, view};
-use mesa::{fingerprint, Change, Event, PlayerId, Rng, UndoMode, Viewer};
+use table_engine::apply::apply;
+use table_engine::view::{apply_patch, patch, view};
+use table_engine::{fingerprint, Change, Event, PlayerId, Rng, UndoMode, Viewer};
 
 fn play(seed: u64, n: usize, steps: usize, look: bool) -> String {
     let (mut r, _) = started(n, UndoMode::Unlimited);
@@ -87,7 +87,7 @@ fn arbitrary_events_break_nothing() {
         }
         let ev = Event {
             seq: if k % 13 == 0 { p.seq + 5 } else { p.seq + 1 },
-            actor: mesa::action::Actor::Player(i.actor),
+            actor: table_engine::action::Actor::Player(i.actor),
             t_ms: k,
             change: Change::Action {
                 action: i.action,

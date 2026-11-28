@@ -25,7 +25,7 @@ const TEXTS: Record<ErrorCode, string> = {
 };
 
 /**
- * The table's rejections (`mesa::Rejection`, in `params.reason`), the update that waits for
+ * The table's rejections (`table_engine::Rejection`, in `params.reason`), the update that waits for
  * the game (`Busy` with `reason: game_open`) and the Tapete server's errors (`params.code`),
  * with their own text. Whatever is not here comes out with the general text of its code.
  */

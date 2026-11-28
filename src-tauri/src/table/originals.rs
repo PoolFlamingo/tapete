@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 
-use mesa::model::ImageRef;
 use serde::Serialize;
+use table_engine::model::ImageRef;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};

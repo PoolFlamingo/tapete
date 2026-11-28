@@ -1,14 +1,14 @@
 //! **The match in the session**: the "best of 1, 3 or 5" score, the
 //! swapping of cards with the sideboard between games and moving on to the
-//! next one. The counts are pure and live in `mesa::matches` (the engine);
+//! next one. The counts are pure and live in `table_engine::matches` (the engine);
 //! here they are only joined to the session. They do not change the `Game` (so `Action` and
 //! `Change` stay the same): the next one opens with the same replacement as
 //! "Another game", but with the decks already changed and the score up to date.
 
-use mesa::matches::{swap, Match, MatchState};
-use mesa::setup::TableSection;
-use mesa::PlayerId;
 use serde::{Deserialize, Serialize};
+use table_engine::matches::{swap, Match, MatchState};
+use table_engine::setup::TableSection;
+use table_engine::PlayerId;
 use ts_rs::TS;
 
 use super::session::{game, now_ms, seed, NetSession, Session};
@@ -242,9 +242,9 @@ mod tests {
     use super::*;
     use crate::table::session::tests::{config, test_deck};
     use crate::table::session::TablePlayer;
-    use mesa::action::Action;
-    use mesa::model::{Outcome, WinMethod, Zone, ZoneRef};
-    use mesa::setup::TableCard;
+    use table_engine::action::Action;
+    use table_engine::model::{Outcome, WinMethod, Zone, ZoneRef};
+    use table_engine::setup::TableCard;
 
     /// Two players in a best of three, with 60 cards and 3 sideboard ones each.
     fn two_player_match() -> Session {

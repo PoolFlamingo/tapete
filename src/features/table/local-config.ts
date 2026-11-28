@@ -10,7 +10,7 @@ import { factoryOptions } from "./factory-options";
  * **The configuration of a local game** from what is filled in the dialog: the
  * seats, the format and how team play works. It only assembles the
  * `TableConfig`; the rules (who is whose opponent, the team's life) are applied
- * by `crates/mesa`.
+ * by `crates/table_engine`.
  */
 
 export type LocalTeamMode = "none" | "teams" | "twoHeaded" | "archenemy";
@@ -41,7 +41,7 @@ export type LocalSettings = {
 	first: number | null;
 };
 
-/** The lengths of a match (`mesa::matches::DURATIONS`). */
+/** The lengths of a match (`table_engine::matches::DURATIONS`). */
 export type BestOf = 1 | 3 | 5;
 
 /** The formats with a sideboard between games. */

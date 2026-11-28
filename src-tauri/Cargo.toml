@@ -18,7 +18,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # seconds with `cargo test -p proxy-core`. Same pattern as `crates/ai` in
 # judlex. The profiles go here, at the root: in a workspace only these count.
 [workspace]
-members = [".", "crates/proxy-core", "crates/mesa", "plugins/android-extra"]
+members = [".", "crates/proxy-core", "crates/table_engine", "plugins/android-extra"]
 resolver = "2"
 
 [build-dependencies]
@@ -26,8 +26,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 proxy-core = { path = "crates/proxy-core" }
-# The game table engine (`crates/mesa`): pure like `proxy-core`.
-mesa = { path = "crates/mesa" }
+# The game table engine (`crates/table_engine`): pure like `proxy-core`.
+table_engine = { path = "crates/table_engine" }
 tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
@@ -175,8 +175,8 @@ debug = false
 opt-level = 2
 
 # The table engine too: every action copies and compares the whole game
-# (`mesa::apply`), and its property tests play thousands.
-[profile.dev.package.mesa]
+# (`table_engine::apply`), and its property tests play thousands.
+[profile.dev.package.table_engine]
 opt-level = 2
 
 [profile.dev.build-override]

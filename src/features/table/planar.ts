@@ -3,7 +3,7 @@ import type { Event } from "@/bindings/Event";
 
 /**
  * The little of Planechase and Archenemy that the screen decides. The die, the
- * Planeswalk and the schemes are resolved by `crates/mesa`.
+ * Planeswalk and the schemes are resolved by `crates/table_engine`.
  */
 
 /**

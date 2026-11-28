@@ -6,7 +6,7 @@ import type { PlayerView } from "@/bindings/PlayerView";
 /**
  * The little that the screen decides about the commander damage table: which
  * columns it has and what is asked of the engine. How much each thing is worth
- * is counted by `crates/mesa` (`CommanderDamage` lowers life; `CastCount`, the
+ * is counted by `crates/table_engine` (`CommanderDamage` lowers life; `CastCount`, the
  * tax).
  */
 

@@ -2,8 +2,8 @@
 //! when the deck has more than fit. Apart from the deck, like the tags: saving the deck does not
 //! touch them and they do not change its date. They are deleted with the deck.
 
-use mesa::list::GameList;
 use rusqlite::params;
+use table_engine::list::GameList;
 
 use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};

@@ -3,10 +3,10 @@
 mod common;
 
 use common::*;
-use mesa::action::{Action, Intent};
-use mesa::format::MulliganMode;
-use mesa::model::{Zone, ZoneRef};
-use mesa::{fingerprint, Log, PlayerId, Rejection, Rng, UndoMode};
+use table_engine::action::{Action, Intent};
+use table_engine::format::MulliganMode;
+use table_engine::model::{Zone, ZoneRef};
+use table_engine::{fingerprint, Log, PlayerId, Rejection, Rng, UndoMode};
 
 fn action_count(r: &mut Log, random: &mut Rng, gen: &mut Rng, n: usize, players: usize) {
     let mut made = 0;
@@ -172,7 +172,7 @@ fn replay_reaches_any_moment() {
     // Applying one by one from the beginning.
     let mut p = r.initial.clone();
     for ev in &r.events {
-        mesa::apply(&mut p, ev).unwrap();
+        table_engine::apply(&mut p, ev).unwrap();
         assert_eq!(
             fingerprint(&r.within(ev.seq).unwrap()),
             fingerprint(&p),
@@ -215,7 +215,7 @@ fn fingerprint_stable_and_sensitive() {
 fn mulligan(mode: MulliganMode, mulligans: usize, to_bottom: usize) -> Result<(), Rejection> {
     let mut cfg = config(1);
     cfg.options.mulligan = mode;
-    let p = mesa::setup::initialize("m".into(), cfg, 5, 0).unwrap();
+    let p = table_engine::setup::initialize("m".into(), cfg, 5, 0).unwrap();
     let mut r = Log::new_card(p, UndoMode::Unlimited);
     let mut random = Rng::new(6);
     let me = PlayerId(0);
@@ -304,7 +304,8 @@ fn saved_game_rebuilds_identically() {
     let mut gen = Rng::new(9);
     action_count(&mut r, &mut random, &mut gen, 120, 2);
     let json = serde_json::to_string(&(&r.initial, &r.events)).unwrap();
-    let (initial, events): (mesa::Game, Vec<mesa::Event>) = serde_json::from_str(&json).unwrap();
+    let (initial, events): (table_engine::Game, Vec<table_engine::Event>) =
+        serde_json::from_str(&json).unwrap();
     let mut another = Log::rebuild(initial, events, UndoMode::Unlimited).unwrap();
     assert_eq!(fingerprint(another.game()), fingerprint(r.game()));
     // And what came before saving can be undone.

@@ -3,10 +3,10 @@
 mod common;
 
 use common::*;
-use mesa::matches::{swap, Match, MatchError};
-use mesa::model::{Game, Zone, ZoneRef};
-use mesa::setup::{initialize, TableSection};
-use mesa::PlayerId;
+use table_engine::matches::{swap, Match, MatchError};
+use table_engine::model::{Game, Zone, ZoneRef};
+use table_engine::setup::{initialize, TableSection};
+use table_engine::PlayerId;
 
 const A: PlayerId = PlayerId(0);
 const B: PlayerId = PlayerId(1);
@@ -130,7 +130,7 @@ fn swapping_two_cards_leaves_them_in_next_game_library() {
     swap(&mut d, &leaves, &enters).unwrap();
 
     let mut cfg = config(2);
-    cfg.format = mesa::format::Format::Constructed;
+    cfg.format = table_engine::format::Format::Constructed;
     cfg.players[0].library_zone = d;
     let p = initialize("p".into(), cfg, 7, 0).unwrap();
     let cards = in_game(&p, A);

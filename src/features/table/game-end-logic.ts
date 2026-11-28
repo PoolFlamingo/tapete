@@ -3,7 +3,7 @@ import type { TeamId } from "@/bindings/TeamId";
 
 /**
  * **End of game logic** (H1). Who is still standing, the order of the places and
- * the duration are computed by Rust (`mesa::summarize`); here there is only what
+ * the duration are computed by Rust (`table_engine::summarize`); here there is only what
  * decides what to propose on screen.
  */
 

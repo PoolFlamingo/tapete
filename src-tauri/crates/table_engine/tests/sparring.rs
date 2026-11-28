@@ -4,14 +4,14 @@
 mod common;
 
 use common::origin;
-use mesa::action::{Destination, DestinationZone, MoveStyle, Position};
-use mesa::format::{Format, Options, Variants};
-use mesa::model::{CardInfo, Game, Pos, SharedZone, Zone, ZoneRef};
-use mesa::setup::{initialize, Config, NewPlayer, TableCard, TableDeck, TableSection};
-use mesa::sparring::cards::by_name;
-use mesa::sparring::threat::{protected, types, weight};
-use mesa::sparring::{react, Decision, Intensity, ReactionKind, SparringReaction};
-use mesa::{Action, CardId, Change, Intent, Log, PlayerId, Rng, UndoMode};
+use table_engine::action::{Destination, DestinationZone, MoveStyle, Position};
+use table_engine::format::{Format, Options, Variants};
+use table_engine::model::{CardInfo, Game, Pos, SharedZone, Zone, ZoneRef};
+use table_engine::setup::{initialize, Config, NewPlayer, TableCard, TableDeck, TableSection};
+use table_engine::sparring::cards::by_name;
+use table_engine::sparring::threat::{protected, types, weight};
+use table_engine::sparring::{react, Decision, Intensity, ReactionKind, SparringReaction};
+use table_engine::{Action, CardId, Change, Intent, Log, PlayerId, Rng, UndoMode};
 
 const J: PlayerId = PlayerId(0);
 const ROUNDS: u32 = 10;
@@ -117,7 +117,7 @@ fn deck() -> TableDeck {
         name: "Prueba".into(),
         cards: c,
         playmat: None,
-        back: mesa::model::ImageRef::Generic,
+        back: table_engine::model::ImageRef::Generic,
     }
 }
 
@@ -568,7 +568,7 @@ fn wipes_lose_no_cards_and_damage_wipes_check_toughness() {
 
 #[test]
 fn toughness_of_a_battlefield_card() {
-    use mesa::sparring::threat::toughness;
+    use table_engine::sparring::threat::toughness;
     let p = game(1);
     let mut c = p
         .cards

@@ -9,15 +9,15 @@
 use std::fmt::Debug;
 use std::path::PathBuf;
 
-use mesa::action::Event;
-use mesa::list::GameList;
-use mesa::matches::Match;
-use mesa::model::Game;
-use mesa::setup::{Config, TableDeck};
-use mesa::summary::GameSummary;
-use mesa::view::{TableView, ViewPatch};
-use mesa::{Log, UndoMode};
 use serde::de::DeserializeOwned;
+use table_engine::action::Event;
+use table_engine::list::GameList;
+use table_engine::matches::Match;
+use table_engine::model::Game;
+use table_engine::setup::{Config, TableDeck};
+use table_engine::summary::GameSummary;
+use table_engine::view::{TableView, ViewPatch};
+use table_engine::{Log, UndoMode};
 
 fn folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/compat-4.1")
@@ -104,17 +104,17 @@ fn the_fingerprint_of_an_old_game_is_computed() {
     let a: Game = read("game-duel-end.json");
     let b: Game = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
     assert_eq!(a, b);
-    assert_eq!(mesa::fingerprint(&a), mesa::fingerprint(&b));
+    assert_eq!(table_engine::fingerprint(&a), table_engine::fingerprint(&b));
 }
 
 #[test]
 fn every_variant_reads_the_same() {
-    use mesa::action::Action;
-    use mesa::death::Cause;
-    use mesa::format::{Format, Options, TeamMode};
-    use mesa::list::{ListCard, ListWarning};
-    use mesa::setup::TableSection;
-    use mesa::sparring::SparringReaction;
+    use table_engine::action::Action;
+    use table_engine::death::Cause;
+    use table_engine::format::{Format, Options, TeamMode};
+    use table_engine::list::{ListCard, ListWarning};
+    use table_engine::setup::TableSection;
+    use table_engine::sparring::SparringReaction;
 
     check("every-actions", &read::<Vec<Action>>("every-actions.json"));
     check(
@@ -147,5 +147,5 @@ fn every_variant_reads_the_same() {
 
 #[test]
 fn the_embedded_ghost_cards_read_the_same() {
-    check("ghost-cards", &mesa::sparring::cards::all());
+    check("ghost-cards", &table_engine::sparring::cards::all());
 }

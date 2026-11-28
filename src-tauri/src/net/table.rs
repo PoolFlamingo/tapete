@@ -4,8 +4,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mesa::{CardId, PlayerId};
 use serde::Serialize;
+use table_engine::{CardId, PlayerId};
 use tauri::{Emitter, Manager};
 use ts_rs::TS;
 

@@ -28,7 +28,7 @@ use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 use iroh::{Endpoint, EndpointAddr, EndpointId};
-use mesa::PlayerId;
+use table_engine::PlayerId;
 
 use super::code::Code;
 use super::guest::{connect, continue_with, FirstReply, JoinInfo};

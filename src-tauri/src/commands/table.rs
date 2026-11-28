@@ -1,16 +1,16 @@
 //! The commands of the game table: starting or resuming a game, sending it
 //! actions, subscribing to its view and the playmat.
 
-use mesa::action::Action;
-use mesa::format::Format;
-use mesa::list::{check, DeckRules, GameList, ListCard, ListWarning};
-use mesa::model::{CardOrigin, ImageRef};
-use mesa::setup::{table_sections, TableSection};
-use mesa::summary::GameSummary;
-use mesa::view::TableView;
-use mesa::{CardId, PlayerId};
 use proxy_core::model::Deck;
 use serde::Serialize;
+use table_engine::action::Action;
+use table_engine::format::Format;
+use table_engine::list::{check, DeckRules, GameList, ListCard, ListWarning};
+use table_engine::model::{CardOrigin, ImageRef};
+use table_engine::setup::{table_sections, TableSection};
+use table_engine::summary::GameSummary;
+use table_engine::view::TableView;
+use table_engine::{CardId, PlayerId};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
@@ -175,7 +175,7 @@ pub async fn prepare_deck(
     deck_id: &str,
     list: Option<&str>,
     format: Format,
-) -> AppResult<mesa::setup::TableDeck> {
+) -> AppResult<table_engine::setup::TableDeck> {
     let deck = crate::store::decks::open(&state.db, deck_id)?;
     let app2 = app.clone();
     let progress = move |done_count: u32, total: u32| {
@@ -481,7 +481,7 @@ pub fn table_match(state: State<'_, AppState>) -> AppResult<MatchView> {
 /// Which place each one finished in, when and by whom they fell (H1).
 #[tauri::command]
 pub fn table_summary(state: State<'_, AppState>) -> AppResult<GameSummary> {
-    with_session(&state, |s| Ok(mesa::summarize(&s.log)))
+    with_session(&state, |s| Ok(table_engine::summarize(&s.log)))
 }
 
 /// A deck's finished games and how it has done (H2). Apart from the
@@ -720,7 +720,7 @@ pub async fn table_card_info(state: State<'_, AppState>, card: CardId) -> AppRes
         let p = s.on_screen();
         let c = p.cards.get(&card).ok_or_else(no_game)?;
         let (z, i) = p.location(card).ok_or_else(no_game)?;
-        if !mesa::visibility::sees(p, c, &z, i, s.viewer()) {
+        if !table_engine::visibility::sees(p, c, &z, i, s.viewer()) {
             return Err(AppError::new(ErrorCode::Rejected).with("reason", "NotPermitted"));
         }
         Ok(c.origin.clone())
@@ -862,7 +862,7 @@ pub(crate) fn sparring_card_key(name: &str) -> String {
 }
 
 /// The card the sparring ghost reacts with. The ghost's cards
-/// go by name (`mesa/assets/sparring/cards.json`): the first
+/// go by name (`table_engine/assets/sparring/cards.json`): the first
 /// time it is searched in Scryfall and its id is remembered in `app_settings`
 /// (`table.sparring.<name>`).
 #[tauri::command]
@@ -870,7 +870,7 @@ pub async fn table_sparring_card(
     state: State<'_, AppState>,
     name: String,
 ) -> AppResult<CardOrigin> {
-    if mesa::sparring::cards::by_name(&name).is_none() {
+    if table_engine::sparring::cards::by_name(&name).is_none() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
     let key = sparring_card_key(&name);

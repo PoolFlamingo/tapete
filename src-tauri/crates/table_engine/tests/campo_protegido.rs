@@ -6,10 +6,10 @@
 mod common;
 
 use common::*;
-use mesa::action::*;
-use mesa::model::*;
-use mesa::setup::initialize;
-use mesa::{CardId, Log, PlayerId, Rejection, Rng, UndoMode};
+use table_engine::action::*;
+use table_engine::model::*;
+use table_engine::setup::initialize;
+use table_engine::{CardId, Log, PlayerId, Rejection, Rng, UndoMode};
 
 const ME: PlayerId = PlayerId(0);
 const OTHER: PlayerId = PlayerId(1);
@@ -157,7 +157,7 @@ fn off_keeps_previous_behavior() {
 fn saved_game_without_option_loads_it_off() {
     let mut v = serde_json::to_value(config(2).options).unwrap();
     v.as_object_mut().unwrap().remove("campoAjenoProtegido");
-    let o: mesa::format::Options = serde_json::from_value(v).unwrap();
+    let o: table_engine::format::Options = serde_json::from_value(v).unwrap();
     assert!(!o.others_battlefield_protected);
 }
 

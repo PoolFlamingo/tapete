@@ -47,7 +47,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::store::blobs::{is_fingerprint, BlobRecord, BlobStore};
 use crate::store::db::Db;
 use crate::store::{collections, decks, game_lists, lineage, tags};
-use mesa::list::GameList;
+use table_engine::list::GameList;
 
 pub const FORMAT: &str = "proxy-builder-deck";
 pub const VERSION: u32 = 3;

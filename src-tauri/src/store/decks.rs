@@ -401,7 +401,7 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
         super::game_lists::save(
             db,
             &d.id,
-            &mesa::list::GameList {
+            &table_engine::list::GameList {
                 commanders: remap(&l.commanders),
                 cards: remap(&l.cards),
                 ..l
@@ -751,7 +751,7 @@ mod tests {
         crate::store::game_lists::save(
             &db,
             &deck.id,
-            &mesa::list::GameList {
+            &table_engine::list::GameList {
                 id: String::new(),
                 name: "Torneo".into(),
                 commanders: vec![a],

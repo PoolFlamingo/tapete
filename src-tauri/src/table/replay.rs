@@ -8,8 +8,8 @@
 //! opening a saved one from the history (`from_saved`, in a session that
 //! only exists to see it).
 
-use mesa::{apply, Change, Game, PlayerId};
 use serde::Serialize;
+use table_engine::{apply, Change, Game, PlayerId};
 use ts_rs::TS;
 
 use super::saved_game::{self, SavedGame};
@@ -197,7 +197,7 @@ fn index(s: &Session) -> AppResult<(Vec<u64>, Vec<Milestone>)> {
 mod tests {
     use super::*;
     use crate::table::session::tests::{config, test_deck};
-    use mesa::Action;
+    use table_engine::Action;
 
     fn played_session() -> Session {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
@@ -217,7 +217,7 @@ mod tests {
         let v = s.enter_replay(false).unwrap();
         assert_eq!(v.total, total);
         assert_eq!(v.pos, total);
-        let end_print = mesa::fingerprint(s.game());
+        let end_print = table_engine::fingerprint(s.game());
         for pos in [0, 1, 5, total / 2, total - 1, total] {
             s.replay_seek(pos, None).unwrap();
             let seq = if pos == 0 {
@@ -227,13 +227,13 @@ mod tests {
             };
             let expected = s.log.within(seq).unwrap();
             assert_eq!(
-                mesa::fingerprint(s.on_screen()),
-                mesa::fingerprint(&expected),
+                table_engine::fingerprint(s.on_screen()),
+                table_engine::fingerprint(&expected),
                 "pos {pos}"
             );
         }
         s.replay_seek(total, None).unwrap();
-        assert_eq!(mesa::fingerprint(s.on_screen()), end_print);
+        assert_eq!(table_engine::fingerprint(s.on_screen()), end_print);
     }
 
     #[test]
@@ -269,16 +269,19 @@ mod tests {
         let g = saved_game::from_session(&s);
         let r = Session::from_saved(g).unwrap();
         assert!(r.replay.as_ref().is_some_and(|x| x.from_history));
-        assert_eq!(mesa::fingerprint(r.game()), mesa::fingerprint(s.game()));
+        assert_eq!(
+            table_engine::fingerprint(r.game()),
+            table_engine::fingerprint(s.game())
+        );
     }
 
     #[test]
     fn every_point_matches_its_original_fingerprint() {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
-        let mut fingerprints = vec![mesa::fingerprint(s.game())];
+        let mut fingerprints = vec![table_engine::fingerprint(s.game())];
         let mut play = |s: &mut Session, a: Action| {
             s.action(a, None).unwrap();
-            fingerprints.push(mesa::fingerprint(s.game()));
+            fingerprints.push(table_engine::fingerprint(s.game()));
         };
         play(&mut s, Action::KeepHand { to_bottom: vec![] });
         for _ in 0..8 {
@@ -293,7 +296,11 @@ mod tests {
         );
         for (pos, expected) in fingerprints.iter().enumerate() {
             s.replay_seek(pos as u32, None).unwrap();
-            assert_eq!(&mesa::fingerprint(s.on_screen()), expected, "pos {pos}");
+            assert_eq!(
+                &table_engine::fingerprint(s.on_screen()),
+                expected,
+                "pos {pos}"
+            );
         }
     }
 }

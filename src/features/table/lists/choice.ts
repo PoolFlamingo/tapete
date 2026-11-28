@@ -5,7 +5,7 @@ import type { ListWarning } from "@/bindings/ListWarning";
 /**
  * **Choosing the cards of a game list**, without rules: what is painted and
  * clicked in the editor. The rules (size, copies, identity) are checked by Rust
- * (`mesa::list::check`); here it only helps avoid mistakes: in singleton,
+ * (`table_engine::list::check`); here it only helps avoid mistakes: in singleton,
  * choosing a design variant removes the others of the same card.
  */
 export type ListChoice = Pick<GameList, "commanders" | "cards">;

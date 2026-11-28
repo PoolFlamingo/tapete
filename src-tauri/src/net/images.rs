@@ -27,11 +27,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use iroh::endpoint::{Connection, RecvStream, SendStream};
-use mesa::model::{CardOrigin, Game, ImageRef};
-use mesa::view::TableView;
-use mesa::PlayerId;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use table_engine::model::{CardOrigin, Game, ImageRef};
+use table_engine::view::TableView;
+use table_engine::PlayerId;
 
 use super::host::Host;
 use super::node::net_error;

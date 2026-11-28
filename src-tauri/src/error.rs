@@ -41,7 +41,7 @@ pub enum ErrorCode {
     Busy,
     /// Unexpected internal failure (a programming error).
     Internal,
-    /// The game table does not accept that action (`params.reason`: the `mesa::Rejection`,
+    /// The game table does not accept that action (`params.reason`: the `table_engine::Rejection`,
     /// "NotPermitted", "EmptyZone"…).
     Rejected,
     /// The room server said no (`params.code`; Phase F).

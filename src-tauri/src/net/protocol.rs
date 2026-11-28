@@ -17,18 +17,18 @@
 //!
 //! 🛑 Everything arriving from another device is untrusted input: frames with
 //! a limit before reading them, typed JSON, validated decks (`validate_deck`) and
-//! intents, through `mesa::resolve` on the host (permissions and that the
+//! intents, through `table_engine::resolve` on the host (permissions and that the
 //! cards exist). The actor of an intent never travels: the host sets it according to
 //! the connection.
 
-use mesa::action::{Action, Event};
-use mesa::matches::Match;
-use mesa::model::{Game, ImageRef};
-use mesa::setup::TableDeck;
-use mesa::view::{TableView, ViewPatch};
-use mesa::{CardId, PlayerId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use table_engine::action::{Action, Event};
+use table_engine::matches::Match;
+use table_engine::model::{Game, ImageRef};
+use table_engine::setup::TableDeck;
+use table_engine::view::{TableView, ViewPatch};
+use table_engine::{CardId, PlayerId};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use ts_rs::TS;
 
@@ -153,7 +153,7 @@ pub enum ToHost {
     #[serde(alias = "adios")]
     Goodbye,
 }
-mesa::legacy_tags!(ToHost, [("tipo", "type")]);
+table_engine::legacy_tags!(ToHost, [("tipo", "type")]);
 
 /// Whoever is in the waiting room.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -292,7 +292,7 @@ pub enum FromHost {
         successor: PlayerId,
     },
 }
-mesa::legacy_tags!(FromHost, [("tipo", "type")]);
+table_engine::legacy_tags!(FromHost, [("tipo", "type")]);
 
 impl FromHost {
     /// The limit of this frame when writing it (and what it is allowed when reading it).
@@ -408,7 +408,7 @@ pub enum Datagram {
         t: u64,
     },
 }
-mesa::legacy_tags!(Datagram, [("tipo", "type")]);
+table_engine::legacy_tags!(Datagram, [("tipo", "type")]);
 
 #[derive(Debug, thiserror::Error)]
 pub enum FrameError {
@@ -581,9 +581,9 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
 mod tests {
     use super::*;
     use crate::table::matches::SideboardCard;
-    use mesa::action::{Actor, Change};
-    use mesa::model::{CardInfo, CardOrigin};
-    use mesa::setup::{TableCard, TableSection};
+    use table_engine::action::{Actor, Change};
+    use table_engine::model::{CardInfo, CardOrigin};
+    use table_engine::setup::{TableCard, TableSection};
 
     fn deck(n: usize) -> TableDeck {
         TableDeck {
@@ -615,7 +615,7 @@ mod tests {
         ToHost::Hello {
             protocol: PROTOCOL,
             app_version: app_version(),
-            catalog_version: mesa::CATALOG_VERSION,
+            catalog_version: table_engine::CATALOG_VERSION,
             role: RoomRole::Player,
             nickname: "Pablo".into(),
             secret: Some("00".repeat(16)),
@@ -681,19 +681,19 @@ mod tests {
                 epoch: 1,
                 me: PlayerId(1),
                 game: Box::new(
-                    mesa::setup::initialize(
+                    table_engine::setup::initialize(
                         "p".into(),
-                        mesa::setup::Config {
+                        table_engine::setup::Config {
                             extra_ghosts: None,
-                            format: mesa::format::Format::Constructed,
+                            format: table_engine::format::Format::Constructed,
                             variants: Default::default(),
-                            options: mesa::format::Options::factory_default(
-                                mesa::format::Format::Constructed,
+                            options: table_engine::format::Options::factory_default(
+                                table_engine::format::Format::Constructed,
                                 &Default::default(),
                                 2,
                             ),
                             players: (0..2)
-                                .map(|i| mesa::setup::NewPlayer {
+                                .map(|i| table_engine::setup::NewPlayer {
                                     name: format!("J{i}"),
                                     color: "#fff".into(),
                                     team: None,

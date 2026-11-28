@@ -6,10 +6,10 @@ mod common;
 use std::collections::BTreeSet;
 
 use common::*;
-use mesa::action::*;
-use mesa::model::*;
-use mesa::sparring::{Decision, Intensity};
-use mesa::{CardId, Log, PlayerId, Rejection, Rng, UndoMode};
+use table_engine::action::*;
+use table_engine::model::*;
+use table_engine::sparring::{Decision, Intensity};
+use table_engine::{CardId, Log, PlayerId, Rejection, Rng, UndoMode};
 
 const ME: PlayerId = PlayerId(0);
 const OTHER: PlayerId = PlayerId(1);
@@ -880,7 +880,10 @@ fn every_catalog_action() {
     for _ in 0..7 {
         s.do_it(Action::AddGhost);
     }
-    assert_eq!(s.p().extra_ghosts.len(), mesa::model::MAX_GHOSTS - 1);
+    assert_eq!(
+        s.p().extra_ghosts.len(),
+        table_engine::model::MAX_GHOSTS - 1
+    );
     assert_eq!(s.how(ME, Action::AddGhost), Err(Rejection::Limit));
     s.do_it(Action::ShowGhost { value: false });
     s.do_it(Action::SparringIntensity {
@@ -909,9 +912,9 @@ fn every_catalog_action() {
         cfg.players[0]
             .library_zone
             .cards
-            .push(mesa::setup::TableCard {
+            .push(table_engine::setup::TableCard {
                 deck_card: o.deck_card.clone(),
-                section: mesa::setup::TableSection::Plane,
+                section: table_engine::setup::TableSection::Plane,
                 origin: o,
             });
     }
@@ -919,12 +922,12 @@ fn every_catalog_action() {
     cfg.players[0]
         .library_zone
         .cards
-        .push(mesa::setup::TableCard {
+        .push(table_engine::setup::TableCard {
             deck_card: "plan".into(),
-            section: mesa::setup::TableSection::Scheme,
+            section: table_engine::setup::TableSection::Scheme,
             origin: plan,
         });
-    let p = mesa::setup::initialize("x".into(), cfg, 1, 0).unwrap();
+    let p = table_engine::setup::initialize("x".into(), cfg, 1, 0).unwrap();
     let mut pc = Table {
         r: Log::new_card(p, UndoMode::Unlimited),
         random: Rng::new(3),
@@ -1594,7 +1597,7 @@ fn stealing_from_graveyard_and_hand_returns_to_owner() {
 
 #[test]
 fn hand_card_shown_to_all_and_hidden_again() {
-    use mesa::visibility::{sees, Viewer};
+    use table_engine::visibility::{sees, Viewer};
     let mut m = Table::is_new(2);
     let id = m.zone(ME, Zone::Hand)[0];
     let would_see = |m: &Table, viewer| {
@@ -1649,7 +1652,7 @@ fn what_others_show_you_cannot_be_passed_or_hidden() {
             ME,
             Action::RevealTo {
                 cards: vec![theirs],
-                to: vec![mesa::PlayerId(2)],
+                to: vec![table_engine::PlayerId(2)],
             }
         ),
         Err(Rejection::NotPermitted)
@@ -1705,7 +1708,7 @@ fn others_may_show_and_only_they_stop() {
 /// and undo does not take it away.
 #[test]
 fn playmat_changes_mid_game_and_undo_keeps_it() {
-    use mesa::model::ImageRef;
+    use table_engine::model::ImageRef;
     let mut m = Table::is_new(2);
     let new_card = ImageRef::Custom {
         sha256: "ab".repeat(32),

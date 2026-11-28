@@ -3,14 +3,14 @@
 mod common;
 
 use common::*;
-use mesa::list::GameList;
-use mesa::model::{ImageRef, Zone, ZoneRef};
-use mesa::setup::{list_candidates, table_sections, TableCard, TableSection};
-use mesa::PlayerId;
 use proxy_core::design::model::CardDesign;
 use proxy_core::model::{
     BackSpec, CardEdits, CardMarker, CardMeta, CardSource, Deck, DeckCard, PrintSettings,
 };
+use table_engine::list::GameList;
+use table_engine::model::{ImageRef, Zone, ZoneRef};
+use table_engine::setup::{list_candidates, table_sections, TableCard, TableSection};
+use table_engine::PlayerId;
 
 fn card(name: &str) -> DeckCard {
     DeckCard {
@@ -109,7 +109,7 @@ fn marks_count_as_they_should() {
 
 #[test]
 fn marked_copies_are_tokens_not_list_candidates() {
-    use mesa::setup::list_candidates;
+    use table_engine::setup::list_candidates;
     let mut d = yusri();
     // A real card acting as a Clone's token, eight times.
     for i in 0..8 {
@@ -219,13 +219,16 @@ fn initialize_deals_the_table() {
     assert!(p.cards[&yusri].origin.info.is_commander);
     // Round trip through JSON.
     let j = serde_json::to_string(&p).unwrap();
-    let q: mesa::Game = serde_json::from_str(&j).unwrap();
+    let q: table_engine::Game = serde_json::from_str(&j).unwrap();
     assert_eq!(p, q);
     // Solo play: with a ghost; eleven players: no.
     assert!(game(1).ghost.is_some());
-    assert!(mesa::setup::initialize("x".into(), config(11), 1, 0).is_err());
+    assert!(table_engine::setup::initialize("x".into(), config(11), 1, 0).is_err());
     // The same seed, the same game.
-    assert_eq!(mesa::fingerprint(&game(3)), mesa::fingerprint(&game(3)));
+    assert_eq!(
+        table_engine::fingerprint(&game(3)),
+        table_engine::fingerprint(&game(3))
+    );
 }
 
 #[test]
@@ -320,7 +323,7 @@ fn token_variants_appear_and_identical_copies_once() {
         token("c", "2"),
         token("d", "3"),
     ]);
-    let p = mesa::setup::initialize("p".into(), config, 1, 0).unwrap();
+    let p = table_engine::setup::initialize("p".into(), config, 1, 0).unwrap();
     let names: Vec<&str> = p.players[0]
         .tokens
         .iter()
@@ -334,7 +337,7 @@ fn extra_ghosts_are_solo_only_and_capped() {
     let extras = |players: usize, requested: Option<u8>| {
         let mut cfg = config(players);
         cfg.extra_ghosts = requested;
-        let p = mesa::setup::initialize("p".into(), cfg, 1, 0).unwrap();
+        let p = table_engine::setup::initialize("p".into(), cfg, 1, 0).unwrap();
         (p.ghost.is_some(), p.extra_ghosts)
     };
     let (first, others) = extras(1, Some(3));
@@ -342,7 +345,10 @@ fn extra_ghosts_are_solo_only_and_capped() {
     assert_eq!(others.len(), 3);
     assert!(others.iter().all(|f| f.life > 0 && f.visible));
     assert_eq!(extras(1, None).1.len(), 0);
-    assert_eq!(extras(1, Some(200)).1.len(), mesa::model::MAX_GHOSTS - 1);
+    assert_eq!(
+        extras(1, Some(200)).1.len(),
+        table_engine::model::MAX_GHOSTS - 1
+    );
     assert_eq!(
         extras(2, Some(3)),
         (false, Vec::new()),

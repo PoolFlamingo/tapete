@@ -5,8 +5,8 @@
 
 use std::collections::VecDeque;
 
-use mesa::action::Event;
-use mesa::view::{apply_patch, TableView, ViewPatch};
+use table_engine::action::Event;
+use table_engine::view::{apply_patch, TableView, ViewPatch};
 use tauri::ipc::Channel;
 
 use super::protocol::PlayerNode;

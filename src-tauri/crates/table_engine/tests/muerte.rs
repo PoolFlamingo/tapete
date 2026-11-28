@@ -4,11 +4,11 @@
 mod common;
 
 use common::*;
-use mesa::action::Intent;
-use mesa::format::{Format, Options, TeamMode, Variants};
-use mesa::model::{Team, Zone, ZoneRef};
-use mesa::setup::initialize;
-use mesa::{
+use table_engine::action::Intent;
+use table_engine::format::{Format, Options, TeamMode, Variants};
+use table_engine::model::{Team, Zone, ZoneRef};
+use table_engine::setup::initialize;
+use table_engine::{
     out_of_game, patch, view, Action, CardId, Cause, Log, PlayerId, Rng, TeamId, UndoMode, Viewer,
 };
 
@@ -166,7 +166,7 @@ fn eliminated_players_are_not_warned_again() {
     assert_eq!(cause(&r, 0), None);
     assert_eq!(
         r.game().player(PlayerId(0)).unwrap().eliminated,
-        Some(mesa::model::Elimination {
+        Some(table_engine::model::Elimination {
             round: 1,
             by: Some(PlayerId(1))
         })
@@ -224,7 +224,7 @@ fn shared_life_uses_the_team_total() {
     assert_eq!(cause(&r, 1), Some(Cause::Life));
     assert_eq!(cause(&r, 2), None);
     // And the patch also carries the teammate, who did not change as a player.
-    let touched = mesa::apply::Touched {
+    let touched = table_engine::apply::Touched {
         general: true,
         ..Default::default()
     };
@@ -262,7 +262,7 @@ fn view_carries_cause_to_each_viewer() {
 
 #[test]
 fn keeping_for_absent_player_respects_mulligan() {
-    use mesa::absence::default_keep;
+    use table_engine::absence::default_keep;
     let mut r = Log::new_card(game(2), UndoMode::Unlimited);
     let mut random = Rng::new(5);
     // With a hand of 7 and no mulligans: keeps them all.

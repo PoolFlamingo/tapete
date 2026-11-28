@@ -12,7 +12,7 @@
 //! - `latency.rs`: RTT, path and clock with the host; live movement.
 //!
 //! Every input arriving from another device is **untrusted**: it is validated
-//! before touching anything (sizes, types, permissions in `mesa::resolve`).
+//! before touching anything (sizes, types, permissions in `table_engine::resolve`).
 
 pub mod code;
 pub mod colors;

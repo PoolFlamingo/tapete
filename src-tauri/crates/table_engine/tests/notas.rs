@@ -4,8 +4,8 @@
 mod common;
 
 use common::*;
-use mesa::action::{Action, Intent};
-use mesa::{patch, view, Log, PlayerId, Rejection, Rng, UndoMode, Viewer};
+use table_engine::action::{Action, Intent};
+use table_engine::{patch, view, Log, PlayerId, Rejection, Rng, UndoMode, Viewer};
 
 const A: PlayerId = PlayerId(0);
 const B: PlayerId = PlayerId(1);

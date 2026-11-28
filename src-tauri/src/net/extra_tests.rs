@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use iroh::{Endpoint, SecretKey};
-use mesa::action::{Action, Destination, DestinationZone, Position};
-use mesa::model::{Outcome, Pos, Team, WinMethod, Zone, ZoneRef};
-use mesa::{PlayerId, Rng, TeamId};
+use table_engine::action::{Action, Destination, DestinationZone, Position};
+use table_engine::model::{Outcome, Pos, Team, WinMethod, Zone, ZoneRef};
+use table_engine::{PlayerId, Rng, TeamId};
 
 use super::code::{new_secret, Code};
 use super::guest::{join_game, GuestLink, JoinInfo};
@@ -22,10 +22,10 @@ use crate::table::images::custom_path_in;
 use crate::table::matches::SideboardView;
 use crate::table::session::tests::test_deck;
 use crate::table::session::{NetSession, TableConfig, TablePlayer};
-use mesa::format::{Format, TeamMode, Variants};
-use mesa::model::ImageRef;
-use mesa::setup::{TableDeck, TableSection};
-use mesa::sparring::Intensity;
+use table_engine::format::{Format, TeamMode, Variants};
+use table_engine::model::ImageRef;
+use table_engine::setup::{TableDeck, TableSection};
+use table_engine::sparring::Intensity;
 
 struct TestPlayer {
     table: MemoryTable,
@@ -57,7 +57,7 @@ pub(super) fn seq(m: &MemoryTable) -> Option<u64> {
 }
 
 pub(super) fn fingerprint(m: &MemoryTable) -> Option<String> {
-    m.with_session(|s| s.as_ref().map(|s| mesa::fingerprint(s.game())))
+    m.with_session(|s| s.as_ref().map(|s| table_engine::fingerprint(s.game())))
 }
 
 pub(super) fn pending(m: &MemoryTable) -> usize {
@@ -878,7 +878,7 @@ async fn host_clock_is_computed_even_if_local_is_behind() {
     task.abort();
 }
 
-fn ghosts(m: &MemoryTable) -> Vec<(PlayerId, PlayerId, Option<mesa::CardId>, u16, u16)> {
+fn ghosts(m: &MemoryTable) -> Vec<(PlayerId, PlayerId, Option<table_engine::CardId>, u16, u16)> {
     notices(m)
         .into_iter()
         .filter_map(|a| match a {

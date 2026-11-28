@@ -6,7 +6,7 @@ import { markForTranslation } from "@/components/language-provider";
 
 /**
  * **The sparring in words.** Rust explains each reaction with keys and
- * parameters (`Explanation`, `mesa::sparring::reactions`); here they are written
+ * parameters (`Explanation`, `table_engine::sparring::reactions`); here they are written
  * with `t()`. The numbers arrive already as text ("72", "1.4").
  */
 

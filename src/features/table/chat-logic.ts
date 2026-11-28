@@ -11,7 +11,7 @@ import { markForTranslation } from "@/components/language-provider";
  * `Action::Signal`).
  */
 
-/** The cap on a message's text (that of `mesa::apply::MAX_CHAT_LENGTH`). */
+/** The cap on a message's text (that of `table_engine::apply::MAX_CHAT_LENGTH`). */
 export const MAX_CHAT = 500;
 
 /** How long a message's speech bubble is shown, in ms. */

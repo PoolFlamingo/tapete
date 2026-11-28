@@ -3,7 +3,7 @@ import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
  * **Deaths and "whose damage was it"** (G8). Working out who is out is done by
- * Rust (`mesa::out_of_game`, which arrives in `PlayerView`); here there is only
+ * Rust (`table_engine::out_of_game`, which arrives in `PlayerView`); here there is only
  * what decides what to ask whom and what is noted by default. No rules at all.
  */
 

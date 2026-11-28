@@ -24,8 +24,8 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use iroh::endpoint::Connection;
-use mesa::model::Game;
-use mesa::{CardId, PlayerId, Viewer};
+use table_engine::model::Game;
+use table_engine::{CardId, PlayerId, Viewer};
 
 use super::host::Host;
 use super::protocol::{
@@ -153,7 +153,7 @@ pub fn visible_to_spectator(p: &Game, card: CardId) -> bool {
         return false;
     };
     p.location(card)
-        .is_some_and(|(zone, i)| mesa::visibility::sees(p, c, &zone, i, Viewer::Spectator))
+        .is_some_and(|(zone, i)| table_engine::visibility::sees(p, c, &zone, i, Viewer::Spectator))
 }
 
 fn clamp_coordinate(v: u16) -> u16 {

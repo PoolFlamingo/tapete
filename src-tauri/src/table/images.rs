@@ -13,8 +13,8 @@
 use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
-use mesa::model::ImageRef;
 use sha2::{Digest, Sha256};
+use table_engine::model::ImageRef;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
@@ -67,13 +67,13 @@ pub fn available(state: &AppState, sha: &str) -> bool {
 /// these games that have some custom face that cannot be shown: the
 /// replay paints them with their original instead of with a card back. Cards
 /// without a link have nothing better to show.
-pub fn missing_images_of(state: &AppState, games: &[&mesa::model::Game]) -> Vec<String> {
+pub fn missing_images_of(state: &AppState, games: &[&table_engine::model::Game]) -> Vec<String> {
     missing_images_with(games, |sha| available(state, sha))
 }
 
 /// `missing_images_of` with the question of whether an image is there (to test it without disk).
 fn missing_images_with(
-    games: &[&mesa::model::Game],
+    games: &[&table_engine::model::Game],
     is_present: impl Fn(&str) -> bool,
 ) -> Vec<String> {
     let mut ids: Vec<String> = games

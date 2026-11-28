@@ -3,11 +3,11 @@
 mod common;
 
 use common::*;
-use mesa::action::Intent;
-use mesa::format::{Format, Options, TeamMode, Variants};
-use mesa::model::{Outcome, Team, WinMethod};
-use mesa::setup::initialize;
-use mesa::{Action, Log, PlayerId, Rng, TeamId, UndoMode, Viewer};
+use table_engine::action::Intent;
+use table_engine::format::{Format, Options, TeamMode, Variants};
+use table_engine::model::{Outcome, Team, WinMethod};
+use table_engine::setup::initialize;
+use table_engine::{Action, Log, PlayerId, Rng, TeamId, UndoMode, Viewer};
 
 const A: TeamId = TeamId(0);
 const B: TeamId = TeamId(1);
@@ -208,7 +208,7 @@ fn shared_life_damage_to_one_lowers_the_team() {
     assert_eq!(life(&r, 1), 40);
     // And both read it the same in the view, with the other team's intact.
     for me in [0u8, 1, 2] {
-        let v = mesa::view(r.game(), Viewer::Player(PlayerId(me)));
+        let v = table_engine::view(r.game(), Viewer::Player(PlayerId(me)));
         let red = v.general.teams.iter().find(|e| e.id == A).unwrap();
         let blue = v.general.teams.iter().find(|e| e.id == B).unwrap();
         assert_eq!(red.shared_life, Some(33));
@@ -285,15 +285,15 @@ fn unknown_team_is_an_error_at_start() {
 
 /// How many cards of `from`'s hand `looks` sees (with their ids), according to their view.
 fn sees_hand(r: &Log, looks: Viewer, from: u8) -> Option<usize> {
-    let v = mesa::view::view(r.game(), looks);
+    let v = table_engine::view::view(r.game(), looks);
     let z = v
         .zones
         .iter()
         .find(|z| {
             z.zone
-                == mesa::model::ZoneRef::Owned {
+                == table_engine::model::ZoneRef::Owned {
                     player: PlayerId(from),
-                    zone: mesa::model::Zone::Hand,
+                    zone: table_engine::model::Zone::Hand,
                 }
         })
         .unwrap();
@@ -359,14 +359,14 @@ fn draws_show_in_teammate_patch_not_opponent() {
     do_it(&mut r, &mut random, 1, Action::Draw { n: 1 });
     let ok = |m: Viewer| {
         // The view after the event shows the hand to the teammate and not to the opponent.
-        let v = mesa::view::view(r.game(), m);
+        let v = table_engine::view::view(r.game(), m);
         v.zones
             .iter()
             .find(|z| {
                 z.zone
-                    == mesa::model::ZoneRef::Owned {
+                    == table_engine::model::ZoneRef::Owned {
                         player: PlayerId(1),
-                        zone: mesa::model::Zone::Hand,
+                        zone: table_engine::model::Zone::Hand,
                     }
             })
             .unwrap()

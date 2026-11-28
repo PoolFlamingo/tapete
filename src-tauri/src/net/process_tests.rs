@@ -12,9 +12,9 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use iroh::SecretKey;
-use mesa::format::{Format, Variants};
-use mesa::sparring::Intensity;
-use mesa::{Action, PlayerId, Rng};
+use table_engine::format::{Format, Variants};
+use table_engine::sparring::Intensity;
+use table_engine::{Action, PlayerId, Rng};
 
 use super::code::{new_secret, Code};
 use super::extra_tests::{

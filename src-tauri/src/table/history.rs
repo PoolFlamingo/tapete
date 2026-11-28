@@ -5,7 +5,7 @@
 
 use std::sync::OnceLock;
 
-use mesa::summarize;
+use table_engine::summarize;
 
 use super::saved_game;
 use super::session::{now_ms, NetSession, Session};
@@ -134,8 +134,8 @@ pub fn from_session(s: &Session) -> Option<NewGame> {
 mod tests {
     use super::*;
     use crate::table::session::tests::{config, test_deck};
-    use mesa::model::{Outcome, WinMethod};
-    use mesa::Action;
+    use table_engine::model::{Outcome, WinMethod};
+    use table_engine::Action;
 
     #[test]
     fn unfinished_games_are_skipped_and_finished_ones_keep_log() {
@@ -163,7 +163,10 @@ mod tests {
         // The log can be opened again and reaches the same point.
         let g = saved_game::decode(&n.log.unwrap()).unwrap();
         let s2 = saved_game::session(g).unwrap();
-        assert_eq!(mesa::fingerprint(s2.game()), mesa::fingerprint(s.game()));
+        assert_eq!(
+            table_engine::fingerprint(s2.game()),
+            table_engine::fingerprint(s.game())
+        );
     }
 
     #[test]
@@ -176,19 +179,19 @@ mod tests {
         let initial = host.log.initial.clone();
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let inv = crate::net::guest::Guest::create(1, 1, tx);
-        let mut guest = Session::as_guest(initial, mesa::PlayerId(1), inv);
+        let mut guest = Session::as_guest(initial, table_engine::PlayerId(1), inv);
         host.action(Action::KeepHand { to_bottom: vec![] }, None)
             .unwrap();
         host.action(
             Action::KeepHand { to_bottom: vec![] },
-            Some(mesa::PlayerId(1)),
+            Some(table_engine::PlayerId(1)),
         )
         .unwrap();
         host.action(Action::Draw { n: 1 }, None).unwrap();
         host.action(
             Action::Finish {
                 outcome: Outcome {
-                    winners: vec![mesa::PlayerId(0)],
+                    winners: vec![table_engine::PlayerId(0)],
                     how: WinMethod::Combo,
                     note: String::new(),
                 },
@@ -203,6 +206,9 @@ mod tests {
         assert_eq!(n.mode, GameMode::Online);
         let g = saved_game::decode(&n.log.expect("with a log")).unwrap();
         let s2 = saved_game::session(g).unwrap();
-        assert_eq!(mesa::fingerprint(s2.game()), mesa::fingerprint(host.game()));
+        assert_eq!(
+            table_engine::fingerprint(s2.game()),
+            table_engine::fingerprint(host.game())
+        );
     }
 }

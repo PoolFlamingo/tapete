@@ -6,7 +6,7 @@ import { useTable } from "@/stores/table-store";
 
 /**
  * **The match** (best of 1, 3 or 5) and the sideboard between games. The
- * counting is done by Rust (`mesa::matches`); here the cards are only grouped by
+ * counting is done by Rust (`table_engine::matches`); here the cards are only grouped by
  * name to choose how many to swap, and it is checked that as many go out as come
  * in before sending it.
  */

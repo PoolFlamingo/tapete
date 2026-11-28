@@ -3,11 +3,11 @@
 mod common;
 
 use common::*;
-use mesa::action::Intent;
-use mesa::format::{Format, Options, TeamMode, Variants, ARCHENEMY_LIFE};
-use mesa::model::{SharedZone, Team, Zone, ZoneRef};
-use mesa::setup::{initialize, Config, TableCard, TableSection};
-use mesa::{Action, CardId, Log, PlayerId, Rejection, Rng, TeamId, UndoMode};
+use table_engine::action::Intent;
+use table_engine::format::{Format, Options, TeamMode, Variants, ARCHENEMY_LIFE};
+use table_engine::model::{SharedZone, Team, Zone, ZoneRef};
+use table_engine::setup::{initialize, Config, TableCard, TableSection};
+use table_engine::{Action, CardId, Log, PlayerId, Rejection, Rng, TeamId, UndoMode};
 
 fn plano(config: &mut Config, player: usize, name: &str, kind: &str, section: TableSection) {
     let mut o = origin(name, kind, 0);
@@ -232,10 +232,10 @@ fn planar_die_costs_one_more_each_time_and_resets_per_turn() {
 fn planar_die_faces_are_one_walk_one_chaos_four_blank() {
     let mut counts = [0u32; 3];
     for v in 0..6 {
-        match mesa::apply::planar_face(v) {
-            mesa::action::PlanarFace::Planeswalk => counts[0] += 1,
-            mesa::action::PlanarFace::Chaos => counts[1] += 1,
-            mesa::action::PlanarFace::Blank => counts[2] += 1,
+        match table_engine::apply::planar_face(v) {
+            table_engine::action::PlanarFace::Planeswalk => counts[0] += 1,
+            table_engine::action::PlanarFace::Chaos => counts[1] += 1,
+            table_engine::action::PlanarFace::Blank => counts[2] += 1,
         }
     }
     assert_eq!(counts, [1, 1, 4]);

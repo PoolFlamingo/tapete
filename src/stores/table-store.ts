@@ -15,7 +15,7 @@ import type { ZoneView } from "@/bindings/ZoneView";
 import { useOriginals, withOriginals } from "./originals-store";
 
 /**
- * **The table on screen.** It keeps the view Rust sends (`mesa::view`) normalised —cards, zones
+ * **The table on screen.** It keeps the view Rust sends (`table_engine::view`) normalised —cards, zones
  * and players by key— and applies the patches as they arrive, without recalculating anything:
  * Rust decides what is seen. If a patch does not follow the previous one (`version`), the whole
  * view is requested.

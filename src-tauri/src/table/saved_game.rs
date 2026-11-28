@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
-use mesa::matches::Match;
-use mesa::setup::TableDeck;
-use mesa::{Event, Game, Log, UndoMode, CATALOG_VERSION};
 use serde::{Deserialize, Serialize};
+use table_engine::matches::Match;
+use table_engine::setup::TableDeck;
+use table_engine::{Event, Game, Log, UndoMode, CATALOG_VERSION};
 use ts_rs::TS;
 
 use super::session::{Session, TableConfig};
@@ -136,7 +136,7 @@ pub fn session(g: SavedGame) -> AppResult<Session> {
 mod tests {
     use super::*;
     use crate::table::session::tests::{config, test_deck};
-    use mesa::action::Action;
+    use table_engine::action::Action;
 
     #[test]
     fn save_and_resume_keeps_fingerprint() {
@@ -153,8 +153,8 @@ mod tests {
         assert_eq!(summary(&g).unwrap().decks, vec!["Prueba"]);
         let another = session(g).unwrap();
         assert_eq!(
-            mesa::fingerprint(another.game()),
-            mesa::fingerprint(s.game())
+            table_engine::fingerprint(another.game()),
+            table_engine::fingerprint(s.game())
         );
         erase(dir.path());
         assert!(read(dir.path()).unwrap().is_none());

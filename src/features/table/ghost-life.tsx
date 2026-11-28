@@ -32,7 +32,7 @@ const BATCH_MS = 700;
 /** Attribute of the ghost's counter: the arrows aimed at it arrive there (`arrows.tsx`). */
 export const GHOST_ATTRIBUTE = "data-ghost-life";
 
-/** How many imagined opponents there can be (`MAX_GHOSTS` of `mesa::model`). */
+/** How many imagined opponents there can be (`MAX_GHOSTS` of `table_engine::model`). */
 const MAX_GHOSTS = 9;
 
 /**

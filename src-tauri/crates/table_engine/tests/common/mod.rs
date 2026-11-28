@@ -1,11 +1,11 @@
 //! What the engine tests share: sample decks and games.
 #![allow(dead_code)]
 
-use mesa::action::Intent;
-use mesa::format::{Format, Options, Variants};
-use mesa::model::{CardInfo, CardOrigin, Game, ImageRef};
-use mesa::setup::{initialize, Config, NewPlayer, TableCard, TableDeck, TableSection};
-use mesa::{Action, Log, PlayerId, Rng};
+use table_engine::action::Intent;
+use table_engine::format::{Format, Options, Variants};
+use table_engine::model::{CardInfo, CardOrigin, Game, ImageRef};
+use table_engine::setup::{initialize, Config, NewPlayer, TableCard, TableDeck, TableSection};
+use table_engine::{Action, Log, PlayerId, Rng};
 
 pub fn origin(name: &str, kind: &str, cmc: u16) -> CardOrigin {
     let t = kind.to_lowercase();
@@ -130,7 +130,7 @@ pub fn game(players: usize) -> Game {
 }
 
 /// A game already started (everyone keeps their hand).
-pub fn started(players: usize, mode: mesa::UndoMode) -> (Log, Rng) {
+pub fn started(players: usize, mode: table_engine::UndoMode) -> (Log, Rng) {
     let mut r = Log::new_card(game(players), mode);
     let mut random = Rng::new(99);
     for j in 0..players {
@@ -147,12 +147,12 @@ pub fn started(players: usize, mode: mesa::UndoMode) -> (Log, Rng) {
     (r, random)
 }
 
-use mesa::action::{
+use table_engine::action::{
     Destination, DestinationZone, DigMode, DigRest, DiscardMode, ExileMode, Filter, Position, Side,
     TokenSource,
 };
-use mesa::model::{ArrowKind, Endpoint, Pos, SharedZone, Zone, ZoneRef};
-use mesa::CardId;
+use table_engine::model::{ArrowKind, Endpoint, Pos, SharedZone, Zone, ZoneRef};
+use table_engine::CardId;
 
 fn one_of<T: Clone>(random: &mut Rng, v: &[T]) -> Option<T> {
     if v.is_empty() {
@@ -310,7 +310,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
                 .zone(&lib)
                 .iter()
                 .copied()
-                .filter(|id| p.cards[id].view_for == mesa::model::Visibility::Everyone)
+                .filter(|id| p.cards[id].view_for == table_engine::model::Visibility::Everyone)
                 .collect();
             let (a, b) = revealed.split_at(revealed.len().min(1));
             Action::ResolveDig {
@@ -373,7 +373,7 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
         },
         31 => Action::Resolve {
             card: of_zone(p, random, ZoneRef::common(SharedZone::Stack)),
-            how: mesa::action::ResolveMode::Auto,
+            how: table_engine::action::ResolveMode::Auto,
         },
         32 => Action::StackAfter {
             card: of_zone(p, random, hand),
@@ -439,8 +439,8 @@ pub fn random_intent(p: &Game, random: &mut Rng, n: usize) -> Intent {
     Intent { actor, action }
 }
 
-use mesa::view::TableView;
-use mesa::visibility::Viewer;
+use table_engine::view::TableView;
+use table_engine::visibility::Viewer;
 
 /// The team rule written again by hand: teammates (same team and a different player) and
 /// the hand has not been made private.

@@ -19,8 +19,8 @@ use std::time::Duration;
 
 use iroh::endpoint::{Connection, RecvStream, SendStream};
 use iroh::Endpoint;
-use mesa::action::Action;
-use mesa::setup::TableDeck;
+use table_engine::action::Action;
+use table_engine::setup::TableDeck;
 use tokio::sync::{mpsc, Mutex};
 
 use super::code::Code;
@@ -157,7 +157,7 @@ pub(super) async fn connect(
         &ToHost::Hello {
             protocol: PROTOCOL,
             app_version: app_version(),
-            catalog_version: mesa::CATALOG_VERSION,
+            catalog_version: table_engine::CATALOG_VERSION,
             role: u.role,
             nickname: u.nickname.clone(),
             secret: Some(u.code.secret.clone()),

@@ -26,12 +26,12 @@ use std::time::{Duration, Instant};
 
 use iroh::endpoint::Connection;
 use iroh::{Endpoint, EndpointAddr, EndpointId};
-use mesa::action::{Change, Event};
-use mesa::log::Done;
-use mesa::matches::Match;
-use mesa::setup::TableDeck;
-use mesa::view::{patch, view};
-use mesa::{Game, PlayerId, Viewer};
+use table_engine::action::{Change, Event};
+use table_engine::log::Done;
+use table_engine::matches::Match;
+use table_engine::setup::TableDeck;
+use table_engine::view::{patch, view};
+use table_engine::{Game, PlayerId, Viewer};
 use tokio::sync::mpsc;
 
 use super::code::same_secret;
@@ -841,7 +841,7 @@ impl Host {
         let seq = done.event.seq;
         let fingerprint = seq
             .is_multiple_of(FINGERPRINT_EVERY)
-            .then(|| mesa::fingerprint(game));
+            .then(|| table_engine::fingerprint(game));
         let restores = matches!(done.event.change, Change::Restore { .. });
         let mut spectator = None;
         for p in s.peers.iter() {
@@ -1064,7 +1064,7 @@ pub fn watch_absent<M: Table>(host_state: &Arc<Host>, table: M, mulligan_timeout
             {
                 table.with_session(|m| {
                     let Some(s) = m.as_mut() else { return };
-                    if let Some(action) = mesa::absence::default_keep(s.game(), a.player) {
+                    if let Some(action) = table_engine::absence::default_keep(s.game(), a.player) {
                         if let Err(e) = s.act_for(a.player, action) {
                             tracing::warn!(error = ?e.code, "could not keep the hand for the absent player");
                         }
@@ -1173,7 +1173,7 @@ fn named_cards(change: &Change) -> Vec<u32> {
 /// id of a hidden card (from hand to library, for example) would say
 /// something their view does not say. An undo never reaches them as an event (it carries the
 /// whole game).
-fn visible_event(game: &Game, change: &Change, removed: &[mesa::CardId]) -> bool {
+fn visible_event(game: &Game, change: &Change, removed: &[table_engine::CardId]) -> bool {
     if matches!(change, Change::Restore { .. }) {
         return false;
     }
@@ -1182,13 +1182,14 @@ fn visible_event(game: &Game, change: &Change, removed: &[mesa::CardId]) -> bool
         return false;
     }
     named_cards(change).into_iter().all(|n| {
-        let id = mesa::CardId(n);
+        let id = table_engine::CardId(n);
         if removed.contains(&id) {
             return true;
         }
         match (game.location(id), game.cards.get(&id)) {
             (Some((zone, i)), Some(c)) => {
-                zone.is_public() || mesa::visibility::sees(game, c, &zone, i, Viewer::Spectator)
+                zone.is_public()
+                    || table_engine::visibility::sees(game, c, &zone, i, Viewer::Spectator)
             }
             // It no longer exists (a token that left): it was in sight.
             _ => true,
@@ -1267,16 +1268,18 @@ pub(crate) async fn handle_connection<M: Table>(
     // Its address is only valid if it is its node's.
     let address =
         address.filter(|d| serde_json::from_str::<EndpointAddr>(d).is_ok_and(|a| a.id == node));
-    let rejection =
-        if protocol != PROTOCOL || v != app_version() || catalog_version != mesa::CATALOG_VERSION {
-            Some("version")
-        } else if !host_state.lets_in(node, secret.as_deref()) {
-            Some("code")
-        } else if only_if_active && !host_state.is_active() {
-            Some("not_active")
-        } else {
-            None
-        };
+    let rejection = if protocol != PROTOCOL
+        || v != app_version()
+        || catalog_version != table_engine::CATALOG_VERSION
+    {
+        Some("version")
+    } else if !host_state.lets_in(node, secret.as_deref()) {
+        Some("code")
+    } else if only_if_active && !host_state.is_active() {
+        Some("not_active")
+    } else {
+        None
+    };
     if let Some(reason) = rejection {
         if protocol <= LAST_OLD_NAMES_PROTOCOL {
             // It could not read anything else.
@@ -1465,11 +1468,11 @@ mod tests {
     use super::*;
     use crate::table::session::tests::{config, test_deck};
     use crate::table::session::Session;
-    use mesa::action::{Destination, DestinationZone, Position};
-    use mesa::model::{Zone, ZoneRef};
-    use mesa::Action;
+    use table_engine::action::{Destination, DestinationZone, Position};
+    use table_engine::model::{Zone, ZoneRef};
+    use table_engine::Action;
 
-    fn move_card(cards: Vec<mesa::CardId>, zone: Zone) -> Change {
+    fn move_card(cards: Vec<table_engine::CardId>, zone: Zone) -> Change {
         Change::Action {
             action: Action::Move {
                 cards,
@@ -1506,7 +1509,7 @@ mod tests {
         assert!(visible_event(p, &draw, &[]));
         assert!(visible_event(
             p,
-            &move_card(vec![mesa::CardId(9_999)], Zone::Graveyard),
+            &move_card(vec![table_engine::CardId(9_999)], Zone::Graveyard),
             &[]
         ));
     }
@@ -1527,7 +1530,10 @@ mod tests {
 
     #[test]
     fn cards_are_read_from_every_field_naming_them() {
-        let c = move_card(vec![mesa::CardId(3), mesa::CardId(4)], Zone::Hand);
+        let c = move_card(
+            vec![table_engine::CardId(3), table_engine::CardId(4)],
+            Zone::Hand,
+        );
         assert_eq!(named_cards(&c), vec![3, 4]);
         let d = Change::Dice {
             rolls: vec![],
@@ -1535,7 +1541,7 @@ mod tests {
         };
         assert!(named_cards(&d).is_empty());
         // Every action whose card list goes under a name of its own.
-        let id = mesa::CardId(5);
+        let id = table_engine::CardId(5);
         let named = |action: Action| {
             named_cards(&Change::Action {
                 action,
@@ -1592,11 +1598,11 @@ mod tests {
             Action::Detach { pile: id },
             Action::DecideSparring {
                 reaction: u64::MAX,
-                decision: mesa::sparring::Decision::Accept,
+                decision: table_engine::sparring::Decision::Accept,
                 choice: Some(id),
             },
             Action::Discard {
-                mode: mesa::action::DiscardMode::Chosen(vec![id]),
+                mode: table_engine::action::DiscardMode::Chosen(vec![id]),
             },
             Action::ResolveDig {
                 chosen: vec![(
@@ -1608,12 +1614,12 @@ mod tests {
                     },
                 )],
                 rest: vec![],
-                to: mesa::action::DigRest::Top,
+                to: table_engine::action::DigRest::Top,
             },
             Action::ResolveDig {
                 chosen: vec![],
                 rest: vec![id],
-                to: mesa::action::DigRest::Top,
+                to: table_engine::action::DigRest::Top,
             },
         ] {
             assert!(named(action.clone()).contains(&5), "{action:?}");
