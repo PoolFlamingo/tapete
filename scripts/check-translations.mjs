@@ -18,7 +18,7 @@
 // all the `Intl.PluralRules` categories of its language and that only strings
 // with `{n}` have a plural. It warns (without failing) about the unused ones and
 // the ones identical to English. Those that must be the same as English in a
-// language ("Deck" in German) go in `src/i18n/<code>/identicas.json` (a list of
+// language ("Deck" in German) go in `src/i18n/<code>/identical.json` (a list of
 // source strings).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -80,7 +80,7 @@ export function readRequested(root = ROOT) {
 		const text = readFileSync(f, "utf8");
 		const patterns = [
 			/\bt\(\s*"((?:[^"\\]|\\.)*)"/g,
-			/\b(?:markForTranslation|paraTraducir)\(\s*"((?:[^"\\]|\\.)*)"/g,
+			/\bmarkForTranslation\(\s*"((?:[^"\\]|\\.)*)"/g,
 		];
 		for (const re of patterns) {
 			for (const m of text.matchAll(re)) {
@@ -112,7 +112,7 @@ export function readDictionaries(dir = I18N) {
 		const areas = {};
 		const duplicates = [];
 		for (const f of readdirSync(p)) {
-			if (f === "identicas.json" || !f.endsWith(".json")) continue;
+			if (f === "identical.json" || !f.endsWith(".json")) continue;
 			const area = f.replace(/\.json$/, "");
 			const text = readFileSync(join(p, f), "utf8");
 			areas[area] = JSON.parse(text);
@@ -124,7 +124,7 @@ export function readDictionaries(dir = I18N) {
 		}
 		let identical = [];
 		try {
-			identical = JSON.parse(readFileSync(join(p, "identicas.json"), "utf8"));
+			identical = JSON.parse(readFileSync(join(p, "identical.json"), "utf8"));
 		} catch {
 			/* no exceptions */
 		}

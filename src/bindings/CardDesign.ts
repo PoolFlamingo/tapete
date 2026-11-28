@@ -21,7 +21,7 @@ export type CardDesign = { version: number, status: DesignStatus, collection?: s
  */
 packStyle?: string, 
 /**
- * The chosen variant of the style (the pack's `variantes`). Like
+ * The chosen variant of the style (the pack's `variants`). Like
  * `pack_style`, not written if there is none, because of the fingerprint.
  */
 packVariant?: string, 

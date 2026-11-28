@@ -15,23 +15,23 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// 🛑 La firma del APK de release. `keystore.properties` (en `gen/android/`, fuera
-// de git) lleva `keyAlias`, `password` (el de la clave y el del almacén) y
-// `storeFile`; en la release lo escribe el CI desde los secretos de GitHub
-// `ANDROID_KEY_*`, y en el equipo de Pablo, él. Un APK firmado con otra clave
-// no se instala encima de otro (Android lo rechaza) y obliga a desinstalar, que
-// borra la biblioteca: la clave de verdad no se pierde ni se cambia nunca.
-// Sin el fichero el build de release sigue funcionando, pero sale SIN firmar
-// (`app-universal-release-unsigned.apk`, que Android no instala).
+// 🛑 The signing of the release APK. `keystore.properties` (in `gen/android/`, out of
+// git) holds `keyAlias`, `password` (that of the key and of the store) and
+// `storeFile`; in a release the CI writes it from the GitHub secrets
+// `ANDROID_KEY_*`, and on Pablo's machine, he does. An APK signed with another key
+// does not install over another one (Android rejects it) and forces an uninstall, which
+// deletes the library: the real key is never lost or changed.
+// Without the file the release build still works, but comes out UNSIGNED
+// (`app-universal-release-unsigned.apk`, which Android does not install).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val firmaDeRelease = keystorePropertiesFile.exists()
-if (!firmaDeRelease) {
-    logger.warn("WARNING: no hay keystore.properties: el APK de release saldrá SIN FIRMAR.")
+val hasReleaseSigning = keystorePropertiesFile.exists()
+if (!hasReleaseSigning) {
+    logger.warn("WARNING: there is no keystore.properties: the release APK will come out UNSIGNED.")
 }
 
 android {
@@ -46,7 +46,7 @@ android {
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
     signingConfigs {
-        if (firmaDeRelease) {
+        if (hasReleaseSigning) {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["password"] as String
@@ -69,7 +69,7 @@ android {
             }
         }
         getByName("release") {
-            if (firmaDeRelease) {
+            if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
             optimization {

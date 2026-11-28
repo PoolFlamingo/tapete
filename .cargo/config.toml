@@ -1,11 +1,10 @@
-# Los tipos de Rust que viajan a la pantalla se exportan a TypeScript con
-# `ts-rs` al pasar los tests (`pnpm bindings`). Esta variable dice dónde: a
-# `src/bindings/`, para que React los importe con `@/bindings/…`.
+# The Rust types that travel to the screen are exported to TypeScript with `ts-rs` when the tests
+# run (`pnpm bindings`). This variable says where: to `src/bindings/`, so that React imports them
+# with `@/bindings/…`.
 #
-# 🛑 Va en la RAÍZ del proyecto y no en `src-tauri/.cargo/`: Cargo busca su
-# configuración desde el directorio donde se lanza, no desde el manifiesto, y
-# los scripts de pnpm lanzan `cargo --manifest-path src-tauri/Cargo.toml`
-# desde aquí. En `src-tauri/.cargo/` no se leía y los tipos acababan en
-# `src-tauri/bindings/`.
+# 🛑 It goes at the ROOT of the project and not in `src-tauri/.cargo/`: Cargo looks for its
+# configuration from the folder it is launched in, not from the manifest, and the pnpm scripts run
+# `cargo --manifest-path src-tauri/Cargo.toml` from here. In `src-tauri/.cargo/` it was not read
+# and the types ended up in `src-tauri/bindings/`.
 [env]
 TS_RS_EXPORT_DIR = { value = "src/bindings", relative = true }

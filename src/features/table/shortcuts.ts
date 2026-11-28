@@ -1,5 +1,5 @@
 import type { CardId } from "@/bindings/CardId";
-import { markForTranslation } from "@/components/language-provider";
+import { markForTranslation, standaloneTranslation } from "@/components/language-provider";
 import { boardOf, useTable } from "@/stores/table-store";
 import { actionTargets, perform, positions } from "./actions";
 import { PINGS, pingAfterChoosing, QUICK_MESSAGES } from "./chat-logic";
@@ -19,7 +19,7 @@ export type ShortcutContext = "card" | "library" | "table";
 
 export type Shortcut = {
 	context: ShortcutContext;
-	/** As written in `KeyboardEvent.key` (with `Mayús+` or `Ctrl+` in front). */
+	/** As written in `KeyboardEvent.key` (with `Shift+` or `Ctrl+` in front). */
 	keyName: string;
 	name: string;
 	run: (card: CardId | null) => void;
@@ -108,7 +108,7 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 	{
 		context: "card",
-		keyName: "Mayús+E",
+		keyName: "Shift+E",
 		name: markForTranslation("To exile face down"),
 		run: withCard(op.exileFaceDown),
 	},
@@ -188,7 +188,7 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 	{
 		context: "library",
-		keyName: "Mayús+E",
+		keyName: "Shift+E",
 		name: markForTranslation("Exile the top card face down"),
 		run: () => op.exileFromTop("faceDown", 1, libraryOwner()),
 	},
@@ -243,7 +243,7 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 	{
 		context: "table",
-		keyName: "Mayús+R",
+		keyName: "Shift+R",
 		name: markForTranslation("Respond / back to the turn"),
 		run: () => void toggleResponse(),
 	},
@@ -309,7 +309,7 @@ export const SHORTCUTS: Shortcut[] = [
 	},
 	{
 		context: "table",
-		keyName: "Mayús+?",
+		keyName: "Shift+?",
 		name: markForTranslation("Keyboard shortcuts"),
 		run: () => useScreen.getState().open({ kind: "shortcuts" }),
 	},
@@ -320,9 +320,9 @@ export function keyOf(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "sh
 	const letter = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 	const mods =
 		(e.ctrlKey || e.metaKey ? "Ctrl+" : "") +
-		(e.shiftKey && e.key.length === 1 && /[a-z]/i.test(e.key) ? "Mayús+" : "");
+		(e.shiftKey && e.key.length === 1 && /[a-z]/i.test(e.key) ? "Shift+" : "");
 	// Shift with a letter is written with the uppercase letter.
-	return mods.includes("Mayús+") ? `${mods}${letter.toUpperCase()}` : `${mods}${letter}`;
+	return mods.includes("Shift+") ? `${mods}${letter.toUpperCase()}` : `${mods}${letter}`;
 }
 
 /** An action's key to show it in a menu. */
@@ -331,8 +331,12 @@ export function shortcutKeyFor(context: ShortcutContext, name: string): string |
 	return a ? prettyKey(a.keyName) : undefined;
 }
 
+/** The Shift key as it is named in the interface language. */
+const SHIFT = markForTranslation("Shift##key");
+
 export function prettyKey(keyName: string): string {
-	return keyName.length === 1 ? keyName.toUpperCase() : keyName;
+	if (keyName.length === 1) return keyName.toUpperCase();
+	return keyName.replace("Shift+", () => `${standaloneTranslation(SHIFT)}+`);
 }
 
 /**

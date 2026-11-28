@@ -6,7 +6,7 @@
 //!   refreshed every week: it can be deleted.
 //! - The data of the icons seen in the picker, in memory.
 //! - The **chosen** ones (those saved in something: a tag…), in
-//!   `app_data_dir/iconos/elegidos.json`, so that they show without network.
+//!   `app_data_dir/icons/chosen.json`, so that they show without network.
 //!
 //! The body of an icon is SVG that the frontend inserts as is: one that brings scripts, handlers,
 //! `foreignObject` or outside links is rejected.

@@ -11,7 +11,7 @@
 //! (`version > VERSION`). Imported fonts and packs do not travel: on the other device the house
 //! ones are used.
 //!
-//! Since 3.3, `biblioteca` also carries the deck **lineage** and the time of its version
+//! Since 3.3, `library` also carries the deck **lineage** and the time of its version
 //! (`store::lineage`) and the chosen cover, and a package can be written and read **without
 //! proxies** (`proxy_core::share`). The fields are optional: an old package is imported as a new
 //! deck, and an old app ignores the new ones.
@@ -737,7 +737,7 @@ pub fn import_with<R: Read + Seek>(
             deck.id = uuid::Uuid::new_v4().to_string();
             let existing = decks::list(db)?;
             if existing.iter().any(|d| d.name == deck.name) {
-                deck.name = format!("{} (importado)", deck.name);
+                deck.name = format!("{} (imported)", deck.name);
             }
         }
     }
@@ -1280,7 +1280,7 @@ mod tests {
     #[test]
     fn a_huge_manifest_is_not_read() {
         let dir = tempfile::tempdir().unwrap();
-        let huge = dir.path().join("enorme.pbdeck");
+        let huge = dir.path().join("huge.pbdeck");
         {
             let f = std::fs::File::create(&huge).unwrap();
             let mut z = ZipWriter::new(f);
@@ -1384,7 +1384,7 @@ mod tests {
         }
         // Importing again in the same place changes its name.
         let other = import(std::fs::File::open(&path).unwrap(), &s2, &db2).unwrap();
-        assert_eq!(other.name, "Mi deck (importado)");
+        assert_eq!(other.name, "Mi deck (imported)");
     }
 
     #[test]
@@ -1533,7 +1533,7 @@ mod tests {
                 ..ImportOptions::default()
             },
         );
-        assert_eq!(separate.name, "Mi deck (importado)");
+        assert_eq!(separate.name, "Mi deck (imported)");
         assert_eq!(lineage::of(&db, &separate.id).unwrap().lineage, separate.id);
         let copy = decks::duplicate(&db, &d.id, "copia").unwrap();
         assert_eq!(lineage::of(&db, &copy.id).unwrap().lineage, copy.id);
@@ -1660,7 +1660,7 @@ mod tests {
         let first_one = {
             let mut old_one = d.clone();
             old_one.cards.truncate(1);
-            let r = dir.path().join("vieja.pbdeck");
+            let r = dir.path().join("old.pbdeck");
             // The first version travels first.
             let (_d, dbv, sv) = environment();
             for c in &old_one.cards {
@@ -2025,8 +2025,8 @@ mod tests {
     fn only_originals_skips_custom_images_and_is_smaller() {
         let (dir, db, s) = environment();
         let d = mixed_deck(&db, &s);
-        let full = dir.path().join("con.pbdeck");
-        let without = dir.path().join("sin.pbdeck");
+        let full = dir.path().join("with.pbdeck");
+        let without = dir.path().join("without.pbdeck");
         let b_with = export_with(&d, &full, &s, &db, Mode::Original).unwrap();
         let b_without = export_with(&d, &without, &s, &db, Mode::WithoutProxies).unwrap();
         assert!(b_without < b_with, "{b_without} < {b_with}");
@@ -2094,7 +2094,7 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.starts_with(&[0xff, 0xd8])));
         // Without proxies, no longer.
-        let without = dir.path().join("sin.pbdeck");
+        let without = dir.path().join("without.pbdeck");
         export_with(&d, &without, &s, &db, Mode::WithoutProxies).unwrap();
         assert!(
             !read_summary(std::fs::File::open(&without).unwrap())

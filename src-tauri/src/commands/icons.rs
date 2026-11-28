@@ -31,7 +31,7 @@ pub async fn icons_data(
     icons::data_of(&state.external, &state.paths.data, &ids).await
 }
 
-/// Saves the chosen icon in `app_data_dir/iconos/` to see it offline.
+/// Saves the chosen icon in `app_data_dir/icons/` to see it offline.
 #[tauri::command]
 pub async fn icons_choose(state: State<'_, AppState>, id: String) -> AppResult<IconData> {
     icons::choose(&state.external, &state.paths.data, &id).await

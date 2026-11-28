@@ -53,7 +53,7 @@ pub fn net_identity_export(
     path: String,
 ) -> AppResult<()> {
     let key = state.net.key();
-    crate::file_access::write(&app, &path, Some("identidad.json"), |destination| {
+    crate::file_access::write(&app, &path, Some("identity.json"), |destination| {
         identity::export_identity(&key, destination)
     })
 }
@@ -70,7 +70,7 @@ pub async fn net_identity_import(
         return Err(AppError::new(ErrorCode::Busy).with("reason", "game_open"));
     }
     let fresh = {
-        let copy = crate::file_access::read(&app, &path, Some("identidad.json"))?;
+        let copy = crate::file_access::read(&app, &path, Some("identity.json"))?;
         let vault = crate::android::vault(&app);
         identity::import_file(&state.paths.data, &copy, vault.as_deref())?
     };

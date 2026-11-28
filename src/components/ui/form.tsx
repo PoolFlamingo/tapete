@@ -73,6 +73,6 @@ export function Form({
 		},
 		[ref],
 	);
-	// sin-formulario: this IS the `Form`; the plain `<form>` only lives here.
+	// no-form: this IS the `Form`; the plain `<form>` only lives here.
 	return <form ref={bind} action={submitAction} {...props} />;
 }

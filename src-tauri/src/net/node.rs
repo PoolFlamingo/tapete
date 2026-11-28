@@ -13,7 +13,7 @@
 //!
 //! Relays: with `PB_RELAY` (debug only), whatever it says (`none` = no relay,
 //! for LAN and tests; a URL = only that one). If not, with our own production
-//! relay (`RELE_PROPIO`), our own **and** n0's behind it, as a last
+//! relay (`OWN_RELAY`), our own **and** n0's behind it, as a last
 //! resort (in case ours goes down); while there is no domain, only n0's.
 
 use std::sync::Arc;
@@ -41,7 +41,7 @@ pub enum Relay {
     OwnAndN0(RelayUrl),
 }
 
-/// Our own production relay (`server/docs/despliegue.md`); while there is
+/// Our own production relay (`docs/deployment.md` of the server); while there is
 /// no domain, none, and n0's are used.
 const OWN_RELAY: Option<&str> = None;
 

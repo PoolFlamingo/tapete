@@ -479,7 +479,7 @@ fn aftermath(
     let pw = region_h.round() as u32;
     let ph = (region_h * hb / wb).round() as u32;
     // With its own art, as on printed ones (that of the second
-    // face of the design); a pack without an art window in `secuelaAbajo`
+    // face of the design); a pack without an art window in `aftermathBottom`
     // leaves it out.
     let mut o = PieceOptions::of(1, body_of(&e.design.card, 1), pw, ph);
     o.no_footer = true;
@@ -506,7 +506,7 @@ fn aftermath(
     })
 }
 
-/// The footer of the whole card (for composites), with the `pie` layout.
+/// The footer of the whole card (for composites), with the `footer` layout.
 fn loose_footer(
     engine: &mut Engine,
     e: &EffectiveDesign,
@@ -950,7 +950,7 @@ pub fn render(
     let piece = compose_piece(engine, e, lang, rec, layout_kind, face, width, height, None)?;
     warnings.extend(piece.warnings);
     let mut missing = piece.missing;
-    missing.retain(|s| !matches!(s.as_str(), "PINCEL" | "ESTRELLA"));
+    missing.retain(|s| !matches!(s.as_str(), "BRUSH" | "STAR" | "PINCEL" | "ESTRELLA"));
     missing.sort();
     missing.dedup();
     if !missing.is_empty() {
@@ -1178,7 +1178,7 @@ mod tests {
     }
 
     /// A frame with the window curve painted in a layer (like the
-    /// Original ones): with its own radius, in the `repintar` zones the art
+    /// Original ones): with its own radius, in the `repaint` zones the art
     /// comes back on top of that layer.
     #[test]
     fn art_radius_redraws_a_layer_curve() {

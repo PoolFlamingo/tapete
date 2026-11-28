@@ -30,7 +30,7 @@ import {
 	quickMessageText,
 } from "./chat-logic";
 import { useScreen } from "./screen";
-import { SHORTCUTS } from "./shortcuts";
+import { prettyKey, SHORTCUTS } from "./shortcuts";
 
 /**
  * **The table chat** (H5): messages of up to 500 characters and one-click quick
@@ -158,7 +158,7 @@ export function ChatPanel() {
 				<div className="flex flex-col gap-1.5">
 					<div className="flex flex-wrap gap-1">
 						{QUICK_MESSAGES.map((a) => (
-							<WithTooltip key={a.kind} content={a.keyName}>
+							<WithTooltip key={a.kind} content={prettyKey(a.keyName)}>
 								<Button
 									size="xs"
 									variant="outline"

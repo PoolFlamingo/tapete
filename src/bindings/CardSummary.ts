@@ -6,7 +6,7 @@ import type { CardSourceKind } from "./CardSourceKind";
  */
 export type CardSummary = { id: string, name: string, printedName: string | null, lang: string, set: string, setName: string, collectorNumber: string, 
 /**
- * Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<huella>`).
+ * Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<fingerprint>`).
  */
 thumb: string | null, highres: boolean, imageStatus: string | null, isDfc: boolean, typeLine: string | null, 
 /**

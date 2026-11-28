@@ -1091,7 +1091,7 @@
 	"Take control": "コントロールを得る",
 	"Take control until end of turn": "ターン終了時までコントロールを得る",
 	"Returns to {who} at end of turn": "ターン終了時に {who} に戻る",
-	"{text} ({who} lo hace)": "{text}（{who} が実行）",
+	"{text} (done by {who})": "{text}（{who} が実行）",
 	"{who} looks at {player}'s hand": "{who} が {player} の手札を見る",
 	"{who} stops looking at {player}'s hand": "{who} が {player} の手札を見るのをやめる",
 	"{who}'s library": "{who} のライブラリー",
@@ -1308,5 +1308,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "3D効果：ドラッグしたカードが浮き上がり、手札に奥行きが出ます",
 	"Strong##intensity": "強め",
 	"Extreme": "最大",
-	"3D effect depth": "3D効果の深さ"
+	"3D effect depth": "3D効果の深さ",
+	"Shift##key": "Shift"
 }

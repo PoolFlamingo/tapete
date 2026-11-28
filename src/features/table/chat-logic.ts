@@ -56,25 +56,25 @@ export const PINGS: readonly { signal: Signal; text: string; shortcut: string; k
 			signal: "noResponse",
 			text: markForTranslation("No response"),
 			shortcut: markForTranslation("Signal: no response"),
-			keyName: "Ctrl+Mayús+1",
+			keyName: "Ctrl+Shift+1",
 		},
 		{
 			signal: "wait",
 			text: markForTranslation("Wait"),
 			shortcut: markForTranslation("Signal: wait"),
-			keyName: "Ctrl+Mayús+2",
+			keyName: "Ctrl+Shift+2",
 		},
 		{
 			signal: "thinking",
 			text: markForTranslation("Thinking"),
 			shortcut: markForTranslation("Signal: thinking"),
-			keyName: "Ctrl+Mayús+3",
+			keyName: "Ctrl+Shift+3",
 		},
 		{
 			signal: "absent",
 			text: markForTranslation("Away"),
 			shortcut: markForTranslation("Signal: away"),
-			keyName: "Ctrl+Mayús+4",
+			keyName: "Ctrl+Shift+4",
 		},
 	];
 
@@ -128,7 +128,7 @@ export function communicationKey(e: KeyPress): string | null {
 	const d = /^(?:Digit|Numpad)([0-9])$/.exec(e.code)?.[1];
 	if (!d) return null;
 	const ctrl = e.ctrlKey || e.metaKey;
-	if (ctrl && e.shiftKey && !e.altKey) return `Ctrl+Mayús+${d}`;
+	if (ctrl && e.shiftKey && !e.altKey) return `Ctrl+Shift+${d}`;
 	if (e.altKey && !ctrl && !e.shiftKey) return `Alt+${d}`;
 	return null;
 }

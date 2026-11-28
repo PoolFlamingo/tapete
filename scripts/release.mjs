@@ -18,7 +18,7 @@
 //
 // Steps: checks that `main` is clean and up to date with origin → asks for the notes → bumps the
 // version in the four places (package.json, tauri.conf.json, Cargo.toml, Cargo.lock)
-// → «Versión X» commit and push → waits for the CI of that commit → starts the
+// → «Version X» commit and push → waits for the CI of that commit → starts the
 // `release` workflow (Linux, Windows and macOS installers and the Android
 // APK in a draft) and waits → puts the notes into the draft and into its
 // `latest.json` (what the app shows when announcing the new version) and adds
@@ -330,7 +330,7 @@ async function main() {
 		"src-tauri/Cargo.toml",
 		"src-tauri/Cargo.lock",
 	);
-	git("commit", "-m", `Versión ${next}`);
+	git("commit", "-m", `Version ${next}`);
 	const sha = git("rev-parse", "HEAD");
 	git("push", "origin", BRANCH);
 	console.log(`  commit ${sha.slice(0, 7)} pushed`);

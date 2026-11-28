@@ -48,7 +48,7 @@ export const PHRASES: Record<Action["type"], string> = {
 	tokenCopy: markForTranslation("{who} creates a copy of {cards}"),
 	giveControl: markForTranslation("{who} gives control of {cards} to {player}"),
 	takeControl: markForTranslation("{who} takes control of {cards}"),
-	perPlayer: markForTranslation("{text} ({who} lo hace)"),
+	perPlayer: markForTranslation("{text} (done by {who})"),
 	lookAtHand: markForTranslation("{who} looks at {player}'s hand"),
 	abilityOnStack: markForTranslation("{who} puts an ability of {card} on the stack"),
 	arrow: markForTranslation("{who} points to a target"),

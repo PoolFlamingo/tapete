@@ -783,7 +783,7 @@ const MAX_ORIGINALS: usize = 1000;
 
 /// **Originals in my language** (E9): resolves, in order and at its own pace, the
 /// printing in `language` (or the English one) of each Scryfall card in `ids`
-/// and reports each one through `table://originals` (`OriginalMesa`). It returns
+/// and reports each one through `table://originals` (`TableOriginal`). It returns
 /// right away; what is already resolved is sent again without repeating requests. It is only for
 /// this screen: nothing is sent to anyone.
 #[tauri::command]
@@ -965,7 +965,7 @@ pub fn table_playmat_get(
     playmat::own(&state, deck.as_deref())
 }
 
-/// Sets (or removes, with `origen: null`) the playmat of a deck or the general one.
+/// Sets (or removes, with `origin: null`) the playmat of a deck or the general one.
 #[tauri::command]
 pub async fn table_playmat_set(
     app: tauri::AppHandle,
@@ -1017,7 +1017,7 @@ pub fn table_playmat_settings(
 }
 
 /// Brings to the open game the playmat this deck has now (its own or,
-/// without it, the general one) so that the others see it: one more `CambiarTapete`.
+/// without it, the general one) so that the others see it: one more `ChangePlaymat`.
 /// Without a game or if it has not changed, it does nothing. The veil and the blur belong
 /// to each screen and do not travel.
 #[tauri::command]
@@ -1053,7 +1053,7 @@ pub fn table_dice_set(state: State<'_, AppState>, look: DiceLook) -> AppResult<D
     dice::view(&state)
 }
 
-/// Puts an image from the device on the dice (or removes it, with `ruta: null`).
+/// Puts an image from the device on the dice (or removes it, with `path: null`).
 #[tauri::command]
 pub fn table_dice_image(
     app: tauri::AppHandle,

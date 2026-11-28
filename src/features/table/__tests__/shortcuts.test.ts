@@ -13,7 +13,7 @@ describe("table shortcuts", () => {
 
 	it("an event's key is written as in the table", () => {
 		expect(keyOf({ key: "T", ctrlKey: false, metaKey: false, shiftKey: false })).toBe("t");
-		expect(keyOf({ key: "E", ctrlKey: false, metaKey: false, shiftKey: true })).toBe("Mayús+E");
+		expect(keyOf({ key: "E", ctrlKey: false, metaKey: false, shiftKey: true })).toBe("Shift+E");
 		expect(keyOf({ key: "z", ctrlKey: true, metaKey: false, shiftKey: false })).toBe("Ctrl+z");
 		expect(keyOf({ key: "Escape", ctrlKey: false, metaKey: false, shiftKey: false })).toBe(
 			"Escape",

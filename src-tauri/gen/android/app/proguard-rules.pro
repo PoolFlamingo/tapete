@@ -19,7 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
-# ML Kit (el lector de QR de `tauri-plugin-barcode-scanner`) crea sus piezas por reflexión con el
-# constructor vacío (`ComponentDiscovery`). En el modo completo de R8 su `-keep` sin constructor no
-# basta: en la release el escáner se quedaba sin ellas.
+# ML Kit (the QR reader of `tauri-plugin-barcode-scanner`) creates its parts by reflection with the
+# empty constructor (`ComponentDiscovery`). In R8 full mode its `-keep` without a constructor is not
+# enough: in the release the scanner was left without them.
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

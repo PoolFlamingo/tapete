@@ -1742,9 +1742,9 @@ mod tests {
 
     fn content_kind(c: &Content) -> &'static str {
         match c {
-            Content::Text { .. } => "texto",
-            Content::Sections { .. } => "secciones",
-            Content::Adventure { .. } => "aventura",
+            Content::Text { .. } => "text",
+            Content::Sections { .. } => "sections",
+            Content::Adventure { .. } => "adventure",
         }
     }
 
@@ -1775,7 +1775,7 @@ mod tests {
         );
         // Without any loyalty ability, normal text.
         let c = content_for(Body::Loyalty, "Vuela.", Vec::new(), DesignLang::Es);
-        assert_eq!(content_kind(&c), "texto");
+        assert_eq!(content_kind(&c), "text");
     }
 
     #[test]
@@ -1794,7 +1794,7 @@ mod tests {
         assert_eq!(sections[1].left, Some(Badge::Chapters(vec![1, 2])));
         assert_eq!(sections[2].left, Some(Badge::Chapters(vec![3])));
         let c = content_for(Body::Chapters, "Sin capítulos.", Vec::new(), DesignLang::Es);
-        assert_eq!(content_kind(&c), "texto");
+        assert_eq!(content_kind(&c), "text");
     }
 
     #[test]
@@ -1874,7 +1874,7 @@ mod tests {
         );
         assert!(sections[0].band);
         let c = content_for(Body::Prototype, "Flying", Vec::new(), DesignLang::En);
-        assert_eq!(content_kind(&c), "texto");
+        assert_eq!(content_kind(&c), "text");
     }
 
     #[test]
@@ -1885,7 +1885,7 @@ mod tests {
             Vec::new(),
             DesignLang::Es,
         );
-        assert_eq!(content_kind(&c), "texto");
+        assert_eq!(content_kind(&c), "text");
         let c = content_for(
             Body::Levels,
             "Te cuesta {1} menos.\n{1}{U}: Nivel 2\nCuando…",

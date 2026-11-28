@@ -6,7 +6,7 @@
  * `src/lib/icons/bundled.ts`: `<Icon>` paints them as an `<svg>` without
  * waiting for anything. The icons the person chooses (the picker) do not go
  * here: Rust downloads them (`icons.rs`) and they are stored in
- * `app_data_dir/iconos/`.
+ * `app_data_dir/icons/`.
  *
  *   node scripts/bundle-icons.mjs          writes the file
  *   node scripts/bundle-icons.mjs --check  fails if the file is not up to date

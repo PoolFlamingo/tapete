@@ -72,12 +72,12 @@ fn without_bars_is_ok(r: AppResult<()>) -> AppResult<()> {
 
 /// Shares a text (the invitation code or link of a game) with
 /// another app on the phone. The Android plugin only shares files, so the
-/// text goes in a temporary one in the cache (`invitacion.txt`, deleted by the
+/// text goes in a temporary one in the cache (`invitation.txt`, deleted by the
 /// sweep). Outside Android it gives `Unsupported`: the screen only offers it there.
 #[tauri::command]
 pub async fn app_share_text(app: tauri::AppHandle, text: String) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || {
-        let copy = crate::file_access::temporary(&app, "invitacion.txt")?;
+        let copy = crate::file_access::temporary(&app, "invitation.txt")?;
         std::fs::write(copy.path(), text.as_bytes())?;
         let path = copy.keep();
         crate::android::share(&app, &path, "text/plain")

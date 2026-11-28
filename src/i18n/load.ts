@@ -10,11 +10,11 @@ import type { Dictionary } from "./types";
 // main bundle; every other language is its own chunk.
 const EN_AREAS = import.meta.glob<Dictionary>("./en/*.json", { eager: true, import: "default" });
 const LAZY_AREAS = import.meta.glob<Dictionary>(
-	["./*/*.json", "!./en/*.json", "!./*/identicas.json"],
+	["./*/*.json", "!./en/*.json", "!./*/identical.json"],
 	{ import: "default" },
 );
 
-/** Merges a language's areas. For a string in two areas the last one wins; `pnpm idiomas` prevents it. */
+/** Merges a language's areas. For a string in two areas the last one wins; `pnpm i18n` prevents it. */
 function mergeAreas(areas: Dictionary[]): Dictionary {
 	return Object.assign({}, ...areas);
 }

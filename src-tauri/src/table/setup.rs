@@ -248,10 +248,10 @@ fn list_card(c: &DeckCard, s: Option<&ScryCard>) -> ListCard {
         image: c.front.as_ref().map(|f| f.blob.clone()),
         mark: c.mark.map(|m| {
             match m {
-                CardMarker::Variant => "variante",
-                CardMarker::Optional => "opcional",
-                CardMarker::Sideboard => "banquillo",
-                CardMarker::Copies => "copia",
+                CardMarker::Variant => "variant",
+                CardMarker::Optional => "optional",
+                CardMarker::Sideboard => "sideboard",
+                CardMarker::Copies => "copies",
             }
             .to_string()
         }),
@@ -756,7 +756,7 @@ pub(crate) mod tests {
         assert!(l.can_be_commander && !l.with_partner && !l.unlimited);
         assert_eq!(l.color_identity, vec!['G', 'U']);
         assert_eq!(l.image.as_deref(), Some("1".repeat(64).as_str()));
-        assert_eq!(l.mark.as_deref(), Some("variante"));
+        assert_eq!(l.mark.as_deref(), Some("variant"));
     }
 
     #[test]

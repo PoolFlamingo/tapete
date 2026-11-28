@@ -132,7 +132,7 @@ export const STEPS: Record<View, Step[]> = {
 			),
 			touch: {
 				text: markForTranslation(
-					"All of this is in the “⋯” menu of the top bar: “Renumerar” numbers the cards in deck order, “Diseñar el deck” makes them all at once, “Exportar imágenes” saves them as PNG, “Colecciones” defines a shared style (frame, footer, settings) and “Letras, marcos y símbolos” adds fonts, frame packs and symbols.",
+					"All of this is in the “⋯” menu of the top bar: “Renumber” numbers the cards in deck order, “Design the deck” makes them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.",
 				),
 			},
 		},

@@ -177,7 +177,7 @@ function Content({
 							)
 						: isTouch
 							? t(
-									"Search by name or with Scryfall syntax (t:dragon c:r). Tap the cards you want and press “Añadir”.",
+									"Search by name or with Scryfall syntax (t:dragon c:r). Tap the cards you want and press “Add”.",
 								)
 							: t("Search by name or with Scryfall syntax (t:dragon c:r). Double-click to add.")}
 				</DialogDescription>

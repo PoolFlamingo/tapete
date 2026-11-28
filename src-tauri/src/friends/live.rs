@@ -1,7 +1,8 @@
 //! **Live notices** from the server (`GET /events`, SSE): while the app is in front, an open
-//! connection through which `cambio` arrives (a request, an acceptance, a message, a receipt,
-//! a friend who connects…) and `escribiendo`. With `cambio` (and `hola`, on connecting) the loop of
-//! `sync_now.rs` is woken, which does the usual `sync`: nothing else is read or saved here.
+//! connection through which `cambio` arrives (a request, an acceptance, a message, a receipt, a
+//! friend who connects…) and `escribiendo`. With `cambio` (and `hola`, on connecting) the loop of
+//! `sync_now.rs` is woken, which does the usual `sync`: nothing else is read or saved here. (These
+//! are the server's event names.)
 //!
 //! The 60 s `sync` stays underneath as a safety net; while this is connected, opening a
 //! chat no longer speeds it up to 10 s. If it drops, it reconnects with a growing wait (2 s… 2 min).

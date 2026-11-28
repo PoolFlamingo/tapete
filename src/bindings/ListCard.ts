@@ -34,6 +34,6 @@ unlimited: boolean,
  */
 image: string | null, 
 /**
- * Whether the copy is marked in the deck (`variante`, `opcional`, `banquillo`).
+ * Whether the copy is marked in the deck (`variant`, `optional`, `sideboard`).
  */
 mark: string | null, };

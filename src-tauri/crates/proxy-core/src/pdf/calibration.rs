@@ -37,7 +37,7 @@ pub fn calibration(
     s.cut_guides.enabled = false;
     // A sheet full of cards without images: only the geometry matters.
     let base = Deck {
-        id: "calibracion".into(),
+        id: "calibration".into(),
         name: String::new(),
         decklist_text: String::new(),
         cards: Vec::new(),
@@ -66,10 +66,10 @@ pub fn calibration(
         ..base
     };
     let p = plan(&deck).map_err(|_| PdfError::Geometry)?;
-    let source = Font::new(FONT.to_vec().into(), 0).ok_or(PdfError::Write("letra".into()))?;
+    let source = Font::new(FONT.to_vec().into(), 0).ok_or(PdfError::Write("font".into()))?;
     let mut doc = document(&PdfMeta {
         title: texts.title.clone(),
-        document_id: "proxy-builder-calibracion".into(),
+        document_id: "proxy-builder-calibration".into(),
         sheet: None,
     });
 

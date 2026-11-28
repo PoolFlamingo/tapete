@@ -52,7 +52,7 @@ pub struct FriendView {
     pub key: String,
     /// The name they introduce themselves with (theirs, the same for everyone).
     pub nickname: String,
-    /// The one I gave them, only for me (`friend_aliases`). The screen shows it before `apodo`.
+    /// The one I gave them, only for me (`friend_aliases`). The screen shows it before `nickname`.
     pub alias: Option<String>,
     /// A note of mine about them (as in LoL), only for me.
     pub note: Option<String>,

@@ -1181,7 +1181,7 @@
 	"Take control": "Получить контроль",
 	"Take control until end of turn": "Получить контроль до конца хода",
 	"Returns to {who} at end of turn": "Вернётся к {who} в конце хода",
-	"{text} ({who} lo hace)": "{text} (делает {who})",
+	"{text} (done by {who})": "{text} (делает {who})",
 	"{who} looks at {player}'s hand": "{who} смотрит руку {player}",
 	"{who} stops looking at {player}'s hand": "{who} перестаёт смотреть руку {player}",
 	"{who}'s library": "Библиотека {who}",
@@ -1411,5 +1411,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "3D-эффект: перетаскиваемая карта приподнимается, а рука получает глубину",
 	"Strong##intensity": "Сильная",
 	"Extreme": "Экстремальная",
-	"3D effect depth": "Глубина 3D-эффекта"
+	"3D effect depth": "Глубина 3D-эффекта",
+	"Shift##key": "Shift"
 }

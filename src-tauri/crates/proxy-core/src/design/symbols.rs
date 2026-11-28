@@ -33,9 +33,7 @@ impl std::fmt::Debug for CustomSymbols {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut c: Vec<&String> = self.trees.keys().chain(self.images.keys()).collect();
         c.sort();
-        f.debug_struct("SimbolosPropios")
-            .field("codigos", &c)
-            .finish()
+        f.debug_struct("CustomSymbols").field("codes", &c).finish()
     }
 }
 
@@ -124,25 +122,28 @@ fn paint_tree(tree: &usvg::Tree, canvas: &mut PixmapMut, x: f32, y: f32, side: f
     );
 }
 
+/// The footer icons went by Spanish codes up to 4.1: a text that names them still draws.
+fn house(code: &str) -> &str {
+    match code {
+        "PINCEL" => "BRUSH",
+        "ESTRELLA" => "STAR",
+        other => other,
+    }
+}
+
 /// The code of a symbol as it is stored: without braces and uppercase.
 pub fn code(text: &str) -> String {
     text.trim_matches(|c| c == '{' || c == '}').to_uppercase()
 }
 
 impl Symbols {
-    /// Without Scryfall symbols, only the footer's own icons (`{PINCEL}`
-    /// and `{ESTRELLA}`), which go inside the app.
+    /// Without Scryfall symbols, only the footer's own icons (`{BRUSH}`
+    /// and `{STAR}`), which go inside the app.
     pub fn empty() -> Symbols {
         let mut s = Symbols::default();
         for (c, svg) in [
-            (
-                "PINCEL",
-                &include_bytes!("../../assets/icons/brush.svg")[..],
-            ),
-            (
-                "ESTRELLA",
-                &include_bytes!("../../assets/icons/star.svg")[..],
-            ),
+            ("BRUSH", &include_bytes!("../../assets/icons/brush.svg")[..]),
+            ("STAR", &include_bytes!("../../assets/icons/star.svg")[..]),
         ] {
             if let Ok(a) = usvg::Tree::from_data(svg, &usvg::Options::default()) {
                 Arc::make_mut(&mut s.trees).insert(c.into(), a);
@@ -183,7 +184,7 @@ impl Symbols {
 
     pub fn has(&self, symbol: &str) -> bool {
         let c = code(symbol);
-        self.custom.as_ref().is_some_and(|p| p.has(&c)) || self.trees.contains_key(&c)
+        self.custom.as_ref().is_some_and(|p| p.has(&c)) || self.trees.contains_key(house(&c))
     }
 
     /// Paints the symbol inside the square `(x, y, side)`. If it is not
@@ -195,7 +196,7 @@ impl Symbols {
                 return true;
             }
         }
-        let Some(tree) = self.trees.get(&c) else {
+        let Some(tree) = self.trees.get(house(&c)) else {
             circle(
                 canvas,
                 x + side / 2.0,
@@ -278,6 +279,7 @@ mod tests {
     #[test]
     fn loads_and_paints() {
         let mut s = Symbols::empty();
+        assert!(s.has("BRUSH") && s.has("STAR"));
         assert!(s.has("PINCEL") && s.has("ESTRELLA"));
         assert_eq!(s.scryfall_count(), 0);
         s.load("{T}", SVG).unwrap();

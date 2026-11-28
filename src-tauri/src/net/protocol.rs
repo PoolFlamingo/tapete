@@ -109,7 +109,7 @@ pub enum ToHost {
         #[serde(alias = "direccion")]
         address: Option<String>,
         /// Enters only if this host already has the majority (whoever was
-        /// host and joins the new one, Phase K): if not, `no_activo`.
+        /// host and joins the new one, Phase K): if not, `not_active`.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         #[serde(alias = "soloSiActivo")]
         only_if_active: bool,
@@ -412,13 +412,13 @@ table_engine::legacy_tags!(Datagram, [("tipo", "type")]);
 
 #[derive(Debug, thiserror::Error)]
 pub enum FrameError {
-    #[error("la trama mide {0} bytes, más de lo permitido")]
+    #[error("the frame is {0} bytes, more than allowed")]
     TooLarge(usize),
-    #[error("JSON roto: {0}")]
+    #[error("broken JSON: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("conexión: {0}")]
+    #[error("connection: {0}")]
     Io(#[from] std::io::Error),
-    #[error("mensaje no válido: {0}")]
+    #[error("invalid message: {0}")]
     Invalid(&'static str),
 }
 
@@ -491,7 +491,7 @@ pub async fn read_hello<R: AsyncRead + Unpin>(r: &mut R) -> Result<ToHost, Frame
     let (m, _): (ToHost, usize) = read_json(r, HELLO_CAP).await?;
     match m {
         ToHost::Hello { .. } => Ok(m),
-        _ => Err(FrameError::Invalid("se esperaba un Hola")),
+        _ => Err(FrameError::Invalid("a Hello was expected")),
     }
 }
 
@@ -549,7 +549,7 @@ fn valid_image(r: &ImageRef) -> bool {
 /// What the deck a player brings is allowed.
 pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
     if d.cards.len() > MAX_DECK_CARDS {
-        return Err("demasiadas cartas");
+        return Err("too many cards");
     }
     if !short_text(&d.name, 200) || !valid_image(&d.back) {
         return Err("deck");
@@ -968,7 +968,7 @@ mod tests {
             Err(FrameError::Json(_))
         ));
         // 501 cards.
-        assert_eq!(validate_deck(&deck(501)), Err("demasiadas cartas"));
+        assert_eq!(validate_deck(&deck(501)), Err("too many cards"));
         // A Scryfall image from somewhere else.
         let mut d = deck(1);
         d.cards[0].origin.faces = vec![ImageRef::Scryfall {

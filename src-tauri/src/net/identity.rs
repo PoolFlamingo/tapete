@@ -805,7 +805,7 @@ mod tests {
     fn export_then_import_elsewhere_is_same_identity() {
         let origin = tempfile::tempdir().unwrap();
         let a = load_or_create(origin.path(), None).unwrap();
-        let file = origin.path().join("mi-identidad.json");
+        let file = origin.path().join("my-identity.json");
         export_identity(&a, &file).unwrap();
         #[cfg(unix)]
         {
@@ -857,7 +857,7 @@ mod tests {
             load_or_create(dir.path(), None).unwrap().public(),
             k.public()
         );
-        assert!(import_file(dir.path(), &dir.path().join("no-existe.json"), None).is_err());
+        assert!(import_file(dir.path(), &dir.path().join("missing.json"), None).is_err());
     }
 
     #[test]

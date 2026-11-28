@@ -1,11 +1,11 @@
 //! **The direct code** (without a server): what the host passes to the others
 //! so they can join. It carries its iroh address (`EndpointAddr`: its key and
 //! how to reach it) and a 16-byte secret the host asks for in the
-//! `Hola`: without it nobody is admitted. It is text: `PB1-` + base64url of the JSON.
+//! `Hello`: without it nobody is admitted. It is text: `PB1-` + base64url of the JSON.
 //!
 //! The one for **transferring decks** (`transfer/`) has the same format with another prefix,
 //! `PBD1-`: pasting one in place of the other gives a clear error (`reason`
-//! `codigo_de_deck` or `codigo_de_partida`) and not a strange connection.
+//! `deck_code` or `game_code`) and not a strange connection.
 
 use base64::Engine;
 use iroh::EndpointAddr;
@@ -32,7 +32,7 @@ pub struct Code {
 /// 🛑 Without entropy there is no secret: it gives an error, never a guessable one.
 /// The same game code without the host's IPs: only its key, the relay and the secret. It is the
 /// one that goes inside an invitation to a friend (Tapete plan, D5): the IP is not given to anyone
-/// who has not already entered the game. Without a relay it does not work remotely: error `sin_rele`.
+/// who has not already entered the game. Without a relay it does not work remotely: error `no_relay`.
 pub fn relay_only(t: &str) -> AppResult<String> {
     let mut c = Code::from_text(t)?;
     c.addr
@@ -79,7 +79,7 @@ impl Code {
         ))
     }
 
-    /// A game code (`PB1-…`). A deck transfer one gives `codigo_de_deck`.
+    /// A game code (`PB1-…`). A deck transfer one gives `deck_code`.
     pub fn from_text(t: &str) -> AppResult<Code> {
         Self::from_text_with(t, PREFIX, DECK_PREFIX, "deck_code")
     }

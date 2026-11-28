@@ -3,7 +3,7 @@
 //! English comes from the Oracle text (Scryfall brings it in any printing) and every other language
 //! from the printing in that language: the same one if the deck card already is in it; otherwise,
 //! the most recent; otherwise, the one with the same set and number. Without any, the Oracle text
-//! with the `sinTextoOficial` notice. Spanish is always downloaded (as before there were more
+//! with the `noOfficialText` notice. Spanish is always downloaded (as before there were more
 //! languages); the others, only the design language of the deck (`add_language`). Romanian, Polish,
 //! Dutch and Ukrainian have no cards: nothing is searched for and the type line comes from the
 //! tables.

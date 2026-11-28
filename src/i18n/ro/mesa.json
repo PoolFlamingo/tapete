@@ -1159,7 +1159,7 @@
 	"Take control": "Preia controlul",
 	"Take control until end of turn": "Preia controlul până la sfârșitul turei",
 	"Returns to {who} at end of turn": "Se întoarce la {who} la sfârșitul turei",
-	"{text} ({who} lo hace)": "{text} (o face {who})",
+	"{text} (done by {who})": "{text} (o face {who})",
 	"{who} looks at {player}'s hand": "{who} se uită la mâna lui {player}",
 	"{who} stops looking at {player}'s hand": "{who} nu se mai uită la mâna lui {player}",
 	"{who}'s library": "Biblioteca lui {who}",
@@ -1386,5 +1386,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "Efect 3D: cartea trasă se ridică, iar mâna are profunzime",
 	"Strong##intensity": "Puternică",
 	"Extreme": "Extremă",
-	"3D effect depth": "Profunzimea efectului 3D"
+	"3D effect depth": "Profunzimea efectului 3D",
+	"Shift##key": "Shift"
 }

@@ -408,7 +408,7 @@ fn borderless(
     let legendary = c.card_type.contains("legendaria");
     let crown = if legendary {
         format!(
-            r##"<path d="M7.6,4.5 C9.6,4.5 10.2,2.75 12.3,2.75 C13.8,2.75 14.2,3.45 15.5,3.45 L24.3,3.45 C25.9,3.45 26.3,2.05 28.2,2.05 C29.5,2.05 30.1,0.95 31.5,0.95 C32.9,0.95 33.5,2.05 34.8,2.05 C36.7,2.05 37.1,3.45 38.7,3.45 L47.5,3.45 C48.8,3.45 49.2,2.75 50.7,2.75 C52.8,2.75 53.4,4.5 55.4,4.5 Z" fill="url(#marco)" stroke="#000" stroke-opacity="0.6" stroke-width="0.12"/>
+            r##"<path d="M7.6,4.5 C9.6,4.5 10.2,2.75 12.3,2.75 C13.8,2.75 14.2,3.45 15.5,3.45 L24.3,3.45 C25.9,3.45 26.3,2.05 28.2,2.05 C29.5,2.05 30.1,0.95 31.5,0.95 C32.9,0.95 33.5,2.05 34.8,2.05 C36.7,2.05 37.1,3.45 38.7,3.45 L47.5,3.45 C48.8,3.45 49.2,2.75 50.7,2.75 C52.8,2.75 53.4,4.5 55.4,4.5 Z" fill="url(#frame)" stroke="#000" stroke-opacity="0.6" stroke-width="0.12"/>
             <path d="M10.6,4.3 C11.3,4.2 11.6,3.25 12.4,3.25 C13.6,3.25 14.1,3.95 15.5,3.95 L24.5,3.95 C26.2,3.95 26.8,2.55 28.4,2.55 C29.6,2.55 30.3,1.5 31.5,1.5 C32.7,1.5 33.4,2.55 34.6,2.55 C36.2,2.55 36.8,3.95 38.5,3.95 L47.5,3.95 C48.9,3.95 49.4,3.25 50.6,3.25 C51.4,3.25 51.7,4.2 52.4,4.3 Z" fill="{o}" opacity="0.75"/>"##,
             o = pal.dark
         )
@@ -416,41 +416,41 @@ fn borderless(
         String::new()
     };
     let pt = c.pt.map_or(String::new(), |_| {
-        r##"<rect x="47.8" y="79.65" width="10.2" height="4.45" rx="1.1" fill="url(#marco)" stroke="#000" stroke-opacity="0.6" stroke-width="0.12"/>
+        r##"<rect x="47.8" y="79.65" width="10.2" height="4.45" rx="1.1" fill="url(#frame)" stroke="#000" stroke-opacity="0.6" stroke-width="0.12"/>
            <rect x="48.35" y="80.15" width="9.1" height="3.45" rx="0.75" fill="url(#panelfr)"/>"##
             .to_string()
     });
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88" width="63" height="88">
 <defs>
- <linearGradient id="marco" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{claro}"/><stop offset="0.45" stop-color="{medio}"/><stop offset="1" stop-color="{oscuro}"/></linearGradient>
+ <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="{light}"/><stop offset="0.45" stop-color="{mid}"/><stop offset="1" stop-color="{dark}"/></linearGradient>
  <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{oscuro}"/><stop offset="1" stop-color="rgb({tr},{tg},{tb})"/></linearGradient>
+  <stop offset="0" stop-color="{dark}"/><stop offset="1" stop-color="rgb({tr},{tg},{tb})"/></linearGradient>
  <linearGradient id="panelfr" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{claro}"/><stop offset="1" stop-color="{medio}"/></linearGradient>
+  <stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{mid}"/></linearGradient>
 </defs>
-<!-- máscara del arte: esquinas de abajo redondeadas, pie en negro -->
+<!-- art mask: rounded bottom corners, black footer -->
 <path fill-rule="evenodd" fill="#000" d="M0,0 H63 V88 H0 Z M0,0 H63 V77 A6,6 0 0 1 57,83 H6 A6,6 0 0 1 0,77 Z"/>
 {crown}
-<!-- barra del título -->
-<rect x="2.0" y="3.9" width="57.0" height="5.55" rx="1.6" fill="url(#marco)" stroke="#000" stroke-opacity="0.55" stroke-width="0.12"/>
+<!-- title bar -->
+<rect x="2.0" y="3.9" width="57.0" height="5.55" rx="1.6" fill="url(#frame)" stroke="#000" stroke-opacity="0.55" stroke-width="0.12"/>
 <rect x="3.1" y="4.3" width="54.8" height="4.75" rx="1.1" fill="url(#panel)"/>
 <rect x="3.1" y="4.3" width="54.8" height="4.75" rx="1.1" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="0.1"/>
-<!-- caja de reglas, translúcida y teñida -->
-<rect x="4.45" y="{yr}" width="52.8" height="{hr}" fill="rgb({tr},{tg},{tb})" fill-opacity="0.80" stroke="url(#marco)" stroke-width="0.38"/>
-<!-- barra de tipo -->
-<rect x="3.55" y="{yt}" width="54.6" height="6.0" rx="1.25" fill="url(#marco)" stroke="#000" stroke-opacity="0.55" stroke-width="0.12"/>
-<rect x="4.15" y="{yt2}" width="53.4" height="5.2" rx="0.9" fill="rgb({tr},{tg},{tb})" fill-opacity="0.94"/>
+<!-- rules box, translucent and tinted -->
+<rect x="4.45" y="{rules_top}" width="52.8" height="{rules_height}" fill="rgb({tr},{tg},{tb})" fill-opacity="0.80" stroke="url(#frame)" stroke-width="0.38"/>
+<!-- type bar -->
+<rect x="3.55" y="{type_top}" width="54.6" height="6.0" rx="1.25" fill="url(#frame)" stroke="#000" stroke-opacity="0.55" stroke-width="0.12"/>
+<rect x="4.15" y="{type_inner_top}" width="53.4" height="5.2" rx="0.9" fill="rgb({tr},{tg},{tb})" fill-opacity="0.94"/>
 {pt}
 </svg>"##,
-        claro = pal.light,
-        medio = pal.mid,
-        oscuro = pal.dark,
-        yr = rules_y,
-        hr = box_height,
-        yt = type_y,
-        yt2 = type_y + 0.4,
+        light = pal.light,
+        mid = pal.mid,
+        dark = pal.dark,
+        rules_top = rules_y,
+        rules_height = box_height,
+        type_top = type_y,
+        type_inner_top = type_y + 0.4,
     );
     l.svg(&svg);
 
@@ -524,8 +524,8 @@ fn borderless(
             (2.1, 84.35, "0002"),
             (11.9, 84.35, "S"),
             (14.3, 84.35, c.original),
-            (2.1, 85.95, "RTS{ESTRELLA}ES"),
-            (11.9, 85.95, "{PINCEL} S.J."),
+            (2.1, 85.95, "RTS{STAR}ES"),
+            (11.9, 85.95, "{BRUSH} S.J."),
         ],
         gray,
     );
@@ -546,33 +546,33 @@ fn extended(
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88" width="63" height="88">
 <defs>
- <linearGradient id="marco" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{claro}"/><stop offset="0.45" stop-color="{medio}"/><stop offset="1" stop-color="{oscuro}"/></linearGradient>
- <linearGradient id="lateral" x1="0" y1="0" x2="1" y2="1">
-  <stop offset="0" stop-color="{claro}"/><stop offset="0.3" stop-color="{medio}"/><stop offset="0.55" stop-color="{claro}"/><stop offset="1" stop-color="{oscuro}"/></linearGradient>
- <linearGradient id="crema" x1="0" y1="0" x2="0" y2="1">
+ <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="{light}"/><stop offset="0.45" stop-color="{mid}"/><stop offset="1" stop-color="{dark}"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="{light}"/><stop offset="0.3" stop-color="{mid}"/><stop offset="0.55" stop-color="{light}"/><stop offset="1" stop-color="{dark}"/></linearGradient>
+ <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#f7efda"/><stop offset="1" stop-color="#eadcb8"/></linearGradient>
 </defs>
-<!-- marco inferior -->
+<!-- lower frame -->
 <rect x="0" y="51.4" width="63" height="36.6" fill="#000"/>
-<rect x="2.1" y="51.5" width="58.8" height="31.6" rx="1.0" fill="url(#lateral)"/>
-<rect x="3.55" y="56.25" width="55.75" height="26.6" fill="url(#crema)" stroke="{oscuro}" stroke-width="0.25"/>
-<!-- barra de tipo -->
-<rect x="2.35" y="51.45" width="58.3" height="4.75" rx="1.4" fill="url(#marco)"/>
+<rect x="2.1" y="51.5" width="58.8" height="31.6" rx="1.0" fill="url(#side)"/>
+<rect x="3.55" y="56.25" width="55.75" height="26.6" fill="url(#cream)" stroke="{dark}" stroke-width="0.25"/>
+<!-- type bar -->
+<rect x="2.35" y="51.45" width="58.3" height="4.75" rx="1.4" fill="url(#frame)"/>
 <rect x="2.95" y="51.85" width="57.1" height="3.95" rx="1.0" fill="#141414"/>
-<!-- título -->
-<rect x="2.05" y="2.65" width="59.0" height="6.3" rx="1.8" fill="url(#marco)" stroke="#000" stroke-opacity="0.5" stroke-width="0.12"/>
-<rect x="3.55" y="3.55" width="56.0" height="4.6" rx="1.2" fill="url(#crema)" stroke="{oscuro}" stroke-width="0.12"/>
-<!-- cinta del nombre original -->
-<path d="M6.8,8.9 H56.5 L55.2,11.6 H8.1 Z" fill="url(#marco)"/>
+<!-- title -->
+<rect x="2.05" y="2.65" width="59.0" height="6.3" rx="1.8" fill="url(#frame)" stroke="#000" stroke-opacity="0.5" stroke-width="0.12"/>
+<rect x="3.55" y="3.55" width="56.0" height="4.6" rx="1.2" fill="url(#cream)" stroke="{dark}" stroke-width="0.12"/>
+<!-- original name ribbon -->
+<path d="M6.8,8.9 H56.5 L55.2,11.6 H8.1 Z" fill="url(#frame)"/>
 <path d="M7.6,8.95 H55.7 L54.6,11.2 H8.7 Z" fill="#141414"/>
-<!-- fuerza/resistencia -->
-<rect x="50.5" y="81.2" width="9.8" height="4.25" rx="1.1" fill="url(#marco)" stroke="#000" stroke-opacity="0.5" stroke-width="0.12"/>
-<rect x="51.05" y="81.7" width="8.7" height="3.25" rx="0.75" fill="url(#crema)"/>
+<!-- power/toughness -->
+<rect x="50.5" y="81.2" width="9.8" height="4.25" rx="1.1" fill="url(#frame)" stroke="#000" stroke-opacity="0.5" stroke-width="0.12"/>
+<rect x="51.05" y="81.7" width="8.7" height="3.25" rx="0.75" fill="url(#cream)"/>
 </svg>"##,
-        claro = pal.light,
-        medio = pal.mid,
-        oscuro = pal.dark,
+        light = pal.light,
+        mid = pal.mid,
+        dark = pal.dark,
     );
     l.svg(&svg);
 
@@ -664,7 +664,7 @@ fn extended(
         &[(
             3.3,
             84.45,
-            "2024  ·  MTG  ·  ES  ·  {PINCEL}  Bandai Namco (Isekai Memories)",
+            "2024  ·  MTG  ·  ES  ·  {BRUSH}  Bandai Namco (Isekai Memories)",
         )],
         [235, 235, 235, 255],
     );
@@ -676,15 +676,15 @@ fn full_art(cx: &mut Ctx, l: &mut Canvas, art: &Path, emblem: &Path) {
     l.art(art, 0.0, 0.0, 63.0, 81.4);
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88" width="63" height="88">
 <defs>
- <linearGradient id="barra" x1="0" y1="0" x2="0" y2="1">
+ <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#5a5a5a"/><stop offset="0.5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3c3c3c"/></linearGradient>
- <linearGradient id="bisel" x1="0" y1="0" x2="0" y2="1">
+ <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#f0f0f0"/></linearGradient>
 </defs>
 <path fill-rule="evenodd" fill="#000" d="M0,0 H63 V88 H0 Z M0,0 H63 V77.4 A4,4 0 0 1 59,81.4 H4 A4,4 0 0 1 0,77.4 Z"/>
-<rect x="8.6" y="73.9" width="51.1" height="6.0" rx="0.9" fill="url(#bisel)"/>
-<rect x="9.1" y="74.35" width="50.1" height="5.1" rx="0.6" fill="url(#barra)"/>
-<circle cx="5.95" cy="76.9" r="4.15" fill="url(#bisel)"/>
+<rect x="8.6" y="73.9" width="51.1" height="6.0" rx="0.9" fill="url(#bevel)"/>
+<rect x="9.1" y="74.35" width="50.1" height="5.1" rx="0.6" fill="url(#bar)"/>
+<circle cx="5.95" cy="76.9" r="4.15" fill="url(#bevel)"/>
 <circle cx="5.95" cy="76.9" r="3.6" fill="#1e1e1e"/>
 </svg>"##;
     l.svg(svg);
@@ -720,7 +720,7 @@ fn full_art(cx: &mut Ctx, l: &mut Canvas, art: &Path, emblem: &Path) {
             (11.9, 82.9, "S"),
             (14.3, 82.9, "Plains"),
             (4.05, 84.5, "RTS • ES"),
-            (11.9, 84.5, "{PINCEL} S.J."),
+            (11.9, 84.5, "{BRUSH} S.J."),
         ],
         [235, 235, 235, 255],
     );
@@ -738,8 +738,8 @@ fn load_symbols(dir: &Path) -> Symbols {
         }
     }
     // The footer icons, our own.
-    s.load("ESTRELLA", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M50 8 L61 38 L93 38 L67 57 L77 89 L50 70 L23 89 L33 57 L7 38 L39 38 Z"/></svg>"##).unwrap();
-    s.load("PINCEL", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M2 46 C14 32 34 30 46 42 L94 22 C100 20 102 30 96 32 L52 58 C46 76 22 82 2 70 C12 64 14 54 2 46 Z"/></svg>"##).unwrap();
+    s.load("STAR", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M50 8 L61 38 L93 38 L67 57 L77 89 L50 70 L23 89 L33 57 L7 38 L39 38 Z"/></svg>"##).unwrap();
+    s.load("BRUSH", br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#ebebeb" d="M2 46 C14 32 34 30 46 42 L94 22 C100 20 102 30 96 32 L52 58 C46 76 22 82 2 70 C12 64 14 54 2 46 Z"/></svg>"##).unwrap();
     s
 }
 
@@ -747,7 +747,7 @@ fn main() {
     let args: Vec<PathBuf> = std::env::args().skip(1).map(PathBuf::from).collect();
     let (fonts_dir, symbols_dir, arts, output) = (&args[0], &args[1], &args[2], &args[3]);
     std::fs::create_dir_all(output).unwrap();
-    let emblem = arts.join("emblema.png");
+    let emblem = arts.join("emblem.png");
 
     for combo in COMBOS {
         let mut fonts = Fonts::empty();
@@ -762,7 +762,7 @@ fn main() {
             symbols: load_symbols(symbols_dir),
             combo,
         };
-        for (width, suffix) in [(1060u32, ""), (2232, "-900ppp")] {
+        for (width, suffix) in [(1060u32, ""), (2232, "-900ppi")] {
             let mut l = Canvas::create(width);
             borderless(
                 &mut cx,
@@ -786,8 +786,8 @@ fn main() {
             l.px.save_png(output.join(format!("{}-milim{suffix}.png", combo.id)))
                 .unwrap();
             let mut l = Canvas::create(width);
-            full_art(&mut cx, &mut l, &arts.join("reino.png"), &emblem);
-            l.px.save_png(output.join(format!("{}-reino{suffix}.png", combo.id)))
+            full_art(&mut cx, &mut l, &arts.join("kingdom.png"), &emblem);
+            l.px.save_png(output.join(format!("{}-kingdom{suffix}.png", combo.id)))
                 .unwrap();
         }
         println!("{} done", combo.name);

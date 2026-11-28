@@ -1091,7 +1091,7 @@
 	"Take control": "获得操控权",
 	"Take control until end of turn": "获得操控权直到回合结束",
 	"Returns to {who} at end of turn": "回合结束时回到 {who} 手中",
-	"{text} ({who} lo hace)": "{text}（由 {who} 执行）",
+	"{text} (done by {who})": "{text}（由 {who} 执行）",
 	"{who} looks at {player}'s hand": "{who} 查看 {player} 的手牌",
 	"{who} stops looking at {player}'s hand": "{who} 不再查看 {player} 的手牌",
 	"{who}'s library": "{who} 的牌库",
@@ -1308,5 +1308,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "3D 效果：拖动的卡牌会抬起，手牌更有立体感",
 	"Strong##intensity": "强烈",
 	"Extreme": "极致",
-	"3D effect depth": "3D 效果深度"
+	"3D effect depth": "3D 效果深度",
+	"Shift##key": "Shift"
 }

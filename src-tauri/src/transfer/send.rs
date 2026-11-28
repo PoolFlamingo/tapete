@@ -104,7 +104,7 @@ pub fn cancel<E: TransferEnv>(e: &E) {
         }
     };
     if let Some(c) = conn {
-        c.close(CLOSE_CANCELLED.into(), b"cancelado");
+        c.close(CLOSE_CANCELLED.into(), b"cancelled");
     }
     if let Some(t) = task {
         t.abort();

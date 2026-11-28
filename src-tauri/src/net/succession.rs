@@ -22,7 +22,7 @@
 //! - With two players, the one left never has the majority (1 of 2): it waits for
 //!   the other to return.
 //!
-//! With the room server none of this is used: it chooses (`servidor/sala.rs`).
+//! With the room server none of this is used: its server chooses.
 
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};

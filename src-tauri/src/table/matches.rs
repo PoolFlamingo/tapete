@@ -126,10 +126,10 @@ impl Session {
         // Over the network, whoever holds everyone's decks is the host; the
         // guest swaps its own through the host (`sideboard_of`).
         if matches!(self.net, Some(NetSession::Guest(_))) {
-            return Err(rejection("invitado"));
+            return Err(rejection("guest"));
         }
         if self.current_match.is_none() {
-            return Err(rejection("sin_encuentro"));
+            return Err(rejection("no_match"));
         }
         // A host that inherited the game does not have the others' decks
         // (each one keeps their own): it cannot open the next one.
@@ -218,7 +218,7 @@ impl Session {
             .as_ref()
             .is_some_and(|e| e.state(n, Some(&winners)).finished);
         if finished {
-            return Err(rejection("encuentro_terminado"));
+            return Err(rejection("match_over"));
         }
         let first = Match::next_first(n, &winners);
         let p = game(&self.config, &self.decks, seed(), first)?;
@@ -314,7 +314,7 @@ mod tests {
     fn a_single_game_has_no_match() {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
         assert!(s.match_view().state.is_none());
-        assert_eq!(s.next_game().unwrap_err().params["reason"], "sin_encuentro");
+        assert_eq!(s.next_game().unwrap_err().params["reason"], "no_match");
     }
 
     #[test]
@@ -380,10 +380,7 @@ mod tests {
         assert!(end.finished);
         assert_eq!(end.winners, vec![PlayerId(0)]);
         // And there is no other one.
-        assert_eq!(
-            s.next_game().unwrap_err().params["reason"],
-            "encuentro_terminado"
-        );
+        assert_eq!(s.next_game().unwrap_err().params["reason"], "match_over");
     }
 
     #[test]

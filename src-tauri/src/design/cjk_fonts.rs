@@ -21,7 +21,7 @@ const CAP: usize = 32 << 20;
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct CjkFont {
     lang: DesignLang,
-    // `familia` and `bytes` in the catalog are for whoever reads it: the family is given by the
+    // `family` and `bytes` in the catalog are for whoever reads it: the family is given by the
     // font and the size is checked against the cap when downloading it.
     #[serde(alias = "ruta")]
     path: String,

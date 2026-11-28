@@ -798,7 +798,7 @@ fn fade_bottom(l: &mut Canvas, slot: (f32, f32, f32, f32), mm: f32) {
 }
 
 /// The art (or whatever there is) and what is inside the window, again,
-/// in the `repintar` zones of the window: inside the window with the requested
+/// in the `repaint` zones of the window: inside the window with the requested
 /// radius, the art; outside, black. In the live preview overlay
 /// (`layer`), what is inside is left transparent (the art goes below).
 type PaintedArt = (
@@ -821,7 +821,7 @@ fn repaint_window(
     // The whole zones, also next to the type bar when the growing
     // box lowers it onto them: the image's curve is still there and would show
     // as a black wedge. That is why the type bar goes in the layers
-    // after `repintarTras`, and its ends stay on top.
+    // after `repaintAfter`, and its ends stay on top.
     for z in &v.repaint {
         if let Some(rc) = Rect::from_xywh(l.x(z[0]), l.y(z[1]), l.x(z[2]), l.y(z[3])) {
             areas.fill_path(
@@ -1167,7 +1167,7 @@ fn tint_image(img: &mut RgbaImage, color: [u8; 4]) {
 }
 
 /// How far the rules font shrinks before the growing box goes past
-/// its comfortable height (`altoComodo`).
+/// its comfortable height (`comfortHeight`).
 const COMFORT_FONT_SCALE: f32 = 0.75;
 
 /// A pixmap (premultiplied) to an RGBA image.
@@ -1196,7 +1196,7 @@ pub(super) struct DrawnCard<'a> {
     /// Gradient or custom color of image frames.
     pub(super) frame_extra: FrameExtra,
     /// The tint of the rules box the design asks for (color and opacity),
-    /// for the `cajaReglas` layers; `None` with the automatic box.
+    /// for the `rulesBoxTint` layers; `None` with the automatic box.
     pub(super) requested_box_tint: Option<([u8; 4], f32)>,
     /// The card's colors in WUBRG order (`{color1}`/`{color2}`).
     pub(super) colors: Vec<String>,
@@ -1558,7 +1558,7 @@ impl DrawnCard<'_> {
         ));
     }
 
-    /// The cost, right-aligned in the `coste` slot. Returns where it
+    /// The cost, right-aligned in the `cost` slot. Returns where it
     /// starts (mm), so that the title does not overlap it.
     fn cost(&mut self, cost: &str) -> Option<f32> {
         let (h, c) = self.slot("cost")?;
@@ -2003,11 +2003,7 @@ impl DrawnCard<'_> {
         // Without tab stops, the columns follow one another with this gap between them.
         const COLUMN_GAP: f32 = 1.2;
         let typeset = |engine: &mut Engine, col: &str| {
-            let p = text::with_symbols(
-                &col.trim()
-                    .replace('★', "{ESTRELLA}")
-                    .replace('✎', "{PINCEL}"),
-            );
+            let p = text::with_symbols(&col.trim().replace('★', "{STAR}").replace('✎', "{BRUSH}"));
             engine.m.typeset(&mut engine.fonts, &p, &e, None)
         };
         for (i, line) in text.split('\n').enumerate() {
@@ -2165,7 +2161,7 @@ fn style_name(s: DesignStyle) -> &'static str {
 }
 
 /// The style that applies: the design's with the changes of the layout the
-/// card asks for (`ficha`) or a complete layout of the pack (`saga`, `batalla`…). If the
+/// card asks for (`token`) or a complete layout of the pack (`saga`, `battle`…). If the
 /// pack does not bring it, the normal style with the warning.
 pub(super) fn style_for(
     rec: &Resources<'_>,
@@ -2396,7 +2392,7 @@ fn column_bounds(tabs: &[f32], x: f32, w: f32, indices: &[usize]) -> Vec<(f32, f
         .collect()
 }
 
-/// The footer with the pack's template (`plantillaPie`) if the collection has not
+/// The footer with the pack's template (`footerTemplate`) if the collection has not
 /// set its own.
 pub(super) fn pack_footer(
     e: &EffectiveDesign,
@@ -2456,8 +2452,8 @@ fn templated_footer(
         ("{credit}", p.credit.as_str()),
         ("{universe}", p.universe.as_str()),
         ("{year}", p.year.as_str()),
-        ("{brush}", "{PINCEL}"),
-        ("{star}", "{ESTRELLA}"),
+        ("{brush}", "{BRUSH}"),
+        ("{star}", "{STAR}"),
     ] {
         t = t.replace(k, v);
     }
@@ -2928,7 +2924,7 @@ pub(super) fn paint_face(
             // Dynamic height asked for on a fixed-box frame (the default
             // is fixed): if the text fits, the box shortens by what is left over
             // (up to what the fine tuning allows: 10 mm less). The frame
-            // follows it through `subeCaja`; if it does not use it, nothing happens.
+            // follows it through `boxRaise`; if it does not use it, nothing happens.
             if c.fine_tuning.rules_box_dynamic == Some(true) && fitted.1 <= 0.0 {
                 let raise = c.nums.get("boxRaise").copied().unwrap_or(0.0);
                 let needed = fitted.0.height() / c.l.ky + 1.0;
@@ -4311,13 +4307,13 @@ mod tests {
         e.footer.template.en = format!("{all}|{{num}}|{{otra}}");
         assert_eq!(
             footer_text(&e, DesignLang::Es, "Dusk"),
-            "007|M|Dusk|RTS|ES|S.J.|Pablo|Tensura|2026|{PINCEL}|{ESTRELLA}"
+            "007|M|Dusk|RTS|ES|S.J.|Pablo|Tensura|2026|{BRUSH}|{STAR}"
         );
         // Each language with its template; a repeated placeholder is filled in both
         // times and one that does not exist stays as is.
         assert_eq!(
             footer_text(&e, DesignLang::En, ""),
-            "007|M||RTS|EN|S.J.|Pablo|Tensura|2026|{PINCEL}|{ESTRELLA}|007|{otra}"
+            "007|M||RTS|EN|S.J.|Pablo|Tensura|2026|{BRUSH}|{STAR}|007|{otra}"
         );
     }
 
@@ -4325,7 +4321,7 @@ mod tests {
     fn factory_footer_has_two_lines() {
         let e = card(&["W"], "Instant");
         let t = footer_text(&e, DesignLang::Es, "Dusk");
-        assert_eq!(t, "0002\tR\tDusk\nAKH • ES\t{PINCEL} ");
+        assert_eq!(t, "0002\tR\tDusk\nAKH • ES\t{BRUSH} ");
     }
 
     #[test]
@@ -4336,7 +4332,7 @@ mod tests {
         e.footer.credit = "Capcom".into();
         let t = footer_text(&e, DesignLang::Es, "");
         assert!(
-            t.ends_with("{PINCEL} {>}Monster Hunter · © 2026 Capcom"),
+            t.ends_with("{BRUSH} {>}Monster Hunter · © 2026 Capcom"),
             "{t}"
         );
         // Only the year.
@@ -4387,7 +4383,7 @@ mod tests {
         // Without that of the language, the English one.
         assert_eq!(
             pack_footer(&e, DesignLang::Es, "Dusk", &pack),
-            "AKH • ES 0002\t{PINCEL} "
+            "AKH • ES 0002\t{BRUSH} "
         );
         // The collection's rules.
         e.footer.template.es = "{num}".into();

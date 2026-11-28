@@ -13,7 +13,7 @@ key: string,
  */
 nickname: string, 
 /**
- * The one I gave them, only for me (`friend_aliases`). The screen shows it before `apodo`.
+ * The one I gave them, only for me (`friend_aliases`). The screen shows it before `nickname`.
  */
 alias: string | null, 
 /**

@@ -117,7 +117,7 @@ pub trait Table: Clone + Send + Sync + 'static {
     }
 }
 
-/// The app's: the session of `AppState.mesa` and the notices by event.
+/// The app's: the session of `AppState.table` and the notices by event.
 pub struct AppTable<Rt: tauri::Runtime = tauri::Wry>(pub tauri::AppHandle<Rt>);
 
 impl<Rt: tauri::Runtime> Clone for AppTable<Rt> {
@@ -205,7 +205,7 @@ pub struct MemoryTable {
     /// Its own temporary folder for the images.
     pub folder: std::path::PathBuf,
     /// What this app is in the game after a handover (Phase K):
-    /// `"anfitrion"` or `"invitado"`, with whatever is needed to go on.
+    /// `Host` or `Guest`, with whatever is needed to go on.
     pub role: Arc<Mutex<Option<MemoryRole>>>,
     /// What to do with a `deck/1` connection (in the tests of `transfer/`); without
     /// it, it is closed.

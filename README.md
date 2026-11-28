@@ -26,7 +26,7 @@ decks stay on your device.
 
 ![Tapete with a deck loaded](docs/screenshots/en/main-view.jpg)
 
-<!-- Vídeo de presentación: sustituir esta línea por el enlace o el reproductor. -->
+<!-- Presentation video: replace this line with the link or the player. -->
 
 ---
 
@@ -86,7 +86,7 @@ included):
 - **Friends and messages (optional):** add friends with a code, a link or a QR,
   chat with them and invite them to your game with one tap. Messages are
   end-to-end encrypted: the Tapete server only passes them on and cannot read
-  them. Nothing is sent until you accept it in «Amigos», and you can leave and
+  them. Nothing is sent until you accept it in «Friends», and you can leave and
   have everything deleted from the server at any time.
 - **Formats:** Commander (commander damage and tax), 60 cards, Limited or free
   play; teams with shared life or not, Two-Headed Giant, Archenemy and
@@ -119,7 +119,7 @@ included):
    The Moxfield, Arena or MTGO formats work, and so does a list copied as text from
    Archidekt (with its `SIDEBOARD` or `#SIDEBOARD` header). You can also import an
    Archidekt deck by its URL, with or without the sideboard.
-2. **Press «Cargar lista» (Load list).** The app looks up each card, picks the
+2. **Press «Load list».** The app looks up each card, picks the
    printing, downloads the images and, if you want, automatically adds the tokens
    the deck creates.
 3. **Check the sheets.** What you see is what gets printed: the preview and the
@@ -210,7 +210,7 @@ one's flag. The translations were written with care but without native
 review: corrections are welcome as GitHub issues. Light or dark theme, more
 than forty colour themes, three surface styles (flat, embossed and glass),
 materials, effects and interface size.
-«Más temas…» (More themes…) installs any theme from the
+«More themes…» installs any theme from the
 [tweakcn](https://tweakcn.com/community) community by its link, with its fonts.
 
 ![Settings](docs/screenshots/en/settings.jpg)
@@ -242,11 +242,10 @@ And also:
   doesn't exist in that language, it stays in English and tells you. «Reaplicar
   idioma» (Reapply language) changes all the cards that aren't pinned at once.
 - **Automatic tokens.** The tokens, emblems and copies your cards create are
-  added to the end automatically. «Detectar fichas» (Detect tokens) looks for the
+  added to the end automatically. «Detect tokens» looks for the
   ones an existing deck is missing, also for linked custom cards.
 - **Beyond Scryfall.** Tokens Scryfall doesn't have (such as Kelp or some Oozes)
-  come from the Cockatrice token catalogue, in the list, in «Añadir carta» (Add
-  card) and when linking. Cards written by their name in another language that
+  come from the Cockatrice token catalogue, in the list, in «Add card» and when linking. Cards written by their name in another language that
   Scryfall doesn't have printed that way are found too; in *Settings* you can
   download an index of names in every language to do it without asking online.
 - **Honest warnings**: card not found, low-resolution image, card Scryfall
@@ -256,7 +255,7 @@ And also:
 
 ## Card editor
 
-The **Design** tab and the «Diseñar proxy» (Design proxy) option in each card's
+The **Design** tab and the «Design proxy» option in each card's
 menu let you create your own version of a card, with a new frame and translated
 text:
 
@@ -350,14 +349,14 @@ language is noted. The reading is done on your computer.
 
 You can link in three ways:
 
-**One card.** Right click → «Vincular con una carta…» (Link to a card…). The
-search starts with the file name and «Detectar con OCR» (Detect with OCR) reads
+**One card.** Right click → «Link to a card…». The
+search starts with the file name and «Detect with OCR» reads
 the card. Here it gets the exact edition right.
 
 ![Linking one card with OCR](docs/screenshots/en/link-one.jpg)
 
 **The selected ones.** Select several with Ctrl or Shift and, with the right
-click, «Vincular las seleccionadas…» (Link selected…). The dialog lets you choose between the selection and the whole deck,
+click, «Link selected…». The dialog lets you choose between the selection and the whole deck,
 and between reading only the missing ones or all of them again.
 
 ![Linking the selected cards from the menu](docs/screenshots/en/link-selection-menu.jpg)
@@ -366,10 +365,10 @@ and between reading only the missing ones or all of them again.
 
 ![Proposals for the selected ones](docs/screenshots/en/link-selection-result.jpg)
 
-**The whole deck.** The «Vincular con una carta» (Link to a card) button in the
+**The whole deck.** The «Link to a card» button in the
 left panel reads all the deck's custom images in one go, with a progress bar and
 time remaining, and you can stop halfway to review what was read. Each proposal
-can be changed in its dropdown or unticked before pressing «Vincular» (Link).
+can be changed in its dropdown or unticked before pressing «Link».
 In this deck it also recognises a proxy with invented art (Rimuru) by its
 original name at the bottom: Jodah, Archmage Eternal.
 
@@ -385,8 +384,7 @@ The result: the same images, now with their real card behind them.
 
 ![Each card's menu](docs/screenshots/en/card-menu.jpg)
 
-- **Drag** cards to reorder them, or use «Mover antes / después / a la posición…»
-  (Move before / after / to position…). Select several with Ctrl or Shift and act
+- **Drag** cards to reorder them, or use «Move before / after / to position…». Select several with Ctrl or Shift and act
   on all of them.
 - **Pin** a card to its slot so nothing moves it.
 - **Mark** a card as a **design variant** (another version of a card that's
@@ -421,7 +419,7 @@ The result: the same images, now with their real card behind them.
   threshold), without touching white-border cards or full-art cards.
 - **Double-sided**: one side or duplex (backs always come out upright,
   mirrored left to right, never rotated).
-  - The duplex **calibration sheet** and **«Alinear filas»** (Align rows) correct
+  - The duplex **calibration sheet** and **«Align rows»** correct
     your printer's offset row by row, measuring with a ruler.
 - **Split the PDF** every N sheets.
   - If the file is going to be huge, the app warns you first and suggests lowering
@@ -429,7 +427,7 @@ The result: the same images, now with their real card behind them.
 - **Presets**: save all your print settings under a name («Brother HL-L2350») and
   use them in any deck.
 - Exporting shows a progress bar and can be cancelled at any moment.
-- The **⋮** next to «Exportar PDF» copies the deck list for Moxfield, Arena, MTGO
+- The **⋮** next to «Export PDF» copies the deck list for Moxfield, Arena, MTGO
   or as plain text, downloads it for MTGO, or saves the deck with its images
   (`.pbdeck`).
 

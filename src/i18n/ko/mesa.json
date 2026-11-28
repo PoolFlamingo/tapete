@@ -1091,7 +1091,7 @@
 	"Take control": "조종권 얻기",
 	"Take control until end of turn": "턴이 끝날 때까지 조종권 얻기",
 	"Returns to {who} at end of turn": "턴이 끝나면 {who}에게 돌아감",
-	"{text} ({who} lo hace)": "{text} ({who}이(가) 함)",
+	"{text} (done by {who})": "{text} ({who}이(가) 함)",
 	"{who} looks at {player}'s hand": "{who}이(가) {player}의 손을 봄",
 	"{who} stops looking at {player}'s hand": "{who}이(가) {player}의 손을 그만 봄",
 	"{who}'s library": "{who}의 서고",
@@ -1308,5 +1308,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "3D 효과: 끌어온 카드가 떠오르고 손패에 깊이감이 생깁니다",
 	"Strong##intensity": "강하게",
 	"Extreme": "최대",
-	"3D effect depth": "3D 효과 깊이"
+	"3D effect depth": "3D 효과 깊이",
+	"Shift##key": "Shift"
 }

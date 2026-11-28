@@ -763,7 +763,7 @@ pub struct FineTuning {
     #[ts(optional)]
     pub card_radius: Option<f64>,
     /// How much (mm) the bottom edge of the art fades to black
-    /// (`None` = the frame's: the style's `difuminadoArte`; 0 = nothing).
+    /// (`None` = the frame's: the style's `artFade`; 0 = nothing).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub art_fade: Option<f64>,
@@ -784,7 +784,7 @@ pub struct FineTuning {
     /// yes on the house borderless (from its minimum height to the maximum according to the
     /// text, so tokens with little text are left clear) and not on those
     /// with a fixed box (house classic and extended) or those of the
-    /// Original pack (`fijaDeSerie`). `true` = on these too: the box shortens
+    /// Original pack (`fixedByDefault`). `true` = on these too: the box shortens
     /// by whatever is left over (up to 10 mm on the house fixed ones). `false` = always
     /// at the frame's maximum height.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -894,7 +894,7 @@ pub struct CardDesign {
     #[ts(optional)]
     #[serde(alias = "estiloPack")]
     pub pack_style: Option<String>,
-    /// The chosen variant of the style (the pack's `variantes`). Like
+    /// The chosen variant of the style (the pack's `variants`). Like
     /// `pack_style`, not written if there is none, because of the fingerprint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -990,7 +990,7 @@ pub enum DesignWarning {
     /// Oracle.
     #[serde(alias = "sinTextoOficial")]
     NoOfficialText,
-    /// The text does not fit even at the minimum font (`sobra` in mm).
+    /// The text does not fit even at the minimum font (`excess` in mm).
     #[serde(alias = "textoNoCabe")]
     TextDoesNotFit {
         #[serde(alias = "hueco")]

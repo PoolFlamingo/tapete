@@ -9,7 +9,7 @@ dist-ssr
 *.local
 tmp
 
-# Los planes viven solo en el disco local, como en judlex (Pablo, 12/10/2026).
+# Plans live only on the local disk, as in judlex (Pablo, 2026-10-12).
 plans
 
 # Rust / Tauri
@@ -27,6 +27,7 @@ src-tauri/gen/schemas
 .env.*
 !.env.example
 
-# La carpeta game queda fuera del repo (Pablo, 27/10/2026): solo en el disco local.
+# The game folder stays out of the repo (Pablo, 2026-10-27): only on the local disk.
 game/
+src/i18n/.lock
 src/i18n/.bloqueo

@@ -59,7 +59,7 @@ pub struct ListCard {
     /// The fingerprint of the copy's thumbnail (the app sets it; to paint it).
     #[serde(alias = "imagen")]
     pub image: Option<String>,
-    /// Whether the copy is marked in the deck (`variante`, `opcional`, `banquillo`).
+    /// Whether the copy is marked in the deck (`variant`, `optional`, `sideboard`).
     #[serde(alias = "marca")]
     pub mark: Option<String>,
 }

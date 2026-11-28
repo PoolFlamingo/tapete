@@ -18,7 +18,7 @@ export function NetIdentity() {
 	const filters = () => [{ name: t("Online identity"), extensions: ["json"] }];
 
 	const exportDeck = async () => {
-		const destination = await saveForExport({ filters: filters() }, "identidad-tapete.json");
+		const destination = await saveForExport({ filters: filters() }, "tapete-identity.json");
 		if (!destination) return;
 		try {
 			await call("net_identity_export", { path: destination });

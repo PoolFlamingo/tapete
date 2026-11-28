@@ -51,8 +51,8 @@ describe("quick message and ping keys", () => {
 	});
 	it("Alt+digit and Ctrl+Shift+digit, by physical code", () => {
 		expect(communicationKey(e("Digit1", { altKey: true }))).toBe("Alt+1");
-		expect(communicationKey(e("Digit3", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Mayús+3");
-		expect(communicationKey(e("Digit3", { metaKey: true, shiftKey: true }))).toBe("Ctrl+Mayús+3");
+		expect(communicationKey(e("Digit3", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Shift+3");
+		expect(communicationKey(e("Digit3", { metaKey: true, shiftKey: true }))).toBe("Ctrl+Shift+3");
 	});
 	it("other combinations are not communication ones", () => {
 		expect(communicationKey(e("Digit1"))).toBeNull();

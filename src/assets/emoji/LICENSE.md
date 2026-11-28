@@ -1,12 +1,12 @@
-# Emoji de Noto
+# Noto emoji
 
-Los ficheros de esta carpeta salen de [Noto Color Emoji](https://github.com/googlefonts/noto-emoji),
-commit `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e` (ver `fuentes.json`, con la ruta
-y el SHA-256 de cada uno). Los copia `scripts/emoji-noto.mjs`.
+The files in this folder come from [Noto Color Emoji](https://github.com/googlefonts/noto-emoji),
+commit `e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e` (see `sources.json`, with the path and the
+SHA-256 of each one). `scripts/emoji-noto.mjs` copies them.
 
-- **Banderas** (`third_party/region-flags/waved-svg/`): dominio público. La de
-  España se guarda en PNG de 128 px (su SVG pesa 415 KB).
-- **El resto de emoji** (`2D/svg/`): Apache License 2.0.
+- **Flags** (`third_party/region-flags/waved-svg/`): public domain. Spain's is stored as a 128 px
+  PNG (its SVG weighs 415 KB).
+- **The rest of the emoji** (`2D/svg/`): Apache License 2.0.
 
 ## third_party/region-flags/LICENSE
 

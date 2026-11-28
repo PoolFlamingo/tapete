@@ -146,7 +146,7 @@ fn engine(data: &Path) -> AppResult<&'static OcrEngine> {
     if let Some(m) = ENGINE.get() {
         return Ok(m);
     }
-    let [detection, recognition] = files(data).ok_or_else(|| failure("sin modelos"))?;
+    let [detection, recognition] = files(data).ok_or_else(|| failure("no models"))?;
     let detection = Model::load_file(detection).map_err(failure)?;
     let recognition = Model::load_file(recognition).map_err(failure)?;
     let m = OcrEngine::new(OcrEngineParams {

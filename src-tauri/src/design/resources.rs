@@ -291,7 +291,7 @@ fn read_symbols(dir: &Path) -> (Symbols, String, Option<i64>) {
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok());
     let Some(index) = index else {
-        return (s, "sin-simbolos".into(), None);
+        return (s, "no-symbols".into(), None);
     };
     let mut h = Sha256::new();
     for (code, file) in &index.symbols {
@@ -833,7 +833,7 @@ mod tests {
         );
         // Without an extension (the copy of a `content://` without a name), it is recognized by the
         // header: a font is valid; a text file is not.
-        let no_extension = dir.path().join("archivo");
+        let no_extension = dir.path().join("file");
         std::fs::copy(&ttf, &no_extension).unwrap();
         assert!(r.import_font(&no_extension).is_ok());
         std::fs::write(&no_extension, b"hola").unwrap();

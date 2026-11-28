@@ -1145,7 +1145,7 @@
 	"Take control": "Controle overnemen",
 	"Take control until end of turn": "Controle overnemen tot het einde van de beurt",
 	"Returns to {who} at end of turn": "Gaat aan het einde van de beurt terug naar {who}",
-	"{text} ({who} lo hace)": "{text} (gedaan door {who})",
+	"{text} (done by {who})": "{text} (gedaan door {who})",
 	"{who} looks at {player}'s hand": "{who} kijkt naar de hand van {player}",
 	"{who} stops looking at {player}'s hand": "{who} kijkt niet meer naar de hand van {player}",
 	"{who}'s library": "Bibliotheek van {who}",
@@ -1369,5 +1369,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "3D-effect: gesleepte kaarten komen omhoog en je hand heeft diepte",
 	"Strong##intensity": "Sterk",
 	"Extreme": "Extreem",
-	"3D effect depth": "Diepte van het 3D-effect"
+	"3D effect depth": "Diepte van het 3D-effect",
+	"Shift##key": "Shift"
 }

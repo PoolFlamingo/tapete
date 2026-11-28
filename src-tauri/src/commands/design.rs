@@ -224,7 +224,7 @@ async fn on_thread<T: Send + 'static>(
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }
 
-/// Registers the design being edited for the preview (`/d/<huella>/<ancho>`).
+/// Registers the design being edited for the preview (`/d/<fingerprint>/<width>`).
 #[tauri::command]
 pub async fn design_register(
     app: AppHandle,
@@ -239,7 +239,7 @@ pub async fn design_register(
 }
 
 /// The card without the art and where it goes, to move it live
-/// (`pbimg://…/c/<huella>/<ancho>`). In composed and large cards, the
+/// (`pbimg://…/c/<fingerprint>/<width>`). In composed and large cards, the
 /// whole card with that part's hole. `None` if the part has no
 /// art of its own.
 #[tauri::command]

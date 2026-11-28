@@ -647,7 +647,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     let list = decks::list(&b.st.db).unwrap();
     assert_eq!(list.len(), 2);
     let fresh = list.iter().find(|x| x.id != id_b).unwrap();
-    assert_eq!(fresh.name, "Mi deck (importado)");
+    assert_eq!(fresh.name, "Mi deck (imported)");
     assert_eq!(lineage::of(&b.st.db, &fresh.id).unwrap().lineage, fresh.id);
 }
 

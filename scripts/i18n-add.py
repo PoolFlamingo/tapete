@@ -35,7 +35,7 @@ def main():
         missing = [l for l in LANGS if l != "en" and l not in tr]
         if missing:
             sys.exit(f'"{key}": missing {missing}')
-    with open(I18N / ".bloqueo", "w") as lock:
+    with open(I18N / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         for lang in LANGS:
             path = I18N / lang / f"{area}.json"

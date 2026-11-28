@@ -290,7 +290,7 @@ pub fn start(app: &AppHandle, channel: Channel<ScannerState>) -> AppResult<()> {
     }
     let app = app.clone();
     std::thread::Builder::new()
-        .name("escaner-cartas".into())
+        .name("card-scanner".into())
         .spawn(move || work_loop(app, c, channel))
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?;
     Ok(())

@@ -284,7 +284,7 @@ pub fn close<E: TransferEnv>(e: &E) {
     let old = lock(&e.app_state().transfer.receiver).take();
     if let Some(mut r) = old {
         if let Some(c) = r.conn.take() {
-            c.close(CLOSE_CANCELLED.into(), b"cerrado");
+            c.close(CLOSE_CANCELLED.into(), b"closed");
         }
         r.stop();
         e.multicast(MulticastUse::Receive, false);
@@ -309,7 +309,7 @@ pub fn cancel<E: TransferEnv>(e: &E) {
         return;
     }
     if let Some(c) = conn {
-        c.close(CLOSE_CANCELLED.into(), b"cancelado");
+        c.close(CLOSE_CANCELLED.into(), b"cancelled");
     }
     let mut free = false;
     let id = mutate(e, gen, |r| {
@@ -450,7 +450,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
             });
         }
         Exit::Cancelled => {
-            conn.close(CLOSE_CANCELLED.into(), b"cancelado");
+            conn.close(CLOSE_CANCELLED.into(), b"cancelled");
             mutate(&e, gen, |r| {
                 if !is_final(r.state.phase) {
                     r.state.phase = ReceiverPhase::Cancelled;

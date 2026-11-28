@@ -199,7 +199,7 @@ pub(crate) fn fits_when_receiving(current_state: &AppState, bytes: u64) -> bool 
 }
 
 /// Why a connection has really dropped, if it was not because someone
-/// cancelled: `cortado` if the network went, `otro_sin_espacio` if it does not fit
+/// cancelled: `cut` if the network went, `no_space_there` if it does not fit
 /// for the other. Without this, a loss of coverage would look like "Cancelled".
 pub(crate) fn cut_reason(conn: &Connection) -> Option<&'static str> {
     use iroh::endpoint::ConnectionError as C;

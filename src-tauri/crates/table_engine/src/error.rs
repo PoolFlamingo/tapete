@@ -1,7 +1,7 @@
 //! Why an intent is not valid.
 //!
 //! It is data, not prose: the screen translates it by its name (the app turns it into
-//! `AppError { code: "Rejected", params: { motivo } }`).
+//! `AppError { code: "Rejected", params: { reason } }`).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

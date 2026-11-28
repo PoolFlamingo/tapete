@@ -1,6 +1,6 @@
 //! **The Tapete API client** (`/api/v1/`, contract v1 in the server's `docs/api.md`): each
 //! route, signed (`signature.rs`), with the body in JSON. The HTTP client comes from `tls.rs` (TLS
-//! lives in a single place) and network failures are built with `error::red`/`error::estado_http`.
+//! lives in a single place) and network failures are built with `error::network_error`/`error::http_status_error`.
 //!
 //! A server error (`{ code, params }`) reaches the screen as `ErrorCode::Server` with
 //! `params.code` = the server's code (`not_friends`, `friend_code_not_found`…) and its data.

@@ -24,7 +24,7 @@ artRadius?: number,
 cardRadius?: number, 
 /**
  * How much (mm) the bottom edge of the art fades to black
- * (`None` = the frame's: the style's `difuminadoArte`; 0 = nothing).
+ * (`None` = the frame's: the style's `artFade`; 0 = nothing).
  */
 artFade?: number, 
 /**
@@ -45,7 +45,7 @@ rulesBoxHeight?: number,
  * yes on the house borderless (from its minimum height to the maximum according to the
  * text, so tokens with little text are left clear) and not on those
  * with a fixed box (house classic and extended) or those of the
- * Original pack (`fijaDeSerie`). `true` = on these too: the box shortens
+ * Original pack (`fixedByDefault`). `true` = on these too: the box shortens
  * by whatever is left over (up to 10 mm on the house fixed ones). `false` = always
  * at the frame's maximum height.
  */

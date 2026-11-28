@@ -87,7 +87,7 @@ pub fn safe_name(name: &str) -> String {
         .collect();
     let clean = clean.trim().trim_matches('.').to_string();
     if clean.is_empty() {
-        return "archivo".into();
+        return "file".into();
     }
     // Not huge either: file systems stop at 255 bytes.
     clean.chars().take(120).collect()
@@ -592,11 +592,11 @@ mod tests {
     #[test]
     fn safe_names_and_extensions() {
         assert_eq!(safe_name("a/b\\c:d.pdf"), "a_b_c_d.pdf");
-        assert_eq!(safe_name(".."), "archivo");
-        assert_eq!(safe_name("   "), "archivo");
+        assert_eq!(safe_name(".."), "file");
+        assert_eq!(safe_name("   "), "file");
         assert_eq!(extension("Deck.PBDECK").as_deref(), Some("pbdeck"));
-        assert_eq!(extension("sin"), None);
-        assert_eq!(extension(".oculto"), None);
+        assert_eq!(extension("plain"), None);
+        assert_eq!(extension(".hidden"), None);
         assert_eq!(mime_of("x.pdf"), "application/pdf");
         assert_eq!(mime_of("x.pbdeck"), "application/octet-stream");
         assert_eq!(
@@ -741,7 +741,7 @@ mod tests {
         std::fs::create_dir_all(png.join("en")).unwrap();
         std::fs::write(png.join("es/0001 - Sol Ring.png"), b"es").unwrap();
         std::fs::write(png.join("en/0001 - Sol Ring.png"), b"en").unwrap();
-        let z = dir.path().join("salida.zip");
+        let z = dir.path().join("output.zip");
         assert_eq!(zip_folder(&png, &z).unwrap(), 2);
         let mut a = zip::ZipArchive::new(File::open(&z).unwrap()).unwrap();
         let mut names: Vec<_> = (0..a.len())

@@ -1,5 +1,5 @@
 /**
- * A plural: one form for each `Intl.PluralRules` category of the language (`pnpm idiomas`
+ * A plural: one form for each `Intl.PluralRules` category of the language (`pnpm i18n`
  * checks that they are all there). Chosen with the variable `n`.
  */
 export type Plural = {

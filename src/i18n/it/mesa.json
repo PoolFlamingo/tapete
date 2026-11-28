@@ -1159,7 +1159,7 @@
 	"Take control": "Prendi il controllo",
 	"Take control until end of turn": "Prendi il controllo fino alla fine del turno",
 	"Returns to {who} at end of turn": "Torna a {who} a fine turno",
-	"{text} ({who} lo hace)": "{text} (lo fa {who})",
+	"{text} (done by {who})": "{text} (lo fa {who})",
 	"{who} looks at {player}'s hand": "{who} guarda la mano di {player}",
 	"{who} stops looking at {player}'s hand": "{who} smette di guardare la mano di {player}",
 	"{who}'s library": "Grimorio di {who}",
@@ -1386,5 +1386,6 @@
 	"3D effect: dragged cards lift off and your hand has depth": "Effetto 3D: la carta trascinata si solleva e la mano ha profondità",
 	"Strong##intensity": "Forte",
 	"Extreme": "Estrema",
-	"3D effect depth": "Profondità dell'effetto 3D"
+	"3D effect depth": "Profondità dell'effetto 3D",
+	"Shift##key": "Maiusc"
 }

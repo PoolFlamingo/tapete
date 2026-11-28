@@ -249,7 +249,7 @@ pub async fn search_cards_page(
     })
 }
 
-/// A face of the details. `image` is the protocol fingerprint (`/t/<huella>`).
+/// A face of the details. `image` is the protocol fingerprint (`/t/<fingerprint>`).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

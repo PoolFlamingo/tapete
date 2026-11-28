@@ -1427,7 +1427,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         .table
         .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
         .unwrap_err();
-    assert_eq!(direct.params["reason"], "invitado");
+    assert_eq!(direct.params["reason"], "guest");
     // The host opens the next game with the changed deck.
     p.host
         .table

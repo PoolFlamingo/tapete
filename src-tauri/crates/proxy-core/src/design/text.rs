@@ -688,10 +688,10 @@ mod tests {
     #[test]
     fn footer_with_icons_without_italics() {
         assert_eq!(
-            with_symbols("RTS{ESTRELLA}ES (Isekai)"),
+            with_symbols("RTS{STAR}ES (Isekai)"),
             vec![
                 t("RTS", false),
-                Fragment::Symbol("ESTRELLA".into()),
+                Fragment::Symbol("STAR".into()),
                 t("ES (Isekai)", false)
             ]
         );

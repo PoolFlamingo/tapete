@@ -24,7 +24,7 @@
     ${If} $R8 != ""
     ${AndIf} $R8 != $INSTDIR
     ${AndIf} ${FileExists} "$R8\uninstall.exe"
-      DetailPrint "Quitando Proxy Builder (ahora se llama Tapete)…"
+      DetailPrint "Removing Proxy Builder (it is now called Tapete)…"
       ExecWait '"$R8\uninstall.exe" /S _?=$R8'
       Delete "$R8\uninstall.exe"
       RMDir "$R8"

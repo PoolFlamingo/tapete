@@ -63,7 +63,7 @@ struct EntryState {
 }
 
 fn state(dir: &Path, role: &str) -> Option<EntryState> {
-    let t = read(dir, &format!("{role}.estado"))?;
+    let t = read(dir, &format!("{role}.state"))?;
     let mut p = t.split(' ');
     Some(EntryState {
         seq: p.next()?.parse().ok()?,
@@ -81,7 +81,7 @@ fn publish(dir: &Path, role: &str, m: &MemoryTable) {
     let epoch = guest_epoch(m).unwrap_or(0);
     write(
         dir,
-        &format!("{role}.estado"),
+        &format!("{role}.state"),
         &format!(
             "{s} {h} {} {epoch} {}",
             u8::from(is_host(m)),
@@ -90,12 +90,12 @@ fn publish(dir: &Path, role: &str, m: &MemoryTable) {
     );
 }
 
-/// Plays at random and reports its state until the parent creates `parar`.
+/// Plays at random and reports its state until the parent creates `stop`.
 async fn play(dir: &Path, role: &str, m: &MemoryTable, me: PlayerId, plays: bool) {
     let mut random = Rng::new(7 + u64::from(me.0));
     let end = Instant::now() + Duration::from_secs(240);
     while Instant::now() < end {
-        if read(dir, "parar").is_some() {
+        if read(dir, "stop").is_some() {
             publish(dir, role, m);
             // A while longer reporting, so that the parent sees the same game.
             for _ in 0..100 {
@@ -104,7 +104,7 @@ async fn play(dir: &Path, role: &str, m: &MemoryTable, me: PlayerId, plays: bool
             }
             return;
         }
-        if plays && read(dir, "jugar").is_some() {
+        if plays && read(dir, "play").is_some() {
             played_session(m, me, &mut random);
         }
         publish(dir, role, m);
@@ -131,9 +131,9 @@ async fn run_as_host(dir: &Path) {
     let (dir2, host_state2) = (dir.to_path_buf(), host_state.clone());
     tokio::spawn(async move {
         loop {
-            if read(&dir2, "irse").is_some() {
+            if read(&dir2, "leave").is_some() {
                 let yielded = host_state2.leave().await;
-                write(&dir2, "ido", if yielded { "cedida" } else { "cerrada" });
+                write(&dir2, "gone", if yielded { "cedida" } else { "closed" });
                 std::process::exit(0);
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
@@ -143,11 +143,11 @@ async fn run_as_host(dir: &Path) {
         addr: ep.addr(),
         secret: host_state.secret().to_string(),
     };
-    write(dir, "codigo", &code.to_text().unwrap());
+    write(dir, "code", &code.to_text().unwrap());
     // The guests arrive one at a time (the seat is the order of arrival).
     loop {
         let n = host_state.ready_to_start().len();
-        write(dir, "sala", &n.to_string());
+        write(dir, "room", &n.to_string());
         if n == PLAYERS - 1 {
             break;
         }
@@ -179,7 +179,7 @@ async fn run_as_guest(dir: &Path, i: usize) {
     let table = MemoryTable::default();
     let ep = create(SecretKey::generate(), Relay::None).await.unwrap();
     let code = loop {
-        if let Some(t) = read(dir, "codigo") {
+        if let Some(t) = read(dir, "code") {
             break Code::from_text(&t).unwrap();
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -254,11 +254,11 @@ enum Exit {
 /// Returns the time until the new host allows playing.
 async fn scenario(output: Exit) -> Duration {
     let dir = std::env::temp_dir().join(format!(
-        "pb-procesos-{}-{}",
+        "pb-processes-{}-{}",
         std::process::id(),
         match output {
             Exit::Killed => "kill",
-            Exit::LeftOnPurpose => "irse",
+            Exit::LeftOnPurpose => "leave",
         }
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -266,12 +266,12 @@ async fn scenario(output: Exit) -> Duration {
     let length = Duration::from_secs(90);
 
     let mut host = spawn_child(&dir, "host", 0);
-    until("the host's code", length, || read(&dir, "codigo").is_some()).await;
+    until("the host's code", length, || read(&dir, "code").is_some()).await;
     let mut guests = Vec::new();
     for i in 1..PLAYERS {
         guests.push(spawn_child(&dir, "inv", i));
         until("the guest to be in the room", length, || {
-            read(&dir, "sala").is_some_and(|n| n.trim() == i.to_string())
+            read(&dir, "room").is_some_and(|n| n.trim() == i.to_string())
         })
         .await;
     }
@@ -283,7 +283,7 @@ async fn scenario(output: Exit) -> Duration {
     .await;
 
     // 1. Live movement with the real host.
-    write(&dir, "jugar", "1");
+    write(&dir, "play", "1");
     tokio::time::sleep(Duration::from_secs(5)).await;
     let before = state(&dir, "inv1").unwrap().seq;
     assert!(before > 20, "barely any play: {before}");
@@ -296,12 +296,12 @@ async fn scenario(output: Exit) -> Duration {
             host.0.wait().unwrap();
         }
         Exit::LeftOnPurpose => {
-            write(&dir, "irse", "1");
+            write(&dir, "leave", "1");
             until("the host to hand over", length, || {
-                read(&dir, "ido").is_some()
+                read(&dir, "gone").is_some()
             })
             .await;
-            assert_eq!(read(&dir, "ido").as_deref(), Some("cedida"));
+            assert_eq!(read(&dir, "gone").as_deref(), Some("cedida"));
             host.0.wait().unwrap();
         }
     }
@@ -340,7 +340,7 @@ async fn scenario(output: Exit) -> Duration {
         "no play after the handover: {after} → {}",
         a.seq.max(b.seq)
     );
-    write(&dir, "parar", "1");
+    write(&dir, "stop", "1");
     until("the same game on both", length, || {
         who(&dir).is_some_and(|(a, b)| a.seq == b.seq && a.fingerprint == b.fingerprint)
     })

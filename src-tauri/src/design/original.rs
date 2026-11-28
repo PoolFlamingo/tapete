@@ -130,7 +130,7 @@ pub fn load(
     else {
         return whole;
     };
-    // `estilos` in a definition written by 4.1 (version 3).
+    // `estilos` is the 4.1 name (version 3) of `styles`.
     let key = if def.get("styles").is_some() {
         "styles"
     } else {

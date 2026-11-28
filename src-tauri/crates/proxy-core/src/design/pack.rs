@@ -430,7 +430,7 @@ pub struct FrameSlot {
     pub y: NumExpr,
     pub w: NumExpr,
     pub h: NumExpr,
-    /// Font role (`titulo`, `tipo`, `reglas`, `fr`, `pie`, `cinta`).
+    /// Font role (`title`, `type`, `rules`, `pt`, `footer`, `ribbon`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "rol")]
     pub role: Option<String>,
@@ -438,7 +438,7 @@ pub struct FrameSlot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "mayuscula")]
     pub cap_height: Option<f32>,
-    /// Text color: `#rrggbb[aa]` or a variable (`{{tintaCaja}}`).
+    /// Text color: `#rrggbb[aa]` or a variable (`{{boxInk}}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(default)]
@@ -644,7 +644,7 @@ pub struct StyleDef {
     #[serde(alias = "difuminadoArte")]
     pub art_fade: f32,
     /// How much (mm) the art continues below its slot, fading away
-    /// (the fade extension). It goes with `difuminadoArte`: if the fine
+    /// (the fade extension). It goes with `artFade`: if the fine
     /// tuning sets its own fade, the extension is its own (or none).
     #[serde(default, skip_serializing_if = "is_zero")]
     #[serde(alias = "extensionDifuminado")]
@@ -1191,7 +1191,7 @@ pub fn fill_template(template: &str, vars: &BTreeMap<String, String>) -> String 
             Some(f) => {
                 let name = after_open[..f].trim();
                 if let Some(expr) = name.strip_prefix('=') {
-                    // `{{= 56.25 - subeCaja}}`: the calculation with the variables
+                    // `{{= 56.25 - boxRaise}}`: the calculation with the variables
                     // that are numbers (the custom-sized rules box).
                     let nums: BTreeMap<&str, f32> = vars
                         .iter()

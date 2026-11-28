@@ -375,7 +375,7 @@ impl Host {
         for p in s.peers.iter_mut() {
             p.tx = None;
             if let Some(c) = p.conn.take() {
-                c.close(6u32.into(), b"otro_anfitrion");
+                c.close(6u32.into(), b"other_host");
             }
         }
     }
@@ -617,7 +617,7 @@ impl Host {
             .find(|p| p.player == Some(player))
             .and_then(|p| p.conn.as_ref())
         {
-            c.close(3u32.into(), b"cortada");
+            c.close(3u32.into(), b"cut");
         }
     }
 
@@ -915,8 +915,8 @@ impl Host {
 /// color and team, in the same order as `order`) and those in the room with a deck,
 /// the following ones. `order` is the guests' connections by seat;
 /// empty, by order of arrival. If they are not exactly those in the room
-/// (someone entered or left in between), it is rejected with `sala_cambio` and nothing
-/// starts. Opens the session on `mesa` and sends the welcomes.
+/// (someone entered or left in between), it is rejected with `room_changed` and nothing
+/// starts. Opens the session on `table` and sends the welcomes.
 pub fn start_game<M: Table>(
     host_state: &Arc<Host>,
     table: &M,
@@ -1034,7 +1034,7 @@ const HANDOVER_PAUSE: Duration = Duration::from_millis(250);
 /// for them the hand they have.
 pub const MULLIGAN_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Watches those missing from a game already open on `mesa` (G8): tells
+/// Watches those missing from a game already open on `table` (G8): tells
 /// the host's screen who is missing when it changes (the others are told
 /// by the heartbeat) and, after a minute in the mulligan, keeps their hand
 /// for them. It ends on its own when the game closes.

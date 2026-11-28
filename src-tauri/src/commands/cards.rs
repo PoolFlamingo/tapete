@@ -146,7 +146,7 @@ pub struct CardSummary {
     pub set: String,
     pub set_name: String,
     pub collector_number: String,
-    /// Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<huella>`).
+    /// Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<fingerprint>`).
     pub thumb: Option<String>,
     pub highres: bool,
     pub image_status: Option<String>,
@@ -159,7 +159,7 @@ pub struct CardSummary {
     pub source: Option<proxy_core::model::CardSourceKind>,
 }
 
-/// Records the URL of a thumbnail for the protocol (`/t/<huella>`).
+/// Records the URL of a thumbnail for the protocol (`/t/<fingerprint>`).
 pub(crate) fn register_thumbnail(state: &AppState, url: &str) -> String {
     let h = url_fingerprint(url);
     if let Ok(mut r) = state.thumbnails.lock() {
