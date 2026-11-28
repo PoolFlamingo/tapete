@@ -186,7 +186,7 @@ pub extern "system" fn Java_com_estigio_proxybuilder_extra_Nativo_comprobar<'l>(
         match rt.block_on(check(Path::new(&data), &key)) {
             Ok(a) => serde_json::to_string(&a).ok(),
             Err(e) => {
-                tracing::info!(codigo = ?e.code, "friends: the background check failed");
+                tracing::info!(code = ?e.code, "friends: the background check failed");
                 None
             }
         }

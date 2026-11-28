@@ -65,7 +65,7 @@ pub enum WritingSystem {
 }
 
 impl DesignLang {
-    pub const TODOS: [DesignLang; 15] = [
+    pub const ALL: [DesignLang; 15] = [
         DesignLang::Es,
         DesignLang::En,
         DesignLang::Fr,
@@ -105,7 +105,7 @@ impl DesignLang {
     }
 
     pub fn from_code(code: &str) -> Option<DesignLang> {
-        DesignLang::TODOS.into_iter().find(|l| l.code() == code)
+        DesignLang::ALL.into_iter().find(|l| l.code() == code)
     }
 
     /// Whether Scryfall has printed cards in this language (if not, the rules
@@ -1303,7 +1303,7 @@ pub(crate) mod tests {
 
     #[test]
     fn each_language_is_saved_with_its_code() {
-        for l in DesignLang::TODOS {
+        for l in DesignLang::ALL {
             assert_eq!(
                 serde_json::to_string(&l).unwrap(),
                 format!("\"{}\"", l.code())
@@ -1311,7 +1311,7 @@ pub(crate) mod tests {
             assert_eq!(DesignLang::from_code(l.code()), Some(l));
         }
         assert_eq!(
-            DesignLang::TODOS
+            DesignLang::ALL
                 .iter()
                 .filter(|l| l.has_printed_cards())
                 .count(),

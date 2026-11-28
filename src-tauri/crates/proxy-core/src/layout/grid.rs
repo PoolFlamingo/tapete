@@ -168,7 +168,7 @@ mod tests {
 
     #[test]
     fn every_format_fits_a_card() {
-        for p in PaperFormat::TODOS {
+        for p in PaperFormat::ALL {
             for l in [false, true] {
                 let (w, h) = p.oriented_mm(l);
                 let g = grid(w, h, 63.0, 88.0, 2.0, 5.0, 1.0).unwrap();

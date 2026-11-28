@@ -21,7 +21,7 @@ pub enum PaperFormat {
 
 impl PaperFormat {
     /// All of them, in the order they are offered on screen.
-    pub const TODOS: [PaperFormat; 10] = [
+    pub const ALL: [PaperFormat; 10] = [
         PaperFormat::A4,
         PaperFormat::A3,
         PaperFormat::A5,
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn every_format_is_portrait() {
-        for f in PaperFormat::TODOS {
+        for f in PaperFormat::ALL {
             let (w, h) = f.size_mm();
             assert!(w < h, "{f:?}");
         }

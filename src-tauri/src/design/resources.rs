@@ -167,7 +167,7 @@ impl ResourceSnapshot {
 /// The East Asian fonts already downloaded (`letras-cjk/<code>.ttf`).
 fn read_cjk(dir: &Path) -> Vec<(DesignLang, String, Arc<Vec<u8>>)> {
     let mut v = Vec::new();
-    for lang in DesignLang::TODOS {
+    for lang in DesignLang::ALL {
         if matches!(
             lang.writing_system(),
             WritingSystem::Latin | WritingSystem::Cyrillic

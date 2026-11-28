@@ -101,7 +101,7 @@ fn is_final(f: ReceiverPhase) -> bool {
 /// Changes the mode's state (if it is still the same one, `gen`) and reports.
 fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckReceiver) -> R) -> Option<R> {
     let (r, snap) = {
-        let mut g = lock(&e.app_state().pasar.receiver);
+        let mut g = lock(&e.app_state().transfer.receiver);
         let r = g.as_mut().filter(|r| r.gen == gen)?;
         let out = f(r);
         (out, r.state.clone())
@@ -112,13 +112,13 @@ fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckReceiver) 
 
 /// Is "Receive" open waiting for someone?
 pub(crate) fn is_waiting<E: TransferEnv>(e: &E) -> bool {
-    lock(&e.app_state().pasar.receiver)
+    lock(&e.app_state().transfer.receiver)
         .as_ref()
         .is_some_and(|r| r.state.phase == ReceiverPhase::Waiting && !r.busy)
 }
 
 pub fn state<E: TransferEnv>(e: &E) -> Option<ReceiverState> {
-    lock(&e.app_state().pasar.receiver)
+    lock(&e.app_state().transfer.receiver)
         .as_ref()
         .map(|r| r.state.clone())
 }
@@ -133,18 +133,18 @@ pub async fn open<E: TransferEnv>(
 ) -> AppResult<ReceiverState> {
     close(e);
     let st = e.app_state();
-    let ticket = st.pasar.new_receive_request();
+    let ticket = st.transfer.new_receive_request();
     // With a relay, the code carries its own: wait (a little) until it is there.
     if with_relay {
         let _ = timeout(Duration::from_secs(5), ep.online()).await;
     }
     // While waiting, the screen was closed (or another "Receive" has
     // taken over): no leaving one open that nobody sees.
-    if st.pasar.receive_request() != ticket {
+    if st.transfer.receive_request() != ticket {
         return Err(AppError::new(ErrorCode::Cancelled));
     }
     // Whatever was left of a previous exchange (if there is no other one running).
-    if lock(&st.pasar.sender).is_none() {
+    if lock(&st.transfer.sender).is_none() {
         let _ = std::fs::remove_dir_all(super::temp_folder(st));
     }
     let secret = new_secret()?;
@@ -158,7 +158,7 @@ pub async fn open<E: TransferEnv>(
             None
         }
     };
-    let gen = st.pasar.next_generation();
+    let gen = st.transfer.next_generation();
     let current_state = ReceiverState {
         phase: ReceiverPhase::Waiting,
         code: codes.text,
@@ -221,7 +221,7 @@ pub async fn open<E: TransferEnv>(
         );
     }
     let pass = announcement.is_some().then_some(pass);
-    *lock(&st.pasar.receiver) = Some(DeckReceiver {
+    *lock(&st.transfer.receiver) = Some(DeckReceiver {
         gen,
         ep_id,
         secret: Some(secret),
@@ -278,8 +278,8 @@ fn code_and_qr(ep: &Endpoint, secret: &str, with_relay: bool) -> AppResult<CodeS
 
 /// Closes "Receive": cuts whatever was in progress and stops announcing.
 pub fn close<E: TransferEnv>(e: &E) {
-    e.app_state().pasar.new_receive_request();
-    let old = lock(&e.app_state().pasar.receiver).take();
+    e.app_state().transfer.new_receive_request();
+    let old = lock(&e.app_state().transfer.receiver).take();
     if let Some(mut r) = old {
         if let Some(c) = r.conn.take() {
             c.close(CLOSE_CANCELLED.into(), b"cerrado");
@@ -296,7 +296,7 @@ pub fn close<E: TransferEnv>(e: &E) {
 /// result is seen); without an exchange, the mode is closed.
 pub fn cancel<E: TransferEnv>(e: &E) {
     let (gen, conn, has) = {
-        let mut g = lock(&e.app_state().pasar.receiver);
+        let mut g = lock(&e.app_state().transfer.receiver);
         match g.as_mut() {
             None => return,
             Some(r) => (r.gen, r.conn.take(), r.busy),
@@ -330,7 +330,7 @@ pub fn cancel<E: TransferEnv>(e: &E) {
 
 /// Changes the name "Receive" announces itself with on the local network.
 pub fn rename<E: TransferEnv>(e: &E, name: &str) {
-    if let Some(a) = lock(&e.app_state().pasar.receiver)
+    if let Some(a) = lock(&e.app_state().transfer.receiver)
         .as_ref()
         .and_then(|r| r.announcement.as_ref())
     {
@@ -340,7 +340,7 @@ pub fn rename<E: TransferEnv>(e: &E, name: &str) {
 
 /// What the person chooses from the offer.
 pub fn respond<E: TransferEnv>(e: &E, decisions: Vec<Decision>) -> AppResult<()> {
-    let tx = lock(&e.app_state().pasar.receiver)
+    let tx = lock(&e.app_state().transfer.receiver)
         .as_mut()
         .and_then(|r| r.decisions.take())
         .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_oferta"))?;
@@ -393,7 +393,7 @@ fn bad(reason: &str) -> Exit {
 /// is already another one.
 fn reserve<E: TransferEnv>(e: &E, conn: &Connection) -> Option<u64> {
     let (gen, snap) = {
-        let mut g = lock(&e.app_state().pasar.receiver);
+        let mut g = lock(&e.app_state().transfer.receiver);
         let r = g.as_mut()?;
         if r.state.phase != ReceiverPhase::Waiting || r.busy {
             return None;
@@ -530,7 +530,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     match secret {
         Some(s) => {
             let reason = {
-                let mut g = lock(&e.app_state().pasar.receiver);
+                let mut g = lock(&e.app_state().transfer.receiver);
                 match g.as_mut().filter(|r| r.gen == gen) {
                     None => Some("caducado"),
                     Some(r) if now_ms() >= r.state.expires => Some("caducado"),
@@ -552,7 +552,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         None => {
             // Without a secret it is only valid with the announcement pass (whoever brings it has
             // seen this device on the local network) and if the person accepts it.
-            let admitted = lock(&e.app_state().pasar.receiver)
+            let admitted = lock(&e.app_state().transfer.receiver)
                 .as_ref()
                 .filter(|r| r.gen == gen)
                 .and_then(|r| r.pass.as_deref())

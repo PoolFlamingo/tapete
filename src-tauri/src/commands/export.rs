@@ -1078,9 +1078,9 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     #[ignore]
     async fn end_to_end() {
-        use crate::scryfall::resolve::{resolve, Guardar, ImagePolicy, ResolveOptions};
+        use crate::scryfall::resolve::{resolve, ImagePolicy, ResolveOptions, ResolveStore};
         struct G<'a>(&'a AppState);
-        impl Guardar for G<'_> {
+        impl ResolveStore for G<'_> {
             fn save(&self, b: &[u8], o: ImageOrigin) -> AppResult<FaceImage> {
                 self.0.blobs.put_bytes(&self.0.db, b, o)
             }

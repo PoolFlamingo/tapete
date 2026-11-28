@@ -44,7 +44,7 @@ pub struct CockatriceToken {
 }
 
 impl CockatriceToken {
-    pub const FUENTE: CardSourceKind = CardSourceKind::Cockatrice;
+    pub const SOURCE: CardSourceKind = CardSourceKind::Cockatrice;
 
     /// The type line with "Token" in front if it does not have it (like Scryfall).
     pub fn type_line(&self) -> String {

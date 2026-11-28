@@ -1801,7 +1801,7 @@ mod tests {
     fn leveler_uses_its_language_word() {
         let rules =
             "Subir de nivel {W}.\nNIVEL 2-6\n3/3\nDaña primero.\nNIVEL 7+\n4/4\nDaña dos veces.";
-        for (lang, word) in DesignLang::TODOS
+        for (lang, word) in DesignLang::ALL
             .iter()
             .map(|l| (*l, super::super::engine_texts::level_word(*l)))
         {

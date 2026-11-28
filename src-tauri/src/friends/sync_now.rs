@@ -60,7 +60,7 @@ async fn introduce_self(app: &AppHandle, st: &AppState, key: &SecretKey) -> AppR
         return Ok(());
     }
     let r = st
-        .amigos
+        .friends
         .client()?
         .hello(
             key,
@@ -96,7 +96,7 @@ pub(crate) async fn send_stored(
     };
     let data = encryption::close(key, &to, card)?;
     match st
-        .amigos
+        .friends
         .client()?
         .send_message(key, &friend.key, &data, client_id)
         .await
@@ -251,7 +251,7 @@ pub fn initial_state(st: &AppState) -> FriendsState {
 
 pub(crate) fn publish(app: &AppHandle, e: FriendsState) {
     if let Some(st) = app.try_state::<AppState>() {
-        if let Ok(mut g) = st.amigos.state.lock() {
+        if let Ok(mut g) = st.friends.state.lock() {
             *g = e.clone();
         }
     }
@@ -264,7 +264,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     if !is_active(&st) {
         return Ok(Vec::new());
     }
-    let _turn_guard = st.amigos.turn.lock().await;
+    let _turn_guard = st.friends.turn.lock().await;
     let key = st.net.key();
     introduce_self(app, &st, &key).await?;
 
@@ -272,7 +272,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let pending = almacen::pending(&st.db)?;
     if !pending.is_empty() {
         let friends = st
-            .amigos
+            .friends
             .friends
             .lock()
             .map(|a| a.clone())
@@ -289,8 +289,8 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
     let mut last: Option<Sync> = None;
     // With more than 100 pending, the server says `moreMessages`: more are requested after confirming.
     for _ in 0..10 {
-        let s = st.amigos.client()?.sync(&key, cursor.as_deref()).await?;
-        if let Ok(mut a) = st.amigos.friends.lock() {
+        let s = st.friends.client()?.sync(&key, cursor.as_deref()).await?;
+        if let Ok(mut a) = st.friends.friends.lock() {
             *a = s
                 .friends
                 .iter()
@@ -304,7 +304,7 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
             }
         }
         if !to_acknowledge.is_empty() {
-            st.amigos
+            st.friends
                 .client()?
                 .to_acknowledge(&key, &to_acknowledge)
                 .await?;
@@ -333,17 +333,17 @@ pub async fn sync_now(app: &AppHandle) -> AppResult<Vec<String>> {
 pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
     let st = app.state::<AppState>();
     // After the round in progress, which still writes the previous key's cursor.
-    let _turn_guard = st.amigos.turn.lock().await;
+    let _turn_guard = st.friends.turn.lock().await;
     for k in [CODE, CURSOR, HELLO] {
         settings::set(&st.db, k, "")?;
     }
-    if let Ok(mut a) = st.amigos.friends.lock() {
+    if let Ok(mut a) = st.friends.friends.lock() {
         a.clear();
     }
     publish(app, initial_state(&st));
     // `/events` is signed with the key: it opens again with the new one.
-    st.amigos.cut_off.notify_waiters();
-    st.amigos.now_please();
+    st.friends.cut_off.notify_waiters();
+    st.friends.now_please();
     Ok(())
 }
 
@@ -352,12 +352,12 @@ pub async fn key_replaced(app: &AppHandle) -> AppResult<()> {
 pub fn start(app: AppHandle) {
     super::live::start(app.clone());
     let st = app.state::<AppState>();
-    if !is_active(&st) || st.amigos.running.swap(true, Ordering::SeqCst) {
+    if !is_active(&st) || st.friends.running.swap(true, Ordering::SeqCst) {
         return;
     }
     // With the app closed, WorkManager (D4b). Scheduling it again does not duplicate it.
     if let Err(e) = crate::android::friend_notifications(&app, Some(&st.paths.data)) {
-        tracing::info!(codigo = ?e.code, "friends: the background notifications were not scheduled");
+        tracing::info!(code = ?e.code, "friends: the background notifications were not scheduled");
     }
     tauri::async_runtime::spawn(async move {
         let mut failures: u32 = 0;
@@ -367,13 +367,13 @@ pub fn start(app: AppHandle) {
                 let st = app.state::<AppState>();
                 tokio::select! {
                     _ = tokio::time::sleep(wait) => {}
-                    _ = st.amigos.wake.notified() => {}
+                    _ = st.friends.wake.notified() => {}
                 }
                 if !is_active(&st) {
-                    st.amigos.running.store(false, Ordering::SeqCst);
+                    st.friends.running.store(false, Ordering::SeqCst);
                     return;
                 }
-                if st.amigos.in_background.load(Ordering::SeqCst) {
+                if st.friends.in_background.load(Ordering::SeqCst) {
                     wait = NORMAL;
                     continue;
                 }
@@ -384,8 +384,8 @@ pub fn start(app: AppHandle) {
                 Ok(_) => {
                     failures = 0;
                     // With `/events` connected, new things arrive at once: no need to hurry.
-                    wait = if st.amigos.chat_open.load(Ordering::SeqCst)
-                        && !st.amigos.live_connected.load(Ordering::SeqCst)
+                    wait = if st.friends.chat_open.load(Ordering::SeqCst)
+                        && !st.friends.live_connected.load(Ordering::SeqCst)
                     {
                         WITH_CHAT
                     } else {
@@ -398,8 +398,8 @@ pub fn start(app: AppHandle) {
                     wait = NORMAL
                         .saturating_mul(1 << failures.min(5).saturating_sub(1))
                         .min(MAX_BACKOFF);
-                    tracing::info!(codigo = ?e.code, ?wait, "friends: sync failed");
-                    let mut current = st.amigos.state();
+                    tracing::info!(code = ?e.code, ?wait, "friends: sync failed");
+                    let mut current = st.friends.state();
                     current.active = true;
                     current.error = Some(e);
                     publish(&app, current);

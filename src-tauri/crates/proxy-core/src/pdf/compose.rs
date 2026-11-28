@@ -501,7 +501,7 @@ pub(crate) mod tests {
     /// failing.
     #[test]
     fn card_in_pdf_has_its_size_in_mm() {
-        for card_size in [CardSize::MTG, CardSize::POKER, CardSize::FUNDA] {
+        for card_size in [CardSize::MTG, CardSize::POKER, CardSize::SLEEVE] {
             for duplex in [Duplex::Off, Duplex::LongEdge] {
                 let s = PrintSettings {
                     card_size,

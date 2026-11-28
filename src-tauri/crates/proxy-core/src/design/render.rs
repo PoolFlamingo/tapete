@@ -2621,7 +2621,7 @@ pub(super) fn paint_face(
         None => e
             .fine_tuning
             .art_fade_extension
-            .map_or(style.extension_difuminado, |v| v as f32),
+            .map_or(style.art_fade_extension, |v| v as f32),
     };
     vars.insert("extensionArte".into(), format!("{art_extension}"));
 

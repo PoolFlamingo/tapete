@@ -654,7 +654,7 @@ mod tests {
 
     #[test]
     fn all_fifteen_languages_have_text_and_glyphs() {
-        for lang in DesignLang::TODOS {
+        for lang in DesignLang::ALL {
             for t in [card_text(lang), sheet_text(lang)] {
                 assert!(t.contains("Tapete"), "{lang:?}: {t}");
                 let l = text_line(t, lang);
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn fits_a_card_without_squeezing_and_far_from_cut() {
-        for lang in DesignLang::TODOS {
+        for lang in DesignLang::ALL {
             let l = card_line(lang);
             for spot in SPOTS {
                 let c = rect(&l, 63.0, 88.0, spot);
@@ -708,7 +708,7 @@ mod tests {
 
     #[test]
     fn upper_footer_spot_fits_between_frame_and_artist() {
-        for lang in DesignLang::TODOS {
+        for lang in DesignLang::ALL {
             let c = rect(&card_line(lang), 63.0, 88.0, UPPER_FOOTER);
             assert!(c.x0 > 63.0 * 0.12 && c.x1 < 63.0 * 0.88, "{lang:?}: {c:?}");
             assert!(c.em > 1.4, "{lang:?}: {c:?}");

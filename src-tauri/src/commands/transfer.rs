@@ -55,7 +55,7 @@ pub async fn transfer_name_set(
     transfer::receive::rename(&app, &stored);
     // It is also the name for friends: the next `sync` introduces itself with it (`hello`) and the
     // server tells everyone at once.
-    state.amigos.now_please();
+    state.friends.now_please();
     Ok(stored)
 }
 
@@ -101,17 +101,17 @@ pub async fn transfer_nearby_search(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Vec<NearbyDevice>> {
-    let ticket = state.pasar.new_search_request();
+    let ticket = state.transfer.new_search_request();
     stop_search(&app);
     let ep = state.net.node().await?;
     let emitter = app.clone();
     let b = Search::create(&ep, move |l| emitter.emit_nearby(&l)).await?;
     let list = b.list();
     let first_one = {
-        let mut g = lock(&state.pasar.search);
+        let mut g = lock(&state.transfer.search);
         // If meanwhile it was stopped or searched again, this one is now surplus (on
         // dropping it, it stops on its own).
-        if state.pasar.search_request() != ticket {
+        if state.transfer.search_request() != ticket {
             return Ok(list);
         }
         g.replace(b).is_none()
@@ -124,7 +124,9 @@ pub async fn transfer_nearby_search(
 }
 
 fn stop_search(app: &AppHandle) {
-    let existed = lock(&app.state::<AppState>().pasar.search).take().is_some();
+    let existed = lock(&app.state::<AppState>().transfer.search)
+        .take()
+        .is_some();
     if existed {
         app.multicast(crate::android::MulticastUse::Search, false);
     }
@@ -132,7 +134,7 @@ fn stop_search(app: &AppHandle) {
 
 #[tauri::command]
 pub async fn transfer_nearby_stop(app: AppHandle) {
-    app.state::<AppState>().pasar.new_search_request();
+    app.state::<AppState>().transfer.new_search_request();
     stop_search(&app);
 }
 

@@ -62,7 +62,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
     };
     let st = app.state::<AppState>();
     let known = st
-        .amigos
+        .friends
         .friends
         .lock()
         .map(|a| a.clone())
@@ -84,7 +84,7 @@ pub fn new_messages(app: &AppHandle, friends: &[String]) {
         // without the text).
         if cfg!(target_os = "android") {
             if let Err(e) = crate::android::notify_friend(app, key, &texts.title, &text) {
-                tracing::info!(codigo = ?e.code, "friends: could not notify");
+                tracing::info!(code = ?e.code, "friends: could not notify");
             }
             continue;
         }

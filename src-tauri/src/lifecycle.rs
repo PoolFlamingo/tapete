@@ -36,7 +36,7 @@ fn on_background(app: &AppHandle) {
     if let Some(app_state) = app.try_state::<AppState>() {
         crate::commands::table::save_if_due(&app_state, true);
         // In the background the friends server is not called (plan D1).
-        app_state.amigos.set_background(true);
+        app_state.friends.set_background(true);
     }
     let _ = app.emit("ciclo://pausa", ());
 }
@@ -45,7 +45,7 @@ fn on_background(app: &AppHandle) {
 fn on_resume(app: &AppHandle) {
     let _ = app.emit("ciclo://vuelta", ());
     if let Some(app_state) = app.try_state::<AppState>() {
-        app_state.amigos.set_background(false);
+        app_state.friends.set_background(false);
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {

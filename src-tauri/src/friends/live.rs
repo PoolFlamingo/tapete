@@ -24,7 +24,7 @@ const MAX_WAIT: Duration = Duration::from_secs(120);
 /// Starts listening if the person accepted using the server and it is not already running.
 pub fn start(app: AppHandle) {
     let st = app.state::<AppState>();
-    if !is_active(&st) || st.amigos.listening.swap(true, Ordering::SeqCst) {
+    if !is_active(&st) || st.friends.listening.swap(true, Ordering::SeqCst) {
         return;
     }
     tauri::async_runtime::spawn(async move {
@@ -34,13 +34,13 @@ pub fn start(app: AppHandle) {
             if !is_active(&st) {
                 break;
             }
-            if st.amigos.in_background.load(Ordering::SeqCst) {
+            if st.friends.in_background.load(Ordering::SeqCst) {
                 // Until it returns: `set_background(false)` notifies through `cut_off` and,
                 // in case the notice arrives just before waiting for it, it is checked again
                 // every few seconds.
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_secs(5)) => {}
-                    _ = st.amigos.cut_off.notified() => {}
+                    _ = st.friends.cut_off.notified() => {}
                 }
                 continue;
             }
@@ -51,22 +51,22 @@ pub fn start(app: AppHandle) {
                     tracing::info!("friends: the server has no /events; periodic sync only");
                     break;
                 }
-                Err(e) => tracing::info!(codigo = ?e.code, "friends: /events dropped"),
+                Err(e) => tracing::info!(code = ?e.code, "friends: /events dropped"),
             }
-            st.amigos.live_connected.store(false, Ordering::SeqCst);
+            st.friends.live_connected.store(false, Ordering::SeqCst);
             // A connection that lasted a while does not count as a failure.
             if connect_started.elapsed() > Duration::from_secs(60) {
                 wait = MIN_WAIT;
             }
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
-                _ = st.amigos.cut_off.notified() => {}
+                _ = st.friends.cut_off.notified() => {}
             }
             wait = (wait * 2).min(MAX_WAIT);
         }
         let st = app.state::<AppState>();
-        st.amigos.live_connected.store(false, Ordering::SeqCst);
-        st.amigos.listening.store(false, Ordering::SeqCst);
+        st.friends.live_connected.store(false, Ordering::SeqCst);
+        st.friends.listening.store(false, Ordering::SeqCst);
     });
 }
 
@@ -74,20 +74,20 @@ pub fn start(app: AppHandle) {
 async fn listen(app: &AppHandle) -> AppResult<()> {
     let st = app.state::<AppState>();
     let key = st.net.key();
-    let mut r = st.amigos.client()?.open_live(&key).await?;
+    let mut r = st.friends.client()?.open_live(&key).await?;
     // While open, it remains valid if the app is still in front, with friends and with this key
     // (checked with each chunk; the heartbeat arrives every 20 s).
     let still_on = || {
         is_active(&st)
-            && !st.amigos.in_background.load(Ordering::SeqCst)
+            && !st.friends.in_background.load(Ordering::SeqCst)
             && st.net.key().public() == key.public()
     };
-    st.amigos.live_connected.store(true, Ordering::SeqCst);
+    st.friends.live_connected.store(true, Ordering::SeqCst);
     let mut reader = SseReader::default();
     loop {
         let chunk = tokio::select! {
             t = r.chunk() => t.map_err(crate::error::network_error)?,
-            _ = st.amigos.cut_off.notified() => return Ok(()),
+            _ = st.friends.cut_off.notified() => return Ok(()),
         };
         let Some(chunk) = chunk else {
             return Ok(());
@@ -97,7 +97,7 @@ async fn listen(app: &AppHandle) -> AppResult<()> {
         }
         for e in reader.read(&chunk) {
             match e {
-                LiveEvent::Hello | LiveEvent::Change => st.amigos.now_please(),
+                LiveEvent::Hello | LiveEvent::Change => st.friends.now_please(),
                 LiveEvent::Typing(from) => {
                     let _ = app.emit("amigos://escribiendo", from);
                 }

@@ -169,8 +169,8 @@ pub async fn recognize(state: &AppState, img: RgbaImage) -> AppResult<Recognized
         .await
         .map_err(internal_error)?;
     tracing::info!(
-        carta = corners.is_some(),
-        detectar_ms = start.elapsed().as_millis() as u64,
+        card_found = corners.is_some(),
+        detect_ms = start.elapsed().as_millis() as u64,
         "recognize: photo"
     );
     recognize_rectified(state, corners, card).await
@@ -189,8 +189,8 @@ pub async fn recognize_rectified(
     let (best, printings, matched_by) = printing::choose(state, &card, &ident).await;
     tracing::info!(
         leer_ms = read_done.as_millis() as u64,
-        impresion_ms = (start.elapsed() - read_done).as_millis() as u64,
-        por = ?matched_by,
+        printing_ms = (start.elapsed() - read_done).as_millis() as u64,
+        matched_by_value = ?matched_by,
         "reconocer"
     );
     let confidence = match matched_by {

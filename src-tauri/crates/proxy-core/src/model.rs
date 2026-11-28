@@ -371,7 +371,7 @@ impl CardSize {
         width_mm: 63.5,
         height_mm: 88.9,
     };
-    pub const FUNDA: CardSize = CardSize {
+    pub const SLEEVE: CardSize = CardSize {
         width_mm: 65.0,
         height_mm: 90.0,
     };

@@ -30,7 +30,7 @@ fn require_enabled(st: &AppState) -> AppResult<()> {
 /// The last thing known (without calling the server).
 #[tauri::command]
 pub fn friends_state(state: State<'_, AppState>) -> FriendsState {
-    let e = state.amigos.state();
+    let e = state.friends.state();
     if e.active || e.synced_at.is_some() {
         e
     } else {
@@ -53,7 +53,7 @@ pub async fn friends_enable(app: AppHandle) -> AppResult<FriendsState> {
         publish(&app, current);
         return Err(e);
     }
-    Ok(st.amigos.state())
+    Ok(st.friends.state())
 }
 
 /// Stops using the server. With `delete_server`, it first asks it to delete this key with its
@@ -67,7 +67,7 @@ pub async fn friends_disable(
     let st = app.state::<AppState>();
     if delete_server && is_active(&st) {
         let key = st.net.key();
-        match st.amigos.client()?.delete_me(&key).await {
+        match st.friends.client()?.delete_me(&key).await {
             Ok(()) => {}
             // It was already gone: never mind.
             Err(e) if e.params.get("code").map(String::as_str) == Some("not_registered") => {}
@@ -79,14 +79,14 @@ pub async fn friends_disable(
     }
     settings::set(&st.db, ACTIVE, "0")?;
     // Closes `/events`; the listener sees it is no longer active and stops.
-    st.amigos.cut_off.notify_waiters();
+    st.friends.cut_off.notify_waiters();
     if let Err(e) = crate::android::friend_notifications(&app, None) {
         tracing::info!(codigo = ?e.code, "friends: could not cancel the notifications");
     }
     if delete_local {
         almacen::delete_all(&st.db)?;
     }
-    st.amigos.now_please();
+    st.friends.now_please();
     let e = initial_state(&st);
     publish(&app, e.clone());
     Ok(e)
@@ -98,7 +98,7 @@ pub async fn friends_sync(app: AppHandle) -> AppResult<FriendsState> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
     sync_now::sync_now(&app).await?;
-    Ok(st.amigos.state())
+    Ok(st.friends.state())
 }
 
 /// Requests friendship with a code (`TAP-XXXX-XXXX`). Returns `pending` or `accepted` (if the other
@@ -112,11 +112,11 @@ pub async fn friends_request(app: AppHandle, code: String) -> AppResult<String> 
         return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "codigo"));
     };
     let r = st
-        .amigos
+        .friends
         .client()?
         .request_friend(&st.net.key(), &code)
         .await?;
-    st.amigos.now_please();
+    st.friends.now_please();
     Ok(r.status)
 }
 
@@ -136,11 +136,11 @@ pub fn friends_qr(app: AppHandle) -> AppResult<Option<String>> {
 pub async fn friends_respond(app: AppHandle, id: String, accept: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
-    st.amigos
+    st.friends
         .client()?
         .respond(&st.net.key(), &id, accept)
         .await?;
-    st.amigos.now_please();
+    st.friends.now_please();
     Ok(())
 }
 
@@ -149,9 +149,9 @@ pub async fn friends_respond(app: AppHandle, id: String, accept: bool) -> AppRes
 pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
-    st.amigos.client()?.remove(&st.net.key(), &key).await?;
+    st.friends.client()?.remove(&st.net.key(), &key).await?;
     almacen::forget(&st.db, &key)?;
-    st.amigos.now_please();
+    st.friends.now_please();
     Ok(())
 }
 
@@ -160,14 +160,14 @@ pub async fn friends_remove(app: AppHandle, key: String) -> AppResult<()> {
 pub async fn friends_block(app: AppHandle, key: String, block: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
-    st.amigos
+    st.friends
         .client()?
         .block(&st.net.key(), &key, block)
         .await?;
     if block {
         almacen::forget(&st.db, &key)?;
     }
-    st.amigos.now_please();
+    st.friends.now_please();
     Ok(())
 }
 
@@ -187,7 +187,7 @@ pub async fn friends_report(
     let note = note
         .map(|n| n.chars().take(2000).collect::<String>())
         .filter(|n| !n.trim().is_empty());
-    st.amigos
+    st.friends
         .client()?
         .report(&st.net.key(), &key, &reason, note.as_deref())
         .await
@@ -198,9 +198,9 @@ pub async fn friends_report(
 pub async fn friends_new_code(app: AppHandle) -> AppResult<String> {
     let st = app.state::<AppState>();
     require_enabled(&st)?;
-    let c = st.amigos.client()?.new_code(&st.net.key()).await?;
+    let c = st.friends.client()?.new_code(&st.net.key()).await?;
     settings::set(&st.db, CODE, &c)?;
-    st.amigos.now_please();
+    st.friends.now_please();
     Ok(c)
 }
 
@@ -217,7 +217,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
     let st = app.state::<AppState>();
     require_enabled(&st)?;
     let friend = st
-        .amigos
+        .friends
         .friends
         .lock()
         .ok()
@@ -276,7 +276,7 @@ pub async fn friends_retry(app: AppHandle, id: i64) -> AppResult<SendResult> {
     let (m, client_id) =
         almacen::mine(&st.db, id)?.ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
     let friend = st
-        .amigos
+        .friends
         .friends
         .lock()
         .ok()
@@ -315,7 +315,7 @@ pub fn friends_conversation(
 pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
     let st = app.state::<AppState>();
     almacen::mark_read(&st.db, &key)?;
-    let mut e = st.amigos.state();
+    let mut e = st.friends.state();
     if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
         a.unread = 0;
     }
@@ -328,7 +328,7 @@ pub fn friends_mark_read(app: AppHandle, key: String) -> AppResult<()> {
 pub fn friends_verify(app: AppHandle, key: String, verified: bool) -> AppResult<()> {
     let st = app.state::<AppState>();
     almacen::verify(&st.db, &key, verified)?;
-    let mut e = st.amigos.state();
+    let mut e = st.friends.state();
     if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
         a.verified = verified;
         a.key_changed = false;
@@ -355,7 +355,7 @@ pub fn friends_personal(
             tracing::info!(codigo = ?e.code, "friends: the names for the notifications were not saved");
         }
     }
-    let mut e = st.amigos.state();
+    let mut e = st.friends.state();
     if let Some(a) = e.friends.iter_mut().find(|a| a.key == key) {
         a.alias = stored.alias;
         a.note = stored.note;
@@ -373,7 +373,7 @@ pub async fn friends_typing(app: AppHandle, key: String) {
         return;
     }
     let me = st.net.key();
-    if let Ok(c) = st.amigos.client() {
+    if let Ok(c) = st.friends.client() {
         if let Err(e) = c.typing(&me, &key).await {
             tracing::debug!(codigo = ?e.code, "friends: could not report that we are typing");
         }
@@ -383,7 +383,7 @@ pub async fn friends_typing(app: AppHandle, key: String) {
 /// The pace of `sync`: every 10 s with a chat open, every 60 s otherwise.
 #[tauri::command]
 pub fn friends_pace(state: State<'_, AppState>, chat_open: bool) {
-    state.amigos.pace(chat_open);
+    state.friends.pace(chat_open);
 }
 
 /// The texts of the system notifications, already translated (Rust writes no prose).

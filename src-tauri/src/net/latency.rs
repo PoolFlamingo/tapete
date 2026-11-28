@@ -183,12 +183,12 @@ pub async fn handle_host<M: Table>(
                 process_on_host(&conn, &host_state, &table, connection, dg, &mut freshness, &mut pace);
             }
             _ = tick.tick() => {
-                if let Some((rtt, directo)) = measure(&conn) {
-                    host_state.set_link(connection, rtt, directo);
+                if let Some((rtt, direct)) = measure(&conn) {
+                    host_state.set_link(connection, rtt, direct);
                 }
-                let filas = host_state.links();
-                send(&conn, &Datagram::Links { rows: filas.clone(), absent_players: host_state.absent_players(), t: now_ms() });
-                table.notify(NetNotice::Links { offset_ms: 0, rows: filas });
+                let rows = host_state.links();
+                send(&conn, &Datagram::Links { rows: rows.clone(), absent_players: host_state.absent_players(), t: now_ms() });
+                table.notify(NetNotice::Links { offset_ms: 0, rows });
             }
         }
     }
@@ -355,8 +355,8 @@ pub async fn handle_guest<M: Table>(
                             notify_links(&table, &conn, &clock, &rows, app_rtt);
                         }
                     }
-                    Datagram::Links { rows: nuevas, absent_players: ausentes, .. } => {
-                        rows = nuevas;
+                    Datagram::Links { rows: fresh_rows, absent_players: ausentes, .. } => {
+                        rows = fresh_rows;
                         table.notify(NetNotice::AbsentPlayers { rows: ausentes });
                         notify_links(&table, &conn, &clock, &rows, app_rtt);
                     }

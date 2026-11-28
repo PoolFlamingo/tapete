@@ -29,23 +29,23 @@ pub struct TeamId(pub u8);
 /// map key (`Game::cards`) inside a tagged enum (`Change::Restore`, network messages),
 /// serde keeps the JSON in a buffer and the key arrives as text.
 macro_rules! numeric_id {
-    ($tipo:ident, $n:ty) => {
-        impl<'de> Deserialize<'de> for $tipo {
+    ($kind:ident, $n:ty) => {
+        impl<'de> Deserialize<'de> for $kind {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 struct V;
                 impl Visitor<'_> for V {
-                    type Value = $tipo;
+                    type Value = $kind;
                     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                         f.write_str("a number")
                     }
-                    fn visit_u64<E: de::Error>(self, v: u64) -> Result<$tipo, E> {
-                        <$n>::try_from(v).map($tipo).map_err(E::custom)
+                    fn visit_u64<E: de::Error>(self, v: u64) -> Result<$kind, E> {
+                        <$n>::try_from(v).map($kind).map_err(E::custom)
                     }
-                    fn visit_i64<E: de::Error>(self, v: i64) -> Result<$tipo, E> {
-                        <$n>::try_from(v).map($tipo).map_err(E::custom)
+                    fn visit_i64<E: de::Error>(self, v: i64) -> Result<$kind, E> {
+                        <$n>::try_from(v).map($kind).map_err(E::custom)
                     }
-                    fn visit_str<E: de::Error>(self, v: &str) -> Result<$tipo, E> {
-                        v.parse::<$n>().map($tipo).map_err(E::custom)
+                    fn visit_str<E: de::Error>(self, v: &str) -> Result<$kind, E> {
+                        v.parse::<$n>().map($kind).map_err(E::custom)
                     }
                 }
                 d.deserialize_any(V)

@@ -761,7 +761,7 @@ mod tests {
 
     #[test]
     fn no_bleed_leaves_the_paper_in_any_format() {
-        for paper in PaperFormat::TODOS {
+        for paper in PaperFormat::ALL {
             for landscape in [false, true] {
                 for duplex in [Duplex::Off, Duplex::LongEdge] {
                     let s = PrintSettings {

@@ -1060,12 +1060,12 @@ async fn garbage_sender_does_not_hang_receive() {
 /// if it had seen it with this pass.
 fn seen_on_network(a: &TestDevice, b: &TestDevice, ep_b: &Endpoint, seen_pass: Option<String>) {
     {
-        let mut g = super::lock(&b.st.pasar.receiver);
+        let mut g = super::lock(&b.st.transfer.receiver);
         let r = g.as_mut().unwrap();
         r.state.nearby = true;
         r.pass = Some("ab".repeat(16));
     }
-    *super::lock(&a.st.pasar.search) = Some(super::discover::Search::for_test(
+    *super::lock(&a.st.transfer.search) = Some(super::discover::Search::for_test(
         ep_b.id(),
         "Beto",
         ep_b.addr(),

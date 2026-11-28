@@ -43,7 +43,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
                     return Err(Rejection::Limit);
                 }
                 for _ in 0..*n {
-                    let value = random.entre(u32::from(*faces)) as u8;
+                    let value = random.below_or_equal(u32::from(*faces)) as u8;
                     rolls.push(Roll {
                         faces: *faces,
                         value,
@@ -82,7 +82,7 @@ pub fn resolve(p: &Game, i: &Intent, random: &mut Rng, now_ms: u64) -> Result<Ev
             }
         }
         Action::PlanarDie => Change::PlanarDie {
-            face: planar_face(random.entre(6)),
+            face: planar_face(random.below_or_equal(6)),
             cost: p.turn.planar_rolls,
             animation_seed: random.next_u64() as u32,
         },

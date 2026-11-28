@@ -49,9 +49,9 @@ pub struct AppState {
     /// What this app sees if it watches an online game as a spectator.
     pub spectator: Mutex<Option<crate::net::spectator::SpectatorView>>,
     /// Transferring decks to another device: what is in progress (`transfer/`).
-    pub pasar: crate::transfer::Transfer,
+    pub transfer: crate::transfer::Transfer,
     /// Friends and messages with the Tapete server (`friends/`).
-    pub amigos: crate::friends::Friends,
+    pub friends: crate::friends::Friends,
     /// Resolution/export jobs in progress (the image cleanup does not run while there is any).
     running_jobs: AtomicUsize,
 }
@@ -94,8 +94,8 @@ impl AppState {
             ),
             table: Mutex::new(None),
             spectator: Mutex::new(None),
-            pasar: Default::default(),
-            amigos: Default::default(),
+            transfer: Default::default(),
+            friends: Default::default(),
             net,
             running_jobs: AtomicUsize::new(0),
         })

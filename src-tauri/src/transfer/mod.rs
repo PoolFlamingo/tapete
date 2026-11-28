@@ -395,7 +395,7 @@ pub async fn handle<E: TransferEnv>(e: E, conn: Connection) {
 
 /// Accepts or rejects the device that wants to send (the 8-digit code).
 pub fn answer_request<E: TransferEnv>(e: &E, on: bool) {
-    let tx = lock(&e.app_state().pasar.receiver)
+    let tx = lock(&e.app_state().transfer.receiver)
         .as_mut()
         .and_then(|r| r.request.take());
     if let Some(tx) = tx {

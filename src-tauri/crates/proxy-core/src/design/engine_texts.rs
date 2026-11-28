@@ -62,7 +62,7 @@ pub fn footer_code(lang: DesignLang) -> &'static str {
 /// All the level words, to recognize the ranges in the rules text
 /// of any language.
 pub fn level_words() -> Vec<&'static str> {
-    let mut v: Vec<&str> = DesignLang::TODOS.iter().map(|l| level_word(*l)).collect();
+    let mut v: Vec<&str> = DesignLang::ALL.iter().map(|l| level_word(*l)).collect();
     v.sort_unstable();
     v.dedup();
     v
@@ -123,7 +123,7 @@ pub fn fuse_word(lang: DesignLang) -> &'static str {
 
 /// Whether a rules line is the Fuse one, in any language.
 pub fn is_fuse_line(line: &str) -> bool {
-    DesignLang::TODOS
+    DesignLang::ALL
         .iter()
         .any(|l| line.starts_with(fuse_word(*l)))
 }
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn footer_code_of_each_language() {
-        let codes: Vec<&str> = DesignLang::TODOS.iter().map(|l| footer_code(*l)).collect();
+        let codes: Vec<&str> = DesignLang::ALL.iter().map(|l| footer_code(*l)).collect();
         assert_eq!(
             codes,
             [
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn every_language_has_its_words() {
-        for l in DesignLang::TODOS {
+        for l in DesignLang::ALL {
             assert!(!level_word(l).is_empty());
             assert!(fuse_reminder(l).contains(['(', '（']));
         }

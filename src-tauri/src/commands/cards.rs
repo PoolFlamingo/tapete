@@ -12,14 +12,16 @@ use crate::archidekt;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::scryfall::client::CardApi;
 use crate::scryfall::models::{ScryCard, SetInfo};
-use crate::scryfall::resolve::{self, Guardar, ResolveOptions, ResolveProgress, ResolveResult};
+use crate::scryfall::resolve::{
+    self, ResolveOptions, ResolveProgress, ResolveResult, ResolveStore,
+};
 use crate::scryfall::{cache, client::Scryfall};
 use crate::state::AppState;
 
 /// Saves in the app store and records it in the Scryfall cache.
 struct InApp<'a>(&'a AppState);
 
-impl Guardar for InApp<'_> {
+impl ResolveStore for InApp<'_> {
     fn save(&self, bytes: &[u8], origin_value: ImageOrigin) -> AppResult<FaceImage> {
         self.0.blobs.put_bytes(&self.0.db, bytes, origin_value)
     }
@@ -60,7 +62,7 @@ impl Guardar for InApp<'_> {
             match crate::sources::cockatrice_card(self.0, &id).await {
                 Ok(card) => out.push(card),
                 Err(e) => {
-                    tracing::warn!(codigo = ?e.code, ficha = %id, "Cockatrice token without an image")
+                    tracing::warn!(code = ?e.code, token_id = %id, "Cockatrice token without an image")
                 }
             }
         }
@@ -510,7 +512,7 @@ pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult
         .send()
         .await
         .map_err(crate::error::network_error)?;
-    tracing::info!(host = "archidekt.com", ruta = %format!("/api/decks/{id}/"), estado = r.status().as_u16(), "red");
+    tracing::info!(host = "archidekt.com", ruta = %format!("/api/decks/{id}/"), status = r.status().as_u16(), "red");
     if r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN
     {
         return Err(AppError::new(ErrorCode::NotFound).with("deck", id));

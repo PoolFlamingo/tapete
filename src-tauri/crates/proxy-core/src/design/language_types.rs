@@ -736,7 +736,7 @@ mod tests {
 
     #[test]
     fn each_language_translates_the_basics() {
-        for l in DesignLang::TODOS {
+        for l in DesignLang::ALL {
             if matches!(l, DesignLang::Es | DesignLang::En) {
                 assert!(table(l).is_none());
                 continue;

@@ -71,7 +71,7 @@ fn is_final(f: SenderPhase) -> bool {
 
 fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckSender) -> R) -> Option<R> {
     let (r, snap) = {
-        let mut g = lock(&e.app_state().pasar.sender);
+        let mut g = lock(&e.app_state().transfer.sender);
         let r = g.as_mut().filter(|r| r.gen == gen)?;
         let out = f(r);
         (out, r.state.clone())
@@ -81,14 +81,14 @@ fn mutate<E: TransferEnv, R>(e: &E, gen: u64, f: impl FnOnce(&mut DeckSender) ->
 }
 
 pub fn state<E: TransferEnv>(e: &E) -> Option<SenderState> {
-    lock(&e.app_state().pasar.sender)
+    lock(&e.app_state().transfer.sender)
         .as_ref()
         .map(|r| r.state.clone())
 }
 
 /// Removes the finished send (to start another or close the screen).
 pub fn forget<E: TransferEnv>(e: &E) {
-    let mut g = lock(&e.app_state().pasar.sender);
+    let mut g = lock(&e.app_state().transfer.sender);
     if g.as_ref().is_some_and(|r| is_final(r.state.phase)) {
         *g = None;
     }
@@ -97,7 +97,7 @@ pub fn forget<E: TransferEnv>(e: &E) {
 /// Cancels the send in progress.
 pub fn cancel<E: TransferEnv>(e: &E) {
     let (gen, conn, task) = {
-        let mut g = lock(&e.app_state().pasar.sender);
+        let mut g = lock(&e.app_state().transfer.sender);
         match g.as_mut() {
             Some(r) if !is_final(r.state.phase) => (r.gen, r.conn.take(), r.task.take()),
             _ => return,
@@ -154,7 +154,7 @@ pub async fn send<E: TransferEnv>(
             }
         }
         SendTarget::Nearby { id } => {
-            let (addr, pass) = lock(&st.pasar.search)
+            let (addr, pass) = lock(&st.transfer.search)
                 .as_ref()
                 .and_then(|b| b.destination(&id))
                 .ok_or_else(|| network_error("no_esta"))?;
@@ -168,9 +168,9 @@ pub async fn send<E: TransferEnv>(
     if target.addr.id == ep.id() {
         return Err(network_error("uno_mismo"));
     }
-    let gen = st.pasar.next_generation();
+    let gen = st.transfer.next_generation();
     {
-        let mut g = lock(&st.pasar.sender);
+        let mut g = lock(&st.transfer.sender);
         if g.as_ref().is_some_and(|r| !is_final(r.state.phase)) {
             return Err(AppError::new(ErrorCode::Busy).with("motivo", "enviando"));
         }
@@ -190,7 +190,7 @@ pub async fn send<E: TransferEnv>(
         });
     }
     // Whatever was left of a previous exchange (if nothing is being received).
-    if lock(&st.pasar.receiver).is_none() {
+    if lock(&st.transfer.receiver).is_none() {
         let _ = std::fs::remove_dir_all(super::temp_folder(st));
     }
     let e2 = e.clone();

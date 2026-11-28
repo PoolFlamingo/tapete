@@ -96,7 +96,7 @@ pub struct ResolveProgress {
 }
 
 /// Where the downloaded images are saved (the blob store, in the app).
-pub trait Guardar: Sync {
+pub trait ResolveStore: Sync {
     fn save(&self, bytes: &[u8], origin_value: ImageOrigin) -> AppResult<FaceImage>;
     /// Records the data of a card in the local cache (for statistics and so as not to request it
     /// again).
@@ -260,7 +260,7 @@ struct ImagePair {
 }
 
 /// Resolves a whole list.
-pub async fn resolve<A: CardApi, G: Guardar>(
+pub async fn resolve<A: CardApi, G: ResolveStore>(
     api: &A,
     store: &G,
     list: &ParsedDecklist,
@@ -673,7 +673,7 @@ pub(crate) mod tests {
 
     /// Saves fake "images": the hash is the text of the URL.
     pub struct FakeStore;
-    impl Guardar for FakeStore {
+    impl ResolveStore for FakeStore {
         fn save(&self, bytes: &[u8], origin: ImageOrigin) -> AppResult<FaceImage> {
             Ok(FaceImage {
                 blob: String::from_utf8_lossy(bytes).to_string(),
@@ -710,7 +710,7 @@ pub(crate) mod tests {
             mark: None,
         }
     }
-    impl Guardar for WithExternals {
+    impl ResolveStore for WithExternals {
         fn save(&self, bytes: &[u8], origin: ImageOrigin) -> AppResult<FaceImage> {
             FakeStore.save(bytes, origin)
         }
@@ -1015,7 +1015,7 @@ pub(crate) mod tests {
     async fn resolve_live() {
         use crate::store::{blobs::BlobStore, db::Db};
         struct Real(Db, BlobStore);
-        impl Guardar for Real {
+        impl ResolveStore for Real {
             fn save(&self, b: &[u8], o: ImageOrigin) -> AppResult<FaceImage> {
                 self.1.put_bytes(&self.0, b, o)
             }

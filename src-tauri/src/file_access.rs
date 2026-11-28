@@ -48,14 +48,14 @@ pub enum Mode {
 
 /// How a URI is opened and what it is called. In the app Android does it; in the tests, a map to
 /// local files.
-pub trait Acceso {
+pub trait FileAccess {
     fn open(&self, uri: &str, mode: Mode) -> std::io::Result<File>;
     fn name(&self, uri: &str) -> Option<String>;
 }
 
 struct AppAccess<'a>(&'a AppHandle);
 
-impl Acceso for AppAccess<'_> {
+impl FileAccess for AppAccess<'_> {
     fn open(&self, uri: &str, mode: Mode) -> std::io::Result<File> {
         use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
         let path = FilePath::from_str(uri).map_err(std::io::Error::other)?;
@@ -125,7 +125,7 @@ fn name_in_uri(uri: &str) -> Option<String> {
 
 /// The name of what is going to be read or written: the given one, the Android one or that of the
 /// URI, already sanitized.
-fn name_of(access: &dyn Acceso, path: &str, given: Option<&str>) -> String {
+fn name_of(access: &dyn FileAccess, path: &str, given: Option<&str>) -> String {
     let n = given
         .map(str::to_string)
         .or_else(|| access.name(path))
@@ -166,7 +166,7 @@ pub fn destination_name(app: &AppHandle, path: &str) -> Option<String> {
     destination_name_with(&AppAccess(app), path)
 }
 
-fn destination_name_with(access: &dyn Acceso, path: &str) -> Option<String> {
+fn destination_name_with(access: &dyn FileAccess, path: &str) -> Option<String> {
     if is_uri(path) {
         access.name(path).or_else(|| name_in_uri(path))
     } else {
@@ -286,7 +286,7 @@ pub fn read(app: &AppHandle, path: &str, name: Option<&str>) -> AppResult<LocalC
 }
 
 fn read_with(
-    access: &dyn Acceso,
+    access: &dyn FileAccess,
     cache: &Path,
     path: &str,
     name: Option<&str>,
@@ -317,7 +317,7 @@ pub fn read_bytes(app: &AppHandle, path: &str, cap: u64) -> AppResult<Vec<u8>> {
     read_bytes_with(&AppAccess(app), path, cap)
 }
 
-fn read_bytes_with(access: &dyn Acceso, path: &str, cap: u64) -> AppResult<Vec<u8>> {
+fn read_bytes_with(access: &dyn FileAccess, path: &str, cap: u64) -> AppResult<Vec<u8>> {
     // A path is read whole as always; the cap is for what the system provides.
     if !is_uri(path) {
         return Ok(std::fs::read(path)?);
@@ -354,7 +354,7 @@ pub fn write<T>(
 }
 
 fn write_with<T>(
-    access: &dyn Acceso,
+    access: &dyn FileAccess,
     cache: &Path,
     path: &str,
     name: Option<&str>,
@@ -374,7 +374,7 @@ pub fn write_bytes(app: &AppHandle, path: &str, bytes: &[u8]) -> AppResult<()> {
     write_bytes_with(&AppAccess(app), path, bytes)
 }
 
-fn write_bytes_with(access: &dyn Acceso, path: &str, bytes: &[u8]) -> AppResult<()> {
+fn write_bytes_with(access: &dyn FileAccess, path: &str, bytes: &[u8]) -> AppResult<()> {
     if !is_uri(path) {
         return write_atomic(Path::new(path), bytes);
     }
@@ -389,7 +389,7 @@ pub fn copy_to(app: &AppHandle, path: &str, origin_value: &Path) -> AppResult<()
     copy_to_with(&AppAccess(app), path, origin_value)
 }
 
-fn copy_to_with(access: &dyn Acceso, path: &str, origin_value: &Path) -> AppResult<()> {
+fn copy_to_with(access: &dyn FileAccess, path: &str, origin_value: &Path) -> AppResult<()> {
     if !is_uri(path) {
         // In chunks and to a provisional name: a large ZIP or PDF does not always fit in memory,
         // and no half file is left with the good name.
@@ -494,7 +494,7 @@ pub fn for_sharing(app: &AppHandle, path: &str) -> AppResult<(PathBuf, &'static 
 }
 
 fn for_sharing_with(
-    access: &dyn Acceso,
+    access: &dyn FileAccess,
     cache: &Path,
     path: &str,
 ) -> AppResult<(PathBuf, &'static str)> {
@@ -548,7 +548,7 @@ mod tests {
         names: HashMap<String, String>,
     }
 
-    impl Acceso for Fake {
+    impl FileAccess for Fake {
         fn open(&self, uri: &str, mode: Mode) -> std::io::Result<File> {
             let p = self
                 .files

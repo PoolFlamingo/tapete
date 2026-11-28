@@ -641,7 +641,8 @@ pub struct StyleDef {
     /// (the fade extension). It goes with `difuminadoArte`: if the fine
     /// tuning sets its own fade, the extension is its own (or none).
     #[serde(default, skip_serializing_if = "is_zero")]
-    pub extension_difuminado: f32,
+    #[serde(rename = "extensionDifuminado")]
+    pub art_fade_extension: f32,
     /// The art window: outside it, black, with the corners
     /// rounded to its radius (or to the fine tuning's). Painted on top
     /// of the art and below the layers.
@@ -1179,10 +1180,10 @@ pub fn fill_template(template: &str, vars: &BTreeMap<String, String>) -> String 
 }
 
 macro_rules! file {
-    ($ruta:literal) => {
+    ($path:literal) => {
         (
-            $ruta,
-            include_str!(concat!("../../assets/marcos/builtin/", $ruta)),
+            $path,
+            include_str!(concat!("../../assets/marcos/builtin/", $path)),
         )
     };
 }

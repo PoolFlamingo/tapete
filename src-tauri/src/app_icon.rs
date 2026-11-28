@@ -192,7 +192,7 @@ fn update_linux_theme(
         }
         match crate::store::blobs::write_atomic(&path, &png) {
             Ok(()) => changed = true,
-            Err(e) => tracing::warn!(codigo = ?e.code, "could not leave the icon in the theme"),
+            Err(e) => tracing::warn!(code = ?e.code, "could not leave the icon in the theme"),
         }
     }
     // GTK reads the theme again when the date of its folder changes; it also invalidates an old
@@ -292,7 +292,7 @@ fn launcher(data: &std::path::Path, png: Option<&std::path::Path>) {
             let _ = std::fs::create_dir_all(dir);
         }
         if let Err(e) = crate::store::blobs::write_atomic(&copy, text.as_bytes()) {
-            tracing::warn!(codigo = ?e.code, "could not write the launcher with the icon");
+            tracing::warn!(code = ?e.code, "could not write the launcher with the icon");
         }
     }
 }

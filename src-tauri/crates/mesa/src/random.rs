@@ -69,7 +69,7 @@ impl Rng {
     }
 
     /// A number in `1..=faces`.
-    pub fn entre(&mut self, faces: u32) -> u32 {
+    pub fn below_or_equal(&mut self, faces: u32) -> u32 {
         // `below(faces)` is less than `faces`, which fits in u32.
         (self.below(u64::from(faces)) as u32) + 1
     }
@@ -142,7 +142,7 @@ mod tests {
         let mut count = [0u32; 20];
         let n = 100_000;
         for _ in 0..n {
-            let x = a.entre(20);
+            let x = a.below_or_equal(20);
             assert!((1..=20).contains(&x));
             count[(x - 1) as usize] += 1;
         }

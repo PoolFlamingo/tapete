@@ -150,7 +150,7 @@ impl ZoneRef {
     }
 
     pub fn is(&self, z: Zone) -> bool {
-        matches!(self, ZoneRef::Owned { zone: zona, .. } if *zona == z)
+        matches!(self, ZoneRef::Owned { zone, .. } if *zone == z)
     }
 
     pub fn is_battlefield(&self) -> bool {
