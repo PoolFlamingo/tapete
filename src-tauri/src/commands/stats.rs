@@ -20,13 +20,13 @@ use crate::state::AppState;
 use crate::store::db::Db;
 
 /// Los precios se refrescan si tienen más de un día.
-const PRECIOS_MS: i64 = 24 * 60 * 60 * 1000;
+const PRICES_TTL_MS: i64 = 24 * 60 * 60 * 1000;
 /// Lo que admite `/cards/collection` por petición.
-const POR_LOTE: usize = 75;
+const PER_BATCH: usize = 75;
 
 /// La carta de Scryfall que cuenta para las estadísticas: la de Scryfall, la
 /// del token o la vinculada a una imagen propia.
-fn id_scryfall(c: &DeckCard) -> Option<&str> {
+fn scryfall_id_of(c: &DeckCard) -> Option<&str> {
     match &c.source {
         CardSource::Scryfall { scryfall_id } | CardSource::Token { scryfall_id } => {
             Some(scryfall_id)
@@ -37,47 +37,47 @@ fn id_scryfall(c: &DeckCard) -> Option<&str> {
 }
 
 /// Sin precio normal, el foil (hay impresiones que solo existen en foil).
-fn precios(p: &Prices) -> (Option<String>, Option<String>) {
+fn price_pair(p: &Prices) -> (Option<String>, Option<String>) {
     (
         p.eur.clone().or_else(|| p.eur_foil.clone()),
         p.usd.clone().or_else(|| p.usd_foil.clone()),
     )
 }
 
-fn sin_precio(s: &ScryCard) -> bool {
-    let (eur, usd) = precios(&s.prices);
+fn has_no_price(s: &ScryCard) -> bool {
+    let (eur, usd) = price_pair(&s.prices);
     eur.is_none() && usd.is_none()
 }
 
-fn entrada(c: &DeckCard, s: &ScryCard, en_ingles: Option<&Prices>, es_token: bool) -> StatInput {
-    let cara = s.card_faces.first();
-    let (price_eur, price_usd) = match en_ingles {
-        Some(p) if sin_precio(s) => precios(p),
-        _ => precios(&s.prices),
+fn stat_input(c: &DeckCard, s: &ScryCard, english: Option<&Prices>, is_token: bool) -> StatInput {
+    let face = s.card_faces.first();
+    let (price_eur, price_usd) = match english {
+        Some(p) if has_no_price(s) => price_pair(p),
+        _ => price_pair(&s.prices),
     };
     StatInput {
         id: c.id.clone(),
         name: s.name.clone(),
         cmc: s.cmc,
-        mana_cost: s.coste(),
+        mana_cost: s.cost(),
         colors: if s.colors.is_empty() {
-            cara.map(|f| f.colors.clone()).unwrap_or_default()
+            face.map(|f| f.colors.clone()).unwrap_or_default()
         } else {
             s.colors.clone()
         },
         color_identity: s.color_identity.clone(),
         type_line: s.type_line.clone(),
-        oracle_text: s.texto_completo(),
+        oracle_text: s.full_text(),
         keywords: s.keywords.clone().unwrap_or_default(),
         produced_mana: s.produced_mana.clone(),
         power: s
             .power
             .clone()
-            .or_else(|| cara.and_then(|f| f.power.clone())),
+            .or_else(|| face.and_then(|f| f.power.clone())),
         toughness: s
             .toughness
             .clone()
-            .or_else(|| cara.and_then(|f| f.toughness.clone())),
+            .or_else(|| face.and_then(|f| f.toughness.clone())),
         rarity: s.rarity.clone(),
         set: (!s.set.is_empty()).then(|| s.set.clone()),
         set_name: (!s.set_name.is_empty()).then(|| s.set_name.clone()),
@@ -86,7 +86,7 @@ fn entrada(c: &DeckCard, s: &ScryCard, en_ingles: Option<&Prices>, es_token: boo
         price_usd,
         legalities: s.legalities.clone(),
         game_changer: s.game_changer,
-        is_token: es_token,
+        is_token,
     }
 }
 
@@ -96,44 +96,44 @@ pub async fn deck_stats(
     cards: Vec<DeckCard>,
     kind: Option<DeckKind>,
 ) -> AppResult<DeckStats> {
-    calcular(&state.db, state.scryfall.as_ref(), &cards, kind).await
+    compute(&state.db, state.scryfall.as_ref(), &cards, kind).await
 }
 
 /// Un Scryfall que nunca contesta: las cuentas salen solo de la caché.
-struct SinRed;
+struct Offline;
 
-fn sin_red<T>() -> AppResult<T> {
+fn offline_error<T>() -> AppResult<T> {
     Err(crate::error::AppError::new(
         crate::error::ErrorCode::Network,
     ))
 }
 
-impl CardApi for SinRed {
+impl CardApi for Offline {
     async fn collection(&self, _: &[Identifier]) -> AppResult<crate::scryfall::models::Collection> {
-        sin_red()
+        offline_error()
     }
     async fn card(&self, _: &str) -> AppResult<Option<ScryCard>> {
-        sin_red()
+        offline_error()
     }
     async fn card_lang(&self, _: &str, _: &str, _: &str) -> AppResult<Option<ScryCard>> {
-        sin_red()
+        offline_error()
     }
     async fn search(&self, _: &str, _: bool, _: usize) -> AppResult<Vec<ScryCard>> {
-        sin_red()
+        offline_error()
     }
     async fn download(&self, _: &str) -> AppResult<Vec<u8>> {
-        sin_red()
+        offline_error()
     }
 }
 
 /// Las estadísticas con lo que haya en la caché, sin pedir nada (para la
 /// biblioteca: rápido y sin red).
-pub(crate) async fn calcular_sin_red(db: &Db, cards: &[DeckCard]) -> AppResult<DeckStats> {
-    calcular(db, &SinRed, cards, None).await
+pub(crate) async fn compute_offline(db: &Db, cards: &[DeckCard]) -> AppResult<DeckStats> {
+    compute(db, &Offline, cards, None).await
 }
 
 /// Lo que hace `deck_stats`, con la caché y el Scryfall que se le den.
-pub(crate) async fn calcular<A: CardApi>(
+pub(crate) async fn compute<A: CardApi>(
     db: &Db,
     api: &A,
     cards: &[DeckCard],
@@ -141,40 +141,40 @@ pub(crate) async fn calcular<A: CardApi>(
 ) -> AppResult<DeckStats> {
     // Solo lo que entra en el mazo: las marcadas como opcionales, banquillo o
     // variantes de diseño de más se cuentan aparte.
-    let (cards, apartadas) = proxy_core::model::counted(cards);
-    let mut datos: HashMap<String, ScryCard> = HashMap::new();
-    let mut pedir: Vec<String> = Vec::new();
-    let ahora = crate::store::ahora_ms();
+    let (cards, set_aside) = proxy_core::model::counted(cards);
+    let mut data: HashMap<String, ScryCard> = HashMap::new();
+    let mut to_request: Vec<String> = Vec::new();
+    let now = crate::store::now_ms();
     for c in cards.iter().copied() {
-        let Some(id) = id_scryfall(c) else {
+        let Some(id) = scryfall_id_of(c) else {
             continue;
         };
-        if datos.contains_key(id) || pedir.iter().any(|p| p == id) {
+        if data.contains_key(id) || to_request.iter().any(|p| p == id) {
             continue;
         }
-        match cache::leer(db, id)? {
-            Some((carta, t)) => {
-                let fresca = ahora - t < PRECIOS_MS && carta.keywords.is_some();
-                if !fresca {
-                    pedir.push(id.to_string());
+        match cache::read(db, id)? {
+            Some((card, t)) => {
+                let fresh = now - t < PRICES_TTL_MS && card.keywords.is_some();
+                if !fresh {
+                    to_request.push(id.to_string());
                 }
                 // Mientras tanto (y si no hay red), lo que haya vale.
-                datos.insert(id.to_string(), carta);
+                data.insert(id.to_string(), card);
             }
-            None => pedir.push(id.to_string()),
+            None => to_request.push(id.to_string()),
         }
     }
 
-    for lote in pedir.chunks(POR_LOTE) {
-        let ids: Vec<Identifier> = lote
+    for batch in to_request.chunks(PER_BATCH) {
+        let ids: Vec<Identifier> = batch
             .iter()
             .map(|id| Identifier::Id { id: id.clone() })
             .collect();
         match api.collection(&ids).await {
             Ok(r) => {
-                for nueva in r.data {
-                    cache::guardar(db, &nueva)?;
-                    datos.insert(nueva.id.clone(), nueva);
+                for fresh_card in r.data {
+                    cache::save(db, &fresh_card)?;
+                    data.insert(fresh_card.id.clone(), fresh_card);
                 }
             }
             // Sin red se cuenta con la caché.
@@ -186,36 +186,36 @@ pub(crate) async fn calcular<A: CardApi>(
     }
 
     // Los precios de las impresiones en otro idioma, de su versión en inglés.
-    let mut ingles: HashMap<(String, String), Prices> = HashMap::new();
-    let mut pedir_ingles: Vec<(String, String)> = Vec::new();
-    for s in datos.values() {
-        if s.lang == "en" || !sin_precio(s) || s.set.is_empty() {
+    let mut english_prices: HashMap<(String, String), Prices> = HashMap::new();
+    let mut english_to_request: Vec<(String, String)> = Vec::new();
+    for s in data.values() {
+        if s.lang == "en" || !has_no_price(s) || s.set.is_empty() {
             continue;
         }
-        let clave = (s.set.clone(), s.collector_number.clone());
-        if ingles.contains_key(&clave) || pedir_ingles.contains(&clave) {
+        let key = (s.set.clone(), s.collector_number.clone());
+        if english_prices.contains_key(&key) || english_to_request.contains(&key) {
             continue;
         }
-        match cache::leer_impresion(db, &clave.0, &clave.1, "en")? {
-            Some((c, t)) if ahora - t < PRECIOS_MS => {
-                ingles.insert(clave, c.prices);
+        match cache::read_printing(db, &key.0, &key.1, "en")? {
+            Some((c, t)) if now - t < PRICES_TTL_MS => {
+                english_prices.insert(key, c.prices);
             }
-            _ => pedir_ingles.push(clave),
+            _ => english_to_request.push(key),
         }
     }
-    for lote in pedir_ingles.chunks(POR_LOTE) {
-        let ids: Vec<Identifier> = lote
+    for batch in english_to_request.chunks(PER_BATCH) {
+        let ids: Vec<Identifier> = batch
             .iter()
-            .map(|(set, numero)| Identifier::SetNumber {
+            .map(|(set, number)| Identifier::SetNumber {
                 set: set.clone(),
-                collector_number: numero.clone(),
+                collector_number: number.clone(),
             })
             .collect();
         match api.collection(&ids).await {
             Ok(r) => {
                 for c in r.data {
-                    cache::guardar(db, &c)?;
-                    ingles.insert((c.set.clone(), c.collector_number.clone()), c.prices);
+                    cache::save(db, &c)?;
+                    english_prices.insert((c.set.clone(), c.collector_number.clone()), c.prices);
                 }
             }
             Err(e) => {
@@ -225,16 +225,16 @@ pub(crate) async fn calcular<A: CardApi>(
         }
     }
 
-    let entrada: Vec<StatInput> = cards
+    let input: Vec<StatInput> = cards
         .iter()
         .copied()
         .filter(|c| !matches!(c.source, CardSource::Blank))
         .map(|c| {
-            let es_token = matches!(c.source, CardSource::Token { .. });
-            let dato = id_scryfall(c).and_then(|id| datos.get(id));
+            let is_token = matches!(c.source, CardSource::Token { .. });
+            let card_data = scryfall_id_of(c).and_then(|id| data.get(id));
             // Una propia vinculada a una ficha también es una ficha.
-            let es_token = es_token
-                || dato.is_some_and(|s| {
+            let is_token = is_token
+                || card_data.is_some_and(|s| {
                     s.type_line
                         .as_deref()
                         .is_some_and(|t| t.starts_with("Token"))
@@ -245,25 +245,25 @@ pub(crate) async fn calcular<A: CardApi>(
                         .type_line
                         .as_deref()
                         .is_some_and(|t| t.starts_with("Token")));
-            match dato {
-                Some(s) => entrada(
+            match card_data {
+                Some(s) => stat_input(
                     c,
                     s,
-                    ingles.get(&(s.set.clone(), s.collector_number.clone())),
-                    es_token,
+                    english_prices.get(&(s.set.clone(), s.collector_number.clone())),
+                    is_token,
                 ),
                 // Las propias sin vincular cuentan como «sin datos».
                 None => StatInput {
                     id: c.id.clone(),
                     name: c.meta.name.clone(),
-                    is_token: es_token,
+                    is_token,
                     ..StatInput::default()
                 },
             }
         })
         .collect();
-    let mut s = stats(&entrada, kind);
-    s.set_aside = apartadas;
+    let mut s = stats(&input, kind);
+    s.set_aside = set_aside;
     Ok(s)
 }
 
@@ -272,7 +272,7 @@ mod tests {
     use super::*;
     use crate::error::{AppError, ErrorCode};
     use crate::scryfall::models::Collection;
-    use crate::scryfall::resolve::tests::carta;
+    use crate::scryfall::resolve::tests::sample_card;
     use proxy_core::model::{BackSpec, CardEdits, CardMeta};
     use serde_json::json;
     use std::sync::Mutex;
@@ -280,35 +280,35 @@ mod tests {
     /// Un Scryfall de mentira que solo sabe de `/cards/collection` y apunta
     /// lo que se le pide.
     struct Api {
-        cartas: Vec<ScryCard>,
-        pedidas: Mutex<Vec<Vec<Identifier>>>,
-        sin_red: bool,
+        cards: Vec<ScryCard>,
+        requests: Mutex<Vec<Vec<Identifier>>>,
+        offline: bool,
     }
 
-    fn api(cartas: Vec<ScryCard>) -> Api {
+    fn api(cards: Vec<ScryCard>) -> Api {
         Api {
-            cartas,
-            pedidas: Mutex::new(Vec::new()),
-            sin_red: false,
+            cards,
+            requests: Mutex::new(Vec::new()),
+            offline: false,
         }
     }
 
     impl Api {
-        fn pedidas(&self) -> Vec<Vec<Identifier>> {
-            self.pedidas.lock().unwrap().clone()
+        fn requests(&self) -> Vec<Vec<Identifier>> {
+            self.requests.lock().unwrap().clone()
         }
     }
 
     impl CardApi for Api {
         async fn collection(&self, ids: &[Identifier]) -> AppResult<Collection> {
-            self.pedidas.lock().unwrap().push(ids.to_vec());
-            if self.sin_red {
+            self.requests.lock().unwrap().push(ids.to_vec());
+            if self.offline {
                 return Err(AppError::new(ErrorCode::Network));
             }
             let data = ids
                 .iter()
                 .filter_map(|i| {
-                    self.cartas.iter().find(|c| match i {
+                    self.cards.iter().find(|c| match i {
                         Identifier::Id { id } => &c.id == id,
                         Identifier::SetNumber {
                             set,
@@ -343,16 +343,16 @@ mod tests {
     }
 
     /// Una carta de Scryfall con lo que miran las estadísticas.
-    fn scry(id: &str, tipo: &str, eur: Option<&str>) -> ScryCard {
-        carta(json!({
+    fn test_card(id: &str, kind: &str, eur: Option<&str>) -> ScryCard {
+        sample_card(json!({
             "id": id, "name": format!("Carta {id}"), "lang": "en", "set": "m11",
-            "collector_number": id, "layout": "normal", "type_line": tipo, "cmc": 2.0,
+            "collector_number": id, "layout": "normal", "type_line": kind, "cmc": 2.0,
             "mana_cost": "{1}{G}", "colors": ["G"], "keywords": [],
             "prices": {"eur": eur, "usd": null, "eur_foil": null, "usd_foil": null}
         }))
     }
 
-    fn copia(id: &str, source: CardSource) -> DeckCard {
+    fn card_copy(id: &str, source: CardSource) -> DeckCard {
         DeckCard {
             id: id.into(),
             source,
@@ -369,16 +369,16 @@ mod tests {
         }
     }
 
-    fn de_scryfall(copia_id: &str, id: &str) -> DeckCard {
-        copia(
-            copia_id,
+    fn for_scryfall(copy_id: &str, id: &str) -> DeckCard {
+        card_copy(
+            copy_id,
             CardSource::Scryfall {
                 scryfall_id: id.into(),
             },
         )
     }
 
-    fn envejecer(db: &Db, id: &str) {
+    fn age_cache(db: &Db, id: &str) {
         db.conn()
             .unwrap()
             .execute(
@@ -391,8 +391,8 @@ mod tests {
     // ── Piezas sueltas ──
 
     #[test]
-    fn que_carta_de_scryfall_cuenta() {
-        let id = |s| id_scryfall(&copia("c", s)).map(str::to_string);
+    fn which_scryfall_card_counts() {
+        let id = |s| scryfall_id_of(&card_copy("c", s)).map(str::to_string);
         assert_eq!(
             id(CardSource::Scryfall {
                 scryfall_id: "a".into()
@@ -423,20 +423,20 @@ mod tests {
     }
 
     #[test]
-    fn sin_precio_normal_vale_el_foil() {
+    fn foil_price_used_without_normal() {
         let p = Prices {
             eur: None,
             eur_foil: Some("9.00".into()),
             usd: Some("1.00".into()),
             usd_foil: Some("5.00".into()),
         };
-        assert_eq!(precios(&p), (Some("9.00".into()), Some("1.00".into())));
-        assert_eq!(precios(&Prices::default()), (None, None));
+        assert_eq!(price_pair(&p), (Some("9.00".into()), Some("1.00".into())));
+        assert_eq!(price_pair(&Prices::default()), (None, None));
     }
 
     #[test]
-    fn la_entrada_completa_lo_que_falta_con_la_primera_cara() {
-        let s = carta(json!({
+    fn stat_input_fills_gaps_from_first_face() {
+        let s = sample_card(json!({
             "id": "dfc", "name": "Delver // Aberration", "lang": "es", "set": "",
             "collector_number": "51", "layout": "transform", "keywords": ["Flying"],
             "card_faces": [
@@ -444,11 +444,16 @@ mod tests {
                 {"name": "Aberration", "colors": ["U"], "power": "3", "toughness": "2", "oracle_text": "B"}
             ]
         }));
-        let en_ingles = Prices {
+        let english = Prices {
             eur: Some("0.50".into()),
             ..Prices::default()
         };
-        let e = entrada(&copia("c1", CardSource::Blank), &s, Some(&en_ingles), true);
+        let e = stat_input(
+            &card_copy("c1", CardSource::Blank),
+            &s,
+            Some(&english),
+            true,
+        );
         assert_eq!(e.id, "c1");
         assert_eq!(e.colors, ["U"]);
         assert_eq!(
@@ -465,14 +470,19 @@ mod tests {
     }
 
     #[test]
-    fn con_precio_propio_no_se_usa_el_ingles() {
-        let s = scry("a", "Instant", Some("3.00"));
-        let en_ingles = Prices {
+    fn own_price_wins_over_english() {
+        let s = test_card("a", "Instant", Some("3.00"));
+        let english = Prices {
             eur: Some("0.10".into()),
             usd: Some("0.20".into()),
             ..Prices::default()
         };
-        let e = entrada(&copia("c", CardSource::Blank), &s, Some(&en_ingles), false);
+        let e = stat_input(
+            &card_copy("c", CardSource::Blank),
+            &s,
+            Some(&english),
+            false,
+        );
         assert_eq!(e.price_eur.as_deref(), Some("3.00"));
         // Tampoco para la otra moneda: va todo de la misma impresión.
         assert_eq!(e.price_usd, None);
@@ -481,22 +491,22 @@ mod tests {
     // ── El cálculo entero ──
 
     #[tokio::test]
-    async fn pide_de_una_vez_solo_lo_que_no_esta_fresco() {
+    async fn requests_only_stale_cards_at_once() {
         let db = Db::in_memory().unwrap();
         // «b» está en la caché y fresca; «a» no está.
-        cache::guardar(&db, &scry("b", "Instant", Some("1.00"))).unwrap();
+        cache::save(&db, &test_card("b", "Instant", Some("1.00"))).unwrap();
         let a = api(vec![
-            scry("a", "Creature — Elf", Some("2.00")),
-            scry("b", "Instant", Some("1.00")),
+            test_card("a", "Creature — Elf", Some("2.00")),
+            test_card("b", "Instant", Some("1.00")),
         ]);
-        let cartas = vec![
-            de_scryfall("1", "a"),
-            de_scryfall("2", "a"),
-            de_scryfall("3", "b"),
+        let cards = vec![
+            for_scryfall("1", "a"),
+            for_scryfall("2", "a"),
+            for_scryfall("3", "b"),
         ];
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
+        let st = compute(&db, &a, &cards, None).await.unwrap();
         assert_eq!(
-            a.pedidas(),
+            a.requests(),
             vec![vec![Identifier::Id { id: "a".into() }]],
             "una petición y sin repetir la copia"
         );
@@ -504,30 +514,30 @@ mod tests {
         assert_eq!(st.unknown, 0);
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
         // Lo pedido queda en la caché: la segunda vez no se pide nada.
-        let st2 = calcular(&db, &a, &cartas, None).await.unwrap();
-        assert_eq!(a.pedidas().len(), 1);
+        let st2 = compute(&db, &a, &cards, None).await.unwrap();
+        assert_eq!(a.requests().len(), 1);
         assert_eq!(st2.cards, 3);
     }
 
     #[tokio::test]
-    async fn los_precios_viejos_y_la_cache_de_antes_se_vuelven_a_pedir() {
+    async fn old_prices_and_old_cache_are_refetched() {
         let db = Db::in_memory().unwrap();
-        cache::guardar(&db, &scry("viejo", "Instant", Some("1.00"))).unwrap();
-        envejecer(&db, "viejo");
+        cache::save(&db, &test_card("viejo", "Instant", Some("1.00"))).unwrap();
+        age_cache(&db, "viejo");
         // Guardada antes de que la app leyera las palabras clave.
-        let mut antigua = scry("antigua", "Instant", Some("1.00"));
-        antigua.keywords = None;
-        cache::guardar(&db, &antigua).unwrap();
+        let mut old_card = test_card("antigua", "Instant", Some("1.00"));
+        old_card.keywords = None;
+        cache::save(&db, &old_card).unwrap();
         let a = api(vec![
-            scry("viejo", "Instant", Some("4.00")),
-            scry("antigua", "Instant", Some("1.00")),
+            test_card("viejo", "Instant", Some("4.00")),
+            test_card("antigua", "Instant", Some("1.00")),
         ]);
-        let cartas = vec![de_scryfall("1", "viejo"), de_scryfall("2", "antigua")];
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
-        let mut pedidas = a.pedidas().concat();
-        pedidas.sort_by_key(|i| format!("{i:?}"));
+        let cards = vec![for_scryfall("1", "viejo"), for_scryfall("2", "antigua")];
+        let st = compute(&db, &a, &cards, None).await.unwrap();
+        let mut requested = a.requests().concat();
+        requested.sort_by_key(|i| format!("{i:?}"));
         assert_eq!(
-            pedidas,
+            requested,
             vec![
                 Identifier::Id {
                     id: "antigua".into()
@@ -540,49 +550,49 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn sin_red_se_cuenta_con_la_cache() {
+    async fn offline_counts_from_cache() {
         let db = Db::in_memory().unwrap();
-        cache::guardar(&db, &scry("b", "Instant", Some("1.00"))).unwrap();
-        envejecer(&db, "b");
+        cache::save(&db, &test_card("b", "Instant", Some("1.00"))).unwrap();
+        age_cache(&db, "b");
         let mut a = api(Vec::new());
-        a.sin_red = true;
-        let cartas = vec![de_scryfall("1", "b"), de_scryfall("2", "nueva")];
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
+        a.offline = true;
+        let cards = vec![for_scryfall("1", "b"), for_scryfall("2", "nueva")];
+        let st = compute(&db, &a, &cards, None).await.unwrap();
         // Lo viejo vale; lo que nunca se pidió queda «sin datos».
         assert_eq!(st.cards, 1);
         assert_eq!(st.unknown, 1);
         assert!((st.prices.total_eur - 1.0).abs() < 1e-9);
         // Al primer fallo se deja de pedir.
-        assert_eq!(a.pedidas().len(), 1);
+        assert_eq!(a.requests().len(), 1);
     }
 
     #[tokio::test]
-    async fn mas_de_setenta_y_cinco_cartas_van_en_varios_lotes() {
+    async fn over_75_cards_go_in_batches() {
         let db = Db::in_memory().unwrap();
         let ids: Vec<String> = (0..80).map(|i| format!("c{i}")).collect();
-        let a = api(ids.iter().map(|i| scry(i, "Instant", None)).collect());
-        let cartas: Vec<DeckCard> = ids.iter().map(|i| de_scryfall(i, i)).collect();
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
-        let tamanos: Vec<usize> = a.pedidas().iter().map(Vec::len).collect();
-        assert_eq!(tamanos, [75, 5]);
+        let a = api(ids.iter().map(|i| test_card(i, "Instant", None)).collect());
+        let cards: Vec<DeckCard> = ids.iter().map(|i| for_scryfall(i, i)).collect();
+        let st = compute(&db, &a, &cards, None).await.unwrap();
+        let sizes: Vec<usize> = a.requests().iter().map(Vec::len).collect();
+        assert_eq!(sizes, [75, 5]);
         assert_eq!(st.cards, 80);
     }
 
     #[tokio::test]
-    async fn una_impresion_sin_precio_usa_el_de_la_inglesa() {
+    async fn a_priceless_printing_uses_the_english_price() {
         let db = Db::in_memory().unwrap();
-        let mut es = scry("x-es", "Instant", None);
-        es.lang = "es".into();
-        es.collector_number = "28".into();
-        let mut en = scry("x-en", "Instant", Some("2.50"));
-        en.collector_number = "28".into();
-        let a = api(vec![es, en]);
-        let cartas = vec![de_scryfall("1", "x-es"), de_scryfall("2", "x-es")];
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
+        let mut spanish = test_card("x-es", "Instant", None);
+        spanish.lang = "es".into();
+        spanish.collector_number = "28".into();
+        let mut english = test_card("x-en", "Instant", Some("2.50"));
+        english.collector_number = "28".into();
+        let a = api(vec![spanish, english]);
+        let cards = vec![for_scryfall("1", "x-es"), for_scryfall("2", "x-es")];
+        let st = compute(&db, &a, &cards, None).await.unwrap();
         assert!((st.prices.total_eur - 5.0).abs() < 1e-9);
         assert_eq!(st.prices.without_eur, 0);
         assert_eq!(
-            a.pedidas()[1],
+            a.requests()[1],
             vec![Identifier::SetNumber {
                 set: "m11".into(),
                 collector_number: "28".into()
@@ -590,50 +600,50 @@ mod tests {
             "la inglesa, una vez aunque haya dos copias"
         );
         // La inglesa queda en la caché: la próxima vez no se pide.
-        calcular(&db, &a, &cartas, None).await.unwrap();
-        assert_eq!(a.pedidas().len(), 2);
+        compute(&db, &a, &cards, None).await.unwrap();
+        assert_eq!(a.requests().len(), 2);
     }
 
     #[tokio::test]
-    async fn fichas_propias_y_huecos() {
+    async fn tokens_custom_cards_and_gaps() {
         let db = Db::in_memory().unwrap();
         let a = api(vec![
-            scry("goblin", "Token Creature — Goblin", None),
-            scry("elfo", "Creature — Elf", None),
+            test_card("goblin", "Token Creature — Goblin", None),
+            test_card("elfo", "Creature — Elf", None),
         ]);
-        let cartas = vec![
-            copia(
+        let cards = vec![
+            card_copy(
                 "1",
                 CardSource::Token {
                     scryfall_id: "goblin".into(),
                 },
             ),
             // Una propia vinculada a una ficha también es ficha.
-            copia(
+            card_copy(
                 "2",
                 CardSource::Custom {
                     scryfall_id: Some("goblin".into()),
                     external: None,
                 },
             ),
-            copia(
+            card_copy(
                 "3",
                 CardSource::Custom {
                     scryfall_id: Some("elfo".into()),
                     external: None,
                 },
             ),
-            copia(
+            card_copy(
                 "4",
                 CardSource::Custom {
                     scryfall_id: None,
                     external: None,
                 },
             ),
-            copia("5", CardSource::Blank),
+            card_copy("5", CardSource::Blank),
             // Una ficha de Cockatrice (Kelp): ficha por su tipo.
             {
-                let mut k = copia(
+                let mut k = card_copy(
                     "6",
                     CardSource::Custom {
                         scryfall_id: None,
@@ -647,7 +657,7 @@ mod tests {
                 k
             },
         ];
-        let st = calcular(&db, &a, &cartas, None).await.unwrap();
+        let st = compute(&db, &a, &cards, None).await.unwrap();
         assert_eq!(st.tokens, 3);
         assert_eq!(st.cards, 1);
         // La propia sin vincular cuenta como «sin datos», con su nombre; el
@@ -658,25 +668,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn las_cartas_marcadas_no_cuentan_para_el_mazo() {
+    async fn marked_cards_do_not_count_for_deck() {
         use proxy_core::model::CardMarker;
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
-        let propia = || CardSource::Custom {
+        let own = || CardSource::Custom {
             scryfall_id: None,
             external: None,
         };
-        let mut cartas: Vec<DeckCard> = (0..100).map(|i| copia(&i.to_string(), propia())).collect();
+        let mut cards: Vec<DeckCard> = (0..100).map(|i| card_copy(&i.to_string(), own())).collect();
         // Una variante de diseño de la primera, una opcional y una del
         // banquillo: el Commander sigue siendo de 100.
-        let mut variante = copia("0", propia());
-        variante.mark = Some(CardMarker::Variant);
-        let mut opcional = copia("opc", propia());
-        opcional.mark = Some(CardMarker::Optional);
-        let mut banquillo = copia("sb", propia());
-        banquillo.mark = Some(CardMarker::Sideboard);
-        cartas.extend([variante, opcional, banquillo]);
-        let st = calcular(&db, &a, &cartas, Some(DeckKind::Commander))
+        let mut variant = card_copy("0", own());
+        variant.mark = Some(CardMarker::Variant);
+        let mut optional = card_copy("opc", own());
+        optional.mark = Some(CardMarker::Optional);
+        let mut sideboard = card_copy("sb", own());
+        sideboard.mark = Some(CardMarker::Sideboard);
+        cards.extend([variant, optional, sideboard]);
+        let st = compute(&db, &a, &cards, Some(DeckKind::Commander))
             .await
             .unwrap();
         assert_eq!(st.deck_size, 100);
@@ -696,11 +706,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn un_deck_vacio_no_pide_nada() {
+    async fn an_empty_deck_requests_nothing() {
         let db = Db::in_memory().unwrap();
         let a = api(Vec::new());
-        let st = calcular(&db, &a, &[], None).await.unwrap();
-        assert!(a.pedidas().is_empty());
+        let st = compute(&db, &a, &[], None).await.unwrap();
+        assert!(a.requests().is_empty());
         assert_eq!((st.cards, st.deck_size, st.unknown), (0, 0, 0));
     }
 }

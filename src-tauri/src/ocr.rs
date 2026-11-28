@@ -17,7 +17,7 @@ use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
 use rten::Model;
 
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::store::blobs::escribir_atomico;
+use crate::store::blobs::write_atomic;
 
 /// Un modelo del OCR: el fichero, de dónde se baja y su SHA-256.
 struct ModelFile {
@@ -107,15 +107,19 @@ pub async fn download_models(data: &Path) -> AppResult<()> {
     }
     let dir = models_dir(data);
     let http = crate::tls::reqwest(reqwest::Client::builder())
-        .user_agent(crate::tls::AGENTE)
+        .user_agent(crate::tls::USER_AGENT)
         .build()
-        .map_err(crate::error::red)?;
+        .map_err(crate::error::network_error)?;
     for m in &MODELS {
         let destination = dir.join(m.name);
         if destination.exists() {
             continue;
         }
-        let mut r = http.get(m.url).send().await.map_err(crate::error::red)?;
+        let mut r = http
+            .get(m.url)
+            .send()
+            .await
+            .map_err(crate::error::network_error)?;
         tracing::info!(
             host = "ocrs-models",
             modelo = m.name,
@@ -123,10 +127,10 @@ pub async fn download_models(data: &Path) -> AppResult<()> {
             "red"
         );
         if !r.status().is_success() {
-            return Err(crate::error::estado_http(r.status()));
+            return Err(crate::error::http_status_error(r.status()));
         }
         let mut bytes = Vec::new();
-        while let Some(chunk) = r.chunk().await.map_err(crate::error::red)? {
+        while let Some(chunk) = r.chunk().await.map_err(crate::error::network_error)? {
             bytes.extend_from_slice(&chunk);
             if bytes.len() > MAX_MODEL_BYTES {
                 return Err(AppError::new(ErrorCode::Network).with("motivo", "tamano"));
@@ -136,7 +140,7 @@ pub async fn download_models(data: &Path) -> AppResult<()> {
         if fingerprint(&bytes) != m.sha256 {
             return Err(AppError::new(ErrorCode::Network).with("motivo", "huella"));
         }
-        escribir_atomico(&destination, &bytes)?;
+        write_atomic(&destination, &bytes)?;
     }
     Ok(())
 }
@@ -268,7 +272,7 @@ const TYPE_WORDS: &[&str] = &[
 ];
 
 fn normalized_words(text: &str) -> Vec<String> {
-    crate::commands::identify::normalizar(text)
+    crate::commands::identify::normalize(text)
         .split(' ')
         .filter(|p| !p.is_empty())
         .map(str::to_string)

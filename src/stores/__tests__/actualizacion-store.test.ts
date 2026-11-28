@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ActualizacionInfo } from "@/bindings/ActualizacionInfo";
+import type { UpdateInfo } from "@/bindings/UpdateInfo";
 
 const llamadas: { cmd: string; args: Record<string, unknown> }[] = [];
-let nueva: ActualizacionInfo | null = null;
+let nueva: UpdateInfo | null = null;
 let falla: string | null = null;
 let ocupadaPorPartida = false;
 let enAndroid = false;
@@ -42,7 +42,7 @@ vi.mock("@/stores/deck-store", () => ({
 import { useActualizacion } from "@/stores/actualizacion-store";
 import { useMesa } from "@/stores/mesa-store";
 
-const info = (version: string): ActualizacionInfo => ({
+const info = (version: string): UpdateInfo => ({
 	version,
 	actual: "2.3.0",
 	notas: null,

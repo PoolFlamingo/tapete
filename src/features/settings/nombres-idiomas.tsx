@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { NombresIdiomasInfo } from "@/bindings/NombresIdiomasInfo";
+import type { LanguageNamesInfo } from "@/bindings/LanguageNamesInfo";
 import { Confirmar } from "@/components/confirmar";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -16,7 +16,7 @@ import { call, on } from "@/lib/ipc";
  */
 export function NombresIdiomas() {
 	const { t, mensaje } = useLang();
-	const [info, setInfo] = useState<NombresIdiomasInfo | null>(null);
+	const [info, setInfo] = useState<LanguageNamesInfo | null>(null);
 	const [progreso, setProgreso] = useState<number | null>(null);
 	const [leyendo, setLeyendo] = useState(false);
 

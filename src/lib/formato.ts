@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Plataforma } from "@/bindings/Plataforma";
+import type { Platform } from "@/bindings/Platform";
 import { call } from "@/lib/ipc";
 
 /**
@@ -38,7 +38,7 @@ export interface Medidas {
 	alto: number;
 	/** `(pointer: coarse)`: el puntero principal es un dedo. */
 	puntero_grueso: boolean;
-	plataforma: Plataforma | null;
+	plataforma: Platform | null;
 	forzado: Tamano | null;
 }
 
@@ -64,7 +64,7 @@ export function formatoDe(m: Medidas): Formato {
 
 // ── El hook ──────────────────────────────────────────────────────────────
 
-let plataforma: Plataforma | null = null;
+let plataforma: Platform | null = null;
 let cargando = false;
 let actual: Formato | null = null;
 const oyentes = new Set<() => void>();

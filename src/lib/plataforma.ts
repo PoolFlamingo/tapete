@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Plataforma } from "@/bindings/Plataforma";
+import type { Platform } from "@/bindings/Platform";
 import { call } from "@/lib/ipc";
 
 /**
@@ -9,9 +9,9 @@ import { call } from "@/lib/ipc";
  * pantalla táctil de portátil. Para decidir la disposición está
  * `useFormato()` (`lib/formato.ts`).
  */
-let carga: Promise<Plataforma | null> | null = null;
+let carga: Promise<Platform | null> | null = null;
 
-export function plataforma(): Promise<Plataforma | null> {
+export function plataforma(): Promise<Platform | null> {
 	carga ??= Promise.resolve()
 		.then(() => call("app_plataforma"))
 		.then((p) => p ?? null)
@@ -19,7 +19,7 @@ export function plataforma(): Promise<Plataforma | null> {
 	return carga;
 }
 
-export function esMovilPlataforma(p: Plataforma | null): boolean {
+export function esMovilPlataforma(p: Platform | null): boolean {
 	return p === "android" || p === "ios";
 }
 

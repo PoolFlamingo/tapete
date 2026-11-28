@@ -46,7 +46,7 @@ fn json<T: Serialize>(v: &T) -> AppResult<String> {
     serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 
-fn de_json<T: serde::de::DeserializeOwned>(s: &str) -> AppResult<T> {
+fn from_json<T: serde::de::DeserializeOwned>(s: &str) -> AppResult<T> {
     serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Db).with("detalle", e))
 }
 
@@ -74,7 +74,7 @@ pub fn create(db: &Db, name: &str, default_back: Option<FaceImage>) -> AppResult
 
 pub fn open(db: &Db, id: &str) -> AppResult<Deck> {
     let c = db.conn()?;
-    let fila: Option<(String, String, String, Option<String>, u32)> = c
+    let row: Option<(String, String, String, Option<String>, u32)> = c
         .query_row(
             "SELECT name, decklist_text, settings_json, default_back_json, schema_version FROM decks WHERE id = ?1",
             [id],
@@ -82,14 +82,14 @@ pub fn open(db: &Db, id: &str) -> AppResult<Deck> {
         )
         .optional()?;
     let (name, decklist_text, settings, back, schema_version) =
-        fila.ok_or_else(|| AppError::new(ErrorCode::NotFound).with("deck", id))?;
+        row.ok_or_else(|| AppError::new(ErrorCode::NotFound).with("deck", id))?;
     let mut st =
         c.prepare("SELECT card_json FROM deck_cards WHERE deck_id = ?1 ORDER BY position")?;
     let cards = st
         .query_map([id], |r| r.get::<_, String>(0))?
         .map(|r| {
             r.map_err(AppError::from)
-                .and_then(|s| de_json::<DeckCard>(&s))
+                .and_then(|s| from_json::<DeckCard>(&s))
         })
         .collect::<AppResult<Vec<_>>>()?;
     Ok(Deck {
@@ -97,8 +97,8 @@ pub fn open(db: &Db, id: &str) -> AppResult<Deck> {
         name,
         decklist_text,
         cards,
-        settings: de_json(&settings)?,
-        default_back: back.as_deref().map(de_json).transpose()?,
+        settings: from_json(&settings)?,
+        default_back: back.as_deref().map(from_json).transpose()?,
         schema_version,
     })
 }
@@ -106,21 +106,21 @@ pub fn open(db: &Db, id: &str) -> AppResult<Deck> {
 /// Guarda el deck entero en una transacción: datos del deck y todas sus
 /// cartas en orden. Devuelve la hora de guardado (ms).
 pub fn save(db: &Db, deck: &Deck) -> AppResult<i64> {
-    let ahora = super::ahora_ms();
+    let now = super::now_ms();
     let mut c = db.conn()?;
     let tx = c.transaction()?;
-    guardar_en(&tx, deck, ahora)?;
+    save_in(&tx, deck, now)?;
     tx.commit()?;
-    Ok(ahora)
+    Ok(now)
 }
 
 /// Guarda un deck cuyas imágenes han cambiado de fichero pero que sigue siendo
 /// el mismo: ni su fecha ni la de su versión cambian (si no, en otro equipo
 /// parecería una versión más nueva).
-pub fn save_imagenes(db: &Db, deck: &Deck) -> AppResult<()> {
+pub fn save_images(db: &Db, deck: &Deck) -> AppResult<()> {
     let mut c = db.conn()?;
     let tx = c.transaction()?;
-    let actualizado: i64 = tx.query_row(
+    let updated_at: i64 = tx.query_row(
         "SELECT updated_at FROM decks WHERE id = ?1",
         [&deck.id],
         |r| r.get(0),
@@ -132,7 +132,7 @@ pub fn save_imagenes(db: &Db, deck: &Deck) -> AppResult<()> {
             |r| r.get(0),
         )
         .optional()?;
-    guardar_en(&tx, deck, actualizado)?;
+    save_in(&tx, deck, updated_at)?;
     if let Some(v) = version {
         tx.execute(
             "UPDATE deck_linaje SET actualizado = ?2 WHERE deck_id = ?1",
@@ -143,27 +143,27 @@ pub fn save_imagenes(db: &Db, deck: &Deck) -> AppResult<()> {
     Ok(())
 }
 
-fn guardar_en(tx: &rusqlite::Transaction<'_>, deck: &Deck, ahora: i64) -> AppResult<()> {
+fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<()> {
     // Toda imagen referenciada tiene que estar en el almacén.
     {
-        let mut existe = tx.prepare_cached("SELECT EXISTS(SELECT 1 FROM blobs WHERE hash = ?1)")?;
-        let mut huellas: Vec<&str> = Vec::new();
+        let mut exists = tx.prepare_cached("SELECT EXISTS(SELECT 1 FROM blobs WHERE hash = ?1)")?;
+        let mut signatures: Vec<&str> = Vec::new();
         for card in &deck.cards {
             if let Some(f) = &card.front {
-                huellas.push(&f.blob);
+                signatures.push(&f.blob);
             }
             if let Some(b) = back_blob(&card.back) {
-                huellas.push(b);
+                signatures.push(b);
             }
         }
         if let Some(b) = &deck.default_back {
-            huellas.push(&b.blob);
+            signatures.push(&b.blob);
         }
         // Las del editor de cartas: arte, emblemas, «antes».
-        let refs = refs_del_deck(deck);
-        huellas.extend(refs.iter().copied());
-        for h in huellas {
-            let ok: bool = existe.query_row([h], |r| r.get(0))?;
+        let refs = deck_refs(deck);
+        signatures.extend(refs.iter().copied());
+        for h in signatures {
+            let ok: bool = exists.query_row([h], |r| r.get(0))?;
             if !ok {
                 return Err(AppError::new(ErrorCode::InvalidInput)
                     .with("motivo", "blob_missing")
@@ -187,7 +187,7 @@ fn guardar_en(tx: &rusqlite::Transaction<'_>, deck: &Deck, ahora: i64) -> AppRes
             deck.default_back.as_ref().map(json).transpose()?,
             deck.default_back.as_ref().map(|b| b.blob.as_str()),
             DECK_SCHEMA_VERSION,
-            ahora,
+            now,
         ],
     )?;
     // El linaje: un deck nuevo es el suyo; uno que ya lo tiene conserva el
@@ -195,10 +195,10 @@ fn guardar_en(tx: &rusqlite::Transaction<'_>, deck: &Deck, ahora: i64) -> AppRes
     tx.execute(
         "INSERT INTO deck_linaje (deck_id, linaje, actualizado) VALUES (?1, ?1, ?2)
          ON CONFLICT(deck_id) DO UPDATE SET actualizado = excluded.actualizado",
-        params![deck.id, ahora],
+        params![deck.id, now],
     )?;
     tx.execute("DELETE FROM deck_cards WHERE deck_id = ?1", [&deck.id])?;
-    escribir_refs(tx, &deck.id, &refs_del_deck(deck))?;
+    write_refs(tx, &deck.id, &deck_refs(deck))?;
     {
         let mut ins = tx.prepare_cached(
             "INSERT INTO deck_cards (id, deck_id, position, front_blob, back_blob, card_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -220,7 +220,7 @@ fn guardar_en(tx: &rusqlite::Transaction<'_>, deck: &Deck, ahora: i64) -> AppRes
                         .with("motivo", "duplicate_card_id")
                         .with("card", &card.id)
                 }
-                otro => otro.into(),
+                other => other.into(),
             })?;
         }
     }
@@ -241,7 +241,7 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
              (SELECT x.id FROM deck_cards x WHERE x.deck_id = d.id AND x.front_blob IS NOT NULL ORDER BY x.position LIMIT 1))
          ORDER BY d.updated_at DESC",
     )?;
-    let filas = st.query_map([], |r| {
+    let rows = st.query_map([], |r| {
         Ok(DeckSummary {
             id: r.get(0)?,
             name: r.get(1)?,
@@ -255,19 +255,19 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
             thumbnail: r.get(9)?,
             cover_name: r.get(10)?,
             lang_override: r.get(11)?,
-            kind_override: clase_de_texto(r.get::<_, Option<String>>(12)?.as_deref()),
+            kind_override: kind_from_text(r.get::<_, Option<String>>(12)?.as_deref()),
             tags: Vec::new(),
         })
     })?;
-    let mut v: Vec<DeckSummary> = filas.collect::<Result<_, _>>()?;
+    let mut v: Vec<DeckSummary> = rows.collect::<Result<_, _>>()?;
     let mut st = c.prepare("SELECT deck_id, tag_id FROM deck_tags")?;
-    let mut por_deck: std::collections::HashMap<String, Vec<String>> = Default::default();
+    let mut by_deck: std::collections::HashMap<String, Vec<String>> = Default::default();
     for f in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
         let (d, t) = f?;
-        por_deck.entry(d).or_default().push(t);
+        by_deck.entry(d).or_default().push(t);
     }
     for d in &mut v {
-        if let Some(t) = por_deck.remove(&d.id) {
+        if let Some(t) = by_deck.remove(&d.id) {
             d.tags = t;
         }
     }
@@ -275,7 +275,7 @@ pub fn list(db: &Db) -> AppResult<Vec<DeckSummary>> {
 }
 
 /// Las notas del deck.
-pub fn notas_de(db: &Db, id: &str) -> AppResult<String> {
+pub fn notes_of(db: &Db, id: &str) -> AppResult<String> {
     Ok(db
         .conn()?
         .query_row("SELECT notes FROM decks WHERE id = ?1", [id], |r| r.get(0))
@@ -284,7 +284,7 @@ pub fn notas_de(db: &Db, id: &str) -> AppResult<String> {
 }
 
 /// El idioma elegido a mano.
-pub fn idioma_de(db: &Db, id: &str) -> AppResult<Option<String>> {
+pub fn language_of(db: &Db, id: &str) -> AppResult<Option<String>> {
     Ok(db
         .conn()?
         .query_row("SELECT lang_override FROM decks WHERE id = ?1", [id], |r| {
@@ -295,12 +295,12 @@ pub fn idioma_de(db: &Db, id: &str) -> AppResult<Option<String>> {
 }
 
 /// El formato guardado en la columna (`commander`…); uno que no se entiende, ninguno.
-pub fn clase_de_texto(s: Option<&str>) -> Option<DeckKind> {
+pub fn kind_from_text(s: Option<&str>) -> Option<DeckKind> {
     s.and_then(|s| serde_json::from_value(serde_json::Value::String(s.to_string())).ok())
 }
 
 /// Lo que se guarda en la columna para un formato.
-pub fn clase_a_texto(k: DeckKind) -> String {
+pub fn kind_to_text(k: DeckKind) -> String {
     match serde_json::to_value(k) {
         Ok(serde_json::Value::String(s)) => s,
         _ => String::new(),
@@ -308,7 +308,7 @@ pub fn clase_a_texto(k: DeckKind) -> String {
 }
 
 /// El formato elegido a mano.
-pub fn clase_de(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
+pub fn kind_of(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
     let s: Option<String> = db
         .conn()?
         .query_row("SELECT kind_override FROM decks WHERE id = ?1", [id], |r| {
@@ -316,11 +316,11 @@ pub fn clase_de(db: &Db, id: &str) -> AppResult<Option<DeckKind>> {
         })
         .optional()?
         .flatten();
-    Ok(clase_de_texto(s.as_deref()))
+    Ok(kind_from_text(s.as_deref()))
 }
 
 /// La carta elegida como portada (`None`: la primera con imagen).
-pub fn portada_de(db: &Db, id: &str) -> AppResult<Option<String>> {
+pub fn cover_of(db: &Db, id: &str) -> AppResult<Option<String>> {
     Ok(db
         .conn()?
         .query_row("SELECT cover_card_id FROM decks WHERE id = ?1", [id], |r| {
@@ -331,27 +331,27 @@ pub fn portada_de(db: &Db, id: &str) -> AppResult<Option<String>> {
 }
 
 /// Apunta que el deck se acaba de abrir.
-pub fn marcar_abierto(db: &Db, id: &str) -> AppResult<()> {
+pub fn mark_opened(db: &Db, id: &str) -> AppResult<()> {
     db.conn()?.execute(
         "UPDATE decks SET opened_at = ?2 WHERE id = ?1",
-        (id, super::ahora_ms()),
+        (id, super::now_ms()),
     )?;
     Ok(())
 }
 
 pub fn rename(db: &Db, id: &str, name: &str) -> AppResult<()> {
-    let ahora = super::ahora_ms();
+    let now = super::now_ms();
     let c = db.conn()?;
     let n = c.execute(
         "UPDATE decks SET name = ?2, updated_at = ?3 WHERE id = ?1",
-        (id, name.trim(), ahora),
+        (id, name.trim(), now),
     )?;
     if n == 0 {
         return Err(AppError::new(ErrorCode::NotFound).with("deck", id));
     }
     c.execute(
         "UPDATE deck_linaje SET actualizado = ?2 WHERE deck_id = ?1",
-        (id, ahora),
+        (id, now),
     )?;
     Ok(())
 }
@@ -365,25 +365,29 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
     d.name = name.trim().to_string();
     let mut ids = std::collections::HashMap::new();
     for c in &mut d.cards {
-        let nuevo = uuid::Uuid::new_v4().to_string();
-        ids.insert(std::mem::replace(&mut c.id, nuevo.clone()), nuevo);
+        let fresh = uuid::Uuid::new_v4().to_string();
+        ids.insert(std::mem::replace(&mut c.id, fresh.clone()), fresh);
     }
     save(db, &d)?;
     let c = db.conn()?;
-    let (notas, portada, idioma, clase): (String, Option<String>, Option<String>, Option<String>) =
-        c.query_row(
-            "SELECT notes, cover_card_id, lang_override, kind_override FROM decks WHERE id = ?1",
-            [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-        )?;
+    let (notes, cover, language, kind_value): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) = c.query_row(
+        "SELECT notes, cover_card_id, lang_override, kind_override FROM decks WHERE id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
     c.execute(
         "UPDATE decks SET notes = ?2, cover_card_id = ?3, lang_override = ?4, kind_override = ?5 WHERE id = ?1",
         (
             &d.id,
-            notas,
-            portada.and_then(|p| ids.get(&p).cloned()),
-            idioma,
-            clase,
+            notes,
+            cover.and_then(|p| ids.get(&p).cloned()),
+            language,
+            kind_value,
         ),
     )?;
     c.execute(
@@ -393,15 +397,15 @@ pub fn duplicate(db: &Db, id: &str, name: &str) -> AppResult<Deck> {
     // Las listas para jugar, con los ids nuevos de las copias (sin el
     // candado: `listas` pide la conexión otra vez).
     drop(c);
-    let cambiar =
+    let remap =
         |v: &[String]| -> Vec<String> { v.iter().filter_map(|i| ids.get(i).cloned()).collect() };
-    for l in super::listas::de_deck(db, id)? {
-        super::listas::guardar(
+    for l in super::game_lists::of_deck(db, id)? {
+        super::game_lists::save(
             db,
             &d.id,
             &mesa::list::GameList {
-                commanders: cambiar(&l.commanders),
-                cards: cambiar(&l.cards),
+                commanders: remap(&l.commanders),
+                cards: remap(&l.cards),
                 ..l
             },
         )?;
@@ -432,7 +436,7 @@ pub fn delete(db: &Db, id: &str) -> AppResult<()> {
 
 /// Las imágenes del deck que no son ni frente ni dorso (las del editor de
 /// cartas), sin repetir.
-fn refs_del_deck(deck: &Deck) -> Vec<&str> {
+fn deck_refs(deck: &Deck) -> Vec<&str> {
     let mut v: Vec<&str> = deck
         .cards
         .iter()
@@ -444,7 +448,7 @@ fn refs_del_deck(deck: &Deck) -> Vec<&str> {
     v
 }
 
-fn escribir_refs(tx: &rusqlite::Transaction<'_>, deck: &str, blobs: &[&str]) -> AppResult<()> {
+fn write_refs(tx: &rusqlite::Transaction<'_>, deck: &str, blobs: &[&str]) -> AppResult<()> {
     tx.execute(
         "DELETE FROM blob_refs WHERE owner_kind = 'deck' AND owner_id = ?1",
         [deck],
@@ -461,16 +465,16 @@ fn escribir_refs(tx: &rusqlite::Transaction<'_>, deck: &str, blobs: &[&str]) -> 
 /// Clave en `app_settings` que marca que `blob_refs` ya se rellenó desde
 /// los decks que había (una sola vez; «si está vacía» no vale, porque un
 /// deck sin diseños deja la tabla vacía).
-const MARCA_REFS: &str = "blob_refs_v1";
+const REFS_MARKER: &str = "blob_refs_v1";
 
 /// Rellena `blob_refs` desde todos los decks guardados, una vez.
-pub fn rellenar_refs(db: &Db) -> AppResult<()> {
-    let hecha: bool = db.conn()?.query_row(
+pub fn backfill_refs(db: &Db) -> AppResult<()> {
+    let already_done: bool = db.conn()?.query_row(
         "SELECT EXISTS(SELECT 1 FROM app_settings WHERE key = ?1)",
-        [MARCA_REFS],
+        [REFS_MARKER],
         |r| r.get(0),
     )?;
-    if hecha {
+    if already_done {
         return Ok(());
     }
     let ids: Vec<String> = {
@@ -483,12 +487,12 @@ pub fn rellenar_refs(db: &Db) -> AppResult<()> {
         let deck = open(db, &id)?;
         let mut c = db.conn()?;
         let tx = c.transaction()?;
-        escribir_refs(&tx, &id, &refs_del_deck(&deck))?;
+        write_refs(&tx, &id, &deck_refs(&deck))?;
         tx.commit()?;
     }
     db.conn()?.execute(
         "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?1, '1')",
-        [MARCA_REFS],
+        [REFS_MARKER],
     )?;
     Ok(())
 }
@@ -499,14 +503,14 @@ mod tests {
     use crate::store::blobs::{tests::png, BlobStore};
     use proxy_core::model::*;
 
-    fn entorno() -> (tempfile::TempDir, Db, BlobStore) {
+    fn environment() -> (tempfile::TempDir, Db, BlobStore) {
         let dir = tempfile::tempdir().unwrap();
         let db = Db::in_memory().unwrap();
         let s = BlobStore::new(dir.path().join("blobs"));
         (dir, db, s)
     }
 
-    fn carta(i: usize, img: &FaceImage) -> DeckCard {
+    fn sample_card(i: usize, img: &FaceImage) -> DeckCard {
         DeckCard {
             id: format!("c{i}"),
             source: CardSource::Custom {
@@ -538,14 +542,14 @@ mod tests {
     }
 
     #[test]
-    fn guardar_y_reabrir_135_cartas_da_lo_mismo() {
-        let (_d, db, s) = entorno();
+    fn save_and_reopen_135_cards_matches() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 7), ImageOrigin::Upload)
             .unwrap();
-        let reverso = s.generic_back(&db).unwrap();
-        let mut deck = create(&db, "Prueba", Some(reverso)).unwrap();
-        deck.cards = (0..135).map(|i| carta(i, &img)).collect();
+        let back_image = s.generic_back(&db).unwrap();
+        let mut deck = create(&db, "Prueba", Some(back_image)).unwrap();
+        deck.cards = (0..135).map(|i| sample_card(i, &img)).collect();
         deck.settings.gap_mm = 3.0;
         deck.decklist_text = "1 Sol Ring".into();
         let t = std::time::Instant::now();
@@ -558,16 +562,16 @@ mod tests {
     }
 
     #[test]
-    fn no_se_guarda_una_carta_con_una_imagen_que_no_existe() {
-        let (_d, db, _s) = entorno();
+    fn card_with_missing_image_is_not_saved() {
+        let (_d, db, _s) = environment();
         let mut deck = create(&db, "x", None).unwrap();
-        let falsa = FaceImage {
+        let fake = FaceImage {
             blob: "f".repeat(64),
             width: 1,
             height: 1,
             origin: ImageOrigin::Upload,
         };
-        deck.cards.push(carta(0, &falsa));
+        deck.cards.push(sample_card(0, &fake));
         let e = save(&db, &deck).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
         assert_eq!(e.params["motivo"], "blob_missing");
@@ -575,18 +579,18 @@ mod tests {
     }
 
     #[test]
-    fn duplicar_renombrar_y_borrar() {
-        let (_d, db, s) = entorno();
+    fn duplicate_rename_and_delete() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "Uno", None).unwrap();
-        deck.cards = (0..3).map(|i| carta(i, &img)).collect();
+        deck.cards = (0..3).map(|i| sample_card(i, &img)).collect();
         save(&db, &deck).unwrap();
-        let copia = duplicate(&db, &deck.id, "Dos").unwrap();
-        assert_ne!(copia.id, deck.id);
-        assert_ne!(copia.cards[0].id, deck.cards[0].id);
-        assert_eq!(copia.cards[0].front, deck.cards[0].front);
+        let copy = duplicate(&db, &deck.id, "Dos").unwrap();
+        assert_ne!(copy.id, deck.id);
+        assert_ne!(copy.cards[0].id, deck.cards[0].id);
+        assert_eq!(copy.cards[0].front, deck.cards[0].front);
         rename(&db, &deck.id, "Uno bis").unwrap();
         assert_eq!(open(&db, &deck.id).unwrap().name, "Uno bis");
         delete(&db, &deck.id).unwrap();
@@ -595,9 +599,9 @@ mod tests {
     }
 
     #[test]
-    fn la_portada_elegida_y_lo_que_se_lleva_la_copia() {
-        use crate::store::etiquetas;
-        let (_d, db, s) = entorno();
+    fn chosen_cover_and_what_a_copy_takes() {
+        use crate::store::tags;
+        let (_d, db, s) = environment();
         let imgs: Vec<FaceImage> = (0..3)
             .map(|i| {
                 s.put_bytes(&db, &png(3, 4, i), ImageOrigin::Upload)
@@ -605,67 +609,67 @@ mod tests {
             })
             .collect();
         let mut deck = create(&db, "Uno", None).unwrap();
-        deck.cards = (0..3).map(|i| carta(i, &imgs[i])).collect();
+        deck.cards = (0..3).map(|i| sample_card(i, &imgs[i])).collect();
         save(&db, &deck).unwrap();
-        let resumen = |id: &str| list(&db).unwrap().into_iter().find(|d| d.id == id).unwrap();
+        let summary = |id: &str| list(&db).unwrap().into_iter().find(|d| d.id == id).unwrap();
         // Sin elegir: la primera.
         assert_eq!(
-            resumen(&deck.id).thumbnail.as_deref(),
+            summary(&deck.id).thumbnail.as_deref(),
             Some(imgs[0].blob.as_str())
         );
-        assert_eq!(resumen(&deck.id).cover_name.as_deref(), Some("Carta 0"));
-        etiquetas::portada(&db, &deck.id, Some("c2")).unwrap();
+        assert_eq!(summary(&deck.id).cover_name.as_deref(), Some("Carta 0"));
+        tags::set_cover(&db, &deck.id, Some("c2")).unwrap();
         assert_eq!(
-            resumen(&deck.id).thumbnail.as_deref(),
+            summary(&deck.id).thumbnail.as_deref(),
             Some(imgs[2].blob.as_str())
         );
-        assert_eq!(resumen(&deck.id).cover_name.as_deref(), Some("Carta 2"));
+        assert_eq!(summary(&deck.id).cover_name.as_deref(), Some("Carta 2"));
 
         // La copia: etiquetas, notas y portada (con el id nuevo de la carta).
-        let t = etiquetas::create(&db, "Modern", "red").unwrap();
-        etiquetas::etiquetar(
+        let t = tags::create(&db, "Modern", "red").unwrap();
+        tags::tag_decks(
             &db,
             std::slice::from_ref(&deck.id),
             std::slice::from_ref(&t.id),
             &[],
         )
         .unwrap();
-        etiquetas::notas(&db, &deck.id, "Notas").unwrap();
-        etiquetas::favorito(&db, std::slice::from_ref(&deck.id), true).unwrap();
-        let copia = duplicate(&db, &deck.id, "Dos").unwrap();
-        let r = resumen(&copia.id);
+        tags::set_notes(&db, &deck.id, "Notas").unwrap();
+        tags::set_pinned(&db, std::slice::from_ref(&deck.id), true).unwrap();
+        let copy = duplicate(&db, &deck.id, "Dos").unwrap();
+        let r = summary(&copy.id);
         assert_eq!(r.tags, vec![t.id.clone()]);
         assert_eq!(r.notes, "Notas");
         assert!(!r.pinned);
-        assert_eq!(r.cover_card_id.as_deref(), Some(copia.cards[2].id.as_str()));
+        assert_eq!(r.cover_card_id.as_deref(), Some(copy.cards[2].id.as_str()));
         assert_eq!(r.thumbnail.as_deref(), Some(imgs[2].blob.as_str()));
 
         // Si la carta de la portada se va del deck, vuelve la primera.
         deck.cards.pop();
         save(&db, &deck).unwrap();
         assert_eq!(
-            resumen(&deck.id).thumbnail.as_deref(),
+            summary(&deck.id).thumbnail.as_deref(),
             Some(imgs[0].blob.as_str())
         );
         // Abrir apunta la fecha.
-        assert_eq!(resumen(&deck.id).opened_at, None);
-        marcar_abierto(&db, &deck.id).unwrap();
-        assert!(resumen(&deck.id).opened_at.is_some());
+        assert_eq!(summary(&deck.id).opened_at, None);
+        mark_opened(&db, &deck.id).unwrap();
+        assert!(summary(&deck.id).opened_at.is_some());
     }
 
     #[test]
-    fn dos_cartas_con_el_mismo_id_es_un_error_claro() {
-        let (_d, db, s) = entorno();
+    fn duplicate_card_id_is_a_clear_error() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "x", None).unwrap();
-        deck.cards = vec![carta(0, &img), carta(0, &img)];
+        deck.cards = vec![sample_card(0, &img), sample_card(0, &img)];
         let e = save(&db, &deck).unwrap_err();
         assert_eq!(e.params["motivo"], "duplicate_card_id");
     }
 
-    fn con_diseno(card: &mut DeckCard, arte: &FaceImage) {
+    fn with_design(card: &mut DeckCard, art: &FaceImage) {
         use proxy_core::design::model::*;
         card.design = Some(CardDesign {
             version: DESIGN_VERSION,
@@ -677,7 +681,7 @@ mod tests {
             frame: None,
             faces: vec![FaceDesign {
                 art: Some(ArtRef {
-                    image: arte.clone(),
+                    image: art.clone(),
                     source: ArtSource::Upload,
                     framing: ArtFraming::default(),
                 }),
@@ -698,7 +702,7 @@ mod tests {
         });
     }
 
-    fn envejecer(db: &Db) {
+    fn age_cache(db: &Db) {
         db.conn()
             .unwrap()
             .execute("UPDATE blobs SET created_at = 0", [])
@@ -706,49 +710,49 @@ mod tests {
     }
 
     #[test]
-    fn la_limpieza_respeta_el_arte_de_los_disenos() {
-        let (_d, db, s) = entorno();
+    fn gc_keeps_design_art() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
-        let arte = s
+        let art = s
             .put_bytes(&db, &png(5, 4, 2), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "Uno", None).unwrap();
-        deck.cards = vec![carta(0, &img)];
-        con_diseno(&mut deck.cards[0], &arte);
+        deck.cards = vec![sample_card(0, &img)];
+        with_design(&mut deck.cards[0], &art);
         save(&db, &deck).unwrap();
-        envejecer(&db);
+        age_cache(&db);
         // El arte no es ni frente ni dorso, pero el diseño lo usa.
         assert_eq!(s.gc(&db, false).unwrap().removed, 0);
 
         // Duplicar copia las referencias; borrar el original no las suelta.
-        let copia = duplicate(&db, &deck.id, "Dos").unwrap();
+        let copy = duplicate(&db, &deck.id, "Dos").unwrap();
         delete(&db, &deck.id).unwrap();
-        envejecer(&db);
+        age_cache(&db);
         assert_eq!(s.gc(&db, false).unwrap().removed, 0);
 
         // Sin diseño, el arte queda huérfano y se limpia.
-        let mut copia = open(&db, &copia.id).unwrap();
-        copia.cards[0].design = None;
-        save(&db, &copia).unwrap();
+        let mut copy = open(&db, &copy.id).unwrap();
+        copy.cards[0].design = None;
+        save(&db, &copy).unwrap();
         let r = s.gc(&db, false).unwrap();
         assert_eq!(r.removed, 1);
-        assert!(s.locate(&db, &arte.blob).unwrap().is_none());
+        assert!(s.locate(&db, &art.blob).unwrap().is_none());
         assert!(s.locate(&db, &img.blob).unwrap().is_some());
     }
 
     #[test]
-    fn duplicar_copia_las_listas_para_jugar_con_los_ids_nuevos() {
-        let (_d, db, s) = entorno();
+    fn duplicate_copies_game_lists_with_new_ids() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "Uno", None).unwrap();
-        deck.cards = vec![carta(0, &img), carta(1, &img)];
+        deck.cards = vec![sample_card(0, &img), sample_card(1, &img)];
         save(&db, &deck).unwrap();
         let (a, b) = (deck.cards[0].id.clone(), deck.cards[1].id.clone());
-        crate::store::listas::guardar(
+        crate::store::game_lists::save(
             &db,
             &deck.id,
             &mesa::list::GameList {
@@ -759,54 +763,54 @@ mod tests {
             },
         )
         .unwrap();
-        let copia = duplicate(&db, &deck.id, "Dos").unwrap();
-        let l = crate::store::listas::de_deck(&db, &copia.id).unwrap();
+        let copy = duplicate(&db, &deck.id, "Dos").unwrap();
+        let l = crate::store::game_lists::of_deck(&db, &copy.id).unwrap();
         assert_eq!(l.len(), 1);
-        assert_eq!(l[0].commanders, vec![copia.cards[0].id.clone()]);
-        assert_eq!(l[0].cards, vec![copia.cards[1].id.clone()]);
+        assert_eq!(l[0].commanders, vec![copy.cards[0].id.clone()]);
+        assert_eq!(l[0].cards, vec![copy.cards[1].id.clone()]);
         // La del original sigue con los suyos.
         assert_eq!(
-            crate::store::listas::de_deck(&db, &deck.id).unwrap()[0].cards,
+            crate::store::game_lists::of_deck(&db, &deck.id).unwrap()[0].cards,
             vec![deck.cards[1].id.clone()]
         );
     }
 
     #[test]
-    fn no_se_guarda_un_diseno_con_un_arte_que_no_existe() {
-        let (_d, db, s) = entorno();
+    fn design_with_missing_art_is_not_saved() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "x", None).unwrap();
-        deck.cards = vec![carta(0, &img)];
-        let falsa = FaceImage {
+        deck.cards = vec![sample_card(0, &img)];
+        let fake = FaceImage {
             blob: "f".repeat(64),
             ..img.clone()
         };
-        con_diseno(&mut deck.cards[0], &falsa);
+        with_design(&mut deck.cards[0], &fake);
         let e = save(&db, &deck).unwrap_err();
         assert_eq!(e.params["motivo"], "blob_missing");
     }
 
     #[test]
-    fn el_relleno_de_referencias_se_hace_una_vez() {
-        let (_d, db, s) = entorno();
+    fn ref_backfill_runs_once() {
+        let (_d, db, s) = environment();
         let img = s
             .put_bytes(&db, &png(3, 4, 1), ImageOrigin::Upload)
             .unwrap();
-        let arte = s
+        let art = s
             .put_bytes(&db, &png(5, 4, 2), ImageOrigin::Upload)
             .unwrap();
         let mut deck = create(&db, "Uno", None).unwrap();
-        deck.cards = vec![carta(0, &img)];
-        con_diseno(&mut deck.cards[0], &arte);
+        deck.cards = vec![sample_card(0, &img)];
+        with_design(&mut deck.cards[0], &art);
         save(&db, &deck).unwrap();
         // Como si el deck viniera de antes de la tabla.
         db.conn()
             .unwrap()
             .execute("DELETE FROM blob_refs", [])
             .unwrap();
-        rellenar_refs(&db).unwrap();
+        backfill_refs(&db).unwrap();
         let n: i64 = db
             .conn()
             .unwrap()
@@ -817,7 +821,7 @@ mod tests {
             .unwrap()
             .execute("DELETE FROM blob_refs", [])
             .unwrap();
-        rellenar_refs(&db).unwrap(); // ya hecho: no vuelve a rellenar
+        backfill_refs(&db).unwrap(); // ya hecho: no vuelve a rellenar
         let n: i64 = db
             .conn()
             .unwrap()

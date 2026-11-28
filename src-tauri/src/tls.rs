@@ -16,7 +16,7 @@
 
 /// El `User-Agent` de todas las peticiones de la app: Scryfall pide nombre y una forma de
 /// contacto, y lo ven también GitHub, Google Fonts y los demás sitios de `fuentes`.
-pub const AGENTE: &str = concat!(
+pub const USER_AGENT: &str = concat!(
     "Tapete/",
     env!("CARGO_PKG_VERSION"),
     " (+https://tapete.zodhub.app)"
@@ -27,7 +27,7 @@ pub const AGENTE: &str = concat!(
 pub fn reqwest(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     #[cfg(mobile)]
     {
-        b.tls_certs_only(raices_reqwest().iter().cloned())
+        b.tls_certs_only(reqwest_roots().iter().cloned())
     }
     #[cfg(not(mobile))]
     {
@@ -37,10 +37,10 @@ pub fn reqwest(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
 
 /// Los certificados raíz de Mozilla como los quiere `reqwest`, hechos una vez.
 #[cfg(mobile)]
-fn raices_reqwest() -> &'static [reqwest::Certificate] {
+fn reqwest_roots() -> &'static [reqwest::Certificate] {
     use std::sync::OnceLock;
-    static RAICES: OnceLock<Vec<reqwest::Certificate>> = OnceLock::new();
-    RAICES.get_or_init(|| {
+    static ROOTS: OnceLock<Vec<reqwest::Certificate>> = OnceLock::new();
+    ROOTS.get_or_init(|| {
         webpki_root_certs::TLS_SERVER_ROOT_CERTS
             .iter()
             .filter_map(|c| reqwest::Certificate::from_der(c.as_ref()).ok())
@@ -64,39 +64,40 @@ pub fn iroh() -> iroh::tls::CaTlsConfig {
 mod tests {
     use std::path::Path;
 
-    fn ficheros(dir: &Path, fuera: &mut Vec<std::path::PathBuf>) {
+    fn collect_files(dir: &Path, output: &mut Vec<std::path::PathBuf>) {
         for e in std::fs::read_dir(dir).unwrap().flatten() {
             let p = e.path();
             if p.is_dir() {
-                ficheros(&p, fuera);
+                collect_files(&p, output);
             } else if p.extension().is_some_and(|x| x == "rs") {
-                fuera.push(p);
+                output.push(p);
             }
         }
     }
 
     #[test]
-    fn nadie_crea_un_cliente_ni_un_verificador_fuera_de_tls_rs() {
+    fn no_client_or_verifier_outside_tls_rs() {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut todos = Vec::new();
-        ficheros(&src, &mut todos);
-        let mut mal = Vec::new();
-        for f in todos {
+        let mut all_files = Vec::new();
+        collect_files(&src, &mut all_files);
+        let mut offenders = Vec::new();
+        for f in all_files {
             if f.file_name().is_some_and(|n| n == "tls.rs") {
                 continue;
             }
-            let texto = std::fs::read_to_string(&f).unwrap();
-            for (i, l) in texto.lines().enumerate() {
+            let text = std::fs::read_to_string(&f).unwrap();
+            for (i, l) in text.lines().enumerate() {
                 let l = l.trim();
                 if l.starts_with("//") {
                     continue;
                 }
-                let cliente = l.contains("Client::builder()") && !l.contains("tls::reqwest(");
-                if cliente || l.contains("with_platform_verifier") || l.contains("CaTlsConfig::") {
-                    mal.push(format!("{}:{}", f.display(), i + 1));
+                let is_client = l.contains("Client::builder()") && !l.contains("tls::reqwest(");
+                if is_client || l.contains("with_platform_verifier") || l.contains("CaTlsConfig::")
+                {
+                    offenders.push(format!("{}:{}", f.display(), i + 1));
                 }
             }
         }
-        assert!(mal.is_empty(), "TLS fuera de tls.rs: {mal:?}");
+        assert!(offenders.is_empty(), "TLS fuera de tls.rs: {offenders:?}");
     }
 }

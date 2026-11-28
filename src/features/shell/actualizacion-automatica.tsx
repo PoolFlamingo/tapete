@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import type { ActualizacionInfo } from "@/bindings/ActualizacionInfo";
+import type { UpdateInfo } from "@/bindings/UpdateInfo";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -101,7 +101,7 @@ export function useAvisosActualizacion() {
 const ID_AVISO = "actualizacion";
 
 function avisar(
-	info: ActualizacionInfo,
+	info: UpdateInfo,
 	instalaElSistema: boolean,
 	{ t, mensaje }: ReturnType<typeof useLang>,
 ) {

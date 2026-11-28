@@ -1,6 +1,6 @@
 import { create } from "zustand";
+import type { CardFilters } from "@/bindings/CardFilters";
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { FiltrosCartas } from "@/bindings/FiltrosCartas";
 import { FILTROS_DE_FABRICA, hayCriterio } from "@/features/buscar/consulta";
 import { call } from "@/lib/ipc";
 
@@ -9,7 +9,7 @@ import { call } from "@/lib/ipc";
  * la desmonta y lo buscado tiene que seguir ahí al volver.
  */
 type Estado = {
-	filtros: FiltrosCartas;
+	filtros: CardFilters;
 	/** `null` = todavía no se ha buscado nada. */
 	resultados: CardSummary[] | null;
 	total: number;
@@ -20,7 +20,7 @@ type Estado = {
 	falloAlSeguir: boolean;
 	/** La carta cuya ficha está abierta. */
 	ficha: string | null;
-	poner: (cambio: Partial<FiltrosCartas>) => void;
+	poner: (cambio: Partial<CardFilters>) => void;
 	quitarFiltros: () => void;
 	/** Busca desde el principio; si falla, se lanza el error para enseñarlo. */
 	buscar: () => Promise<void>;

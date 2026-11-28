@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { Reconocida } from "@/bindings/Reconocida";
+import type { RecognizedCard } from "@/bindings/RecognizedCard";
 import {
 	cambiarCantidad,
 	cartaElegida,
@@ -36,7 +36,7 @@ function reconocida(
 	mejor: string | null,
 	impresiones: string[],
 	candidatas: string[] = [],
-): Reconocida {
+): RecognizedCard {
 	return {
 		esquinas: null,
 		miniatura: "",

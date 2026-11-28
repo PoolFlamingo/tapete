@@ -9,7 +9,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 /// Migraciones en orden. 🛑 Solo se añaden al final; nunca se edita una que
 /// ya haya salido en una versión.
-const MIGRACIONES: &[(i64, &str)] = &[
+const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("migrations/0001_init.sql")),
     (2, include_str!("migrations/0002_blob_refs.sql")),
     (3, include_str!("migrations/0003_biblioteca.sql")),
@@ -31,24 +31,24 @@ pub struct Db {
 }
 
 impl Db {
-    pub fn open(ruta: &Path) -> AppResult<Db> {
-        if let Some(dir) = ruta.parent() {
+    pub fn open(path: &Path) -> AppResult<Db> {
+        if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let conn = Connection::open(ruta)?;
-        Self::preparar(conn)
+        let conn = Connection::open(path)?;
+        Self::prepare(conn)
     }
 
     /// Base en memoria, para los tests.
     pub fn in_memory() -> AppResult<Db> {
-        Self::preparar(Connection::open_in_memory()?)
+        Self::prepare(Connection::open_in_memory()?)
     }
 
-    fn preparar(mut conn: Connection) -> AppResult<Db> {
+    fn prepare(mut conn: Connection) -> AppResult<Db> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
-        migrar(&mut conn)?;
+        migrate(&mut conn)?;
         Ok(Db {
             conn: Mutex::new(conn),
         })
@@ -61,24 +61,24 @@ impl Db {
     }
 }
 
-fn migrar(conn: &mut Connection) -> AppResult<()> {
+fn migrate(conn: &mut Connection) -> AppResult<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);",
     )?;
-    for (version, sql) in MIGRACIONES {
-        let hecha: bool = conn.query_row(
+    for (version, sql) in MIGRATIONS {
+        let already_done: bool = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?1)",
             [version],
             |r| r.get(0),
         )?;
-        if hecha {
+        if already_done {
             continue;
         }
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
         tx.execute(
             "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
-            (version, super::ahora_ms()),
+            (version, super::now_ms()),
         )?;
         tx.commit()?;
     }
@@ -90,16 +90,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn abrir_dos_veces_aplica_la_migracion_una_sola_vez() {
+    fn opening_twice_applies_migration_once() {
         let dir = tempfile::tempdir().unwrap();
-        let ruta = dir.path().join("library.db");
-        drop(Db::open(&ruta).unwrap());
-        let db = Db::open(&ruta).unwrap();
+        let path = dir.path().join("library.db");
+        drop(Db::open(&path).unwrap());
+        let db = Db::open(&path).unwrap();
         let c = db.conn().unwrap();
         let n: i64 = c
             .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(n, MIGRACIONES.len() as i64);
+        assert_eq!(n, MIGRATIONS.len() as i64);
         let ok: String = c
             .query_row("PRAGMA integrity_check", [], |r| r.get(0))
             .unwrap();

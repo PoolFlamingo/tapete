@@ -28,109 +28,109 @@ pub struct AppState {
     pub paths: Paths,
     pub scryfall: Arc<Scryfall>,
     /// El cliente para las fuentes de fuera (Cockatrice…), con lista cerrada.
-    pub externo: Arc<crate::fuentes::Externo>,
+    pub external: Arc<crate::sources::ExternalFetcher>,
     pub jobs: Jobs,
     /// Miniaturas de resultados de búsqueda: huella de la URL → URL. Lo rellenan
     /// las búsquedas y lo lee el protocolo de imágenes (ruta `/t/`).
-    pub miniaturas: Mutex<HashMap<String, String>>,
+    pub thumbnails: Mutex<HashMap<String, String>>,
     /// Letras, packs y símbolos del editor de cartas.
-    pub diseno: crate::diseno::resources::DesignResources,
+    pub design: crate::design::resources::DesignResources,
     /// Diseños registrados para la vista previa (`/d/`).
-    pub vistas: Mutex<crate::diseno::preview::PreviewRegistry>,
+    pub views: Mutex<crate::design::preview::PreviewRegistry>,
     /// Ilustraciones decodificadas para el render de diseños.
-    pub imagenes: crate::diseno::resources::ImageCache,
+    pub images: crate::design::resources::ImageCache,
     /// Detalles de cada deck para la biblioteca, mientras no cambie.
-    pub detalles: crate::biblioteca::DetailsCache,
+    pub details: crate::library::DetailsCache,
     /// Cuántas miniaturas se procesan a la vez (una por núcleo).
     pub renders: tokio::sync::Semaphore,
     /// La partida de la mesa de juego, si hay una abierta.
-    pub mesa: Mutex<Option<crate::mesa::session::Session>>,
+    pub table: Mutex<Option<crate::table::session::Session>>,
     /// La identidad y el nodo de la partida en red.
-    pub red: crate::red::Net,
+    pub net: crate::net::Net,
     /// Lo que ve esta app si mira una partida en red como espectador.
-    pub mirada: Mutex<Option<crate::red::spectator::SpectatorView>>,
+    pub spectator: Mutex<Option<crate::net::spectator::SpectatorView>>,
     /// Pasar decks a otro equipo: lo que hay en marcha (`pasar/`).
-    pub pasar: crate::pasar::Transfer,
+    pub pasar: crate::transfer::Transfer,
     /// Amigos y mensajes con el servidor de Tapete (`amigos/`).
-    pub amigos: crate::amigos::Friends,
+    pub amigos: crate::friends::Friends,
     /// Trabajos de resolución/exportación en marcha (la limpieza de imágenes
     /// no corre mientras haya alguno).
-    trabajos: AtomicUsize,
+    running_jobs: AtomicUsize,
 }
 
 impl AppState {
     pub fn open(paths: Paths) -> AppResult<AppState> {
-        Self::open_con(paths, None)
+        Self::open_with(paths, None)
     }
 
     /// Con el `cofre` donde guardar la clave de la identidad (Android).
-    pub fn open_con(
+    pub fn open_with(
         paths: Paths,
-        cofre: Option<&dyn crate::red::identity::Vault>,
+        cofre: Option<&dyn crate::net::identity::Vault>,
     ) -> AppResult<AppState> {
         std::fs::create_dir_all(&paths.data)?;
         std::fs::create_dir_all(&paths.cache)?;
         let db = Db::open(&paths.data.join("library.db"))?;
         // Una vez: apuntar las imágenes de los diseños que ya hubiera.
-        crate::store::decks::rellenar_refs(&db)?;
+        crate::store::decks::backfill_refs(&db)?;
         let blobs = BlobStore::new(paths.data.join("blobs"));
-        let diseno = crate::diseno::resources::DesignResources::open(&paths.data);
-        let red =
-            crate::red::Net::create(crate::red::identity::load_or_create(&paths.data, cofre)?);
+        let design = crate::design::resources::DesignResources::open(&paths.data);
+        let net =
+            crate::net::Net::create(crate::net::identity::load_or_create(&paths.data, cofre)?);
         Ok(AppState {
             db,
             blobs,
             paths,
             scryfall: Arc::new(Scryfall::new()?),
-            externo: Arc::new(crate::fuentes::Externo::nuevo()?),
+            external: Arc::new(crate::sources::ExternalFetcher::new()?),
             jobs: Jobs::default(),
-            miniaturas: Mutex::new(HashMap::new()),
-            diseno,
-            vistas: Mutex::new(Default::default()),
-            imagenes: Default::default(),
-            detalles: Default::default(),
+            thumbnails: Mutex::new(HashMap::new()),
+            design,
+            views: Mutex::new(Default::default()),
+            images: Default::default(),
+            details: Default::default(),
             renders: tokio::sync::Semaphore::new(
                 std::thread::available_parallelism()
                     .map(|n| n.get())
                     .unwrap_or(4),
             ),
-            mesa: Mutex::new(None),
-            mirada: Mutex::new(None),
+            table: Mutex::new(None),
+            spectator: Mutex::new(None),
             pasar: Default::default(),
             amigos: Default::default(),
-            red,
-            trabajos: AtomicUsize::new(0),
+            net,
+            running_jobs: AtomicUsize::new(0),
         })
     }
 
     /// Hay un trabajo en marcha o una partida abierta: ni la limpieza de
     /// imágenes ni la actualización (que reinicia la app) deben correr.
-    pub fn ocupado(&self) -> bool {
-        self.trabajos.load(Ordering::SeqCst) > 0 || self.hay_partida()
+    pub fn is_busy(&self) -> bool {
+        self.running_jobs.load(Ordering::SeqCst) > 0 || self.has_game()
     }
 
-    pub fn hay_partida(&self) -> bool {
-        self.mesa.lock().map(|m| m.is_some()).unwrap_or(false)
+    pub fn has_game(&self) -> bool {
+        self.table.lock().map(|m| m.is_some()).unwrap_or(false)
     }
 
     /// Si esta app mira una partida en red como espectador.
-    pub fn hay_mirada(&self) -> bool {
-        self.mirada.lock().map(|m| m.is_some()).unwrap_or(false)
+    pub fn has_spectator(&self) -> bool {
+        self.spectator.lock().map(|m| m.is_some()).unwrap_or(false)
     }
 
     /// Marca un trabajo en marcha hasta que se suelte el guardián.
-    pub fn trabajo(&self) -> TrabajoEnMarcha<'_> {
-        self.trabajos.fetch_add(1, Ordering::SeqCst);
-        TrabajoEnMarcha { estado: self }
+    pub fn start_job(&self) -> RunningJob<'_> {
+        self.running_jobs.fetch_add(1, Ordering::SeqCst);
+        RunningJob { status: self }
     }
 }
 
-pub struct TrabajoEnMarcha<'a> {
-    estado: &'a AppState,
+pub struct RunningJob<'a> {
+    status: &'a AppState,
 }
 
-impl Drop for TrabajoEnMarcha<'_> {
+impl Drop for RunningJob<'_> {
     fn drop(&mut self) {
-        self.estado.trabajos.fetch_sub(1, Ordering::SeqCst);
+        self.status.running_jobs.fetch_sub(1, Ordering::SeqCst);
     }
 }

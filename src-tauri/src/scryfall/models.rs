@@ -150,7 +150,7 @@ pub struct ScryCard {
 impl ScryCard {
     /// ¿Trae los campos que necesita el editor de cartas? Las guardadas en la
     /// caché antes de la 2.0 no, y se vuelven a pedir.
-    pub fn completa_para_disenar(&self) -> bool {
+    pub fn complete_for_design(&self) -> bool {
         self.full_art.is_some() && self.oversized.is_some()
     }
 
@@ -177,15 +177,15 @@ impl ScryCard {
     }
 
     /// La mejor imagen para imprimir: el PNG (745×1040); si no, `large`.
-    pub fn print_url(&self, cara: usize) -> Option<(String, bool)> {
-        let u = self.face_uris(cara)?;
+    pub fn print_url(&self, face: usize) -> Option<(String, bool)> {
+        let u = self.face_uris(face)?;
         u.png
             .clone()
             .map(|p| (p, true))
             .or_else(|| u.large.clone().map(|l| (l, false)))
     }
 
-    pub fn tiene_imagen_buena(&self) -> bool {
+    pub fn has_good_image(&self) -> bool {
         !matches!(
             self.image_status.as_deref(),
             Some("missing") | Some("placeholder")
@@ -193,7 +193,7 @@ impl ScryCard {
     }
 
     /// El texto de reglas de todas las caras.
-    pub fn texto_completo(&self) -> String {
+    pub fn full_text(&self) -> String {
         match &self.oracle_text {
             Some(t) => t.clone(),
             None => self
@@ -207,7 +207,7 @@ impl ScryCard {
 
     /// El coste de la cara de delante (las DFC lo llevan en cada cara; las
     /// partidas, los dos juntos arriba).
-    pub fn coste(&self) -> Option<String> {
+    pub fn cost(&self) -> Option<String> {
         self.mana_cost
             .clone()
             .filter(|c| !c.is_empty())
@@ -216,8 +216,8 @@ impl ScryCard {
 
     /// ¿Responde a este nombre? (el completo, o el de alguna de sus caras,
     /// sin distinguir mayúsculas).
-    pub fn responde_a(&self, nombre: &str) -> bool {
-        let n = nombre.trim().to_lowercase();
+    pub fn answers_to(&self, name: &str) -> bool {
+        let n = name.trim().to_lowercase();
         self.name.to_lowercase() == n
             || self
                 .printed_name
@@ -251,7 +251,7 @@ pub struct SearchPage {
 
 /// Una aclaración de reglas de `/cards/{id}/rulings`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-pub struct Aclaracion {
+pub struct Ruling {
     #[serde(default)]
     pub published_at: String,
     #[serde(default)]
@@ -259,9 +259,9 @@ pub struct Aclaracion {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
-pub struct Aclaraciones {
+pub struct Rulings {
     #[serde(default)]
-    pub data: Vec<Aclaracion>,
+    pub data: Vec<Ruling>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -337,29 +337,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn dusk_dawn_en_espanol_trae_lo_del_editor() {
+    fn spanish_dusk_dawn_has_editor_data() {
         let c: ScryCard = serde_json::from_str(include_str!("fixtures/dusk-dawn-es.json")).unwrap();
         assert_eq!(c.layout, "split");
-        assert!(c.completa_para_disenar());
+        assert!(c.complete_for_design());
         assert_eq!(c.card_faces.len(), 2);
-        let alba = &c.card_faces[1];
-        assert_eq!(alba.printed_name.as_deref(), Some("Alba"));
-        assert_eq!(alba.printed_type_line.as_deref(), Some("Conjuro"));
-        assert!(alba
+        let dawn = &c.card_faces[1];
+        assert_eq!(dawn.printed_name.as_deref(), Some("Alba"));
+        assert_eq!(dawn.printed_type_line.as_deref(), Some("Conjuro"));
+        assert!(dawn
             .printed_text
             .as_deref()
             .unwrap()
             .starts_with("Secuela."));
-        assert_eq!(alba.artist.as_deref(), Some("Noah Bradley"));
+        assert_eq!(dawn.artist.as_deref(), Some("Noah Bradley"));
         assert!(c.image_uris.unwrap().art_crop.is_some());
         // La caché vieja (sin `full_art`) se vuelve a pedir.
-        let vieja: ScryCard = serde_json::from_str(r#"{"id":"x","name":"Sol Ring"}"#).unwrap();
-        assert!(!vieja.completa_para_disenar());
-        assert!(vieja.frame_effects.is_empty());
+        let old_one: ScryCard = serde_json::from_str(r#"{"id":"x","name":"Sol Ring"}"#).unwrap();
+        assert!(!old_one.complete_for_design());
+        assert!(old_one.frame_effects.is_empty());
     }
 
     #[test]
-    fn un_identificador_se_escribe_como_pide_scryfall() {
+    fn identifier_serializes_as_scryfall_expects() {
         let v = serde_json::to_value(Identifier::SetNumber {
             set: "cmm".into(),
             collector_number: "410".into(),
@@ -374,7 +374,7 @@ mod tests {
     }
 
     #[test]
-    fn una_dfc_lleva_sus_imagenes_en_las_caras() {
+    fn a_dfc_has_images_on_its_faces() {
         let c: ScryCard = serde_json::from_value(serde_json::json!({
             "id": "x", "name": "Delver of Secrets // Insectile Aberration", "layout": "transform",
             "card_faces": [
@@ -385,7 +385,7 @@ mod tests {
         .unwrap();
         assert!(c.is_dfc());
         assert_eq!(c.print_url(1), Some(("https://p/1.png".into(), true)));
-        assert!(c.responde_a("delver of secrets"));
-        assert!(c.responde_a("Delver of Secrets // Insectile Aberration"));
+        assert!(c.answers_to("delver of secrets"));
+        assert!(c.answers_to("Delver of Secrets // Insectile Aberration"));
     }
 }

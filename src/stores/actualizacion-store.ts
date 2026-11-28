@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ActualizacionInfo } from "@/bindings/ActualizacionInfo";
+import type { UpdateInfo } from "@/bindings/UpdateInfo";
 import { call, on } from "@/lib/ipc";
 import { guardarAhora } from "@/stores/deck-store";
 import { useMesa } from "@/stores/mesa-store";
@@ -21,7 +21,7 @@ type ActualizacionStore = {
 	 */
 	instalaElSistema: boolean;
 	paso: Paso;
-	info: ActualizacionInfo | null;
+	info: UpdateInfo | null;
 	/** 0–100 mientras se baja; `null` si no se sabe el tamaño. */
 	progreso: number | null;
 	/** El último error (un `AppError`), hasta el siguiente intento. */
@@ -35,7 +35,7 @@ type ActualizacionStore = {
 	/** Pregunta a Rust si se puede actualizar en este equipo (una vez). */
 	iniciar: () => Promise<boolean>;
 	/** Busca una versión nueva; devuelve la encontrada. */
-	buscar: () => Promise<ActualizacionInfo | null>;
+	buscar: () => Promise<UpdateInfo | null>;
 	/** Baja la encontrada; `true` si queda lista para instalar. */
 	bajar: () => Promise<boolean>;
 	/**

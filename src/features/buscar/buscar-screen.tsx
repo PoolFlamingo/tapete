@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { OrdenCartas } from "@/bindings/OrdenCartas";
+import type { CardSort } from "@/bindings/CardSort";
 import { type Opcion, Selector } from "@/components/campos";
 import { HojaMenu } from "@/components/hoja-menu";
 import { Icono } from "@/components/icono";
@@ -65,7 +65,7 @@ export function BuscarScreen() {
 		return () => clearTimeout(id);
 	}, [clave]);
 
-	const ordenes: Opcion<OrdenCartas>[] = [
+	const ordenes: Opcion<CardSort>[] = [
 		{ valor: "nombre", etiqueta: t("Nombre") },
 		{ valor: "fecha", etiqueta: t("Fecha de salida") },
 		{ valor: "coste", etiqueta: t("Coste de maná") },

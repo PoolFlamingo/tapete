@@ -1,6 +1,6 @@
-import type { FiltrosCartas } from "@/bindings/FiltrosCartas";
+import type { CardFilters } from "@/bindings/CardFilters";
 
-export const FILTROS_DE_FABRICA: FiltrosCartas = {
+export const FILTROS_DE_FABRICA: CardFilters = {
 	texto: "",
 	exacto: false,
 	colores: [],
@@ -17,12 +17,12 @@ export const FILTROS_DE_FABRICA: FiltrosCartas = {
 };
 
 /** ¿Se ha pedido algo? (Sin texto ni filtros no hay nada que buscar.) */
-export function hayCriterio(f: FiltrosCartas): boolean {
+export function hayCriterio(f: CardFilters): boolean {
 	return f.texto.trim().length > 0 || cuantosFiltros(f) > 0;
 }
 
 /** Cuántos filtros hay puestos (el número del botón «Filtros»), sin contar el orden. */
-export function cuantosFiltros(f: FiltrosCartas): number {
+export function cuantosFiltros(f: CardFilters): number {
 	return [
 		f.colores.length > 0,
 		f.tipo,
@@ -35,7 +35,7 @@ export function cuantosFiltros(f: FiltrosCartas): number {
 }
 
 /** Los filtros sin el texto: cambiarlos busca solo; el texto, al pulsar «Buscar». */
-export function claveDeFiltros({ texto: _, exacto: __, ...resto }: FiltrosCartas): string {
+export function claveDeFiltros({ texto: _, exacto: __, ...resto }: CardFilters): string {
 	return JSON.stringify(resto);
 }
 

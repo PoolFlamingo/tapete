@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { FilaPartida } from "@/bindings/FilaPartida";
-import type { HistorialDeck } from "@/bindings/HistorialDeck";
+import type { DeckHistory } from "@/bindings/DeckHistory";
+import type { GameRow } from "@/bindings/GameRow";
 import { Confirmar } from "@/components/confirmar";
 import { EstadoCarga } from "@/components/estado-carga";
 import { Icono } from "@/components/icono";
@@ -35,7 +35,7 @@ export function PartidasDeDeck({
 }) {
 	const { t, mensaje } = useLang();
 	const fecha = useFecha();
-	const [h, setH] = useState<HistorialDeck | null>(null);
+	const [h, setH] = useState<DeckHistory | null>(null);
 	const [borrar, setBorrar] = useState<string | null>(null);
 
 	const [error, setError] = useState<unknown>(null);
@@ -116,7 +116,7 @@ function Fila({
 	onBorrar,
 	onVerRepeticion,
 }: {
-	fila: FilaPartida;
+	fila: GameRow;
 	deckId: string;
 	fecha: string;
 	onBorrar: () => void;

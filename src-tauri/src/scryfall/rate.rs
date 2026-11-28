@@ -6,30 +6,30 @@ use std::time::Duration;
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 
-pub struct Limitador {
-    ultima: Mutex<Option<Instant>>,
-    espacio: Duration,
+pub struct RateLimiter {
+    last: Mutex<Option<Instant>>,
+    spacing: Duration,
 }
 
-impl Limitador {
-    pub fn new(espacio: Duration) -> Limitador {
-        Limitador {
-            ultima: Mutex::new(None),
-            espacio,
+impl RateLimiter {
+    pub fn new(spacing: Duration) -> RateLimiter {
+        RateLimiter {
+            last: Mutex::new(None),
+            spacing,
         }
     }
 
     /// Espera lo que haga falta para respetar el espacio con la anterior.
-    pub async fn turno(&self) {
-        let mut ultima = self.ultima.lock().await;
-        if let Some(t) = *ultima {
-            let listo = t + self.espacio;
-            let ahora = Instant::now();
-            if listo > ahora {
-                tokio::time::sleep(listo - ahora).await;
+    pub async fn wait_turn(&self) {
+        let mut last = self.last.lock().await;
+        if let Some(t) = *last {
+            let ready = t + self.spacing;
+            let now = Instant::now();
+            if ready > now {
+                tokio::time::sleep(ready - now).await;
             }
         }
-        *ultima = Some(Instant::now());
+        *last = Some(Instant::now());
     }
 }
 
@@ -38,12 +38,12 @@ mod tests {
     use super::*;
 
     #[tokio::test(start_paused = true)]
-    async fn veinte_turnos_tardan_al_menos_diecinueve_espacios() {
-        let l = Limitador::new(Duration::from_millis(100));
-        let inicio = Instant::now();
+    async fn twenty_turns_take_at_least_nineteen_spacings() {
+        let l = RateLimiter::new(Duration::from_millis(100));
+        let start = Instant::now();
         for _ in 0..20 {
-            l.turno().await;
+            l.wait_turn().await;
         }
-        assert!(inicio.elapsed() >= Duration::from_millis(1900));
+        assert!(start.elapsed() >= Duration::from_millis(1900));
     }
 }

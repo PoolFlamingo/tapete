@@ -3,7 +3,7 @@
  * (la del diálogo y la del escáner en vivo). Sin React ni Tauri, con tests.
  */
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { Reconocida } from "@/bindings/Reconocida";
+import type { RecognizedCard } from "@/bindings/RecognizedCard";
 
 /** Una foto en la bandeja. */
 export interface ItemReconocido {
@@ -12,7 +12,7 @@ export interface ItemReconocido {
 	estado: "leyendo" | "listo" | "fallo";
 	/** El nombre del fichero (galería y escritorio). */
 	nombre?: string;
-	reconocida?: Reconocida;
+	reconocida?: RecognizedCard;
 	/** La carta (id de Scryfall) que se usará: la propuesta o la que se elija. */
 	elegida?: string;
 	cantidad: number;
@@ -49,7 +49,7 @@ export function empezar(items: ItemReconocido[], clave: string, nombre?: string)
  * Llega lo reconocido de una foto. Si ya hay otra con la misma carta elegida,
  * se suma a esa (la misma carta escaneada dos veces son dos copias) y esta se quita.
  */
-export function llega(items: ItemReconocido[], clave: string, r: Reconocida): ItemReconocido[] {
+export function llega(items: ItemReconocido[], clave: string, r: RecognizedCard): ItemReconocido[] {
 	const elegida = r.mejor ?? undefined;
 	const otra = elegida
 		? items.find((i) => i.clave !== clave && i.estado === "listo" && i.elegida === elegida)

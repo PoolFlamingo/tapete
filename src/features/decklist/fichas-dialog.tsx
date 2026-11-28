@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { DeckCard } from "@/bindings/DeckCard";
-import type { FichaPropuesta } from "@/bindings/FichaPropuesta";
+import type { SuggestedToken } from "@/bindings/SuggestedToken";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -30,7 +30,7 @@ import { useUi } from "@/stores/ui-store";
 export function FichasDialog() {
 	const { t, mensaje } = useLang();
 	const abierto = useUi((s) => s.dialogo?.tipo === "fichas");
-	const [propuestas, setPropuestas] = useState<FichaPropuesta[] | null>(null);
+	const [propuestas, setPropuestas] = useState<SuggestedToken[] | null>(null);
 	const [elegidas, setElegidas] = useState<Set<string>>(new Set());
 	const [anadiendo, setAnadiendo] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);

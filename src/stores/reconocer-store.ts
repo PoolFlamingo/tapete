@@ -4,7 +4,7 @@
  * bandeja es la misma, así que se puede pasar de uno a otro sin perderla.
  */
 import { create } from "zustand";
-import type { Reconocida } from "@/bindings/Reconocida";
+import type { RecognizedCard } from "@/bindings/RecognizedCard";
 import {
 	cambiarCantidad,
 	elegir,
@@ -37,7 +37,7 @@ interface EstadoReconocer {
 	/** Lee unas fotos (rutas o URIs de Android), una detrás de otra. */
 	leer: (fotos: { ruta: string; nombre?: string }[]) => Promise<void>;
 	/** Lo que reconoce el escáner en vivo. */
-	recibir: (r: Reconocida) => void;
+	recibir: (r: RecognizedCard) => void;
 	elegir: (clave: string, id: string) => void;
 	cantidad: (clave: string, n: number) => void;
 	quitar: (clave: string) => void;

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { FilaPartida } from "@/bindings/FilaPartida";
 import type { Format } from "@/bindings/Format";
-import type { JugadorHistorial } from "@/bindings/JugadorHistorial";
+import type { GameRow } from "@/bindings/GameRow";
+import type { HistoryPlayer } from "@/bindings/HistoryPlayer";
 import { Selector } from "@/components/campos";
 import { Confirmar } from "@/components/confirmar";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
@@ -49,7 +49,7 @@ export function HistorialGeneralDialog({
 }) {
 	const { t, mensaje } = useLang();
 	const fecha = useFecha();
-	const [filas, setFilas] = useState<FilaPartida[] | null>(null);
+	const [filas, setFilas] = useState<GameRow[] | null>(null);
 	const [total, setTotal] = useState(0);
 	const [victorias, setVictorias] = useState(0);
 	const [cargando, setCargando] = useState(false);
@@ -220,7 +220,7 @@ function Fila({
 	onBorrar,
 	onVerRepeticion,
 }: {
-	fila: FilaPartida;
+	fila: GameRow;
 	fecha: string;
 	onBorrar: () => void;
 	onVerRepeticion: (id: string) => void;
@@ -279,7 +279,7 @@ function Fila({
 }
 
 /** Un asiento: quién, con qué deck y con qué lista (si no fue el deck entero). */
-function Asiento({ j, solo }: { j: JugadorHistorial; solo: boolean }) {
+function Asiento({ j, solo }: { j: HistoryPlayer; solo: boolean }) {
 	const { t } = useLang();
 	return (
 		<span className="flex min-w-0 items-center gap-1.5">

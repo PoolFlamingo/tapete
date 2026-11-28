@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import type { EnlaceEntrante } from "@/bindings/EnlaceEntrante";
+import type { IncomingLink } from "@/bindings/IncomingLink";
 import { paraTraducir, traduccionSuelta } from "@/components/language-provider";
 import { call, on } from "@/lib/ipc";
 import { useAmigos } from "@/stores/amigos-store";
@@ -12,7 +12,7 @@ import { useMesa } from "@/stores/mesa-store";
  * nada y se avisa); uno de amigo abre «Amigos» con el código en «Añadir». Unirse o pedir
  * amistad lo pulsa la persona. Devuelve si hay que ir a «Jugar».
  */
-export function aceptarEnlace(e: EnlaceEntrante): boolean {
+export function aceptarEnlace(e: IncomingLink): boolean {
 	if (e.tipo === "amigo") {
 		useAmigos.getState().pedirAnadir(e.codigo);
 		useAmigos.getState().abrir();
@@ -36,7 +36,7 @@ export function useEnlacesEntrantes(irAMesa: () => void) {
 	useEffect(() => {
 		let soltar: (() => void) | undefined;
 		let vivo = true;
-		const llega = (e: EnlaceEntrante) => {
+		const llega = (e: IncomingLink) => {
 			if (aceptarEnlace(e)) irAMesa();
 		};
 		void on("enlace://entrante", llega).then((f) => {

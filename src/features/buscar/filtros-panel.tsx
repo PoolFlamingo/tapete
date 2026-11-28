@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { ComparadorCoste } from "@/bindings/ComparadorCoste";
-import type { ModoColores } from "@/bindings/ModoColores";
-import type { UnicasCartas } from "@/bindings/UnicasCartas";
+import type { CardUniqueness } from "@/bindings/CardUniqueness";
+import type { ColorMode } from "@/bindings/ColorMode";
+import type { CostComparator } from "@/bindings/CostComparator";
 import { CampoNumero, type Opcion, Selector } from "@/components/campos";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -54,9 +54,9 @@ export function FiltrosPanel() {
 	const f = useBusqueda((s) => s.filtros);
 	const poner = useBusqueda((s) => s.poner);
 	const idiomas = useIdiomasFiltro();
-	const [comparadorSinCoste, setComparadorSinCoste] = useState<ComparadorCoste>("igual");
+	const [comparadorSinCoste, setComparadorSinCoste] = useState<CostComparator>("igual");
 
-	const modos: Opcion<ModoColores>[] = [
+	const modos: Opcion<ColorMode>[] = [
 		{ valor: "incluye", etiqueta: t("Incluye estos colores") },
 		{ valor: "exactos", etiqueta: t("Exactamente estos colores") },
 		{ valor: "identidad", etiqueta: t("Identidad dentro de estos") },
@@ -76,12 +76,12 @@ export function FiltrosPanel() {
 		{ valor: "todos", etiqueta: t("Cualquier formato") },
 		...Object.entries(FORMATOS).map(([valor, etiqueta]) => ({ valor, etiqueta })),
 	];
-	const comparadores: Opcion<ComparadorCoste>[] = [
+	const comparadores: Opcion<CostComparator>[] = [
 		{ valor: "igual", etiqueta: "=" },
 		{ valor: "minimo", etiqueta: "≥" },
 		{ valor: "maximo", etiqueta: "≤" },
 	];
-	const unicas: Opcion<UnicasCartas>[] = [
+	const unicas: Opcion<CardUniqueness>[] = [
 		{ valor: "cartas", etiqueta: t("Una por carta") },
 		{ valor: "arte", etiqueta: t("Una por ilustración") },
 		{ valor: "impresiones", etiqueta: t("Todas las impresiones") },

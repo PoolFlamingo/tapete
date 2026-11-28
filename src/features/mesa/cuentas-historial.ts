@@ -1,5 +1,5 @@
-import type { FilaPartida } from "@/bindings/FilaPartida";
 import type { Format } from "@/bindings/Format";
+import type { GameRow } from "@/bindings/GameRow";
 
 /**
  * **Cuentas del historial general** (J1): filtrar las partidas que ya están
@@ -30,7 +30,7 @@ function plano(s: string): string {
 }
 
 /** Todo lo que se puede buscar en una partida, en una sola cadena. */
-export function textoBuscable(f: FilaPartida): string {
+export function textoBuscable(f: GameRow): string {
 	return plano(
 		[...f.jugadores.flatMap((j) => [j.nombre, j.deck, j.lista]), f.nota]
 			.filter((x) => x.length > 0)
@@ -39,7 +39,7 @@ export function textoBuscable(f: FilaPartida): string {
 }
 
 /** Cada palabra escrita tiene que aparecer (en cualquier orden). */
-export function coincideTexto(f: FilaPartida, texto: string): boolean {
+export function coincideTexto(f: GameRow, texto: string): boolean {
 	const palabras = plano(texto).split(/\s+/).filter(Boolean);
 	if (palabras.length === 0) return true;
 	const t = textoBuscable(f);
@@ -51,7 +51,7 @@ export function coincideTexto(f: FilaPartida, texto: string): boolean {
  * ganó; una partida sin deck tuyo (puesto 0: un invitado en red) no cuenta
  * ni como ganada ni como perdida.
  */
-export function filtrarPartidas(filas: readonly FilaPartida[], f: FiltroHistorial): FilaPartida[] {
+export function filtrarPartidas(filas: readonly GameRow[], f: FiltroHistorial): GameRow[] {
 	return filas.filter((p) => {
 		if (f.formato !== "todos" && p.formato !== f.formato) return false;
 		if (f.resultado === "ganadas" && !p.gano) return false;
@@ -61,7 +61,7 @@ export function filtrarPartidas(filas: readonly FilaPartida[], f: FiltroHistoria
 }
 
 /** Cuántas de estas partidas ganó alguno de tus decks. */
-export function victoriasDe(filas: readonly FilaPartida[]): number {
+export function victoriasDe(filas: readonly GameRow[]): number {
 	return filas.filter((p) => p.gano).length;
 }
 

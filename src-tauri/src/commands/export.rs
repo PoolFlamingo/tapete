@@ -21,11 +21,11 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
-use crate::diseno::paint::{paint, DeckDesigns};
+use crate::design::paint::{paint, DeckDesigns};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::render::{render_for_pdf, slot_spec};
 use crate::state::AppState;
-use crate::store::blobs::escribir_atomico;
+use crate::store::blobs::write_atomic;
 use proxy_core::design::effective::EffectiveDesign;
 use proxy_core::design::render::RenderTarget;
 use proxy_core::imaging::frame::{trim_px, Target};
@@ -36,7 +36,7 @@ impl From<PdfError> for AppError {
     fn from(e: PdfError) -> Self {
         match e {
             PdfError::Cancelled => AppError::new(ErrorCode::Cancelled),
-            otro => AppError::new(ErrorCode::Pdf).with("detalle", otro),
+            other => AppError::new(ErrorCode::Pdf).with("detalle", other),
         }
     }
 }
@@ -81,62 +81,62 @@ pub struct ExportDoneEvent {
 }
 
 /// Qué imagen va en cada casilla (página, índice de casilla) → clave de render.
-struct Encargo {
-    especificaciones: HashMap<String, RenderSpec>,
-    por_casilla: HashMap<(usize, usize), String>,
+struct RenderOrder {
+    specs: HashMap<String, RenderSpec>,
+    by_slot: HashMap<(usize, usize), String>,
     /// Huella → diseño efectivo, para las casillas de cartas diseñadas.
-    disenos: HashMap<String, EffectiveDesign>,
+    designs: HashMap<String, EffectiveDesign>,
     /// En qué idiomas va el sello de cada imagen (la misma imagen puede ir en cartas de
     /// idiomas distintos, y el ancho del texto cambia dónde cabe).
-    idiomas: HashMap<String, BTreeSet<DesignLang>>,
+    languages: HashMap<String, BTreeSet<DesignLang>>,
 }
 
-fn encargo(
+fn render_order(
     deck: &Deck,
     p: &PagePlan,
-    disenos: Option<(&AppState, &DeckDesigns)>,
-) -> AppResult<Encargo> {
-    let cartas: HashMap<&str, &DeckCard> = deck.cards.iter().map(|c| (c.id.as_str(), c)).collect();
-    let mut especificaciones = HashMap::new();
-    let mut por_casilla = HashMap::new();
-    let mut efectivos = HashMap::new();
-    let mut idiomas: HashMap<String, BTreeSet<DesignLang>> = HashMap::new();
-    let ninguna = CardEdits::default();
-    for (i, pagina) in p.pages.iter().enumerate() {
-        for (j, slot) in pagina.slots.iter().enumerate() {
+    designs: Option<(&AppState, &DeckDesigns)>,
+) -> AppResult<RenderOrder> {
+    let cards: HashMap<&str, &DeckCard> = deck.cards.iter().map(|c| (c.id.as_str(), c)).collect();
+    let mut specs = HashMap::new();
+    let mut by_slot = HashMap::new();
+    let mut effective_designs = HashMap::new();
+    let mut languages: HashMap<String, BTreeSet<DesignLang>> = HashMap::new();
+    let no_edits = CardEdits::default();
+    for (i, page) in p.pages.iter().enumerate() {
+        for (j, slot) in page.slots.iter().enumerate() {
             let Some(img) = &slot.image else { continue };
-            let carta = cartas.get(slot.card_id.as_str()).copied();
-            let ed = carta.map_or(&ninguna, |c| &c.edits);
+            let card = cards.get(slot.card_id.as_str()).copied();
+            let ed = card.map_or(&no_edits, |c| &c.edits);
             let mut spec = slot_spec(slot, img, ed, &deck.settings);
-            if let (Some((state, d)), Some(c)) = (disenos, carta) {
+            if let (Some((state, d)), Some(c)) = (designs, card) {
                 if let Some(r) = d.reference(state, c, slot)? {
                     // La carta diseñada sale del motor: sin retoques ni oscurecido.
                     spec.edits = CardEdits::default();
                     spec.edge = None;
                     if let Some(e) = d.effective.get(&c.id) {
-                        efectivos.insert(r.fingerprint.clone(), e.clone());
+                        effective_designs.insert(r.fingerprint.clone(), e.clone());
                     }
                     spec.design = Some(r);
                 }
             }
             let k = spec.key();
-            especificaciones.entry(k.clone()).or_insert(spec);
-            idiomas.entry(k.clone()).or_default().insert(slot.seal);
-            por_casilla.insert((i, j), k);
+            specs.entry(k.clone()).or_insert(spec);
+            languages.entry(k.clone()).or_default().insert(slot.seal);
+            by_slot.insert((i, j), k);
         }
     }
-    Ok(Encargo {
-        especificaciones,
-        por_casilla,
-        disenos: efectivos,
-        idiomas,
+    Ok(RenderOrder {
+        specs,
+        by_slot,
+        designs: effective_designs,
+        languages,
     })
 }
 
-fn huella_documento(p: &PagePlan, claves: &HashMap<(usize, usize), String>) -> String {
+fn document_fingerprint(p: &PagePlan, keys: &HashMap<(usize, usize), String>) -> String {
     let mut h = Sha256::new();
     h.update(serde_json::to_vec(p).unwrap_or_default());
-    let mut cs: Vec<_> = claves.iter().collect();
+    let mut cs: Vec<_> = keys.iter().collect();
     cs.sort();
     for (k, v) in cs {
         h.update(format!("{k:?}{v}").as_bytes());
@@ -149,14 +149,14 @@ fn huella_documento(p: &PagePlan, claves: &HashMap<(usize, usize), String>) -> S
 }
 
 /// Reparte las páginas en ficheros de `n` hojas.
-fn trozos(p: &PagePlan, n: Option<u32>) -> Vec<Vec<usize>> {
-    let por_hoja = |pg: &Page| pg.sheet;
+fn split_into_files(p: &PagePlan, n: Option<u32>) -> Vec<Vec<usize>> {
+    let sheet_of = |pg: &Page| pg.sheet;
     match n.filter(|n| *n > 0) {
         None => vec![(0..p.pages.len()).collect()],
         Some(n) => {
             let mut out: Vec<Vec<usize>> = Vec::new();
             for (i, pg) in p.pages.iter().enumerate() {
-                let t = (por_hoja(pg) / n) as usize;
+                let t = (sheet_of(pg) / n) as usize;
                 if out.len() <= t {
                     out.resize(t + 1, Vec::new());
                 }
@@ -167,17 +167,17 @@ fn trozos(p: &PagePlan, n: Option<u32>) -> Vec<Vec<usize>> {
     }
 }
 
-fn ruta_trozo(base: &Path, i: usize, total: usize) -> PathBuf {
+fn chunk_path(base: &Path, i: usize, total: usize) -> PathBuf {
     if total <= 1 {
         return base.to_path_buf();
     }
-    let tallo = base.file_stem().and_then(|s| s.to_str()).unwrap_or("deck");
-    base.with_file_name(format!("{tallo} ({}).pdf", i + 1))
+    let stem = base.file_stem().and_then(|s| s.to_str()).unwrap_or("deck");
+    base.with_file_name(format!("{stem} ({}).pdf", i + 1))
 }
 
 /// Una casilla de carta diseñada: el motor la pinta a la medida exacta del
 /// corte y a los PPP de la exportación; después, sangrado y codificación.
-fn render_diseno_para_pdf(
+fn render_design_for_pdf(
     state: &AppState,
     e: &EffectiveDesign,
     d: &DesignRef,
@@ -190,55 +190,54 @@ fn render_diseno_para_pdf(
 
 /// El trabajo entero (síncrono: se lanza en un hilo aparte). `lang_app` es el idioma de la
 /// línea del margen de cada hoja («Hecho con Tapete · No a la venta»).
-pub fn exportar(
+pub fn run_export(
     state: &AppState,
     deck: &Deck,
-    destino: &Path,
+    destination: &Path,
     lang_app: DesignLang,
-    cancelado: &AtomicBool,
-    progreso: &(dyn Fn(ExportPhase, u32, u32) + Sync),
+    cancelled: &AtomicBool,
+    progress: &(dyn Fn(ExportPhase, u32, u32) + Sync),
 ) -> AppResult<ExportResult> {
     let p = plan(deck)?;
-    let disenos = DeckDesigns::load(state, deck)?;
-    let enc = encargo(deck, &p, Some((state, &disenos)))?;
-    let total = enc.especificaciones.len() as u32;
-    let hechas = AtomicU32::new(0);
-    progreso(ExportPhase::Prepare, 0, total);
+    let designs = DeckDesigns::load(state, deck)?;
+    let order = render_order(deck, &p, Some((state, &designs)))?;
+    let total = order.specs.len() as u32;
+    let made = AtomicU32::new(0);
+    progress(ExportPhase::Prepare, 0, total);
 
     // 1. Preparar cada imagen distinta, en paralelo (como mucho 8 hilos).
-    let hilos = std::thread::available_parallelism()
+    let threads = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
         .min(8);
     let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(hilos)
+        .num_threads(threads)
         .build()
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    let lista: Vec<(&String, &RenderSpec)> = enc.especificaciones.iter().collect();
-    type Preparada = (String, Rendered, Vec<(DesignLang, Placement)>);
-    let preparadas: Vec<AppResult<Preparada>> = pool.install(|| {
-        lista
-            .par_iter()
+    let list: Vec<(&String, &RenderSpec)> = order.specs.iter().collect();
+    type PreparedImage = (String, Rendered, Vec<(DesignLang, Placement)>);
+    let prepared: Vec<AppResult<PreparedImage>> = pool.install(|| {
+        list.par_iter()
             .map(|(k, spec)| {
-                if cancelado.load(Ordering::SeqCst) {
+                if cancelled.load(Ordering::SeqCst) {
                     return Err(AppError::new(ErrorCode::Cancelled));
                 }
                 let r = match &spec.design {
                     Some(d) => {
-                        let e = enc.disenos.get(&d.fingerprint).ok_or_else(|| {
+                        let e = order.designs.get(&d.fingerprint).ok_or_else(|| {
                             AppError::new(ErrorCode::Internal).with("detalle", "diseño perdido")
                         })?;
-                        render_diseno_para_pdf(state, e, d, spec)?
+                        render_design_for_pdf(state, e, d, spec)?
                     }
                     None => render_for_pdf(state, spec)?,
                 };
                 // Dónde va el sello: mirando la carta ya preparada (sin su sangrado).
-                let langs: Vec<DesignLang> = enc
-                    .idiomas
+                let langs: Vec<DesignLang> = order
+                    .languages
                     .get(*k)
                     .map(|l| l.iter().copied().collect())
                     .unwrap_or_default();
-                let colocaciones = proxy_core::seal::placements(
+                let placements = proxy_core::seal::placements(
                     r.bytes(),
                     spec.card.width_mm,
                     spec.bleed_mm,
@@ -250,37 +249,37 @@ pub fn exportar(
                         proxy_core::seal::Origin::Custom
                     },
                 )?;
-                let n = hechas.fetch_add(1, Ordering::SeqCst) + 1;
-                progreso(ExportPhase::Prepare, n, total);
-                Ok(((*k).clone(), r, colocaciones))
+                let n = made.fetch_add(1, Ordering::SeqCst) + 1;
+                progress(ExportPhase::Prepare, n, total);
+                Ok(((*k).clone(), r, placements))
             })
             .collect()
     });
-    let mut imagenes: HashMap<String, Image> = HashMap::new();
-    let mut sellos: HashMap<(String, DesignLang), Placement> = HashMap::new();
-    for r in preparadas {
-        let (k, rendered, colocaciones) = r?;
-        for (lang, c) in colocaciones {
-            sellos.insert((k.clone(), lang), c);
+    let mut images: HashMap<String, Image> = HashMap::new();
+    let mut seals: HashMap<(String, DesignLang), Placement> = HashMap::new();
+    for r in prepared {
+        let (k, rendered, placements) = r?;
+        for (lang, c) in placements {
+            seals.insert((k.clone(), lang), c);
         }
-        let datos = Data::from(rendered.bytes().to_vec());
+        let data = Data::from(rendered.bytes().to_vec());
         let img = if rendered.is_jpeg() {
-            Image::from_jpeg(datos, true)
+            Image::from_jpeg(data, true)
         } else {
-            Image::from_png(datos, true)
+            Image::from_png(data, true)
         }
         .map_err(|e| AppError::new(ErrorCode::Pdf).with("detalle", e))?;
-        imagenes.insert(k, img);
+        images.insert(k, img);
     }
 
     // 2. Componer y escribir cada fichero.
-    let trozos = trozos(&p, deck.settings.split_every);
-    let id = huella_documento(&p, &enc.por_casilla);
-    let total_paginas = p.pages.len() as u32;
-    let mut paginas_hechas = 0u32;
-    let mut rutas = Vec::new();
+    let chunks = split_into_files(&p, deck.settings.split_every);
+    let id = document_fingerprint(&p, &order.by_slot);
+    let total_pages = p.pages.len() as u32;
+    let mut pages_done = 0u32;
+    let mut file_paths = Vec::new();
     let mut bytes = 0u64;
-    for (t, indices) in trozos.iter().enumerate() {
+    for (t, indices) in chunks.iter().enumerate() {
         let sub = PagePlan {
             pages: indices.iter().map(|&i| p.pages[i].clone()).collect(),
             ..p.clone()
@@ -293,26 +292,26 @@ pub fn exportar(
                 document_id: format!("{id}-{t}"),
                 sheet: Some(lang_app),
             },
-            |pagina, slot| {
+            |page, slot| {
                 let i = indices[sub
                     .pages
                     .iter()
-                    .position(|x| std::ptr::eq(x, pagina))
+                    .position(|x| std::ptr::eq(x, page))
                     .unwrap_or(0)];
                 let j = p.pages[i]
                     .slots
                     .iter()
                     .position(|s| s == slot)
                     .unwrap_or(usize::MAX);
-                let Some(k) = enc.por_casilla.get(&(i, j)) else {
+                let Some(k) = order.by_slot.get(&(i, j)) else {
                     return Ok(None);
                 };
-                Ok(imagenes.get(k).map(|img| SheetCell {
+                Ok(images.get(k).map(|img| SheetCell {
                     image: img.clone(),
                     // 🛑 El sello no se puede apagar: toda carta impresa lo lleva.
                     seal: Some(SlotSeal {
                         lang: slot.seal,
-                        placement: sellos.get(&(k.clone(), slot.seal)).copied().unwrap_or(
+                        placement: seals.get(&(k.clone(), slot.seal)).copied().unwrap_or(
                             Placement {
                                 spot: proxy_core::seal::SPOTS[0],
                                 background: proxy_core::seal::Backdrop::Pill,
@@ -322,23 +321,23 @@ pub fn exportar(
                 }))
             },
             |_| {
-                paginas_hechas += 1;
-                progreso(ExportPhase::Compose, paginas_hechas, total_paginas);
-                !cancelado.load(Ordering::SeqCst)
+                pages_done += 1;
+                progress(ExportPhase::Compose, pages_done, total_pages);
+                !cancelled.load(Ordering::SeqCst)
             },
         )?;
-        if cancelado.load(Ordering::SeqCst) {
+        if cancelled.load(Ordering::SeqCst) {
             return Err(AppError::new(ErrorCode::Cancelled));
         }
-        progreso(ExportPhase::Write, t as u32, trozos.len() as u32);
-        let ruta = ruta_trozo(destino, t, trozos.len());
-        escribir_atomico(&ruta, &pdf)?;
+        progress(ExportPhase::Write, t as u32, chunks.len() as u32);
+        let path = chunk_path(destination, t, chunks.len());
+        write_atomic(&path, &pdf)?;
         bytes += pdf.len() as u64;
-        rutas.push(ruta.to_string_lossy().to_string());
+        file_paths.push(path.to_string_lossy().to_string());
     }
     Ok(ExportResult {
-        paths: rutas,
-        pages: total_paginas,
+        paths: file_paths,
+        pages: total_pages,
         sheets: p.sheets,
         bytes,
     })
@@ -351,63 +350,63 @@ pub fn exportar(
 /// `en_zip` fuerza el ZIP aunque sea uno solo o el destino sea una ruta (el
 /// camino de la caché al compartir).
 #[allow(clippy::too_many_arguments)]
-fn exportar_en(
+fn export_into(
     app: &AppHandle,
     state: &AppState,
     deck: &Deck,
-    destino: &str,
-    en_zip: bool,
+    destination: &str,
+    as_zip: bool,
     lang_app: DesignLang,
-    cancelado: &AtomicBool,
-    progreso: &(dyn Fn(ExportPhase, u32, u32) + Sync),
+    cancelled: &AtomicBool,
+    progress: &(dyn Fn(ExportPhase, u32, u32) + Sync),
 ) -> AppResult<ExportResult> {
-    if !en_zip && !crate::fichero::es_uri(destino) {
-        return exportar(
+    if !as_zip && !crate::file_access::is_uri(destination) {
+        return run_export(
             state,
             deck,
-            Path::new(destino),
+            Path::new(destination),
             lang_app,
-            cancelado,
-            progreso,
+            cancelled,
+            progress,
         );
     }
-    let trabajo = crate::fichero::temporal(app, &format!("{}.pdf", nombre_de_pdf(&deck.name)))?;
-    let r = exportar(state, deck, trabajo.ruta(), lang_app, cancelado, progreso)?;
-    let a_copiar = if en_zip || r.paths.len() > 1 {
-        let zip = trabajo.ruta().with_file_name("pdf.zip");
-        zip_de_trozos(&r.paths, &zip)?;
+    let temp_file = crate::file_access::temporary(app, &format!("{}.pdf", pdf_name(&deck.name)))?;
+    let r = run_export(state, deck, temp_file.path(), lang_app, cancelled, progress)?;
+    let to_copy = if as_zip || r.paths.len() > 1 {
+        let zip = temp_file.path().with_file_name("pdf.zip");
+        zip_chunks(&r.paths, &zip)?;
         zip
     } else {
         PathBuf::from(r.paths.first().ok_or_else(|| {
             AppError::new(ErrorCode::Internal).with("detalle", "exportación sin ficheros")
         })?)
     };
-    crate::fichero::copiar_a(app, destino, &a_copiar)?;
+    crate::file_access::copy_to(app, destination, &to_copy)?;
     Ok(ExportResult {
-        paths: vec![destino.to_string()],
+        paths: vec![destination.to_string()],
         ..r
     })
 }
 
 /// El nombre base de los PDF de un deck.
-fn nombre_de_pdf(deck: &str) -> String {
-    crate::fichero::nombre_seguro(deck)
+fn pdf_name(deck: &str) -> String {
+    crate::file_access::safe_name(deck)
 }
 
 /// Los trozos de un PDF partido, en un ZIP (con el nombre de cada uno).
-fn zip_de_trozos(rutas: &[String], zip: &Path) -> AppResult<()> {
-    let lista: Vec<(String, PathBuf)> = rutas
+fn zip_chunks(file_paths: &[String], zip: &Path) -> AppResult<()> {
+    let list: Vec<(String, PathBuf)> = file_paths
         .iter()
         .map(|r| {
             let p = PathBuf::from(r);
-            let nombre = p
+            let name = p
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "deck.pdf".into());
-            (nombre, p)
+            (name, p)
         })
         .collect();
-    crate::fichero::zip_de_lista(&lista, zip)?;
+    crate::file_access::zip_list(&list, zip)?;
     Ok(())
 }
 
@@ -423,17 +422,17 @@ pub fn export_pdf(
     zip: Option<bool>,
     lang: Option<String>,
 ) -> u32 {
-    let en_zip = zip.unwrap_or(false);
+    let as_zip = zip.unwrap_or(false);
     // El idioma de la app, para la línea del margen de cada hoja (lo que no sea uno de los 15,
     // en inglés).
     let lang_app = proxy_core::seal::language(lang.as_deref());
-    let (job_id, cancelado) = state.jobs.alta();
+    let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn_blocking(move || {
-        let estado = app.state::<AppState>();
-        let _marca = estado.trabajo();
-        let emisor = app.clone();
-        let progreso = move |phase: ExportPhase, done: u32, total: u32| {
-            let _ = emisor.emit(
+        let app_state = app.state::<AppState>();
+        let _running = app_state.start_job();
+        let emitter = app.clone();
+        let progress = move |phase: ExportPhase, done: u32, total: u32| {
+            let _ = emitter.emit(
                 "export://progress",
                 ExportProgressEvent {
                     job_id,
@@ -445,12 +444,12 @@ pub fn export_pdf(
         };
         // Un pánico no puede dejar la pantalla esperando un final que no llega.
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            exportar_en(
-                &app, &estado, &deck, &path, en_zip, lang_app, &cancelado, &progreso,
+            export_into(
+                &app, &app_state, &deck, &path, as_zip, lang_app, &cancelled, &progress,
             )
         }))
         .unwrap_or_else(|_| Err(AppError::new(ErrorCode::Internal).with("detalle", "pánico")));
-        estado.jobs.baja(job_id);
+        app_state.jobs.unregister(job_id);
         let (result, error) = match r {
             Ok(x) => (Some(x), None),
             Err(e) => (None, Some(e)),
@@ -487,7 +486,7 @@ pub struct ExportEstimate {
 }
 
 /// Cuántos hilos preparan imágenes a la vez (los de `exportar`).
-fn hilos_de_exportacion() -> usize {
+fn export_threads() -> usize {
     std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
@@ -497,22 +496,22 @@ fn hilos_de_exportacion() -> usize {
 /// La memoria que hace falta para componer: todas las imágenes ya codificadas
 /// (el PDF las guarda enteras hasta escribirse) más, por hilo, la carta
 /// decodificada y sus copias de trabajo (RGBA, unas tres).
-fn memoria_necesaria(bytes: u64, ancho_px: u64, alto_px: u64, hilos: usize) -> u64 {
-    bytes + hilos as u64 * ancho_px * alto_px * 4 * 3
+fn required_memory(bytes: u64, width_px: u64, height_px: u64, threads: usize) -> u64 {
+    bytes + threads as u64 * width_px * height_px * 4 * 3
 }
 
 /// ¿Cabe con holgura en la memoria libre? Se pide que lo necesario no pase del
 /// 60 % de la libre: el sistema, la mesa y el resto de apps también la usan.
-fn cabe_en_memoria(necesaria: u64, libre: u64) -> bool {
-    libre == 0 || necesaria.saturating_mul(10) <= libre.saturating_mul(6)
+fn fits_in_memory(needed: u64, free: u64) -> bool {
+    free == 0 || needed.saturating_mul(10) <= free.saturating_mul(6)
 }
 
 /// La memoria libre del equipo, o 0 si no se sabe.
-fn memoria_libre() -> u64 {
-    let mut sistema = sysinfo::System::new();
-    sistema.refresh_memory();
-    match sistema.available_memory() {
-        0 => sistema.free_memory(),
+fn free_memory() -> u64 {
+    let mut system = sysinfo::System::new();
+    system.refresh_memory();
+    match system.available_memory() {
+        0 => system.free_memory(),
         n => n,
     }
 }
@@ -521,31 +520,26 @@ fn memoria_libre() -> u64 {
 #[tauri::command]
 pub fn export_estimate(deck: Deck) -> AppResult<ExportEstimate> {
     let p = plan(&deck)?;
-    let enc = encargo(&deck, &p, None)?;
+    let order = render_order(&deck, &p, None)?;
     let s: &PrintSettings = &deck.settings;
-    let por_imagen = bytes_per_image(
+    let per_image = bytes_per_image(
         s.card_size,
         s.quality.dpi(),
         s.bleed_mm,
         s.encoding.format,
         s.encoding.jpeg_quality,
     );
-    let bytes = por_imagen * enc.especificaciones.len() as u64;
+    let bytes = per_image * order.specs.len() as u64;
     let (w, h) = trim_px(s.card_size, Target::Dpi(s.quality.dpi()));
     let b = (s.bleed_mm / 25.4 * s.quality.dpi()).round() as u64 * 2;
-    let memory = memoria_necesaria(
-        bytes,
-        u64::from(w) + b,
-        u64::from(h) + b,
-        hilos_de_exportacion(),
-    );
+    let memory = required_memory(bytes, u64::from(w) + b, u64::from(h) + b, export_threads());
     Ok(ExportEstimate {
         bytes,
-        images: enc.especificaciones.len() as u32,
+        images: order.specs.len() as u32,
         pages: p.pages.len() as u32,
-        files: trozos(&p, s.split_every).len() as u32,
+        files: split_into_files(&p, s.split_every).len() as u32,
         memory,
-        low_memory: !cabe_en_memoria(memory, memoria_libre()),
+        low_memory: !fits_in_memory(memory, free_memory()),
     })
 }
 
@@ -558,10 +552,7 @@ pub struct CalibrationTextsInput {
 }
 
 /// El PDF de la hoja de calibración dúplex.
-fn hoja_de_calibracion(
-    settings: &PrintSettings,
-    texts: CalibrationTextsInput,
-) -> AppResult<Vec<u8>> {
+fn calibration_sheet(settings: &PrintSettings, texts: CalibrationTextsInput) -> AppResult<Vec<u8>> {
     Ok(calibration(
         settings,
         &CalibrationTexts {
@@ -580,13 +571,13 @@ pub fn export_calibration(
     path: String,
     texts: CalibrationTextsInput,
 ) -> AppResult<String> {
-    let pdf = hoja_de_calibracion(&settings, texts)?;
-    crate::fichero::escribir_bytes(&app, &path, &pdf)?;
+    let pdf = calibration_sheet(&settings, texts)?;
+    crate::file_access::write_bytes(&app, &path, &pdf)?;
     Ok(path)
 }
 
 /// Solo se abren ficheros que exporta la app (PDF y paquetes) y que existen.
-fn exportado(path: &str) -> AppResult<PathBuf> {
+fn exported_file(path: &str) -> AppResult<PathBuf> {
     let p = PathBuf::from(path);
     let ext = p
         .extension()
@@ -604,16 +595,16 @@ fn exportado(path: &str) -> AppResult<PathBuf> {
 /// elegir el visor.
 #[tauri::command]
 pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
-    if crate::fichero::es_uri(&path) || cfg!(target_os = "android") {
+    if crate::file_access::is_uri(&path) || cfg!(target_os = "android") {
         return tauri::async_runtime::spawn_blocking(move || {
-            let (camino, tipo) = crate::fichero::para_compartir(&app, &path)?;
-            crate::android::compartir(&app, &camino, tipo)
+            let (file_path, kind) = crate::file_access::for_sharing(&app, &path)?;
+            crate::android::share(&app, &file_path, kind)
         })
         .await
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
     }
     use tauri_plugin_opener::OpenerExt;
-    let p = exportado(&path)?;
+    let p = exported_file(&path)?;
     app.opener()
         .open_path(p.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
@@ -623,10 +614,10 @@ pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
 #[tauri::command]
 pub fn export_reveal(app: AppHandle, path: String) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    if crate::fichero::es_uri(&path) {
+    if crate::file_access::is_uri(&path) {
         return Err(AppError::new(ErrorCode::Unsupported).with("detalle", "content"));
     }
-    let p = exportado(&path)?;
+    let p = exported_file(&path)?;
     app.opener()
         .reveal_item_in_dir(p)
         .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
@@ -634,7 +625,7 @@ pub fn export_reveal(app: AppHandle, path: String) -> AppResult<()> {
 
 #[tauri::command]
 pub fn export_cancel(state: State<'_, AppState>, job_id: u32) -> bool {
-    state.jobs.cancelar(job_id)
+    state.jobs.cancel(job_id)
 }
 
 #[cfg(test)]
@@ -645,53 +636,53 @@ mod tests {
     use proxy_core::model::*;
 
     #[test]
-    fn la_memoria_necesaria_suma_las_imagenes_y_el_trabajo_de_cada_hilo() {
+    fn required_memory_adds_images_and_per_thread_work() {
         // 100 MB codificados y 8 hilos con una carta de 1500 × 2100 px.
-        let m = memoria_necesaria(100_000_000, 1500, 2100, 8);
+        let m = required_memory(100_000_000, 1500, 2100, 8);
         assert_eq!(m, 100_000_000 + 8 * 1500 * 2100 * 12);
         // Con holgura cabe; justo al 60 % de la libre, también; pasado, no.
-        assert!(cabe_en_memoria(600, 1000));
-        assert!(!cabe_en_memoria(601, 1000));
+        assert!(fits_in_memory(600, 1000));
+        assert!(!fits_in_memory(601, 1000));
         // Sin saber la memoria libre no se avisa por esto.
-        assert!(cabe_en_memoria(u64::MAX, 0));
+        assert!(fits_in_memory(u64::MAX, 0));
     }
 
     #[test]
-    fn un_deck_de_100_cartas_a_600_ppp_en_png_no_cabe_en_2_gb_y_a_300_si() {
-        let libre = 2u64 * 1024 * 1024 * 1024 * 6 / 10 / 2; // 2 GB, ya con el sistema encima
+    fn a_100_card_png_deck_at_600_ppi_exceeds_2gb_but_not_at_300() {
+        let free = 2u64 * 1024 * 1024 * 1024 * 6 / 10 / 2; // 2 GB, ya con el sistema encima
         let a600 = bytes_per_image(CardSize::MTG, 600.0, 0.0, ImageFormat::Png, 95) * 100;
         let (w, h) = trim_px(CardSize::MTG, Target::Dpi(600.0));
-        assert!(!cabe_en_memoria(
-            memoria_necesaria(a600, w.into(), h.into(), 8),
-            libre
+        assert!(!fits_in_memory(
+            required_memory(a600, w.into(), h.into(), 8),
+            free
         ));
         let a300 = bytes_per_image(CardSize::MTG, 300.0, 0.0, ImageFormat::Jpeg, 90) * 100;
         let (w, h) = trim_px(CardSize::MTG, Target::Dpi(300.0));
-        assert!(cabe_en_memoria(
-            memoria_necesaria(a300, w.into(), h.into(), 8),
-            libre
+        assert!(fits_in_memory(
+            required_memory(a300, w.into(), h.into(), 8),
+            free
         ));
     }
 
     #[test]
-    fn los_trozos_de_un_pdf_partido_van_en_un_zip() {
+    fn split_pdf_parts_go_into_a_zip() {
         let dir = tempfile::tempdir().unwrap();
-        let mut rutas = Vec::new();
+        let mut file_paths = Vec::new();
         for i in 1..=3 {
             let p = dir.path().join(format!("deck ({i}).pdf"));
             std::fs::write(&p, format!("pdf{i}")).unwrap();
-            rutas.push(p.to_string_lossy().into_owned());
+            file_paths.push(p.to_string_lossy().into_owned());
         }
         let zip = dir.path().join("pdf.zip");
-        zip_de_trozos(&rutas, &zip).unwrap();
+        zip_chunks(&file_paths, &zip).unwrap();
         let mut a = zip::ZipArchive::new(std::fs::File::open(&zip).unwrap()).unwrap();
-        let nombres: Vec<_> = (0..a.len())
+        let names: Vec<_> = (0..a.len())
             .map(|i| a.by_index(i).unwrap().name().unwrap().to_string())
             .collect();
-        assert_eq!(nombres, ["deck (1).pdf", "deck (2).pdf", "deck (3).pdf"]);
+        assert_eq!(names, ["deck (1).pdf", "deck (2).pdf", "deck (3).pdf"]);
     }
 
-    fn estado() -> (tempfile::TempDir, AppState) {
+    fn current_state() -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();
         let s = AppState::open(Paths {
             data: dir.path().join("data"),
@@ -701,12 +692,12 @@ mod tests {
         (dir, s)
     }
 
-    fn deck(s: &AppState, n: usize, ajustes: PrintSettings) -> Deck {
+    fn deck(s: &AppState, n: usize, print_settings: PrintSettings) -> Deck {
         let img: FaceImage = s
             .blobs
             .put_bytes(&s.db, &png(63, 88, 9), ImageOrigin::Upload)
             .unwrap();
-        let reverso = s.blobs.generic_back(&s.db).unwrap();
+        let back_image = s.blobs.generic_back(&s.db).unwrap();
         Deck {
             id: "d".into(),
             name: "Prueba".into(),
@@ -727,15 +718,15 @@ mod tests {
                     mark: None,
                 })
                 .collect(),
-            settings: ajustes,
-            default_back: Some(reverso),
+            settings: print_settings,
+            default_back: Some(back_image),
             schema_version: DECK_SCHEMA_VERSION,
         }
     }
 
     #[test]
-    fn exportar_veinte_cartas_en_duplex() {
-        let (dir, s) = estado();
+    fn export_twenty_cards_in_duplex() {
+        let (dir, s) = current_state();
         let d = deck(
             &s,
             20,
@@ -745,37 +736,37 @@ mod tests {
                 ..Default::default()
             },
         );
-        let destino = dir.path().join("salida.pdf");
-        let pasos = std::sync::Mutex::new(Vec::new());
-        let r = exportar(
+        let destination = dir.path().join("salida.pdf");
+        let steps = std::sync::Mutex::new(Vec::new());
+        let r = run_export(
             &s,
             &d,
-            &destino,
+            &destination,
             DesignLang::Es,
             &AtomicBool::new(false),
-            &|f, a, b| pasos.lock().unwrap().push((f, a, b)),
+            &|f, a, b| steps.lock().unwrap().push((f, a, b)),
         )
         .unwrap();
         assert_eq!(r.pages, 6);
         assert_eq!(r.sheets, 3);
-        assert!(destino.exists());
-        let doc = lopdf::Document::load(&destino).unwrap();
+        assert!(destination.exists());
+        let doc = lopdf::Document::load(&destination).unwrap();
         assert_eq!(doc.get_pages().len(), 6);
         // 🛑 El sello no se puede apagar: cada carta, frente y dorso, lleva el suyo (texto
         // encima) y cada hoja su línea del margen.
         let p = plan(&d).unwrap();
-        for ((_, id), pagina) in doc.get_pages().into_iter().zip(&p.pages) {
-            let textos = lopdf::content::Content::decode(&doc.get_page_content(id))
+        for ((_, id), page) in doc.get_pages().into_iter().zip(&p.pages) {
+            let texts = lopdf::content::Content::decode(&doc.get_page_content(id))
                 .unwrap()
                 .operations
                 .iter()
                 .filter(|o| o.operator == "BT")
                 .count();
-            assert_eq!(textos, pagina.slots.len() + 1);
+            assert_eq!(texts, page.slots.len() + 1);
         }
         assert!(doc.extract_text(&[1]).unwrap().contains("Tapete"));
-        let pasos = pasos.into_inner().unwrap();
-        let prep: Vec<_> = pasos
+        let steps = steps.into_inner().unwrap();
+        let prep: Vec<_> = steps
             .iter()
             .filter(|p| p.0 == ExportPhase::Prepare)
             .collect();
@@ -785,29 +776,29 @@ mod tests {
             "frente y reverso: dos imágenes distintas"
         );
         // Lo mismo dos veces, mismos bytes.
-        let otro = dir.path().join("otra.pdf");
-        exportar(
+        let other = dir.path().join("otra.pdf");
+        run_export(
             &s,
             &d,
-            &otro,
+            &other,
             DesignLang::Es,
             &AtomicBool::new(false),
             &|_, _, _| {},
         )
         .unwrap();
         assert_eq!(
-            std::fs::read(&destino).unwrap(),
-            std::fs::read(&otro).unwrap()
+            std::fs::read(&destination).unwrap(),
+            std::fs::read(&other).unwrap()
         );
     }
 
     /// Tres cartas diseñadas: el PDF las pinta desde el diseño, a la medida
     /// exacta del corte y a los PPP pedidos, y siempre igual.
     #[test]
-    fn exportar_cartas_disenadas() {
+    fn export_designed_cards() {
         use proxy_core::design::model::{ByLang, CardData, FaceData};
-        let (dir, s) = estado();
-        for (ppp, calidad, ancho) in [
+        let (dir, s) = current_state();
+        for (ppi, quality, width) in [
             (600, Quality::Dpi600, 1488i64),
             (900, Quality::Dpi900, 2232),
         ] {
@@ -815,12 +806,12 @@ mod tests {
                 &s,
                 3,
                 PrintSettings {
-                    quality: calidad,
+                    quality,
                     ..Default::default()
                 },
             );
             for (i, c) in d.cards.iter_mut().enumerate() {
-                let datos = CardData {
+                let data = CardData {
                     scryfall_id: format!("x{i}"),
                     layout: "normal".into(),
                     rarity: "rare".into(),
@@ -843,14 +834,14 @@ mod tests {
                     }],
                     ..CardData::default()
                 };
-                c.design = Some(crate::diseno::draft::assemble_draft(c, datos, None, &[]).design);
+                c.design = Some(crate::design::draft::assemble_draft(c, data, None, &[]).design);
             }
-            let destino = dir.path().join(format!("disenadas-{ppp}.pdf"));
+            let destination = dir.path().join(format!("disenadas-{ppi}.pdf"));
             let n = std::sync::Mutex::new(0);
-            exportar(
+            run_export(
                 &s,
                 &d,
-                &destino,
+                &destination,
                 DesignLang::Es,
                 &AtomicBool::new(false),
                 &|f, _, b| {
@@ -861,8 +852,8 @@ mod tests {
             )
             .unwrap();
             assert_eq!(*n.lock().unwrap(), 3, "una imagen por diseño");
-            let doc = lopdf::Document::load(&destino).unwrap();
-            let anchos: Vec<i64> = doc
+            let doc = lopdf::Document::load(&destination).unwrap();
+            let widths: Vec<i64> = doc
                 .objects
                 .values()
                 .filter_map(|o| o.as_stream().ok())
@@ -871,20 +862,20 @@ mod tests {
                 })
                 .filter_map(|st| st.dict.get(b"Width").and_then(|v| v.as_i64()).ok())
                 .collect();
-            assert!(anchos.contains(&ancho), "{ppp} PPP: {anchos:?}");
-            let otro = dir.path().join(format!("otra-{ppp}.pdf"));
-            exportar(
+            assert!(widths.contains(&width), "{ppi} PPP: {widths:?}");
+            let other = dir.path().join(format!("otra-{ppi}.pdf"));
+            run_export(
                 &s,
                 &d,
-                &otro,
+                &other,
                 DesignLang::Es,
                 &AtomicBool::new(false),
                 &|_, _, _| {},
             )
             .unwrap();
             assert_eq!(
-                std::fs::read(&destino).unwrap(),
-                std::fs::read(&otro).unwrap()
+                std::fs::read(&destination).unwrap(),
+                std::fs::read(&other).unwrap()
             );
         }
     }
@@ -892,10 +883,10 @@ mod tests {
     /// Una transformable diseñada en dúplex: la casilla de delante pinta la
     /// cara 0 y la de detrás (en la hoja de dorsos) la cara 1.
     #[test]
-    fn una_dfc_disenada_sale_con_cada_cara_en_su_sitio() {
+    fn a_designed_dfc_puts_each_face_in_place() {
         use proxy_core::design::model::{CardData, DesignLang};
         use proxy_core::layout::SlotFace;
-        let (dir, s) = estado();
+        let (dir, s) = current_state();
         let mut d = deck(
             &s,
             1,
@@ -905,39 +896,39 @@ mod tests {
                 ..Default::default()
             },
         );
-        let datos: CardData = serde_json::from_str(include_str!(
+        let data: CardData = serde_json::from_str(include_str!(
             "../../crates/proxy-core/tests/dorados/layouts/datos/transform.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();
-        let diseno = crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design;
-        d.cards[0] = crate::diseno::preview::apply(&s, &c, &diseno, DesignLang::Es).unwrap();
+        let design = crate::design::draft::assemble_draft(&c, data, None, &[]).design;
+        d.cards[0] = crate::design::preview::apply(&s, &c, &design, DesignLang::Es).unwrap();
         assert!(matches!(d.cards[0].back, BackSpec::Dfc { .. }));
         let p = plan(&d).unwrap();
-        let disenos = DeckDesigns::load(&s, &d).unwrap();
-        let enc = encargo(&d, &p, Some((&s, &disenos))).unwrap();
-        let mut caras = Vec::new();
-        for (i, pagina) in p.pages.iter().enumerate() {
-            for (j, slot) in pagina.slots.iter().enumerate() {
-                let Some(k) = enc.por_casilla.get(&(i, j)) else {
+        let designs = DeckDesigns::load(&s, &d).unwrap();
+        let order = render_order(&d, &p, Some((&s, &designs))).unwrap();
+        let mut faces = Vec::new();
+        for (i, page) in p.pages.iter().enumerate() {
+            for (j, slot) in page.slots.iter().enumerate() {
+                let Some(k) = order.by_slot.get(&(i, j)) else {
                     continue;
                 };
-                let cara = enc.especificaciones[k].design.as_ref().map(|r| r.face);
-                caras.push((slot.face, cara));
+                let face = order.specs[k].design.as_ref().map(|r| r.face);
+                faces.push((slot.face, face));
             }
         }
-        assert!(caras.contains(&(SlotFace::Front, Some(0))), "{caras:?}");
+        assert!(faces.contains(&(SlotFace::Front, Some(0))), "{faces:?}");
         assert!(
-            caras
+            faces
                 .iter()
                 .any(|(f, c)| *f != SlotFace::Front && *c == Some(1)),
-            "{caras:?}"
+            "{faces:?}"
         );
-        let destino = dir.path().join("dfc.pdf");
-        let r = exportar(
+        let destination = dir.path().join("dfc.pdf");
+        let r = run_export(
             &s,
             &d,
-            &destino,
+            &destination,
             DesignLang::Es,
             &AtomicBool::new(false),
             &|_, _, _| {},
@@ -949,9 +940,9 @@ mod tests {
     /// Un plano diseñado va en su hoja al final y sale a 88,9 × 127 mm:
     /// a 300 PPP, una imagen de 1050 × 1500.
     #[test]
-    fn un_plano_disenado_sale_grande_en_su_hoja() {
+    fn a_designed_plane_prints_large_on_its_sheet() {
         use proxy_core::design::model::{CardData, DesignLang};
-        let (dir, s) = estado();
+        let (dir, s) = current_state();
         let mut d = deck(
             &s,
             2,
@@ -960,28 +951,28 @@ mod tests {
                 ..Default::default()
             },
         );
-        let datos: CardData = serde_json::from_str(include_str!(
+        let data: CardData = serde_json::from_str(include_str!(
             "../../crates/proxy-core/tests/dorados/layouts/datos/plano.json"
         ))
         .unwrap();
         let c = d.cards[0].clone();
-        let diseno = crate::diseno::draft::assemble_draft(&c, datos, None, &[]).design;
-        d.cards[0] = crate::diseno::preview::apply(&s, &c, &diseno, DesignLang::Es).unwrap();
+        let design = crate::design::draft::assemble_draft(&c, data, None, &[]).design;
+        d.cards[0] = crate::design::preview::apply(&s, &c, &design, DesignLang::Es).unwrap();
         let p = plan(&d).unwrap();
         assert_eq!(p.pages.len(), 2, "una hoja normal y una de planos");
         assert!(p.pages[1].big && p.pages[1].slots[0].card_id == d.cards[0].id);
-        let destino = dir.path().join("plano.pdf");
-        exportar(
+        let destination = dir.path().join("plano.pdf");
+        run_export(
             &s,
             &d,
-            &destino,
+            &destination,
             DesignLang::Es,
             &AtomicBool::new(false),
             &|_, _, _| {},
         )
         .unwrap();
-        let doc = lopdf::Document::load(&destino).unwrap();
-        let medidas: Vec<(i64, i64)> = doc
+        let doc = lopdf::Document::load(&destination).unwrap();
+        let measures: Vec<(i64, i64)> = doc
             .objects
             .values()
             .filter_map(|o| o.as_stream().ok())
@@ -995,12 +986,12 @@ mod tests {
                 ))
             })
             .collect();
-        assert!(medidas.contains(&(1050, 1500)), "{medidas:?}");
+        assert!(measures.contains(&(1050, 1500)), "{measures:?}");
     }
 
     #[test]
-    fn cancelar_no_toca_el_destino() {
-        let (dir, s) = estado();
+    fn cancelling_leaves_destination_untouched() {
+        let (dir, s) = current_state();
         let d = deck(
             &s,
             4,
@@ -1009,24 +1000,24 @@ mod tests {
                 ..Default::default()
             },
         );
-        let destino = dir.path().join("salida.pdf");
-        std::fs::write(&destino, b"anterior").unwrap();
-        let e = exportar(
+        let destination = dir.path().join("salida.pdf");
+        std::fs::write(&destination, b"anterior").unwrap();
+        let e = run_export(
             &s,
             &d,
-            &destino,
+            &destination,
             DesignLang::Es,
             &AtomicBool::new(true),
             &|_, _, _| {},
         )
         .unwrap_err();
         assert_eq!(e.code, ErrorCode::Cancelled);
-        assert_eq!(std::fs::read(&destino).unwrap(), b"anterior");
+        assert_eq!(std::fs::read(&destination).unwrap(), b"anterior");
     }
 
     #[test]
-    fn partir_cada_dos_hojas() {
-        let (dir, s) = estado();
+    fn split_every_two_sheets() {
+        let (dir, s) = current_state();
         let d = deck(
             &s,
             30,
@@ -1036,7 +1027,7 @@ mod tests {
                 ..Default::default()
             },
         );
-        let r = exportar(
+        let r = run_export(
             &s,
             &d,
             &dir.path().join("mazo.pdf"),
@@ -1057,8 +1048,8 @@ mod tests {
     }
 
     #[test]
-    fn la_estimacion_cuenta_imagenes_distintas() {
-        let (_dir, s) = estado();
+    fn estimate_counts_distinct_images() {
+        let (_dir, s) = current_state();
         let d = deck(&s, 9, PrintSettings::default());
         let e = export_estimate(d).unwrap();
         assert_eq!(e.images, 1);
@@ -1066,10 +1057,10 @@ mod tests {
     }
 
     #[test]
-    fn la_hoja_de_calibracion_se_escribe() {
+    fn calibration_sheet_is_written() {
         let dir = tempfile::tempdir().unwrap();
-        let ruta = dir.path().join("cal.pdf");
-        let pdf = hoja_de_calibracion(
+        let path = dir.path().join("cal.pdf");
+        let pdf = calibration_sheet(
             &PrintSettings::default(),
             CalibrationTextsInput {
                 title: "c".into(),
@@ -1077,8 +1068,8 @@ mod tests {
             },
         )
         .unwrap();
-        escribir_atomico(&ruta, &pdf).unwrap();
-        assert_eq!(lopdf::Document::load(&ruta).unwrap().get_pages().len(), 2);
+        write_atomic(&path, &pdf).unwrap();
+        assert_eq!(lopdf::Document::load(&path).unwrap().get_pages().len(), 2);
     }
 
     /// De punta a punta con Scryfall de verdad: resolver una lista y exportarla.
@@ -1086,22 +1077,22 @@ mod tests {
     /// (deja el PDF en `$PB_PDF_DE_PRUEBA` o en el temporal del sistema).
     #[tokio::test(flavor = "multi_thread")]
     #[ignore]
-    async fn de_punta_a_punta() {
+    async fn end_to_end() {
         use crate::scryfall::resolve::{resolve, Guardar, ImagePolicy, ResolveOptions};
         struct G<'a>(&'a AppState);
         impl Guardar for G<'_> {
-            fn guardar(&self, b: &[u8], o: ImageOrigin) -> AppResult<FaceImage> {
+            fn save(&self, b: &[u8], o: ImageOrigin) -> AppResult<FaceImage> {
                 self.0.blobs.put_bytes(&self.0.db, b, o)
             }
         }
-        let (_dir, s) = estado();
-        let lista = proxy_core::decklist::parse(
+        let (_dir, s) = current_state();
+        let list = proxy_core::decklist::parse(
             "1 Sol Ring (CMM) 410\n2 Serra Ascendant\n1 The One Ring\n1 Delver of Secrets\n1 Lightning Bolt\n1 Counterspell\n1 Llanowar Elves\n1 Swords to Plowshares\n1 Dark Ritual\n1 Giant Growth",
         );
         let r = resolve(
             s.scryfall.as_ref(),
             &G(&s),
-            &lista,
+            &list,
             &ResolveOptions {
                 lang: "en".into(),
                 image_policy: ImagePolicy::WithImage,
@@ -1112,29 +1103,29 @@ mod tests {
         )
         .await
         .unwrap();
-        let reverso = s.blobs.generic_back(&s.db).unwrap();
-        let mut ajustes = PrintSettings {
+        let back_image = s.blobs.generic_back(&s.db).unwrap();
+        let mut print_settings = PrintSettings {
             duplex: Duplex::LongEdge,
             ..Default::default()
         };
-        ajustes.cut_guides.enabled = true;
+        print_settings.cut_guides.enabled = true;
         let d = Deck {
             id: "e2e".into(),
             name: "De punta a punta".into(),
             decklist_text: String::new(),
             cards: r.cards,
-            settings: ajustes,
-            default_back: Some(reverso),
+            settings: print_settings,
+            default_back: Some(back_image),
             schema_version: DECK_SCHEMA_VERSION,
         };
-        let destino = std::env::var("PB_PDF_DE_PRUEBA")
+        let destination = std::env::var("PB_PDF_DE_PRUEBA")
             .map(PathBuf::from)
             .unwrap_or_else(|_| std::env::temp_dir().join("proxy-builder-e2e.pdf"));
         let t = std::time::Instant::now();
-        let res = exportar(
+        let res = run_export(
             &s,
             &d,
-            &destino,
+            &destination,
             DesignLang::Es,
             &AtomicBool::new(false),
             &|_, _, _| {},

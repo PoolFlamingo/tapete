@@ -136,7 +136,7 @@ impl AppState {
         }
         let r = render(&bytes, &spec)?;
         let out = r.bytes().to_vec();
-        let _ = crate::store::blobs::escribir_atomico(&path, &out);
+        let _ = crate::store::blobs::write_atomic(&path, &out);
         Ok(out)
     }
 }

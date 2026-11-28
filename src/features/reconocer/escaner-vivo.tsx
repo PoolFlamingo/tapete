@@ -12,8 +12,8 @@
 import { Channel } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { EstadoEscaner } from "@/bindings/EstadoEscaner";
 import type { Point } from "@/bindings/Point";
+import type { ScannerState } from "@/bindings/ScannerState";
 import { BarraSuperior } from "@/components/barra-superior";
 import { Icono } from "@/components/icono";
 import { useLang } from "@/components/language-provider";
@@ -36,7 +36,7 @@ export function EscanerVivo() {
 	return createPortal(<Contenido />, document.body);
 }
 
-type Viendo = Extract<EstadoEscaner, { tipo: "viendo" }>;
+type Viendo = Extract<ScannerState, { tipo: "viendo" }>;
 
 /** Sale del escáner: con algo en la bandeja, al diálogo (no se pierde); si no, cierra. */
 function salir() {
@@ -65,7 +65,7 @@ function Contenido() {
 		const html = document.documentElement;
 		html.dataset.escaner = "";
 		let vivo = true;
-		const canal = new Channel<EstadoEscaner>();
+		const canal = new Channel<ScannerState>();
 		canal.onmessage = (m) => {
 			if (!vivo) return;
 			if (m.tipo === "viendo") {

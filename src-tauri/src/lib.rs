@@ -7,57 +7,57 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
-pub mod abrir;
-pub mod actualizar;
-pub mod amigos;
 pub mod android;
+pub mod app_icon;
 pub mod archidekt;
-pub mod biblioteca;
-pub mod ciclo;
 pub mod commands;
-pub mod diseno;
-pub mod enlace;
+pub mod deep_link;
+pub mod design;
 pub mod error;
-pub mod fichero;
-pub mod fuentes;
-pub mod icono;
-pub mod iconos;
+pub mod file_access;
+pub mod friends;
+pub mod icons;
 pub mod jobs;
-pub mod mesa;
+pub mod library;
+pub mod lifecycle;
+pub mod logging;
+pub mod net;
 pub mod ocr;
-pub mod optimizar;
-pub mod originales;
+pub mod open_file;
+pub mod optimize;
+pub mod originals;
 pub mod package;
-pub mod pasar;
 pub mod protocol;
-pub mod reconocer;
-pub mod red;
-pub mod registro;
+pub mod recognize;
 pub mod render;
 pub mod scryfall;
+pub mod sources;
 pub mod state;
 pub mod store;
-pub mod temas;
+pub mod table;
+pub mod themes;
 pub mod tls;
+pub mod transfer;
+pub mod updater;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // `PB_PERFIL` (solo en debug): varias instancias con sus propios datos.
-    let perfil = red::profile::current();
+    let profile = net::profile::current();
     // Una sola instancia: un enlace `proxybuilder://` abre la primera y se
     // lo pasa. Va la primera (lo pide el plugin) y no con `PB_PERFIL`, que
     // existe justo para abrir varias a la vez.
     #[cfg(desktop)]
-    let constructor = if perfil.is_none() {
+    let builder = if profile.is_none() {
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, argv, _| {
-            enlace::recibir(app, argv);
+            deep_link::receive(app, argv);
         }))
     } else {
         tauri::Builder::default()
     };
     #[cfg(not(desktop))]
-    let constructor = tauri::Builder::default();
-    let constructor = constructor
+    let builder = tauri::Builder::default();
+    let builder = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         // Los avisos de mensajes nuevos de amigos (`amigos/avisar.rs`).
@@ -66,28 +66,28 @@ pub fn run() {
         // de Android): sin permisos `fs:` en las capacidades.
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(actualizar::Actualizador::default());
+        .manage(updater::AppUpdater::default());
 
     // Lo que solo hace Android (compartir, instalar un APK, pantalla encendida y
     // completa, MulticastLock, abrir ficheros): el plugin propio, solo en móvil.
     #[cfg(mobile)]
-    let constructor = constructor.plugin(tauri_plugin_android_extra::init());
+    let builder = builder.plugin(tauri_plugin_android_extra::init());
 
     // Leer el QR de «Recibir un deck» con la cámara (`src/lib/escaner.ts`),
     // solo en móvil.
     #[cfg(mobile)]
-    let constructor = constructor.plugin(tauri_plugin_barcode_scanner::init());
+    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
 
     // Los enlaces `proxybuilder://unirse/<código>` (`enlace.rs`).
-    let constructor = constructor.plugin(tauri_plugin_deep_link::init());
+    let builder = builder.plugin(tauri_plugin_deep_link::init());
 
     // La ventana arranca oculta (sin el destello blanco del primer
     // fotograma) y la enseña la pantalla cuando ya está pintada: el estado
     // guardado no debe enseñarla antes. Con perfil, sin estado guardado (las
     // instancias se pisarían la posición).
     #[cfg(desktop)]
-    let constructor = if perfil.is_none() {
-        constructor.plugin(
+    let builder = if profile.is_none() {
+        builder.plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::all()
@@ -96,7 +96,7 @@ pub fn run() {
                 .build(),
         )
     } else {
-        constructor
+        builder
     };
 
     // En cuanto la página ha cargado, la ventana se enseña (con su fondo
@@ -104,35 +104,35 @@ pub fn run() {
     // WebKitGTK no da fotogramas (`requestAnimationFrame`) a una ventana
     // oculta, y entonces solo salía a los 3 segundos.
     #[cfg(desktop)]
-    let constructor = constructor.on_page_load(|webview, payload| {
+    let builder = builder.on_page_load(|webview, payload| {
         if payload.event() == tauri::webview::PageLoadEvent::Finished {
             let _ = webview.window().show();
         }
     });
 
     // El protocolo de imágenes: la vista previa pide aquí cada miniatura.
-    let constructor =
-        constructor.register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handler);
+    let builder =
+        builder.register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handler);
 
-    let resultado = constructor
-        .on_window_event(ciclo::evento)
+    let outcome = builder
+        .on_window_event(lifecycle::on_window_event)
         .setup(move |app| {
             use tauri::Manager;
-            let rutas = app.path();
-            let p = perfil.as_deref();
+            let file_paths = app.path();
+            let p = profile.as_deref();
             let paths = state::Paths {
-                data: red::profile::folder(&rutas.app_data_dir()?, p),
-                cache: red::profile::folder(&rutas.app_cache_dir()?, p),
+                data: net::profile::folder(&file_paths.app_data_dir()?, p),
+                cache: net::profile::folder(&file_paths.app_cache_dir()?, p),
             };
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 let h = app.handle().clone();
                 app.deep_link().on_open_url(move |e| {
-                    enlace::recibir(&h, e.urls().iter().map(|u| u.as_str().to_owned()));
+                    deep_link::receive(&h, e.urls().iter().map(|u| u.as_str().to_owned()));
                 });
                 // El que abrió la app, si la abrió un enlace.
                 if let Ok(Some(urls)) = app.deep_link().get_current() {
-                    enlace::recibir(app.handle(), urls.iter().map(|u| u.as_str().to_owned()));
+                    deep_link::receive(app.handle(), urls.iter().map(|u| u.as_str().to_owned()));
                 }
                 // AppImage y las pruebas (`pnpm tauri dev`) no pasan por un
                 // instalador que registre el esquema: se registra aquí. En
@@ -142,42 +142,42 @@ pub fn run() {
                     tracing::warn!("no se pudo registrar proxybuilder://: {e}");
                 }
             }
-            registro::iniciar(&red::profile::folder(&rutas.app_log_dir()?, p));
+            logging::initialize(&net::profile::folder(&file_paths.app_log_dir()?, p));
             // Los `.pbdeck` que otras apps abren con esta (solo Android).
             #[cfg(target_os = "android")]
-            abrir::escuchar(app.handle());
-            crear_ventana(app, p, &paths.cache)?;
-            let cofre = android::cofre(app.handle());
-            let estado =
-                state::AppState::open_con(paths, cofre.as_deref()).map_err(|e| e.to_string())?;
+            open_file::listen(app.handle());
+            create_window(app, p, &paths.cache)?;
+            let cofre = android::vault(app.handle());
+            let app_state =
+                state::AppState::open_with(paths, cofre.as_deref()).map_err(|e| e.to_string())?;
             // El icono de la ventana con el color del tema que había al cerrar.
-            icono::apply_at_startup(app.handle(), &estado);
-            app.manage(estado);
+            app_icon::apply_at_startup(app.handle(), &app_state);
+            app.manage(app_state);
             // Amigos y mensajes: solo si la persona aceptó usar el servidor (D0).
-            amigos::sync_now::start(app.handle().clone());
+            friends::sync_now::start(app.handle().clone());
             // Las partidas que terminan se guardan en el historial (Fase H).
             let h = app.handle().clone();
-            mesa::history::install(move |p| {
-                let estado = h.state::<state::AppState>();
-                if let Err(e) = store::partidas::guardar(&estado.db, &p) {
+            table::history::install(move |p| {
+                let app_state = h.state::<state::AppState>();
+                if let Err(e) = store::games::save(&app_state.db, &p) {
                     tracing::warn!(codigo = ?e.code, "no se pudo guardar la partida en el historial");
                     return;
                 }
                 // Las imágenes de su repetición, aparte de la caché (sin parar la mesa).
                 let h2 = h.clone();
                 std::thread::spawn(move || {
-                    mesa::images::save_for_history(
+                    table::images::save_for_history(
                         &h2.state::<state::AppState>(),
-                        &p.imagenes,
+                        &p.images,
                     );
                 });
             });
             // Los marcos «Original» que pida esta versión y aún no estén.
             let app1 = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                diseno::original::complete(&app1.state::<state::AppState>()).await;
+                design::original::complete(&app1.state::<state::AppState>()).await;
                 // Y los packs descargables ya bajados, a la versión de esta app.
-                diseno::downloadable_packs::complete(&app1.state::<state::AppState>()).await;
+                design::downloadable_packs::complete(&app1.state::<state::AppState>()).await;
             });
             // Por si la página no llega a cargar: a los 3 segundos, se enseña
             // igual.
@@ -193,42 +193,42 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::sistema::ping,
-            commands::sistema::app_icono,
-            commands::amigos::friends_state,
-            commands::amigos::friends_qr,
-            commands::amigos::friends_enable,
-            commands::amigos::friends_disable,
-            commands::amigos::friends_sync,
-            commands::amigos::friends_request,
-            commands::amigos::friends_respond,
-            commands::amigos::friends_remove,
-            commands::amigos::friends_block,
-            commands::amigos::friends_report,
-            commands::amigos::friends_new_code,
-            commands::amigos::friends_send,
-            commands::amigos::friends_invite,
-            commands::amigos::friends_retry,
-            commands::amigos::friends_conversation,
-            commands::amigos::friends_mark_read,
-            commands::amigos::friends_verify,
-            commands::amigos::friends_pace,
-            commands::amigos::friends_personal,
-            commands::amigos::friends_typing,
-            commands::amigos::friends_texts,
-            commands::amigos::friends_privacy,
-            commands::carpetas::carpeta_recordar,
-            commands::carpetas::carpeta_inicial,
-            commands::sistema::ping_error,
-            commands::sistema::app_plataforma,
-            commands::sistema::app_salir,
-            commands::sistema::app_pantalla_completa,
-            commands::sistema::app_compartir_texto,
-            commands::actualizar::update_status,
-            commands::actualizar::update_check,
-            commands::actualizar::update_download,
-            commands::actualizar::update_install,
-            commands::actualizar::update_open_release,
+            commands::system::ping,
+            commands::system::app_icon,
+            commands::friends::friends_state,
+            commands::friends::friends_qr,
+            commands::friends::friends_enable,
+            commands::friends::friends_disable,
+            commands::friends::friends_sync,
+            commands::friends::friends_request,
+            commands::friends::friends_respond,
+            commands::friends::friends_remove,
+            commands::friends::friends_block,
+            commands::friends::friends_report,
+            commands::friends::friends_new_code,
+            commands::friends::friends_send,
+            commands::friends::friends_invite,
+            commands::friends::friends_retry,
+            commands::friends::friends_conversation,
+            commands::friends::friends_mark_read,
+            commands::friends::friends_verify,
+            commands::friends::friends_pace,
+            commands::friends::friends_personal,
+            commands::friends::friends_typing,
+            commands::friends::friends_texts,
+            commands::friends::friends_privacy,
+            commands::folders::folder_remember,
+            commands::folders::folder_initial,
+            commands::system::ping_error,
+            commands::system::app_platform,
+            commands::system::app_exit,
+            commands::system::app_fullscreen,
+            commands::system::app_share_text,
+            commands::updater::update_status,
+            commands::updater::update_check,
+            commands::updater::update_download,
+            commands::updater::update_install,
+            commands::updater::update_open_release,
             commands::decklist::parse_decklist,
             commands::decklist::deck_list_text,
             commands::decklist::deck_list_save,
@@ -257,9 +257,9 @@ pub fn run() {
             commands::library::blob_import_files,
             commands::library::blob_generic_back,
             commands::library::blob_gc,
-            commands::library::optimizar_decks,
-            commands::library::optimizar_estimar,
-            commands::library::optimizar_lanzar,
+            commands::library::optimize_decks,
+            commands::library::optimize_estimate,
+            commands::library::optimize_start,
             commands::library::app_setting_get,
             commands::library::app_setting_set,
             commands::cards::resolve_decklist,
@@ -268,14 +268,14 @@ pub fn run() {
             commands::cards::card_search,
             commands::cards::card_prints,
             commands::cards::card_fetch,
-            commands::cards::card_fetch_externa,
+            commands::cards::card_fetch_external,
             commands::cards::deck_tokens_detect,
             commands::cards::sets_list,
             commands::cards::set_cards,
             commands::cards::import_archidekt,
-            commands::buscar::cartas_buscar,
-            commands::buscar::carta_ficha,
-            commands::buscar::carta_aclaraciones,
+            commands::search::search_cards_page,
+            commands::search::search_card_details,
+            commands::search::search_card_rulings,
             commands::export::export_pdf,
             commands::export::export_estimate,
             commands::export::export_calibration,
@@ -286,28 +286,28 @@ pub fn run() {
             commands::library::cache_clear,
             commands::library::deck_export_package,
             commands::library::deck_import_package,
-            commands::pasar::transfer_receive_open,
-            commands::pasar::transfer_receive_state,
-            commands::pasar::transfer_receive_close,
-            commands::pasar::transfer_share_code,
-            commands::pasar::transfer_answer_request,
-            commands::pasar::transfer_respond,
-            commands::pasar::transfer_receive_cancel,
-            commands::pasar::transfer_name,
-            commands::pasar::transfer_name_set,
-            commands::pasar::transfer_nearby_search,
-            commands::pasar::transfer_nearby_stop,
-            commands::pasar::transfer_code_check,
-            commands::pasar::transfer_send,
-            commands::pasar::transfer_send_cancel,
-            commands::pasar::transfer_sender_state,
-            commands::pasar::transfer_sender_forget,
-            commands::pasar::transfer_complete,
-            commands::pasar::deck_package_info,
-            commands::pasar::deck_package_save,
-            commands::pasar::deck_package_share,
-            commands::pasar::package_read,
-            commands::pasar::package_import,
+            commands::transfer::transfer_receive_open,
+            commands::transfer::transfer_receive_state,
+            commands::transfer::transfer_receive_close,
+            commands::transfer::transfer_share_code,
+            commands::transfer::transfer_answer_request,
+            commands::transfer::transfer_respond,
+            commands::transfer::transfer_receive_cancel,
+            commands::transfer::transfer_name,
+            commands::transfer::transfer_name_set,
+            commands::transfer::transfer_nearby_search,
+            commands::transfer::transfer_nearby_stop,
+            commands::transfer::transfer_code_check,
+            commands::transfer::transfer_send,
+            commands::transfer::transfer_send_cancel,
+            commands::transfer::transfer_sender_state,
+            commands::transfer::transfer_sender_forget,
+            commands::transfer::transfer_complete,
+            commands::transfer::deck_package_info,
+            commands::transfer::deck_package_save,
+            commands::transfer::deck_package_share,
+            commands::transfer::package_read,
+            commands::transfer::package_import,
             commands::library::preset_list,
             commands::library::preset_save,
             commands::library::preset_delete,
@@ -316,128 +316,128 @@ pub fn run() {
             commands::identify::ocr_ready,
             commands::identify::card_identify,
             commands::identify::card_link,
-            commands::identify::card_link_externa,
-            commands::fuentes::names_index_info,
-            commands::fuentes::names_index_download,
-            commands::fuentes::names_index_remove,
-            commands::iconos::iconos_colecciones,
-            commands::iconos::iconos_nombres,
-            commands::iconos::iconos_buscar,
-            commands::iconos::iconos_datos,
-            commands::iconos::iconos_elegir,
-            commands::temas::themes_catalog,
-            commands::temas::theme_fetch,
-            commands::temas::theme_install,
-            commands::temas::themes_installed,
-            commands::temas::theme_remove,
-            commands::temas::themes_open_community,
+            commands::identify::card_link_external,
+            commands::sources::names_index_info,
+            commands::sources::names_index_download,
+            commands::sources::names_index_remove,
+            commands::icons::icons_collections,
+            commands::icons::icons_names,
+            commands::icons::icons_search,
+            commands::icons::icons_data,
+            commands::icons::icons_choose,
+            commands::themes::themes_catalog,
+            commands::themes::theme_fetch,
+            commands::themes::theme_install,
+            commands::themes::themes_installed,
+            commands::themes::theme_remove,
+            commands::themes::themes_open_community,
             commands::identify::identify_batch,
-            commands::reconocer::reconocer_foto,
-            commands::reconocer::reconocer_vivo_abrir,
-            commands::reconocer::reconocer_vivo_cerrar,
-            commands::reconocer::reconocer_vivo_linterna,
-            commands::diseno::design_draft,
-            commands::diseno::collection_list,
-            commands::diseno::collection_save,
-            commands::diseno::collection_delete,
-            commands::diseno::fonts_list,
-            commands::diseno::font_import,
-            commands::diseno::font_remove,
-            commands::diseno::packs_list,
-            commands::diseno::pack_import,
-            commands::diseno::pack_remove,
-            commands::diseno::fonts_free_list,
-            commands::diseno::font_free_download,
-            commands::diseno::original_info,
-            commands::diseno::original_download,
-            commands::diseno::packs_downloadable_list,
-            commands::diseno::packs_missing,
-            commands::diseno::pack_downloadable_download,
-            commands::diseno::pack_extra_use,
-            commands::diseno::symbols_status,
-            commands::diseno::design_register,
-            commands::diseno::design_overlay,
-            commands::diseno::design_fit_report,
-            commands::diseno::design_structure,
-            commands::diseno::design_suggest_translation,
-            commands::diseno::design_drafts_for_deck,
-            commands::diseno::design_complete_lang,
-            commands::diseno::design_export_png,
-            commands::diseno::design_save,
-            commands::diseno::design_remove,
-            commands::diseno::design_rerender,
-            commands::imagen::card_export_image,
-            commands::diseno::design_renumber,
-            commands::diseno::art_from_clipboard,
-            commands::diseno::art_from_blob,
-            commands::diseno::art_from_scryfall,
-            commands::diseno::art_from_card,
-            commands::mesa::table_start,
-            commands::mesa::table_resume,
-            commands::mesa::table_state,
-            commands::mesa::table_subscribe,
-            commands::mesa::table_view,
-            commands::mesa::table_action,
-            commands::mesa::table_view_as,
-            commands::mesa::table_match,
-            commands::mesa::table_summary,
-            commands::mesa::deck_games,
-            commands::mesa::all_games,
-            commands::mesa::game_delete,
-            commands::mesa::replay_open,
-            commands::mesa::replay_current,
-            commands::mesa::replay_missing_images,
-            commands::mesa::replay_seek,
-            commands::mesa::replay_leave,
-            commands::mesa::table_sideboard,
-            commands::mesa::table_sideboard_swap,
-            commands::mesa::table_next_game,
-            commands::mesa::table_save,
-            commands::mesa::table_leave,
-            commands::mesa::table_card_info,
-            commands::mesa::table_scryfall_origin,
-            commands::mesa::table_originals,
-            enlace::enlace_pendiente,
-            abrir::pbdeck_pendiente,
-            commands::fichero::compartir_fichero,
-            commands::fichero::fichero_temporal,
-            enlace::enlace_invitacion,
-            enlace::enlace_amigo,
-            commands::mesa::table_sparring_card,
-            commands::mesa::table_playmat_get,
-            commands::mesa::table_playmat_set,
-            commands::mesa::table_playmat_settings,
-            commands::mesa::table_playmat_in_game,
-            commands::mesa::table_dice_get,
-            commands::mesa::table_dice_set,
-            commands::mesa::table_dice_image,
-            commands::mesa::table_lists,
-            commands::mesa::table_list_cards,
-            commands::mesa::table_list_check,
-            commands::mesa::table_list_save,
-            commands::mesa::table_list_delete,
-            commands::red::net_identity,
-            commands::red::net_identity_set,
-            commands::red::net_identity_export,
-            commands::red::net_identity_import,
-            commands::red::net_state,
-            commands::red::net_kick,
-            commands::red::net_create,
-            commands::red::net_join,
-            commands::red::net_nickname,
-            commands::red::net_host_deck,
-            commands::red::net_deck,
-            commands::red::net_rejoin_info,
-            commands::red::net_rejoin_forget,
-            commands::red::net_rejoin,
-            commands::red::net_start,
-            commands::red::net_leave,
-            commands::red::table_ghost,
-            commands::red::table_signal,
+            commands::recognize::recognize_photo,
+            commands::recognize::recognize_live_open,
+            commands::recognize::recognize_live_close,
+            commands::recognize::recognize_live_torch,
+            commands::design::design_draft,
+            commands::design::collection_list,
+            commands::design::collection_save,
+            commands::design::collection_delete,
+            commands::design::fonts_list,
+            commands::design::font_import,
+            commands::design::font_remove,
+            commands::design::packs_list,
+            commands::design::pack_import,
+            commands::design::pack_remove,
+            commands::design::fonts_free_list,
+            commands::design::font_free_download,
+            commands::design::original_info,
+            commands::design::original_download,
+            commands::design::packs_downloadable_list,
+            commands::design::packs_missing,
+            commands::design::pack_downloadable_download,
+            commands::design::pack_extra_use,
+            commands::design::symbols_status,
+            commands::design::design_register,
+            commands::design::design_overlay,
+            commands::design::design_fit_report,
+            commands::design::design_structure,
+            commands::design::design_suggest_translation,
+            commands::design::design_drafts_for_deck,
+            commands::design::design_complete_lang,
+            commands::design::design_export_png,
+            commands::design::design_save,
+            commands::design::design_remove,
+            commands::design::design_rerender,
+            commands::card_image::card_export_image,
+            commands::design::design_renumber,
+            commands::design::art_from_clipboard,
+            commands::design::art_from_blob,
+            commands::design::art_from_scryfall,
+            commands::design::art_from_card,
+            commands::table::table_start,
+            commands::table::table_resume,
+            commands::table::table_state,
+            commands::table::table_subscribe,
+            commands::table::table_view,
+            commands::table::table_action,
+            commands::table::table_view_as,
+            commands::table::table_match,
+            commands::table::table_summary,
+            commands::table::deck_games,
+            commands::table::all_games,
+            commands::table::game_delete,
+            commands::table::replay_open,
+            commands::table::replay_current,
+            commands::table::replay_missing_images,
+            commands::table::replay_seek,
+            commands::table::replay_leave,
+            commands::table::table_sideboard,
+            commands::table::table_sideboard_swap,
+            commands::table::table_next_game,
+            commands::table::table_save,
+            commands::table::table_leave,
+            commands::table::table_card_info,
+            commands::table::table_scryfall_origin,
+            commands::table::table_originals,
+            deep_link::deep_link_pending,
+            open_file::pbdeck_pending,
+            commands::file_access::file_share,
+            commands::file_access::file_temp,
+            deep_link::deep_link_invitation,
+            deep_link::deep_link_friend,
+            commands::table::table_sparring_card,
+            commands::table::table_playmat_get,
+            commands::table::table_playmat_set,
+            commands::table::table_playmat_settings,
+            commands::table::table_playmat_in_game,
+            commands::table::table_dice_get,
+            commands::table::table_dice_set,
+            commands::table::table_dice_image,
+            commands::table::table_lists,
+            commands::table::table_list_cards,
+            commands::table::table_list_check,
+            commands::table::table_list_save,
+            commands::table::table_list_delete,
+            commands::net::net_identity,
+            commands::net::net_identity_set,
+            commands::net::net_identity_export,
+            commands::net::net_identity_import,
+            commands::net::net_state,
+            commands::net::net_kick,
+            commands::net::net_create,
+            commands::net::net_join,
+            commands::net::net_nickname,
+            commands::net::net_host_deck,
+            commands::net::net_deck,
+            commands::net::net_rejoin_info,
+            commands::net::net_rejoin_forget,
+            commands::net::net_rejoin,
+            commands::net::net_start,
+            commands::net::net_leave,
+            commands::net::table_ghost,
+            commands::net::table_signal,
         ])
         .run(tauri::generate_context!());
 
-    if let Err(e) = resultado {
+    if let Err(e) = outcome {
         // Sin ventana no hay dónde enseñarlo: a la salida de error y fuera.
         eprintln!("Tapete no ha podido arrancar: {e}");
         std::process::exit(1);
@@ -447,9 +447,9 @@ pub fn run() {
 /// La ventana principal, desde su configuración (`tauri.conf.json`, que la
 /// tiene con `create: false`). Con perfil, con su propio directorio de la
 /// vista web (otro `localStorage`) y el perfil en el título.
-fn crear_ventana(
+fn create_window(
     app: &tauri::App,
-    perfil: Option<&str>,
+    profile: Option<&str>,
     cache: &std::path::Path,
 ) -> tauri::Result<()> {
     let Some(cfg) = app
@@ -463,7 +463,7 @@ fn crear_ventana(
         return Ok(());
     };
     let mut b = tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?;
-    if let Some(p) = perfil {
+    if let Some(p) = profile {
         b = b
             .data_directory(cache.join("webview"))
             .title(format!("{} · {p}", cfg.title));

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { AclaracionCarta } from "@/bindings/AclaracionCarta";
-import type { CaraFicha } from "@/bindings/CaraFicha";
+import type { CardDetails } from "@/bindings/CardDetails";
+import type { CardDetailsFace } from "@/bindings/CardDetailsFace";
+import type { CardRuling } from "@/bindings/CardRuling";
 import type { CardSummary } from "@/bindings/CardSummary";
-import type { FichaCarta } from "@/bindings/FichaCarta";
 import { CampoNumero } from "@/components/campos";
 import { DialogoAdaptable } from "@/components/dialogo-adaptable";
 import { Icono } from "@/components/icono";
@@ -45,9 +45,9 @@ export function FichaCartaDialog() {
 
 function Contenido({ id }: { id: string }) {
 	const { t, mensaje } = useLang();
-	const [ficha, setFicha] = useState<FichaCarta | null>(null);
+	const [ficha, setFicha] = useState<CardDetails | null>(null);
 	const [fallo, setFallo] = useState(false);
-	const [aclaraciones, setAclaraciones] = useState<AclaracionCarta[] | null>(null);
+	const [aclaraciones, setAclaraciones] = useState<CardRuling[] | null>(null);
 	const [impresiones, setImpresiones] = useState<CardSummary[] | null>(null);
 	const [cara, setCara] = useState(0);
 	const [copias, setCopias] = useState(1);
@@ -265,7 +265,7 @@ function Contenido({ id }: { id: string }) {
 }
 
 /** Lo escrito en una cara: lo impreso en su idioma o, si no hay, el Oracle en inglés. */
-function Cara({ cara: c }: { cara: CaraFicha }) {
+function Cara({ cara: c }: { cara: CardDetailsFace }) {
 	const texto = c.textoImpreso ?? c.texto;
 	const pt = c.fuerza !== null && c.resistencia !== null ? `${c.fuerza}/${c.resistencia}` : null;
 	return (
@@ -298,7 +298,7 @@ function Cara({ cara: c }: { cara: CaraFicha }) {
 	);
 }
 
-function Precios({ ficha }: { ficha: FichaCarta }) {
+function Precios({ ficha }: { ficha: CardDetails }) {
 	const { t, lang } = useLang();
 	const { eur, eurFoil, usd, usdFoil } = ficha.precios;
 	const dinero = (valor: string | null, moneda: string) =>

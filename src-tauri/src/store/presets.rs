@@ -17,7 +17,7 @@ pub enum PresetKind {
 }
 
 impl PresetKind {
-    fn texto(self) -> &'static str {
+    fn as_text(self) -> &'static str {
         match self {
             PresetKind::FrontOffsets => "frontOffsets",
             PresetKind::BackOffsets => "backOffsets",
@@ -40,7 +40,7 @@ pub struct Preset {
 pub fn list(db: &Db, kind: PresetKind) -> AppResult<Vec<Preset>> {
     let c = db.conn()?;
     let mut st = c.prepare("SELECT id, name, json FROM presets WHERE kind = ?1 ORDER BY name")?;
-    let filas = st.query_map([kind.texto()], |r| {
+    let rows = st.query_map([kind.as_text()], |r| {
         Ok(Preset {
             id: r.get(0)?,
             kind,
@@ -48,22 +48,22 @@ pub fn list(db: &Db, kind: PresetKind) -> AppResult<Vec<Preset>> {
             json: r.get(2)?,
         })
     })?;
-    Ok(filas.collect::<Result<_, _>>()?)
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 /// Guarda un preset; si ya hay uno del mismo tipo y nombre, lo reemplaza.
 pub fn save(db: &Db, kind: PresetKind, name: &str, json: &str) -> AppResult<Preset> {
     let c = db.conn()?;
-    let existente: Option<String> = rusqlite::OptionalExtension::optional(c.query_row(
+    let existing: Option<String> = rusqlite::OptionalExtension::optional(c.query_row(
         "SELECT id FROM presets WHERE kind = ?1 AND name = ?2",
-        (kind.texto(), name.trim()),
+        (kind.as_text(), name.trim()),
         |r| r.get(0),
     ))?;
-    let id = existente.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    let id = existing.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     c.execute(
         "INSERT INTO presets (id, kind, name, json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at",
-        (&id, kind.texto(), name.trim(), json, super::ahora_ms()),
+        (&id, kind.as_text(), name.trim(), json, super::now_ms()),
     )?;
     Ok(Preset {
         id,
@@ -84,7 +84,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn guardar_con_el_mismo_nombre_reemplaza() {
+    fn saving_same_name_replaces() {
         let db = Db::in_memory().unwrap();
         let a = save(&db, PresetKind::BackOffsets, "Brother", "[]").unwrap();
         let b = save(

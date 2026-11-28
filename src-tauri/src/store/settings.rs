@@ -5,22 +5,22 @@ use rusqlite::OptionalExtension;
 use super::db::Db;
 use crate::error::AppResult;
 
-pub fn get(db: &Db, clave: &str) -> AppResult<Option<String>> {
+pub fn get(db: &Db, key: &str) -> AppResult<Option<String>> {
     Ok(db
         .conn()?
         .query_row(
             "SELECT value FROM app_settings WHERE key = ?1",
-            [clave],
+            [key],
             |r| r.get(0),
         )
         .optional()?)
 }
 
-pub fn set(db: &Db, clave: &str, valor: &str) -> AppResult<()> {
+pub fn set(db: &Db, key: &str, value: &str) -> AppResult<()> {
     db.conn()?.execute(
         "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        (clave, valor),
+        (key, value),
     )?;
     Ok(())
 }
@@ -30,7 +30,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn guardar_y_leer_un_ajuste() {
+    fn save_and_read_a_setting() {
         let db = Db::in_memory().unwrap();
         assert_eq!(get(&db, "x").unwrap(), None);
         set(&db, "x", "1").unwrap();

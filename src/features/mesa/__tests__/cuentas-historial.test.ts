@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FilaPartida } from "@/bindings/FilaPartida";
-import type { JugadorHistorial } from "@/bindings/JugadorHistorial";
+import type { GameRow } from "@/bindings/GameRow";
+import type { HistoryPlayer } from "@/bindings/HistoryPlayer";
 import {
 	coincideTexto,
 	FILTRO_VACIO,
@@ -15,7 +15,7 @@ const jugador = (
 	lista = "",
 	puesto = 1,
 	nombre = `J${i}`,
-): JugadorHistorial => ({
+): HistoryPlayer => ({
 	jugador: i,
 	nombre,
 	color: "#fff",
@@ -27,11 +27,7 @@ const jugador = (
 	puesto,
 });
 
-const fila = (
-	id: string,
-	js: JugadorHistorial[],
-	extra: Partial<FilaPartida> = {},
-): FilaPartida => {
+const fila = (id: string, js: HistoryPlayer[], extra: Partial<GameRow> = {}): GameRow => {
 	const suyos = js.filter((j) => j.deckId).map((j) => j.puesto);
 	const puesto = suyos.length === 0 ? 0 : Math.min(...suyos);
 	return {

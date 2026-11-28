@@ -22,7 +22,7 @@ use tauri::Manager;
 use crate::render::PreviewParams;
 use crate::scryfall::client::CardApi;
 use crate::state::AppState;
-use crate::store::blobs::es_huella;
+use crate::store::blobs::is_fingerprint;
 
 pub const SCHEME: &str = "pbimg";
 /// Anchos de miniatura que se aceptan (el del trim, sin sangrado).
@@ -64,7 +64,7 @@ pub enum Route {
     },
     /// Una imagen de la mesa de juego.
     Table {
-        image: crate::mesa::images::TableImage,
+        image: crate::table::images::TableImage,
         width: u32,
     },
 }
@@ -79,7 +79,7 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
     let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
     match parts.as_slice() {
         ["r", blob, params, width] => {
-            if !es_huella(blob) || params.len() > MAX_PARAMS {
+            if !is_fingerprint(blob) || params.len() > MAX_PARAMS {
                 return Err(RouteError::Malformed);
             }
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
@@ -97,10 +97,10 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 width,
             })
         }
-        ["t", fingerprint] if es_huella(fingerprint) => Ok(Route::Thumbnail {
+        ["t", fingerprint] if is_fingerprint(fingerprint) => Ok(Route::Thumbnail {
             fingerprint: (*fingerprint).to_string(),
         }),
-        ["d", fingerprint, width] if es_huella(fingerprint) => {
+        ["d", fingerprint, width] if is_fingerprint(fingerprint) => {
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
             if !WIDTHS.contains(&width) {
                 return Err(RouteError::Malformed);
@@ -110,7 +110,7 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 width,
             })
         }
-        ["c", fingerprint, width] if es_huella(fingerprint) => {
+        ["c", fingerprint, width] if is_fingerprint(fingerprint) => {
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
             if !WIDTHS.contains(&width) {
                 return Err(RouteError::Malformed);
@@ -120,9 +120,9 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 width,
             })
         }
-        ["b", blob, side] if es_huella(blob) => {
+        ["b", blob, side] if is_fingerprint(blob) => {
             let side: u32 = side.parse().map_err(|_| RouteError::Malformed)?;
-            if !crate::diseno::preview::ART_SIDES.contains(&side) {
+            if !crate::design::preview::ART_SIDES.contains(&side) {
                 return Err(RouteError::Malformed);
             }
             Ok(Route::Art {
@@ -142,29 +142,29 @@ pub fn parse_route(path: &str) -> Result<Route, RouteError> {
                 index: n.parse().map_err(|_| RouteError::Malformed)?,
             })
         }
-        ["m", "s", id, face, width] if crate::mesa::images::is_scryfall_id(id) => {
+        ["m", "s", id, face, width] if crate::table::images::is_scryfall_id(id) => {
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
             let face: u8 = face.parse().map_err(|_| RouteError::Malformed)?;
             if !TABLE_WIDTHS.contains(&width) || face > 1 {
                 return Err(RouteError::Malformed);
             }
             Ok(Route::Table {
-                image: crate::mesa::images::TableImage::Scryfall((*id).to_string(), face),
+                image: crate::table::images::TableImage::Scryfall((*id).to_string(), face),
                 width,
             })
         }
-        ["m", sha, width] if es_huella(sha) => {
+        ["m", sha, width] if is_fingerprint(sha) => {
             let width: u32 = width.parse().map_err(|_| RouteError::Malformed)?;
             if !TABLE_WIDTHS.contains(&width) {
                 return Err(RouteError::Malformed);
             }
             Ok(Route::Table {
-                image: crate::mesa::images::TableImage::Custom((*sha).to_string()),
+                image: crate::table::images::TableImage::Custom((*sha).to_string()),
                 width,
             })
         }
         ["f", file] => match file.strip_suffix(".woff2") {
-            Some(h) if es_huella(h) => Ok(Route::Font {
+            Some(h) if is_fingerprint(h) => Ok(Route::Font {
                 fingerprint: h.to_string(),
             }),
             _ => Err(RouteError::Malformed),
@@ -218,7 +218,7 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::preview::image(&app2.state::<AppState>(), &fingerprint, width)
+                crate::design::preview::image(&app2.state::<AppState>(), &fingerprint, width)
             })
             .await;
             match r {
@@ -233,7 +233,7 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::preview::layer_image(&app2.state::<AppState>(), &fingerprint, width)
+                crate::design::preview::layer_image(&app2.state::<AppState>(), &fingerprint, width)
             })
             .await;
             match r {
@@ -245,22 +245,22 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             }
         }
         Ok(Route::Extra { pack, index }) => {
-            match crate::diseno::downloadable_packs::extra_by_index(&st, &pack, index) {
+            match crate::design::downloadable_packs::extra_by_index(&st, &pack, index) {
                 Ok(b) => response(StatusCode::OK, "image/png", b),
                 Err(_) => empty_response(StatusCode::NOT_FOUND),
             }
         }
         Ok(Route::Table { image, width }) => {
-            let serve = |image: crate::mesa::images::TableImage| {
+            let serve = |image: crate::table::images::TableImage| {
                 let app2 = app.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    crate::mesa::images::serve(&app2.state::<AppState>(), &image, width)
+                    crate::table::images::serve(&app2.state::<AppState>(), &image, width)
                 })
             };
             let mut r = serve(image.clone()).await;
             // En red, la de otro jugador se trae ahora (primero lo que se ve).
             if matches!(&r, Ok(Err(e)) if e.code == crate::error::ErrorCode::NotFound)
-                && crate::red::images::ensure(&app, &image).await.is_ok()
+                && crate::net::images::ensure(&app, &image).await.is_ok()
             {
                 r = serve(image).await;
             }
@@ -272,15 +272,17 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
                 _ => empty_response(StatusCode::INTERNAL_SERVER_ERROR),
             }
         }
-        Ok(Route::Font { fingerprint }) => match crate::temas::font(&st.paths.data, &fingerprint) {
-            Ok(b) => response(StatusCode::OK, "font/woff2", b),
-            Err(_) => empty_response(StatusCode::NOT_FOUND),
-        },
+        Ok(Route::Font { fingerprint }) => {
+            match crate::themes::font(&st.paths.data, &fingerprint) {
+                Ok(b) => response(StatusCode::OK, "font/woff2", b),
+                Err(_) => empty_response(StatusCode::NOT_FOUND),
+            }
+        }
         Ok(Route::Art { blob, side }) => {
             let _permit = st.renders.acquire().await;
             let app2 = app.clone();
             let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::diseno::preview::reduced_art(&app2.state::<AppState>(), &blob, side)
+                crate::design::preview::reduced_art(&app2.state::<AppState>(), &blob, side)
             })
             .await;
             match r {
@@ -305,7 +307,7 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
                 return response(StatusCode::OK, kind, b);
             }
             let url = st
-                .miniaturas
+                .thumbnails
                 .lock()
                 .ok()
                 .and_then(|m| m.get(&fingerprint).cloned());
@@ -317,14 +319,14 @@ async fn handle<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String) -> Re
             let fetched = if url.starts_with("https://cards.scryfall.io/") {
                 st.scryfall.download(&url).await
             } else {
-                match st.externo.bajar(&url, crate::fuentes::MAX_IMAGEN).await {
-                    Ok(b) => crate::fuentes::limpiar_imagen(&b),
+                match st.external.download(&url, crate::sources::MAX_IMAGE).await {
+                    Ok(b) => crate::sources::sanitize_image(&b),
                     Err(e) => Err(e),
                 }
             };
             match fetched {
                 Ok(b) => {
-                    let _ = crate::store::blobs::escribir_atomico(&path, &b);
+                    let _ = crate::store::blobs::write_atomic(&path, &b);
                     let kind = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
                         "image/png"
                     } else {

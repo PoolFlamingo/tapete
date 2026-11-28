@@ -19,21 +19,20 @@ use reqwest::{Client, StatusCode};
 use serde::de::DeserializeOwned;
 use tokio::sync::Semaphore;
 
-use super::busquedas::{self, Busquedas};
 use super::models::{
-    Aclaracion, Aclaraciones, Catalog, Collection, Identifier, ScryCard, SearchPage, SetInfo,
-    SetList,
+    Catalog, Collection, Identifier, Ruling, Rulings, ScryCard, SearchPage, SetInfo, SetList,
 };
-use super::rate::Limitador;
-use crate::error::{estado_http, red, AppError, AppResult, ErrorCode};
+use super::rate::RateLimiter;
+use super::search_cache::{self, SearchCache};
+use crate::error::{http_status_error, network_error, AppError, AppResult, ErrorCode};
 
 const API: &str = "https://api.scryfall.com";
-const MAX_REINTENTOS: u32 = 3;
-const DESCARGAS_A_LA_VEZ: usize = 6;
+const MAX_RETRIES: u32 = 3;
+const CONCURRENT_DOWNLOADS: usize = 6;
 /// Tope de resultados al seguir páginas de una búsqueda.
-const TOPE_BUSQUEDA: usize = 175;
+const SEARCH_CAP: usize = 175;
 /// Cuánto se recuerda una búsqueda.
-const VIDA_BUSQUEDA: Duration = Duration::from_secs(60 * 60);
+const SEARCH_TTL: Duration = Duration::from_secs(60 * 60);
 
 /// Lo que la app necesita de Scryfall.
 pub trait CardApi: Send + Sync {
@@ -59,81 +58,82 @@ pub trait CardApi: Send + Sync {
 
 pub struct Scryfall {
     http: Client,
-    limitador: Limitador,
-    descargas: Arc<Semaphore>,
-    busquedas: Busquedas,
+    limiter: RateLimiter,
+    downloads: Arc<Semaphore>,
+    searches: SearchCache,
 }
 
 impl Scryfall {
     pub fn new() -> AppResult<Scryfall> {
         let http = crate::tls::reqwest(Client::builder())
-            .user_agent(crate::tls::AGENTE)
+            .user_agent(crate::tls::USER_AGENT)
             .timeout(Duration::from_secs(30))
             // Holgado: en Windows el TLS también pide la revocación del
             // certificado (hasta 10 s si la red la frena) dentro de este plazo.
             .connect_timeout(Duration::from_secs(20))
             .build()
-            .map_err(red)?;
+            .map_err(network_error)?;
         Ok(Scryfall {
             http,
-            limitador: Limitador::new(Duration::from_millis(100)),
-            descargas: Arc::new(Semaphore::new(DESCARGAS_A_LA_VEZ)),
-            busquedas: Busquedas::new(VIDA_BUSQUEDA, busquedas::cartas_segun_memoria()),
+            limiter: RateLimiter::new(Duration::from_millis(100)),
+            downloads: Arc::new(Semaphore::new(CONCURRENT_DOWNLOADS)),
+            searches: SearchCache::new(SEARCH_TTL, search_cache::cards_for_memory()),
         })
     }
 
     /// Hace una petición con ritmo y reintentos. `None` si es 404.
-    async fn enviar(
+    async fn send(
         &self,
-        construir: impl Fn() -> reqwest::RequestBuilder,
-        con_ritmo: bool,
+        build_request: impl Fn() -> reqwest::RequestBuilder,
+        rate_limited: bool,
     ) -> AppResult<Option<reqwest::Response>> {
-        let mut espera = Duration::from_millis(500);
-        for intento in 0..=MAX_REINTENTOS {
-            if con_ritmo {
-                self.limitador.turno().await;
+        let mut delay = Duration::from_millis(500);
+        for attempt in 0..=MAX_RETRIES {
+            if rate_limited {
+                self.limiter.wait_turn().await;
             }
-            let peticion = construir()
+            let request = build_request()
                 .header(reqwest::header::ACCEPT, "application/json;q=0.9,*/*;q=0.8")
                 .build()
-                .map_err(red)?;
-            let (metodo, url) = (peticion.method().clone(), peticion.url().clone());
-            let r = self.http.execute(peticion).await.map_err(red)?;
-            let estado = r.status();
-            tracing::info!(%metodo, host = url.host_str().unwrap_or(""), ruta = url.path(), estado = estado.as_u16(), "red");
-            if estado == StatusCode::NOT_FOUND {
+                .map_err(network_error)?;
+            let (method, url) = (request.method().clone(), request.url().clone());
+            let r = self.http.execute(request).await.map_err(network_error)?;
+            let app_state = r.status();
+            tracing::info!(%method, host = url.host_str().unwrap_or(""), ruta = url.path(), estado = app_state.as_u16(), "red");
+            if app_state == StatusCode::NOT_FOUND {
                 return Ok(None);
             }
-            if estado.is_success() {
+            if app_state.is_success() {
                 return Ok(Some(r));
             }
-            let reintentable = estado == StatusCode::TOO_MANY_REQUESTS || estado.is_server_error();
-            if !reintentable || intento == MAX_REINTENTOS {
-                return Err(if estado == StatusCode::TOO_MANY_REQUESTS {
+            let retryable =
+                app_state == StatusCode::TOO_MANY_REQUESTS || app_state.is_server_error();
+            if !retryable || attempt == MAX_RETRIES {
+                return Err(if app_state == StatusCode::TOO_MANY_REQUESTS {
                     AppError::new(ErrorCode::RateLimited)
                 } else {
-                    estado_http(estado)
+                    http_status_error(app_state)
                 });
             }
-            let pedida = r
+            let retry_after = r
                 .headers()
                 .get(reqwest::header::RETRY_AFTER)
                 .and_then(|v| v.to_str().ok())
                 .and_then(|s| s.parse::<u64>().ok())
                 .map(Duration::from_secs);
-            tokio::time::sleep(pedida.unwrap_or(espera)).await;
-            espera *= 2;
+            tokio::time::sleep(retry_after.unwrap_or(delay)).await;
+            delay *= 2;
         }
         Err(AppError::new(ErrorCode::Network))
     }
 
     async fn json<T: DeserializeOwned>(
         &self,
-        construir: impl Fn() -> reqwest::RequestBuilder,
+        build_request: impl Fn() -> reqwest::RequestBuilder,
     ) -> AppResult<Option<T>> {
-        match self.enviar(construir, true).await? {
+        match self.send(build_request, true).await? {
             None => Ok(None),
-            Some(r) => Ok(Some(r.json::<T>().await.map_err(red)?)),
+            Some(r) => Ok(Some(r.json::<T>().await.map_err(network_error)?)),
         }
     }
 
@@ -141,56 +141,56 @@ impl Scryfall {
     /// impresiones): `include_multilingual=true` sin `unique=prints`. Sin el
     /// tope de `search`: sigue las páginas que haga falta hasta `limit`.
     pub async fn search_multilingual(&self, q: &str, limit: usize) -> AppResult<Vec<ScryCard>> {
-        self.buscar_paginas(q, &[("include_multilingual", "true")], limit)
+        self.search_pages(q, &[("include_multilingual", "true")], limit)
             .await
     }
 
     /// `/cards/search` con estos parámetros, siguiendo las páginas hasta
     /// `limit`. Si se hizo la misma hace poco, lo de entonces.
-    async fn buscar_paginas(
+    async fn search_pages(
         &self,
         q: &str,
         extra: &[(&str, &str)],
         limit: usize,
     ) -> AppResult<Vec<ScryCard>> {
-        let clave = format!("{q}\n{extra:?}\n{limit}");
-        if let Some(cartas) = self.busquedas.leer(&clave) {
-            return Ok(cartas);
+        let key = format!("{q}\n{extra:?}\n{limit}");
+        if let Some(cards) = self.searches.read(&key) {
+            return Ok(cards);
         }
         let mut out = Vec::new();
-        let primera = format!("{API}/cards/search");
-        let mut pagina: Option<SearchPage> = self
-            .json(|| self.http.get(&primera).query(&[("q", q)]).query(extra))
+        let first_one = format!("{API}/cards/search");
+        let mut page: Option<SearchPage> = self
+            .json(|| self.http.get(&first_one).query(&[("q", q)]).query(extra))
             .await?;
-        while let Some(p) = pagina {
+        while let Some(p) = page {
             out.extend(p.data);
             if out.len() >= limit || !p.has_more {
                 break;
             }
-            let Some(siguiente) = p.next_page else { break };
-            pagina = self.json(|| self.http.get(&siguiente)).await?;
+            let Some(next) = p.next_page else { break };
+            page = self.json(|| self.http.get(&next)).await?;
         }
         out.truncate(limit);
-        self.busquedas.guardar(clave, out.clone());
+        self.searches.save(key, out.clone());
         Ok(out)
     }
 
     /// Una página de `/cards/search`, para quien va pidiendo más según se baja
     /// (la pantalla ya guarda las que tiene: no pasa por `busquedas`). Sin
     /// resultados, una página vacía.
-    pub async fn buscar_pagina(
+    pub async fn search_page(
         &self,
         q: &str,
         extra: &[(&str, &str)],
-        pagina: u32,
+        page: u32,
     ) -> AppResult<SearchPage> {
         let url = format!("{API}/cards/search");
-        let pagina = pagina.to_string();
+        let page = page.to_string();
         let p: Option<SearchPage> = self
             .json(|| {
                 self.http
                     .get(&url)
-                    .query(&[("q", q), ("page", pagina.as_str())])
+                    .query(&[("q", q), ("page", page.as_str())])
                     .query(extra)
             })
             .await?;
@@ -198,9 +198,9 @@ impl Scryfall {
     }
 
     /// Las aclaraciones de reglas de una carta. Sin ninguna, la lista vacía.
-    pub async fn aclaraciones(&self, id: &str) -> AppResult<Vec<Aclaracion>> {
+    pub async fn rulings(&self, id: &str) -> AppResult<Vec<Ruling>> {
         let url = format!("{API}/cards/{}/rulings", urlencode(id));
-        let l: Option<Aclaraciones> = self.json(|| self.http.get(&url)).await?;
+        let l: Option<Rulings> = self.json(|| self.http.get(&url)).await?;
         Ok(l.map(|l| l.data).unwrap_or_default())
     }
 
@@ -224,9 +224,9 @@ impl Scryfall {
     }
 
     /// Los símbolos de maná y de texto (`/symbology`): código y SVG.
-    pub async fn symbology(&self) -> AppResult<Vec<Simbolo>> {
+    pub async fn symbology(&self) -> AppResult<Vec<CardSymbol>> {
         let url = format!("{API}/symbology");
-        let l: Option<ListaSimbolos> = self.json(|| self.http.get(&url)).await?;
+        let l: Option<SymbolList> = self.json(|| self.http.get(&url)).await?;
         Ok(l.map(|l| l.data).unwrap_or_default())
     }
 
@@ -240,29 +240,29 @@ impl Scryfall {
 
 /// Un símbolo de `/symbology`.
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
-pub struct Simbolo {
+pub struct CardSymbol {
     pub symbol: String,
     pub svg_uri: Option<String>,
 }
 
 #[derive(Debug, serde::Deserialize)]
-struct ListaSimbolos {
-    data: Vec<Simbolo>,
+struct SymbolList {
+    data: Vec<CardSymbol>,
 }
 
 impl CardApi for Scryfall {
     async fn collection(&self, ids: &[Identifier]) -> AppResult<Collection> {
         let url = format!("{API}/cards/collection");
-        let cuerpo = serde_json::json!({ "identifiers": ids });
+        let body = serde_json::json!({ "identifiers": ids });
         Ok(self
-            .json(|| self.http.post(&url).json(&cuerpo))
+            .json(|| self.http.post(&url).json(&body))
             .await?
             .unwrap_or_default())
     }
 
     async fn card(&self, id: &str) -> AppResult<Option<ScryCard>> {
         // El id puede venir de un deck recibido: que no se convierta en otra ruta.
-        if !crate::mesa::images::is_scryfall_id(id) {
+        if !crate::table::images::is_scryfall_id(id) {
             return Ok(None);
         }
         let url = format!("{API}/cards/{id}");
@@ -285,21 +285,20 @@ impl CardApi for Scryfall {
         } else {
             &[]
         };
-        self.buscar_paginas(q, extra, limit.min(TOPE_BUSQUEDA))
-            .await
+        self.search_pages(q, extra, limit.min(SEARCH_CAP)).await
     }
 
     async fn download(&self, url: &str) -> AppResult<Vec<u8>> {
-        let _permiso = self
-            .descargas
+        let _permit = self
+            .downloads
             .acquire()
             .await
             .map_err(|_| AppError::new(ErrorCode::Internal))?;
         let r = self
-            .enviar(|| self.http.get(url), false)
+            .send(|| self.http.get(url), false)
             .await?
             .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("url", url))?;
-        Ok(r.bytes().await.map_err(red)?.to_vec())
+        Ok(r.bytes().await.map_err(network_error)?.to_vec())
     }
 }
 
@@ -322,7 +321,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn la_ruta_se_codifica() {
+    fn path_is_encoded() {
         assert_eq!(urlencode("2063★"), "2063%E2%98%85");
         assert_eq!(urlencode("DOM-168"), "DOM-168");
     }
@@ -330,7 +329,7 @@ mod tests {
     /// Prueba en vivo contra Scryfall: `cargo test -- --ignored scryfall_en_vivo`.
     #[tokio::test]
     #[ignore]
-    async fn scryfall_en_vivo() {
+    async fn scryfall_live() {
         let s = Scryfall::new().unwrap();
         let c = s
             .collection(&[Identifier::SetNumber {
@@ -340,8 +339,8 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(c.data[0].name, "Sol Ring");
-        let es = s.card_lang("cmm", "410", "es").await.unwrap();
-        println!("cmm 410 es: {:?}", es.map(|c| c.lang));
+        let spanish = s.card_lang("cmm", "410", "es").await.unwrap();
+        println!("cmm 410 es: {:?}", spanish.map(|c| c.lang));
         let prints = s.search("!\"Sol Ring\" lang:es", true, 20).await.unwrap();
         assert!(prints.iter().all(|c| c.lang == "es"));
         assert!(!s.autocomplete("sol ri").await.unwrap().is_empty());
