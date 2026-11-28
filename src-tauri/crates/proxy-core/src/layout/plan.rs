@@ -195,7 +195,7 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
             continue;
         }
         let is_empty_slot = matches!(c.source, crate::model::CardSource::Blank);
-        let dorso_normal = match &c.back {
+        let normal_back = match &c.back {
             BackSpec::Custom { image } => Some(image.clone()),
             _ => deck_back.clone(),
         };
@@ -205,7 +205,7 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
                 (SlotFace::Front, c.front.clone(), true),
                 (SlotFace::DfcFace, dfc_face.clone(), false),
             ] {
-                if duplex && dorso_normal.is_none() {
+                if duplex && normal_back.is_none() {
                     without_back += 1;
                 }
                 out.push(Item {
@@ -213,7 +213,7 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
                     face,
                     image,
                     apply_edits: edits,
-                    back: dorso_normal.clone(),
+                    back: normal_back.clone(),
                     has_back: true,
                     large: is_large(c),
                     seal: crate::seal::card_language(c, s.design_lang),
@@ -225,16 +225,16 @@ fn items(deck: &Deck, warnings: &mut Vec<PlanWarning>) -> Vec<Item> {
         let large = is_large(c);
         // Una carta grande sin dorso propio no lleva el del deck salvo que
         // se pida (sus reversos no son los de las cartas normales).
-        let dorso_normal =
+        let normal_back =
             if large && !s.big_cards_back && !matches!(c.back, BackSpec::Custom { .. }) {
                 None
             } else {
-                dorso_normal
+                normal_back
             };
         let back = if is_double_faced {
             dfc_face
         } else {
-            dorso_normal
+            normal_back
         };
         if is_double_faced && !duplex {
             dfc_without_back += 1;
@@ -660,11 +660,11 @@ mod tests {
             ..Default::default()
         };
         let p = plan(&deck(n(9), s)).unwrap();
-        let frente = &p.pages[0].slots[0];
+        let front_face = &p.pages[0].slots[0];
         let back = &p.pages[1].slots[0];
         // (fila 0, col 0) → su dorso cae donde está la columna 2.
         assert!(near(back.trim.x, p.cells[2].x), "{back:?}");
-        assert!(near(back.trim.y, frente.trim.y));
+        assert!(near(back.trim.y, front_face.trim.y));
         assert_eq!(back.image, Some(img("b")));
     }
 

@@ -109,7 +109,7 @@ pub(crate) fn draw_seal(s: &mut Surface, fonts: &mut Fonts, trim: &RectMm, seal:
         seal.placement.spot,
     );
     if seal.placement.background == Backdrop::Pill {
-        let strokes = seal::pastilla(
+        let strokes = seal::pill(
             ox + c.x0 as f32,
             oy + c.y0 as f32,
             ox + c.x1 as f32,

@@ -137,7 +137,7 @@ impl Log {
         now_ms: u64,
     ) -> Result<Done, Rejection> {
         match &i.action {
-            Action::Undo { until } => self.deshacer(i.actor, *until, now_ms),
+            Action::Undo { until } => self.undo_up_to(i.actor, *until, now_ms),
             Action::Redo => self.redo_one(random, now_ms),
             _ => {
                 let ev = resolve(&self.current, i, random, now_ms)?;
@@ -236,7 +236,7 @@ impl Log {
         }
     }
 
-    fn deshacer(
+    fn undo_up_to(
         &mut self,
         actor: PlayerId,
         until: Option<u64>,

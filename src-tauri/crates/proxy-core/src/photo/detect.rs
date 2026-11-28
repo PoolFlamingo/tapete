@@ -233,7 +233,7 @@ pub(crate) fn sort(q: &[PointF]) -> Option<Corners> {
     };
     let (m0, m1) = (middle(short_ones[0]), middle(short_ones[1]));
     let short = l(short_ones[0]).min(l(short_ones[1]));
-    let inicio = if (m0.y - m1.y).abs() > 0.25 * short {
+    let start = if (m0.y - m1.y).abs() > 0.25 * short {
         if m0.y < m1.y {
             short_ones[0]
         } else {
@@ -244,7 +244,7 @@ pub(crate) fn sort(q: &[PointF]) -> Option<Corners> {
     } else {
         short_ones[1]
     };
-    Some([0, 1, 2, 3].map(|k| p[(inicio + k) % 4]))
+    Some([0, 1, 2, 3].map(|k| p[(start + k) % 4]))
 }
 
 #[cfg(test)]
@@ -253,10 +253,10 @@ mod tests {
     use super::*;
 
     /// Cada esquina esperada tiene una detectada a menos de `tolerancia` px.
-    fn same_ones(detected_ones: &Corners, expected_values: &Corners, tolerancia: f32) -> bool {
+    fn same_ones(detected_ones: &Corners, expected_values: &Corners, tolerance: f32) -> bool {
         expected_values
             .iter()
-            .all(|e| detected_ones.iter().any(|d| d.distance(*e) <= tolerancia))
+            .all(|e| detected_ones.iter().any(|d| d.distance(*e) <= tolerance))
     }
 
     fn attempt(degrees: f32) {

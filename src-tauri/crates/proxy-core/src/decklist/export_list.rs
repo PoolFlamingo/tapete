@@ -325,13 +325,13 @@ mod tests {
         let mut d = deck();
         // Una variante de Sol Ring (que ya está sin marcar), un opcional y
         // uno del banquillo.
-        let mut variante = card("Sol Ring", "sld", "1011");
-        variante.mark = Some(CardMarker::Variant);
+        let mut variant = card("Sol Ring", "sld", "1011");
+        variant.mark = Some(CardMarker::Variant);
         let mut optional = card("Counterspell", "mh2", "267");
         optional.mark = Some(CardMarker::Optional);
         let mut excluded = card("Blasphemous Act", "cm2", "85");
         excluded.mark = Some(CardMarker::Sideboard);
-        d.cards.extend([variante, optional, excluded]);
+        d.cards.extend([variant, optional, excluded]);
         assert_eq!(
             export_list(&d, ListFormat::Arena),
             "Commander\n1 Yusri, Fortune's Flame (MH2) 218\n\nDeck\n2 Sol Ring (CMM) 410\n1 Delver of Secrets (ISD) 51\n\nSideboard\n1 Pyroblast (ICE) 213\n1 Blasphemous Act (CM2) 85\n"

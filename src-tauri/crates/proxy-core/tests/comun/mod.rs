@@ -15,16 +15,16 @@ use proxy_core::model::{FaceImage, ImageOrigin};
 
 pub const WIDTH: u32 = 420;
 
-pub struct Artes(pub HashMap<String, Arc<RgbaImage>>);
+pub struct Arts(pub HashMap<String, Arc<RgbaImage>>);
 
-impl Imagenes for Artes {
+impl Imagenes for Arts {
     fn image(&self, blob: &str) -> Option<Arc<RgbaImage>> {
         self.0.get(blob).cloned()
     }
 }
 
 /// Un «arte» de prueba: degradado con círculos, siempre igual.
-pub fn arte(seed: u32) -> RgbaImage {
+pub fn art(seed: u32) -> RgbaImage {
     RgbaImage::from_fn(600, 840, |x, y| {
         let (fx, fy) = (x as f32 / 600.0, y as f32 / 840.0);
         let s = seed as f32;

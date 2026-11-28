@@ -193,10 +193,10 @@ mod tests {
             }
         }
         let photo = as_photo(&a);
-        let arte = |c: &RgbaImage| Signature::from(&photo).distance(&Signature::from(c));
+        let art = |c: &RgbaImage| Signature::from(&photo).distance(&Signature::from(c));
         let whole =
             |c: &RgbaImage| Signature::of_zone(&photo, FULL).distance(&Signature::of_zone(c, FULL));
-        assert!((arte(&a) - arte(&b)).abs() < 0.05, "el arte es el mismo");
+        assert!((art(&a) - art(&b)).abs() < 0.05, "el arte es el mismo");
         assert!(
             whole(&a) < whole(&b),
             "{} frente a {}",

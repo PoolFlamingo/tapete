@@ -415,14 +415,14 @@ pub(crate) mod tests {
         let p = plan(&deck(9, s)).unwrap();
         for page in &p.pages {
             let base = super::super::seal::sheet_baseline(page).expect("cabe en el margen");
-            let fondo_cartas = page
+            let card_backdrops = page
                 .slots
                 .iter()
                 .map(|x| x.bleed.y + x.bleed.h)
                 .chain(page.guides.iter().map(|g| g.y1.max(g.y2)))
                 .fold(0.0, f64::max);
             // 6 pt: lo más alto de la letra (≈ 1,6 mm sobre la base) queda por debajo.
-            assert!(base - 1.7 > fondo_cartas, "{base} vs {fondo_cartas}");
+            assert!(base - 1.7 > card_backdrops, "{base} vs {card_backdrops}");
             assert!(base < page.height_mm - 0.5);
         }
     }

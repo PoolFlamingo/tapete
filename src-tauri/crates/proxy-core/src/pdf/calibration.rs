@@ -171,24 +171,24 @@ pub fn calibration(
                 }
             }
             SheetSide::Back => {
-                let mut cruces = Vec::new();
+                let mut crosses = Vec::new();
                 for slot in &page.slots {
                     let t = slot.trim;
                     let (cx, cy) = (t.x + t.w / 2.0, t.y + t.h / 2.0);
-                    cruces.push(LineMm {
+                    crosses.push(LineMm {
                         x1: cx - 6.0,
                         y1: cy,
                         x2: cx + 6.0,
                         y2: cy,
                     });
-                    cruces.push(LineMm {
+                    crosses.push(LineMm {
                         x1: cx,
                         y1: cy - 6.0,
                         x2: cx,
                         y2: cy + 6.0,
                     });
                 }
-                draw_lines(&mut sup, &cruces, (220, 0, 0), 1.0)?;
+                draw_lines(&mut sup, &crosses, (220, 0, 0), 1.0)?;
             }
         }
         sup.finish();

@@ -403,7 +403,7 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
     // Una imagen propia: los sitios de siempre. Una diseñada: el pie alto y, para cada sitio,
     // también pegado a la derecha (el artista suele ocupar el centro-izquierda del pie y la
     // derecha queda libre).
-    let candidatos: Vec<Position> = match origin {
+    let candidates: Vec<Position> = match origin {
         Origin::Custom => SPOTS.to_vec(),
         Origin::Design => [UPPER_FOOTER]
             .into_iter()
@@ -419,7 +419,7 @@ pub fn place_as(img: &RgbaImage, l: &TextLine, origin: Origin) -> Placement {
             })
             .collect(),
     };
-    for spot in candidatos {
+    for spot in candidates {
         let c = rect(l, f64::from(w), f64::from(h), spot);
         let Some((std_deviation, y, strokes)) = background(img, c.ink) else {
             continue;
@@ -513,7 +513,7 @@ pub enum Stroke {
 }
 
 /// Una pastilla (rectángulo de puntas redondas).
-pub fn pastilla(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Stroke> {
+pub fn pill(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Stroke> {
     let r = ((y1 - y0) / 2.0).min((x1 - x0) / 2.0);
     // κ: los cuartos de círculo con cúbicas.
     let k = 0.552_284_8 * r;
@@ -556,7 +556,7 @@ pub fn paint_as(img: &mut RgbaImage, lang: DesignLang, origin: Origin) -> Placem
 
     if placement.background == Backdrop::Pill {
         let mut pb = PathBuilder::new();
-        for t in pastilla(
+        for t in pill(
             move_by(c.x0, ox),
             move_by(c.y0, oy),
             move_by(c.x1, ox),

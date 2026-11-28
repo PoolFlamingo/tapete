@@ -325,7 +325,7 @@ pub(crate) mod tests {
 /// Prueba con una imagen de verdad: `PB_IMG=<png> cargo test -p proxy-core
 /// corners::en_vivo -- --ignored --nocapture` dice cuántos píxeles cambia.
 #[cfg(test)]
-mod en_vivo {
+mod live_tests {
     #[test]
     #[ignore]
     fn changed_pixels() {

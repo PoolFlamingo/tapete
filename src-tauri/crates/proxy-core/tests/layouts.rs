@@ -118,12 +118,12 @@ fn diseno(card: CardData, estilo: DesignStyle) -> CardDesign {
     }
 }
 
-fn entorno() -> (Pack, proxy_core::diseno::simbolos::Simbolos, Artes) {
+fn entorno() -> (Pack, proxy_core::diseno::simbolos::Simbolos, Arts) {
     let mut m = HashMap::new();
     for i in 1..=8 {
-        m.insert(format!("arte{i}"), Arc::new(arte(i)));
+        m.insert(format!("arte{i}"), Arc::new(art(i)));
     }
-    (Pack::de_fabrica().unwrap(), symbols(), Artes(m))
+    (Pack::de_fabrica().unwrap(), symbols(), Arts(m))
 }
 
 #[test]

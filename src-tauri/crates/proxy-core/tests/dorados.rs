@@ -349,13 +349,13 @@ fn casos_largos() -> Vec<Caso> {
     }]
 }
 
-fn entorno() -> (Pack, Simbolos, Artes) {
+fn entorno() -> (Pack, Simbolos, Arts) {
     let mut m = HashMap::new();
     for i in 1..=8 {
-        m.insert(format!("arte{i}"), Arc::new(arte(i)));
+        m.insert(format!("arte{i}"), Arc::new(art(i)));
     }
     m.insert("emblema".into(), Arc::new(emblem()));
-    (Pack::de_fabrica().unwrap(), symbols(), Artes(m))
+    (Pack::de_fabrica().unwrap(), symbols(), Arts(m))
 }
 
 fn dir() -> PathBuf {
@@ -1084,7 +1084,7 @@ fn balatro_contra_el_autor() {
         Some(p) => simbolos.con_propios(p.clone()),
         None => simbolos,
     };
-    let artes = Artes(artes);
+    let artes = Arts(artes);
     let rec = Recursos {
         pack: &pack,
         simbolos: &simbolos,

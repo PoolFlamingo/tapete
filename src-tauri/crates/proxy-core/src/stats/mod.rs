@@ -348,18 +348,18 @@ const MAX_LIST: usize = 30;
 fn main_type(text_line: &str) -> String {
     let before = text_line.split('—').next().unwrap_or(text_line);
     // De la cara frontal en las DFC (`A // B`).
-    let frente = before.split("//").next().unwrap_or(before);
+    let front_face = before.split("//").next().unwrap_or(before);
     TYPES
         .iter()
-        .find(|t| frente.split_whitespace().any(|w| w == **t))
+        .find(|t| front_face.split_whitespace().any(|w| w == **t))
         .map(|t| (*t).to_string())
         .unwrap_or_else(|| "Other".into())
 }
 
 /// Los subtipos de la cara de delante (lo que va tras la raya).
 fn subtypes_count(text_line: &str) -> Vec<String> {
-    let frente = text_line.split("//").next().unwrap_or(text_line);
-    frente
+    let front_face = text_line.split("//").next().unwrap_or(text_line);
+    front_face
         .split('—')
         .nth(1)
         .map(|s| s.split_whitespace().map(str::to_string).collect())
@@ -522,7 +522,7 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
     let mut color_count_value = vec![0u32; 6];
     let mut x_spells = 0;
     let mut types: BTreeMap<String, u32> = BTreeMap::new();
-    let mut supertipos: BTreeMap<String, u32> = BTreeMap::new();
+    let mut supertype_counts: BTreeMap<String, u32> = BTreeMap::new();
     let mut subtypes_map: BTreeMap<String, u32> = BTreeMap::new();
     let mut words: BTreeMap<String, u32> = BTreeMap::new();
     let mut rarity: BTreeMap<String, u32> = BTreeMap::new();
@@ -570,11 +570,11 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
             .unwrap_or_else(|| "Other".into());
         *types.entry(card_type.clone()).or_default() += 1;
         if let Some(l) = &c.type_line {
-            let frente = l.split("//").next().unwrap_or(l);
-            let before = frente.split('—').next().unwrap_or(frente);
+            let front_face = l.split("//").next().unwrap_or(l);
+            let before = front_face.split('—').next().unwrap_or(front_face);
             for s in SUPERTYPES {
                 if before.split_whitespace().any(|w| w == s) {
-                    *supertipos.entry(s.to_string()).or_default() += 1;
+                    *supertype_counts.entry(s.to_string()).or_default() += 1;
                 }
             }
             for s in subtypes_count(l) {
@@ -732,10 +732,10 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         e.0 += eur.unwrap_or(0.0);
         e.1 += usd.unwrap_or(0.0);
 
-        for (format, malas) in legality.iter_mut() {
+        for (format, bad_ones) in legality.iter_mut() {
             let state = c.legalities.get(*format).map(String::as_str);
-            if !matches!(state, Some("legal" | "restricted")) && !malas.contains(&c.name) {
-                malas.push(c.name.clone());
+            if !matches!(state, Some("legal" | "restricted")) && !bad_ones.contains(&c.name) {
+                bad_ones.push(c.name.clone());
             }
         }
     }
@@ -947,7 +947,7 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         color_count: color_count_value,
         x_spells,
         types: counter(types, usize::MAX),
-        supertypes: counter(supertipos, usize::MAX),
+        supertypes: counter(supertype_counts, usize::MAX),
         subtypes: counter(subtypes_map, MAX_LIST),
         keywords: counter(words, MAX_LIST),
         creatures: Creatures {
@@ -983,11 +983,11 @@ pub fn stats(input: &[StatInput], kind: Option<DeckKind>) -> DeckStats {
         legality: FORMATS
             .iter()
             .map(|f| {
-                let malas = legality.remove(f).unwrap_or_default();
+                let bad_ones = legality.remove(f).unwrap_or_default();
                 Legality {
                     format: (*f).to_string(),
-                    legal: cards > 0 && malas.is_empty(),
-                    offenders: malas,
+                    legal: cards > 0 && bad_ones.is_empty(),
+                    offenders: bad_ones,
                 }
             })
             .collect(),
@@ -1115,7 +1115,7 @@ mod tests {
     }
 
     #[test]
-    fn probabilidades_del_deck() {
+    fn deck_odds() {
         let s = stats(&deck(), None);
         let p = &s.probability;
         assert_eq!(p.deck_size, 7);
