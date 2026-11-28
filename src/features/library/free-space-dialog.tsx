@@ -92,11 +92,11 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 			const r = await call("blob_gc", {});
 			toast.success(
 				r.removed > 0
-					? t("{n} imágenes sin usar borradas ({mb})", {
+					? t("{n} unused images deleted ({mb})", {
 							n: r.removed,
 							mb: megabytes(r.freedBytes),
 						})
-					: t("No había imágenes sin usar (se guardan 24 h por si acaso)."),
+					: t("There were no unused images (they're kept for 24 h just in case)."),
 			);
 		} catch (e) {
 			toast.error(message(e));
@@ -124,11 +124,8 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 			job.current = j.jobId;
 			const finished = await j.fin;
 			if (finished.error) toast.error(message(finished.error));
-			else if (finished.cancelado) toast.info(t("Optimización cancelada: no ha cambiado nada."));
-			else
-				toast.success(
-					t("Imágenes optimizadas: {mb} liberados", { mb: megabytes(finished.libera) }),
-				);
+			else if (finished.cancelado) toast.info(t("Optimization canceled: nothing has changed."));
+			else toast.success(t("Images optimized: {mb} freed", { mb: megabytes(finished.libera) }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -146,17 +143,15 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 	return (
 		<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false} ocupado={isRunning}>
 			<DialogHeader>
-				<DialogTitle>{t("Liberar espacio")}</DialogTitle>
+				<DialogTitle>{t("Free up space")}</DialogTitle>
 				<DialogDescription className="text-xs">
-					{t("Lo que ocupan las imágenes de tu biblioteca en este equipo.")}
+					{t("The space your library's images take up on this device.")}
 				</DialogDescription>
 			</DialogHeader>
 			<DialogCuerpo>
 				<div className="flex flex-col gap-3 p-1">
 					<div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border p-2.5">
-						<span className="text-muted-foreground">
-							{t("Imágenes que ya no usa ningún deck.")}
-						</span>
+						<span className="text-muted-foreground">{t("Images no deck uses any more.")}</span>
 						<Button
 							size="xs"
 							variant="outline"
@@ -164,22 +159,22 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 							onClick={() => void deleteUnused()}
 						>
 							<Icon icon="lucide:trash-2" />
-							{t("Borrar")}
+							{t("Delete")}
 						</Button>
 					</div>
 
 					<div className="flex flex-col gap-2 rounded-lg border p-2.5">
-						<span className="font-medium">{t("Optimizar las imágenes de los decks")}</span>
+						<span className="font-medium">{t("Optimize deck images")}</span>
 						<p className="text-muted-foreground">
 							{t(
-								"Pasa los PNG sin transparencia a JPEG con las mismas medidas: ocupan mucho menos y al imprimir no se nota.",
+								"Converts PNGs without transparency to JPEG at the same size: they take far less space and it doesn't show in print.",
 							)}
 						</p>
 						{decks === null ? (
 							<Icon icon="lucide:loader-2" className="size-4 animate-spin text-muted-foreground" />
 						) : decks.length === 0 ? (
 							<p className="text-muted-foreground">
-								{t("Las imágenes de tus decks ya están optimizadas.")}
+								{t("Your deck images are already optimized.")}
 							</p>
 						) : (
 							<>
@@ -195,7 +190,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 													/>
 													<span className="min-w-0 flex-1 truncate">{d.nombre}</span>
 													<span className="shrink-0 text-muted-foreground">
-														{t("≈ {mb} menos", { mb: megabytes(d.ahorro) })}
+														{t("≈ {mb} less", { mb: megabytes(d.ahorro) })}
 													</span>
 												</label>
 											</li>
@@ -209,14 +204,12 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 									/>
 									<span>
 										{t(
-											"No se puede deshacer: las imágenes originales se borran de este equipo. Si quieres conservarlas, guarda antes el deck en «Calidad original» desde «Compartir».",
+											"This can't be undone: the original images are deleted from this device. To keep them, first save the deck in “Original quality” from “Share”.",
 										)}
 									</span>
 								</div>
 								{inDesign && (
-									<p className="text-amber-500">
-										{t("Sal de «Diseñar» para optimizar las imágenes.")}
-									</p>
+									<p className="text-amber-500">{t("Leave “Design” to optimize the images.")}</p>
 								)}
 								{isRunning ? (
 									<div className="flex items-center gap-2">
@@ -229,13 +222,13 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 												if (job.current !== null) void call("job_cancel", { jobId: job.current });
 											}}
 										>
-											{t("Cancelar")}
+											{t("Cancel")}
 										</Button>
 									</div>
 								) : (
 									<div className="flex flex-wrap items-center justify-between gap-2.5">
 										<span className="text-muted-foreground">
-											{t("Se liberarán unos {mb}", { mb: megabytes(freeable) })}
+											{t("About {mb} will be freed", { mb: megabytes(freeable) })}
 										</span>
 										<Button
 											size="xs"
@@ -243,7 +236,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 											onClick={() => setConfirm(true)}
 										>
 											<Icon icon="lucide:minimize-2" />
-											{t("Optimizar")}
+											{t("Optimize")}
 										</Button>
 									</div>
 								)}
@@ -254,17 +247,17 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose} disabled={isRunning}>
-					{t("Cerrar")}
+					{t("Close")}
 				</Button>
 			</DialogFooter>
 			<ConfirmDialog
 				abierto={confirm}
 				onCerrar={() => setConfirm(false)}
-				titulo={t("¿Optimizar las imágenes?")}
+				titulo={t("Optimize the images?")}
 				descripcion={t(
-					"Se comprimirán las imágenes de los decks elegidos y se borrarán las originales de este equipo. No se puede deshacer.",
+					"The images of the chosen decks will be compressed and the originals deleted from this device. This can't be undone.",
 				)}
-				accion={t("Optimizar y borrar los originales")}
+				accion={t("Optimize and delete originals")}
 				destructiva
 				onConfirmar={() => void optimize()}
 			/>

@@ -157,9 +157,9 @@ describe("exportarA", () => {
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		const r = await exportTo("/tmp/a.pdf", t);
 		expect(r?.pages).toBe(6);
-		expect(useUi.getState().ultimaAccion).toBe("PDF guardado (6 páginas)");
+		expect(useUi.getState().ultimaAccion).toBe("PDF saved (6 pages)");
 		const { texto: text, opciones: options } = lastToast();
-		expect(text).toBe("PDF guardado (6 páginas)");
+		expect(text).toBe("PDF saved (6 pages)");
 		expect(options?.description).toBe("12 MB · /tmp/a.pdf");
 		(options?.action as { onClick: () => void }).onClick();
 		expect(call).toHaveBeenLastCalledWith("export_open", { path: "/tmp/a.pdf" });
@@ -171,7 +171,7 @@ describe("exportarA", () => {
 	it("partido en varios ficheros lo dice y abre el primero", async () => {
 		rust({ result: outcome(["/tmp/a-1.pdf", "/tmp/a-2.pdf"], 40), error: null });
 		await exportTo("/tmp/a.pdf", t);
-		expect(useUi.getState().ultimaAccion).toBe("PDF guardado en 2 ficheros (40 páginas)");
+		expect(useUi.getState().ultimaAccion).toBe("PDF saved in 2 files (40 pages)");
 		expect(lastToast().opciones?.description).toBe("12 MB · /tmp/a-1.pdf");
 	});
 
@@ -182,18 +182,14 @@ describe("exportarA", () => {
 		await exportTo("/tmp/a.pdf", t);
 		unlisten();
 		expect(phases).toEqual(
-			expect.arrayContaining([
-				"Preparando imágenes…",
-				"Componiendo páginas…",
-				"Escribiendo el PDF…",
-			]),
+			expect.arrayContaining(["Preparing images…", "Composing pages…", "Writing the PDF…"]),
 		);
 	});
 
 	it("cancelada: lo anuncia, devuelve null y no saca el aviso de hecho", async () => {
 		rust({ result: null, error: { code: "Cancelled", params: {} } });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
-		expect(useUi.getState().ultimaAccion).toBe("Exportación cancelada");
+		expect(useUi.getState().ultimaAccion).toBe("Export cancelled");
 		expect(toast.success).not.toHaveBeenCalled();
 		expect(useJob.getState().actual).toBeNull();
 	});
@@ -244,15 +240,15 @@ describe("exportarCalibracion", () => {
 		vi.mocked(saveForExport).mockResolvedValueOnce("/tmp/cal.pdf");
 		rust(null, { export_calibration: "/tmp/cal.pdf" });
 		await exportCalibration(t);
-		expect(vi.mocked(saveForExport).mock.calls[0][1]).toBe("calibracion-duplex.pdf");
+		expect(vi.mocked(saveForExport).mock.calls[0][1]).toBe("duplex-calibration.pdf");
 		const [cmd, args] = vi.mocked(call).mock.calls[0] as unknown as [string, Args];
 		expect(cmd).toBe("export_calibration");
 		expect(args.path).toBe("/tmp/cal.pdf");
 		expect(args.settings).toBe(useDeck.getState().deck?.settings);
 		const texts = args.texts as { title: string; instructions: string[] };
-		expect(texts.title).toBe("Hoja de calibración dúplex");
+		expect(texts.title).toBe("Duplex calibration sheet");
 		expect(texts.instructions).toHaveLength(4);
-		expect(useUi.getState().ultimaAccion).toBe("Hoja de calibración guardada");
+		expect(useUi.getState().ultimaAccion).toBe("Calibration sheet saved");
 		const { opciones: options } = lastToast();
 		(options?.action as { onClick: () => void }).onClick();
 		expect(call).toHaveBeenLastCalledWith("export_open", { path: "/tmp/cal.pdf" });
@@ -304,7 +300,7 @@ describe("en Android", () => {
 		expect(options?.description).toBe("12 MB");
 		expect(options?.cancel).toBeUndefined();
 		const submitAction = options?.action as { label: string; onClick: () => void };
-		expect(submitAction.label).toBe("Compartir");
+		expect(submitAction.label).toBe("Share");
 		submitAction.onClick();
 		expect(call).toHaveBeenLastCalledWith("file_share", { path: "content://docs/1" });
 	});

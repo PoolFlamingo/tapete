@@ -27,47 +27,47 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 		<div className="flex flex-col gap-2.5">
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
 				<StatFigure
-					titulo={t("Cartas")}
+					titulo={t("Cards")}
 					valor={String(s.deckSize)}
 					nota={
 						s.tokens
-							? t("{n} sin tierras · {t} tokens", { n: s.nonlands, t: s.tokens })
-							: t("{n} sin tierras", { n: s.nonlands })
+							? t("{n} non-land · {t} tokens", { n: s.nonlands, t: s.tokens })
+							: t("{n} non-land", { n: s.nonlands })
 					}
 				/>
 				<StatFigure
-					titulo={t("Tierras")}
+					titulo={t("Lands")}
 					valor={String(s.lands)}
-					nota={t("{p} % · recomendadas ~{r}", {
+					nota={t("{p} % · recommended ~{r}", {
 						p: landPct,
 						r: Math.round(s.recommendedLands),
 					})}
 					ayuda={t(
-						"Recomendación de la fórmula de Frank Karsten para esta curva: {r} tierras (descuenta {b} cartas baratas de rampa o robo).",
+						"Frank Karsten's formula for this curve recommends {r} lands (it subtracts {b} cheap ramp or draw cards).",
 						{ r: Math.round(s.recommendedLands * 10) / 10, b: s.cheapRampDraw },
 					)}
 				/>
 				<StatFigure
-					titulo={t("Coste medio")}
+					titulo={t("Average cost")}
 					valor={s.averageCmc.toFixed(2)}
-					nota={t("con tierras {c} · mediana {m}", {
+					nota={t("with lands {c} · median {m}", {
 						c: Math.round(s.averageCmcWithLands * 100) / 100,
 						m: s.medianCmc,
 					})}
 				/>
 				<StatFigure
-					titulo={t("Valor de maná")}
+					titulo={t("Mana value")}
 					valor={String(Math.round(s.totalManaValue))}
-					nota={t("suma de costes sin tierras")}
+					nota={t("sum of non-land costs")}
 				/>
 				<StatFigure
-					titulo={t("Precio estimado")}
+					titulo={t("Estimated price")}
 					valor={money.format(total)}
-					nota={unpriced ? t("{n} sin precio", { n: unpriced }) : t("todas con precio")}
+					nota={unpriced ? t("{n} without a price", { n: unpriced }) : t("all priced")}
 				/>
 				{s.bracket ? (
 					<StatFigure
-						titulo={t("Bracket (estimado)")}
+						titulo={t("Bracket (estimate)")}
 						valor={String(s.bracket.level)}
 						nota={`${t(BRACKETS[s.bracket.level]?.nombre ?? "")} · ${t("{n} Game Changers", {
 							n: s.bracket.gameChangers.length,
@@ -76,11 +76,11 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 					/>
 				) : (
 					<StatFigure
-						titulo={t("Probabilidad de 2-4 tierras")}
+						titulo={t("Chance of 2-4 lands")}
 						valor={`${Math.round(
 							(s.probability.openingLands.slice(2, 5).reduce((a, b) => a + b, 0) || 0) * 100,
 						)} %`}
-						nota={t("en la mano inicial")}
+						nota={t("in the opening hand")}
 					/>
 				)}
 			</div>
@@ -88,14 +88,14 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 			{s.setAside.copias > 0 && (
 				<p className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
 					<Icon icon="lucide:tag" className="size-3.5 shrink-0" />
-					{t("{n} copias que hacen de ficha (no cuentan aquí).", { n: s.setAside.copias })}
+					{t("{n} copies that act as tokens (not counted here).", { n: s.setAside.copias })}
 				</p>
 			)}
 			{s.setAside.variantes + s.setAside.opcionales + s.setAside.banquillo > 0 && (
 				<p className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
 					<Icon icon="lucide:tag" className="size-3.5 shrink-0" />
 					{t(
-						"Aparte, por su marca (no cuentan aquí): {v} variantes de diseño, {o} opcionales y {b} en el banquillo.",
+						"Set aside by their mark (not counted here): {v} design variants, {o} optional and {b} in the sideboard.",
 						{
 							v: s.setAside.variantes,
 							o: s.setAside.opcionales,
@@ -109,7 +109,7 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 				<div className="flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5">
 					{s.unknown > 0 && (
 						<CardList
-							titulo={t("Sin datos de Scryfall (propias sin vincular): no cuentan")}
+							titulo={t("No Scryfall data (unlinked custom cards): not counted")}
 							cartas={s.unknownCards}
 							clase="bg-amber-500"
 						/>
@@ -118,14 +118,14 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 						p.code === "copies" ? (
 							<CardList
 								key={p.code}
-								titulo={t("Más de {n} copias", { n: p.expected ?? 0 })}
+								titulo={t("More than {n} copies", { n: p.expected ?? 0 })}
 								cartas={p.cards}
 								clase="bg-destructive"
 							/>
 						) : (
 							<p key={p.code} className="flex items-center gap-1.5 text-xs">
 								<Icon icon="lucide:alert-triangle" className="size-3.5 text-amber-600" />
-								{t("El mazo tiene {a} cartas y se esperan {e}.", {
+								{t("The deck has {a} cards and {e} are expected.", {
 									a: p.actual ?? 0,
 									e: p.expected ?? 0,
 								})}
@@ -136,7 +136,7 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 			)}
 
 			<FilterBlock
-				titulo={t("Curva de maná (sin tierras)")}
+				titulo={t("Mana curve (without lands)")}
 				extra={
 					<ToggleGroup
 						type="single"
@@ -146,10 +146,10 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 						onValueChange={(v) => v && setView(v as typeof view)}
 					>
 						<ToggleGroupItem value="tipo" className="h-6 px-2 text-[11px]">
-							{t("Por tipo")}
+							{t("By type")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="permanentes" className="h-6 px-2 text-[11px]">
-							{t("Permanentes y hechizos")}
+							{t("Permanents and spells")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				}
@@ -175,7 +175,7 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 							partes: parts,
 							detalle: (
 								<div className="flex flex-col gap-0.5">
-									<b>{t("{n} cartas de coste {c}", { n: c.total, c: label })}</b>
+									<b>{t("{n} cards costing {c}", { n: c.total, c: label })}</b>
 									{parts
 										.filter((p) => p.valor > 0)
 										.map((p) => (
@@ -184,8 +184,8 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 												{view === "tipo"
 													? t(TYPES[p.clave]?.nombre ?? p.clave)
 													: p.clave === "p"
-														? t("permanentes")
-														: t("instantáneos y conjuros")}
+														? t("permanents")
+														: t("instants and sorceries")}
 											</span>
 										))}
 								</div>
@@ -202,20 +202,20 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 									clase: TYPES[k]?.clase ?? "bg-primary",
 								}))
 							: [
-									{ clave: "p", etiqueta: t("Permanentes"), clase: "bg-primary" },
-									{ clave: "h", etiqueta: t("Instantáneos y conjuros"), clase: "bg-sky-400" },
+									{ clave: "p", etiqueta: t("Permanents"), clase: "bg-primary" },
+									{ clave: "h", etiqueta: t("Instants and sorceries"), clase: "bg-sky-400" },
 								]
 					}
 				/>
 			</FilterBlock>
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Colores")}>
+				<FilterBlock titulo={t("Colours")}>
 					<div className="flex flex-wrap gap-1.5">
 						{s.colors.map((c) => (
 							<WithTooltip
 								key={c.color}
-								content={t("{c}: {n} cartas, {p} símbolos de maná", {
+								content={t("{c}: {n} cards, {p} mana symbols", {
 									c: t(COLORS[c.color]?.nombre ?? c.color),
 									n: c.cards,
 									p: c.pips,
@@ -237,7 +237,7 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 							<span className="flex flex-col gap-0.5">
 								{s.colors.map((c) => (
 									<span key={c.color}>
-										{t("{c}: {n} cartas, {p} símbolos de maná", {
+										{t("{c}: {n} cards, {p} mana symbols", {
 											c: t(COLORS[c.color]?.nombre ?? c.color),
 											n: c.cards,
 											p: c.pips,
@@ -248,13 +248,13 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 						</TouchHelp>
 					</div>
 					<p className="text-[11px] text-muted-foreground">
-						{t("Identidad de color: {c}", {
-							c: s.colorIdentity.length ? s.colorIdentity.join("") : t("incolora"),
+						{t("Colour identity: {c}", {
+							c: s.colorIdentity.length ? s.colorIdentity.join("") : t("colourless"),
 						})}
-						{s.xSpells > 0 && ` · ${t("{n} con X en el coste", { n: s.xSpells })}`}
+						{s.xSpells > 0 && ` · ${t("{n} with X in the cost", { n: s.xSpells })}`}
 					</p>
 				</FilterBlock>
-				<FilterBlock titulo={t("Tokens que usa el deck")}>
+				<FilterBlock titulo={t("Tokens the deck uses")}>
 					{s.tokenCards.length ? (
 						<ul className="flex flex-col gap-0.5 text-xs">
 							{s.tokenCards.map((c) => (
@@ -267,7 +267,7 @@ export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Curren
 							))}
 						</ul>
 					) : (
-						<p className="text-[11px] text-muted-foreground">{t("Ninguno en el deck.")}</p>
+						<p className="text-[11px] text-muted-foreground">{t("None in the deck.")}</p>
 					)}
 				</FilterBlock>
 			</div>

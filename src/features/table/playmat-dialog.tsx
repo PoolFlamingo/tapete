@@ -74,7 +74,7 @@ export function PlaymatDialog({
 	const fromFile = async () => {
 		const paths = await openForImport({
 			multiple: false,
-			filters: [{ name: t("Imágenes"), extensions: ["png", "jpg", "jpeg", "webp"] }],
+			filters: [{ name: t("Images"), extensions: ["png", "jpg", "jpeg", "webp"] }],
 		});
 		if (paths?.[0]) await put({ tipo: "fichero", ruta: paths[0] });
 	};
@@ -102,17 +102,17 @@ export function PlaymatDialog({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-2xl" cambiosSinGuardar={false} ocupado={busy}>
 				<DialogHeader>
-					<DialogTitle>{t("Tapete")}</DialogTitle>
+					<DialogTitle>{t("Playmat")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"El fondo de tu lado de la mesa. Los demás jugadores lo verán tal cual en las partidas en línea.",
+							"The background of your side of the table. Other players will see it as is in online games.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-2.5">
 					<label className="flex items-center gap-2.5 text-xs">
 						<Switch checked={general} onCheckedChange={setGeneral} />
-						{t("El general (para los decks sin tapete propio)")}
+						{t("General (for decks without their own playmat)")}
 					</label>
 					<div className="relative aspect-[16/7] overflow-hidden rounded-lg border bg-muted">
 						{playmat ? (
@@ -127,13 +127,13 @@ export function PlaymatDialog({
 							</>
 						) : (
 							<div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-								{t("Sin tapete: el fondo del tema.")}
+								{t("No playmat: the theme background.")}
 							</div>
 						)}
 					</div>
 					<div className="grid grid-cols-2 gap-2.5">
 						<SliderRow
-							etiqueta={t("Velo")}
+							etiqueta={t("Dim")}
 							valor={veil}
 							onChange={setVeil}
 							onSoltar={(v) => settings(v, blur)}
@@ -142,7 +142,7 @@ export function PlaymatDialog({
 							sufijo=" %"
 						/>
 						<SliderRow
-							etiqueta={t("Desenfoque")}
+							etiqueta={t("Blur")}
 							valor={blur}
 							onChange={setBlur}
 							onSoltar={(d) => settings(veil, d)}
@@ -154,7 +154,7 @@ export function PlaymatDialog({
 					<div className="flex gap-2.5">
 						<Button size="sm" variant="outline" onClick={() => void fromFile()} disabled={busy}>
 							<Icon icon="lucide:folder-open" className="size-3.5" />
-							{t("Imagen del equipo…")}
+							{t("Image from your computer…")}
 						</Button>
 						<Button
 							size="sm"
@@ -163,7 +163,7 @@ export function PlaymatDialog({
 							disabled={busy || !playmat}
 						>
 							<Icon icon="lucide:trash-2" className="size-3.5" />
-							{t("Quitar")}
+							{t("Remove")}
 						</Button>
 					</div>
 					<div className="flex gap-2.5" data-filtro="">
@@ -171,7 +171,7 @@ export function PlaymatDialog({
 							value={q}
 							onChange={(e) => setQ(e.target.value)}
 							onKeyDown={(e) => e.key === "Enter" && void search()}
-							placeholder={t("Ilustración de una carta de Scryfall…")}
+							placeholder={t("Art from a Scryfall card…")}
 							className="h-7 text-xs"
 						/>
 						<Button size="sm" onClick={() => void search()} disabled={busy}>
@@ -180,7 +180,7 @@ export function PlaymatDialog({
 							) : (
 								<Icon icon="lucide:search" className="size-3.5" />
 							)}
-							{t("Buscar")}
+							{t("Search")}
 						</Button>
 					</div>
 					{results.length > 0 && (

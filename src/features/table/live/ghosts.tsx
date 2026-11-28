@@ -90,7 +90,7 @@ export function LiveGhosts({ disp: layout }: { disp: BoardLayout }) {
 				if (f.tablero !== viewing) return null;
 				const p = posToPx(layout.campo, f);
 				const color = players[player]?.color ?? "#e11d48";
-				const name = players[player]?.nombre ?? t("Jugador");
+				const name = players[player]?.nombre ?? t("Player");
 				return (
 					<div
 						key={key}
@@ -206,7 +206,7 @@ export function MiniLiveGhosts({
 			{ghosts.map(([key, f]) => {
 				const p = posToPx(battlefield, f);
 				const color = players[Number(key)]?.color ?? "#e11d48";
-				const name = players[Number(key)]?.nombre ?? t("Jugador");
+				const name = players[Number(key)]?.nombre ?? t("Player");
 				return (
 					<div
 						key={key}

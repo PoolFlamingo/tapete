@@ -67,12 +67,12 @@ export function FriendList({
 			setCode("");
 			onNotice(
 				r === "accepted"
-					? t("Ya sois amigos: esa persona también te lo había pedido.")
-					: t("Solicitud enviada. Cuando la acepte, saldrá en tu lista."),
+					? t("You're now friends: that person had asked you too.")
+					: t("Request sent. Once they accept it, they'll appear in your list."),
 			);
 		});
 	const copyCode = async () => {
-		if (state.codigo && (await copyText(state.codigo))) onNotice(t("Código copiado"));
+		if (state.codigo && (await copyText(state.codigo))) onNotice(t("Code copied"));
 	};
 	// El enlace de la web: abre la app con el código puesto o lleva a descargarla.
 	const link = async () =>
@@ -81,7 +81,7 @@ export function FriendList({
 		const e = await link();
 		if (!e) return;
 		if (canShare) await shareText(e);
-		else if (await copyText(e)) onNotice(t("Enlace copiado"));
+		else if (await copyText(e)) onNotice(t("Link copied"));
 	};
 
 	// El QR de otro: su enlace de amigo (o el código suelto); Rust saca el código.
@@ -91,8 +91,8 @@ export function FriendList({
 			setCode(r.texto);
 			await fetchNow(r.texto);
 		} else if (r.tipo === "sin-permiso") {
-			toast.error(t("Sin permiso para usar la cámara."), {
-				action: { label: t("Ajustes"), onClick: () => void openCameraSettings() },
+			toast.error(t("No permission to use the camera."), {
+				action: { label: t("Settings"), onClick: () => void openCameraSettings() },
 			});
 		}
 	};
@@ -116,40 +116,40 @@ export function FriendList({
 				<YourName onError={onError} />
 
 				<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
-					<span className="font-medium">{t("Tu código de amigo")}</span>
+					<span className="font-medium">{t("Your friend code")}</span>
 					{/* El código entero en una línea; los botones bajan si no caben (móvil). */}
 					<div className="flex flex-wrap items-center gap-1.5">
 						<span className="flex-1 font-mono text-base tracking-wider whitespace-nowrap select-text">
 							{state.codigo ?? "…"}
 						</span>
 						<div className="ml-auto flex gap-1.5">
-							<WithTooltip content={t("Copiar")}>
+							<WithTooltip content={t("Copy")}>
 								<Button
 									size="icon-sm"
 									variant="outline"
-									aria-label={t("Copiar")}
+									aria-label={t("Copy")}
 									disabled={!state.codigo}
 									onClick={() => void copyCode()}
 								>
 									<Icon icon="lucide:copy" className="size-4" />
 								</Button>
 							</WithTooltip>
-							<WithTooltip content={canShare ? t("Compartir") : t("Copiar enlace")}>
+							<WithTooltip content={canShare ? t("Share") : t("Copy link")}>
 								<Button
 									size="icon-sm"
 									variant="outline"
-									aria-label={canShare ? t("Compartir") : t("Copiar enlace")}
+									aria-label={canShare ? t("Share") : t("Copy link")}
 									disabled={!state.codigo}
 									onClick={() => void shareLink()}
 								>
 									<Icon icon={canShare ? "lucide:share-2" : "lucide:link"} className="size-4" />
 								</Button>
 							</WithTooltip>
-							<WithTooltip content={showingQr ? t("Ocultar el QR") : t("Enseñar el QR")}>
+							<WithTooltip content={showingQr ? t("Hide QR code") : t("Show QR code")}>
 								<Button
 									size="icon-sm"
 									variant={showingQr ? "secondary" : "outline"}
-									aria-label={showingQr ? t("Ocultar el QR") : t("Enseñar el QR")}
+									aria-label={showingQr ? t("Hide QR code") : t("Show QR code")}
 									aria-pressed={showingQr}
 									disabled={!state.codigo}
 									onClick={() => setQr(showingQr ? null : "")}
@@ -157,11 +157,11 @@ export function FriendList({
 									<Icon icon="lucide:qr-code" className="size-4" />
 								</Button>
 							</WithTooltip>
-							<WithTooltip content={t("Cambiar el código (el viejo deja de valer)")}>
+							<WithTooltip content={t("Change the code (the old one stops working)")}>
 								<Button
 									size="icon-sm"
 									variant="outline"
-									aria-label={t("Cambiar el código (el viejo deja de valer)")}
+									aria-label={t("Change the code (the old one stops working)")}
 									disabled={busy}
 									onClick={() => void run(() => call("friends_new_code"))}
 								>
@@ -173,18 +173,18 @@ export function FriendList({
 					{qr && (
 						<img
 							src={svgUrl(qr)}
-							alt={t("Código QR de tu código de amigo")}
+							alt={t("QR code of your friend code")}
 							className="mx-auto size-48 max-w-full rounded-xl bg-white p-1"
 						/>
 					)}
 					<span className="text-muted-foreground">
-						{t("Pásaselo a quien quieras añadir; con él te pide amistad.")}
+						{t("Give it to whoever you want to add; they use it to send you a friend request.")}
 					</span>
 				</section>
 
 				<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 					<label htmlFor="codigo-amigo" className="font-medium">
-						{t("Añadir con un código")}
+						{t("Add with a code")}
 					</label>
 					<div className="flex gap-1.5">
 						<Input
@@ -199,14 +199,14 @@ export function FriendList({
 							}}
 						/>
 						<Button size="sm" disabled={!code.trim() || busy} onClick={() => void fetchNow()}>
-							{t("Pedir")}
+							{t("Request")}
 						</Button>
 						{hasScanner && (
-							<WithTooltip content={t("Escanear un QR")}>
+							<WithTooltip content={t("Scan a QR code")}>
 								<Button
 									size="icon-sm"
 									variant="outline"
-									aria-label={t("Escanear un QR")}
+									aria-label={t("Scan a QR code")}
 									disabled={busy}
 									onClick={() => void scan()}
 								>
@@ -219,7 +219,7 @@ export function FriendList({
 
 				{state.recibidas.length > 0 && (
 					<section className="flex flex-col gap-1.5">
-						<h3 className="px-1 font-medium">{t("Te piden amistad")}</h3>
+						<h3 className="px-1 font-medium">{t("Friend requests")}</h3>
 						{state.recibidas.map((s) => (
 							<RequestRow key={s.id} s={s}>
 								<Button
@@ -229,7 +229,7 @@ export function FriendList({
 										void run(() => call("friends_respond", { id: s.id, accept: true }))
 									}
 								>
-									{t("Aceptar solicitud")}
+									{t("Accept")}
 								</Button>
 								<Button
 									size="sm"
@@ -239,7 +239,7 @@ export function FriendList({
 										void run(() => call("friends_respond", { id: s.id, accept: false }))
 									}
 								>
-									{t("Rechazar")}
+									{t("Decline")}
 								</Button>
 							</RequestRow>
 						))}
@@ -247,10 +247,10 @@ export function FriendList({
 				)}
 
 				<section className="flex flex-col gap-1.5">
-					<h3 className="px-1 font-medium">{t("Amigos")}</h3>
+					<h3 className="px-1 font-medium">{t("Friends")}</h3>
 					{state.amigos.length === 0 && (
 						<p className="px-1 text-muted-foreground">
-							{t("Aún no tienes amigos aquí. Pasa tu código o pide el de alguien.")}
+							{t("You don't have any friends here yet. Share your code or ask someone for theirs.")}
 						</p>
 					)}
 					{state.amigos.map((a) => (
@@ -260,7 +260,7 @@ export function FriendList({
 
 				{state.enviadas.length > 0 && (
 					<section className="flex flex-col gap-1.5">
-						<h3 className="px-1 font-medium">{t("Esperando respuesta")}</h3>
+						<h3 className="px-1 font-medium">{t("Waiting for a reply")}</h3>
 						{state.enviadas.map((s) => (
 							<RequestRow key={s.id} s={s}>
 								<Button
@@ -271,7 +271,7 @@ export function FriendList({
 										void run(() => call("friends_respond", { id: s.id, accept: false }))
 									}
 								>
-									{t("Retirar")}
+									{t("Withdraw")}
 								</Button>
 							</RequestRow>
 						))}
@@ -281,7 +281,7 @@ export function FriendList({
 				<div className="flex justify-end pt-1">
 					<Button size="sm" variant="ghost" onClick={() => setExit(true)}>
 						<Icon icon="lucide:log-out" className="size-4" />
-						{t("Dejar de usar amigos")}
+						{t("Stop using friends")}
 					</Button>
 				</div>
 			</div>
@@ -305,7 +305,7 @@ function FriendRow({ a }: { a: FriendView }) {
 	const seen = a.enLinea ? null : seenAgo(a.visto, localeOf(lang));
 	const isTyping = useTyping(a.clave);
 	// Debajo del nombre: «escribiendo…»; si no, su nombre (si le puse otro) y cuándo se le vio.
-	const below = [a.alias ? a.apodo : null, seen ? t("Visto {cuando}", { cuando: seen }) : null]
+	const below = [a.alias ? a.apodo : null, seen ? t("Seen {cuando}", { cuando: seen }) : null]
 		.filter(Boolean)
 		.join(" · ");
 	return (
@@ -320,12 +320,12 @@ function FriendRow({ a }: { a: FriendView }) {
 					a.enLinea ? "bg-emerald-500" : "bg-muted-foreground/40",
 				)}
 				role="img"
-				aria-label={a.enLinea ? t("Conectado") : t("Desconectado")}
+				aria-label={a.enLinea ? t("Online") : t("Offline")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate font-medium">{friendName(a)}</span>
 				{isTyping ? (
-					<span className="truncate text-[11px] text-primary">{t("Escribiendo…")}</span>
+					<span className="truncate text-[11px] text-primary">{t("Typing…")}</span>
 				) : (
 					below && <span className="truncate text-[11px] text-muted-foreground">{below}</span>
 				)}
@@ -334,21 +334,21 @@ function FriendRow({ a }: { a: FriendView }) {
 				<Icon
 					icon="lucide:sticky-note"
 					className="size-4 shrink-0 text-muted-foreground"
-					aria-label={t("Tiene una nota")}
+					aria-label={t("Has a note")}
 				/>
 			)}
 			{a.claveCambio && (
 				<Icon
 					icon="lucide:shield-alert"
 					className="size-4 shrink-0 text-amber-500"
-					aria-label={t("Su clave ha cambiado")}
+					aria-label={t("Their key has changed")}
 				/>
 			)}
 			{a.verificado && !a.claveCambio && (
 				<Icon
 					icon="lucide:shield-check"
 					className="size-4 shrink-0 text-emerald-500"
-					aria-label={t("Verificado")}
+					aria-label={t("Verified")}
 				/>
 			)}
 			{a.sinLeer > 0 && (
@@ -378,11 +378,11 @@ function LeaveDialog({
 		<ConfirmDialog
 			abierto={isOpen}
 			onCerrar={onClose}
-			titulo={t("¿Dejar de usar amigos?")}
+			titulo={t("Stop using friends?")}
 			descripcion={t(
-				"La app deja de llamar al servidor de Tapete. El resto de la app sigue igual, y puedes volver cuando quieras.",
+				"The app stops contacting the Tapete server. The rest of the app stays the same, and you can come back whenever you like.",
 			)}
-			accion={t("Dejar de usarlo")}
+			accion={t("Stop using it")}
 			destructiva
 			onConfirmar={() =>
 				void call("friends_disable", { deleteServer: deleteOnServer, deleteLocal: deleteLocal })
@@ -392,11 +392,11 @@ function LeaveDialog({
 		>
 			<div className="flex flex-col gap-2 text-xs">
 				<label className="flex items-center justify-between gap-2.5">
-					<span>{t("Borrar del servidor mi clave, mis amistades y mis mensajes")}</span>
+					<span>{t("Delete my key, my friendships and my messages from the server")}</span>
 					<Switch checked={deleteOnServer} onCheckedChange={setDeleteOnServer} />
 				</label>
 				<label className="flex items-center justify-between gap-2.5">
-					<span>{t("Borrar también las conversaciones de este equipo")}</span>
+					<span>{t("Also delete the conversations on this device")}</span>
 					<Switch checked={deleteLocal} onCheckedChange={setDeleteLocal} />
 				</label>
 			</div>

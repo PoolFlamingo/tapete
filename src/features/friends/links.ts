@@ -20,9 +20,7 @@ export function acceptLink(e: IncomingLink): boolean {
 	}
 	if (useTable.getState().activa) {
 		toast(
-			standaloneTranslation(
-				markForTranslation("Hay una partida en marcha: sal de ella para usar el enlace."),
-			),
+			standaloneTranslation(markForTranslation("A game is in progress: leave it to use the link.")),
 		);
 		return false;
 	}

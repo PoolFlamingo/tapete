@@ -64,7 +64,7 @@ export function Absentees() {
 						<button
 							key={a.jugador}
 							type="button"
-							aria-label={t("{quien} está desconectado.", { quien: who })}
+							aria-label={t("{quien} is disconnected.", { quien: who })}
 							onClick={() => setCollapsedIds(collapsedIds.filter((x) => x !== a.jugador))}
 							className="flex h-8 items-center gap-1.5 self-end rounded-full border border-amber-500/40 bg-black/85 px-2.5 text-[11px] text-white shadow-lg backdrop-blur-md"
 						>
@@ -81,11 +81,11 @@ export function Absentees() {
 						<div className="flex items-center gap-2">
 							<Icon icon="lucide:user-x" className="size-3.5 shrink-0 text-amber-400" />
 							<span className="min-w-0 flex-1">
-								{t("{quien} está desconectado.", { quien: who })}
+								{t("{quien} is disconnected.", { quien: who })}
 							</span>
 							<button
 								type="button"
-								aria-label={t("Plegar el aviso")}
+								aria-label={t("Collapse the notice")}
 								onClick={() => setCollapsedIds([...collapsedIds, a.jugador])}
 								className="-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
 							>
@@ -93,12 +93,14 @@ export function Absentees() {
 							</button>
 						</div>
 						{mulligan && (
-							<p className="text-white/70">{t("Se quedará con su mano si no vuelve.")}</p>
+							<p className="text-white/70">
+								{t("They will keep their hand if they don't come back.")}
+							</p>
 						)}
 						{isTheirTurn && !canSkip && (
 							<p className="flex items-center gap-1.5 text-white/70">
 								<Icon icon="lucide:loader-2" className="size-3 animate-spin" />
-								{t("Su turno se podrá saltar en {segundos} s.", {
+								{t("Their turn can be skipped in {segundos} s.", {
 									segundos: Math.max(0, Math.ceil(SKIP_WAIT_MS / 1000) - secs),
 								})}
 							</p>
@@ -109,12 +111,12 @@ export function Absentees() {
 									size="sm"
 									onClick={() => void perform({ que: "saltarTurno", jugador: a.jugador })}
 								>
-									{t("Saltar el turno de {quien}", { quien: who })}
+									{t("Skip {quien}'s turn", { quien: who })}
 								</Button>
 							) : (
 								next !== null && (
 									<p className="text-white/70">
-										{t("{quien} puede saltar su turno.", {
+										{t("{quien} can skip their turn.", {
 											quien: players[next]?.nombre ?? "",
 										})}
 									</p>

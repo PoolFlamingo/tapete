@@ -138,17 +138,17 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 			{!several && (
 				<M.Item onSelect={() => a.abrir(deck.id)}>
 					<Icon icon="lucide:folder-open" />
-					{t("Abrir")}
+					{t("Open")}
 				</M.Item>
 			)}
 			<M.Item onSelect={() => void lib.favorito(ids, !allFavorites)}>
 				{allFavorites ? <Icon icon="lucide:star-off" /> : <Icon icon="lucide:star" />}
-				{allFavorites ? t("Quitar de favoritos") : t("Añadir a favoritos")}
+				{allFavorites ? t("Remove from favourites") : t("Add to favourites")}
 			</M.Item>
 			<M.Sub>
 				<M.SubTrigger>
 					<Icon icon="lucide:tag" />
-					{several ? t("Etiquetas de los {n}", { n: ids.length }) : t("Etiquetas")}
+					{several ? t("Tags for the {n}", { n: ids.length }) : t("Tags")}
 				</M.SubTrigger>
 				<M.SubContent className="max-h-80 min-w-44 text-xs">
 					{tags.map((tag) => {
@@ -171,21 +171,21 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 					{tags.length > 0 && <M.Separator />}
 					<M.Item onSelect={() => a.nuevaEtiqueta(ids)}>
 						<Icon icon="lucide:plus" />
-						{t("Nueva etiqueta…")}
+						{t("New tag…")}
 					</M.Item>
 				</M.SubContent>
 			</M.Sub>
 			<M.Sub>
 				<M.SubTrigger>
 					<Icon icon="lucide:languages" />
-					{several ? t("Idioma de los {n}", { n: ids.length }) : t("Idioma")}
+					{several ? t("Language of the {n}", { n: ids.length }) : t("Language")}
 				</M.SubTrigger>
 				<M.SubContent className="max-h-80 min-w-44 text-xs">
 					<M.CheckboxItem
 						checked={chosen.every((d) => !d.langOverride)}
 						onSelect={() => void lib.idioma(ids, null)}
 					>
-						{t("Automático (según las cartas)")}
+						{t("Automatic (from the cards)")}
 					</M.CheckboxItem>
 					<M.Separator />
 					{Object.entries(LANGUAGES).map(([code, name]) => (
@@ -208,14 +208,14 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 			<M.Sub>
 				<M.SubTrigger>
 					<Icon icon="lucide:swords" />
-					{several ? t("Formato de los {n}", { n: ids.length }) : t("Formato")}
+					{several ? t("Format of the {n}", { n: ids.length }) : t("Format")}
 				</M.SubTrigger>
 				<M.SubContent className="min-w-44 text-xs">
 					<M.CheckboxItem
 						checked={chosen.every((d) => !d.kindOverride)}
 						onSelect={() => void lib.clase(ids, null)}
 					>
-						{t("Automático (según las cartas)")}
+						{t("Automatic (from the cards)")}
 					</M.CheckboxItem>
 					<M.Separator />
 					{DECK_KINDS.map((k) => (
@@ -239,38 +239,38 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 				<>
 					<M.Item onSelect={() => a.propiedades(deck.id)}>
 						<Icon icon="lucide:settings-2" />
-						{t("Propiedades…")}
+						{t("Properties…")}
 					</M.Item>
 					{rename && (
 						<M.Item onSelect={() => rename(deck)}>
 							<Icon icon="lucide:pencil" />
-							{t("Renombrar")}
+							{t("Rename")}
 						</M.Item>
 					)}
 					{duplicate && (
 						<M.Item onSelect={() => duplicate(deck)}>
 							<Icon icon="lucide:copy" />
-							{t("Duplicar")}
+							{t("Duplicate")}
 						</M.Item>
 					)}
 					{exportDeck && (
 						<M.Item onSelect={() => exportDeck(deck)}>
 							<Icon icon="lucide:package-open" />
-							{t("Exportar .pbdeck")}
+							{t("Export .pbdeck")}
 						</M.Item>
 					)}
 				</>
 			)}
 			<M.Item onSelect={() => useTransferUi.getState().abrirCompartir(ids)}>
 				<Icon icon="lucide:share-2" />
-				{t("Compartir…")}
+				{t("Share…")}
 			</M.Item>
 			{remove && (
 				<>
 					<M.Separator />
 					<M.Item variant="destructive" onSelect={() => remove(ids)}>
 						<Icon icon="lucide:trash-2" />
-						{several ? t("Eliminar los {n}", { n: ids.length }) : t("Eliminar")}
+						{several ? t("Delete all {n}", { n: ids.length }) : t("Delete")}
 					</M.Item>
 				</>
 			)}

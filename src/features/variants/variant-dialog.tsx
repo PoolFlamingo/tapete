@@ -95,8 +95,8 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				.getState()
 				.anunciar(
 					all
-						? t("Variante cambiada en todas las copias de {carta}", { carta: name })
-						: t("Variante cambiada"),
+						? t("Printing changed on every copy of {carta}", { carta: name })
+						: t("Printing changed"),
 				);
 			useUi.getState().abrir(null);
 		} catch (e) {
@@ -109,10 +109,10 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	return (
 		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" ocupado={applying}>
 			<DialogHeader>
-				<DialogTitle>{t("Cambiar variante de {carta}", { carta: name })}</DialogTitle>
+				<DialogTitle>{t("Change printing of {carta}", { carta: name })}</DialogTitle>
 				<DialogDescription>
 					{card.meta.set
-						? t("Ahora: {set} {num}", {
+						? t("Current: {set} {num}", {
 								set: card.meta.set.toUpperCase(),
 								num: card.meta.collectorNumber ?? "",
 							})
@@ -134,7 +134,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							</div>
 						) : list && list.length === 0 ? (
 							<p className="py-16 text-center text-xs text-muted-foreground">
-								{t("No hay impresiones con esos filtros.")}
+								{t("No printings match those filters.")}
 							</p>
 						) : (
 							<CardGrid
@@ -175,7 +175,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 						disabled={!chosen || applying}
 					>
 						<Icon icon="lucide:replace-all" />
-						{t("Reemplazar las {n} copias", { n: copies })}
+						{t("Replace all {n} copies", { n: copies })}
 					</Button>
 				)}
 				<Button size="sm" onClick={() => apply(false)} disabled={!chosen || applying}>
@@ -184,7 +184,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 					) : (
 						<Icon icon="lucide:replace" />
 					)}
-					{t("Reemplazar solo esta")}
+					{t("Replace only this one")}
 				</Button>
 			</DialogFooter>
 		</AdaptiveDialog>

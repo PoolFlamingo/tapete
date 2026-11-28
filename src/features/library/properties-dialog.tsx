@@ -112,15 +112,15 @@ export function PropertiesDialog({
 		<Dialog open={id !== null} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-2xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Propiedades del deck")}</DialogTitle>
+					<DialogTitle>{t("Deck properties")}</DialogTitle>
 				</DialogHeader>
 				<Tabs defaultValue="propiedades" className="flex min-h-0 flex-1 flex-col gap-3">
 					<TabsList>
 						<TabsTrigger value="propiedades" className="text-xs">
-							{t("Propiedades")}
+							{t("Properties")}
 						</TabsTrigger>
 						<TabsTrigger value="partidas" className="text-xs">
-							{t("Partidas")}
+							{t("Games")}
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent value="propiedades" className="flex min-h-0 flex-1 flex-col gap-3">
@@ -128,7 +128,7 @@ export function PropertiesDialog({
 							<div className="grid gap-4 sm:grid-cols-[1fr_220px]">
 								<div className="flex min-w-0 flex-col gap-3">
 									<label className="flex flex-col gap-1 text-xs">
-										<span className="text-muted-foreground">{t("Nombre")}</span>
+										<span className="text-muted-foreground">{t("Name")}</span>
 										<Input
 											value={name}
 											onChange={(e) => setName(e.target.value)}
@@ -136,7 +136,7 @@ export function PropertiesDialog({
 										/>
 									</label>
 									<div className="flex flex-col gap-1 text-xs">
-										<span className="text-muted-foreground">{t("Etiquetas")}</span>
+										<span className="text-muted-foreground">{t("Tags")}</span>
 										<div className="flex flex-wrap gap-1.5">
 											{tags.map((tag) => {
 												const has = deck.tags.includes(tag.id);
@@ -165,23 +165,23 @@ export function PropertiesDialog({
 												onClick={() => onNewTag([deck.id])}
 											>
 												<Icon icon="lucide:plus" />
-												{t("Nueva")}
+												{t("New")}
 											</Button>
 										</div>
 									</div>
 									<label className="flex flex-col gap-1 text-xs">
-										<span className="text-muted-foreground">{t("Notas")}</span>
+										<span className="text-muted-foreground">{t("Notes")}</span>
 										<textarea
 											value={notes}
 											maxLength={4000}
 											onChange={(e) => setNotes(e.target.value)}
 											rows={4}
-											placeholder={t("Para qué es, qué falta por imprimir, con quién se juega…")}
+											placeholder={t("What it's for, what's left to print, who you play it with…")}
 											className="min-h-20 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
 										/>
 									</label>
 									<div className="flex flex-col gap-1 text-xs">
-										<span className="text-muted-foreground">{t("Portada")}</span>
+										<span className="text-muted-foreground">{t("Cover")}</span>
 										<ScrollArea
 											className="rounded-lg border"
 											viewportClassName="max-h-48"
@@ -211,14 +211,14 @@ export function PropertiesDialog({
 								<Overview
 									filas={[
 										[
-											t("Cartas"),
+											t("Cards"),
 											det
 												? `${det.deckSize}${det.tokens ? ` + ${det.tokens}` : ""}`
 												: String(deck.cardCount),
 										],
-										[t("Clase"), det ? t(DECK_KINDS[det.kind]) : "…"],
+										[t("Class"), det ? t(DECK_KINDS[det.kind]) : "…"],
 										[
-											t("Colores"),
+											t("Colours"),
 											det ? (
 												<span
 													key="colores"
@@ -231,16 +231,16 @@ export function PropertiesDialog({
 												"…"
 											),
 										],
-										[t("Tierras"), det ? String(det.lands) : "…"],
-										[t("Coste medio"), det ? det.averageCmc.toFixed(2) : "…"],
+										[t("Lands"), det ? String(det.lands) : "…"],
+										[t("Average cost"), det ? det.averageCmc.toFixed(2) : "…"],
 										[
-											t("Precio estimado"),
+											t("Estimated price"),
 											det
 												? money(det.priceEur ?? det.priceUsd, det.priceEur !== null ? "EUR" : "USD")
 												: "…",
 										],
 										[
-											t("Idioma"),
+											t("Language"),
 											det || deck.langOverride ? (
 												<LanguageNames key="idioma" deck={deck} det={det} />
 											) : (
@@ -248,27 +248,27 @@ export function PropertiesDialog({
 											),
 										],
 										[
-											t("Imágenes propias"),
-											det ? `${det.custom} (${det.customLinked} ${t("vinculadas")})` : "…",
+											t("Custom images"),
+											det ? `${det.custom} (${det.customLinked} ${t("linked")})` : "…",
 										],
 										[
-											t("Diseñadas"),
-											det ? `${det.designed} (${det.designedReady} ${t("listas")})` : "…",
+											t("Designed"),
+											det ? `${det.designed} (${det.designedReady} ${t("ready")})` : "…",
 										],
-										[t("Doble cara"), det ? String(det.dfc) : "…"],
-										[t("Creado"), formatDate(deck.createdAt)],
-										[t("Modificado"), formatDate(deck.updatedAt)],
-										[t("Abierto"), formatDate(deck.openedAt)],
+										[t("Double-sided"), det ? String(det.dfc) : "…"],
+										[t("Created"), formatDate(deck.createdAt)],
+										[t("Modified"), formatDate(deck.updatedAt)],
+										[t("Opened"), formatDate(deck.openedAt)],
 									]}
 								/>
 							</div>
 						</DialogCuerpo>
 						<DialogFooter>
 							<Button size="sm" variant="outline" onClick={onClose}>
-								{t("Cancelar")}
+								{t("Cancel")}
 							</Button>
 							<Button size="sm" onClick={() => void save()} disabled={!name.trim()}>
-								{t("Guardar")}
+								{t("Save")}
 							</Button>
 						</DialogFooter>
 					</TabsContent>
@@ -279,7 +279,7 @@ export function PropertiesDialog({
 						/>
 						<DialogFooter>
 							<Button size="sm" variant="outline" onClick={onClose}>
-								{t("Cerrar")}
+								{t("Close")}
 							</Button>
 						</DialogFooter>
 					</TabsContent>

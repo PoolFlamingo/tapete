@@ -54,7 +54,7 @@ export function InviteFriends({ codigo: code }: { codigo: string }) {
 
 	return (
 		<div className="flex flex-col gap-1.5">
-			<span className="text-xs font-medium">{t("Invitar amigos")}</span>
+			<span className="text-xs font-medium">{t("Invite friends")}</span>
 			<div className="flex flex-col gap-1">
 				{friends.map((a) => {
 					const done = invited.has(a.clave);
@@ -69,7 +69,7 @@ export function InviteFriends({ codigo: code }: { codigo: string }) {
 									a.enLinea ? "bg-emerald-500" : "bg-muted-foreground/40",
 								)}
 								role="img"
-								aria-label={a.enLinea ? t("Conectado") : t("Desconectado")}
+								aria-label={a.enLinea ? t("Online") : t("Offline")}
 							/>
 							<span className="min-w-0 flex-1 truncate text-xs">{friendName(a)}</span>
 							<Button
@@ -83,7 +83,7 @@ export function InviteFriends({ codigo: code }: { codigo: string }) {
 								) : (
 									<Icon icon={done ? "lucide:check" : "lucide:send"} className="size-3.5" />
 								)}
-								{done ? t("Invitado") : t("Invitar")}
+								{done ? t("Invited") : t("Invite")}
 							</Button>
 						</div>
 					);

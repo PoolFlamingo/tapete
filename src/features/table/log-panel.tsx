@@ -88,9 +88,9 @@ function FullPanel({ panel }: { panel: TablePanel }) {
 				cambiosSinGuardar={false}
 				data-tutorial="mesa-panel"
 			>
-				<DialogTitle className="sr-only">{t("Registro de la partida")}</DialogTitle>
+				<DialogTitle className="sr-only">{t("Game log")}</DialogTitle>
 				<DialogDescription className="sr-only">
-					{t("El registro, las notas y el chat de la partida.")}
+					{t("The game log, notes and chat.")}
 				</DialogDescription>
 				<PanelTabs panel={panel} conCerrar={false} />
 			</AdaptiveDialog>
@@ -110,8 +110,8 @@ function PanelTabs({ panel, conCerrar: withClose }: { panel: TablePanel; conCerr
 		<Tabs value={panel} onValueChange={change} className="flex min-h-0 flex-1 flex-col gap-2">
 			<div className={cn("flex items-center gap-1.5", !withClose && "pr-10")}>
 				<TabsList className="flex-1">
-					<TabsTrigger value="registro">{t("Registro")}</TabsTrigger>
-					<TabsTrigger value="notas">{t("Notas")}</TabsTrigger>
+					<TabsTrigger value="registro">{t("Log")}</TabsTrigger>
+					<TabsTrigger value="notas">{t("Notes")}</TabsTrigger>
 					<TabsTrigger value="chat">
 						{t("Chat")}
 						{unread > 0 && panel !== "chat" && (
@@ -122,12 +122,12 @@ function PanelTabs({ panel, conCerrar: withClose }: { panel: TablePanel; conCerr
 					</TabsTrigger>
 				</TabsList>
 				{withClose && (
-					<WithTooltip content={t("Cerrar")}>
+					<WithTooltip content={t("Close")}>
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							onClick={() => setPanel(null)}
-							aria-label={t("Cerrar")}
+							aria-label={t("Close")}
 						>
 							<Icon icon="lucide:x" className="size-4" />
 						</Button>
@@ -228,17 +228,17 @@ function LogList() {
 										onClick={() => void perform({ que: "apilarDespues", carta: stackedCard })}
 									>
 										<Icon icon="lucide:layers" className="size-3" />
-										{t("A la pila")}
+										{t("To stack")}
 									</Button>
 								)}
 								{isSolo && !replaying && ev.cambio.tipo !== "restaurar" && (
-									<WithTooltip content={t("Deshacer hasta aquí")}>
+									<WithTooltip content={t("Undo to here")}>
 										<Button
 											size="icon-sm"
 											variant="ghost"
 											className="opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100"
 											onClick={() => void perform({ que: "deshacer", hasta: Number(ev.seq) })}
-											aria-label={t("Deshacer hasta aquí")}
+											aria-label={t("Undo to here")}
 										>
 											<Icon icon="lucide:undo-2" className="size-3.5" />
 										</Button>
@@ -249,7 +249,7 @@ function LogList() {
 					);
 				})}
 				{log.length === 0 && (
-					<p className="p-4 text-center text-muted-foreground">{t("Todavía no ha pasado nada.")}</p>
+					<p className="p-4 text-center text-muted-foreground">{t("Nothing has happened yet.")}</p>
 				)}
 			</div>
 		</ScrollArea>

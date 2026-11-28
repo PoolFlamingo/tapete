@@ -70,25 +70,25 @@ function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
 					<span className="text-sm font-semibold">{themeEntry.nombre}</span>
 					<span className="text-xs text-muted-foreground">
 						{themeEntry.letra
-							? t("Letra: {letra}", { letra: themeEntry.letra })
-							: t("Con las letras de la app")}
+							? t("Font: {letra}", { letra: themeEntry.letra })
+							: t("With the app's fonts")}
 					</span>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="rounded-md bg-primary px-2.5 py-1 text-xs text-primary-foreground">
-						{t("Primario")}
+						{t("Primary")}
 					</span>
 					<span className="rounded-md bg-secondary px-2.5 py-1 text-xs text-secondary-foreground">
-						{t("Secundario")}
+						{t("Secondary")}
 					</span>
 					<span className="rounded-md bg-accent px-2.5 py-1 text-xs text-accent-foreground">
-						{t("Acento")}
+						{t("Accent")}
 					</span>
 					<span className="rounded-md bg-destructive px-2.5 py-1 text-xs text-white">
-						{t("Peligro")}
+						{t("Danger")}
 					</span>
 					<span className="rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-						{t("Apagado")}
+						{t("Muted")}
 					</span>
 				</div>
 			</div>
@@ -138,9 +138,9 @@ export function TweakcnThemes({
 			setViewing(await call("theme_fetch", { id: text }));
 		} catch (e) {
 			if (isAppError(e) && e.params.motivo === "tema_enlace") {
-				toast.error(t("Eso no es un enlace ni un id de un tema de tweakcn."));
+				toast.error(t("That isn't a tweakcn theme link or id."));
 			} else if (isAppError(e) && e.code === "NotFound") {
-				toast.error(t("tweakcn no tiene ningún tema con ese enlace."));
+				toast.error(t("tweakcn has no theme with that link."));
 			} else toast.error(message(e));
 		} finally {
 			setBusy(null);
@@ -172,7 +172,7 @@ export function TweakcnThemes({
 		try {
 			const i = await install(themeEntry.id);
 			setTheme(i.id as ThemeName);
-			toast.success(t("Tema «{nombre}» instalado", { nombre: i.nombre }));
+			toast.success(t("Theme “{nombre}” installed", { nombre: i.nombre }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -196,17 +196,17 @@ export function TweakcnThemes({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !busy && onClose()}>
 			<AdaptiveDialog className="flex h-[88vh] flex-col sm:max-w-6xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Más temas de tweakcn")}</DialogTitle>
+					<DialogTitle>{t("More tweakcn themes")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Abre un tema en la galería de tweakcn, pulsa su botón de compartir y pega aquí el enlace: vale Ctrl+V en cualquier parte del diálogo. Se descarga con sus letras y queda en la lista de temas.",
+							"Open a theme in the tweakcn gallery, press its share button and paste the link here: Ctrl+V anywhere in this dialog works. It's downloaded with its fonts and added to the theme list.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex min-h-0 flex-1 flex-col gap-2.5 lg:flex-row">
 					<iframe
 						src={GALLERY}
-						title={t("Galería de la comunidad de tweakcn")}
+						title={t("tweakcn community gallery")}
 						allow="clipboard-write"
 						referrerPolicy="no-referrer"
 						className="h-[40dvh] w-full shrink-0 rounded-lg border bg-background lg:h-auto lg:min-h-0 lg:flex-1"
@@ -225,7 +225,7 @@ export function TweakcnThemes({
 										void showTheme(text);
 									}}
 									onKeyDown={(e) => e.key === "Enter" && void showTheme()}
-									placeholder={t("Enlace o id del tema en tweakcn")}
+									placeholder={t("tweakcn theme link or id")}
 									className="h-8 text-xs"
 								/>
 								<div className="flex gap-2">
@@ -239,7 +239,7 @@ export function TweakcnThemes({
 										) : (
 											<Icon icon="lucide:eye" />
 										)}
-										{t("Ver")}
+										{t("Preview")}
 									</Button>
 									<Button
 										size="sm"
@@ -249,7 +249,7 @@ export function TweakcnThemes({
 										}
 									>
 										<Icon icon="lucide:external-link" />
-										{t("Abrir la galería")}
+										{t("Open the gallery")}
 									</Button>
 								</div>
 							</div>
@@ -268,7 +268,7 @@ export function TweakcnThemes({
 											) : (
 												<Icon icon="lucide:download" />
 											)}
-											{isInstalled(viewing) ? t("Volver a descargar y usar") : t("Instalar y usar")}
+											{isInstalled(viewing) ? t("Download again and use") : t("Install and use")}
 										</Button>
 									</div>
 								</div>
@@ -276,7 +276,7 @@ export function TweakcnThemes({
 
 							{catalog && catalog.length > 0 && (
 								<section className="flex flex-col gap-1.5">
-									<h3 className="text-xs font-semibold">{t("Nuevos en el catálogo de tweakcn")}</h3>
+									<h3 className="text-xs font-semibold">{t("New in the tweakcn catalog")}</h3>
 									<div className="grid grid-cols-2 gap-2 p-1 sm:grid-cols-3">
 										{catalog.map((c) => (
 											<button
@@ -305,9 +305,9 @@ export function TweakcnThemes({
 							)}
 
 							<section className="flex flex-col gap-1.5">
-								<h3 className="text-xs font-semibold">{t("Instalados")}</h3>
+								<h3 className="text-xs font-semibold">{t("Installed")}</h3>
 								{installed.length === 0 ? (
-									<p className="text-xs text-muted-foreground">{t("Aún no hay ninguno.")}</p>
+									<p className="text-xs text-muted-foreground">{t("None yet.")}</p>
 								) : (
 									<ul className="flex flex-col gap-1 p-1">
 										{installed.map((i) => (
@@ -329,16 +329,16 @@ export function TweakcnThemes({
 															variant="ghost"
 															onClick={() => setTheme(i.id as ThemeName)}
 														>
-															{t("Usar")}
+															{t("Use")}
 														</Button>
 													)}
-													<WithTooltip content={t("Quitar")}>
+													<WithTooltip content={t("Remove")}>
 														<Button
 															size="icon"
 															variant="ghost"
 															className="size-7"
 															onClick={() => removeTheme(i.id)}
-															aria-label={t("Quitar")}
+															aria-label={t("Remove")}
 														>
 															<Icon icon="lucide:trash-2" />
 														</Button>
@@ -354,7 +354,7 @@ export function TweakcnThemes({
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose} disabled={busy !== null}>
-						{t("Cerrar")}
+						{t("Close")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

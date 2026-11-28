@@ -96,24 +96,24 @@ export function LargeView() {
 			{pt?.cambiada && (
 				<div className="flex flex-col gap-0.5 border-t border-white/10 pt-1">
 					<div className="flex justify-between">
-						<span>{t("Fuerza / resistencia")}</span>
+						<span>{t("Power / toughness")}</span>
 						<b className="tabular-nums">
 							{pt.f}/{pt.r}
 						</b>
 					</div>
 					{c.pt.fijo && (
 						<span className="text-white/70">
-							{t("Fijada en {f}/{r}", { f: c.pt.fijo[0], r: c.pt.fijo[1] })}
+							{t("Set to {f}/{r}", { f: c.pt.fijo[0], r: c.pt.fijo[1] })}
 						</span>
 					)}
 					{(c.pt.otros[0] !== 0 || c.pt.otros[1] !== 0) && (
 						<span className="text-white/70">
-							{t("Otros bonos: {f}/{r}", { f: c.pt.otros[0], r: c.pt.otros[1] })}
+							{t("Other bonuses: {f}/{r}", { f: c.pt.otros[0], r: c.pt.otros[1] })}
 						</span>
 					)}
 					{(c.pt.hastaFinDeTurno[0] !== 0 || c.pt.hastaFinDeTurno[1] !== 0) && (
 						<span className="text-white/70">
-							{t("Hasta el final del turno: {f}/{r}", {
+							{t("Until end of turn: {f}/{r}", {
 								f: c.pt.hastaFinDeTurno[0],
 								r: c.pt.hastaFinDeTurno[1],
 							})}
@@ -132,8 +132,8 @@ export function LargeView() {
 				</span>
 			)}
 			{c.etiquetas.length > 0 && <span>{c.etiquetas.map((e) => e.texto).join(" · ")}</span>}
-			{doesNotUntap && <span>{t("No se endereza")}</span>}
-			{phasedOut && <span>{t("Fuera de fase")}</span>}
+			{doesNotUntap && <span>{t("Doesn't untap")}</span>}
+			{phasedOut && <span>{t("Phase out")}</span>}
 			{notes.map((n) => (
 				<p key={n.id} className="break-words whitespace-pre-wrap">
 					<span
@@ -146,14 +146,14 @@ export function LargeView() {
 			{c.devolverA !== null && (
 				<span className="flex items-center gap-1 text-amber-300">
 					<Icon icon="lucide:clock" className="size-3" />
-					{t("Vuelve a {quien} al final del turno", {
+					{t("Returns to {quien} at end of turn", {
 						quien: players[c.devolverA]?.nombre ?? "",
 					})}
 				</span>
 			)}
 			{c.controlador !== c.dueno && (
 				<span className="text-rose-300">
-					{t("La controla {quien}; es de {dueno}", {
+					{t("Controlled by {quien}; owned by {dueno}", {
 						quien: players[c.controlador]?.nombre ?? "",
 						dueno: players[c.dueno]?.nombre ?? "",
 					})}
@@ -199,7 +199,7 @@ export function LargeView() {
 							variant="secondary"
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={closeEnlarged}
-							aria-label={t("Cerrar")}
+							aria-label={t("Close")}
 							data-lee-cierra=""
 							// Sin el mínimo táctil (2,5 rem) tapaba la esquina del título.
 							className="pointer-events-auto absolute -top-2 -left-2 z-10 !min-h-8 !min-w-8 rounded-full shadow-lg"

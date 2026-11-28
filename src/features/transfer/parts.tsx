@@ -40,25 +40,27 @@ export function ModePicker({
 			>
 				<ToggleGroupItem value="optimizado" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
-						? t("Optimizado ({peso})", { peso: `≈ ${sizeLabel("optimizado")}` })
-						: t("Optimizado")}
+						? t("Optimized ({peso})", { peso: `≈ ${sizeLabel("optimizado")}` })
+						: t("Optimized")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="original" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
 					{info
-						? t("Calidad original ({peso})", { peso: sizeLabel("original") })
-						: t("Calidad original")}
+						? t("Original quality ({peso})", { peso: sizeLabel("original") })
+						: t("Original quality")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="sinProxies" className="h-auto min-h-7 flex-1 px-2 py-1 text-xs">
-					{info ? t("Sin proxies ({peso})", { peso: sizeLabel("sinProxies") }) : t("Sin proxies")}
+					{info
+						? t("Without proxies ({peso})", { peso: sizeLabel("sinProxies") })
+						: t("Without proxies")}
 				</ToggleGroupItem>
 			</ToggleGroup>
 			<p className="text-[11px] leading-snug text-muted-foreground">
 				{mode === "optimizado"
 					? t(
-							"Van tus imágenes propias y tus diseños, comprimidos para que pesen mucho menos. Al imprimir no se nota y tus originales no cambian.",
+							"Your own images and designs are sent compressed so they weigh far less. It doesn't show in print and your originals don't change.",
 						)
 					: mode === "original"
-						? t("Van tus imágenes propias y tus diseños tal como están, sin comprimir.")
+						? t("Your own images and designs are sent as they are, uncompressed.")
 						: withoutProxies}
 			</p>
 		</>
@@ -87,12 +89,12 @@ export function Results({
 				const ic = ICONS[r.estado];
 				const detail =
 					r.estado === "rechazado"
-						? t("No recibido")
+						? t("Not received")
 						: r.estado === "fallo"
 							? errorText(r.error, t, message)
 							: r.reemplazado
-								? t("Reemplazado")
-								: t("Guardado");
+								? t("Replaced")
+								: t("Saved");
 				return (
 					<li key={i} className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
 						<Icon icon={ic.icono} className={cn("size-4 shrink-0", ic.clase)} />
@@ -102,7 +104,7 @@ export function Results({
 						</div>
 						{onOpen && r.estado === "hecho" && r.deckId && (
 							<Button size="xs" variant="outline" onClick={() => onOpen(r)}>
-								{t("Abrir")}
+								{t("Open")}
 							</Button>
 						)}
 					</li>
@@ -127,7 +129,7 @@ export function ImagesProgressBar({
 			{progressValue ? (
 				<>
 					<div className="flex items-center justify-between">
-						<span>{t("Bajando las imágenes de las cartas…")}</span>
+						<span>{t("Downloading the card images…")}</span>
 						<span className="tabular-nums text-muted-foreground">
 							{progressValue.hechas}/{progressValue.total}
 						</span>
@@ -137,11 +139,11 @@ export function ImagesProgressBar({
 					/>
 				</>
 			) : (
-				<span>{t("Imágenes bajadas.")}</span>
+				<span>{t("Images downloaded.")}</span>
 			)}
 			{failedCount > 0 && (
 				<span className="text-amber-500">
-					{t("No se han podido bajar {n} imágenes: se quedan en blanco hasta que las busques.", {
+					{t("{n} images couldn't be downloaded: they stay blank until you look them up.", {
 						n: failedCount,
 					})}
 				</span>

@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "С друзьями…",
-	"Expulsar": "Исключить",
-	"{ms} ms · directo": "{ms} мс · напрямую",
-	"{ms} ms · por relé": "{ms} мс · через ретранслятор",
-	"Empezar": "Начать",
-	"El servidor no ha reconocido esta instalación.": "Сервер не узнал эту установку.",
-	"El servidor no ha entendido la petición.": "Сервер не понял запрос."
+	"With friends…": "С друзьями…",
+	"Kick##player": "Исключить",
+	"{ms} ms · direct": "{ms} мс · напрямую",
+	"{ms} ms · via relay": "{ms} мс · через ретранслятор",
+	"Start": "Начать",
+	"The server didn't recognise this installation.": "Сервер не узнал эту установку.",
+	"The server didn't understand the request.": "Сервер не понял запрос."
 }

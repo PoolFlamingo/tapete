@@ -18,7 +18,7 @@ function CountBadge({ n }: { n: number }) {
 export function FriendsButton() {
 	const { t } = useLang();
 	const n = useFriends((s) => pendingItems(s.estado));
-	const label = n > 0 ? `${t("Amigos")}: ${n}` : t("Amigos");
+	const label = n > 0 ? `${t("Friends")}: ${n}` : t("Friends");
 	return (
 		<WithTooltip content={label}>
 			<Button
@@ -43,7 +43,7 @@ export function FriendsRow() {
 	return (
 		<MenuRow
 			icono="lucide:users"
-			texto={t("Amigos")}
+			texto={t("Friends")}
 			onClick={() => useFriends.getState().abrir()}
 			extra={
 				n > 0 ? (

@@ -127,7 +127,7 @@ export function DesignScreen() {
 				// Recién descargados: la vista se pinta otra vez con ellos.
 				setSymbols(s.fecha);
 				if (s.cargados === 0)
-					toast.warning(t("Sin símbolos de maná: hace falta conexión la primera vez."));
+					toast.warning(t("No mana symbols: an internet connection is needed the first time."));
 			})
 			.catch(() => {});
 	}, [t]);
@@ -192,7 +192,7 @@ export function DesignScreen() {
 	// Guarda la carta (y las copias que toque); `false` si no se pudo.
 	const saveCard = async () => {
 		const ok = await b.guardar(!onlyThis);
-		if (ok) useUi.getState().anunciar(t("Diseño guardado"));
+		if (ok) useUi.getState().anunciar(t("Design saved"));
 		return ok;
 	};
 	const save = async (next: boolean) => {
@@ -235,12 +235,12 @@ export function DesignScreen() {
 		useUi.getState().disenar(id);
 		useUi
 			.getState()
-			.anunciar(t("Variante creada (copia {n})", { n: (group?.cartas.length ?? 0) + 1 }));
+			.anunciar(t("Variant created (copy {n})", { n: (group?.cartas.length ?? 0) + 1 }));
 	};
 
 	const copies = group?.cartas.length ?? 0;
 	const hasDesign = !!group?.cartas[copy]?.design;
-	const currentName = group ? nameOf(group, lang, t("Carta sin nombre")) : t("Cartas del deck");
+	const currentName = group ? nameOf(group, lang, t("Unnamed card")) : t("Deck cards");
 
 	// Las piezas que en escritorio van en el pie del formulario y en el móvil
 	// en la hoja «Esta carta».
@@ -248,7 +248,7 @@ export function DesignScreen() {
 		<div className="flex flex-wrap items-center gap-1.5">
 			{copies > 1 && (
 				<>
-					<span className="text-xs text-muted-foreground">{t("Copia:")}</span>
+					<span className="text-xs text-muted-foreground">{t("Copy:")}</span>
 					{group.cartas.map((c, i) => (
 						<Button
 							key={c.id}
@@ -260,7 +260,7 @@ export function DesignScreen() {
 								setMoreOpen(false);
 								jumpTo(c.id);
 							}}
-							aria-label={t("Copia {n}", { n: i + 1 })}
+							aria-label={t("Copy {n}", { n: i + 1 })}
 							aria-pressed={i === copy}
 						>
 							{i + 1}
@@ -272,7 +272,7 @@ export function DesignScreen() {
 				className={cn(!mobile && "[[data-tactil]_&]:ml-auto")}
 				claseAyuda={LARGE_HELP}
 				content={t(
-					"Añade otra copia de esta carta con una copia de este diseño, marcada como variante de diseño: se imprime pero no cuenta para el mazo. Antes se guarda lo que llevas hecho.",
+					"Adds another copy of this card with a copy of this design, marked as a design variant: it is printed but does not count towards the deck. What you have so far is saved first.",
 				)}
 			>
 				<Button
@@ -286,7 +286,7 @@ export function DesignScreen() {
 					disabled={b.guardando}
 				>
 					<Icon icon="lucide:copy-plus" />
-					{t("Crear variante")}
+					{t("Create variant")}
 				</Button>
 			</WithHelp>
 		</div>
@@ -295,7 +295,7 @@ export function DesignScreen() {
 		<>
 			<label className="flex items-center gap-2 text-xs">
 				<Checkbox checked={onlyThis} onCheckedChange={(v) => setOnlyThis(v === true)} />
-				{t("Solo esta copia (hay {n})", { n: copies })}
+				{t("Only this copy (there are {n})", { n: copies })}
 			</label>
 			<label className="flex items-center gap-2 text-xs">
 				<Checkbox
@@ -305,12 +305,15 @@ export function DesignScreen() {
 						setOnlyThis(v === true);
 					}}
 				/>
-				{t("Recorrer también las copias con las flechas")}
+				{t("Also step through copies with the arrows")}
 			</label>
 		</>
 	);
 	const removeButton = hasDesign && (
-		<WithHelp claseAyuda={LARGE_HELP} content={t("Quita el diseño y deja la carta como estaba.")}>
+		<WithHelp
+			claseAyuda={LARGE_HELP}
+			content={t("Removes the design and leaves the card as it was.")}
+		>
 			<Button
 				size="sm"
 				variant="ghost"
@@ -320,18 +323,18 @@ export function DesignScreen() {
 				}}
 			>
 				<Icon icon="lucide:trash-2" />
-				{t("Quitar diseño")}
+				{t("Remove design")}
 			</Button>
 		</WithHelp>
 	);
 	const discardButton = (
-		<WithTooltip content={t("Descartar los cambios")}>
+		<WithTooltip content={t("Discard the changes")}>
 			<Button
 				size="sm"
 				variant="ghost"
 				onClick={b.descartar}
 				disabled={!b.cambiado}
-				aria-label={t("Descartar los cambios")}
+				aria-label={t("Discard the changes")}
 			>
 				<Icon icon="lucide:undo-2" />
 			</Button>
@@ -351,7 +354,7 @@ export function DesignScreen() {
 				) : (
 					<Icon icon="lucide:save" />
 				)}
-				{t("Guardar")}
+				{t("Save")}
 			</Button>
 			<Button
 				size="sm"
@@ -359,7 +362,7 @@ export function DesignScreen() {
 				onClick={() => save(true)}
 				disabled={b.guardando}
 			>
-				{t("Guardar y siguiente")}
+				{t("Save and next")}
 			</Button>
 		</>
 	);
@@ -392,7 +395,7 @@ export function DesignScreen() {
 			{b.cargando ? (
 				<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
 			) : (
-				t("Elige una carta de la lista para diseñarla.")
+				t("Pick a card from the list to design it.")
 			)}
 		</div>
 	);
@@ -407,8 +410,8 @@ export function DesignScreen() {
 						className={cn(MENU_SHEET_CLASSES, mobile && "h-[85dvh]")}
 					>
 						<SheetHeader
-							titulo={t("Cartas del deck")}
-							descripcion={t("Elige la carta que quieres diseñar.")}
+							titulo={t("Deck cards")}
+							descripcion={t("Choose the card you want to design.")}
 						/>
 						<div className="min-h-0 flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 							<CardList
@@ -427,7 +430,7 @@ export function DesignScreen() {
 			<MenuSheet
 				abierta={moreOpen}
 				onCerrar={() => setMoreOpen(false)}
-				titulo={t("Opciones de la carta")}
+				titulo={t("Card options")}
 				sinRelleno
 			>
 				{b.design && (
@@ -438,51 +441,49 @@ export function DesignScreen() {
 					</div>
 				)}
 				<span className="px-4 pt-3 pb-1 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					{t("Todo el deck")}
+					{t("The whole deck")}
 				</span>
 				<MenuRow
 					icono="lucide:hash"
-					texto={t("Renumerar")}
-					detalle={t(
-						"Vuelve a numerar las cartas por el orden del deck (las escritas a mano no cambian).",
-					)}
+					texto={t("Renumber")}
+					detalle={t("Renumbers the cards in deck order (hand-written numbers stay).")}
 					onClick={() => renumber(t, message)}
 					disabled={!cards?.some((c) => c.design)}
 				/>
 				<MenuRow
 					icono="lucide:wand-2"
-					texto={t("Diseñar el deck")}
+					texto={t("Design the deck")}
 					onClick={() => useUi.getState().abrir({ tipo: "disenarDeck" })}
 				/>
 				<MenuRow
 					icono="lucide:image-down"
-					texto={t("Exportar imágenes")}
+					texto={t("Export images")}
 					onClick={() => useUi.getState().abrir({ tipo: "exportarPng" })}
 					disabled={!cards?.some((c) => c.design)}
 				/>
 				<MenuRow
 					icono="lucide:library"
-					texto={t("Colecciones")}
+					texto={t("Collections")}
 					onClick={() => useUi.getState().abrir({ tipo: "colecciones" })}
 				/>
 				<MenuRow
 					icono="lucide:sliders-horizontal"
-					texto={t("Letras, marcos y símbolos")}
+					texto={t("Fonts, frames and symbols")}
 					onClick={() => useUi.getState().abrir({ tipo: "recursosDiseno" })}
 				/>
 			</MenuSheet>
 			<ConfirmDialog
 				abierto={!!pending}
 				onCerrar={() => setPending(null)}
-				titulo={t("¿Descartar los cambios?")}
-				descripcion={t("Hay cambios sin guardar en esta carta.")}
-				accion={t("Descartar")}
+				titulo={t("Discard the changes?")}
+				descripcion={t("This card has unsaved changes.")}
+				accion={t("Discard")}
 				destructiva
 				onConfirmar={() => {
 					pending?.();
 				}}
 				accionAlternativa={{
-					texto: t("Guardar y continuar"),
+					texto: t("Save and continue"),
 					onClick: async () => {
 						const ok = await saveNow.current();
 						if (ok) pending?.();
@@ -508,14 +509,14 @@ export function DesignScreen() {
 					size="sm"
 					variant="ghost"
 					onClick={() => advanceWithWarning(-1)}
-					aria-label={t("Carta anterior")}
+					aria-label={t("Previous card")}
 				>
 					<Icon icon="lucide:chevron-left" />
 				</Button>
 				<button
 					type="button"
 					onClick={() => setListOpen(true)}
-					aria-label={t("Cartas del deck")}
+					aria-label={t("Deck cards")}
 					className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 				>
 					<span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -530,7 +531,7 @@ export function DesignScreen() {
 					size="sm"
 					variant="ghost"
 					onClick={() => advanceWithWarning(1)}
-					aria-label={t("Carta siguiente")}
+					aria-label={t("Next card")}
 				>
 					<Icon icon="lucide:chevron-right" />
 				</Button>
@@ -541,7 +542,7 @@ export function DesignScreen() {
 					size="sm"
 					variant="ghost"
 					onClick={() => setMoreOpen(true)}
-					aria-label={t("Opciones de la carta")}
+					aria-label={t("Card options")}
 				>
 					<Icon icon="lucide:ellipsis" />
 				</Button>
@@ -622,14 +623,14 @@ export function DesignScreen() {
 				{listInSheet && (
 					<Button size="sm" variant="outline" onClick={() => setListOpen(true)}>
 						<Icon icon="lucide:layers" />
-						{t("Cartas del deck")}
+						{t("Deck cards")}
 					</Button>
 				)}
 				<Button
 					size="sm"
 					variant="ghost"
 					onClick={() => advanceWithWarning(-1)}
-					aria-label={t("Carta anterior")}
+					aria-label={t("Previous card")}
 				>
 					<Icon icon="lucide:chevron-left" />
 				</Button>
@@ -637,7 +638,7 @@ export function DesignScreen() {
 					size="sm"
 					variant="ghost"
 					onClick={() => advanceWithWarning(1)}
-					aria-label={t("Carta siguiente")}
+					aria-label={t("Next card")}
 				>
 					<Icon icon="lucide:chevron-right" />
 				</Button>
@@ -646,9 +647,7 @@ export function DesignScreen() {
 				<div className="ml-auto flex items-center gap-1.5 [[data-tactil]_&]:flex-wrap">
 					<WithHelp
 						claseAyuda={LARGE_HELP}
-						content={t(
-							"Vuelve a numerar las cartas por el orden del deck (las escritas a mano no cambian).",
-						)}
+						content={t("Renumbers the cards in deck order (hand-written numbers stay).")}
 					>
 						<Button
 							size="sm"
@@ -657,7 +656,7 @@ export function DesignScreen() {
 							disabled={!cards?.some((c) => c.design)}
 						>
 							<Icon icon="lucide:hash" />
-							{t("Renumerar")}
+							{t("Renumber")}
 						</Button>
 					</WithHelp>
 					<Button
@@ -666,7 +665,7 @@ export function DesignScreen() {
 						onClick={() => useUi.getState().abrir({ tipo: "disenarDeck" })}
 					>
 						<Icon icon="lucide:wand-2" />
-						{t("Diseñar el deck")}
+						{t("Design the deck")}
 					</Button>
 					<Button
 						size="sm"
@@ -675,14 +674,14 @@ export function DesignScreen() {
 						disabled={!cards?.some((c) => c.design)}
 					>
 						<Icon icon="lucide:image-down" />
-						{t("Exportar imágenes")}
+						{t("Export images")}
 					</Button>
 					<Button
 						size="sm"
 						variant="ghost"
 						onClick={() => useUi.getState().abrir({ tipo: "colecciones" })}
 					>
-						{t("Colecciones")}
+						{t("Collections")}
 					</Button>
 					<Button
 						size="sm"
@@ -690,7 +689,7 @@ export function DesignScreen() {
 						onClick={() => useUi.getState().abrir({ tipo: "recursosDiseno" })}
 					>
 						<Icon icon="lucide:sliders-horizontal" />
-						{t("Letras, marcos y símbolos")}
+						{t("Fonts, frames and symbols")}
 					</Button>
 				</div>
 			</div>

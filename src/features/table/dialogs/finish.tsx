@@ -22,15 +22,15 @@ import { standingWinners } from "../game-end-logic";
 import { useScreen } from "../screen";
 
 export const WIN_METHODS: { valor: WinMethod; nombre: string }[] = [
-	{ valor: "combate", nombre: markForTranslation("Combate") },
+	{ valor: "combate", nombre: markForTranslation("Combat") },
 	{ valor: "combo", nombre: markForTranslation("Combo") },
-	{ valor: "comandante", nombre: markForTranslation("Daño de comandante") },
-	{ valor: "veneno", nombre: markForTranslation("Veneno") },
-	{ valor: "moler", nombre: markForTranslation("Moler") },
-	{ valor: "alternativa", nombre: markForTranslation("Victoria alternativa") },
-	{ valor: "noCombate", nombre: markForTranslation("Daño sin combate") },
-	{ valor: "concesion", nombre: markForTranslation("Concesión") },
-	{ valor: "empate", nombre: markForTranslation("Empate") },
+	{ valor: "comandante", nombre: markForTranslation("Commander damage") },
+	{ valor: "veneno", nombre: markForTranslation("Poison") },
+	{ valor: "moler", nombre: markForTranslation("Mill") },
+	{ valor: "alternativa", nombre: markForTranslation("Alternate win") },
+	{ valor: "noCombate", nombre: markForTranslation("Noncombat damage") },
+	{ valor: "concesion", nombre: markForTranslation("Concession") },
+	{ valor: "empate", nombre: markForTranslation("Draw##tie") },
 ];
 
 /**
@@ -65,9 +65,9 @@ export function FinishDialog() {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("¿Quién ganó?")}</DialogTitle>
+					<DialogTitle>{t("Who won?")}</DialogTitle>
 					<DialogDescription>
-						{t("Terminar es definitivo: la partida ya no se puede seguir.")}
+						{t("Ending is final: the game can't be continued.")}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-1.5">
@@ -90,10 +90,10 @@ export function FinishDialog() {
 								</span>
 								<span className="text-muted-foreground">
 									{!j.eliminado
-										? t("Sigue en pie")
+										? t("Still standing")
 										: j.eliminado.por === null || players[j.eliminado.por] === undefined
-											? t("Fuera en la ronda {r}", { r: j.eliminado.ronda })
-											: t("Fuera en la ronda {r}, por {quien}", {
+											? t("Out in round {r}", { r: j.eliminado.ronda })
+											: t("Out in round {r}, by {quien}", {
 													r: j.eliminado.ronda,
 													quien: players[j.eliminado.por]?.nombre ?? "?",
 												})}
@@ -110,7 +110,7 @@ export function FinishDialog() {
 								winners.length === 0 && "border-primary bg-primary/10",
 							)}
 						>
-							{t("El rival (perdí)")}
+							{t("The opponent (I lost)")}
 						</button>
 					)}
 				</div>
@@ -125,14 +125,14 @@ export function FinishDialog() {
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
 						maxLength={200}
-						placeholder={t("Una nota (opcional)")}
+						placeholder={t("A note (optional)")}
 						className={cn("h-8 text-xs", sideways && "w-1/2")}
 					/>
 				</div>
 				{/* Con `!`: `DialogoAdaptable` apila el pie en el móvil con una regla que pesa más. */}
 				<DialogFooter className={cn(sideways && "!flex-row [&>*]:flex-1")}>
 					<Button variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button
 						onClick={() => {
@@ -144,7 +144,7 @@ export function FinishDialog() {
 						}}
 					>
 						<Icon icon="game-icons:checkered-flag" className="size-4" />
-						{t("Terminar")}
+						{t("Finish##end")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

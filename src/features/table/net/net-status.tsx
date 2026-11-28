@@ -38,8 +38,8 @@ export function LatencyBadge({ id }: { id: number }) {
 	const e = useNet((s) => s.enlaces.find((f) => f.jugador === id));
 	if (!e) return null;
 	const help = e.directo
-		? t("{ms} ms · directo", { ms: e.rttMs })
-		: t("{ms} ms · por relé", { ms: e.rttMs });
+		? t("{ms} ms · direct", { ms: e.rttMs })
+		: t("{ms} ms · via relay", { ms: e.rttMs });
 	return (
 		<TapHelp ayuda={help}>
 			<span
@@ -87,7 +87,7 @@ export function BoardSelector() {
 			{spectator && (
 				<span className="flex items-center gap-1 px-1.5 text-[10px] text-white/60">
 					<Icon icon="lucide:eye" className="size-3" />
-					{t("Mirando la partida")}
+					{t("Watching the game")}
 				</span>
 			)}
 			{seats.map((id) => {
@@ -126,7 +126,7 @@ export function BoardSelector() {
 										}}
 									/>
 									<span className="max-w-32 truncate font-medium">
-										{id === me ? t("{nombre} (tú)", { nombre: j.nombre }) : j.nombre}
+										{id === me ? t("{nombre} (you)", { nombre: j.nombre }) : j.nombre}
 									</span>
 									{netRole !== null && <LatencyBadge id={id} />}
 									{originals[id] && (
@@ -136,7 +136,7 @@ export function BoardSelector() {
 										<span
 											role="img"
 											className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold tabular-nums"
-											aria-label={t("Ataques contra {nombre}: {cuantos}", {
+											aria-label={t("Attacks on {nombre}: {cuantos}", {
 												nombre: j.nombre,
 												cuantos: attackers,
 											})}
@@ -155,21 +155,21 @@ export function BoardSelector() {
 								<ContextMenuItem onSelect={() => toggleOriginals(id)}>
 									<Icon icon="lucide:languages" />
 									{originals[id] ? "✓ " : ""}
-									{t("Cartas originales en mi idioma")}
+									{t("Original cards in my language")}
 								</ContextMenuItem>
 								{canKick && id !== me && !j.eliminado && (
 									<ContextMenuItem variant="destructive" onSelect={() => setToKick(id)}>
 										<Icon icon="lucide:user-x" />
-										{t("Expulsar de la partida")}
+										{t("Remove from the game")}
 									</ContextMenuItem>
 								)}
 							</ContextualContent>
 						</ContextMenu>
 						{isTargeting && viewing !== id && (
-							<WithTooltip content={t("Ver el tablero de {nombre}", { nombre: j.nombre })}>
+							<WithTooltip content={t("See {nombre}'s board", { nombre: j.nombre })}>
 								<button
 									type="button"
-									aria-label={t("Ver el tablero de {nombre}", { nombre: j.nombre })}
+									aria-label={t("See {nombre}'s board", { nombre: j.nombre })}
 									onClick={() => void viewPlayer(id)}
 									className="flex w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20"
 								>
@@ -183,11 +183,11 @@ export function BoardSelector() {
 			<ConfirmDialog
 				abierto={toKick !== null}
 				onCerrar={() => setToKick(null)}
-				titulo={t("¿Expulsar a {nombre}?", {
+				titulo={t("Remove {nombre}?", {
 					nombre: toKick !== null ? (players[toKick]?.nombre ?? "") : "",
 				})}
-				descripcion={t("Quedará eliminado de la partida y no podrá volver a entrar en ella.")}
-				accion={t("Expulsar")}
+				descripcion={t("They will be eliminated from the game and won't be able to rejoin it.")}
+				accion={t("Kick##player")}
 				destructiva
 				onConfirmar={() => {
 					if (toKick !== null) void call("net_kick", { player: toKick });
@@ -230,40 +230,40 @@ export function ConnectionNotice() {
 			{appearance === "volviendo" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
-					{t("Volviendo a la partida…")}
+					{t("Getting back to the game…")}
 				</>
 			) : appearance === "reconectando" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
-					{t("Reconectando con el anfitrión… (intento {intento})", { intento: attempt })}
+					{t("Reconnecting to the host… (attempt {intento})", { intento: attempt })}
 				</>
 			) : appearance === "buscando" ? (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
-					{t("El anfitrión no vuelve: probando con {nombre}…", { nombre: name ?? "?" })}
+					{t("The host isn't coming back: trying {nombre}…", { nombre: name ?? "?" })}
 				</>
 			) : appearance === "perdida" ? (
 				<>
 					<Icon icon="lucide:wifi-off" className="size-3.5 text-red-400" />
-					{t("Se ha perdido la conexión con la partida.")}
+					{t("The connection to the game has been lost.")}
 					{netRole === "jugador" && (
 						<Button size="sm" onClick={() => void rejoinNet()}>
-							{t("Volver a conectar")}
+							{t("Reconnect")}
 						</Button>
 					)}
 					<Button size="sm" variant="secondary" onClick={() => void leave(false)}>
-						{t("Salir")}
+						{t("Exit")}
 					</Button>
 				</>
 			) : (
 				<>
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-amber-400" />
 					{t(
-						"Esperando a más de la mitad de los jugadores ({conectados} de {total}): hasta entonces no se juega.",
+						"Waiting for more than half of the players ({conectados} of {total}): until then, nobody can play.",
 						{ conectados: majority?.conectados ?? 0, total: majority?.total ?? 0 },
 					)}
 					<Button size="sm" variant="secondary" onClick={() => void leave(false)}>
-						{t("Salir")}
+						{t("Exit")}
 					</Button>
 				</>
 			)}

@@ -95,8 +95,8 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 			setDone({ id: r.deckId, nombre: r.nombre });
 			if (r.faltanImagenes > 0) fetchNow([r.deckId]);
 			else
-				toast.success(t("«{nombre}» importado", { nombre: r.nombre }), {
-					action: { label: t("Abrir"), onClick: () => void open(r.deckId) },
+				toast.success(t("“{nombre}” imported", { nombre: r.nombre }), {
+					action: { label: t("Open"), onClick: () => void open(r.deckId) },
 				});
 		} catch (e) {
 			toast.error(errorText(e, t, message));
@@ -118,9 +118,9 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 	return (
 		<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false}>
 			<DialogHeader>
-				<DialogTitle>{t("Importar un deck")}</DialogTitle>
+				<DialogTitle>{t("Import a deck")}</DialogTitle>
 				<DialogDescription className="text-xs">
-					{t("Elige qué quieres guardar de este fichero.")}
+					{t("Choose what you want to keep from this file.")}
 				</DialogDescription>
 			</DialogHeader>
 			<DialogCuerpo>
@@ -129,11 +129,11 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 				) : !loadedPackage ? (
 					<div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
 						<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-						{t("Leyendo el fichero…")}
+						{t("Reading the file…")}
 					</div>
 				) : done ? (
 					<div className="flex flex-col gap-2 p-1">
-						<p className="font-medium">{t("«{nombre}» importado", { nombre: done.nombre })}</p>
+						<p className="font-medium">{t("“{nombre}” imported", { nombre: done.nombre })}</p>
 						<ImagesProgressBar avance={progressValue} fallidas={failedCount} />
 					</div>
 				) : (
@@ -146,16 +146,16 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
-					{done || failure ? t("Cerrar") : t("Cancelar")}
+					{done || failure ? t("Close") : t("Cancel")}
 				</Button>
 				{done ? (
 					<Button size="sm" onClick={() => void open(done.id)} disabled={progressValue !== null}>
-						{t("Abrir")}
+						{t("Open")}
 					</Button>
 				) : (
 					<Button size="sm" onClick={() => void importDeck()} disabled={!ready || importing}>
 						{importing && <Icon icon="lucide:loader-2" className="animate-spin" />}
-						{t("Importar")}
+						{t("Import")}
 					</Button>
 				)}
 			</DialogFooter>

@@ -59,76 +59,76 @@ export function LibraryMenu({
 			<ContextualContent className="w-64 text-xs">
 				{isOthers && (
 					<ContextMenuLabel className="text-xs">
-						{t("Biblioteca de {quien}", { quien: name })}
+						{t("{quien}'s library", { quien: name })}
 					</ContextMenuLabel>
 				)}
 				<ContextMenuItem onSelect={() => op.drawCards(1, player)}>
 					<Icon icon="lucide:hand" />
-					{t("Robar")}
-					<ShortcutHint contexto="biblioteca" nombre="Robar" />
+					{t("Draw")}
+					<ShortcutHint contexto="biblioteca" nombre="Draw" />
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={() => askNumber(t("Robar cuántas"), 2, (n) => op.drawCards(n, player))}
+					onSelect={() => askNumber(t("Draw how many"), 2, (n) => op.drawCards(n, player))}
 				>
 					<Icon icon="lucide:hand" />
-					{t("Robar varias…")}
+					{t("Draw several…")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={() => askNumber(t("Moler cuántas"), 1, (n) => op.mill(n, player))}
+					onSelect={() => askNumber(t("Mill how many"), 1, (n) => op.mill(n, player))}
 				>
 					<Icon icon="game-icons:tombstone" />
-					{t("Moler…")}
-					<ShortcutHint contexto="biblioteca" nombre="Moler" />
+					{t("Mill…")}
+					<ShortcutHint contexto="biblioteca" nombre="Mill" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { que: "manifestar", n: 1 })}>
 					<Icon icon="lucide:eye-off" />
-					{t("Manifestar")}
+					{t("Manifest")}
 				</ContextMenuItem>
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>
 						<Icon icon="lucide:trash-2" />
-						{t("Exiliar la de arriba")}
+						{t("Exile the top card")}
 					</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="text-xs">
 						<ContextMenuItem onSelect={() => op.exileFromTop("normal", 1, player)}>
-							{t("Boca arriba")}
-							<ShortcutHint contexto="biblioteca" nombre="Exiliar la de arriba" />
+							{t("Face up")}
+							<ShortcutHint contexto="biblioteca" nombre="Exile the top card" />
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => op.exileFromTop("bocaAbajo", 1, player)}>
-							{t("Boca abajo (la puedes mirar)")}
-							<ShortcutHint contexto="biblioteca" nombre="Exiliar la de arriba boca abajo" />
+							{t("Face down (you can look at it)")}
+							<ShortcutHint contexto="biblioteca" nombre="Exile the top card face down" />
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => op.exileFromTop("oculta", 1, player)}>
-							{t("Oculta (nadie la ve)")}
+							{t("Hidden (no one sees it)")}
 						</ContextMenuItem>
 						<ContextMenuItem
 							onSelect={() =>
-								askNumber(t("Exiliar cuántas"), 2, (n) => op.exileFromTop("normal", n, player))
+								askNumber(t("Exile how many"), 2, (n) => op.exileFromTop("normal", n, player))
 							}
 						>
-							{t("Varias boca arriba…")}
+							{t("Several face up…")}
 						</ContextMenuItem>
 					</ContextMenuSubContent>
 				</ContextMenuSub>
 				<ContextMenuSeparator />
 				<ContextMenuItem onSelect={() => op.look("mirar", "arriba", player)}>
 					<Icon icon="lucide:eye" />
-					{t("Mirar las de arriba…")}
-					<ShortcutHint contexto="biblioteca" nombre="Mirar la de arriba" />
+					{t("Look at the top cards…")}
+					<ShortcutHint contexto="biblioteca" nombre="Look at the top card" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.look("mirar", "abajo", player)}>
 					<Icon icon="lucide:arrow-down-to-line" />
-					{t("Mirar las de abajo…")}
+					{t("Look at the bottom cards…")}
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.look("escrutar", "arriba", player)}>
 					<Icon icon="lucide:eye" />
-					{t("Escrutar…")}
-					<ShortcutHint contexto="biblioteca" nombre="Escrutar" />
+					{t("Scry…")}
+					<ShortcutHint contexto="biblioteca" nombre="Scry" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.look("vigilar", "arriba", player)}>
 					<Icon icon="lucide:eye" />
-					{t("Vigilar…")}
-					<ShortcutHint contexto="biblioteca" nombre="Vigilar" />
+					{t("Surveil…")}
+					<ShortcutHint contexto="biblioteca" nombre="Surveil" />
 				</ContextMenuItem>
 				{/* Revelar y lanzar es de quien lanza: siempre sobre la biblioteca propia. */}
 				{!isOthers && (
@@ -137,34 +137,34 @@ export function LibraryMenu({
 							onSelect={() => useScreen.getState().abrir({ tipo: "revelar", preset: "cascada" })}
 						>
 							<Icon icon="lucide:sparkles" />
-							{t("Cascada, varias veces…")}
+							{t("Cascade, several times…")}
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "revelar" })}>
 							<Icon icon="lucide:sparkles" />
-							{t("Revelar y lanzar… (cascada, descubrir)")}
+							{t("Reveal and cast… (Cascade, Discover)")}
 						</ContextMenuItem>
 					</>
 				)}
 				<ContextMenuSeparator />
 				<ContextMenuItem onSelect={() => op.search("todo", player)}>
 					<Icon icon="lucide:search" />
-					{t("Buscar una carta")}
-					<ShortcutHint contexto="biblioteca" nombre="Buscar una carta" />
+					{t("Search for a card")}
+					<ShortcutHint contexto="biblioteca" nombre="Search for a card" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.search("tierra", player)}>
 					<Icon icon="lucide:trees" />
-					{t("Buscar una tierra")}
-					<ShortcutHint contexto="biblioteca" nombre="Buscar una tierra" />
+					{t("Search for a land")}
+					<ShortcutHint contexto="biblioteca" nombre="Search for a land" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { que: "revelarArriba", n: 1 })}>
 					<Icon icon="lucide:eye" />
-					{t("Revelar la de arriba")}
+					{t("Reveal the top card")}
 				</ContextMenuItem>
 				{/* Solo su dueño deja de revelarla: lo que otro enseña no se lo tapa nadie. */}
 				{isTopSeen && !isOthers && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { que: "ocultarArriba", n: 1 })}>
 						<Icon icon="lucide:eye-off" />
-						{t("Dejar de revelar la de arriba")}
+						{t("Stop revealing the top card")}
 					</ContextMenuItem>
 				)}
 				{/* En la de otro, ponerlo sí (Lantern of Insight); quitarlo es de su dueño. */}
@@ -174,19 +174,19 @@ export function LibraryMenu({
 					>
 						{revealed ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
 						{revealed
-							? t("Dejar de jugar con la de arriba revelada")
-							: t("Jugar con la de arriba revelada")}
+							? t("Stop playing with the top card revealed")
+							: t("Play with the top card revealed")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuSeparator />
 				<ContextMenuItem onSelect={() => op.shuffle(player)}>
 					<Icon icon="lucide:shuffle" />
-					{t("Barajar")}
-					<ShortcutHint contexto="biblioteca" nombre="Barajar" />
+					{t("Shuffle")}
+					<ShortcutHint contexto="biblioteca" nombre="Shuffle" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.performFor(player, { que: "rueda", robar: null })}>
 					<Icon icon="lucide:refresh-cw" />
-					{t("Rueda (la mano al fondo, barajar y robar las mismas)")}
+					{t("Wheel (hand to the bottom, shuffle and draw as many)")}
 				</ContextMenuItem>
 			</ContextualContent>
 		</ContextMenu>
@@ -214,21 +214,21 @@ export function ZoneMenu({
 			<ContextualContent className="w-64 text-xs">
 				<ContextMenuItem onSelect={show}>
 					<Icon icon="lucide:grid-3x3" />
-					{t("Ver")}
+					{t("Preview")}
 				</ContextMenuItem>
 				{bulk && (
 					<>
 						<ContextMenuSub>
 							<ContextMenuSubTrigger>
 								<Icon icon="game-icons:rolling-dices" />
-								{t("Una al azar…")}
+								{t("One at random…")}
 							</ContextMenuSubTrigger>
 							<ContextMenuSubContent className="text-xs">
 								{(
 									[
-										["mano", markForTranslation("A la mano")],
-										["campo", markForTranslation("Al campo")],
-										["exilio", markForTranslation("Al exilio")],
+										["mano", markForTranslation("To hand")],
+										["campo", markForTranslation("To battlefield")],
+										["exilio", markForTranslation("To exile")],
 									] as [Zone, string][]
 								)
 									.filter(([a]) => a !== zone)
@@ -260,20 +260,20 @@ export function ZoneMenu({
 							onSelect={() => op.performFor(player, { que: "barajarTodoDentro", zona: zone })}
 						>
 							<Icon icon="lucide:shuffle" />
-							{t("Barajar todas en la biblioteca")}
+							{t("Shuffle all into library")}
 						</ContextMenuItem>
 						<ContextMenuItem
 							onSelect={() => op.performFor(player, { que: "todoAlFondoAlAzar", zona: zone })}
 						>
 							<Icon icon="lucide:arrow-down-to-line" />
-							{t("Todas al fondo, en orden al azar")}
+							{t("All to the bottom, in random order")}
 						</ContextMenuItem>
 						{zone !== "exilio" && (
 							<ContextMenuItem
 								onSelect={() => op.performFor(player, { que: "exiliarTodo", zona: zone })}
 							>
 								<Icon icon="lucide:trash-2" />
-								{t("Exiliarlas todas")}
+								{t("Exile them all")}
 							</ContextMenuItem>
 						)}
 					</>
@@ -310,8 +310,8 @@ export function BattlefieldMenu({
 				{!closed && (
 					<ContextMenuItem onSelect={() => op.untapAll(player)}>
 						<Icon icon="lucide:rotate-ccw" />
-						{t("Enderezar todo")}
-						<ShortcutHint contexto="mesa" nombre="Enderezar todo" />
+						{t("Untap all")}
+						<ShortcutHint contexto="mesa" nombre="Untap all" />
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem
@@ -321,20 +321,20 @@ export function BattlefieldMenu({
 					}}
 				>
 					<Icon icon="lucide:mouse-pointer-click" />
-					{t("Elegir todo")}
-					<ShortcutHint contexto="mesa" nombre="Elegir todo el campo" />
+					{t("Select all##everything")}
+					<ShortcutHint contexto="mesa" nombre="Select the whole battlefield" />
 				</ContextMenuItem>
 				{!closed && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { que: "organizar" })}>
 						<Icon icon="lucide:layout-grid" />
-						{t("Organizar el campo")}
+						{t("Arrange the battlefield")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem
 					onSelect={() => useScreen.getState().abrir({ tipo: "fichas", para: player })}
 				>
 					<Icon icon="lucide:square-stack" />
-					{t("Crear ficha…")}
+					{t("Create token…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
@@ -342,28 +342,28 @@ export function BattlefieldMenu({
 					}
 				>
 					<Icon icon="game-icons:tombstone" />
-					{t("Cementerios y exilios")}
+					{t("Graveyards and exile")}
 				</ContextMenuItem>
 				{useTable.getState().yo !== null && (
 					<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "flechas" })}>
 						<Icon icon="game-icons:on-target" />
-						{t("Mis flechas…")}
+						{t("My arrows…")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem onSelect={() => perform({ que: "quitarFlechas", de: null })}>
 					<Icon icon="lucide:unlink" />
-					{t("Quitar mis flechas")}
+					{t("Remove my arrows")}
 				</ContextMenuItem>
 				{useTable.getState().yo !== null && (
 					<ContextMenuItem
 						onSelect={() => useScreen.getState().abrir({ tipo: "nota", carta: null })}
 					>
 						<Icon icon="lucide:sticky-note" />
-						{t("Añadir nota…")}
+						{t("Add note…")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuSub>
-					<ContextMenuSubTrigger>{t("Poner una bolita aquí")}</ContextMenuSubTrigger>
+					<ContextMenuSubTrigger>{t("Place a marker here")}</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="text-xs">
 						<div className="grid grid-cols-8 gap-1 p-1.5">
 							{COLORS.map((color, i) => (
@@ -416,41 +416,41 @@ export function OtherHandMenu({
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
 				<ContextMenuLabel className="text-xs">
-					{t("Mano de {quien}", { quien: name })}
+					{t("{quien}'s hand", { quien: name })}
 				</ContextMenuLabel>
 				<ContextMenuItem onSelect={() => op.lookAtHand(player, !looking)}>
 					{looking ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
-					{looking ? t("Dejar de mirar su mano") : t("Mirar su mano")}
+					{looking ? t("Stop looking at their hand") : t("Look at their hand")}
 				</ContextMenuItem>
 				{/* Que la enseñe, sí (Telepathy); dejar de enseñarla es suyo (el motor lo rechaza). */}
 				{!revealed && (
 					<ContextMenuItem onSelect={() => op.performFor(player, { que: "revelarMano", si: true })}>
 						<Icon icon="lucide:eye" />
-						{t("Que enseñe su mano a todos")}
+						{t("Make them reveal their hand")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuSeparator />
 				<ContextMenuItem
 					onSelect={() =>
-						askNumber(t("Descartar cuántas al azar"), 1, (n) =>
+						askNumber(t("Discard how many at random"), 1, (n) =>
 							op.performFor(player, { que: "descartar", modo: { tipo: "alAzar", valor: n } }),
 						)
 					}
 				>
 					<Icon icon="game-icons:rolling-dices" />
-					{t("Que descarte al azar…")}
+					{t("Make them discard at random…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => op.performFor(player, { que: "descartar", modo: { tipo: "todas" } })}
 				>
 					<Icon icon="lucide:trash-2" />
-					{t("Que descarte toda la mano")}
+					{t("Make them discard their hand")}
 				</ContextMenuItem>
 				<ContextMenuItem
-					onSelect={() => askNumber(t("Robar cuántas"), 1, (n) => op.drawCards(n, player))}
+					onSelect={() => askNumber(t("Draw how many"), 1, (n) => op.drawCards(n, player))}
 				>
 					<Icon icon="lucide:hand" />
-					{t("Que robe…")}
+					{t("Make them draw…")}
 				</ContextMenuItem>
 			</ContextualContent>
 		</ContextMenu>

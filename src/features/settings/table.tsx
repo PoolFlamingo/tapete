@@ -12,10 +12,10 @@ import { NetIdentity } from "./net-identity";
 
 /** El nombre de cada nivel del efecto 3D (cadenas fuente para `t()`). */
 const NAMES_3D: Record<Intensity3d, string> = {
-	suave: markForTranslation("Suave"),
-	media: markForTranslation("Media"),
-	intensa: markForTranslation("Intensa"),
-	extrema: markForTranslation("Extrema"),
+	suave: markForTranslation("Soft"),
+	media: markForTranslation("Medium##average"),
+	intensa: markForTranslation("Strong##intensity"),
+	extrema: markForTranslation("Extreme"),
 };
 
 /**
@@ -40,39 +40,39 @@ export function TableSettings({
 	return (
 		<FieldSection
 			id="ajustes-mesa"
-			titulo={t("Mesa de juego")}
+			titulo={t("Game table")}
 			icono={<Icon icon="lucide:swords" className="size-3.5" />}
 			abiertaAlPrincipio={false}
 			fija={fixed}
 		>
-			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Jugar")}</h4>
+			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Play")}</h4>
 			<SwitchRow
-				etiqueta={t("Ofrecer el bono de auras y equipos al adjuntarlos")}
+				etiqueta={t("Offer the aura and equipment bonus when attaching them")}
 				valor={m.ofrecerBono}
 				onChange={(v) => set({ ofrecerBono: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Ver la vida del fantasma en solitario")}
+				etiqueta={t("Show the ghost's life in solo games")}
 				valor={m.fantasma}
 				onChange={(v) => set({ fantasma: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("En red, ver cómo mueven los demás y mostrarles mi cursor")}
+				etiqueta={t("In online games, see how the others move and show them my cursor")}
 				valor={m.movimientoEnVivo}
 				onChange={(v) => set({ movimientoEnVivo: v })}
 			/>
 			{/* Un ajuste por formato: en el móvil, de fábrica encendido; en escritorio, apagado. */}
 			<SwitchRow
-				etiqueta={mobile ? t("Enfocar al jugador activo") : t("Seguir al jugador del turno")}
+				etiqueta={mobile ? t("Follow the active player") : t("Follow the player whose turn it is")}
 				valor={mobile ? m.seguirTurnoLocal : m.seguirTurnoEscritorio}
 				onChange={(v) => set(mobile ? { seguirTurnoLocal: v } : { seguirTurnoEscritorio: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Ruleta al sortear quién empieza")}
+				etiqueta={t("Wheel when drawing who goes first")}
 				valor={m.ruletaEmpieza}
 				onChange={(v) => set({ ruletaEmpieza: v })}
 			/>
-			<Row etiqueta={t("Sparring al empezar en solitario")}>
+			<Row etiqueta={t("Sparring when starting solo")}>
 				<SelectField<Intensity>
 					valor={m.sparring}
 					onChange={(v) => set({ sparring: v })}
@@ -80,13 +80,13 @@ export function TableSettings({
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Mantener pulsado abre el menú de la carta")}
+				etiqueta={t("Long press opens the card menu")}
 				valor={m.clicSostenido}
 				onChange={(v) => set({ clicSostenido: v })}
 			/>
-			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Tablero")}</h4>
+			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Board")}</h4>
 			<SliderRow
-				etiqueta={t("Tamaño de las cartas del campo")}
+				etiqueta={t("Size of battlefield cards")}
 				valor={m.tamanoCartas}
 				onChange={(v) => set({ tamanoCartas: v })}
 				min={25}
@@ -95,7 +95,7 @@ export function TableSettings({
 				sufijo=" %"
 			/>
 			<SliderRow
-				etiqueta={t("Tamaño de la vista grande")}
+				etiqueta={t("Size of the large view")}
 				valor={m.vistaGrande}
 				onChange={(v) => set({ vistaGrande: v })}
 				min={200}
@@ -104,17 +104,17 @@ export function TableSettings({
 				sufijo=" px"
 			/>
 			<SwitchRow
-				etiqueta={t("Panel de estado junto a la vista grande")}
+				etiqueta={t("Status panel next to the large view")}
 				valor={m.panelEstado}
 				onChange={(v) => set({ panelEstado: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Efecto 3D: la carta arrastrada se levanta y la mano tiene profundidad")}
+				etiqueta={t("3D effect: dragged cards lift off and your hand has depth")}
 				valor={m.efecto3d}
 				onChange={(v) => set({ efecto3d: v })}
 			/>
 			{m.efecto3d && (
-				<Row etiqueta={t("Profundidad del efecto 3D")}>
+				<Row etiqueta={t("3D effect depth")}>
 					<SelectField<Intensity3d>
 						valor={m.intensidad3d}
 						onChange={(v) => set({ intensidad3d: v })}
@@ -123,34 +123,34 @@ export function TableSettings({
 				</Row>
 			)}
 			<DiceSettings />
-			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Sonidos")}</h4>
+			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">{t("Sounds")}</h4>
 			<SwitchRow
-				etiqueta={t("Sonido de los dados y las monedas")}
+				etiqueta={t("Dice and coin sounds")}
 				valor={m.sonidoDados}
 				onChange={(v) => set({ sonidoDados: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sonido de las cartas (barajar, robar, girar, jugar)")}
+				etiqueta={t("Card sounds (shuffle, draw, tap, play)")}
 				valor={m.sonidoCartas}
 				onChange={(v) => set({ sonidoCartas: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sonido al pasar el turno y cuando es el tuyo")}
+				etiqueta={t("Sound when the turn passes and when it's yours")}
 				valor={m.sonidoTurno}
 				onChange={(v) => set({ sonidoTurno: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sonido de los mensajes y del fantasma del sparring")}
+				etiqueta={t("Sound for messages and the sparring ghost")}
 				valor={m.sonidoChat}
 				onChange={(v) => set({ sonidoChat: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sonidos y dados en las repeticiones")}
+				etiqueta={t("Sounds and dice in replays")}
 				valor={m.efectosRepeticion}
 				onChange={(v) => set({ efectosRepeticion: v })}
 			/>
 			<SliderRow
-				etiqueta={t("Volumen")}
+				etiqueta={t("Volume")}
 				valor={m.volumen}
 				onChange={(v) => set({ volumen: v })}
 				min={0}
@@ -160,39 +160,39 @@ export function TableSettings({
 			/>
 			{!inGame && <NetIdentity />}
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-				{t("Rendimiento")}
+				{t("Performance")}
 			</h4>
-			<Row etiqueta={t("Calidad de las imágenes del campo")}>
+			<Row etiqueta={t("Battlefield image quality")}>
 				<SelectField<string>
 					valor={String(m.calidad)}
 					onChange={(v) => set({ calidad: Number(v) as 146 | 244 | 488 })}
 					opciones={[
-						{ valor: "146", etiqueta: t("Baja") },
-						{ valor: "244", etiqueta: t("Media") },
-						{ valor: "488", etiqueta: t("Alta") },
+						{ valor: "146", etiqueta: t("Low") },
+						{ valor: "244", etiqueta: t("Medium##average") },
+						{ valor: "488", etiqueta: t("High") },
 					]}
 				/>
 			</Row>
-			<Row etiqueta={t("Dados y monedas")}>
+			<Row etiqueta={t("Dice and coins")}>
 				<SelectField<DiceLevel>
 					valor={m.dados}
 					onChange={(v) => set({ dados: v })}
 					opciones={[
-						{ valor: "auto", etiqueta: t("Automático") },
-						{ valor: "3d", etiqueta: t("3D con física") },
-						{ valor: "css", etiqueta: t("3D ligero") },
+						{ valor: "auto", etiqueta: t("Automatic") },
+						{ valor: "3d", etiqueta: t("3D with physics") },
+						{ valor: "css", etiqueta: t("Light 3D") },
 						{ valor: "2d", etiqueta: t("2D") },
 					]}
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Reducir animaciones")}
+				etiqueta={t("Reduce animations")}
 				valor={m.reducirAnimaciones}
 				onChange={(v) => set({ reducirAnimaciones: v })}
 			/>
-			<SwitchRow etiqueta={t("Sombras")} valor={m.sombras} onChange={(v) => set({ sombras: v })} />
+			<SwitchRow etiqueta={t("Shadows")} valor={m.sombras} onChange={(v) => set({ sombras: v })} />
 			<SwitchRow
-				etiqueta={t("Contador de fotogramas")}
+				etiqueta={t("Frame rate counter")}
 				valor={m.fps}
 				onChange={(v) => set({ fps: v })}
 			/>
@@ -201,7 +201,7 @@ export function TableSettings({
 				onClick={performanceMode}
 				className="self-start text-xs text-primary underline-offset-2 hover:underline"
 			>
-				{t("Modo rendimiento (todo al mínimo)")}
+				{t("Performance mode (everything at minimum)")}
 			</button>
 		</FieldSection>
 	);

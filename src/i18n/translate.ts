@@ -42,34 +42,30 @@ export function interpolate(s: string, vars: Vars | undefined, locale: string): 
 	});
 }
 
+/** A key without its `##context` suffix, which only tells apart equal English texts. */
+export function sourceText(key: string): string {
+	return key.split("##")[0];
+}
+
 /**
- * La cadena `es` en `lang`: del diccionario de ese idioma; si le falta, del
- * inglés (quien usa la app en polaco entiende mejor el inglés que el
- * español); si también falta, el español tal cual.
+ * The source string `key` (English) in `lang`: from that language's dictionary;
+ * if missing, from the English one (which only adds plural forms), and finally
+ * the key itself.
  */
 export function translate(
-	es: string,
+	key: string,
 	lang: Lang,
 	vars: Vars | undefined,
 	dict: Dictionary | undefined,
 	en: Dictionary,
 ): string {
-	let value: Translation | undefined;
+	let value: Translation | undefined = dict?.[key];
 	let locale = localeOf(lang);
-	// En español vale la fuente; el diccionario solo trae sus plurales.
-	if (lang === "es") value = dict?.[es] ?? es;
-	else {
-		value = dict?.[es];
-		if (value === undefined) {
-			value = en[es];
-			locale = localeOf("en");
-		}
-		if (value === undefined) {
-			value = es;
-			locale = localeOf("es");
-		}
+	if (value === undefined) {
+		value = en[key] ?? sourceText(key);
+		locale = localeOf("en");
 	}
 	const text = typeof value === "string" ? value : pluralForm(value, vars?.n, locale);
-	// Los números siempre con el formato del idioma de la interfaz.
+	// Numbers always use the interface language's format.
 	return interpolate(text, vars, localeOf(lang));
 }

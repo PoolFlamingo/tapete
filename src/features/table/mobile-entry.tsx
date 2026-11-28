@@ -82,17 +82,17 @@ export function MobileStartPanel({
 			{savedGame && (
 				<div className="flex min-w-0 items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 py-1 pr-1 pl-2.5">
 					<div className="flex min-w-0 flex-1 flex-col">
-						<span className="truncate text-xs font-semibold">{t("Partida a medias")}</span>
+						<span className="truncate text-xs font-semibold">{t("Unfinished game")}</span>
 						<span className="truncate text-[11px] text-muted-foreground">{savedGame.texto}</span>
 					</div>
 					<Button size="sm" disabled={savedGame.ocupado} onClick={savedGame.seguir}>
 						<Icon icon="lucide:play" />
-						{t("Seguir")}
+						{t("Resume")}
 					</Button>
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Descartar")}
+						aria-label={t("Discard")}
 						onClick={savedGame.descartar}
 					>
 						<Icon icon="lucide:trash-2" />
@@ -108,7 +108,7 @@ export function MobileStartPanel({
 						valor={format}
 						onChange={(v) => onFormat(v as Format)}
 						opciones={formats}
-						etiqueta={t("Formato")}
+						etiqueta={t("Format")}
 					/>
 				</div>
 				{/* De lado va en su propia fila: hay alto de sobra y el nombre se lee entero. */}
@@ -118,19 +118,19 @@ export function MobileStartPanel({
 					) : noListAtAll ? (
 						<Button variant="outline" className="h-10 w-full min-w-0 flex-1" onClick={onNewList}>
 							<Icon icon="lucide:plus" />
-							<span className="truncate">{t("Nueva lista…")}</span>
+							<span className="truncate">{t("New list…")}</span>
 						</Button>
 					) : (
 						<Dropdown
 							valor={listId ?? WHOLE_DECK}
 							onChange={(v) => onList(v === WHOLE_DECK ? null : v)}
-							etiqueta={t("Lista para jugar")}
+							etiqueta={t("Game list")}
 							// Crear y editar listas, al final del propio desplegable: sin otro
 							// botón al lado, la lista elegida cabe entera.
 							acciones={[
 								{
 									valor: ":nueva",
-									etiqueta: t("Nueva lista…"),
+									etiqueta: t("New list…"),
 									icono: "lucide:plus",
 									hacer: onNewList,
 								},
@@ -138,7 +138,7 @@ export function MobileStartPanel({
 									? [
 											{
 												valor: ":editar",
-												etiqueta: t("Editar…"),
+												etiqueta: t("Edit…"),
 												icono: "lucide:pencil",
 												hacer: onEditList,
 											},
@@ -151,7 +151,7 @@ export function MobileStartPanel({
 									: [
 											{
 												valor: WHOLE_DECK,
-												etiqueta: t("Todo el deck ({n})", { n: lists.cuentan }),
+												etiqueta: t("Whole deck ({n})", { n: lists.cuentan }),
 											},
 										]),
 								...lists.listas.map((l) => ({ valor: l.id, etiqueta: l.nombre })),
@@ -163,7 +163,7 @@ export function MobileStartPanel({
 					size="icon-sm"
 					variant="outline"
 					onClick={() => onOpenChange(true)}
-					aria-label={t("Opciones")}
+					aria-label={t("Options")}
 					className="size-10 shrink-0"
 				>
 					<Icon icon="lucide:sliders-horizontal" />
@@ -173,7 +173,7 @@ export function MobileStartPanel({
 				<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 					<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 					{t(
-						"Este deck tiene {n} cartas y en Commander se juega con 100: haz una lista con el comandante y 99 más.",
+						"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
 						{ n: lists.cuentan },
 					)}
 				</p>
@@ -197,16 +197,12 @@ export function MobileStartPanel({
 				fields
 			)}
 			{buttons}
-			<MenuSheet
-				abierta={areOpen}
-				onCerrar={() => onOpenChange(false)}
-				titulo={t("Opciones de la partida")}
-			>
-				<Row etiqueta={t("Tu nombre")}>
+			<MenuSheet abierta={areOpen} onCerrar={() => onOpenChange(false)} titulo={t("Game options")}>
+				<Row etiqueta={t("Your name")}>
 					<Input
 						value={name}
 						onChange={(e) => onName(e.target.value)}
-						placeholder={t("Jugador")}
+						placeholder={t("Player")}
 						maxLength={MAX_NAME_LENGTH}
 						className="h-10 w-44 text-sm"
 					/>

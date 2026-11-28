@@ -28,9 +28,9 @@ export function TableSettingsDialog() {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Ajustes de la mesa")}</DialogTitle>
+					<DialogTitle>{t("Table settings")}</DialogTitle>
 					<DialogDescription>
-						{t("Cambian al momento. Tu tapete lo verán también los demás jugadores.")}
+						{t("Changes apply right away. The other players will also see your playmat.")}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogCuerpo>
@@ -43,7 +43,7 @@ export function TableSettingsDialog() {
 								onClick={() => useScreen.getState().abrir({ tipo: "tapete" })}
 							>
 								<Icon icon="lucide:image" className="size-3.5" />
-								{t("Cambiar el tapete…")}
+								{t("Change playmat…")}
 							</Button>
 						)}
 						<TableSettings fija enPartida />

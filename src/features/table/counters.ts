@@ -57,7 +57,7 @@ export function counterName(kind: string, t: (s: string) => string): string {
 /** El nombre de un tipo para el registro de la partida: el temporal lo dice. */
 export function logName(kind: string, t: (s: string) => string): string {
 	const name = counterName(kind, t);
-	return isTemporary(kind) ? `${name} (${t("Temporal").toLowerCase()})` : name;
+	return isTemporary(kind) ? `${name} (${t("Temporary").toLowerCase()})` : name;
 }
 
 /** Cuántos contadores propios se recuerdan (los más recientes). */

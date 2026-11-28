@@ -26,9 +26,9 @@ export function MoveToDialog() {
 		<Dialog open={!!ids} onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog compacto className="sm:max-w-xs" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Mover a posición")}</DialogTitle>
+					<DialogTitle>{t("Move to position")}</DialogTitle>
 					<DialogDescription>
-						{t("De 1 a {n}. Cada página tiene sus casillas seguidas.", { n: total })}
+						{t("From 1 to {n}. Each page's slots run in order.", { n: total })}
 					</DialogDescription>
 				</DialogHeader>
 				<NumberField
@@ -38,11 +38,11 @@ export function MoveToDialog() {
 					max={total}
 					paso={1}
 					ancho="w-full"
-					ariaLabel={t("Posición")}
+					ariaLabel={t("Position")}
 				/>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button
 						size="sm"
@@ -51,7 +51,7 @@ export function MoveToDialog() {
 							close();
 						}}
 					>
-						{t("Mover")}
+						{t("Move")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

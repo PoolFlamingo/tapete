@@ -174,7 +174,7 @@ function Entry() {
 			jugadores: [
 				{
 					deckId: chosen,
-					nombre: name.trim() || t("Jugador"),
+					nombre: name.trim() || t("Player"),
 					color: PLAYER_COLORS[0],
 					lista: listId ?? undefined,
 				},
@@ -253,17 +253,17 @@ function Entry() {
 		elegirLista: setListId,
 		formato: format,
 		opciones: options,
-		nombre: name.trim() || t("Jugador"),
+		nombre: name.trim() || t("Player"),
 	};
 	const formats: { valor: Format; etiqueta: string }[] = [
 		{ valor: "commander", etiqueta: "Commander" },
-		{ valor: "constructed", etiqueta: t("60 cartas") },
-		{ valor: "limited", etiqueta: t("Limitado") },
-		{ valor: "libre", etiqueta: t("Libre") },
+		{ valor: "constructed", etiqueta: t("60 cards") },
+		{ valor: "limited", etiqueta: t("Limited") },
+		{ valor: "libre", etiqueta: t("Free") },
 	];
 	const extraOptions = (
 		<>
-			<Row etiqueta={t("Vidas")}>
+			<Row etiqueta={t("Life##plural")}>
 				<NumberField
 					valor={options.vidaInicial}
 					onChange={(v) => setOptions({ ...options, vidaInicial: v ?? 20 })}
@@ -277,42 +277,42 @@ function Entry() {
 					valor={options.mulligan}
 					onChange={(m) => setOptions({ ...options, mulligan: m })}
 					opciones={[
-						{ valor: "londres", etiqueta: t("Londres") },
+						{ valor: "londres", etiqueta: t("London") },
 						{
 							valor: "londresPrimeroGratis",
-							etiqueta: t("Londres, el primero gratis"),
+							etiqueta: t("London, first one free"),
 						},
-						{ valor: "amistoso", etiqueta: t("Amistoso") },
-						{ valor: "libre", etiqueta: t("Libre") },
+						{ valor: "amistoso", etiqueta: t("Friendly") },
+						{ valor: "libre", etiqueta: t("Free") },
 					]}
 				/>
 			</Row>
 			<SwitchRow
-				etiqueta={t("Robar al empezar el turno")}
+				etiqueta={t("Draw at the start of the turn")}
 				valor={options.ayudas.robarAlEmpezar}
 				onChange={(v) => help("robarAlEmpezar", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("Enderezar al empezar el turno")}
+				etiqueta={t("Untap at the start of the turn")}
 				valor={options.ayudas.enderezarAlEmpezar}
 				onChange={(v) => help("enderezarAlEmpezar", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("El primero no roba")}
+				etiqueta={t("The first player doesn't draw")}
 				valor={options.primeroNoRoba}
 				onChange={(v) => setOptions({ ...options, primeroNoRoba: v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Sumar el impuesto del comandante")}
+				etiqueta={t("Add commander tax")}
 				valor={options.ayudas.impuestoAutomatico}
 				onChange={(v) => help("impuestoAutomatico", v)}
 			/>
 			<SwitchRow
-				etiqueta={t("Contadores al entrar (lealtad, sagas)")}
+				etiqueta={t("Counters on entering (loyalty, sagas)")}
 				valor={options.ayudas.contadoresAlEntrar}
 				onChange={(v) => help("contadoresAlEntrar", v)}
 			/>
-			<Row etiqueta={t("Sparring (rival fantasma)")}>
+			<Row etiqueta={t("Sparring (ghost opponent)")}>
 				<SelectField<Intensity>
 					valor={sparring}
 					onChange={(v) => useUi.getState().setMesa({ sparring: v })}
@@ -322,7 +322,7 @@ function Entry() {
 					}))}
 				/>
 			</Row>
-			<Row etiqueta={t("Rivales fantasma")}>
+			<Row etiqueta={t("Ghost opponents")}>
 				<SelectField<string>
 					valor={String(opponents)}
 					onChange={(v) => useUi.getState().setMesa({ rivalesFantasma: Number(v) })}
@@ -334,7 +334,7 @@ function Entry() {
 			</Row>
 			<Button size="sm" variant="outline" disabled={!chosen} onClick={() => setPlaymat(true)}>
 				<Icon icon="lucide:image" className="size-3.5" />
-				{t("Tapete de este deck…")}
+				{t("This deck's playmat…")}
 			</Button>
 		</>
 	);
@@ -353,9 +353,9 @@ function Entry() {
 			<WithTooltip
 				content={
 					!chosen
-						? t("Elige un deck.")
+						? t("Choose a deck.")
 						: noList
-							? t("Este deck tiene más cartas de las que se juegan: elige una lista.")
+							? t("This deck has more cards than are played: choose a list.")
 							: null
 				}
 			>
@@ -373,7 +373,7 @@ function Entry() {
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
 						)}
-						{t("Solitario")}
+						{t("Solo")}
 					</Button>
 				</span>
 			</WithTooltip>
@@ -383,8 +383,8 @@ function Entry() {
 			{(!chosen || noList) && (
 				<p className="col-span-4 hidden text-[11px] text-muted-foreground [[data-tactil]_&]:block">
 					{!chosen
-						? t("Elige un deck.")
-						: t("Este deck tiene más cartas de las que se juegan: elige una lista.")}
+						? t("Choose a deck.")
+						: t("This deck has more cards than are played: choose a list.")}
 				</p>
 			)}
 			<Button
@@ -395,7 +395,7 @@ function Entry() {
 				className={mobileButton}
 			>
 				<Icon icon="lucide:users" className="size-4" />
-				{t("Con amigos…")}
+				{t("With friends…")}
 			</Button>
 			<Button
 				size="lg"
@@ -405,7 +405,7 @@ function Entry() {
 				className={mobileButton}
 			>
 				<Icon icon="lucide:user" className="size-4" />
-				{t("Partida local…")}
+				{t("Local game…")}
 			</Button>
 			<Button
 				size="lg"
@@ -415,7 +415,7 @@ function Entry() {
 				className={mobileButton}
 			>
 				<Icon icon="lucide:plug" className="size-4" />
-				{inRoom ? t("Volver a la partida en red") : t("En red…")}
+				{inRoom ? t("Back to the online game") : t("Online…")}
 			</Button>
 		</div>
 	);
@@ -466,18 +466,18 @@ function Entry() {
 			<ConfirmDialog
 				abierto={replace}
 				onCerrar={() => setReplace(false)}
-				titulo={t("¿Empezar otra partida?")}
-				descripcion={t("La partida a medias se pierde.")}
-				accion={t("Empezar otra")}
+				titulo={t("Start another game?")}
+				descripcion={t("The unfinished game will be lost.")}
+				accion={t("Start another")}
 				destructiva
 				onConfirmar={() => void isSolo()}
 			/>
 			<ConfirmDialog
 				abierto={discard}
 				onCerrar={() => setDiscard(false)}
-				titulo={t("¿Descartar la partida?")}
-				descripcion={t("La partida a medias se pierde.")}
-				accion={t("Descartar")}
+				titulo={t("Discard the game?")}
+				descripcion={t("The unfinished game will be lost.")}
+				accion={t("Discard")}
 				destructiva
 				onConfirmar={() => {
 					void leave().then(() => setState({ abierta: false, deckIds: [], guardada: null }));
@@ -498,13 +498,13 @@ function Entry() {
 						<section className="flex min-h-0 min-w-0 flex-1 flex-col">
 							<Toolbar
 								ref={search}
-								titulo={t("Elige un deck")}
+								titulo={t("Choose a deck")}
 								enUnaFila
 								acciones={null}
 								menu={
 									<MenuRow
 										icono="lucide:history"
-										texto={t("Historial")}
+										texto={t("History")}
 										onClick={() => setHistory(true)}
 									/>
 								}
@@ -525,7 +525,7 @@ function Entry() {
 							guardada={
 								savedGame
 									? {
-											texto: t("{deck} · turno {turno}", {
+											texto: t("{deck} · turn {turno}", {
 												deck: savedGame.mazos.join(", "),
 												turno: savedGame.turno,
 											}),
@@ -573,11 +573,11 @@ function Entry() {
 					>
 						<Toolbar
 							ref={search}
-							titulo={t("Elige un deck")}
+							titulo={t("Choose a deck")}
 							acciones={
 								<Button size="sm" variant="outline" onClick={() => setHistory(true)}>
 									<Icon icon="lucide:history" />
-									{t("Historial")}
+									{t("History")}
 								</Button>
 							}
 						/>
@@ -597,9 +597,9 @@ function Entry() {
 						<RejoinNet />
 						{savedGame && (
 							<section className="flex flex-col gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-2.5">
-								<h3 className="text-xs font-semibold">{t("Partida a medias")}</h3>
+								<h3 className="text-xs font-semibold">{t("Unfinished game")}</h3>
 								<p className="text-xs text-muted-foreground">
-									{t("{deck} · turno {turno}", {
+									{t("{deck} · turn {turno}", {
 										deck: savedGame.mazos.join(", "),
 										turno: savedGame.turno,
 									})}
@@ -612,11 +612,11 @@ function Entry() {
 										onClick={() => void resumeGame()}
 									>
 										<Icon icon="lucide:play" className="size-3.5" />
-										{t("Seguir la partida")}
+										{t("Resume the game")}
 									</Button>
 									<Button size="sm" variant="outline" onClick={() => setDiscard(true)}>
 										<Icon icon="lucide:trash-2" className="size-3.5" />
-										{t("Descartar")}
+										{t("Discard")}
 									</Button>
 								</div>
 							</section>
@@ -625,7 +625,7 @@ function Entry() {
 						<ScrollArea className="min-h-0 flex-1">
 							<div className="p-1">
 								<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
-									<Row etiqueta={t("Tu nombre")}>
+									<Row etiqueta={t("Your name")}>
 										<div className="relative">
 											<Icon
 												icon="lucide:user"
@@ -634,13 +634,13 @@ function Entry() {
 											<Input
 												value={name}
 												onChange={(e) => setName(e.target.value)}
-												placeholder={t("Jugador")}
+												placeholder={t("Player")}
 												maxLength={MAX_NAME_LENGTH}
 												className="h-7 w-36 pl-7 text-xs"
 											/>
 										</div>
 									</Row>
-									<Row etiqueta={t("Formato")}>
+									<Row etiqueta={t("Format")}>
 										<SelectField<Format>
 											valor={format}
 											onChange={changeFormat}
@@ -649,11 +649,9 @@ function Entry() {
 									</Row>
 									{chosen && lists && (
 										<div className="flex flex-col gap-1.5" data-tutorial="mesa-lista">
-											<Row etiqueta={t("Lista para jugar")}>
+											<Row etiqueta={t("Game list")}>
 												{requiresList && lists.listas.length === 0 ? (
-													<span className="text-xs text-muted-foreground">
-														{t("Ninguna todavía")}
-													</span>
+													<span className="text-xs text-muted-foreground">{t("None yet")}</span>
 												) : (
 													<SelectField<string>
 														valor={listId ?? WHOLE_DECK}
@@ -664,7 +662,7 @@ function Entry() {
 																: [
 																		{
 																			valor: WHOLE_DECK,
-																			etiqueta: t("Todo el deck ({n})", { n: lists.cuentan }),
+																			etiqueta: t("Whole deck ({n})", { n: lists.cuentan }),
 																		},
 																	]),
 															...lists.listas.map((l) => ({ valor: l.id, etiqueta: l.nombre })),
@@ -679,7 +677,7 @@ function Entry() {
 													onClick={() => setEditing({ lista: null })}
 												>
 													<Icon icon="lucide:plus" className="size-3.5" />
-													{t("Nueva lista…")}
+													{t("New list…")}
 												</Button>
 												<Button
 													size="sm"
@@ -692,14 +690,14 @@ function Entry() {
 													}
 												>
 													<Icon icon="lucide:pencil" className="size-3.5" />
-													{t("Editar…")}
+													{t("Edit…")}
 												</Button>
 											</div>
 											{noList && (
 												<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 													<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 													{t(
-														"Este deck tiene {n} cartas y en Commander se juega con 100: haz una lista con el comandante y 99 más.",
+														"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
 														{ n: lists.cuentan },
 													)}
 												</p>

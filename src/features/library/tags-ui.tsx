@@ -26,9 +26,9 @@ export function useTagsUi(): {
 			<ConfirmDialog
 				abierto={toDelete !== null}
 				onCerrar={() => setToDelete(null)}
-				titulo={t("¿Eliminar la etiqueta «{n}»?", { n: toDelete?.name ?? "" })}
-				descripcion={t("Se quita de los decks que la llevan; los decks no se borran.")}
-				accion={t("Eliminar")}
+				titulo={t("Delete the tag “{n}”?", { n: toDelete?.name ?? "" })}
+				descripcion={t("It's removed from the decks that have it; the decks aren't deleted.")}
+				accion={t("Delete")}
 				destructiva
 				onConfirmar={() => {
 					if (!toDelete) return;

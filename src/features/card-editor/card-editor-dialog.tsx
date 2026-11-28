@@ -25,17 +25,17 @@ import { applyEdits, copiesOf, type Scope } from "./propagate";
 
 /** Los once retoques, en el orden de fabricard. */
 const ADJUSTMENTS: { k: keyof Adjustments; nombre: string; min: number }[] = [
-	{ k: "brightness", nombre: markForTranslation("Brillo"), min: -100 },
-	{ k: "exposure", nombre: markForTranslation("Exposición"), min: -100 },
-	{ k: "contrast", nombre: markForTranslation("Contraste"), min: -100 },
-	{ k: "saturation", nombre: markForTranslation("Saturación"), min: -100 },
-	{ k: "warmth", nombre: markForTranslation("Calidez"), min: -100 },
-	{ k: "vibrance", nombre: markForTranslation("Intensidad"), min: -100 },
-	{ k: "sharpness", nombre: markForTranslation("Nitidez"), min: 0 },
-	{ k: "clarity", nombre: markForTranslation("Claridad"), min: 0 },
-	{ k: "noiseReduction", nombre: markForTranslation("Reducción de ruido"), min: 0 },
-	{ k: "vignette", nombre: markForTranslation("Viñeta"), min: 0 },
-	{ k: "fade", nombre: markForTranslation("Desvanecido"), min: 0 },
+	{ k: "brightness", nombre: markForTranslation("Brightness"), min: -100 },
+	{ k: "exposure", nombre: markForTranslation("Exposure"), min: -100 },
+	{ k: "contrast", nombre: markForTranslation("Contrast"), min: -100 },
+	{ k: "saturation", nombre: markForTranslation("Saturation"), min: -100 },
+	{ k: "warmth", nombre: markForTranslation("Warmth"), min: -100 },
+	{ k: "vibrance", nombre: markForTranslation("Vibrance"), min: -100 },
+	{ k: "sharpness", nombre: markForTranslation("Sharpness"), min: 0 },
+	{ k: "clarity", nombre: markForTranslation("Clarity"), min: 0 },
+	{ k: "noiseReduction", nombre: markForTranslation("Noise reduction"), min: 0 },
+	{ k: "vignette", nombre: markForTranslation("Vignette"), min: 0 },
+	{ k: "fade", nombre: markForTranslation("Fade##faded"), min: 0 },
 ];
 
 const ROTATIONS: Rotation[] = ["r0", "r90", "r180", "r270"];
@@ -113,10 +113,10 @@ function Content({ carta: card }: { carta: DeckCard }) {
 			.getState()
 			.anunciar(
 				scope === "todas"
-					? t("Retoques aplicados a todas las cartas")
+					? t("Edits applied to all cards")
 					: scope === "copias"
-						? t("Carta y sus {n} copias retocadas", { n: copies })
-						: t("Carta retocada"),
+						? t("Card and its {n} copies edited", { n: copies })
+						: t("Card edited"),
 			);
 		useUi.getState().abrir(null);
 	};
@@ -156,7 +156,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	return (
 		<AdaptiveDialog className="flex max-h-[92vh] flex-col sm:max-w-4xl">
 			<DialogHeader>
-				<DialogTitle>{t("Editar {carta}", { carta: card.meta.name || t("carta") })}</DialogTitle>
+				<DialogTitle>{t("Edit {carta}", { carta: card.meta.name || t("card") })}</DialogTitle>
 			</DialogHeader>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
 				{/* En móvil la carta queda arriba, pequeña, y los deslizadores se desplazan debajo. */}
@@ -189,19 +189,19 @@ function Content({ carta: card }: { carta: DeckCard }) {
 					{cropsFooter && (
 						<p className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
 							<Icon icon="lucide:alert-triangle" className="size-3.5" />
-							{t("Con este zoom se recorta el pie de la carta (artista y copyright).")}
+							{t("At this zoom the card's footer (artist and copyright) is cropped.")}
 						</p>
 					)}
 				</div>
 				<DialogCuerpo className="flex-1">
 					<div className="flex flex-col gap-3 pr-1">
 						<div className="flex items-center gap-1.5">
-							<span className="flex-1 text-xs font-medium">{t("Giro")}</span>
+							<span className="flex-1 text-xs font-medium">{t("Rotation")}</span>
 							<Button
 								size="icon-sm"
 								variant="outline"
 								onClick={() => rotate(-1)}
-								aria-label={t("Girar a la izquierda")}
+								aria-label={t("Rotate left")}
 							>
 								<Icon icon="lucide:rotate-ccw" />
 							</Button>
@@ -212,7 +212,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 								size="icon-sm"
 								variant="outline"
 								onClick={() => rotate(1)}
-								aria-label={t("Girar a la derecha")}
+								aria-label={t("Rotate right")}
 							>
 								<Icon icon="lucide:rotate-cw" />
 							</Button>
@@ -227,7 +227,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							onChange={(v) => framing({ zoom: v })}
 						/>
 						<SliderRow
-							etiqueta={t("Encuadre horizontal")}
+							etiqueta={t("Horizontal framing")}
 							valor={draft.crop.offsetX}
 							min={-1}
 							max={1}
@@ -235,7 +235,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							onChange={(v) => framing({ offsetX: v })}
 						/>
 						<SliderRow
-							etiqueta={t("Encuadre vertical")}
+							etiqueta={t("Vertical framing")}
 							valor={draft.crop.offsetY}
 							min={-1}
 							max={1}
@@ -264,31 +264,31 @@ function Content({ carta: card }: { carta: DeckCard }) {
 					disabled={JSON.stringify(draft) === JSON.stringify(NEUTRAL_EDITS)}
 				>
 					<Icon icon="lucide:undo-2" />
-					{t("Restablecer todo")}
+					{t("Reset all")}
 				</Button>
 				<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
 					<WithHelp
 						className="[[data-tactil]_&]:flex [[data-tactil]_&]:[&>button:first-child]:flex-1"
-						content={t(
-							"Solo los retoques de color; el giro y el encuadre se quedan en esta carta.",
-						)}
+						content={t("Only the colour adjustments; rotation and framing stay on this card.")}
 					>
 						<Button size="sm" variant="outline" onClick={() => save("todas")}>
-							{t("Aplicar a todas las cartas")}
+							{t("Apply to all cards")}
 						</Button>
 					</WithHelp>
 					{copies > 0 && (
 						<WithHelp
 							className="[[data-tactil]_&]:flex [[data-tactil]_&]:[&>button:first-child]:flex-1"
-							content={t("Las que llevan la misma imagen: giro, encuadre y retoques, todo igual.")}
+							content={t(
+								"The ones with the same image: rotation, framing and adjustments, all the same.",
+							)}
 						>
 							<Button size="sm" variant="outline" onClick={() => save("copias")}>
-								{t("Aplicar también a sus copias ({n})", { n: copies })}
+								{t("Also apply to its copies ({n})", { n: copies })}
 							</Button>
 						</WithHelp>
 					)}
 					<Button size="sm" onClick={() => save("carta")} disabled={!changed}>
-						{t("Aplicar")}
+						{t("Apply")}
 					</Button>
 				</div>
 			</DialogFooter>

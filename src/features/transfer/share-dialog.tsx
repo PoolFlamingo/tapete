@@ -68,7 +68,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 		try {
 			const destination = await saveForExport(
 				{
-					title: t("Guardar el deck"),
+					title: t("Save the deck"),
 					filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
 				},
 				safeName(only.name, "pbdeck"),
@@ -79,9 +79,9 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 				path: destination,
 				mode: chosen,
 			});
-			toast.success(t("Deck guardado ({mb})", { mb: formatBytes(bytes, lang) }), {
+			toast.success(t("Deck saved ({mb})", { mb: formatBytes(bytes, lang) }), {
 				action: {
-					label: t("Mostrar en carpeta"),
+					label: t("Show in folder"),
 					onClick: () => void call("export_reveal", { path: destination }),
 				},
 			});
@@ -114,9 +114,9 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 	return (
 		<AdaptiveDialog className="text-xs sm:max-w-md" cambiosSinGuardar={false}>
 			<DialogHeader>
-				<DialogTitle>{t("Compartir")}</DialogTitle>
+				<DialogTitle>{t("Share")}</DialogTitle>
 				<DialogDescription className="text-xs">
-					{only ? only.name : t("{n} decks elegidos", { n: ids.length })}
+					{only ? only.name : t("{n} decks selected", { n: ids.length })}
 				</DialogDescription>
 			</DialogHeader>
 			<DialogCuerpo>
@@ -128,7 +128,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 								onCambio={setMode}
 								info={info}
 								sinProxies={t(
-									"Solo van las cartas originales: quien lo abra baja las imágenes de las vinculadas.",
+									"Only the original cards go: whoever opens it downloads the images of the linked ones.",
 								)}
 							/>
 						</div>
@@ -136,19 +136,19 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 					{only && (
 						<p className="text-muted-foreground">
 							{mobile
-								? t("Se guarda en un fichero .pbdeck y eliges con qué app compartirlo.")
-								: t("Se guarda en un fichero .pbdeck que puedes mandar o abrir en otro equipo.")}
+								? t("It is saved as a .pbdeck file and you choose which app to share it with.")
+								: t("It is saved as a .pbdeck file that you can send or open on another device.")}
 						</p>
 					)}
 				</div>
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
-					{t("Cerrar")}
+					{t("Close")}
 				</Button>
 				<Button size="sm" variant="outline" onClick={send}>
 					<Icon icon="lucide:arrow-left-right" />
-					{t("Enviar a otro equipo…")}
+					{t("Send to another device…")}
 				</Button>
 				{only &&
 					(mobile ? (
@@ -157,7 +157,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 								icon={busy ? "lucide:loader-2" : "lucide:share-2"}
 								className={busy ? "animate-spin" : undefined}
 							/>
-							{t("Compartir…")}
+							{t("Share…")}
 						</Button>
 					) : (
 						<Button size="sm" onClick={() => void save()} disabled={busy}>
@@ -165,7 +165,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 								icon={busy ? "lucide:loader-2" : "lucide:save"}
 								className={busy ? "animate-spin" : undefined}
 							/>
-							{t("Guardar como…")}
+							{t("Save as…")}
 						</Button>
 					))}
 			</DialogFooter>

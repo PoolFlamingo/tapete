@@ -38,22 +38,22 @@ import { ascendingByDefault, useAnchor, useFilters, usePrefs } from "./preferenc
 import { useLibrary } from "./store";
 
 const SORT_ORDERS: [SortOrder, string][] = [
-	["modificado", markForTranslation("Modificado")],
-	["abierto", markForTranslation("Abierto")],
-	["creado", markForTranslation("Creado")],
-	["nombre", markForTranslation("Nombre")],
-	["cartas", markForTranslation("Cartas")],
-	["precio", markForTranslation("Precio")],
-	["coste", markForTranslation("Coste medio")],
-	["colores", markForTranslation("Colores")],
+	["modificado", markForTranslation("Modified")],
+	["abierto", markForTranslation("Opened")],
+	["creado", markForTranslation("Created")],
+	["nombre", markForTranslation("Name")],
+	["cartas", markForTranslation("Cards")],
+	["precio", markForTranslation("Price")],
+	["coste", markForTranslation("Average cost")],
+	["colores", markForTranslation("Colours")],
 ];
 
 const GROUP_OPTIONS: [GroupBy, string][] = [
-	["ninguno", markForTranslation("Sin agrupar")],
-	["etiqueta", markForTranslation("Por etiqueta")],
-	["color", markForTranslation("Por colores")],
-	["clase", markForTranslation("Por clase")],
-	["idioma", markForTranslation("Por idioma")],
+	["ninguno", markForTranslation("No grouping")],
+	["etiqueta", markForTranslation("By tag")],
+	["color", markForTranslation("By colours")],
+	["clase", markForTranslation("By class")],
+	["idioma", markForTranslation("By language")],
 ];
 
 /** La búsqueda, los filtros, el orden, los grupos y la vista. */
@@ -88,10 +88,10 @@ export const Toolbar = forwardRef<
 		const actionsAndMenu = (
 			<>
 				{actions}
-				<MenuButton etiqueta={t("Más acciones")} titulo={title}>
+				<MenuButton etiqueta={t("More actions")} titulo={title}>
 					<MenuRow
 						icono="lucide:arrow-left-right"
-						texto={t("Enviar / Recibir")}
+						texto={t("Send / Receive")}
 						onClick={() => useTransferUi.getState().abrirPasar()}
 					/>
 					{menu}
@@ -110,7 +110,7 @@ export const Toolbar = forwardRef<
 						size="icon-sm"
 						variant={hasTagFilters ? "secondary" : "ghost"}
 						onClick={() => useMobileSidebar.getState().poner(true)}
-						aria-label={t("Etiquetas")}
+						aria-label={t("Tags")}
 					>
 						<Icon icon="lucide:tags" />
 					</Button>
@@ -123,7 +123,7 @@ export const Toolbar = forwardRef<
 							ref={searchRef}
 							value={f.texto}
 							onChange={(e) => updateFilters({ texto: e.target.value })}
-							placeholder={t("Buscar decks, cartas, notas…")}
+							placeholder={t("Search decks, cards, notes…")}
 							className="h-10 pl-8 text-sm"
 							type="search"
 						/>
@@ -132,7 +132,7 @@ export const Toolbar = forwardRef<
 						size="icon-sm"
 						variant={n > 0 ? "secondary" : "ghost"}
 						onClick={() => setSheet(true)}
-						aria-label={t("Filtros y orden")}
+						aria-label={t("Filters and sorting")}
 						className="relative"
 					>
 						<Icon icon="lucide:sliders-horizontal" />
@@ -157,12 +157,12 @@ export const Toolbar = forwardRef<
 			className="flex flex-wrap items-center gap-2 border-b px-3 py-2"
 			data-tutorial={toolbarAnchor}
 		>
-			<WithTooltip content={p.lateral ? t("Ocultar etiquetas") : t("Ver etiquetas")}>
+			<WithTooltip content={p.lateral ? t("Hide tags") : t("Show tags")}>
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					onClick={() => p.poner({ lateral: !p.lateral })}
-					aria-label={t("Etiquetas")}
+					aria-label={t("Tags")}
 					className={cn(p.lateral && "text-primary")}
 				>
 					<Icon icon="lucide:panel-left" />
@@ -178,7 +178,7 @@ export const Toolbar = forwardRef<
 					ref={searchRef}
 					value={f.texto}
 					onChange={(e) => updateFilters({ texto: e.target.value })}
-					placeholder={t("Buscar decks, cartas, notas…")}
+					placeholder={t("Search decks, cards, notes…")}
 					className="h-7 pl-7 text-xs"
 					type="search"
 				/>
@@ -200,7 +200,7 @@ export const Toolbar = forwardRef<
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="text-xs">
 					<DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase">
-						{t("Ordenar por")}
+						{t("Sort by")}
 					</DropdownMenuLabel>
 					<DropdownMenuRadioGroup
 						value={p.orden}
@@ -220,13 +220,13 @@ export const Toolbar = forwardRef<
 						checked={p.ascendente}
 						onCheckedChange={(v) => p.poner({ ascendente: v === true })}
 					>
-						{t("Ascendente")}
+						{t("Ascending")}
 					</DropdownMenuCheckboxItem>
 					<DropdownMenuCheckboxItem
 						checked={p.favoritosArriba}
 						onCheckedChange={(v) => p.poner({ favoritosArriba: v === true })}
 					>
-						{t("Favoritos primero")}
+						{t("Favourites first")}
 					</DropdownMenuCheckboxItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
@@ -255,7 +255,7 @@ export const Toolbar = forwardRef<
 					</DropdownMenuRadioGroup>
 					{p.agrupar === "etiqueta" && (
 						<p className="max-w-56 px-2 py-1.5 text-[10px] leading-snug text-muted-foreground">
-							{t("Un deck con varias etiquetas sale en cada una.")}
+							{t("A deck with several tags shows up under each one.")}
 						</p>
 					)}
 				</DropdownMenuContent>
@@ -268,13 +268,13 @@ export const Toolbar = forwardRef<
 				value={p.vista}
 				onValueChange={(v) => v && p.poner({ vista: v as "cuadricula" | "lista" })}
 			>
-				<WithTooltip content={t("Cuadrícula")}>
-					<ToggleGroupItem value="cuadricula" aria-label={t("Cuadrícula")} className="h-7">
+				<WithTooltip content={t("Grid")}>
+					<ToggleGroupItem value="cuadricula" aria-label={t("Grid")} className="h-7">
 						<Icon icon="lucide:layout-grid" />
 					</ToggleGroupItem>
 				</WithTooltip>
-				<WithTooltip content={t("Lista")}>
-					<ToggleGroupItem value="lista" aria-label={t("Lista")} className="h-7">
+				<WithTooltip content={t("List")}>
+					<ToggleGroupItem value="lista" aria-label={t("List")} className="h-7">
 						<Icon icon="lucide:list" />
 					</ToggleGroupItem>
 				</WithTooltip>
@@ -285,16 +285,16 @@ export const Toolbar = forwardRef<
 					size="sm"
 					value={p.tamano}
 					onValueChange={(v) => v && p.poner({ tamano: v as "s" | "m" | "l" })}
-					aria-label={t("Tamaño")}
+					aria-label={t("Size")}
 				>
 					{(["s", "m", "l"] as const).map((x) => (
 						<WithTooltip
 							key={x}
-							content={x === "s" ? t("Pequeñas") : x === "m" ? t("Medianas") : t("Grandes")}
+							content={x === "s" ? t("Small") : x === "m" ? t("Medium") : t("Large")}
 						>
 							<ToggleGroupItem
 								value={x}
-								aria-label={x === "s" ? t("Pequeñas") : x === "m" ? t("Medianas") : t("Grandes")}
+								aria-label={x === "s" ? t("Small") : x === "m" ? t("Medium") : t("Large")}
 								className="h-7 w-7 font-mono text-[10px] uppercase"
 							>
 								{x}
@@ -321,7 +321,7 @@ function FilterPanel() {
 			<PopoverTrigger asChild>
 				<Button size="sm" variant={n > 0 ? "secondary" : "ghost"} className="h-7 text-xs">
 					<Icon icon="lucide:filter" />
-					{t("Filtros")}
+					{t("Filters")}
 					{n > 0 && (
 						<span className="rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">
 							{n}
@@ -351,7 +351,7 @@ function FiltersContent() {
 		list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
 	return (
 		<>
-			<FilterBlock titulo={t("Colores")}>
+			<FilterBlock titulo={t("Colours")}>
 				<div className="flex items-center gap-1.5">
 					{["W", "U", "B", "R", "G", "C"].map((c) => (
 						<button
@@ -380,24 +380,24 @@ function FiltersContent() {
 					className="w-full"
 				>
 					<ToggleGroupItem value="incluye" className="flex-1 text-[11px]">
-						{t("Los incluye")}
+						{t("Includes them")}
 					</ToggleGroupItem>
 					<ToggleGroupItem value="exacto" className="flex-1 text-[11px]">
-						{t("Exactos")}
+						{t("Exactly")}
 					</ToggleGroupItem>
 					<ToggleGroupItem value="dentro" className="flex-1 text-[11px]">
-						{t("Como mucho")}
+						{t("At most")}
 					</ToggleGroupItem>
 				</ToggleGroup>
 				<p className="text-[10px] leading-snug text-muted-foreground">
 					{f.modoColor === "incluye"
-						? t("Decks que usan al menos esos colores.")
+						? t("Decks that use at least those colours.")
 						: f.modoColor === "exacto"
-							? t("Decks con justo esa identidad de color.")
-							: t("Decks que no usan otros colores (caben en esa identidad).")}
+							? t("Decks with exactly that colour identity.")
+							: t("Decks that use no other colours (they fit that identity).")}
 				</p>
 			</FilterBlock>
-			<FilterBlock titulo={t("Clase")}>
+			<FilterBlock titulo={t("Class")}>
 				<div className="flex flex-wrap gap-1.5">
 					{(Object.keys(DECK_KINDS) as DeckKind[]).map((k) => (
 						<Button
@@ -411,7 +411,7 @@ function FiltersContent() {
 					))}
 				</div>
 			</FilterBlock>
-			<FilterBlock titulo={t("Legal en")}>
+			<FilterBlock titulo={t("Legal in")}>
 				<div className="flex flex-wrap gap-1">
 					{Object.entries(FORMATS).map(([k, name]) => (
 						<Button
@@ -426,7 +426,7 @@ function FiltersContent() {
 				</div>
 			</FilterBlock>
 			{languages.length > 0 && (
-				<FilterBlock titulo={t("Idioma de las cartas")}>
+				<FilterBlock titulo={t("Card language")}>
 					<div className="flex flex-wrap gap-1">
 						{languages.map((l) => (
 							<Button
@@ -442,11 +442,11 @@ function FiltersContent() {
 				</FilterBlock>
 			)}
 			<label className="flex items-center justify-between gap-2">
-				{t("Con cartas diseñadas en la app")}
+				{t("With cards designed in the app")}
 				<Switch checked={f.conDisenos} onCheckedChange={(v) => updateFilters({ conDisenos: v })} />
 			</label>
 			<label className="flex items-center justify-between gap-2">
-				{t("Con imágenes propias")}
+				{t("With custom images")}
 				<Switch checked={f.conPropias} onCheckedChange={(v) => updateFilters({ conPropias: v })} />
 			</label>
 			{n > 0 && (
@@ -466,7 +466,7 @@ function FiltersContent() {
 					}
 				>
 					<Icon icon="lucide:x" />
-					{t("Quitar estos filtros")}
+					{t("Clear these filters")}
 				</Button>
 			)}
 		</>
@@ -491,10 +491,10 @@ function FiltersAndSortSheet({
 		<MenuSheet
 			abierta={isOpen}
 			onCerrar={onClose}
-			titulo={t("Filtros y orden")}
+			titulo={t("Filters and sorting")}
 			cuerpoClassName="text-sm"
 		>
-			<FilterBlock titulo={t("Ordenar por")}>
+			<FilterBlock titulo={t("Sort by")}>
 				<div className="flex flex-wrap gap-1.5">
 					{SORT_ORDERS.map(([o, name]) => (
 						<Button
@@ -508,18 +508,18 @@ function FiltersAndSortSheet({
 					))}
 				</div>
 				<label className="flex items-center justify-between gap-2">
-					{t("Ascendente")}
+					{t("Ascending")}
 					<Switch checked={p.ascendente} onCheckedChange={(v) => p.poner({ ascendente: v })} />
 				</label>
 				<label className="flex items-center justify-between gap-2">
-					{t("Favoritos primero")}
+					{t("Favourites first")}
 					<Switch
 						checked={p.favoritosArriba}
 						onCheckedChange={(v) => p.poner({ favoritosArriba: v })}
 					/>
 				</label>
 			</FilterBlock>
-			<FilterBlock titulo={t("Agrupar")}>
+			<FilterBlock titulo={t("Group")}>
 				<div className="flex flex-wrap gap-1.5">
 					{GROUP_OPTIONS.map(([a, name]) => (
 						<Button
@@ -534,11 +534,11 @@ function FiltersAndSortSheet({
 				</div>
 				{p.agrupar === "etiqueta" && (
 					<p className="text-xs leading-snug text-muted-foreground">
-						{t("Un deck con varias etiquetas sale en cada una.")}
+						{t("A deck with several tags shows up under each one.")}
 					</p>
 				)}
 			</FilterBlock>
-			<FilterBlock titulo={t("Vista")}>
+			<FilterBlock titulo={t("View")}>
 				<ToggleGroup
 					type="single"
 					size="sm"
@@ -549,17 +549,17 @@ function FiltersAndSortSheet({
 				>
 					<ToggleGroupItem value="cuadricula" className="flex-1 gap-1.5">
 						<Icon icon="lucide:layout-grid" />
-						{t("Cuadrícula")}
+						{t("Grid")}
 					</ToggleGroupItem>
 					<ToggleGroupItem value="lista" className="flex-1 gap-1.5">
 						<Icon icon="lucide:list" />
-						{t("Lista")}
+						{t("List")}
 					</ToggleGroupItem>
 				</ToggleGroup>
 			</FilterBlock>
 			<div className="flex flex-col gap-3 border-t pt-4">
 				<span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					{t("Filtros")}
+					{t("Filters")}
 				</span>
 				<FiltersContent />
 			</div>
@@ -587,13 +587,13 @@ export function ActiveFilters() {
 	if (f.favoritos)
 		chips.push({
 			clave: "fav",
-			contenido: t("Favoritos"),
+			contenido: t("Favourites"),
 			quitar: () => updateFilters({ favoritos: false }),
 		});
 	if (f.sinEtiqueta)
 		chips.push({
 			clave: "sin",
-			contenido: t("Sin etiqueta"),
+			contenido: t("Untagged"),
 			quitar: () => updateFilters({ sinEtiqueta: false }),
 		});
 	for (const id of f.etiquetas) {
@@ -611,10 +611,10 @@ export function ActiveFilters() {
 			contenido: (
 				<span className="inline-flex items-center gap-1">
 					{f.modoColor === "exacto"
-						? t("Exactos")
+						? t("Exactly")
 						: f.modoColor === "dentro"
-							? t("Como mucho")
-							: t("Incluye")}
+							? t("At most")
+							: t("Includes")}
 					{f.colores.map((c) => (
 						<Pip key={c} color={c} />
 					))}
@@ -631,27 +631,27 @@ export function ActiveFilters() {
 	if (f.formato)
 		chips.push({
 			clave: "fmt",
-			contenido: t("Legal en {f}", { f: FORMATS[f.formato] ?? f.formato }),
+			contenido: t("Legal in {f}", { f: FORMATS[f.formato] ?? f.formato }),
 			quitar: () => updateFilters({ formato: null }),
 		});
 	if (f.idioma) {
 		const language = f.idioma;
 		chips.push({
 			clave: "idi",
-			contenido: t("Idioma: {i}", { i: t(LANGUAGES[language] ?? language.toUpperCase()) }),
+			contenido: t("Language: {i}", { i: t(LANGUAGES[language] ?? language.toUpperCase()) }),
 			quitar: () => updateFilters({ idioma: null }),
 		});
 	}
 	if (f.conDisenos)
 		chips.push({
 			clave: "dis",
-			contenido: t("Con diseñadas"),
+			contenido: t("With designed"),
 			quitar: () => updateFilters({ conDisenos: false }),
 		});
 	if (f.conPropias)
 		chips.push({
 			clave: "pro",
-			contenido: t("Con propias"),
+			contenido: t("With custom"),
 			quitar: () => updateFilters({ conPropias: false }),
 		});
 	if (chips.length === 0) return null;
@@ -667,7 +667,7 @@ export function ActiveFilters() {
 						type="button"
 						onClick={x.quitar}
 						className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground [[data-tactil]_&]:p-2.5"
-						aria-label={t("Quitar")}
+						aria-label={t("Remove")}
 					>
 						<Icon icon="lucide:x" className="size-3" />
 					</button>
@@ -679,7 +679,7 @@ export function ActiveFilters() {
 					onClick={() => clear()}
 					className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline [[data-tactil]_&]:min-h-11 [[data-tactil]_&]:px-2"
 				>
-					{t("Quitar todos")}
+					{t("Clear all")}
 				</button>
 			)}
 		</div>

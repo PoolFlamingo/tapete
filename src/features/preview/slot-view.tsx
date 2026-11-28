@@ -103,7 +103,7 @@ export const SlotView = memo(function SlotView({
 				{...(isTouch ? {} : drag.listeners)}
 				{...drag.attributes}
 				role="button"
-				aria-label={card?.meta.name || t("Hueco")}
+				aria-label={card?.meta.name || t("Empty slot")}
 				aria-pressed={selected}
 				onClick={(ev) => {
 					const wasSelected = useUi.getState().seleccion.includes(id);
@@ -203,7 +203,7 @@ export const SlotView = memo(function SlotView({
 						type="button"
 						ref={drag.setActivatorNodeRef}
 						{...drag.listeners}
-						aria-label={t("Arrastrar para mover")}
+						aria-label={t("Drag to move")}
 						// El asa no es un toque en la casilla (no la selecciona ni abre su menú).
 						onPointerDown={(ev) => ev.stopPropagation()}
 						onClick={(ev) => ev.stopPropagation()}

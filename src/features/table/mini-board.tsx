@@ -265,7 +265,7 @@ export const MiniBoard = memo(function MiniBoard({
 						<span className="pointer-events-none absolute inset-x-0 bottom-1 z-[9500] flex justify-center">
 							<span className="flex animate-pulse items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-lg">
 								<Icon icon="lucide:reply" className="size-3" />
-								{t("Hay algo en la pila: ¿responder?")}
+								{t("Something is on the stack: respond?")}
 							</span>
 						</span>
 					)}
@@ -277,7 +277,7 @@ export const MiniBoard = memo(function MiniBoard({
 						{d.activo && (
 							<span
 								role="img"
-								aria-label={t("Tiene el turno")}
+								aria-label={t("Has the turn")}
 								className="flex shrink-0 items-center rounded-sm bg-primary p-0.5 text-primary-foreground"
 							>
 								<Icon icon="lucide:play" className="size-2.5" />
@@ -292,7 +292,7 @@ export const MiniBoard = memo(function MiniBoard({
 						{attackers > 0 && (
 							<span
 								className="flex shrink-0 items-center gap-0.5 rounded-sm bg-rose-600 px-1 py-0.5 font-semibold tabular-nums"
-								aria-label={t("Ataques contra {nombre}: {cuantos}", {
+								aria-label={t("Attacks on {nombre}: {cuantos}", {
 									nombre: j.nombre,
 									cuantos: attackers,
 								})}
@@ -310,14 +310,14 @@ export const MiniBoard = memo(function MiniBoard({
 							<>
 								<span
 									className="flex shrink-0 items-center gap-0.5 tabular-nums"
-									aria-label={t("Mano")}
+									aria-label={t("Hand")}
 								>
 									<Icon icon="lucide:hand" className="size-3" />
 									{d.mano}
 								</span>
 								<span
 									className="flex shrink-0 items-center gap-0.5 tabular-nums"
-									aria-label={t("Biblioteca")}
+									aria-label={t("Library")}
 								>
 									<Icon icon="game-icons:card-draw" className="size-3" />
 									{d.biblioteca}
@@ -371,7 +371,7 @@ export const MiniBoard = memo(function MiniBoard({
 				<ContextMenuItem onSelect={() => toggleOriginals(player)}>
 					<Icon icon="lucide:languages" />
 					{originals ? "✓ " : ""}
-					{t("Cartas originales en mi idioma")}
+					{t("Original cards in my language")}
 				</ContextMenuItem>
 			</ContextualContent>
 		</ContextMenu>
@@ -495,16 +495,16 @@ function MiniZones({
 		n: number;
 		dorso?: boolean;
 	}[] = [];
-	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Mando"), ...d.mando });
+	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Command zone"), ...d.mando });
 	zones.push({
 		clave: "biblioteca",
-		nombre: t("Biblioteca"),
+		nombre: t("Library"),
 		carta: d.arribaBiblioteca,
 		n: d.biblioteca,
 		dorso: d.arribaBiblioteca === null,
 	});
-	zones.push({ clave: "cementerio", nombre: t("Cementerio"), ...d.cementerio });
-	zones.push({ clave: "exilio", nombre: t("Exilio"), ...d.exilio });
+	zones.push({ clave: "cementerio", nombre: t("Graveyard"), ...d.cementerio });
+	zones.push({ clave: "exilio", nombre: t("Exile"), ...d.exilio });
 	const inRow = w >= ZONES_ROW;
 	const maxHeight = (Math.max(14, Math.min(width * 1.1, 40)) * 88) / 63;
 	let th: number;
@@ -615,16 +615,16 @@ function EnlargedCard({ d, w, h }: { d: MiniData; w: number; h: number }) {
 		n: number;
 		dorso?: boolean;
 	}[] = [];
-	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Mando"), ...d.mando });
+	if (d.mando.n > 0) zones.push({ clave: "mando", nombre: t("Command zone"), ...d.mando });
 	zones.push({
 		clave: "biblioteca",
-		nombre: t("Biblioteca"),
+		nombre: t("Library"),
 		carta: d.arribaBiblioteca,
 		n: d.biblioteca,
 		dorso: d.arribaBiblioteca === null,
 	});
-	zones.push({ clave: "cementerio", nombre: t("Cementerio"), ...d.cementerio });
-	zones.push({ clave: "exilio", nombre: t("Exilio"), ...d.exilio });
+	zones.push({ clave: "cementerio", nombre: t("Graveyard"), ...d.cementerio });
+	zones.push({ clave: "exilio", nombre: t("Exile"), ...d.exilio });
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: HEADER }}>
 			{d.campo.map((c) => {

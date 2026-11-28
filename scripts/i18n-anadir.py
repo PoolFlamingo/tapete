@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Añade cadenas a los 15 diccionarios de una área, sin pisarse si varios
-procesos lo hacen a la vez (bloqueo con flock).
+"""Adds strings to the 15 dictionaries of an area, safely when several processes
+do it at once (flock).
 
-Uso:
+Usage:
     python3 scripts/i18n-anadir.py <area> <<'JSON'
-    { "Texto en español": { "en": "…", "fr": "…", "de": "…", "it": "…", "pt": "…",
-        "ro": "…", "pl": "…", "nl": "…", "ru": "…", "uk": "…", "ja": "…",
-        "ko": "…", "zhs": "…", "zht": "…" } }
+    { "Source text in English": { "es": "…", "fr": "…", "de": "…", "it": "…",
+        "pt": "…", "ro": "…", "pl": "…", "nl": "…", "ru": "…", "uk": "…",
+        "ja": "…", "ko": "…", "zhs": "…", "zht": "…" } }
     JSON
 
-`es` (la fuente) repite la cadena sola. Si además lleva `"es": { "one": …,
-"many": …, "other": … }` (su `other` es la propia cadena), ese plural va a
-`src/i18n/plurales-es.json`, lo único del español que carga la app. Un plural (`{n}` que cuenta) lleva en
-cada idioma un objeto `{ "one": …, "few": …, "many": …, "other": … }` con las
-categorías de `Intl.PluralRules` de ese idioma. Si la clave ya existe se deja
-como está. Luego, `pnpm idiomas` comprueba que no falta nada.
+`en` (the source) repeats the string. When the same English text needs two
+translations, add a context to the key (`Storage##counter`): it is not shown. A plural (`{n}` that counts) takes, in
+every language, an object `{ "one": …, "few": …, "many": …, "other": … }` with
+that language's `Intl.PluralRules` categories; for English give it as `"en"`
+(its `other` is the source). An existing key is left alone. Then `pnpm idiomas`
+checks nothing is missing.
 """
 import collections
 import fcntl
@@ -32,7 +32,7 @@ def main():
     area = sys.argv[1]
     nuevas = json.load(sys.stdin, object_pairs_hook=collections.OrderedDict)
     for clave, tr in nuevas.items():
-        faltan = [l for l in LANGS if l != "es" and l not in tr]
+        faltan = [l for l in LANGS if l != "en" and l not in tr]
         if faltan:
             sys.exit(f"«{clave}»: faltan {faltan}")
     with open(RAIZ / ".bloqueo", "w") as cerrojo:
@@ -45,15 +45,7 @@ def main():
                 d = collections.OrderedDict()
             for clave, tr in nuevas.items():
                 if clave not in d:
-                    d[clave] = clave if lang == "es" else tr[lang]
-            ruta.write_text(json.dumps(d, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
-        plurales = {c: tr["es"] for c, tr in nuevas.items() if isinstance(tr.get("es"), dict)}
-        if plurales:
-            ruta = RAIZ / "plurales-es.json"
-            d = json.loads(ruta.read_text(encoding="utf-8"), object_pairs_hook=collections.OrderedDict)
-            for clave, forma in plurales.items():
-                d.setdefault(clave, forma)
-            d = collections.OrderedDict(sorted(d.items()))
+                    d[clave] = tr.get("en", clave) if lang == "en" else tr[lang]
             ruta.write_text(json.dumps(d, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
         fcntl.flock(cerrojo, fcntl.LOCK_UN)
 

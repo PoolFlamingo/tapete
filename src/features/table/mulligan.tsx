@@ -30,13 +30,13 @@ export function bottomCount(mode: MulliganMode, mulligans: number, inHand: numbe
 
 const RULES: Record<MulliganMode, string> = {
 	londres: markForTranslation(
-		"Londres: robas otra vez siete y pones al fondo una por cada mulligan.",
+		"London: draw seven again and put one on the bottom for each mulligan.",
 	),
 	londresPrimeroGratis: markForTranslation(
-		"Londres con el primero gratis: el primer mulligan no cuesta ninguna carta.",
+		"London with the first one free: the first mulligan doesn't cost a card.",
 	),
-	amistoso: markForTranslation("Amistoso: robas otra vez siete y no pones ninguna al fondo."),
-	libre: markForTranslation("Libre: pones al fondo las que quieras."),
+	amistoso: markForTranslation("Friendly: draw seven again and don't put any on the bottom."),
+	libre: markForTranslation("Free: put as many as you want on the bottom."),
 };
 
 /**
@@ -95,7 +95,7 @@ export function Mulligan() {
 		>
 			<div className="shrink-0 text-center text-white">
 				<h2 className={cn("font-semibold", inRow ? "text-sm" : "text-lg")}>
-					{t("Tu mano inicial")}
+					{t("Your opening hand")}
 				</h2>
 				<p className={cn("text-xs text-white/70", inRow && "line-clamp-1")}>{t(RULES[mode])}</p>
 				{multiplayer && first && (
@@ -112,10 +112,10 @@ export function Mulligan() {
 						<Icon icon="lucide:flag" className="size-3.5 shrink-0" />
 						<span className={cn("min-w-0", inRow && "truncate")}>
 							{currentMatch?.empieza?.porque === "perdio"
-								? t("Empieza {quien}, que perdió la partida anterior", { quien: first })
+								? t("{quien} goes first, having lost the previous game", { quien: first })
 								: currentMatch?.empieza?.porque === "elegido"
-									? t("Empieza {quien}", { quien: first })
-									: t("Sorteado al azar: empieza {quien}", { quien: first })}
+									? t("{quien} goes first", { quien: first })
+									: t("Chosen at random: {quien} goes first", { quien: first })}
 						</span>
 					</p>
 				)}
@@ -124,7 +124,7 @@ export function Mulligan() {
 				)}
 				{isDue !== null && isDue > 0 && (
 					<p className="mt-1 text-xs text-amber-300">
-						{t("Elige {n} para poner al fondo ({hechas} elegidas).", {
+						{t("Choose {n} cards to put on the bottom ({hechas} chosen).", {
 							n: isDue,
 							hechas: bottom.length,
 						})}
@@ -163,7 +163,7 @@ export function Mulligan() {
 							<CardImage imagen={visibleFace(c)} ancho={244} nombre={c.origen?.nombre} />
 							{chosen && (
 								<span className="absolute inset-x-0 bottom-2 text-center text-xs font-semibold text-amber-300">
-									{t("Al fondo")}
+									{t("To the bottom")}
 								</span>
 							)}
 						</button>
@@ -188,7 +188,7 @@ export function Mulligan() {
 					}}
 				>
 					<Icon icon="lucide:check" className="size-4" />
-					{t("Quedarse")}
+					{t("Keep")}
 				</Button>
 			</div>
 		</div>

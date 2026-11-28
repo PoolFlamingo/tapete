@@ -94,14 +94,14 @@ const CardTile = memo(function CardTile({
 						{c.lang}
 					</span>
 					{c.fuente && (
-						<WithTooltip content={t("Ficha que Scryfall no tiene (base de fichas de Cockatrice)")}>
+						<WithTooltip content={t("Token Scryfall doesn't have (Cockatrice token database)")}>
 							<span className="rounded-[3px] bg-sky-600/90 px-1 font-mono text-[8px] font-bold text-white">
 								COCKATRICE
 							</span>
 						</WithTooltip>
 					)}
 					{!c.highres && !c.fuente && (
-						<WithTooltip content={t("Escaneo de baja resolución")}>
+						<WithTooltip content={t("Low-resolution scan")}>
 							<span className="rounded-[3px] bg-amber-500/90 px-1 font-mono text-[8px] font-bold text-black">
 								LOWRES
 							</span>

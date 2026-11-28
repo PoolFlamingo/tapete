@@ -41,51 +41,51 @@ export function SettingsDialog({
 	const sections: (SectionEntry & { cuerpo: ReactNode })[] = [
 		{
 			id: "idioma",
-			titulo: t("Idioma"),
+			titulo: t("Language"),
 			icono: "lucide:languages",
 			cuerpo: (
 				<div className="flex items-center justify-between gap-2.5 rounded-lg border p-2.5">
 					<span className="flex items-center gap-2 text-xs font-medium">
 						<Icon icon="lucide:languages" className="size-3.5" />
-						{t("Idioma")}
+						{t("Language")}
 					</span>
-					<LanguagePicker valor={lang} onCambio={setLang} ariaLabel={t("Idioma")} />
+					<LanguagePicker valor={lang} onCambio={setLang} ariaLabel={t("Language")} />
 				</div>
 			),
 		},
 		{
 			id: "actualizaciones",
-			titulo: t("Actualizaciones"),
+			titulo: t("Updates"),
 			icono: "lucide:refresh-cw",
 			cuerpo: <Updates />,
 		},
 		{
 			id: "nombres",
-			titulo: t("Nombres en otros idiomas"),
+			titulo: t("Names in other languages"),
 			icono: "lucide:globe",
 			cuerpo: <LanguageNames />,
 		},
 		{
 			id: "aspecto",
-			titulo: t("Apariencia"),
+			titulo: t("Appearance"),
 			icono: "lucide:palette",
 			cuerpo: <Appearance />,
 		},
 		{
 			id: "mesa",
-			titulo: t("Mesa de juego"),
+			titulo: t("Game table"),
 			icono: "lucide:swords",
 			cuerpo: <TableSettings fija={mobile} />,
 		},
 		{
 			id: "marcos",
-			titulo: t("Packs de marcos"),
+			titulo: t("Frame packs"),
 			icono: "lucide:frame",
 			cuerpo: <FramePackSettings />,
 		},
 		{
 			id: "almacenamiento",
-			titulo: t("Almacenamiento"),
+			titulo: t("Storage"),
 			icono: "lucide:hard-drive",
 			cuerpo: <StorageSettings />,
 		},
@@ -100,13 +100,13 @@ export function SettingsDialog({
 				onEscapeKeyDown={backOnEscape(isOpen !== undefined, () => setSection(null))}
 			>
 				<DialogHeader>
-					<DialogTitle>{t("Ajustes")}</DialogTitle>
+					<DialogTitle>{t("Settings")}</DialogTitle>
 					<DialogDescription className="flex flex-wrap items-center justify-between gap-2.5">
 						<span className="flex flex-col gap-0.5">
-							<span>{t("Idioma, aspecto, mesa de juego, actualizaciones y almacenamiento.")}</span>
+							<span>{t("Language, appearance, game table, updates and storage.")}</span>
 							{/* La licencia del logo (CC BY 3.0) pide atribución visible. */}
 							<span className="text-[11px]">
-								{t("Logo e iconos de juego: game-icons.net (CC BY 3.0)")}
+								{t("Logo and game icons: game-icons.net (CC BY 3.0)")}
 							</span>
 						</span>
 						<span className="flex items-center gap-2">

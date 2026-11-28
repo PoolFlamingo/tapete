@@ -144,7 +144,7 @@ export function IconPicker({
 	const visibleIds = ids.slice(0, count);
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<WithTooltip content={value ?? t("Elegir un icono")}>
+			<WithTooltip content={value ?? t("Choose an icon")}>
 				<PopoverTrigger asChild disabled={disabled}>
 					<Button
 						type="button"
@@ -152,7 +152,7 @@ export function IconPicker({
 						size="icon"
 						className={cn("shrink-0", className)}
 						disabled={disabled}
-						aria-label={t("Elegir un icono")}
+						aria-label={t("Choose an icon")}
 					>
 						<Icon icon={value ?? "lucide:image-plus"} className={cn(!value && "opacity-50")} />
 					</Button>
@@ -168,7 +168,7 @@ export function IconPicker({
 						<PopoverTrigger asChild>
 							<Button variant="outline" size="sm" className="justify-between">
 								<span className="truncate">
-									{all ? t("Todas las colecciones") : (current?.nombre ?? collection)}
+									{all ? t("All collections") : (current?.nombre ?? collection)}
 									{!all && current && (
 										<span className="text-muted-foreground"> · {current.total}</span>
 									)}
@@ -181,11 +181,11 @@ export function IconPicker({
 								autoFocus
 								value={collectionFilter}
 								onChange={(e) => setCollectionFilter(e.target.value)}
-								placeholder={t("Buscar colección…")}
+								placeholder={t("Search collections…")}
 							/>
 							<ScrollArea className="mt-2.5 h-72">
 								<div className="flex flex-col p-1">
-									{[{ prefijo: ALL, nombre: t("Todas las colecciones"), total: 0 }]
+									{[{ prefijo: ALL, nombre: t("All collections"), total: 0 }]
 										.concat(filtered)
 										.map((c) => (
 											<button
@@ -216,7 +216,7 @@ export function IconPicker({
 						autoFocus
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
-						placeholder={all ? t("Buscar en todas (2 letras o más)…") : t("Filtrar por nombre…")}
+						placeholder={all ? t("Search all (2 letters or more)…") : t("Filter by name…")}
 					/>
 					<ScrollArea className="h-64">
 						<div className="grid grid-cols-8 gap-1 p-1">
@@ -244,7 +244,7 @@ export function IconPicker({
 									className="w-full"
 									onClick={() => setCount((n) => n + PAGE_SIZE)}
 								>
-									{t("Mostrar más")}
+									{t("Show more")}
 								</Button>
 							</div>
 						)}
@@ -253,10 +253,10 @@ export function IconPicker({
 								{error
 									? message(error)
 									: loading
-										? t("Cargando…")
+										? t("Loading…")
 										: all && filter.trim().length < 2
-											? t("Escribe para buscar en todas las colecciones.")
-											: t("Ningún icono con ese nombre.")}
+											? t("Type to search every collection.")
+											: t("No icon with that name.")}
 							</p>
 						)}
 					</ScrollArea>
@@ -270,7 +270,7 @@ export function IconPicker({
 							}}
 						>
 							<Icon icon="lucide:x" />
-							{t("Sin icono")}
+							{t("No icon")}
 						</Button>
 					)}
 				</div>

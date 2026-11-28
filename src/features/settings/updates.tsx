@@ -52,7 +52,7 @@ export function Updates() {
 			<div className="flex items-center justify-between gap-2.5">
 				<span className="flex items-center gap-2 text-xs font-medium">
 					<Icon icon="lucide:refresh-cw" className="size-3.5" />
-					{t("Actualizaciones")}
+					{t("Updates")}
 				</span>
 				{supported && (
 					<Button size="xs" variant="outline" onClick={searchRef} disabled={busy}>
@@ -61,14 +61,14 @@ export function Updates() {
 						) : (
 							<Icon icon="lucide:refresh-cw" />
 						)}
-						{t("Buscar ahora")}
+						{t("Check now")}
 					</Button>
 				)}
 			</div>
 			{supported === false ? (
 				<p className="text-xs text-muted-foreground">
 					{t(
-						"Solo en la app instalada: esta copia no viene de un instalador (por ejemplo, en desarrollo).",
+						"Only in the installed app: this copy doesn't come from an installer (for example, in development).",
 					)}
 				</p>
 			) : (
@@ -77,10 +77,10 @@ export function Updates() {
 						<label htmlFor={id} className="text-xs text-muted-foreground">
 							{systemInstalls
 								? t(
-										"Buscar versiones nuevas al abrir la app y bajarlas sin molestar. Android te pedirá confirmar cada instalación.",
+										"Check for new versions when the app opens and download them quietly. Android will ask you to confirm each installation.",
 									)
 								: t(
-										"Buscar versiones nuevas al abrir la app y bajarlas sin molestar. Se instalan cuando reinicies.",
+										"Check for new versions when the app opens and download them quietly. They install when you restart.",
 									)}
 						</label>
 						<Switch
@@ -98,7 +98,7 @@ export function Updates() {
 							onClick={() => void useUpdate.getState().bajar()}
 						>
 							<Icon icon="lucide:download" />
-							{t("Descargar la {version}", { version: info.version })}
+							{t("Download {version}", { version: info.version })}
 						</Button>
 					)}
 					{(step === "lista" || step === "instalando") && info && (
@@ -113,7 +113,7 @@ export function Updates() {
 							) : (
 								<Icon icon="lucide:arrow-up-circle" />
 							)}
-							{systemInstalls ? t("Instalar") : t("Reiniciar y actualizar")}
+							{systemInstalls ? t("Install") : t("Restart and update")}
 						</Button>
 					)}
 					{progress !== null && step === "bajando" && (
@@ -131,7 +131,7 @@ export function Updates() {
 							onClick={() => void call("update_open_release", {})}
 						>
 							<Icon icon="lucide:external-link" />
-							{t("Bajar desde GitHub")}
+							{t("Download from GitHub")}
 						</Button>
 					)}
 					{info?.notas && step !== "al-dia" && (
@@ -145,7 +145,7 @@ export function Updates() {
 			)}
 			{current && step === "al-dia" && (
 				<p className="text-[11px] text-muted-foreground">
-					{t("Tienes la última versión ({version}).", { version: current })}
+					{t("You have the latest version ({version}).", { version: current })}
 				</p>
 			)}
 		</div>
@@ -167,21 +167,21 @@ function UpdateStatus() {
 	if (!info) return null;
 	const text =
 		step === "disponible"
-			? t("Hay una versión nueva: {version}.", { version: info.version })
+			? t("A new version is available: {version}.", { version: info.version })
 			: step === "bajando"
-				? t("Descargando la {version}…", { version: info.version })
+				? t("Downloading {version}…", { version: info.version })
 				: step === "lista"
 					? bySystem
-						? t("La {version} está lista. Android te pedirá confirmar la instalación.", {
+						? t("{version} is ready. Android will ask you to confirm the installation.", {
 								version: info.version,
 							})
 						: info.pidePermiso
-							? t("La {version} está lista. Al reiniciar, el sistema pedirá tu contraseña.", {
+							? t("{version} is ready. When you restart, your system will ask for your password.", {
 									version: info.version,
 								})
-							: t("La {version} está lista. Se instala al reiniciar.", { version: info.version })
+							: t("{version} is ready. It installs when you restart.", { version: info.version })
 					: step === "instalando"
-						? t("Instalando la {version}…", { version: info.version })
+						? t("Installing {version}…", { version: info.version })
 						: null;
 	return text && <p className="text-xs font-medium">{text}</p>;
 }
@@ -214,8 +214,8 @@ export function RestartToUpdate() {
 				<Icon icon="lucide:arrow-up-circle" />
 			)}
 			{bySystem
-				? t("Instalar la {version}", { version: info.version })
-				: t("Reiniciar y actualizar a la {version}", { version: info.version })}
+				? t("Install {version}", { version: info.version })
+				: t("Restart and update to {version}", { version: info.version })}
 		</Button>
 	);
 }

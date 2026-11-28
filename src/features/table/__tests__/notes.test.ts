@@ -68,7 +68,7 @@ describe("notas en el registro", () => {
 			privada: false,
 		});
 		expect(visibleInLog(e)).toBe(true);
-		expect(eventText(e, { cartas: {}, jugadores: {} }, t)).toBe("? apunta una nota: «3 de maná»");
+		expect(eventText(e, { cartas: {}, jugadores: {} }, t)).toBe("? adds a note: “3 de maná”");
 	});
 
 	it("lo que no es una nota sigue saliendo", () => {

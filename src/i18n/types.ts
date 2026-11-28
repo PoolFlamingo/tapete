@@ -13,5 +13,5 @@ export type Plural = {
 
 export type Translation = string | Plural;
 
-/** Un diccionario, indexado por la cadena fuente en español. */
+/** A dictionary, indexed by the English source string. */
 export type Dictionary = Record<string, Translation>;

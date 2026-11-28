@@ -92,7 +92,7 @@ export function LibraryScreen() {
 
 	const next = guarded(async () => {
 		await saveNow();
-		const d = await call("deck_create", { name: t("Deck sin título") });
+		const d = await call("deck_create", { name: t("Untitled deck") });
 		// Si se está mirando una etiqueta, el deck nuevo nace con ella.
 		if (filters.etiquetas.length === 1)
 			await call("deck_tags_set", { decks: [d.id], add: filters.etiquetas, remove: [] });
@@ -102,7 +102,7 @@ export function LibraryScreen() {
 
 	const duplicate = guarded(async (d: DeckSummary) => {
 		await saveNow();
-		await call("deck_duplicate", { id: d.id, name: t("{n} (copia)", { n: deckName(d.name) }) });
+		await call("deck_duplicate", { id: d.id, name: t("{n} (copy)", { n: deckName(d.name) }) });
 		await reload();
 	});
 
@@ -110,22 +110,22 @@ export function LibraryScreen() {
 		await saveNow();
 		const destination = await saveForExport(
 			{
-				title: t("Exportar deck con sus imágenes"),
+				title: t("Export deck with its images"),
 				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
 			},
 			safeName(d.name, "pbdeck"),
 		);
 		if (!destination) return;
 		const bytes = await call("deck_export_package", { id: d.id, path: destination });
-		toast.success(t("Deck exportado ({mb})", { mb: megabytes(bytes) }), {
+		toast.success(t("Deck exported ({mb})", { mb: megabytes(bytes) }), {
 			// En móvil no hay carpeta que enseñar (es un `content://`): se comparte.
 			action: (await isMobile())
 				? {
-						label: t("Compartir"),
+						label: t("Share"),
 						onClick: () => void call("file_share", { path: destination }),
 					}
 				: {
-						label: t("Mostrar en carpeta"),
+						label: t("Show in folder"),
 						onClick: () => void call("export_reveal", { path: destination }),
 					},
 		});
@@ -134,7 +134,7 @@ export function LibraryScreen() {
 	const importPackage = guarded(async () => {
 		const path = (
 			await openForImport({
-				title: t("Importar deck"),
+				title: t("Import deck"),
 				multiple: false,
 				directory: false,
 				filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
@@ -231,26 +231,26 @@ export function LibraryScreen() {
 				<section className="flex h-full min-h-0 flex-col">
 					<Toolbar
 						ref={searchRef}
-						titulo={t("Biblioteca")}
+						titulo={t("Library")}
 						acciones={
 							mobile ? (
 								<Button size="sm" onClick={next}>
 									<Icon icon="lucide:plus" />
-									{t("Nuevo deck")}
+									{t("New deck")}
 								</Button>
 							) : (
 								<>
 									<Button size="sm" variant="ghost" onClick={openFreeSpace}>
 										<Icon icon="lucide:hard-drive-download" />
-										{t("Liberar espacio")}
+										{t("Free up space")}
 									</Button>
 									<Button size="sm" variant="outline" onClick={importPackage}>
 										<Icon icon="lucide:import" />
-										{t("Importar .pbdeck")}
+										{t("Import .pbdeck")}
 									</Button>
 									<Button size="sm" onClick={next}>
 										<Icon icon="lucide:plus" />
-										{t("Nuevo deck")}
+										{t("New deck")}
 									</Button>
 								</>
 							)
@@ -259,12 +259,12 @@ export function LibraryScreen() {
 							<>
 								<MenuRow
 									icono="lucide:import"
-									texto={t("Importar .pbdeck")}
+									texto={t("Import .pbdeck")}
 									onClick={importPackage}
 								/>
 								<MenuRow
 									icono="lucide:hard-drive-download"
-									texto={t("Liberar espacio")}
+									texto={t("Free up space")}
 									onClick={openFreeSpace}
 								/>
 							</>
@@ -321,7 +321,7 @@ export function LibraryScreen() {
 						const isOpen = useDeck.getState().deck?.id;
 						for (const id of remove) await call("deck_delete", { id });
 						if (isOpen && remove.includes(isOpen)) {
-							const d = await call("deck_create", { name: t("Deck sin título") });
+							const d = await call("deck_create", { name: t("Untitled deck") });
 							await openDeck(d.id);
 						}
 						setSelection((s) => s.filter((x) => !remove.includes(x)));
@@ -354,7 +354,7 @@ function SelectionBar({
 	const allFavorites = chosen.length > 0 && chosen.every((d) => d.pinned);
 	const missing = visibleList.some((id) => !selection.includes(id));
 	const mobile = useFormFactor().tamano === "movil";
-	const favoriteLabel = allFavorites ? t("Quitar de favoritos") : t("Añadir a favoritos");
+	const favoriteLabel = allFavorites ? t("Remove from favourites") : t("Add to favourites");
 	return (
 		<div
 			className={cn(
@@ -367,8 +367,8 @@ function SelectionBar({
 			<div className="flex items-center gap-1.5">
 				<span className="font-medium">
 					{selection.length === 1
-						? t("1 deck elegido")
-						: t("{n} decks elegidos", { n: selection.length })}
+						? t("1 deck selected")
+						: t("{n} decks selected", { n: selection.length })}
 				</span>
 				{missing && (
 					<Button
@@ -377,7 +377,7 @@ function SelectionBar({
 						className={cn(mobile && "ml-auto")}
 						onClick={onSelectAll}
 					>
-						{t("Elegir todos")}
+						{t("Select all##choose")}
 					</Button>
 				)}
 			</div>
@@ -396,9 +396,9 @@ function SelectionBar({
 				</Button>
 				{first && (
 					<DeckMenuButton deck={first}>
-						<Button size={mobile ? "icon-xs" : "xs"} variant="outline" aria-label={t("Acciones")}>
+						<Button size={mobile ? "icon-xs" : "xs"} variant="outline" aria-label={t("Actions")}>
 							<Icon icon="lucide:more-horizontal" />
-							{!mobile && t("Acciones")}
+							{!mobile && t("Actions")}
 						</Button>
 					</DeckMenuButton>
 				)}
@@ -406,18 +406,13 @@ function SelectionBar({
 					size={mobile ? "icon-xs" : "xs"}
 					variant="ghost"
 					className="text-destructive"
-					aria-label={t("Eliminar")}
+					aria-label={t("Delete")}
 					onClick={onRemove}
 				>
 					<Icon icon="lucide:trash-2" />
-					{!mobile && t("Eliminar")}
+					{!mobile && t("Delete")}
 				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					onClick={onClear}
-					aria-label={t("Soltar la selección")}
-				>
+				<Button size="icon-xs" variant="ghost" onClick={onClear} aria-label={t("Clear selection")}>
 					<Icon icon="lucide:x" />
 				</Button>
 			</div>
@@ -444,15 +439,15 @@ function ConfirmDelete({
 			onCerrar={onClose}
 			titulo={
 				only
-					? t("¿Eliminar «{n}»?", { n: deckName(only.name) })
-					: t("¿Eliminar {n} decks?", { n: ids?.length ?? 0 })
+					? t("Delete “{n}”?", { n: deckName(only.name) })
+					: t("Delete {n} decks?", { n: ids?.length ?? 0 })
 			}
 			descripcion={
 				only
-					? t("El deck se borra de la biblioteca. Esto no se puede deshacer.")
-					: t("Los decks se borran de la biblioteca. Esto no se puede deshacer.")
+					? t("The deck is removed from the library. This can't be undone.")
+					: t("The decks are removed from the library. This can't be undone.")
 			}
-			accion={t("Eliminar")}
+			accion={t("Delete")}
 			destructiva
 			onConfirmar={onConfirm}
 		/>
@@ -481,7 +476,7 @@ function RenameDialog({
 		<Dialog open={deck !== null} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Renombrar deck")}</DialogTitle>
+					<DialogTitle>{t("Rename deck")}</DialogTitle>
 				</DialogHeader>
 				<Input
 					autoFocus
@@ -492,10 +487,10 @@ function RenameDialog({
 				/>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={done} disabled={!name.trim()}>
-						{t("Guardar")}
+						{t("Save")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

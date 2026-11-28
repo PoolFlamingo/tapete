@@ -91,7 +91,7 @@ export function RandomResult({
 					</span>
 				)}
 				{(change.tiradas.length > 1 || d100) && (
-					<span className="text-xs text-muted-foreground">{t("Suma: {n}", { n: sum })}</span>
+					<span className="text-xs text-muted-foreground">{t("Sum: {n}", { n: sum })}</span>
 				)}
 			</div>
 		);
@@ -120,10 +120,10 @@ export function RandomResult({
 				{change.cara === "planeswalk"
 					? t("Planeswalk")
 					: change.cara === "caos"
-						? t("Caos")
-						: t("Nada")}
+						? t("Chaos")
+						: t("Blank")}
 				<span className="text-xs font-normal text-muted-foreground">
-					{t("Esta tirada costaba {n}", { n: change.coste })}
+					{t("This roll cost {n}", { n: change.coste })}
 				</span>
 			</div>
 		</div>

@@ -72,26 +72,25 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 		{
 			pila: "arriba",
 			icono: <Icon icon="lucide:arrow-up" className="size-3.5" />,
-			nombre: t("Arriba"),
+			nombre: t("Top"),
 		},
 		{
 			pila: "abajo",
 			icono: <Icon icon="lucide:arrow-down" className="size-3.5" />,
-			nombre: t("Abajo"),
+			nombre: t("Bottom"),
 		},
 		{
 			pila: "cementerio",
 			icono: <Icon icon="game-icons:tombstone" className="size-3.5" />,
-			nombre: t("Cementerio"),
+			nombre: t("Graveyard"),
 		},
 		{
 			pila: "exilio",
 			icono: <Icon icon="lucide:trash-2" className="size-3.5" />,
-			nombre: t("Exilio"),
+			nombre: t("Exile"),
 		},
 	];
-	const title =
-		d.modo === "escrutar" ? t("Escrutar") : d.modo === "vigilar" ? t("Vigilar") : t("Mirar");
+	const title = d.modo === "escrutar" ? t("Scry") : d.modo === "vigilar" ? t("Surveil") : t("Look");
 	const allowed =
 		d.modo === "escrutar"
 			? options.filter((o) => o.pila === "arriba" || o.pila === "abajo")
@@ -104,7 +103,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>
-						{t("Las que vayan arriba quedan en este orden (la primera, la de arriba del todo).")}
+						{t("The ones going on top stay in this order (the first one on the very top).")}
 					</DialogDescription>
 				</DialogHeader>
 				<ScrollArea viewportClassName="max-h-[60vh]">
@@ -132,7 +131,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 											size="icon-sm"
 											variant="ghost"
 											onClick={() => moveUp(i, -1)}
-											aria-label={t("Antes")}
+											aria-label={t("Earlier")}
 										>
 											<Icon icon="lucide:chevron-up" className="size-3.5" />
 										</Button>
@@ -140,7 +139,7 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 											size="icon-sm"
 											variant="ghost"
 											onClick={() => moveUp(i, 1)}
-											aria-label={t("Después")}
+											aria-label={t("Later")}
 										>
 											<Icon icon="lucide:chevron-down" className="size-3.5" />
 										</Button>
@@ -164,17 +163,17 @@ export function LookDialog({ d }: { d: Extract<TableDialog, { tipo: "mirar" }> }
 						})}
 						{list.length === 0 && (
 							<p className="p-4 text-xs text-muted-foreground">
-								{t("No queda ninguna carta ahí.")}
+								{t("There are no cards left there.")}
 							</p>
 						)}
 					</div>
 				</ScrollArea>
 				<DialogFooter>
 					<Button variant="outline" onClick={close}>
-						{t("Dejarlas como están")}
+						{t("Leave them as they are")}
 					</Button>
 					<Button onClick={confirm} disabled={list.length === 0}>
-						{t("Confirmar")}
+						{t("Confirm")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

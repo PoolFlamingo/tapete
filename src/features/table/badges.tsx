@@ -97,14 +97,14 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 							{stolen && (
 								<StatusLabel
 									icono="lucide:hand"
-									texto={c.controlador === me ? t("Robada") : t("Prestada")}
+									texto={c.controlador === me ? t("Stolen") : t("Lent")}
 									className="bg-rose-600/90 text-white"
 								/>
 							)}
 							{isCopy && (
 								<StatusLabel
 									icono="lucide:copy"
-									texto={t("Copia")}
+									texto={t("Copy##noun")}
 									className="bg-violet-600/90 text-white"
 								/>
 							)}
@@ -123,11 +123,9 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 							)}
 							<div className="flex flex-wrap justify-end gap-0.5">
 								{c.noEndereza && (
-									<StatusBadge icono="game-icons:padlock" ayuda={t("No se endereza")} />
+									<StatusBadge icono="game-icons:padlock" ayuda={t("Doesn't untap")} />
 								)}
-								{c.faseFuera && (
-									<StatusBadge icono="game-icons:portal" ayuda={t("Fuera de fase")} />
-								)}
+								{c.faseFuera && <StatusBadge icono="game-icons:portal" ayuda={t("Phase out")} />}
 								{notes.length > 0 && (
 									<Tooltip>
 										<TooltipTrigger asChild>

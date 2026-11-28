@@ -70,7 +70,7 @@ export function shuffleIn(id: CardId) {
 }
 
 export function moveToPosition(id: CardId) {
-	askNumber(t("¿En qué posición desde arriba?"), 3, (n) =>
+	askNumber(t("At what position from the top?"), 3, (n) =>
 		moveCards(actionTargets(id), destination("biblioteca", positions.xDesdeArriba(n))),
 	);
 }
@@ -182,7 +182,7 @@ export function inspect(id: CardId) {
 export function abilityOnStack(id: CardId) {
 	useScreen.getState().abrir({
 		tipo: "texto",
-		titulo: t("Habilidad a la pila"),
+		titulo: t("Ability on the stack"),
 		max: 200,
 		hacer: (text) => perform({ que: "habilidadEnPila", carta: id, texto: text }),
 	});
@@ -232,12 +232,12 @@ export function look(
 ) {
 	const title =
 		mode === "escrutar"
-			? t("Escrutar cuántas")
+			? t("Scry how many")
 			: mode === "vigilar"
-				? t("Vigilar cuántas")
+				? t("Surveil how many")
 				: start === "arriba"
-					? t("Mirar cuántas de arriba")
-					: t("Mirar cuántas de abajo");
+					? t("Look at how many from the top")
+					: t("Look at how many from the bottom");
 	askNumber(title, 1, (n) => {
 		void perform({ que: "mirar", de: from, n, desde: start }).then((ok) => {
 			if (ok) useScreen.getState().abrir({ tipo: "mirar", de: from, n, desde: start, modo: mode });

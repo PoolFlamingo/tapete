@@ -158,7 +158,7 @@ export function PlayerLife({
 						className="rounded-full shadow-lg"
 						data-tutorial="mesa-pasar"
 					>
-						{t("Pasar turno")}
+						{t("Pass turn")}
 					</Button>
 				)}
 				<PlayerMenu jugador={player} ajena={isOthers}>
@@ -253,23 +253,23 @@ function PlayerMenu({
 						<>
 							<ContextMenuItem
 								onSelect={() =>
-									askNumber(t("Drenar (cada oponente pierde y tú ganas)"), 1, (n) =>
+									askNumber(t("Drain (each opponent loses, you gain)"), 1, (n) =>
 										perform({ que: "drenar", n: Math.abs(n) }),
 									)
 								}
 							>
 								<Icon icon="game-icons:flame" />
-								{t("Drenar…")}
+								{t("Drain…")}
 							</ContextMenuItem>
 							<ContextMenuItem
 								onSelect={() =>
-									askNumber(t("Vidas a todos (negativo: daño)"), -1, (n) =>
+									askNumber(t("Life to everyone (negative: damage)"), -1, (n) =>
 										perform({ que: "vidaATodos", delta: n, soloOponentes: false }),
 									)
 								}
 							>
 								<Icon icon="game-icons:hearts" />
-								{t("Vidas a todos…")}
+								{t("Life to everyone…")}
 							</ContextMenuItem>
 						</>
 					)}
@@ -278,20 +278,23 @@ function PlayerMenu({
 					<ContextMenuSub>
 						<ContextMenuSubTrigger>
 							<Icon icon="game-icons:crown" />
-							{t("Daño de comandante")}
+							{t("Commander damage")}
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="text-xs">
 							{commanders.map((c) => (
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(t("Daño de {nombre}", { nombre: c.origen?.nombre ?? "" }), 1, (n) =>
-											perform({
-												que: "danoComandante",
-												jugador: player,
-												comandante: c.id,
-												delta: safeDelta(j.danoComandante[c.id] ?? 0, n),
-											}),
+										askNumber(
+											t("Damage from {nombre}", { nombre: c.origen?.nombre ?? "" }),
+											1,
+											(n) =>
+												perform({
+													que: "danoComandante",
+													jugador: player,
+													comandante: c.id,
+													delta: safeDelta(j.danoComandante[c.id] ?? 0, n),
+												}),
 										)
 									}
 								>
@@ -302,7 +305,7 @@ function PlayerMenu({
 							<ContextMenuItem
 								onSelect={() => useScreen.getState().abrir({ tipo: "danoComandante" })}
 							>
-								{t("Tabla de daño de comandante…")}
+								{t("Commander damage table…")}
 							</ContextMenuItem>
 						</ContextMenuSubContent>
 					</ContextMenuSub>
@@ -310,7 +313,7 @@ function PlayerMenu({
 				<ContextMenuSub>
 					<ContextMenuSubTrigger>
 						<Icon icon="lucide:hash" />
-						{t("Contadores")}
+						{t("Counters")}
 					</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="w-52 text-xs">
 						{PLAYER_COUNTERS.map((c) => (
@@ -332,7 +335,7 @@ function PlayerMenu({
 					}
 				>
 					<Icon icon="game-icons:crown" />
-					{designations?.monarca === player ? t("Dejar de ser el monarca") : t("Ser el monarca")}
+					{designations?.monarca === player ? t("Stop being the monarch") : t("Become the monarch")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
@@ -345,16 +348,16 @@ function PlayerMenu({
 				>
 					<Icon icon="game-icons:dungeon-gate" />
 					{designations?.iniciativa === player
-						? t("Perder la iniciativa")
-						: t("Tomar la iniciativa")}
+						? t("Lose the initiative")
+						: t("Take the initiative")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => perform({ que: "designar", tipo: "bendicion", a: player })}
 				>
 					<Icon icon="game-icons:castle" />
 					{designations?.bendicion.includes(player)
-						? t("Quitar la bendición de la ciudad")
-						: t("Bendición de la ciudad")}
+						? t("Remove the city's blessing")
+						: t("City's blessing")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
@@ -369,24 +372,24 @@ function PlayerMenu({
 					) : (
 						<Icon icon="game-icons:sun" />
 					)}
-					{designations?.diaNoche === "dia" ? t("Hacer de noche") : t("Hacer de día")}
+					{designations?.diaNoche === "dia" ? t("Make it night") : t("Make it day")}
 				</ContextMenuItem>
 				<ContextMenuSeparator />
 				{!isOthers && (
 					<ContextMenuItem onSelect={() => perform({ que: "revelarMano", si: !j.manoRevelada })}>
 						{j.manoRevelada ? <Icon icon="lucide:eye-off" /> : <Icon icon="lucide:eye" />}
-						{j.manoRevelada ? t("Ocultar la mano") : t("Revelar la mano")}
+						{j.manoRevelada ? t("Hide hand") : t("Reveal hand")}
 					</ContextMenuItem>
 				)}
 				<ContextMenuItem onSelect={() => toggleOriginals(player)}>
 					<Icon icon="lucide:languages" />
 					{originals ? "✓ " : ""}
-					{t("Cartas originales en mi idioma")}
+					{t("Original cards in my language")}
 				</ContextMenuItem>
 				{!isOthers && canManage && (
 					<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "terminar" })}>
 						<Icon icon="game-icons:checkered-flag" />
-						{t("Terminar la partida…")}
+						{t("End the game…")}
 					</ContextMenuItem>
 				)}
 			</ContextualContent>
@@ -413,36 +416,36 @@ export function LifeOptions({
 		<>
 			<ContextMenuItem
 				onSelect={() =>
-					askNumber(t("Daño"), 1, (n) =>
+					askNumber(t("Damage"), 1, (n) =>
 						perform({ que: "vida", jugador: player, delta: -Math.abs(n) }),
 					)
 				}
 			>
 				<Icon icon="game-icons:flame" />
-				{t("Daño…")}
+				{t("Damage…")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				onSelect={() =>
-					askNumber(t("Ganar vidas"), 1, (n) =>
+					askNumber(t("Lifegain"), 1, (n) =>
 						perform({ que: "vida", jugador: player, delta: Math.abs(n) }),
 					)
 				}
 			>
 				<Icon icon="game-icons:hearts" />
-				{t("Ganar vidas…")}
+				{t("Gain life…")}
 			</ContextMenuItem>
 			{children}
 			<ContextMenuSeparator />
 			<ContextMenuItem onSelect={() => perform({ que: "veneno", jugador: player, delta: 1 })}>
 				<Icon icon="game-icons:poison-bottle" />
-				{t("Un veneno más")}
+				{t("One more poison")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				disabled={poison === 0}
 				onSelect={() => perform({ que: "veneno", jugador: player, delta: -1 })}
 			>
 				<Icon icon="game-icons:poison-bottle" />
-				{t("Un veneno menos")}
+				{t("One less poison")}
 			</ContextMenuItem>
 		</>
 	);

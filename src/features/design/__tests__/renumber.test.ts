@@ -81,13 +81,13 @@ describe("renumerar", () => {
 		});
 		await renumber(t, message);
 		expect(cards().map(cardNumber)).toEqual(["0001", "0002"]);
-		expect(useUi.getState().ultimaAccion).toBe("2 cartas renumeradas");
+		expect(useUi.getState().ultimaAccion).toBe("2 cards renumbered");
 	});
 
 	it("si no cambia nada, lo dice y no toca el historial", async () => {
 		respond(() => []);
 		await renumber(t, message);
-		expect(useUi.getState().ultimaAccion).toBe("La numeración ya estaba al día");
+		expect(useUi.getState().ultimaAccion).toBe("Numbering was already up to date");
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 

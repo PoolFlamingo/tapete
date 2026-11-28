@@ -63,7 +63,7 @@ export function useUpdateNotices() {
 			const info = s.info;
 			if (!info) return;
 			if (s.paso === "bajando" && (before.paso !== "bajando" || s.progreso !== before.progreso)) {
-				toast.loading(t("Descargando Tapete {version}…", { version: info.version }), {
+				toast.loading(t("Downloading Tapete {version}…", { version: info.version }), {
 					id: NOTICE_ID,
 					description: s.progreso !== null ? `${s.progreso} %` : undefined,
 				});
@@ -71,17 +71,17 @@ export function useUpdateNotices() {
 				notified = info.version;
 				notify(info, s.instalaElSistema, texts.current);
 			} else if (s.paso === "disponible" && before.paso === "bajando") {
-				toast.error(t("No se ha podido descargar la actualización."), {
+				toast.error(t("The update couldn't be downloaded."), {
 					id: NOTICE_ID,
 					description: s.error ? message(s.error) : undefined,
 					action: {
-						label: t("Bajar desde GitHub"),
+						label: t("Download from GitHub"),
 						onClick: () => void call("update_open_release", {}),
 					},
 				});
 			}
 			if (s.alSalirDeLaMesa && !before.alSalirDeLaMesa) {
-				toast.info(t("Se instalará al salir de la mesa."), { id: NOTICE_ID });
+				toast.info(t("It will be installed when you leave the table."), { id: NOTICE_ID });
 			}
 		});
 	}, []);
@@ -105,16 +105,16 @@ function notify(
 	systemInstalls: boolean,
 	{ t, mensaje: message }: ReturnType<typeof useLang>,
 ) {
-	toast.success(t("Tapete {version} está lista", { version: info.version }), {
+	toast.success(t("Tapete {version} is ready", { version: info.version }), {
 		id: NOTICE_ID,
 		duration: Number.POSITIVE_INFINITY,
 		description: systemInstalls
-			? t("Android te pedirá confirmar la instalación.")
+			? t("Android will ask you to confirm the installation.")
 			: info.pidePermiso
-				? t("Se instala al reiniciar; el sistema pedirá tu contraseña.")
-				: t("Se instala al reiniciar la app."),
+				? t("It installs when you restart; your system will ask for your password.")
+				: t("It installs when you restart the app."),
 		action: {
-			label: systemInstalls ? t("Instalar") : t("Reiniciar"),
+			label: systemInstalls ? t("Install") : t("Restart"),
 			onClick: () => {
 				useUpdate
 					.getState()
@@ -144,12 +144,12 @@ export function UpdateButton() {
 		<WithTooltip
 			content={
 				waiting
-					? t("Se instalará al salir de la mesa.")
+					? t("It will be installed when you leave the table.")
 					: bySystem
-						? t("Abre el instalador de Android con la versión nueva.")
+						? t("Opens the Android installer with the new version.")
 						: info.pidePermiso
-							? t("Reinicia la app con la versión nueva. El sistema pedirá tu contraseña.")
-							: t("Reinicia la app con la versión nueva.")
+							? t("Restarts the app with the new version. Your system will ask for your password.")
+							: t("Restarts the app with the new version.")
 			}
 		>
 			<Button
@@ -163,7 +163,7 @@ export function UpdateButton() {
 				) : (
 					<Icon icon="lucide:arrow-up-circle" className="size-4 text-primary" />
 				)}
-				{t("Actualizar a {version}", { version: info.version })}
+				{t("Update to {version}", { version: info.version })}
 			</Button>
 		</WithTooltip>
 	);
@@ -194,10 +194,10 @@ export function useSettingsNotice(): string | null {
 	const info = useUpdate((s) => s.info);
 	const bySystem = useUpdate((s) => s.instalaElSistema);
 	if (!info) return null;
-	if (step === "bajando") return t("Descargando la {version}…", { version: info.version });
+	if (step === "bajando") return t("Downloading {version}…", { version: info.version });
 	if (step === "lista" || step === "instalando")
 		return bySystem
-			? t("La {version} está lista: instálala desde Ajustes.", { version: info.version })
-			: t("La {version} está lista: reinicia desde Ajustes.", { version: info.version });
+			? t("{version} is ready: install it from Settings.", { version: info.version })
+			: t("{version} is ready: restart from Settings.", { version: info.version });
 	return null;
 }

@@ -79,7 +79,7 @@ describe("marcas y nombres", () => {
 		});
 		const withDesign = (status: "draft" | "ready") =>
 			({ ...c, design: { status } }) as unknown as DeckCard;
-		expect(cardBadges(withDesign("draft")).map((i) => i.texto)).toEqual(["BORRADOR"]);
+		expect(cardBadges(withDesign("draft")).map((i) => i.texto)).toEqual(["DRAFT"]);
 		expect(cardBadges(withDesign("ready")).map((i) => i.texto)).toEqual(["PROXY"]);
 	});
 

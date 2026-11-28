@@ -103,7 +103,7 @@ function Content() {
 	const n = total(items);
 	const running = isReading(items);
 
-	const choose = () => choosePhotos(t("Imágenes")).catch((e) => toast.error(message(e)));
+	const choose = () => choosePhotos(t("Images")).catch((e) => toast.error(message(e)));
 
 	const addCards = async () => {
 		setAdding(true);
@@ -123,13 +123,13 @@ function Content() {
 			cambiosSinGuardar={mode.tipo === "deck" && n > 0}
 		>
 			<DialogHeader>
-				<DialogTitle>{t("Identificar por foto")}</DialogTitle>
+				<DialogTitle>{t("Identify from a photo")}</DialogTitle>
 				<DialogDescription>
 					{mode.tipo === "deck"
 						? t(
-								"Haz o elige fotos de cartas reales: se reconoce cada una y su impresión para añadirlas al deck.",
+								"Take or choose photos of real cards: each card and its printing are recognised so you can add them to the deck.",
 							)
-						: t("Haz o elige fotos de cartas reales: se reconoce cada una y su impresión.")}
+						: t("Take or choose photos of real cards: each card and its printing are recognised.")}
 				</DialogDescription>
 			</DialogHeader>
 			<div
@@ -141,38 +141,36 @@ function Content() {
 				<Icon icon="lucide:scan-line" className="size-6 text-muted-foreground" />
 				{!mobile && (
 					<p className="text-xs text-muted-foreground">
-						{t("Suelta aquí fotos de cartas (una carta por foto).")}
+						{t("Drop photos of cards here (one card per photo).")}
 					</p>
 				)}
 				<div className="flex flex-wrap justify-center gap-1.5">
 					{mobile && (
 						<Button size="sm" onClick={() => useRecognize.getState().verVivo(true)}>
 							<Icon icon="lucide:camera" />
-							{t("Escanear con la cámara")}
+							{t("Scan with the camera")}
 						</Button>
 					)}
 					<Button size="sm" variant={mobile ? "outline" : "default"} onClick={() => void choose()}>
 						<Icon icon="lucide:images" />
-						{mobile ? t("Elegir de la galería") : t("Elegir imágenes…")}
+						{mobile ? t("Choose from gallery") : t("Choose images…")}
 					</Button>
 				</div>
 			</div>
 			<DialogCuerpo className="min-h-32">
 				{items.length === 0 ? (
-					<p className="py-10 text-center text-xs text-muted-foreground">
-						{t("Aún no hay ninguna foto.")}
-					</p>
+					<p className="py-10 text-center text-xs text-muted-foreground">{t("No photos yet.")}</p>
 				) : (
 					<Tray items={items} />
 				)}
 			</DialogCuerpo>
 			<DialogFooter className="items-center">
 				<span className="mr-auto truncate text-xs text-muted-foreground">
-					{running ? t("Leyendo…") : items.length > 0 ? t("{n} cartas reconocidas", { n }) : ""}
+					{running ? t("Reading…") : items.length > 0 ? t("{n} cards recognised", { n }) : ""}
 				</span>
 				{items.length > 0 && (
 					<Button size="sm" variant="outline" onClick={() => useRecognize.getState().vaciar()}>
-						{t("Vaciar")}
+						{t("Clear##empty")}
 					</Button>
 				)}
 				{mode.tipo === "deck" && (
@@ -182,7 +180,7 @@ function Content() {
 						) : (
 							<Icon icon="lucide:plus" />
 						)}
-						{t("Añadir al deck")}
+						{t("Add to the deck")}
 					</Button>
 				)}
 			</DialogFooter>

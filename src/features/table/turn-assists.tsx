@@ -70,17 +70,17 @@ export function TurnAssists() {
 					{b === "enderezar" ? (
 						<>
 							<Icon icon="lucide:rotate-ccw" className="size-3.5" />
-							{t("Enderezar todo")}
+							{t("Untap all")}
 						</>
 					) : b === "robar" ? (
 						<>
 							<Icon icon="lucide:hand" className="size-3.5" />
-							{t("Robar")}
+							{t("Draw")}
 						</>
 					) : (
 						<>
 							<Icon icon="game-icons:tombstone" className="size-3.5" />
-							{t("Rad: moler {n}", { n: rad })}
+							{t("Rad: mill {n}", { n: rad })}
 						</>
 					)}
 				</Button>
@@ -93,7 +93,7 @@ export function TurnAssists() {
 					onClick={() => void perform({ que: "robar", n: 1 })}
 				>
 					<Icon icon="game-icons:crown" className="size-3.5 text-amber-400" />
-					{t("Robar (monarca)")}
+					{t("Draw (monarch)")}
 				</Button>
 			)}
 		</div>

@@ -51,11 +51,11 @@ export function NotesPanel() {
 			<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 				<div className="flex flex-col gap-1.5 p-1 text-xs">
 					{ownNotes.length === 0 && others.length === 0 && (
-						<p className="p-4 text-center text-muted-foreground">{t("Todavía no hay notas.")}</p>
+						<p className="p-4 text-center text-muted-foreground">{t("No notes yet.")}</p>
 					)}
 					{ownNotes.length > 0 && (
 						<>
-							<SectionHeading>{t("Mis notas")}</SectionHeading>
+							<SectionHeading>{t("My notes")}</SectionHeading>
 							{ownNotes.map((n) => (
 								<OwnNote key={n.id} nota={n} puedeEditar={canWrite} />
 							))}
@@ -79,7 +79,7 @@ export function NotesPanel() {
 									{n.temporal && (
 										<NoteMark
 											icono="game-icons:hourglass"
-											ayuda={t("Se borra al terminar el turno")}
+											ayuda={t("Cleared when the turn ends")}
 										/>
 									)}
 								</div>
@@ -94,8 +94,8 @@ export function NotesPanel() {
 						<Input
 							value={text}
 							maxLength={MAX_NOTE_LENGTH}
-							placeholder={t("Apunta algo: el maná de un tesoro, un recordatorio…")}
-							aria-label={t("Nueva nota")}
+							placeholder={t("Jot something down: mana from a Treasure, a reminder…")}
+							aria-label={t("New note")}
 							onChange={(e) => setText(e.target.value)}
 							onKeyDown={(e) => {
 								if (e.key === "Enter") {
@@ -106,7 +106,7 @@ export function NotesPanel() {
 								}
 							}}
 						/>
-						<Button size="icon" onClick={add} disabled={!text.trim()} aria-label={t("Añadir nota")}>
+						<Button size="icon" onClick={add} disabled={!text.trim()} aria-label={t("Add note")}>
 							<Icon icon="lucide:plus" className="size-4" />
 						</Button>
 					</div>
@@ -116,26 +116,26 @@ export function NotesPanel() {
 							onClick={() => setTemporary((x) => !x)}
 							ayuda={
 								temporary
-									? t("Temporal: se borra al terminar el turno")
-									: t("Fija: se queda hasta que la borres")
+									? t("Temporary: cleared when the turn ends")
+									: t("Permanent: stays until you delete it")
 							}
 							icono="game-icons:hourglass"
-							etiqueta={temporary ? t("Temporal") : t("Fija")}
+							etiqueta={temporary ? t("Temporary") : t("Fixed")}
 						/>
 						<Toggle
 							activo={isPrivate}
 							onClick={() => setIsPrivate((x) => !x)}
-							ayuda={isPrivate ? t("Privada: solo la ves tú") : t("Pública: la ven todos")}
+							ayuda={
+								isPrivate ? t("Private: only you can see it") : t("Public: everyone can see it")
+							}
 							icono={isPrivate ? "lucide:lock" : "lucide:lock-open"}
-							etiqueta={isPrivate ? t("Privada") : t("Pública")}
+							etiqueta={isPrivate ? t("Private") : t("Public")}
 						/>
 					</div>
 				</div>
 			) : (
 				<p className="px-1 text-center text-[11px] text-muted-foreground">
-					{replaying
-						? t("En la repetición no se escribe.")
-						: t("Los espectadores no pueden escribir.")}
+					{replaying ? t("You can't write during a replay.") : t("Spectators can't write.")}
 				</p>
 			)}
 		</div>
@@ -215,7 +215,7 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 					autoFocus
 					value={editing}
 					maxLength={MAX_NOTE_LENGTH}
-					aria-label={t("Editar nota")}
+					aria-label={t("Edit note")}
 					className="h-7"
 					onChange={(e) => setEditing(e.target.value)}
 					onBlur={save}
@@ -238,15 +238,15 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 					<WithTooltip
 						content={
 							note.temporal
-								? t("Temporal: se borra al terminar el turno")
-								: t("Fija: se queda hasta que la borres")
+								? t("Temporary: cleared when the turn ends")
+								: t("Permanent: stays until you delete it")
 						}
 					>
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							aria-pressed={note.temporal}
-							aria-label={t("Temporal")}
+							aria-label={t("Temporary")}
 							onClick={() => void change({ temporal: !note.temporal })}
 						>
 							<Icon
@@ -256,13 +256,15 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 						</Button>
 					</WithTooltip>
 					<WithTooltip
-						content={note.privada ? t("Privada: solo la ves tú") : t("Pública: la ven todos")}
+						content={
+							note.privada ? t("Private: only you can see it") : t("Public: everyone can see it")
+						}
 					>
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							aria-pressed={note.privada}
-							aria-label={t("Privada")}
+							aria-label={t("Private")}
 							onClick={() => void change({ privada: !note.privada })}
 						>
 							{note.privada ? (
@@ -272,21 +274,21 @@ function OwnNote({ nota: note, puedeEditar: canEdit }: { nota: Note; puedeEditar
 							)}
 						</Button>
 					</WithTooltip>
-					<WithTooltip content={t("Editar nota")}>
+					<WithTooltip content={t("Edit note")}>
 						<Button
 							size="icon-sm"
 							variant="ghost"
-							aria-label={t("Editar nota")}
+							aria-label={t("Edit note")}
 							onClick={() => setEditing(note.texto)}
 						>
 							<Icon icon="lucide:pencil" className="size-3.5" />
 						</Button>
 					</WithTooltip>
-					<WithTooltip content={t("Borrar nota")}>
+					<WithTooltip content={t("Delete note")}>
 						<Button
 							size="icon-sm"
 							variant="ghost"
-							aria-label={t("Borrar nota")}
+							aria-label={t("Delete note")}
 							onClick={() => void perform({ que: "quitarNota", id: note.id })}
 						>
 							<Icon icon="lucide:trash-2" className="size-3.5" />

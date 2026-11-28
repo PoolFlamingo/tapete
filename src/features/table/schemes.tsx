@@ -34,9 +34,9 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 	useEffect(() => {
 		if (!mine || !isDue || inDeck === 0 || !turn || notified.current === turn.numero) return;
 		notified.current = turn.numero;
-		toast.info(t("Es tu turno de archienemigo: pon en marcha un plan."), {
+		toast.info(t("It's your archenemy turn: set a scheme in motion."), {
 			action: {
-				label: t("Poner en marcha"),
+				label: t("Set in motion"),
 				onClick: () => void perform({ que: "ponerEnMarcha" }),
 			},
 		});
@@ -51,8 +51,8 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 			data-tutorial="mesa-planes"
 		>
 			<PanelHeader
-				titulo={t("Planes en marcha")}
-				subtitulo={t("{cuantos} en el mazo", { cuantos: inDeck })}
+				titulo={t("Schemes in motion")}
+				subtitulo={t("{cuantos} in the deck", { cuantos: inDeck })}
 				plegable={mobile}
 				plegado={!show}
 				onPlegar={setCollapsed}
@@ -69,7 +69,7 @@ function SchemeList({ archenemy }: { archenemy: number }) {
 						disabled={!mine || inDeck === 0}
 						onClick={() => void perform({ que: "ponerEnMarcha" })}
 					>
-						{t("Poner en marcha")}
+						{t("Set in motion")}
 					</Button>
 				</>
 			)}
@@ -90,7 +90,7 @@ function SchemeCard({ id, mio: mine }: { id: number; mio: boolean }) {
 				// del ratón, al pasar por encima.
 				{...enlargeHandlers(id, false)}
 				onClick={() => useTable.getState().inspeccionar(id)}
-				aria-label={c.origen?.nombre ?? t("Plan")}
+				aria-label={c.origen?.nombre ?? t("Scheme")}
 			>
 				<CardImage imagen={visibleFace(c)} ancho={146} nombre={c.origen?.nombre} />
 			</button>
@@ -101,7 +101,7 @@ function SchemeCard({ id, mio: mine }: { id: number; mio: boolean }) {
 				disabled={!mine}
 				onClick={() => void perform({ que: "abandonarPlan", carta: id })}
 			>
-				{t("Abandonar")}
+				{t("Abandon")}
 			</Button>
 		</li>
 	);

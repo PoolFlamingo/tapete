@@ -86,8 +86,8 @@ export function LocalGameDialog({
 		if (!isOpen) return;
 		const d = initialDeck ?? decks[0]?.id ?? "";
 		setSeats([
-			{ nombre: `${t("Jugador")} 1`, deckId: d, equipo: null },
-			{ nombre: `${t("Jugador")} 2`, deckId: d, equipo: null },
+			{ nombre: `${t("Player")} 1`, deckId: d, equipo: null },
+			{ nombre: `${t("Player")} 2`, deckId: d, equipo: null },
 		]);
 	}, [isOpen, initialDeck, decks, t]);
 
@@ -141,26 +141,26 @@ export function LocalGameDialog({
 	const complete =
 		seats.length >= 2 && seats.every((a) => a.deckId && a.nombre.trim() && !noList(a)) && !problem;
 	const format = settings.formato;
-	const teamName = (n: number) => t("Equipo {n}", { n });
-	const seatName = (i: number) => seats[i]?.nombre.trim() || `${t("Jugador")} ${i + 1}`;
+	const teamName = (n: number) => t("Team {n}", { n });
+	const seatName = (i: number) => seats[i]?.nombre.trim() || `${t("Player")} ${i + 1}`;
 	const byTeams = settings.modo === "equipos";
 
 	const [replace, setReplace] = useState(false);
 	// Por qué no se puede empezar (el botón lo dice al pasar por encima).
 	const whyNot =
 		seats.length < 2
-			? t("Hacen falta al menos 2 jugadores.")
+			? t("At least 2 players are needed.")
 			: seats.some((a) => !a.deckId || !a.nombre.trim())
-				? t("A algún jugador le falta el deck o el nombre.")
+				? t("A player is missing a deck or a name.")
 				: seats.some(noList)
-					? t("A algún jugador le falta elegir la lista.")
+					? t("A player still has to choose a list.")
 					: problem
-						? t("Revisa los equipos.")
+						? t("Check the teams.")
 						: null;
 	const beginGame = async () => {
 		setStarting(true);
 		try {
-			const config = buildConfig(seats, settings, teamName, t("Contra el archienemigo"));
+			const config = buildConfig(seats, settings, teamName, t("Against the archenemy"));
 			if (await start(config)) onClose();
 		} catch (e) {
 			toast.error(errorMessage(e));
@@ -173,25 +173,25 @@ export function LocalGameDialog({
 		<Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
 			<AdaptiveDialog className="flex max-w-3xl flex-col">
 				<DialogHeader>
-					<DialogTitle>{t("Partida local")}</DialogTitle>
+					<DialogTitle>{t("Local game")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Varios jugadores en este equipo, cada uno con su deck. Pasas de un tablero a otro con los chips de jugador.",
+							"Several players on this computer, each with their own deck. Switch between boards with the player chips.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
 				{/* Todo lo de en medio se desplaza: los botones, siempre a la vista. */}
 				<DialogCuerpo>
 					<div className="flex flex-col gap-2.5">
-						<Row etiqueta={t("Formato")}>
+						<Row etiqueta={t("Format")}>
 							<SelectField<Format>
 								valor={format}
 								onChange={(f) => changeSettings({ formato: f })}
 								opciones={[
 									{ valor: "commander", etiqueta: "Commander" },
-									{ valor: "constructed", etiqueta: t("60 cartas") },
-									{ valor: "limited", etiqueta: t("Limitado") },
-									{ valor: "libre", etiqueta: t("Libre") },
+									{ valor: "constructed", etiqueta: t("60 cards") },
+									{ valor: "limited", etiqueta: t("Limited") },
+									{ valor: "libre", etiqueta: t("Free") },
 								]}
 							/>
 						</Row>
@@ -209,8 +209,8 @@ export function LocalGameDialog({
 										<SortableRow
 											key={i}
 											i={i}
-											etiqueta={t("Mover a {jugador}", {
-												jugador: a.nombre.trim() || `${t("Jugador")} ${i + 1}`,
+											etiqueta={t("Move {jugador}", {
+												jugador: a.nombre.trim() || `${t("Player")} ${i + 1}`,
 											})}
 											alMover={seatButtons(seats.length, i, reorder)}
 										>
@@ -222,7 +222,7 @@ export function LocalGameDialog({
 												value={a.nombre}
 												onChange={(e) => change(i, { nombre: e.target.value })}
 												className="h-7 w-36 text-xs"
-												aria-label={t("Nombre")}
+												aria-label={t("Name")}
 											/>
 											<SelectField<string>
 												valor={a.deckId}
@@ -257,7 +257,7 @@ export function LocalGameDialog({
 												className="size-7"
 												disabled={seats.length <= 2}
 												onClick={() => remove(i)}
-												aria-label={t("Quitar")}
+												aria-label={t("Remove")}
 											>
 												<Icon icon="lucide:x" className="size-3.5" />
 											</Button>
@@ -273,9 +273,7 @@ export function LocalGameDialog({
 							nombreDeAsiento={seatName}
 						/>
 						<p className="text-xs text-muted-foreground">
-							{t(
-								"Se juega por asientos, de arriba abajo: arrastra a los jugadores para cambiar el orden.",
-							)}
+							{t("Play goes by seat, from top to bottom: drag the players to change the order.")}
 						</p>
 						<div className="flex gap-2">
 							<Button
@@ -286,7 +284,7 @@ export function LocalGameDialog({
 									setSeats((x) => [
 										...x,
 										{
-											nombre: `${t("Jugador")} ${x.length + 1}`,
+											nombre: `${t("Player")} ${x.length + 1}`,
 											deckId: x[x.length - 1]?.deckId ?? decks[0]?.id ?? "",
 											equipo: null,
 										},
@@ -294,7 +292,7 @@ export function LocalGameDialog({
 								}
 							>
 								<Icon icon="lucide:plus" className="size-3.5" />
-								{t("Añadir jugador")}
+								{t("Add player")}
 							</Button>
 							<Button
 								size="sm"
@@ -302,14 +300,14 @@ export function LocalGameDialog({
 								onClick={() => reorder(randomOrder(seats.length))}
 							>
 								<Icon icon="lucide:shuffle" className="size-3.5" />
-								{t("Mezclar los asientos")}
+								{t("Shuffle the seats")}
 							</Button>
 						</div>
 						{seats.some(noList) && (
 							<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 								<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 								{t(
-									"{jugadores}: su deck tiene más de 100 cartas y en Commander se juega con 100. Haz una lista con el comandante y 99 más.",
+									"{jugadores}: their deck has more than 100 cards and Commander is played with 100. Make a list with the commander and 99 more.",
 									{
 										jugadores: seats
 											.map((a, i) => (noList(a) ? seatName(i) : null))
@@ -368,7 +366,7 @@ export function LocalGameDialog({
 						<p className="hidden text-xs text-muted-foreground [[data-tactil]_&]:block">{whyNot}</p>
 					)}
 					<Button variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<WithTooltip content={complete ? null : whyNot}>
 						{/* El `span`: un botón desactivado no avisa al pasar por encima. */}
@@ -383,7 +381,7 @@ export function LocalGameDialog({
 								) : (
 									<Icon icon="lucide:play" className="size-4" />
 								)}
-								{t("Empezar")}
+								{t("Start")}
 							</Button>
 						</span>
 					</WithTooltip>
@@ -392,9 +390,9 @@ export function LocalGameDialog({
 			<ConfirmDialog
 				abierto={replace}
 				onCerrar={() => setReplace(false)}
-				titulo={t("¿Empezar otra partida?")}
-				descripcion={t("La partida a medias se pierde.")}
-				accion={t("Empezar otra")}
+				titulo={t("Start another game?")}
+				descripcion={t("The unfinished game will be lost.")}
+				accion={t("Start another")}
 				destructiva
 				onConfirmar={() => void beginGame()}
 			/>
@@ -427,26 +425,26 @@ function SeatGameList({
 				valor={value ?? WHOLE_DECK}
 				onChange={(v) => onChange(v === WHOLE_DECK ? undefined : v)}
 				ancho="w-36"
-				ariaLabel={t("Lista para jugar")}
+				ariaLabel={t("Game list")}
 				opciones={[
 					...(required
 						? []
 						: [
 								{
 									valor: WHOLE_DECK,
-									etiqueta: t("Todo el deck ({n})", { n: list?.cuentan ?? 0 }),
+									etiqueta: t("Whole deck ({n})", { n: list?.cuentan ?? 0 }),
 								},
 							]),
 					...(list?.listas ?? []).map((l) => ({ valor: l.id, etiqueta: l.nombre })),
 				]}
 			/>
-			<WithTooltip content={value ? t("Editar la lista…") : t("Nueva lista…")}>
+			<WithTooltip content={value ? t("Edit the list…") : t("New list…")}>
 				<Button
 					size="icon"
 					variant="outline"
 					className="size-7"
 					onClick={onEdit}
-					aria-label={value ? t("Editar la lista…") : t("Nueva lista…")}
+					aria-label={value ? t("Edit the list…") : t("New list…")}
 				>
 					{value ? (
 						<Icon icon="lucide:pencil" className="size-3.5" />

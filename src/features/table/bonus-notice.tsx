@@ -52,7 +52,7 @@ function BonusNotice({
 		<div className="w-[340px] rounded-xl border-2 border-primary bg-popover p-3 text-popover-foreground shadow-2xl ring-4 ring-primary/25">
 			<div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
 				<Icon icon="game-icons:crossed-swords" className="size-3.5" />
-				{t("Bono al adjuntar")}
+				{t("Bonus on attach")}
 			</div>
 			<div className="flex items-center gap-3">
 				<span className="animate-pulse rounded-lg bg-primary px-3 py-1.5 text-2xl font-extrabold text-primary-foreground tabular-nums [animation-iteration-count:4]">
@@ -65,10 +65,10 @@ function BonusNotice({
 			</div>
 			<div className="mt-3 flex gap-2">
 				<Button className="flex-1" onClick={onAdd}>
-					{t("Sumar {bono}", { bono: bonus })}
+					{t("Add {bono}", { bono: bonus })}
 				</Button>
 				<Button variant="outline" onClick={onClose}>
-					{t("Ahora no")}
+					{t("Not now")}
 				</Button>
 			</div>
 		</div>

@@ -13,10 +13,10 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 	const b = s.bracket;
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Legalidad por formato")}>
+			<FilterBlock titulo={t("Legality by format")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Según la lista de prohibidas de Scryfall de cada carta. No mira el tamaño del mazo ni las copias (eso va abajo).",
+						"Based on each card's Scryfall ban list. It doesn't check deck size or copies (that's below).",
 					)}
 				</p>
 				<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -25,7 +25,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 							key={l.format}
 							content={
 								l.offenders.length
-									? t("No legales: {c}", { c: l.offenders.slice(0, 12).join(", ") })
+									? t("Not legal: {c}", { c: l.offenders.slice(0, 12).join(", ") })
 									: null
 							}
 						>
@@ -48,7 +48,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 								)}
 								{l.offenders.length > 0 && (
 									<TouchHelp className="size-5">
-										{t("No legales: {c}", { c: l.offenders.slice(0, 12).join(", ") })}
+										{t("Not legal: {c}", { c: l.offenders.slice(0, 12).join(", ") })}
 									</TouchHelp>
 								)}
 							</span>
@@ -57,18 +57,18 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 				</div>
 			</FilterBlock>
 
-			<FilterBlock titulo={t("Construcción como {c}", { c: t(DECK_KIND_NAMES[s.kind] ?? s.kind) })}>
+			<FilterBlock titulo={t("Deck building as {c}", { c: t(DECK_KIND_NAMES[s.kind] ?? s.kind) })}>
 				{s.problems.length === 0 ? (
 					<p className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
 						<Icon icon="lucide:check" className="size-3.5" />
-						{t("Tamaño y copias correctos.")}
+						{t("Size and copies are fine.")}
 					</p>
 				) : (
 					s.problems.map((p) =>
 						p.code === "copies" ? (
 							<CardList
 								key={p.code}
-								titulo={t("Más de {n} copias", { n: p.expected ?? 0 })}
+								titulo={t("More than {n} copies", { n: p.expected ?? 0 })}
 								cartas={p.cards}
 								abiertaAlPrincipio
 								clase="bg-destructive"
@@ -76,7 +76,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 						) : (
 							<p key={p.code} className="flex items-center gap-1.5 text-xs">
 								<Icon icon="lucide:x" className="size-3.5 text-destructive" />
-								{t("El mazo tiene {a} cartas y se esperan {e}.", {
+								{t("The deck has {a} cards and {e} are expected.", {
 									a: p.actual ?? 0,
 									e: p.expected ?? 0,
 								})}
@@ -88,7 +88,7 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 
 			{b && (
 				<FilterBlock
-					titulo={t("Bracket de Commander (estimado)")}
+					titulo={t("Commander bracket (estimate)")}
 					extra={
 						<span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
 							{b.level} · {t(BRACKETS[b.level]?.nombre ?? "")}
@@ -98,14 +98,14 @@ export function LegalityTab({ s }: { s: DeckStats }) {
 					<p className="text-[11px] text-muted-foreground">
 						{t(BRACKETS[b.level]?.ayuda ?? "")}{" "}
 						{t(
-							"Es el mínimo que permiten las cartas: no detecta combos ni la intención del mazo, que también cuentan.",
+							"It's the lowest the cards allow: it can't detect combos or the deck's intent, which also count.",
 						)}
 					</p>
 					<div className="flex flex-col gap-1">
 						<CardList titulo={t("Game Changers")} cartas={b.gameChangers} abiertaAlPrincipio />
-						<CardList titulo={t("Tutores")} cartas={b.tutors} />
-						<CardList titulo={t("Turnos extra")} cartas={b.extraTurns} />
-						<CardList titulo={t("Destrucción masiva de tierras")} cartas={b.massLandDenial} />
+						<CardList titulo={t("Tutors")} cartas={b.tutors} />
+						<CardList titulo={t("Extra turns")} cartas={b.extraTurns} />
+						<CardList titulo={t("Mass land destruction")} cartas={b.massLandDenial} />
 					</div>
 				</FilterBlock>
 			)}

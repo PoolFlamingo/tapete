@@ -82,18 +82,14 @@ export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; 
 			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={clean !== (note?.texto ?? "")}>
 				<DialogHeader>
 					<DialogTitle>
-						{note
-							? t("Editar nota")
-							: name
-								? t("Nota en {carta}", { carta: name })
-								: t("Nueva nota")}
+						{note ? t("Edit note") : name ? t("Note on {carta}", { carta: name }) : t("New note")}
 					</DialogTitle>
 				</DialogHeader>
 				<Input
 					autoFocus
 					value={text}
 					maxLength={MAX_NOTE_LENGTH}
-					placeholder={t("Apunta algo: el maná de un tesoro, un recordatorio…")}
+					placeholder={t("Jot something down: mana from a Treasure, a reminder…")}
 					onChange={(e) => setText(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === "Enter") {
@@ -110,7 +106,7 @@ export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; 
 						onClick={() => setTemporary((x) => !x)}
 					>
 						<Icon icon="game-icons:hourglass" className="size-3" />
-						{temporary ? t("Temporal") : t("Fija")}
+						{temporary ? t("Temporary") : t("Fixed")}
 					</Button>
 					<Button
 						size="xs"
@@ -119,15 +115,15 @@ export function NoteDialog({ carta: card, nota: note }: { carta: CardId | null; 
 						onClick={() => setIsPrivate((x) => !x)}
 					>
 						<Icon icon={isPrivate ? "lucide:lock" : "lucide:lock-open"} className="size-3" />
-						{isPrivate ? t("Privada") : t("Pública")}
+						{isPrivate ? t("Private") : t("Public")}
 					</Button>
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={done} disabled={!clean}>
-						{note ? t("Guardar") : t("Añadir nota")}
+						{note ? t("Save") : t("Add note")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -171,7 +167,7 @@ export function LooseNotes() {
 					className="flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/10 bg-black/60 px-2.5 text-[11px] text-white shadow-lg backdrop-blur-md"
 				>
 					<Icon icon="lucide:sticky-note" className="size-3.5" />
-					{t("Notas")}
+					{t("Notes")}
 					<span className="tabular-nums opacity-70">{notes.length}</span>
 					<Icon
 						icon={areCollapsed ? "lucide:chevron-down" : "lucide:chevron-up"}
@@ -212,7 +208,7 @@ export function LooseNotes() {
 						);
 					return (
 						<ContextMenu key={n.id}>
-							<WithTooltip content={t("Pulsa y elige una carta para atarla")}>
+							<WithTooltip content={t("Click, then choose a card to pin it to")}>
 								<ContextMenuTrigger asChild>{stickyNote}</ContextMenuTrigger>
 							</WithTooltip>
 							<NoteMenu nota={n} />
@@ -234,29 +230,29 @@ function NoteMenu({ nota: note }: { nota: Note }) {
 				}
 			>
 				<Icon icon="lucide:pencil" />
-				{t("Editar nota…")}
+				{t("Edit note…")}
 			</ContextMenuItem>
 			{note.carta == null ? (
 				<ContextMenuItem onSelect={() => attachNote(note.id)}>
 					<Icon icon="game-icons:pin" />
-					{t("Atar a una carta")}
+					{t("Pin to a card")}
 				</ContextMenuItem>
 			) : (
 				<ContextMenuItem
 					onSelect={() => void perform({ que: "atarNota", id: note.id, carta: null })}
 				>
 					<Icon icon="lucide:unlink" />
-					{t("Soltar de la carta")}
+					{t("Unpin from the card")}
 				</ContextMenuItem>
 			)}
 			<ContextMenuSeparator />
 			<ContextMenuItem onSelect={() => void edit(note, { temporal: !note.temporal })}>
 				<Icon icon="game-icons:hourglass" />
-				{note.temporal ? t("Hacerla fija") : t("Hacerla temporal")}
+				{note.temporal ? t("Make it permanent##pin") : t("Make it temporary##note")}
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => void edit(note, { privada: !note.privada })}>
 				<Icon icon={note.privada ? "lucide:lock-open" : "lucide:lock"} />
-				{note.privada ? t("Hacerla pública") : t("Hacerla privada")}
+				{note.privada ? t("Make it public") : t("Make it private")}
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			<ContextMenuItem
@@ -264,7 +260,7 @@ function NoteMenu({ nota: note }: { nota: Note }) {
 				onSelect={() => void perform({ que: "quitarNota", id: note.id })}
 			>
 				<Icon icon="lucide:trash-2" />
-				{t("Borrar nota")}
+				{t("Delete note")}
 			</ContextMenuItem>
 		</ContextualContent>
 	);
@@ -288,7 +284,7 @@ export function CardMenuNotes({ carta: card }: { carta: CardId }) {
 		<>
 			<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "nota", carta: card })}>
 				<Icon icon="lucide:sticky-note" />
-				{t("Añadir nota…")}
+				{t("Add note…")}
 			</ContextMenuItem>
 			{ownNotes.map((n) => (
 				<ContextMenuItem
@@ -296,13 +292,13 @@ export function CardMenuNotes({ carta: card }: { carta: CardId }) {
 					onSelect={() => useScreen.getState().abrir({ tipo: "nota", carta: card, nota: n })}
 				>
 					<Icon icon="lucide:pencil" />
-					<span className="truncate">{t("Editar «{texto}»", { texto: n.texto })}</span>
+					<span className="truncate">{t("Edit “{texto}”", { texto: n.texto })}</span>
 				</ContextMenuItem>
 			))}
 			{ownNotes.length > 0 && (
 				<ContextMenuItem onSelect={() => detachNotesFrom(card)}>
 					<Icon icon="lucide:unlink" />
-					{t("Soltar mis notas")}
+					{t("Unpin my notes")}
 				</ContextMenuItem>
 			)}
 		</>

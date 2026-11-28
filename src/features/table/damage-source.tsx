@@ -146,14 +146,14 @@ export function DamageSourcePrompt() {
 			<div className="flex items-center gap-2">
 				<Icon icon="game-icons:crossed-swords" className="size-3.5 text-amber-400" />
 				<span>
-					{t("{quien} ha recibido {dano} de daño en el turno de otro. ¿De quién fue?", {
+					{t("{quien} took {dano} damage during someone else's turn. Who dealt it?", {
 						quien: who.nombre,
 						dano: prompt.dano,
 					})}
 				</span>
 				<button
 					type="button"
-					aria-label={t("Cerrar")}
+					aria-label={t("Close")}
 					className="ml-auto rounded p-0.5 text-white/60 hover:bg-white/10 [[data-tactil]_&]:flex [[data-tactil]_&]:size-11 [[data-tactil]_&]:items-center [[data-tactil]_&]:justify-center"
 					onClick={() => useDamageSource.getState().preguntar(null)}
 				>
@@ -182,7 +182,7 @@ export function DamageSourcePrompt() {
 					className="text-white/70"
 					onClick={() => useDamageSource.getState().preguntar(null)}
 				>
-					{t("No importa")}
+					{t("Never mind")}
 				</Button>
 			</div>
 		</div>

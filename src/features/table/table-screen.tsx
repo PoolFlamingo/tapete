@@ -257,15 +257,15 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 				<ConfirmDialog
 					abierto={askLeave}
 					onCerrar={() => setAskLeave(false)}
-					titulo={t("¿Salir de la partida?")}
+					titulo={t("Leave the game?")}
 					descripcion={
 						netRole === "anfitrion"
 							? canHandOver
-								? t("Eres el anfitrión: la partida sigue con otro jugador.")
-								: t("Eres el anfitrión: la partida se cierra para todos.")
-							: t("Los demás siguen jugando sin ti.")
+								? t("You're the host: the game carries on with another player.")
+								: t("You're the host: the game closes for everyone.")
+							: t("The others keep playing without you.")
 					}
-					accion={t("Salir")}
+					accion={t("Exit")}
 					destructiva
 					onConfirmar={() => void leave(false)}
 				/>
@@ -273,13 +273,13 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 				<ConfirmDialog
 					abierto={askLeave}
 					onCerrar={() => setAskLeave(false)}
-					titulo={t("¿Salir de la mesa?")}
-					descripcion={t("Puedes dejar la partida guardada para seguirla luego o terminarla.")}
-					accion={t("Terminarla")}
+					titulo={t("Leave the table?")}
+					descripcion={t("You can save the game to continue later, or end it.")}
+					accion={t("End it")}
 					destructiva
 					onConfirmar={() => void leave(false)}
 					accionAlternativa={{
-						texto: t("Dejarla para luego"),
+						texto: t("Save it for later"),
 						onClick: async () => {
 							await leave(true);
 							return true;
@@ -290,17 +290,17 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			<ConfirmDialog
 				abierto={askRestart}
 				onCerrar={() => setAskRestart(false)}
-				titulo={t("¿Empezar otra partida?")}
-				descripcion={t("Con el mismo deck y una mano nueva. La partida de ahora se pierde.")}
-				accion={t("Otra partida")}
+				titulo={t("Start another game?")}
+				descripcion={t("Same deck and a new hand. The current game will be lost.")}
+				accion={t("Another game")}
 				onConfirmar={() => void perform({ que: "reiniciar" })}
 			/>
 			<ConfirmDialog
 				abierto={askEdit}
 				onCerrar={() => setAskEdit(false)}
-				titulo={t("¿Editar este deck?")}
-				descripcion={t("La partida se queda guardada: la sigues al volver a «Jugar».")}
-				accion={t("Editar el deck")}
+				titulo={t("Edit this deck?")}
+				descripcion={t("The game stays saved: resume it when you go back to “Play”.")}
+				accion={t("Edit the deck")}
 				onConfirmar={() => void editDeck()}
 			/>
 		</div>

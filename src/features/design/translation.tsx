@@ -89,7 +89,7 @@ export function SuggestedTranslation({
 		<div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
 			<div className="flex items-center gap-2">
 				<span className="flex-1 text-[11px] font-semibold text-muted-foreground">
-					{t("Traducción sugerida (experimental)")}
+					{t("Suggested translation (experimental)")}
 				</span>
 				<Button size="xs" variant="outline" onClick={search} disabled={searching}>
 					{searching ? (
@@ -97,13 +97,13 @@ export function SuggestedTranslation({
 					) : (
 						<Icon icon="lucide:languages" />
 					)}
-					{t("Buscar frases oficiales")}
+					{t("Look up official phrases")}
 				</Button>
 			</div>
 			{!s && (
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Busca en Scryfall las mismas frases en otras cartas que sí están en {idioma} y propone su texto oficial. Tarda un poco: una búsqueda por frase.",
+						"Searches Scryfall for the same sentences on other cards that are printed in {idioma} and suggests their official text. It takes a while: one search per sentence.",
 						{ idioma: name },
 					)}
 				</p>
@@ -113,18 +113,18 @@ export function SuggestedTranslation({
 					{s.tipo && s.tipo !== typeValue && (
 						<div className="flex items-center gap-2 text-xs">
 							<span className="min-w-0 flex-1">
-								<span className="text-muted-foreground">{t("Tipo")}: </span>
+								<span className="text-muted-foreground">{t("Type")}: </span>
 								{s.tipo}
 							</span>
 							<Button size="xs" variant="ghost" onClick={() => s.tipo && applyTypeLine(s.tipo)}>
-								{t("Usar")}
+								{t("Use")}
 							</Button>
 						</div>
 					)}
 					{s.total > 0 && (
 						<>
 							<p className="text-[11px] text-muted-foreground">
-								{t("{n} de {total} frases encontradas; lo marcado se queda en inglés.", {
+								{t("{n} of {total} phrases found; the highlighted ones stay in English.", {
 									n: s.traducidas,
 									total: s.total,
 								})}
@@ -150,7 +150,7 @@ export function SuggestedTranslation({
 								className="self-end"
 								onClick={() => applyRules(s.reglas)}
 							>
-								{t("Usar como reglas en {idioma}", { idioma: name })}
+								{t("Use as rules in {idioma}", { idioma: name })}
 							</Button>
 						</>
 					)}

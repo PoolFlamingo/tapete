@@ -143,12 +143,12 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 								e.preventDefault();
 								sel.alternar(d.id, e);
 							}}
-							aria-label={t("Seleccionar")}
+							aria-label={t("Select")}
 							className="bg-background/90 shadow"
 						/>
 					</div>
 				)}
-				<WithTooltip content={d.pinned ? t("Quitar de favoritos") : t("Añadir a favoritos")}>
+				<WithTooltip content={d.pinned ? t("Remove from favourites") : t("Add to favourites")}>
 					<button
 						type="button"
 						onClick={() => void useLibrary.getState().favorito([d.id], !d.pinned)}
@@ -158,7 +158,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 								? "opacity-100"
 								: "opacity-0 group-hover:opacity-100 [[data-tactil]_&]:opacity-100",
 						)}
-						aria-label={d.pinned ? t("Quitar de favoritos") : t("Añadir a favoritos")}
+						aria-label={d.pinned ? t("Remove from favourites") : t("Add to favourites")}
 					>
 						{/* La zona de toque es el botón (≥ 2,5 rem con el dedo); el círculo que se
 								ve es solo este span, para que no crezca con ella. */}
@@ -193,11 +193,11 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 							)}
 						</div>
 						<div className="truncate text-[10px] text-muted-foreground">
-							{t("{n} cartas", { n: d.cardCount })} · {timeAgo(d.updatedAt)}
+							{t("{n} cards", { n: d.cardCount })} · {timeAgo(d.updatedAt)}
 						</div>
 					</div>
 					<DeckMenuButton deck={d}>
-						<Button size="icon-xs" variant="ghost" aria-label={t("Más acciones")}>
+						<Button size="icon-xs" variant="ghost" aria-label={t("More actions")}>
 							<Icon icon="lucide:more-horizontal" />
 						</Button>
 					</DeckMenuButton>

@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "Ze znajomymi…",
-	"Expulsar": "Wyrzuć",
-	"{ms} ms · directo": "{ms} ms · bezpośrednio",
-	"{ms} ms · por relé": "{ms} ms · przez przekaźnik",
-	"Empezar": "Zacznij",
-	"El servidor no ha reconocido esta instalación.": "Serwer nie rozpoznał tej instalacji.",
-	"El servidor no ha entendido la petición.": "Serwer nie zrozumiał prośby."
+	"With friends…": "Ze znajomymi…",
+	"Kick##player": "Wyrzuć",
+	"{ms} ms · direct": "{ms} ms · bezpośrednio",
+	"{ms} ms · via relay": "{ms} ms · przez przekaźnik",
+	"Start": "Zacznij",
+	"The server didn't recognise this installation.": "Serwer nie rozpoznał tej instalacji.",
+	"The server didn't understand the request.": "Serwer nie zrozumiał prośby."
 }

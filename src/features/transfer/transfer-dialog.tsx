@@ -20,20 +20,20 @@ export function TransferDialog() {
 			{d && (
 				<AdaptiveDialog className="text-xs sm:max-w-lg" cambiosSinGuardar={false}>
 					<DialogHeader>
-						<DialogTitle>{t("Pasar decks")}</DialogTitle>
+						<DialogTitle>{t("Transfer decks")}</DialogTitle>
 						<DialogDescription className="text-xs">
 							{t(
-								"Entre tus equipos o con un amigo, estéis donde estéis y sin cuenta: los datos van cifrados de punta a punta.",
+								"Between your devices or with a friend, wherever you are and with no account: data is end-to-end encrypted.",
 							)}
 						</DialogDescription>
 					</DialogHeader>
 					<Tabs defaultValue={d.pestana} className="flex min-h-0 flex-1 flex-col gap-3">
 						<TabsList className="w-full">
 							<TabsTrigger value="enviar" className="text-xs">
-								{t("Enviar")}
+								{t("Send")}
 							</TabsTrigger>
 							<TabsTrigger value="recibir" className="text-xs">
-								{t("Recibir")}
+								{t("Receive")}
 							</TabsTrigger>
 						</TabsList>
 						<TabsContent value="enviar" className="flex min-h-0 flex-1 flex-col gap-3">

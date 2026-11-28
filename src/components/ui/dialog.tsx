@@ -114,22 +114,22 @@ function ConfirmExit({
 				>
 					<DialogHeader>
 						<DialogTitle className="text-sm">
-							{inProgress ? t("¿Interrumpir lo que está en marcha?") : t("¿Salir sin guardar?")}
+							{inProgress ? t("Stop what's running?") : t("Leave without saving?")}
 						</DialogTitle>
 						<DialogDescription className="text-xs">
 							{inProgress
 								? t(
-										"Si sales ahora, se para. Lo que ya se haya enviado termina por su cuenta, pero no se sigue con lo que faltaba ni se guarda lo que quedó a medias.",
+										"If you leave now, it stops. Anything already sent finishes on its own, but nothing else is done and half-finished work isn't saved.",
 									)
-								: t("Lo que has escrito en esta ventana se pierde.")}
+								: t("What you've typed in this window will be lost.")}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
 						<Button type="button" variant="outline" size="sm" onClick={onStay}>
-							{inProgress ? t("Seguir esperando") : t("Seguir editando")}
+							{inProgress ? t("Keep waiting") : t("Keep editing")}
 						</Button>
 						<Button type="button" variant="destructive" size="sm" onClick={onLeave}>
-							{inProgress ? t("Interrumpir y salir") : t("Salir sin guardar")}
+							{inProgress ? t("Stop and leave") : t("Leave without saving")}
 						</Button>
 					</DialogFooter>
 				</DialogPrimitive.Content>

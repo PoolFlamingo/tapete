@@ -45,18 +45,18 @@ export function RejoinNet() {
 	};
 	return (
 		<section className="flex flex-col gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-2.5">
-			<h3 className="text-xs font-semibold">{t("Partida en red a medias")}</h3>
+			<h3 className="text-xs font-semibold">{t("Unfinished online game")}</h3>
 			<p className="text-xs text-muted-foreground">
-				{t("Te desconectaste de una partida en red ({cuando}).", { cuando: when })}
+				{t("You got disconnected from an online game ({cuando}).", { cuando: when })}
 			</p>
 			<div className="flex gap-2.5">
 				<Button size="sm" className="flex-1" disabled={job} onClick={() => void rejoinGame()}>
 					<Icon icon="lucide:plug" className="size-3.5" />
-					{t("Volver a la partida")}
+					{t("Back to the game")}
 				</Button>
 				<Button size="sm" variant="outline" onClick={forget}>
 					<Icon icon="lucide:x" className="size-3.5" />
-					{t("Olvidar")}
+					{t("Forget")}
 				</Button>
 			</div>
 		</section>

@@ -567,7 +567,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 					{!isFullView(view) && !liveGesture && (
 						<button
 							type="button"
-							aria-label={t("Ver el campo entero")}
+							aria-label={t("See the whole battlefield")}
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={() => setView(FULL_VIEW)}
 							className="absolute z-[6700] flex size-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white shadow-lg"
@@ -591,17 +591,17 @@ export function Board({ deckId }: { deckId: string | null }) {
 						<div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground shadow">
 							{mode.tipo === "adjuntar"
 								? isTouch
-									? t("Elige la carta a la que se adjunta (toca el campo vacío para cancelar)")
-									: t("Elige la carta a la que se adjunta (Esc para cancelar)")
+									? t("Choose the card to attach to (tap an empty spot to cancel)")
+									: t("Choose the card to attach to (Esc to cancel)")
 								: mode.tipo === "nota"
 									? isTouch
 										? t(
-												"Elige la carta del campo a la que se ata la nota (toca el campo vacío para cancelar)",
+												"Choose the battlefield card to pin the note to (tap an empty spot to cancel)",
 											)
-										: t("Elige la carta del campo a la que se ata la nota (Esc para cancelar)")
+										: t("Choose the battlefield card to pin the note to (Esc to cancel)")
 									: isTouch
-										? t("Elige la carta o el jugador objetivo (toca el campo vacío para cancelar)")
-										: t("Elige la carta o el jugador objetivo (Esc para cancelar)")}
+										? t("Choose the target card or player (tap an empty spot to cancel)")
+										: t("Choose the target card or player (Esc to cancel)")}
 						</div>
 					)}
 				</>
@@ -819,7 +819,7 @@ function StackLayer({
 			data-tutorial="mesa-pila"
 		>
 			<div className="mb-1 text-[10px] font-semibold tracking-wider text-white/80 uppercase">
-				{t("Pila")}
+				{t("Stack")}
 			</div>
 			{top.map((id, i) => (
 				<TableCardView
@@ -880,7 +880,7 @@ function HandLayer({
 				style={{ left: layout.mano.x, width: layout.mano.w, top: layout.mano.y - 14 }}
 				data-tutorial="mesa-mano"
 			>
-				{n === 1 ? t("Una carta en la mano") : t("{n} cartas en la mano", { n })}
+				{n === 1 ? t("One card in hand") : t("{n} cards in hand", { n })}
 			</div>
 			{isPrivate && (
 				// La cortina: quien responde fuera de su turno destapa su mano.
@@ -897,7 +897,7 @@ function HandLayer({
 					onClick={() => useScreen.getState().mostrarMano(me)}
 				>
 					<Icon icon="lucide:eye" className="size-4" />
-					{t("Mano de {nombre}: pulsa para verla", { nombre: name })}
+					{t("{nombre}'s hand: click to see it", { nombre: name })}
 				</button>
 			)}
 			{isOthers && (
@@ -1066,14 +1066,14 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 				>
 					{zone(
 						z.biblioteca,
-						t("Biblioteca"),
+						t("Library"),
 						(library?.cuantas ?? 0) > 0 &&
 							(libraryTopId !== null ? (
 								<>
 									<LooseCard id={libraryTopId} />
 									<button
 										type="button"
-										aria-label={t("Leer la de arriba en grande")}
+										aria-label={t("Read the top card large")}
 										onPointerDown={(e) => e.stopPropagation()}
 										onClick={(e) => {
 											e.stopPropagation();
@@ -1085,10 +1085,10 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 										<Icon icon="lucide:zoom-in" className="size-3.5" />
 									</button>
 									{isTopRevealed && (
-										<WithTooltip content={t("Dejar de revelar la de arriba")}>
+										<WithTooltip content={t("Stop revealing the top card")}>
 											<button
 												type="button"
-												aria-label={t("Dejar de revelar la de arriba")}
+												aria-label={t("Stop revealing the top card")}
 												onPointerDown={(e) => e.stopPropagation()}
 												onClick={(e) => {
 													e.stopPropagation();
@@ -1113,7 +1113,7 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 			<ZoneTop
 				disp={layout}
 				zona="cementerio"
-				nombre={t("Cementerio")}
+				nombre={t("Graveyard")}
 				r={z.cementerio}
 				alPulsar={onPress}
 				hacerZona={zone}
@@ -1121,7 +1121,7 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 			<ZoneTop
 				disp={layout}
 				zona="exilio"
-				nombre={t("Exilio")}
+				nombre={t("Exile")}
 				r={z.exilio}
 				alPulsar={onPress}
 				hacerZona={zone}
@@ -1129,7 +1129,7 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 			<ZoneTop
 				disp={layout}
 				zona="mando"
-				nombre={t("Mando")}
+				nombre={t("Command zone")}
 				r={z.mando}
 				alPulsar={onPress}
 				hacerZona={zone}
@@ -1138,7 +1138,7 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 				<ZoneTop
 					disp={layout}
 					zona="banquillo"
-					nombre={t("Banquillo")}
+					nombre={t("Sideboard")}
 					r={z.banquillo}
 					alPulsar={onPress}
 					hacerZona={zone}
@@ -1266,7 +1266,7 @@ function Markers({ campo: battlefield }: { campo: Rect }) {
 						<button
 							key={b.id}
 							type="button"
-							aria-label={t("Quitar la bolita (doble toque)")}
+							aria-label={t("Remove the marker (double tap)")}
 							onDoubleClick={() => void perform({ que: "quitarBolita", id: b.id })}
 							onPointerUp={(e) => {
 								if (hasHover(e.pointerType)) return;

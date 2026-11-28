@@ -33,26 +33,26 @@ describe("textoAviso", () => {
 
 	it("textoNoCabe: los milímetros que sobran, redondeados a un decimal", () => {
 		expect(warningText({ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 }, t)).toContain(
-			"sobran 2.3 mm",
+			"2.3 mm too long",
 		);
 		expect(warningText({ kind: "textoNoCabe", hueco: "reglas", sobra: 0 }, t)).toContain(
-			"sobran 0 mm",
+			"0 mm too long",
 		);
 	});
 
 	it("tituloReducido: distingue la línea de tipo del título", () => {
-		expect(warningText({ kind: "tituloReducido", hueco: "tipo" }, t)).toMatch(/^La línea de tipo/);
-		expect(warningText({ kind: "tituloReducido", hueco: "titulo" }, t)).toMatch(/^El título/);
+		expect(warningText({ kind: "tituloReducido", hueco: "tipo" }, t)).toMatch(/^The type line/);
+		expect(warningText({ kind: "tituloReducido", hueco: "titulo" }, t)).toMatch(/^The title/);
 		// Cualquier otro hueco cuenta como título.
-		expect(warningText({ kind: "tituloReducido", hueco: "otro" }, t)).toMatch(/^El título/);
+		expect(warningText({ kind: "tituloReducido", hueco: "otro" }, t)).toMatch(/^The title/);
 	});
 
 	it("reglasEditadas, faltaNombre y faltanLetras: el idioma por su nombre propio", () => {
 		expect(warningText({ kind: "reglasEditadas", cara: 0, lang: "es" }, t)).toBe(
-			"Reglas escritas a mano (Español).",
+			"Rules written by hand (Español).",
 		);
 		expect(warningText({ kind: "faltaNombre", cara: 0, lang: "ja" }, t)).toBe(
-			"Falta el nombre temático (日本語): se usa el original.",
+			"Missing themed name (日本語): the original is used.",
 		);
 		expect(warningText({ kind: "faltanLetras", lang: "zht" }, t)).toContain("繁體中文");
 		expect(isSevere({ kind: "faltanLetras", lang: "ko" })).toBe(true);
@@ -60,9 +60,9 @@ describe("textoAviso", () => {
 
 	it("letraNoEncontrada, packSinLayout y layoutDesconocido nombran lo que falta", () => {
 		expect(warningText({ kind: "letraNoEncontrada", familia: "Beleren" }, t)).toContain(
-			"«Beleren»",
+			"“Beleren”",
 		);
-		expect(warningText({ kind: "packSinLayout", layout: "saga" }, t)).toContain("«saga»");
+		expect(warningText({ kind: "packSinLayout", layout: "saga" }, t)).toContain("“saga”");
 		expect(warningText({ kind: "layoutDesconocido", layout: "raro" }, t)).toContain("(raro)");
 	});
 
@@ -75,10 +75,10 @@ describe("textoAviso", () => {
 
 	it("los textos fijos salen tal cual", () => {
 		expect(warningText({ kind: "sinTextoOficial" }, t)).toMatch(
-			/^No hay impresión de esta carta en el idioma de diseño/,
+			/^This card has no printing in the design language/,
 		);
 		expect(warningText({ kind: "coleccionPerdida" }, t)).toBe(
-			"La colección de esta carta ya no existe: se usan los valores de fábrica.",
+			"This card's collection no longer exists: the defaults are used.",
 		);
 	});
 });

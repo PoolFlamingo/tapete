@@ -52,7 +52,7 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 	};
 	const isOn = intensity !== "apagado";
 	const name = (id: number | undefined) =>
-		id === undefined ? "" : (cards[id]?.origen?.nombre ?? t("una carta"));
+		id === undefined ? "" : (cards[id]?.origen?.nombre ?? t("a card"));
 
 	return (
 		<>
@@ -87,11 +87,11 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 				<PopoverContent align="end" className="flex w-80 flex-col gap-2.5 text-xs">
 					<p className="text-muted-foreground">
 						{t(
-							"Un rival fantasma responde a algunas de tus jugadas con contrahechizos, eliminaciones y barridos.",
+							"A ghost opponent responds to some of your plays with counterspells, removal and board wipes.",
 						)}
 					</p>
 					<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-						{t("Intensidad")}
+						{t("Vibrance")}
 					</h4>
 					<div className="flex flex-wrap gap-1.5">
 						{INTENSITIES.map((i) => (
@@ -111,13 +111,11 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 						))}
 					</div>
 					<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-						{t("Reacciones de esta partida")}
+						{t("Reactions this game")}
 					</h4>
 					{reactions.length === 0 ? (
 						<p className="text-muted-foreground">
-							{t(
-								"Todavía ninguna. Sigue jugando y el fantasma responderá a algunas de tus jugadas.",
-							)}
+							{t("None yet. Keep playing and the ghost will respond to some of your plays.")}
 						</p>
 					) : (
 						<ScrollArea viewportClassName="max-h-56">
@@ -143,12 +141,12 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 											)}
 										>
 											{r.decision === "aceptar"
-												? t("Resuelta")
+												? t("Resolved")
 												: r.decision === "teniaRespuesta"
-													? t("Tenías respuesta")
+													? t("You had an answer")
 													: r.decision === "noAplica"
-														? t("No aplicaba")
-														: t("Pendiente")}
+														? t("Didn't apply")
+														: t("Pending")}
 										</span>
 									</li>
 								))}
@@ -160,7 +158,7 @@ export function SparringButton({ compacto: compact = false }: { compacto?: boole
 						onClick={() => setHowItWorks("ver")}
 						className="self-start font-semibold text-primary uppercase underline-offset-2 hover:underline"
 					>
-						{t("Cómo funciona")}
+						{t("How it works")}
 					</button>
 				</PopoverContent>
 			</Popover>

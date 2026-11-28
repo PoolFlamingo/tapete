@@ -121,17 +121,17 @@ export function DecksArea({
 								<EmptyMedia variant="icon">
 									<Icon icon="lucide:layers" />
 								</EmptyMedia>
-								<EmptyTitle>{t("No hay decks guardados")}</EmptyTitle>
+								<EmptyTitle>{t("No saved decks")}</EmptyTitle>
 								<EmptyDescription>
 									{t(
-										"Los decks se guardan solos mientras trabajas: pega una lista o añade cartas en la pestaña «Deck».",
+										"Decks save themselves while you work: paste a list or add cards in the “Deck” tab.",
 									)}
 								</EmptyDescription>
 							</EmptyHeader>
 							<EmptyContent>
 								<Button size="sm" onClick={() => useUi.getState().setVista("deck")}>
 									<Icon icon="lucide:plus" className="size-4" />
-									{t("Empezar un deck")}
+									{t("Start a deck")}
 								</Button>
 							</EmptyContent>
 						</Empty>
@@ -141,18 +141,18 @@ export function DecksArea({
 								<EmptyMedia variant="icon">
 									<Icon icon="lucide:filter-x" />
 								</EmptyMedia>
-								<EmptyTitle>{t("Ningún deck coincide")}</EmptyTitle>
+								<EmptyTitle>{t("No deck matches")}</EmptyTitle>
 								<EmptyDescription>
 									{counting
-										? t("Aún se están calculando los colores y precios de los decks.")
-										: t("Prueba con otra búsqueda o quita algún filtro.")}
+										? t("Deck colours and prices are still being worked out.")
+										: t("Try another search or remove a filter.")}
 								</EmptyDescription>
 							</EmptyHeader>
 							{hasFilters(filters) && (
 								<EmptyContent>
 									<Button size="sm" variant="outline" onClick={clear}>
 										<Icon icon="lucide:x" />
-										{t("Quitar los filtros")}
+										{t("Clear filters")}
 									</Button>
 								</EmptyContent>
 							)}
@@ -199,11 +199,11 @@ function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contand
 	const { t } = useLang();
 	switch (c.tipo) {
 		case "todos":
-			return <span>{t("Todos los decks")}</span>;
+			return <span>{t("All decks")}</span>;
 		case "etiqueta":
 			return <TagChip tag={c.tag} className="text-[11px]" />;
 		case "sinEtiqueta":
-			return <span className="text-muted-foreground">{t("Sin etiqueta")}</span>;
+			return <span className="text-muted-foreground">{t("Untagged")}</span>;
 		case "color":
 			return (
 				<span className="flex items-center gap-1.5">
@@ -217,13 +217,11 @@ function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contand
 			return c.idioma ? (
 				<span>{t(LANGUAGES[c.idioma] ?? c.idioma.toUpperCase())}</span>
 			) : (
-				<span className="text-muted-foreground">{t("Sin idioma")}</span>
+				<span className="text-muted-foreground">{t("No language")}</span>
 			);
 		case "sinDatos":
 			return (
-				<span className="text-muted-foreground">
-					{counting ? t("Calculando…") : t("Sin datos")}
-				</span>
+				<span className="text-muted-foreground">{counting ? t("Calculating…") : t("No data")}</span>
 			);
 	}
 }
@@ -253,9 +251,9 @@ function Footer({ visibles: visibleList, total }: { visibles: DeckSummary[]; tot
 			"decks",
 			visibleList.length === total
 				? t("{n} decks", { n: total })
-				: t("Mostrando {a} de {b} decks", { a: visibleList.length, b: total }),
+				: t("Showing {a} of {b} decks", { a: visibleList.length, b: total }),
 		],
-		["cartas", t("{n} cartas", { n: cards })],
+		["cartas", t("{n} cards", { n: cards })],
 	];
 	if (price) parts.push(["precio", `≈ ${price}`]);
 	return (
@@ -267,7 +265,7 @@ function Footer({ visibles: visibleList, total }: { visibles: DeckSummary[]; tot
 				</span>
 			))}
 			{counting && (
-				<span className="ml-auto animate-pulse">{t("Calculando colores y precios…")}</span>
+				<span className="ml-auto animate-pulse">{t("Working out colours and prices…")}</span>
 			)}
 		</footer>
 	);

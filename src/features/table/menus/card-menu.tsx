@@ -62,8 +62,8 @@ export function CardMenu({ c, children }: { c: CardView; children: ReactNode }) 
 			<ContextualContent className="w-64 text-xs">
 				<ContextMenuItem onSelect={() => op.inspect(c.id)} disabled={!c.origen}>
 					<Icon icon="lucide:eye" />
-					{t("Inspeccionar")}
-					<ShortcutHint nombre="Inspeccionar" />
+					{t("Inspect")}
+					<ShortcutHint nombre="Inspect" />
 				</ContextMenuItem>
 				<ContextMenuSeparator />
 				{isOthers && <ControlSubmenu c={c} />}
@@ -101,19 +101,19 @@ function BattlefieldItems({ c }: { c: CardView }) {
 		<>
 			<ContextMenuItem onSelect={() => op.tap(c.id)}>
 				<Icon icon="lucide:rotate-cw" />
-				{c.girada ? t("Enderezar") : t("Girar")}
-				<ShortcutHint nombre="Girar / enderezar" />
+				{c.girada ? t("Untap") : t("Tap")}
+				<ShortcutHint nombre="Tap / untap" />
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.turnFaceDown(c.id)}>
 				{c.bocaAbajo ? <Icon icon="lucide:eye" /> : <Icon icon="lucide:eye-off" />}
-				{c.bocaAbajo ? t("Boca arriba") : t("Boca abajo")}
-				<ShortcutHint nombre="Boca abajo" />
+				{c.bocaAbajo ? t("Face up") : t("Face down")}
+				<ShortcutHint nombre="Face down" />
 			</ContextMenuItem>
 			{faces > 1 && (
 				<ContextMenuItem onSelect={() => op.transform(c.id)}>
 					<Icon icon="lucide:flip-horizontal-2" />
-					{t("Transformar")}
-					<ShortcutHint nombre="Transformar" />
+					{t("Transform")}
+					<ShortcutHint nombre="Transform" />
 				</ContextMenuItem>
 			)}
 			<ControlSubmenu c={c} />
@@ -121,26 +121,26 @@ function BattlefieldItems({ c }: { c: CardView }) {
 			<CountersSubmenu c={c} />
 			<ContextMenuItem onSelect={() => useScreen.getState().abrir({ tipo: "pt", carta: c.id })}>
 				<Icon icon="game-icons:crossed-swords" />
-				{t("Fuerza y resistencia…")}
-				<ShortcutHint nombre="Fuerza y resistencia" />
+				{t("Power and toughness…")}
+				<ShortcutHint nombre="Power and toughness" />
 			</ContextMenuItem>
 			<ContextMenuItem
 				onSelect={() => useScreen.getState().abrir({ tipo: "etiqueta", carta: c.id })}
 			>
 				<Icon icon="lucide:tag" />
-				{t("Etiqueta…")}
+				{t("Label…")}
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			{c.adjuntaA !== null ? (
 				<ContextMenuItem onSelect={() => op.detach(c.id)}>
 					<Icon icon="lucide:link-2-off" />
-					{t("Soltar")}
+					{t("Unattach")}
 				</ContextMenuItem>
 			) : (
 				<ContextMenuItem onSelect={() => op.startAttaching(c.id)}>
 					<Icon icon="lucide:paperclip" />
-					{t("Adjuntar a…")}
-					<ShortcutHint nombre="Adjuntar a…" />
+					{t("Attach to…")}
+					<ShortcutHint nombre="Attach to…" />
 				</ContextMenuItem>
 			)}
 			{several ? (
@@ -148,25 +148,25 @@ function BattlefieldItems({ c }: { c: CardView }) {
 			) : (
 				<ContextMenuItem onSelect={() => op.arrow(c.id, "ataque")}>
 					<Icon icon="game-icons:on-target" />
-					{t("Atacar / objetivo")}
-					<ShortcutHint nombre="Atacar / objetivo" />
+					{t("Attack / target")}
+					<ShortcutHint nombre="Attack / target" />
 				</ContextMenuItem>
 			)}
 			<ContextMenuItem onSelect={() => op.abilityOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
-				{t("Habilidad a la pila…")}
+				{t("Put ability on the stack…")}
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.phaseOut(c.id)}>
 				<Icon icon="game-icons:ghost" />
-				{c.faseFuera ? t("Volver de la fase") : t("Fuera de fase")}
+				{c.faseFuera ? t("Phase in") : t("Phase out")}
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.doesNotUntap(c.id)}>
 				<Icon icon="lucide:ban" />
-				{c.noEndereza ? t("Se endereza") : t("No se endereza")}
+				{c.noEndereza ? t("Untaps normally") : t("Doesn't untap")}
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.copyToken(c.id)}>
 				<Icon icon="lucide:copy" />
-				{t("Crear una copia ficha")}
+				{t("Create a token copy")}
 			</ContextMenuItem>
 			<HighlightSubmenu c={c} />
 			{(c.cantidad > 1 || several) && <PileSubmenu c={c} varias={several} />}
@@ -184,17 +184,17 @@ function MultiArrowSubmenu({ c }: { c: CardView }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
 				<Icon icon="game-icons:on-target" />
-				{t("Atacar / objetivo")}
+				{t("Attack / target")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="w-56 text-xs">
 				<ContextMenuItem onSelect={() => op.arrow(c.id, "ataque")}>
 					<Icon icon="game-icons:on-target" />
-					{t("Solo esta")}
-					<ShortcutHint nombre="Atacar / objetivo" />
+					{t("Only this one")}
+					<ShortcutHint nombre="Attack / target" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.arrow(c.id, "ataque", true)}>
 					<Icon icon="game-icons:crossed-swords" />
-					{t("En conjunto (todas las elegidas)")}
+					{t("Together (all selected)")}
 				</ContextMenuItem>
 			</ContextMenuSubContent>
 		</ContextMenuSub>
@@ -216,11 +216,11 @@ function ControlSubmenu({ c }: { c: CardView }) {
 			<>
 				<ContextMenuItem onSelect={() => op.takeControl(actionTargets(c.id))}>
 					<Icon icon="lucide:arrow-left-right" />
-					{t("Tomar el control")}
+					{t("Take control")}
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.takeControl(actionTargets(c.id), true)}>
 					<Icon icon="lucide:clock" />
-					{t("Tomar el control hasta el final del turno")}
+					{t("Take control until end of turn")}
 				</ContextMenuItem>
 			</>
 		);
@@ -230,7 +230,7 @@ function ControlSubmenu({ c }: { c: CardView }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger disabled={others.length === 0}>
 				<Icon icon="lucide:gift" />
-				{t("Dar el control a…")}
+				{t("Give control to…")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="text-xs">
 				{others.map((j) => (
@@ -250,18 +250,18 @@ function CountersSubmenu({ c }: { c: CardView }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
 				<Icon icon="lucide:hash" />
-				{t("Contadores")}
+				{t("Counters")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="w-56 text-xs">
 				<ContextMenuItem onSelect={() => op.plusOne(c.id, 1)}>
 					<Icon icon="lucide:plus" />
-					{t("Añadir +1/+1")}
-					<ShortcutHint nombre="Añadir +1/+1" />
+					{t("Add +1/+1")}
+					<ShortcutHint nombre="Add +1/+1" />
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => op.plusOne(c.id, -1)}>
 					<Icon icon="lucide:minus" />
-					{t("Quitar +1/+1")}
-					<ShortcutHint nombre="Quitar +1/+1" />
+					{t("Remove +1/+1")}
+					<ShortcutHint nombre="Remove +1/+1" />
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
@@ -269,8 +269,8 @@ function CountersSubmenu({ c }: { c: CardView }) {
 					}
 				>
 					<Icon icon="lucide:hash" />
-					{t("Añadir contador…")}
-					<ShortcutHint nombre="Añadir contador" />
+					{t("Add counter…")}
+					<ShortcutHint nombre="Add counter" />
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
@@ -280,24 +280,24 @@ function CountersSubmenu({ c }: { c: CardView }) {
 					}
 				>
 					<Icon icon="lucide:clock" />
-					{t("Añadir contador temporal…")}
+					{t("Add temporary counter…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => useScreen.getState().abrir({ tipo: "editarContadores", carta: c.id })}
 					disabled={Object.keys(c.contadores).length + c.palabrasClave.length === 0}
 				>
 					<Icon icon="lucide:pencil" />
-					{t("Editar contadores…")}
+					{t("Edit counters…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => perform({ que: "multiplicarContadores", carta: c.id, por: 2 })}
 					disabled={Object.keys(c.contadores).length === 0}
 				>
 					<Icon icon="lucide:layers" />
-					{t("Duplicar los contadores")}
+					{t("Double the counters")}
 				</ContextMenuItem>
 				<ContextMenuSub>
-					<ContextMenuSubTrigger>{t("Contadores de palabra clave")}</ContextMenuSubTrigger>
+					<ContextMenuSubTrigger>{t("Keyword counters")}</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="max-h-80 overflow-y-auto text-xs">
 						{KEYWORDS.map((p) => (
 							<ContextMenuItem
@@ -319,7 +319,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 						<ContextMenuSub>
 							<ContextMenuSubTrigger>
 								<Icon icon="lucide:clock" />
-								{t("Hasta el final del turno")}
+								{t("Until end of turn")}
 							</ContextMenuSubTrigger>
 							<ContextMenuSubContent className="max-h-80 overflow-y-auto text-xs">
 								{KEYWORDS.map((p) => {
@@ -356,7 +356,7 @@ function CountersSubmenu({ c }: { c: CardView }) {
 								}
 							>
 								<Icon icon="lucide:trash-2" />
-								{t("Quitar los de {tipo}", { tipo: counterName(kind, t) })}
+								{t("Remove {tipo} counters", { tipo: counterName(kind, t) })}
 							</ContextMenuItem>
 						))}
 					</>
@@ -372,7 +372,7 @@ function HighlightSubmenu({ c }: { c: CardView }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
 				<Icon icon="lucide:highlighter" />
-				{t("Resaltar")}
+				{t("Highlight")}
 				<ContextMenuShortcut>{prettyKey("p")}</ContextMenuShortcut>
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="text-xs">
@@ -390,7 +390,7 @@ function HighlightSubmenu({ c }: { c: CardView }) {
 				</div>
 				<ContextMenuItem onSelect={() => op.highlight(c.id, null)} disabled={c.resaltada === null}>
 					<Icon icon="lucide:trash-2" />
-					{t("Quitar el resaltado")}
+					{t("Remove highlight")}
 				</ContextMenuItem>
 			</ContextMenuSubContent>
 		</ContextMenuSub>
@@ -403,41 +403,41 @@ function PileSubmenu({ c, varias: several }: { c: CardView; varias: boolean }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
 				<Icon icon="lucide:square-stack" />
-				{t("Montón")}
+				{t("Pile")}
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="w-52 text-xs">
 				{several && (
 					<ContextMenuItem onSelect={() => op.pileUp(c.id)}>
 						<Icon icon="lucide:square-stack" />
-						{t("Amontonar las elegidas")}
+						{t("Pile up the selected cards")}
 					</ContextMenuItem>
 				)}
 				{c.cantidad > 1 && (
 					<>
 						<ContextMenuItem onSelect={() => op.takeFromPile(c.id)}>
 							<Icon icon="lucide:move-right" />
-							{t("Sacar una")}
-							<ShortcutHint nombre="Sacar una del montón" />
+							{t("Take one")}
+							<ShortcutHint nombre="Take one from the pile" />
 						</ContextMenuItem>
 						<ContextMenuItem
-							onSelect={() => askNumber(t("Sacar cuántas"), 1, (n) => op.takeFromPile(c.id, n))}
+							onSelect={() => askNumber(t("Take how many"), 1, (n) => op.takeFromPile(c.id, n))}
 						>
 							<Icon icon="lucide:move-right" />
-							{t("Sacar varias…")}
+							{t("Take several…")}
 						</ContextMenuItem>
 						<ContextMenuItem
 							onSelect={() =>
-								askNumber(t("Añadir cuántas (negativo: quitar)"), 1, (n) =>
+								askNumber(t("Add how many (negative: remove)"), 1, (n) =>
 									perform({ que: "cambiarMonton", monton: c.id, delta: n }),
 								)
 							}
 						>
 							<Icon icon="lucide:plus" />
-							{t("Añadir o quitar fichas…")}
+							{t("Add or remove tokens…")}
 						</ContextMenuItem>
 						<ContextMenuItem onSelect={() => perform({ que: "separar", monton: c.id })}>
 							<Icon icon="lucide:layers" />
-							{t("Separar")}
+							{t("Split")}
 						</ContextMenuItem>
 					</>
 				)}
@@ -462,11 +462,11 @@ function ShowSubmenu({ c }: { c: CardView }) {
 		<ContextMenuSub>
 			<ContextMenuSubTrigger>
 				<Icon icon="lucide:eye" />
-				{t("Mostrar…")}
-				<ShortcutHint nombre="Mostrar a todos / dejar de mostrar" />
+				{t("Show…")}
+				<ShortcutHint nombre="Show to everyone / stop showing" />
 			</ContextMenuSubTrigger>
 			<ContextMenuSubContent className="text-xs">
-				<ContextMenuItem onSelect={() => op.show(c.id)}>{t("A todos")}</ContextMenuItem>
+				<ContextMenuItem onSelect={() => op.show(c.id)}>{t("To everyone")}</ContextMenuItem>
 				{others.map((j) => (
 					<ContextMenuItem key={j.id} onSelect={() => op.show(c.id, j.id)}>
 						<span className="size-2.5 rounded-full" style={{ background: j.color }} />
@@ -476,7 +476,7 @@ function ShowSubmenu({ c }: { c: CardView }) {
 				<ContextMenuSeparator />
 				<ContextMenuItem onSelect={() => op.stopShowing(c.id)}>
 					<Icon icon="lucide:eye-off" />
-					{t("Dejar de mostrar")}
+					{t("Stop showing")}
 				</ContextMenuItem>
 			</ContextMenuSubContent>
 		</ContextMenuSub>
@@ -490,26 +490,26 @@ function HandCardItems({ c }: { c: CardView }) {
 			<ShowSubmenu c={c} />
 			<ContextMenuItem onSelect={() => op.putOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
-				{t("Lanzar (a la pila)")}
+				{t("Cast (to the stack)")}
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.turnFaceDown(c.id)}>
 				<Icon icon="lucide:eye-off" />
-				{t("Jugar boca abajo")}
-				<ShortcutHint nombre="Boca abajo" />
+				{t("Play face down")}
+				<ShortcutHint nombre="Face down" />
 			</ContextMenuItem>
 			<ContextMenuItem onSelect={() => op.abilityOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
-				{t("Habilidad a la pila…")}
+				{t("Put ability on the stack…")}
 			</ContextMenuItem>
 		</>
 	);
 }
 
 const RESOLVE_OPTIONS: { como: ResolveMode; nombre: string }[] = [
-	{ como: "permanente", nombre: markForTranslation("Al campo") },
-	{ como: "hechizo", nombre: markForTranslation("Al cementerio") },
-	{ como: "mitadAventura", nombre: markForTranslation("Al exilio (aventura)") },
-	{ como: "mitadOmen", nombre: markForTranslation("Barajarla (omen)") },
+	{ como: "permanente", nombre: markForTranslation("To battlefield") },
+	{ como: "hechizo", nombre: markForTranslation("To graveyard") },
+	{ como: "mitadAventura", nombre: markForTranslation("To exile (adventure)") },
+	{ como: "mitadOmen", nombre: markForTranslation("Shuffle it in (omen)") },
 ];
 
 function StackCardItems({ c }: { c: CardView }) {
@@ -518,11 +518,11 @@ function StackCardItems({ c }: { c: CardView }) {
 		<>
 			<ContextMenuItem onSelect={() => perform({ que: "resolver", carta: c.id, como: "auto" })}>
 				<Icon icon="lucide:undo-2" />
-				{t("Resolver")}
+				{t("Resolve")}
 			</ContextMenuItem>
 			{!c.habilidad && (
 				<ContextMenuSub>
-					<ContextMenuSubTrigger>{t("Resolver de otra forma")}</ContextMenuSubTrigger>
+					<ContextMenuSubTrigger>{t("Resolve differently")}</ContextMenuSubTrigger>
 					<ContextMenuSubContent className="text-xs">
 						{RESOLVE_OPTIONS.map((r) => (
 							<ContextMenuItem
@@ -549,36 +549,36 @@ function CommandZoneItems({ c }: { c: CardView }) {
 		<>
 			<ContextMenuItem onSelect={() => moveCards([c.id], sharedDestination("pila"), "lanzar")}>
 				<Icon icon="game-icons:crown" />
-				{t("Lanzar (cuenta para el impuesto)")}
+				{t("Cast (counts for tax)")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				onSelect={() => moveCards([c.id], destination("campo", positions.arriba, me), "poner")}
 			>
 				<Icon icon="game-icons:crown" />
-				{t("Ponerlo en el campo (no cuenta)")}
+				{t("Put it onto the battlefield (doesn't count)")}
 			</ContextMenuItem>
 			<ContextMenuSeparator />
 			<div className="px-2 py-1 text-[11px] text-muted-foreground">
-				{t("Veces lanzado: {n} · impuesto {coste}", { n: castCount, coste: tax })}
+				{t("Times cast: {n} · tax {coste}", { n: castCount, coste: tax })}
 			</div>
 			<ContextMenuItem
 				onSelect={() => perform({ que: "lanzamientos", comandante: c.id, delta: 1 })}
 			>
 				<Icon icon="lucide:plus" />
-				{t("Una vez más")}
+				{t("One more time")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				disabled={castCount === 0}
 				onSelect={() => perform({ que: "lanzamientos", comandante: c.id, delta: -1 })}
 			>
 				<Icon icon="lucide:minus" />
-				{t("Una vez menos")}
+				{t("One less time")}
 			</ContextMenuItem>
 			<ContextMenuItem
 				onSelect={() => perform({ que: "sinCosteExtra", comandante: c.id, si: !noCost })}
 			>
 				{noCost ? "✓ " : ""}
-				{t("Sin coste extra")}
+				{t("No extra cost")}
 			</ContextMenuItem>
 		</>
 	);
@@ -590,24 +590,24 @@ function OtherZoneItems({ c }: { c: CardView }) {
 	const player = c.zona.tipo === "de" ? c.zona.jugador : null;
 	const name =
 		zone === "cementerio"
-			? t("Cementerio")
+			? t("Graveyard")
 			: zone === "exilio"
-				? t("Exilio")
+				? t("Exile")
 				: zone === "banquillo"
-					? t("Banquillo")
+					? t("Sideboard")
 					: "";
 	return (
 		<>
 			<ContextMenuItem onSelect={() => op.putOnStack(c.id)}>
 				<Icon icon="lucide:sparkles" />
-				{t("Lanzar (a la pila)")}
+				{t("Cast (to the stack)")}
 			</ContextMenuItem>
 			{zone !== null && player !== null && (
 				<ContextMenuItem
 					onSelect={() => useScreen.getState().abrir({ tipo: "zona", jugador: player, zona: zone })}
 				>
 					<Icon icon="lucide:grid-3x3" />
-					{t("Ver todas las cartas ({zona})", { zona: name })}
+					{t("See all cards ({zona})", { zona: name })}
 				</ContextMenuItem>
 			)}
 		</>
@@ -625,8 +625,8 @@ function MoveToSubmenu({ c }: { c: CardView }) {
 			{zone !== "mano" && (
 				<ContextMenuItem onSelect={() => op.moveToZone(c.id, "mano")}>
 					<Icon icon="lucide:hand" />
-					{t("A la mano")}
-					<ShortcutHint nombre="A la mano" />
+					{t("To hand")}
+					<ShortcutHint nombre="To hand" />
 				</ContextMenuItem>
 			)}
 			{zone !== "campo" && (
@@ -634,59 +634,59 @@ function MoveToSubmenu({ c }: { c: CardView }) {
 					onSelect={() => moveCards(ids(), destination("campo", positions.arriba, me))}
 				>
 					<Icon icon="lucide:arrow-up-to-line" />
-					{t("Al campo")}
+					{t("To battlefield")}
 				</ContextMenuItem>
 			)}
 			{zone !== "cementerio" && (
 				<ContextMenuItem onSelect={() => op.moveToZone(c.id, "cementerio")}>
 					<Icon icon="game-icons:tombstone" />
-					{t("Al cementerio")}
-					<ShortcutHint nombre="Al cementerio" />
+					{t("To graveyard")}
+					<ShortcutHint nombre="To graveyard" />
 				</ContextMenuItem>
 			)}
 			{zone !== "exilio" && (
 				<ContextMenuItem onSelect={() => op.moveToZone(c.id, "exilio")}>
 					<Icon icon="lucide:trash-2" />
-					{t("Al exilio")}
-					<ShortcutHint nombre="Al exilio" />
+					{t("To exile")}
+					<ShortcutHint nombre="To exile" />
 				</ContextMenuItem>
 			)}
 			<ContextMenuSub>
 				<ContextMenuSubTrigger>
 					<Icon icon="lucide:move-right" />
-					{t("Mover a…")}
+					{t("Move to…")}
 				</ContextMenuSubTrigger>
 				<ContextMenuSubContent className="w-60 text-xs">
 					<ContextMenuItem onSelect={() => op.exileFaceDown(c.id)}>
 						<Icon icon="lucide:eye-off" />
-						{t("Al exilio boca abajo")}
-						<ShortcutHint nombre="Al exilio boca abajo" />
+						{t("To exile face down")}
+						<ShortcutHint nombre="To exile face down" />
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "biblioteca", positions.arriba)}>
 						<Icon icon="lucide:arrow-up-to-line" />
-						{t("Arriba de la biblioteca")}
+						{t("Top of library")}
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "biblioteca", positions.abajo)}>
 						<Icon icon="lucide:arrow-down-to-line" />
-						{t("Abajo de la biblioteca")}
-						<ShortcutHint nombre="Abajo de la biblioteca" />
+						{t("Bottom of library")}
+						<ShortcutHint nombre="Bottom of library" />
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.moveToPosition(c.id)}>
 						<Icon icon="lucide:hash" />
-						{t("En la biblioteca, en la posición…")}
+						{t("Into library at position…")}
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.shuffleIn(c.id)}>
 						<Icon icon="lucide:shuffle" />
-						{t("Barajar en la biblioteca")}
-						<ShortcutHint nombre="Barajar en la biblioteca" />
+						{t("Shuffle into library")}
+						<ShortcutHint nombre="Shuffle into library" />
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.moveToZone(c.id, "mando")}>
 						<Icon icon="game-icons:crown" />
-						{t("Al mando")}
+						{t("To command zone")}
 					</ContextMenuItem>
 					<ContextMenuItem onSelect={() => op.putOnStack(c.id)}>
 						<Icon icon="lucide:link-2" />
-						{t("A la pila")}
+						{t("To stack")}
 					</ContextMenuItem>
 				</ContextMenuSubContent>
 			</ContextMenuSub>

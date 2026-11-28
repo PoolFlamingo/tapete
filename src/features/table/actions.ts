@@ -22,7 +22,7 @@ import { useScreen } from "./screen";
  * cambia llega después por el canal (`mesa-store`). Un rechazo sale como
  * aviso con su motivo.
  */
-const VIEW_ONLY = markForTranslation("Estás mirando la partida: no puedes jugar.");
+const VIEW_ONLY = markForTranslation("You're watching the game: you can't play.");
 let lastWarning = 0;
 function warnViewOnly() {
 	const now = Date.now();

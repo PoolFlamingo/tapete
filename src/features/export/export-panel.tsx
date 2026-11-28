@@ -93,26 +93,26 @@ export function ExportPanel() {
 		{ valor: "A3", etiqueta: "A3", grupo: "DIN / ISO" },
 		{ valor: "A4", etiqueta: "A4", grupo: "DIN / ISO" },
 		{ valor: "A5", etiqueta: "A5", grupo: "DIN / ISO" },
-		{ valor: "Letter", etiqueta: "Letter", grupo: t("EE. UU.") },
-		{ valor: "Legal", etiqueta: "Legal", grupo: t("EE. UU.") },
-		{ valor: "Tabloid", etiqueta: "Tabloid", grupo: t("EE. UU.") },
-		{ valor: "Photo4x6", etiqueta: "4×6″", grupo: t("Foto") },
-		{ valor: "Photo5x7", etiqueta: "5×7″", grupo: t("Foto") },
-		{ valor: "Photo8x10", etiqueta: "8×10″", grupo: t("Foto") },
-		{ valor: "Photo8x12", etiqueta: "8×12″", grupo: t("Foto") },
+		{ valor: "Letter", etiqueta: "Letter", grupo: t("US") },
+		{ valor: "Legal", etiqueta: "Legal", grupo: t("US") },
+		{ valor: "Tabloid", etiqueta: "Tabloid", grupo: t("US") },
+		{ valor: "Photo4x6", etiqueta: "4×6″", grupo: t("Photo") },
+		{ valor: "Photo5x7", etiqueta: "5×7″", grupo: t("Photo") },
+		{ valor: "Photo8x10", etiqueta: "8×10″", grupo: t("Photo") },
+		{ valor: "Photo8x12", etiqueta: "8×12″", grupo: t("Photo") },
 	];
 	const duplex: SelectOption<Duplex>[] = [
-		{ valor: "off", etiqueta: t("Una cara") },
-		{ valor: "longEdge", etiqueta: t("Dúplex, borde largo") },
+		{ valor: "off", etiqueta: t("Single-sided") },
+		{ valor: "longEdge", etiqueta: t("Duplex, long edge") },
 	];
 	const modes: SelectOption<EdgeMode>[] = [
-		{ valor: "contrastEdges", etiqueta: t("Contraste") },
-		{ valor: "solidBlack", etiqueta: t("Negro sólido") },
-		{ valor: "threshold", etiqueta: t("Umbral") },
+		{ valor: "contrastEdges", etiqueta: t("Contrast") },
+		{ valor: "solidBlack", etiqueta: t("Solid black") },
+		{ valor: "threshold", etiqueta: t("Threshold") },
 	];
 	const bleedModes: SelectOption<BleedMode>[] = [
-		{ valor: "clamp", etiqueta: t("Repetir el borde") },
-		{ valor: "mirror", etiqueta: t("En espejo") },
+		{ valor: "clamp", etiqueta: t("Repeat the edge") },
+		{ valor: "mirror", etiqueta: t("Mirrored") },
 	];
 	const sizeClass =
 		s.cardSize.widthMm === 65 ? "funda" : s.cardSize.widthMm === 63.5 ? "poker" : "mtg";
@@ -125,7 +125,7 @@ export function ExportPanel() {
 				{/* Móvil: el título ya es la pestaña «Exportar» de arriba. */}
 				{!mobile && (
 					<h2 className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
-						{t("Exportar")}
+						{t("Export")}
 					</h2>
 				)}
 				{exporting ? (
@@ -142,14 +142,14 @@ export function ExportPanel() {
 						<Progress value={job.total ? (job.hechas / job.total) * 100 : 0} className="h-1.5" />
 						<Button size="sm" variant="outline" onClick={cancelJob} disabled={!job.jobId}>
 							<Icon icon="lucide:x" />
-							{t("Cancelar exportación")}
+							{t("Cancel export")}
 						</Button>
 					</div>
 				) : (
 					// El botón partido: el PDF y, en los tres puntos, las demás formas.
 					<div className="flex">
 						<WithHelp
-							content={empty ? t("El deck está vacío.") : null}
+							content={empty ? t("The deck is empty.") : null}
 							className="[[data-tactil]_&]:min-w-0 [[data-tactil]_&]:flex-1"
 						>
 							<span className="flex min-w-0 flex-1">
@@ -159,7 +159,7 @@ export function ExportPanel() {
 									className="min-w-0 flex-1 rounded-r-none !text-sm"
 								>
 									<Icon icon="lucide:file-down" />
-									{t("Exportar PDF")}
+									{t("Export PDF")}
 								</Button>
 							</span>
 						</WithHelp>
@@ -175,7 +175,7 @@ export function ExportPanel() {
 						titulo={t("PDF")}
 						icono={<Icon icon="lucide:file-output" className="size-3.5" />}
 					>
-						<Row etiqueta={t("Calidad")}>
+						<Row etiqueta={t("Quality")}>
 							<ToggleGroup
 								type="single"
 								variant="outline"
@@ -194,7 +194,7 @@ export function ExportPanel() {
 								))}
 							</ToggleGroup>
 						</Row>
-						<Row etiqueta={t("Imágenes")}>
+						<Row etiqueta={t("Images")}>
 							<ToggleGroup
 								type="single"
 								variant="outline"
@@ -219,21 +219,21 @@ export function ExportPanel() {
 							</ToggleGroup>
 						</Row>
 						<Row
-							etiqueta={t("Idioma de las cartas diseñadas")}
+							etiqueta={t("Language of designed cards")}
 							ayuda={t(
-								"En qué idioma salen en el PDF y en la vista previa las cartas hechas con el diseñador (PROXY). Las imágenes no se tocan.",
+								"The language designed cards (PROXY) come out in, in the PDF and the preview. Images are left as they are.",
 							)}
 						>
 							<LanguagePicker
 								valor={s.designLang}
 								onCambio={(l) => void setDesignLanguage(l, t, message)}
 								ancho="w-40"
-								ariaLabel={t("Idioma de las cartas diseñadas")}
+								ariaLabel={t("Language of designed cards")}
 							/>
 						</Row>
 						{s.encoding.format === "jpeg" && (
 							<SliderRow
-								etiqueta={t("Calidad JPEG")}
+								etiqueta={t("JPEG quality")}
 								valor={s.encoding.jpegQuality}
 								min={60}
 								max={100}
@@ -241,8 +241,8 @@ export function ExportPanel() {
 							/>
 						)}
 						<Row
-							etiqueta={t("Partir cada")}
-							ayuda={t("Un PDF por cada N hojas. Vacío: un solo fichero.")}
+							etiqueta={t("Split every")}
+							ayuda={t("One PDF every N sheets. Empty: a single file.")}
 						>
 							<NumberField
 								valor={s.splitEvery}
@@ -250,7 +250,7 @@ export function ExportPanel() {
 								min={1}
 								max={500}
 								paso={1}
-								sufijo={t("hojas")}
+								sufijo={t("sheets")}
 								ancho="w-28"
 								vacioEsNulo
 								placeholder="—"
@@ -260,10 +260,10 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-duplex"
-						titulo={t("Doble cara")}
+						titulo={t("Double-sided")}
 						icono={<Icon icon="lucide:layers" className="size-3.5" />}
 					>
-						<Row etiqueta={t("Impresión")}>
+						<Row etiqueta={t("Printing")}>
 							<SelectField
 								valor={s.duplex}
 								opciones={duplex}
@@ -272,16 +272,16 @@ export function ExportPanel() {
 							/>
 						</Row>
 						<SwitchRow
-							etiqueta={t("Pares DFC intercalados")}
-							ayuda={t("Las dos caras de cada carta de doble cara, en casillas seguidas")}
+							etiqueta={t("Interleaved DFC pairs")}
+							ayuda={t("Both faces of each double-faced card, in consecutive slots")}
 							valor={s.interleaveDfc}
 							onChange={(v) => put("interleaveDfc", v)}
 						/>
 						{hasLargeCards && (
 							<SwitchRow
-								etiqueta={t("Reverso del deck en las cartas grandes")}
+								etiqueta={t("Deck back on large cards")}
 								ayuda={t(
-									"Planos, planes y Vanguard van en sus propias hojas al final. Apagado, su dorso sale en blanco.",
+									"Planes, schemes and Vanguard go on their own sheets at the end. Off, their back is left blank.",
 								)}
 								valor={s.bigCardsBack}
 								onChange={(v) => put("bigCardsBack", v)}
@@ -289,16 +289,16 @@ export function ExportPanel() {
 						)}
 						<Button size="sm" variant="outline" onClick={attempt(() => exportCalibration(t))}>
 							<Icon icon="lucide:crosshair" />
-							{t("Hoja de calibración")}
+							{t("Calibration sheet")}
 						</Button>
 					</FieldSection>
 
 					<FieldSection
 						id="exp-pagina"
-						titulo={t("Página")}
+						titulo={t("Page")}
 						icono={<Icon icon="lucide:printer" className="size-3.5" />}
 					>
-						<Row etiqueta={t("Papel")}>
+						<Row etiqueta={t("Paper")}>
 							<SelectField
 								valor={s.paper}
 								opciones={papers}
@@ -307,14 +307,14 @@ export function ExportPanel() {
 							/>
 						</Row>
 						<SwitchRow
-							etiqueta={t("Apaisado")}
+							etiqueta={t("Landscape")}
 							valor={s.landscape}
 							onChange={(v) => put("landscape", v)}
 						/>
 						<Row
-							etiqueta={t("Tamaño de carta")}
+							etiqueta={t("Card size")}
 							ayuda={t(
-								"65 × 90 mm llena justa una funda: es como 1 mm de sangrado, pero con la imagen entera a ese tamaño en vez del borde repetido.",
+								"65 × 90 mm fills a sleeve exactly: like 1 mm of bleed, but with the whole image at that size instead of a repeated edge.",
 							)}
 						>
 							<SelectField
@@ -328,7 +328,7 @@ export function ExportPanel() {
 								ancho="w-36"
 							/>
 						</Row>
-						<Row etiqueta={t("Margen mínimo")}>
+						<Row etiqueta={t("Minimum margin")}>
 							<NumberField
 								valor={s.minMarginMm}
 								onChange={(v) => put("minMarginMm", v ?? 0)}
@@ -341,10 +341,10 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-sangrado"
-						titulo={t("Separación y sangrado")}
+						titulo={t("Gap and bleed")}
 						icono={<Icon icon="lucide:crop" className="size-3.5" />}
 					>
-						<Row etiqueta={t("Separación")} ayuda={t("Espacio entre cartas")}>
+						<Row etiqueta={t("Gap")} ayuda={t("Space between cards")}>
 							<NumberField
 								valor={s.gapMm}
 								onChange={(v) => put("gapMm", v ?? 0)}
@@ -354,9 +354,9 @@ export function ExportPanel() {
 							/>
 						</Row>
 						<Row
-							etiqueta={t("Sangrado")}
+							etiqueta={t("Bleed")}
 							ayuda={t(
-								"Imagen extra fuera del corte, para que no queden filos blancos. Entre cartas se limita a la mitad de la separación.",
+								"Extra image beyond the cut so no white edges show. Between cards it's limited to half the gap.",
 							)}
 						>
 							<NumberField
@@ -367,7 +367,7 @@ export function ExportPanel() {
 								sufijo="mm"
 							/>
 						</Row>
-						<Row etiqueta={t("Relleno del sangrado")}>
+						<Row etiqueta={t("Bleed fill")}>
 							<SelectField
 								valor={s.bleedMode}
 								opciones={bleedModes}
@@ -375,15 +375,15 @@ export function ExportPanel() {
 							/>
 						</Row>
 						<SwitchRow
-							etiqueta={t("Rellenar las esquinas")}
+							etiqueta={t("Fill corners")}
 							ayuda={t(
-								"Pinta del color del borde las esquinas redondeadas (transparentes o claras) de las imágenes, para que no salgan triángulos blancos al sangrar o recortar. Apagado, quedan del color del papel.",
+								"Paints the rounded corners (transparent or light) of the images with the border colour, so no white triangles show when bleeding or trimming. Off, they stay the colour of the paper.",
 							)}
 							valor={s.fillCorners}
 							onChange={(v) => put("fillCorners", v)}
 						/>
 						<SwitchRow
-							etiqueta={t("Sangrado en los reversos")}
+							etiqueta={t("Bleed on backs")}
 							valor={s.bleedOnBacks}
 							onChange={(v) => put("bleedOnBacks", v)}
 						/>
@@ -391,26 +391,26 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-guias"
-						titulo={t("Guías de corte")}
+						titulo={t("Cut guides")}
 						icono={<Icon icon="lucide:scissors" className="size-3.5" />}
 					>
 						<SwitchRow
-							etiqueta={t("Dibujar guías")}
+							etiqueta={t("Draw guides")}
 							valor={guides.enabled}
 							onChange={(v) => put("cutGuides", { ...guides, enabled: v })}
 						/>
 						{guides.enabled && (
 							<>
-								<Row etiqueta={t("Color")}>
+								<Row etiqueta={t("Colour")}>
 									<input
 										type="color"
 										value={guides.color}
 										onChange={(e) => put("cutGuides", { ...guides, color: e.target.value })}
-										aria-label={t("Color")}
+										aria-label={t("Colour")}
 										className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5 [[data-tactil]_&]:h-11"
 									/>
 								</Row>
-								<Row etiqueta={t("Grosor")}>
+								<Row etiqueta={t("Thickness")}>
 									<NumberField
 										valor={guides.widthPx}
 										onChange={(v) => put("cutGuides", { ...guides, widthPx: v ?? 0.5 })}
@@ -419,7 +419,7 @@ export function ExportPanel() {
 										sufijo="px"
 									/>
 								</Row>
-								<Row etiqueta={t("Separación del borde")}>
+								<Row etiqueta={t("Distance from the edge")}>
 									<NumberField
 										valor={guides.offsetMm}
 										onChange={(v) => put("cutGuides", { ...guides, offsetMm: v ?? 0 })}
@@ -429,7 +429,7 @@ export function ExportPanel() {
 									/>
 								</Row>
 								<SliderRow
-									etiqueta={t("Longitud")}
+									etiqueta={t("Length")}
 									valor={guides.lengthMm}
 									min={1}
 									max={30}
@@ -443,19 +443,19 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-bordes"
-						titulo={t("Oscurecer bordes")}
+						titulo={t("Darken edges")}
 						icono={<Icon icon="lucide:contrast" className="size-3.5" />}
 						abiertaAlPrincipio={false}
 					>
 						<SwitchRow
-							etiqueta={t("Oscurecer los bordes claros")}
-							ayuda={t("Para escaneos viejos con el borde negro agrisado")}
+							etiqueta={t("Darken light edges")}
+							ayuda={t("For old scans whose black border looks grey")}
 							valor={edge.enabled}
 							onChange={(v) => put("edgeDarkening", { ...edge, enabled: v })}
 						/>
 						{edge.enabled && (
 							<>
-								<Row etiqueta={t("Modo")}>
+								<Row etiqueta={t("Mode")}>
 									<SelectField
 										valor={edge.mode}
 										opciones={modes}
@@ -463,7 +463,7 @@ export function ExportPanel() {
 									/>
 								</Row>
 								<SliderRow
-									etiqueta={t("Cantidad")}
+									etiqueta={t("Amount")}
 									valor={edge.amount}
 									min={0}
 									max={100}
@@ -471,7 +471,7 @@ export function ExportPanel() {
 									onChange={(v) => put("edgeDarkening", { ...edge, amount: v })}
 								/>
 								<SliderRow
-									etiqueta={t("Ancho de la banda")}
+									etiqueta={t("Band width")}
 									valor={edge.widthPct}
 									min={1}
 									max={20}
@@ -480,23 +480,23 @@ export function ExportPanel() {
 									onChange={(v) => put("edgeDarkening", { ...edge, widthPct: v })}
 								/>
 								<SwitchRow
-									etiqueta={t("Detectar el tipo de borde")}
-									ayuda={t("No toca las cartas de borde blanco, sin borde o de arte completo")}
+									etiqueta={t("Detect the border type")}
+									ayuda={t("Leaves white-bordered, borderless and full-art cards alone")}
 									valor={edge.autoDetect}
 									onChange={(v) => put("edgeDarkening", { ...edge, autoDetect: v })}
 								/>
 								<SwitchRow
-									etiqueta={t("En cartas de Scryfall")}
+									etiqueta={t("On Scryfall cards")}
 									valor={edge.applyScryfall}
 									onChange={(v) => put("edgeDarkening", { ...edge, applyScryfall: v })}
 								/>
 								<SwitchRow
-									etiqueta={t("En imágenes propias")}
+									etiqueta={t("On custom images")}
 									valor={edge.applyUploads}
 									onChange={(v) => put("edgeDarkening", { ...edge, applyUploads: v })}
 								/>
 								<SwitchRow
-									etiqueta={t("En los reversos")}
+									etiqueta={t("On the backs")}
 									valor={edge.applyBacks}
 									onChange={(v) => put("edgeDarkening", { ...edge, applyBacks: v })}
 								/>
@@ -506,7 +506,7 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-filas"
-						titulo={t("Alinear filas")}
+						titulo={t("Align rows")}
 						icono={<Icon icon="lucide:rows-3" className="size-3.5" />}
 						abiertaAlPrincipio={false}
 					>
@@ -515,21 +515,19 @@ export function ExportPanel() {
 
 					<FieldSection
 						id="exp-presets"
-						titulo={t("Presets de impresión")}
+						titulo={t("Print presets")}
 						icono={<Icon icon="lucide:bookmark" className="size-3.5" />}
 						abiertaAlPrincipio={false}
 					>
 						<p className="text-[11px] text-muted-foreground">
-							{t(
-								"Guarda todos los ajustes de esta columna con un nombre para usarlos en otros decks.",
-							)}
+							{t("Save every setting in this column under a name to use it in other decks.")}
 						</p>
 						<PrintPresets />
 					</FieldSection>
 
 					<p className="flex items-start gap-1.5 px-1 text-[10px] text-muted-foreground">
 						<Icon icon="lucide:ruler" className="mt-px size-3 shrink-0" />
-						{t("Imprime al 100 % (sin «ajustar a la página») para que las medidas salgan exactas.")}
+						{t("Print at 100% (no “fit to page”) so the measurements come out exact.")}
 					</p>
 				</div>
 			</ScrollArea>
@@ -537,14 +535,14 @@ export function ExportPanel() {
 			<Dialog open={notice !== null} onOpenChange={(o) => !o && setNotice(null)}>
 				<AdaptiveDialog compacto className="sm:max-w-md" cambiosSinGuardar={false}>
 					<DialogHeader>
-						<DialogTitle>{t("El PDF va a ser muy grande")}</DialogTitle>
+						<DialogTitle>{t("The PDF will be very large")}</DialogTitle>
 						<DialogDescription>
-							{t("Unos {mb} con {n} imágenes. Puedes bajar la calidad o exportar igualmente.", {
+							{t("About {mb} with {n} images. You can lower the quality or export anyway.", {
 								mb: megabytes(notice?.estimacion.bytes ?? 0),
 								n: notice?.estimacion.images ?? 0,
 							})}
 							{notice?.estimacion.lowMemory &&
-								` ${t("A tu equipo le queda poca memoria libre para esto: la app podría cerrarse.")}`}
+								` ${t("Your device is low on free memory for this: the app might close.")}`}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter className="sm:flex-wrap">
@@ -558,7 +556,7 @@ export function ExportPanel() {
 								if (d) void attempt(() => exportTo(d, t))();
 							}}
 						>
-							{t("Bajar a JPEG 90")}
+							{t("Lower to JPEG 90")}
 						</Button>
 						<Button
 							size="sm"
@@ -570,7 +568,7 @@ export function ExportPanel() {
 								if (d) void attempt(() => exportTo(d, t))();
 							}}
 						>
-							{t("Bajar a 300 PPP")}
+							{t("Lower to 300 DPI")}
 						</Button>
 						<Button
 							size="sm"
@@ -580,7 +578,7 @@ export function ExportPanel() {
 								if (d) void attempt(() => exportTo(d, t))();
 							}}
 						>
-							{t("Exportar igualmente")}
+							{t("Export anyway")}
 						</Button>
 					</DialogFooter>
 				</AdaptiveDialog>

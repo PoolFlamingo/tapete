@@ -31,27 +31,27 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 				<StatFigure titulo={t("Total")} valor={money.format(total)} />
 				<StatFigure
-					titulo={t("Media por carta")}
+					titulo={t("Average per card")}
 					valor={money.format(pricedCount > 0 ? total / pricedCount : 0)}
 				/>
 				<StatFigure
-					titulo={t("La más cara")}
+					titulo={t("Most expensive")}
 					valor={more && unitPrice(more) != null ? money.format(unitPrice(more) ?? 0) : "—"}
 					nota={more?.name}
 				/>
 				<StatFigure
-					titulo={t("Sin precio")}
+					titulo={t("No price")}
 					valor={String(without)}
-					nota={t("copias sin precio en {m}", { m: currency.toUpperCase() })}
+					nota={t("copies with no {m} price", { m: currency.toUpperCase() })}
 				/>
 			</div>
 			<p className="text-[11px] text-muted-foreground">
 				{t(
-					"Precios de Scryfall (Cardmarket en euros, TCGplayer en dólares) de la impresión elegida, sin foil. Se actualizan una vez al día.",
+					"Scryfall prices (Cardmarket in euros, TCGplayer in dollars) for the chosen printing, non-foil. Updated once a day.",
 				)}
 			</p>
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Por tipo")}>
+				<FilterBlock titulo={t("By type")}>
 					<FriendList
 						formato={(n) => money.format(n)}
 						ancho="6.5rem"
@@ -65,7 +65,7 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 							.sort((a, b) => b.n - a.n)}
 					/>
 				</FilterBlock>
-				<FilterBlock titulo={t("Copias por precio (euros)")}>
+				<FilterBlock titulo={t("Copies by price (euros)")}>
 					<FriendList
 						ancho="5rem"
 						filas={pr.buckets.map((b) => ({ k: b.key, n: b.count, txt: `${b.key} €` }))}
@@ -73,11 +73,11 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 				</FilterBlock>
 			</div>
 			<FilterBlock
-				titulo={t("Cartas, de la más cara a la más barata")}
+				titulo={t("Cards, from most to least expensive")}
 				extra={
 					cards.length > FIRST_COUNT && (
 						<Button size="xs" variant="ghost" onClick={() => setShowAll((v) => !v)}>
-							{all ? t("Ver menos") : t("Ver todas ({n})", { n: cards.length })}
+							{all ? t("Show fewer") : t("Show all ({n})", { n: cards.length })}
 						</Button>
 					)
 				}
@@ -86,8 +86,8 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 					<thead>
 						<tr className="text-[10px] text-muted-foreground uppercase">
 							<th className="w-8 py-1 text-right font-semibold">#</th>
-							<th className="py-1 pl-2.5 text-left font-semibold">{t("Carta")}</th>
-							<th className="py-1 text-right font-semibold">{t("Unidad")}</th>
+							<th className="py-1 pl-2.5 text-left font-semibold">{t("Card")}</th>
+							<th className="py-1 text-right font-semibold">{t("Each")}</th>
 							<th className="py-1 text-right font-semibold">{t("Total")}</th>
 							<th className="w-8" />
 						</tr>
@@ -108,17 +108,17 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 										{u != null ? money.format(u * c.count) : "—"}
 									</td>
 									<td className="py-0.5 text-right">
-										<WithTooltip content={t("Seleccionar en el deck")}>
+										<WithTooltip content={t("Select in the deck")}>
 											<Button
 												size="icon-xs"
 												variant="ghost"
-												aria-label={t("Seleccionar en el deck")}
+												aria-label={t("Select in the deck")}
 												// táctil: sin ratón no hay «hover» de fila; el botón se ve siempre.
 												className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-tactil]_&]:opacity-100"
 												onClick={() =>
 													selectInDeck(
 														c.ids,
-														t("{n} cartas seleccionadas: {f}", { n: c.ids.length, f: c.name }),
+														t("{n} cards selected: {f}", { n: c.ids.length, f: c.name }),
 													)
 												}
 											>

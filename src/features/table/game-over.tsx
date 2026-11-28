@@ -66,7 +66,7 @@ export function GameOver() {
 			<div className="absolute bottom-3 left-1/2 z-[8800] -translate-x-1/2">
 				<Button size="sm" className="rounded-full shadow-lg" onClick={() => setHidden(false)}>
 					<Icon icon="game-icons:checkered-flag" className="size-4" />
-					{t("Ver el resultado")}
+					{t("See the result")}
 				</Button>
 			</div>
 		);
@@ -82,9 +82,9 @@ export function GameOver() {
 				<h2 className="text-base font-semibold">
 					{winners.length === 0
 						? seats.length > 1
-							? t("Empate")
-							: t("Ganó el rival")
-						: t("Ganó {quien}", { quien: winners.join(", ") })}
+							? t("Draw##tie")
+							: t("The opponent won")
+						: t("{quien} won", { quien: winners.join(", ") })}
 				</h2>
 				<p className="text-xs text-muted-foreground">{t(how)}</p>
 				{/* Con muchos jugadores y la pantalla baja (un móvil de lado), el resumen se desplaza. */}
@@ -99,7 +99,7 @@ export function GameOver() {
 										<div key={p.jugador} className="flex items-center justify-between gap-2">
 											<span className="flex min-w-0 items-center gap-1.5">
 												<span className="w-16 shrink-0 text-left whitespace-nowrap text-muted-foreground tabular-nums">
-													{t("Puesto {puesto}", { puesto: p.puesto })}
+													{t("Place {puesto}", { puesto: p.puesto })}
 												</span>
 												<span
 													className="size-2.5 shrink-0 rounded-full"
@@ -109,10 +109,10 @@ export function GameOver() {
 											</span>
 											<span className="shrink-0 text-muted-foreground">
 												{p.ronda === null
-													? t("Sigue en pie")
+													? t("Still standing")
 													: p.por === null
-														? t("Fuera en la ronda {r}", { r: p.ronda })
-														: t("Fuera en la ronda {r}, por {quien}", {
+														? t("Out in round {r}", { r: p.ronda })
+														: t("Out in round {r}, by {quien}", {
 																r: p.ronda,
 																quien: name(p.por),
 															})}
@@ -124,7 +124,7 @@ export function GameOver() {
 						)}
 						{summary && (
 							<p className="text-[11px] text-muted-foreground tabular-nums">
-								{t("Rondas: {rondas} · Duración: {duracion}", {
+								{t("Rounds: {rondas} · Duration: {duracion}", {
 									rondas: summary.rondas,
 									duracion: formatDuration(summary.duracionMs),
 								})}
@@ -133,7 +133,7 @@ export function GameOver() {
 						{state && (
 							<div className="flex w-full flex-col gap-1 rounded-lg border bg-background/40 p-2 text-xs">
 								<span className="text-muted-foreground">
-									{t("Al mejor de {total}: partida {actual}", {
+									{t("Best of {total}: game {actual}", {
 										total: state.alMejorDe,
 										actual: state.jugadas,
 									})}
@@ -148,8 +148,8 @@ export function GameOver() {
 								{decides && (
 									<b className="text-primary">
 										{state.ganadores.length === 0
-											? t("El encuentro acaba en tablas")
-											: t("Gana el encuentro {quien}", {
+											? t("The match ends in a draw")
+											: t("{quien} wins the match", {
 													quien: state.ganadores.map(name).join(", "),
 												})}
 									</b>
@@ -160,34 +160,34 @@ export function GameOver() {
 				</ScrollArea>
 				<div className="flex flex-wrap justify-center gap-2.5">
 					<Button variant="outline" autoFocus onClick={() => setHidden(true)}>
-						{t("Ver la mesa")}
+						{t("View the table")}
 					</Button>
 					<Button variant="outline" onClick={() => void viewCurrentReplay()}>
 						<Icon icon="lucide:history" className="size-4" />
-						{t("Ver repetición")}
+						{t("Watch replay")}
 					</Button>
 					<Button variant="outline" onClick={() => void leave(false)}>
 						<Icon icon="lucide:log-out" className="size-4" />
-						{t("Salir")}
+						{t("Exit")}
 					</Button>
 					{state
 						? !decides &&
 							(isGuest ? (
 								<Button variant="outline" onClick={() => setSideboard(true)}>
 									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Banquillo")}
+									{t("Sideboard")}
 								</Button>
 							) : (
 								<Button onClick={() => setSideboard(true)}>
 									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Siguiente partida")}
+									{t("Next game")}
 								</Button>
 							))
 						: // Otra partida la empieza el anfitrión (Rust no se la hace a un invitado).
 							!isGuest && (
 								<Button onClick={() => void perform({ que: "reiniciar" })}>
 									<Icon icon="lucide:rotate-ccw" className="size-4" />
-									{t("Otra partida")}
+									{t("Another game")}
 								</Button>
 							)}
 				</div>

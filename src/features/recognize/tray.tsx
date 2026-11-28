@@ -49,15 +49,15 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 
 	const winMethod = (() => {
 		if (!r) return "";
-		if (!chosen) return t("No se ha reconocido: elige la carta.");
-		if (r.confianza === "probable") return t("Revísala: el nombre no se leyó del todo.");
+		if (!chosen) return t("Not recognised: choose the card.");
+		if (r.confianza === "probable") return t("Check it: the name wasn't read completely.");
 		switch (r.por) {
 			case "pie":
-				return t("Exacta: por la colección y el número del pie.");
+				return t("Exact: from the set and number in the footer.");
 			case "imagen":
-				return t("Por la ilustración: comprueba la impresión.");
+				return t("From the illustration: check the printing.");
 			default:
-				return t("Solo por el nombre: elige la impresión.");
+				return t("From the name only: choose the printing.");
 		}
 	})();
 	const notice = !chosen || r?.confianza === "probable";
@@ -69,14 +69,14 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 		.map((c) => ({
 			valor: c.id,
 			etiqueta: cardLabel(c),
-			grupo: all.indexOf(c) < printingCount ? t("Impresiones") : t("Otras cartas"),
+			grupo: all.indexOf(c) < printingCount ? t("Printings") : t("Other cards"),
 		}));
 
 	return (
 		<li className="flex items-start gap-2.5 rounded-lg border bg-card p-2">
 			<div className="flex shrink-0 gap-1">
 				{r?.miniatura ? (
-					<img src={r.miniatura} alt={t("Foto")} className="w-12 rounded-sm object-contain" />
+					<img src={r.miniatura} alt={t("Photo")} className="w-12 rounded-sm object-contain" />
 				) : (
 					<div className="flex aspect-[63/88] w-12 items-center justify-center rounded-sm bg-muted">
 						{item.estado === "leyendo" ? (
@@ -98,7 +98,7 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 				{item.estado === "leyendo" ? (
 					<p className="truncate text-xs text-muted-foreground">
 						{item.nombre ? `${item.nombre} · ` : ""}
-						{t("Leyendo la carta…")}
+						{t("Reading the card…")}
 					</p>
 				) : item.estado === "fallo" ? (
 					<p className="text-xs text-destructive">
@@ -108,7 +108,7 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 				) : (
 					<>
 						<p className="truncate text-xs font-medium">
-							{chosen ? (chosen.printedName ?? chosen.name) : t("Sin reconocer")}
+							{chosen ? (chosen.printedName ?? chosen.name) : t("Not recognised")}
 						</p>
 						<p
 							className={cn(
@@ -124,15 +124,15 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 								opciones={ops}
 								onChange={(id) => useRecognize.getState().elegir(item.clave, id)}
 								ancho="w-full max-w-80"
-								ariaLabel={t("Carta")}
+								ariaLabel={t("Card")}
 							/>
 						)}
 					</>
 				)}
 			</div>
 			<div className="flex shrink-0 flex-col items-end gap-1">
-				<WithTooltip content={t("Quitar")}>
-					<Button size="icon-sm" variant="ghost" aria-label={t("Quitar")} onClick={remove}>
+				<WithTooltip content={t("Remove")}>
+					<Button size="icon-sm" variant="ghost" aria-label={t("Remove")} onClick={remove}>
 						<Icon icon="lucide:x" />
 					</Button>
 				</WithTooltip>
@@ -144,15 +144,15 @@ function GameRow({ item, compacta: compact }: { item: RecognizedItem; compacta: 
 						max={99}
 						paso={1}
 						ancho="w-14"
-						ariaLabel={t("Copias")}
+						ariaLabel={t("Copies")}
 					/>
 				)}
 				{item.estado === "listo" && chosen && mode.tipo === "buscar" && (
-					<WithTooltip content={t("Ver la ficha")}>
+					<WithTooltip content={t("View card details")}>
 						<Button
 							size="icon-sm"
 							variant="outline"
-							aria-label={t("Ver la ficha")}
+							aria-label={t("View card details")}
 							onClick={() => useSearch.getState().abrirFicha(chosen.id)}
 						>
 							<Icon icon="lucide:info" />

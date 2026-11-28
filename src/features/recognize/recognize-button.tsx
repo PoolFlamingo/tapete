@@ -27,16 +27,16 @@ export function RecognizeButton({
 		useRecognize.getState().abrir(mode, mobile);
 	};
 	return (
-		<WithTooltip content={t("Identificar por foto")}>
+		<WithTooltip content={t("Identify from a photo")}>
 			<Button
 				size="sm"
 				variant="outline"
-				aria-label={t("Identificar por foto")}
+				aria-label={t("Identify from a photo")}
 				data-tutorial="identificar-foto"
 				onClick={open}
 			>
 				<Icon icon="lucide:scan-line" />
-				{withText && <span className="max-sm:sr-only">{t("Por foto")}</span>}
+				{withText && <span className="max-sm:sr-only">{t("From photo")}</span>}
 			</Button>
 		</WithTooltip>
 	);

@@ -123,7 +123,7 @@ function Content({
 				.setCartas((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
 			useUi
 				.getState()
-				.anunciar(t("{n} × {carta} añadida", { n: freshCards.length, carta: base.meta.name }));
+				.anunciar(t("{n} × {carta} added", { n: freshCards.length, carta: base.meta.name }));
 			useUi.getState().abrir(null);
 		} catch (e) {
 			toast.error(message(e));
@@ -156,7 +156,7 @@ function Content({
 						: x,
 				),
 			);
-			useUi.getState().anunciar(t("Cambiada por {carta}", { carta: base.meta.name }));
+			useUi.getState().anunciar(t("Changed to {carta}", { carta: base.meta.name }));
 			useUi.getState().abrir(null);
 		} catch (e) {
 			toast.error(message(e));
@@ -168,17 +168,17 @@ function Content({
 	return (
 		<AdaptiveDialog className="flex max-h-[85vh] flex-col sm:max-w-4xl" ocupado={adding}>
 			<DialogHeader>
-				<DialogTitle>{previous ? t("Cambiar carta") : t("Añadir carta")}</DialogTitle>
+				<DialogTitle>{previous ? t("Change card") : t("Add card")}</DialogTitle>
 				<DialogDescription>
 					{previous
-						? t("Busca la carta que sustituye a esta. Doble clic para cambiar solo esta copia.")
+						? t(
+								"Search for the card that replaces this one. Double-click to change only this copy.",
+							)
 						: isTouch
 							? t(
-									"Busca por nombre o con la sintaxis de Scryfall (t:dragon c:r). Toca las cartas que quieras y pulsa «Añadir».",
+									"Search by name or with Scryfall syntax (t:dragon c:r). Tap the cards you want and press “Añadir”.",
 								)
-							: t(
-									"Busca por nombre o con la sintaxis de Scryfall (t:dragon c:r). Doble clic para añadir.",
-								)}
+							: t("Search by name or with Scryfall syntax (t:dragon c:r). Double-click to add.")}
 				</DialogDescription>
 			</DialogHeader>
 			<div className="flex flex-col gap-2.5" data-filtro="">
@@ -193,7 +193,7 @@ function Content({
 							value={q}
 							onChange={(e) => setQ(e.target.value)}
 							onKeyDown={(e) => e.key === "Enter" && void search(q)}
-							placeholder={t("Nombre de la carta…")}
+							placeholder={t("Card name…")}
 							className="h-8 pl-8 text-xs"
 						/>
 						{suggestions.length > 0 && (
@@ -220,7 +220,7 @@ function Content({
 						) : (
 							<Icon icon="lucide:search" />
 						)}
-						{t("Buscar")}
+						{t("Search")}
 					</Button>
 					{!previous && (
 						<RecognizeButton
@@ -235,12 +235,10 @@ function Content({
 				<ScrollRootContext.Provider value={viewport}>
 					{results === null ? (
 						<p className="py-16 text-center text-xs text-muted-foreground">
-							{t("Escribe un nombre y pulsa Enter.")}
+							{t("Type a name and press Enter.")}
 						</p>
 					) : results.length === 0 ? (
-						<p className="py-16 text-center text-xs text-muted-foreground">
-							{t("Sin resultados.")}
-						</p>
+						<p className="py-16 text-center text-xs text-muted-foreground">{t("No results.")}</p>
 					) : (
 						<CardGrid
 							cartas={results}
@@ -259,7 +257,7 @@ function Content({
 					{chosen
 						? `${chosen.printedName ?? chosen.name} · ${chosen.set.toUpperCase()} ${chosen.collectorNumber}`
 						: results
-							? t("{n} resultados", { n: results.length })
+							? t("{n} results", { n: results.length })
 							: ""}
 				</span>
 				{previous ? (
@@ -271,7 +269,7 @@ function Content({
 								onClick={() => substitute(true)}
 								disabled={!chosen || adding}
 							>
-								{t("Cambiar todas las copias")}
+								{t("Change all copies")}
 							</Button>
 						)}
 						<Button size="sm" onClick={() => substitute(false)} disabled={!chosen || adding}>
@@ -280,14 +278,14 @@ function Content({
 							) : (
 								<Icon icon="lucide:repeat-2" />
 							)}
-							{t("Cambiar")}
+							{t("Change")}
 						</Button>
 					</>
 				) : (
 					<>
 						{/* En móvil el pie va apilado: «Copias» y su campo, en una fila. */}
 						<div className="flex items-center justify-between gap-2 sm:contents">
-							<span className="text-xs">{t("Copias")}</span>
+							<span className="text-xs">{t("Copies")}</span>
 							<NumberField
 								valor={quantity}
 								onChange={(v) => setQuantity(Math.max(1, Math.round(v ?? 1)))}
@@ -303,7 +301,7 @@ function Content({
 							) : (
 								<Icon icon="lucide:plus" />
 							)}
-							{t("Añadir")}
+							{t("Add")}
 						</Button>
 					</>
 				)}

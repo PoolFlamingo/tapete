@@ -49,27 +49,27 @@ export type Badge = {
 /** Las marcas fijas de una carta del deck (`DeckCard.marca`), con su texto. */
 export const MARKS: Record<CardMarker, { nombre: string; insignia: string; ayuda: string }> = {
 	variante: {
-		nombre: markForTranslation("Variante de diseño"),
-		insignia: markForTranslation("VARIANTE"),
+		nombre: markForTranslation("Design variant"),
+		insignia: markForTranslation("VARIANT"),
 		ayuda: markForTranslation(
-			"Otra versión de una carta que ya está: se escogerá una. De sus copias solo cuenta una para el mazo.",
+			"Another version of a card that's already in: one will be chosen. Only one of its copies counts for the deck.",
 		),
 	},
 	opcional: {
-		nombre: markForTranslation("Opcional"),
-		insignia: markForTranslation("OPCIONAL"),
-		ayuda: markForTranslation("Puede ir o no: no cuenta para el mazo."),
+		nombre: markForTranslation("Optional"),
+		insignia: markForTranslation("OPTIONAL"),
+		ayuda: markForTranslation("It may or may not go in: it doesn't count for the deck."),
 	},
 	banquillo: {
-		nombre: markForTranslation("Banquillo"),
-		insignia: markForTranslation("BANQUILLO"),
-		ayuda: markForTranslation("Del banquillo (sideboard): no cuenta para el mazo."),
+		nombre: markForTranslation("Sideboard"),
+		insignia: markForTranslation("SIDEBOARD"),
+		ayuda: markForTranslation("From the sideboard: it doesn't count for the deck."),
 	},
 	copia: {
-		nombre: markForTranslation("Copia (hace de ficha)"),
-		insignia: markForTranslation("COPIA"),
+		nombre: markForTranslation("Copy (acts as a token)"),
+		insignia: markForTranslation("COPY"),
 		ayuda: markForTranslation(
-			"Una carta que hace de ficha (la copia de un Clone, un cambiaformas…): no cuenta para el mazo y en la mesa sale entre las fichas.",
+			"A card that acts as a token (the copy of a Clone, a shapeshifter…): it does not count for the deck and on the table it comes among the tokens.",
 		),
 	},
 };
@@ -90,12 +90,12 @@ function ownBadges(c: DeckCard): Badge[] {
 				? {
 						texto: "PROXY",
 						tono: "info",
-						ayuda: markForTranslation("Diseñada en la app, lista para imprimir"),
+						ayuda: markForTranslation("Designed in the app, ready to print"),
 					}
 				: {
-						texto: markForTranslation("BORRADOR"),
+						texto: markForTranslation("DRAFT"),
 						tono: "aviso",
-						ayuda: markForTranslation("Diseñada en la app, todavía en borrador"),
+						ayuda: markForTranslation("Designed in the app, still a draft"),
 					},
 		];
 	const out: Badge[] = [];
@@ -105,41 +105,41 @@ function ownBadges(c: DeckCard): Badge[] {
 				? {
 						texto: "CUSTOM ↔",
 						tono: "info",
-						ayuda: markForTranslation("Imagen propia vinculada a su carta de Scryfall"),
+						ayuda: markForTranslation("Custom image linked to its Scryfall card"),
 					}
 				: c.source.externa
 					? {
 							// Una ficha que Scryfall no tiene (Cockatrice): también vinculada.
 							texto: "CUSTOM ↔",
 							tono: "info",
-							ayuda: markForTranslation("Imagen propia vinculada a una ficha de Cockatrice"),
+							ayuda: markForTranslation("Own image linked to a Cockatrice token"),
 						}
-					: { texto: "CUSTOM", tono: "info", ayuda: markForTranslation("Imagen propia") },
+					: { texto: "CUSTOM", tono: "info", ayuda: markForTranslation("Custom image") },
 		);
 	if (c.meta.langFallback)
 		out.push({
 			texto: "↩ EN",
 			tono: "aviso",
-			ayuda: markForTranslation("No existe en el idioma pedido: se ha quedado en inglés"),
+			ayuda: markForTranslation("Not available in the requested language: kept in English"),
 		});
 	const st = c.meta.imageStatus;
 	if (st === "lowres")
 		out.push({
 			texto: "LOWRES",
 			tono: "aviso",
-			ayuda: markForTranslation("Scryfall solo tiene un escaneo de baja resolución"),
+			ayuda: markForTranslation("Scryfall only has a low-resolution scan"),
 		});
 	if (st === "placeholder")
 		out.push({
 			texto: "PLACEHOLDER",
 			tono: "error",
-			ayuda: markForTranslation("Scryfall aún no tiene la imagen real"),
+			ayuda: markForTranslation("Scryfall doesn't have the real image yet"),
 		});
 	if (st === "missing")
 		out.push({
 			texto: "MISSING",
 			tono: "error",
-			ayuda: markForTranslation("Scryfall no tiene imagen"),
+			ayuda: markForTranslation("Scryfall has no image"),
 		});
 	return out;
 }

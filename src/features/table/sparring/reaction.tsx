@@ -107,7 +107,7 @@ export function PendingReaction() {
 	if (!pending) return null;
 	const r = pending.reaccion;
 	const target =
-		r.objetivo[0] !== undefined ? (cards[r.objetivo[0]]?.origen?.nombre ?? t("una carta")) : "";
+		r.objetivo[0] !== undefined ? (cards[r.objetivo[0]]?.origen?.nombre ?? t("a card")) : "";
 	const creatures = battlefield.filter((c) => {
 		const v = cards[c];
 		return v && (v.bocaAbajo || v.origen?.info.esCriatura);
@@ -115,7 +115,7 @@ export function PendingReaction() {
 
 	const choice = (
 		<div className="flex flex-col gap-1.5">
-			<p className="font-medium">{t("Elige la criatura que sacrificas")}</p>
+			<p className="font-medium">{t("Choose the creature you sacrifice")}</p>
 			<ScrollArea viewportClassName={mobile ? "max-h-28" : "max-h-40"}>
 				<div className="flex flex-col gap-1 p-1">
 					{creatures.map((c) => (
@@ -126,13 +126,13 @@ export function PendingReaction() {
 							className="justify-start"
 							onClick={() => decide("aceptar", c)}
 						>
-							{cards[c]?.origen?.nombre ?? t("una carta")}
+							{cards[c]?.origen?.nombre ?? t("a card")}
 						</Button>
 					))}
 				</div>
 			</ScrollArea>
 			<Button size="sm" variant="ghost" onClick={() => setChoosing(false)}>
-				{t("Cancelar")} {!mobile && <ShortcutHint>Esc</ShortcutHint>}
+				{t("Cancel")} {!mobile && <ShortcutHint>Esc</ShortcutHint>}
 			</Button>
 		</div>
 	);
@@ -145,7 +145,7 @@ export function PendingReaction() {
 			<div
 				role="dialog"
 				aria-modal="false"
-				aria-label={t("Rival fantasma")}
+				aria-label={t("Ghost opponent")}
 				className={cn(
 					"absolute z-[8500] flex flex-col gap-1.5 rounded-xl border border-primary/50 bg-card/95 p-2 text-xs shadow-2xl backdrop-blur-md animate-in fade-in",
 					horizontal
@@ -158,7 +158,7 @@ export function PendingReaction() {
 					<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 						<div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-primary uppercase">
 							<Icon icon="game-icons:ghost" className="size-3.5" />
-							{t("Rival fantasma")}
+							{t("Ghost opponent")}
 						</div>
 						<h3 className="line-clamp-2 font-semibold">{title(r, target, t)}</h3>
 						<p className="truncate text-muted-foreground">
@@ -170,7 +170,7 @@ export function PendingReaction() {
 							onClick={() => setShowBase((v) => !v)}
 							className="self-start py-1 text-[10px] font-semibold text-primary uppercase"
 						>
-							{showBase ? t("Ocultar el porqué") : t("¿Por qué ahora?")}
+							{showBase ? t("Hide why") : t("Why now?")}
 						</button>
 					</div>
 				</div>
@@ -195,7 +195,7 @@ export function PendingReaction() {
 							className="h-auto min-w-0 flex-1 px-1.5 py-1 leading-tight whitespace-normal"
 							onClick={resolve}
 						>
-							{t("Resolverla")}
+							{t("Resolve it")}
 						</Button>
 						<Button
 							size="sm"
@@ -203,7 +203,7 @@ export function PendingReaction() {
 							className="h-auto min-w-0 flex-1 px-1.5 py-1 leading-tight whitespace-normal"
 							onClick={() => decide("teniaRespuesta")}
 						>
-							{t("Tengo respuesta")}
+							{t("I have an answer")}
 						</Button>
 						<Button
 							size="sm"
@@ -211,7 +211,7 @@ export function PendingReaction() {
 							className="h-auto min-w-0 flex-1 px-1.5 py-1 leading-tight whitespace-normal"
 							onClick={() => decide("noAplica")}
 						>
-							{t("No aplica")}
+							{t("Doesn't apply")}
 						</Button>
 					</div>
 				)}
@@ -223,12 +223,12 @@ export function PendingReaction() {
 		<div
 			role="dialog"
 			aria-modal="false"
-			aria-label={t("Rival fantasma")}
+			aria-label={t("Ghost opponent")}
 			className="absolute top-16 left-1/2 z-[8500] flex w-[22rem] -translate-x-1/2 flex-col gap-2.5 rounded-xl border border-primary/50 bg-card/95 p-3 text-xs shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95"
 		>
 			<div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
 				<Icon icon="game-icons:ghost" className="size-3.5" />
-				{t("Rival fantasma")}
+				{t("Ghost opponent")}
 			</div>
 			<h3 className="text-sm font-semibold">{title(r, target, t)}</h3>
 			<div className="flex items-start gap-2.5">
@@ -242,16 +242,14 @@ export function PendingReaction() {
 							</span>
 						)}
 					</p>
-					<h4 className="text-[10px] font-semibold text-primary uppercase">
-						{t("¿Por qué ahora?")}
-					</h4>
+					<h4 className="text-[10px] font-semibold text-primary uppercase">{t("Why now?")}</h4>
 					<p className="text-foreground/90">{why(r.porQue, t)}</p>
 					<button
 						type="button"
 						onClick={() => setShowBase((v) => !v)}
 						className="self-start text-[10px] font-semibold text-primary uppercase underline-offset-2 hover:underline"
 					>
-						{showBase ? t("Ocultar el porqué") : t("Ver el porqué")}
+						{showBase ? t("Hide why") : t("Show why")}
 					</button>
 				</div>
 			</div>
@@ -267,13 +265,13 @@ export function PendingReaction() {
 			) : (
 				<div className="flex flex-col gap-1.5">
 					<Button size="sm" onClick={resolve}>
-						{t("Resolverla")} <ShortcutHint>{t("Intro")}</ShortcutHint>
+						{t("Resolve it")} <ShortcutHint>{t("Enter")}</ShortcutHint>
 					</Button>
 					<Button size="sm" variant="outline" onClick={() => decide("teniaRespuesta")}>
-						{t("Tengo respuesta")} <ShortcutHint>A</ShortcutHint>
+						{t("I have an answer")} <ShortcutHint>A</ShortcutHint>
 					</Button>
 					<Button size="sm" variant="ghost" onClick={() => decide("noAplica")}>
-						{t("No aplica")} <ShortcutHint>Esc</ShortcutHint>
+						{t("Doesn't apply")} <ShortcutHint>Esc</ShortcutHint>
 					</Button>
 				</div>
 			)}

@@ -68,22 +68,22 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 	const { n, conEquipos: withTeams, config, cambiar: change } = useBoardLayout();
 	if (n < 2) return null;
 	const label: Record<BoardLayoutMode, string> = {
-		unico: t("Un solo tablero"),
-		dividido: t("Dos tableros"),
-		foco: t("Uno grande y los demás en miniatura"),
-		rejilla: t("Todos iguales"),
-		equipos: t("Por equipos"),
-		movil: t("Un solo tablero"),
+		unico: t("A single board"),
+		dividido: t("Two boards"),
+		foco: t("One large, the rest as thumbnails"),
+		rejilla: t("All the same size"),
+		equipos: t("By teams"),
+		movil: t("A single board"),
 	};
 	const icon = ICONS[config.modo];
 	return (
 		<DropdownMenu>
-			<WithTooltip content={t("Disposición de los tableros")}>
+			<WithTooltip content={t("Board layout")}>
 				<DropdownMenuTrigger asChild>
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Disposición de los tableros")}
+						aria-label={t("Board layout")}
 						className={className}
 					>
 						<Icon icon={icon} className="size-4" />
@@ -91,7 +91,7 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 				</DropdownMenuTrigger>
 			</WithTooltip>
 			<DropdownMenuContent align="center" className="z-[9000] w-72">
-				<DropdownMenuLabel>{t("Disposición de los tableros")}</DropdownMenuLabel>
+				<DropdownMenuLabel>{t("Board layout")}</DropdownMenuLabel>
 				<DropdownMenuRadioGroup
 					value={config.modo}
 					onValueChange={(v) => change({ modo: v as BoardLayoutMode })}
@@ -105,14 +105,14 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 				{config.modo === "foco" && (
 					<>
 						<DropdownMenuSeparator />
-						<DropdownMenuLabel>{t("Tira de miniaturas")}</DropdownMenuLabel>
+						<DropdownMenuLabel>{t("Thumbnail strip")}</DropdownMenuLabel>
 						<DropdownMenuRadioGroup
 							value={config.tira}
 							onValueChange={(v) => change({ tira: v as StripSide })}
 						>
-							<DropdownMenuRadioItem value="arriba">{t("Arriba")}</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="derecha">{t("A la derecha")}</DropdownMenuRadioItem>
-							<DropdownMenuRadioItem value="abajo">{t("Abajo")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="arriba">{t("Top")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="derecha">{t("On the right")}</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="abajo">{t("Bottom")}</DropdownMenuRadioItem>
 						</DropdownMenuRadioGroup>
 					</>
 				)}
@@ -123,11 +123,9 @@ export function BoardLayoutSelector({ className }: { className?: string }) {
 							value={config.vertical ? "lado" : "encima"}
 							onValueChange={(v) => change({ vertical: v === "lado" })}
 						>
-							<DropdownMenuRadioItem value="lado">
-								{t("Uno al lado del otro")}
-							</DropdownMenuRadioItem>
+							<DropdownMenuRadioItem value="lado">{t("Side by side")}</DropdownMenuRadioItem>
 							<DropdownMenuRadioItem value="encima">
-								{t("Uno encima del otro")}
+								{t("One above the other")}
 							</DropdownMenuRadioItem>
 						</DropdownMenuRadioGroup>
 					</>

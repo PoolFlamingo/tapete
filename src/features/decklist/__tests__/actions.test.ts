@@ -156,8 +156,8 @@ describe("resolver", () => {
 		expect(useJob.getState().actual?.tipo).toBe("resolver");
 		await r;
 		unlisten();
-		expect(phases).toContain("Buscando cartas…");
-		expect(phases).toContain("Descargando imágenes…");
+		expect(phases).toContain("Looking up cards…");
+		expect(phases).toContain("Downloading images…");
 		expect(useJob.getState().actual).toBeNull();
 	});
 
@@ -191,7 +191,7 @@ describe("cargarLista", () => {
 	it("una lista sin cartas lo dice y no resuelve nada", async () => {
 		rust({ parse_decklist: () => list(0) });
 		await expect(loadList("// nada", "reemplazar", t)).resolves.toBeNull();
-		expect(latest()).toBe("La lista no tiene cartas");
+		expect(latest()).toBe("The list has no cards");
 		expect(vi.mocked(call).mock.calls.map((c) => c[0])).toEqual(["parse_decklist"]);
 	});
 
@@ -204,7 +204,7 @@ describe("cargarLista", () => {
 		await expect(loadList("2 Sol Ring", "reemplazar", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["a", "b"]);
 		expect(useUi.getState().seleccion).toEqual([]);
-		expect(latest()).toBe("2 cartas cargadas");
+		expect(latest()).toBe("2 cards loaded");
 		// Se deshace de una vez.
 		useDeck.getState().deshacer();
 		expect(ids()).toEqual(["x", "y"]);
@@ -214,19 +214,19 @@ describe("cargarLista", () => {
 		rust({ parse_decklist: () => list(1), fin: { result: result([makeCard("a")]), error: null } });
 		await loadList("Sol Ring", "anadir", t);
 		expect(ids()).toEqual(["x", "y", "a"]);
-		expect(latest()).toBe("1 cartas añadidas");
+		expect(latest()).toBe("1 cards added");
 	});
 
 	it("avisa de las no encontradas (cinco nombres y el resto contado)", async () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
 		rust({ parse_decklist: () => list(8), fin: { result: result([], names), error: null } });
-		await expect(loadList("…", "anadir", t)).resolves.toBe("Sin encontrar: A, B, C, D, E (+2)");
+		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
 	});
 
 	it("con cinco no encontradas exactas no pone el «+»", async () => {
 		const names = ["A", "B", "C", "D", "E"];
 		rust({ parse_decklist: () => list(5), fin: { result: result([], names), error: null } });
-		await expect(loadList("…", "anadir", t)).resolves.toBe("Sin encontrar: A, B, C, D, E");
+		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E");
 	});
 
 	it("cancelada no cambia nada", async () => {
@@ -236,7 +236,7 @@ describe("cargarLista", () => {
 		});
 		await expect(loadList("Sol Ring", "reemplazar", t)).resolves.toBeNull();
 		expect(ids()).toEqual(["x", "y"]);
-		expect(latest()).toBe("Cancelado: no se ha cambiado nada");
+		expect(latest()).toBe("Cancelled: nothing was changed");
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 });
@@ -248,7 +248,7 @@ describe("reaplicarIdioma", () => {
 			makeCard("p", "P", { source: { kind: "custom" } }),
 		]);
 		await expect(reapplyLanguage(t)).resolves.toBeNull();
-		expect(latest()).toBe("No hay cartas de Scryfall sin fijar");
+		expect(latest()).toBe("There are no unlocked Scryfall cards");
 		expect(call).not.toHaveBeenCalled();
 	});
 
@@ -276,7 +276,7 @@ describe("reaplicarIdioma", () => {
 			["b", "Dos"],
 			["c", "Tres ES"],
 		]);
-		expect(latest()).toBe("Idioma reaplicado a 2 cartas");
+		expect(latest()).toBe("Language reapplied to 2 cards");
 	});
 
 	it("cancelado no toca nada", async () => {
@@ -340,7 +340,7 @@ describe("imágenes propias y reversos", () => {
 		expect(cs.map((c) => c.meta.name)).toEqual(["x", "Mi Carta.final", "otra", "y"]);
 		expect(cs[1].source).toEqual({ kind: "custom" });
 		expect(cs[1].front).toEqual(img("0"));
-		expect(latest()).toBe("2 imágenes propias añadidas");
+		expect(latest()).toBe("2 custom images added");
 	});
 
 	it("anadirPropias sin rutas no recuerda nada", async () => {
@@ -358,7 +358,7 @@ describe("imágenes propias y reversos", () => {
 		rust({ blob_import_files: () => [img("c")] });
 		await uploadCustomCards(t);
 		expect(useDeck.getState().deck?.cards.at(-1)?.meta.name).toBe("uno");
-		expect(latest()).toBe("1 imágenes propias añadidas");
+		expect(latest()).toBe("1 custom images added");
 	});
 
 	it("subirReverso: la primera imagen pasa a ser el reverso del deck", async () => {
@@ -366,7 +366,7 @@ describe("imágenes propias y reversos", () => {
 		rust({ blob_import_files: () => [img("d")] });
 		await uploadCardBack(t);
 		expect(useDeck.getState().deck?.defaultBack).toEqual(img("d"));
-		expect(latest()).toBe("Reverso del deck cambiado");
+		expect(latest()).toBe("Deck back changed");
 	});
 
 	it("subirReverso: si el almacén no devuelve imagen, no cambia nada", async () => {
@@ -381,7 +381,7 @@ describe("imágenes propias y reversos", () => {
 		rust({ blob_generic_back: () => img("g") });
 		await genericCardBack(t);
 		expect(useDeck.getState().deck?.defaultBack).toEqual(img("g"));
-		expect(latest()).toBe("Reverso genérico restablecido");
+		expect(latest()).toBe("Generic back restored");
 		useDeck.getState().deshacer();
 		expect(useDeck.getState().deck?.defaultBack).toBeNull();
 	});

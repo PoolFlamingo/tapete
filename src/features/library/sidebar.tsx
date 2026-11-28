@@ -57,7 +57,7 @@ function SidebarSheet(actions: Actions) {
 	const isOpen = useMobileSidebar((s) => s.abierto);
 	const update = useMobileSidebar((s) => s.poner);
 	return (
-		<MenuSheet abierta={isOpen} onCerrar={() => update(false)} titulo={t("Etiquetas")} sinRelleno>
+		<MenuSheet abierta={isOpen} onCerrar={() => update(false)} titulo={t("Tags")} sinRelleno>
 			<SidebarContent {...actions} alElegir={() => update(false)} />
 		</MenuSheet>
 	);
@@ -97,7 +97,7 @@ function SidebarContent({
 			<SidebarEntry
 				activa={none}
 				icono={<Icon icon="lucide:layers" className="size-3.5" />}
-				texto={t("Todos los decks")}
+				texto={t("All decks")}
 				cuenta={decks.length}
 				onClick={() => {
 					updateFilters({ favoritos: false, sinEtiqueta: false, etiquetas: [] });
@@ -107,7 +107,7 @@ function SidebarContent({
 			<SidebarEntry
 				activa={f.favoritos}
 				icono={<Icon icon="lucide:star" className="size-3.5" />}
-				texto={t("Favoritos")}
+				texto={t("Favourites")}
 				cuenta={n.favoritos}
 				onClick={() => {
 					updateFilters({ favoritos: !f.favoritos });
@@ -117,15 +117,10 @@ function SidebarContent({
 
 			<div className="mt-3 flex items-center gap-1 px-2 pb-1">
 				<span className="flex-1 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
-					{t("Etiquetas")}
+					{t("Tags")}
 				</span>
-				<WithTooltip content={t("Nueva etiqueta")}>
-					<Button
-						size="icon-xs"
-						variant="ghost"
-						onClick={onNewTag}
-						aria-label={t("Nueva etiqueta")}
-					>
+				<WithTooltip content={t("New tag")}>
+					<Button size="icon-xs" variant="ghost" onClick={onNewTag} aria-label={t("New tag")}>
 						<Icon icon="lucide:plus" />
 					</Button>
 				</WithTooltip>
@@ -137,7 +132,7 @@ function SidebarContent({
 					className="mx-1 flex flex-col items-center gap-1.5 rounded-lg border border-dashed p-3 text-center text-[11px] text-muted-foreground hover:bg-accent/50"
 				>
 					<Icon icon="lucide:tags" className="size-4" />
-					{t("Crea etiquetas para ordenar tus decks por formato, idioma, estado…")}
+					{t("Create tags to sort your decks by format, language, status…")}
 				</button>
 			) : (
 				tags.map((tag) => (
@@ -156,7 +151,7 @@ function SidebarContent({
 				<SidebarEntry
 					activa={f.sinEtiqueta}
 					icono={<Icon icon="lucide:tag" className="size-3.5 opacity-50" />}
-					texto={t("Sin etiqueta")}
+					texto={t("Untagged")}
 					cuenta={n.sinEtiqueta}
 					onClick={() => {
 						updateFilters({ sinEtiqueta: !f.sinEtiqueta, etiquetas: [] });
@@ -167,7 +162,7 @@ function SidebarContent({
 			{f.etiquetas.length > 1 && (
 				<div className="mt-2 flex flex-col gap-1.5 rounded-lg border bg-card p-2">
 					<span className="text-[10px] text-muted-foreground">
-						{t("Con {n} etiquetas elegidas, enseñar los que tengan:", {
+						{t("With {n} tags selected, show decks that have:", {
 							n: f.etiquetas.length,
 						})}
 					</span>
@@ -180,17 +175,17 @@ function SidebarContent({
 						className="w-full"
 					>
 						<ToggleGroupItem value="alguna" className="flex-1 text-[11px]">
-							{t("Alguna")}
+							{t("Any")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="todas" className="flex-1 text-[11px]">
-							{t("Todas")}
+							{t("All")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</div>
 			)}
 			{tags.length > 0 && f.etiquetas.length <= 1 && (
 				<p className="px-2 pt-2 text-[10px] leading-snug text-muted-foreground">
-					{touch ? t("Toca varias para combinarlas.") : t("Ctrl + clic para elegir varias.")}
+					{touch ? t("Tap several to combine them.") : t("Ctrl + click to pick several.")}
 				</p>
 			)}
 		</div>
@@ -275,7 +270,7 @@ function TagRow({
 						size="icon-xs"
 						variant="ghost"
 						className="mr-0.5 hidden group-hover:inline-flex data-[state=open]:inline-flex [[data-tactil]_&]:inline-flex"
-						aria-label={t("Más acciones")}
+						aria-label={t("More actions")}
 					>
 						<Icon icon="lucide:more-horizontal" />
 					</Button>
@@ -283,12 +278,12 @@ function TagRow({
 				<DropdownMenuContent align="start" className="text-xs">
 					<DropdownMenuItem onSelect={onEdit}>
 						<Icon icon="lucide:pencil" />
-						{t("Renombrar")}
+						{t("Rename")}
 					</DropdownMenuItem>
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger>
 							<Icon icon="lucide:palette" />
-							{t("Color")}
+							{t("Colour")}
 						</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent className="text-xs">
 							{TAG_COLOR_IDS.map((c) => (
@@ -302,7 +297,7 @@ function TagRow({
 					<DropdownMenuSeparator />
 					<DropdownMenuItem variant="destructive" onSelect={onRemove}>
 						<Icon icon="lucide:trash-2" />
-						{t("Eliminar etiqueta")}
+						{t("Delete tag")}
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

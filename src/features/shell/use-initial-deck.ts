@@ -20,7 +20,7 @@ export function useInitialDeck(): unknown {
 		const stopDesigns = useDeck.subscribe((s, before) => {
 			if (s.deck && s.deck.id !== before.deck?.id) void rebuildThumbnails();
 		});
-		openInitialDeck(t("Deck sin título")).catch(setError);
+		openInitialDeck(t("Untitled deck")).catch(setError);
 		return () => {
 			stop();
 			stopPlan();

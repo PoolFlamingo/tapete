@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "Cu prietenii…",
-	"Expulsar": "Dă afară",
-	"{ms} ms · directo": "{ms} ms · direct",
-	"{ms} ms · por relé": "{ms} ms · prin releu",
-	"Empezar": "Începe",
-	"El servidor no ha reconocido esta instalación.": "Serverul nu a recunoscut această instalare.",
-	"El servidor no ha entendido la petición.": "Serverul nu a înțeles cererea."
+	"With friends…": "Cu prietenii…",
+	"Kick##player": "Dă afară",
+	"{ms} ms · direct": "{ms} ms · direct",
+	"{ms} ms · via relay": "{ms} ms · prin releu",
+	"Start": "Începe",
+	"The server didn't recognise this installation.": "Serverul nu a recunoscut această instalare.",
+	"The server didn't understand the request.": "Serverul nu a înțeles cererea."
 }

@@ -44,38 +44,41 @@ export function warningText(a: ListWarning, t: T): string {
 	switch (a.tipo) {
 		case "tamano":
 			return a.hasta === null
-				? t("Lleva {n} cartas y el formato pide al menos {desde}.", { n: a.hay, desde: a.desde })
+				? t("It has {n} cards and the format requires at least {desde}.", {
+						n: a.hay,
+						desde: a.desde,
+					})
 				: a.hasta === a.desde
-					? t("Lleva {n} cartas y el formato pide {desde}.", { n: a.hay, desde: a.desde })
-					: t("Lleva {n} cartas y el formato pide de {desde} a {hasta}.", {
+					? t("It has {n} cards and the format requires {desde}.", { n: a.hay, desde: a.desde })
+					: t("It has {n} cards and the format requires {desde} to {hasta}.", {
 							n: a.hay,
 							desde: a.desde,
 							hasta: a.hasta,
 						});
 		case "sinComandante":
-			return t("Falta el comandante.");
+			return t("The commander is missing.");
 		case "demasiadosComandantes":
-			return t("Como mucho, dos comandantes.");
+			return t("At most two commanders.");
 		case "noPuedeSerComandante":
-			return t("{carta} no puede ser comandante.", { carta: a.nombre });
+			return t("{carta} can't be a commander.", { carta: a.nombre });
 		case "sinPareja":
-			return t("Dos comandantes solo con compañero o trasfondo.");
+			return t("Two commanders only with Partner or a Background.");
 		case "repetida":
 			return t(
-				"{carta} va {veces} veces. Si son copias que hacen de ficha, márcalas en el deck (clic derecho › Marca › Copia).",
+				"{carta} appears {veces} times. If they are copies that act as tokens, mark them in the deck (right click › Mark › Copy).",
 				{ carta: a.nombre, veces: a.veces },
 			);
 		case "fueraDeIdentidad":
-			return t("{carta} se sale de la identidad de color del comandante.", { carta: a.nombre });
+			return t("{carta} is outside the commander's color identity.", { carta: a.nombre });
 		case "yaNoEstan":
-			return t("{n} cartas de la lista ya no están en el deck.", { n: a.n });
+			return t("{n} cards in the list are no longer in the deck.", { n: a.n });
 	}
 }
 
 const MARKS: Record<string, string> = {
-	variante: "Variante",
-	opcional: "Opcional",
-	banquillo: "Banquillo",
+	variante: "Variant",
+	opcional: "Optional",
+	banquillo: "Sideboard",
 };
 
 /**
@@ -286,7 +289,7 @@ export function GameListDialog({
 		<div className="grid content-start justify-center gap-x-1.5 gap-y-2 p-1" style={gridStyle}>
 			{candidates.length === 0 && (
 				<p className="col-span-full text-[11px] text-muted-foreground">
-					{t("Ninguna carta del deck puede ser comandante.")}
+					{t("No card in the deck can be a commander.")}
 				</p>
 			)}
 			{candidates.map((c) =>
@@ -319,7 +322,7 @@ export function GameListDialog({
 									size="icon"
 									variant="outline"
 									className="size-5"
-									aria-label={t("Una menos")}
+									aria-label={t("One fewer")}
 									onClick={() => setChoice((e) => withCopies(e, copies, picked - 1))}
 								>
 									−
@@ -331,7 +334,7 @@ export function GameListDialog({
 									size="icon"
 									variant="outline"
 									className="size-5"
-									aria-label={t("Una más")}
+									aria-label={t("One more")}
 									onClick={() => setChoice((e) => withCopies(e, copies, picked + 1))}
 								>
 									+
@@ -349,9 +352,7 @@ export function GameListDialog({
 				);
 			})}
 			{groups.length === 0 && (
-				<p className="col-span-full p-4 text-xs text-muted-foreground">
-					{t("Ninguna carta coincide.")}
-				</p>
+				<p className="col-span-full p-4 text-xs text-muted-foreground">{t("No card matches.")}</p>
 			)}
 		</div>
 	);
@@ -380,10 +381,10 @@ export function GameListDialog({
 					: "bg-primary/15 text-primary",
 			)}
 		>
-			{requiredCount !== null ? `${n} / ${requiredCount}` : t("{n} cartas", { n })}
+			{requiredCount !== null ? `${n} / ${requiredCount}` : t("{n} cards", { n })}
 		</span>
 	);
-	const blockingText = t("Se puede guardar a medias, pero así no deja empezar la partida.");
+	const blockingText = t("You can save it unfinished, but then it won't let you start the game.");
 	const saveButton = (
 		<Button
 			className={cn(mobile && "min-w-0 flex-1")}
@@ -395,7 +396,7 @@ export function GameListDialog({
 			) : (
 				<Icon icon="lucide:check" className="size-4" />
 			)}
-			{t("Guardar")}
+			{t("Save")}
 		</Button>
 	);
 	const cancelButton = (
@@ -405,25 +406,25 @@ export function GameListDialog({
 			onClick={onClose}
 			disabled={saving}
 		>
-			{t("Cancelar")}
+			{t("Cancel")}
 		</Button>
 	);
 	const header = (
 		<DialogHeader>
-			<DialogTitle>
-				{list ? t("Editar la lista para jugar") : t("Nueva lista para jugar")}
-			</DialogTitle>
+			<DialogTitle>{list ? t("Edit game list") : t("New game list")}</DialogTitle>
 			<DialogDescription className={cn(mobile && "sr-only")}>
 				{commander
-					? t("Elige el comandante (la variante que quieras) y 99 cartas más. El deck no cambia.")
-					: t("Elige las cartas que se juegan. El deck no cambia.")}
+					? t(
+							"Choose the commander (whichever variant you like) and 99 more cards. The deck doesn't change.",
+						)
+					: t("Choose the cards you play with. The deck doesn't change.")}
 			</DialogDescription>
 		</DialogHeader>
 	);
 	const reading = (
 		<div className="flex flex-1 items-center justify-center gap-2 text-xs text-muted-foreground">
 			<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-			{t("Leyendo las cartas del deck…")}
+			{t("Reading the deck's cards…")}
 		</div>
 	);
 
@@ -438,7 +439,7 @@ export function GameListDialog({
 						size="icon"
 						variant="outline"
 						className="shrink-0"
-						aria-label={t("Borrar")}
+						aria-label={t("Delete")}
 						onClick={() => void toDelete()}
 						disabled={saving}
 					>
@@ -460,7 +461,7 @@ export function GameListDialog({
 				onClick={() => setShowWarnings(true)}
 			>
 				<Icon icon="lucide:alert-triangle" className="size-4" />
-				{t("Avisos")} ({warnings.length})
+				{t("Warnings")} ({warnings.length})
 			</Button>
 		);
 		const controls = all && (
@@ -468,8 +469,8 @@ export function GameListDialog({
 				<Input
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					placeholder={t("Nombre de la lista")}
-					aria-label={t("Nombre de la lista")}
+					placeholder={t("List name")}
+					aria-label={t("List name")}
 					maxLength={60}
 					className="h-10 w-full shrink-0 text-sm"
 				/>
@@ -482,28 +483,28 @@ export function GameListDialog({
 						<Input
 							value={filter}
 							onChange={(e) => setFilter(e.target.value)}
-							placeholder={t("Nombre o tipo…")}
+							placeholder={t("Name or type…")}
 							className="h-10 pl-8 text-sm"
 						/>
 					</div>
 					<Button
 						size="icon-sm"
 						variant={onlyChosen ? "secondary" : "ghost"}
-						aria-label={t("Solo las elegidas")}
+						aria-label={t("Chosen only")}
 						aria-pressed={onlyChosen}
 						onClick={() => setOnlyChosen((v) => !v)}
 					>
 						<Icon icon="lucide:list-checks" />
 					</Button>
-					<MenuButton etiqueta={t("Más acciones")} titulo={t("Lista para jugar")}>
+					<MenuButton etiqueta={t("More actions")} titulo={t("Game list")}>
 						<MenuRow
 							icono="lucide:list-restart"
-							texto={t("Las del deck")}
+							texto={t("As in the deck")}
 							onClick={() => setChoice(defaultChoice(all))}
 						/>
 						<MenuRow
 							icono="lucide:eraser"
-							texto={t("Ninguna")}
+							texto={t("None##feminine")}
 							onClick={() => setChoice({ comandantes: [], cartas: [] })}
 						/>
 					</MenuButton>
@@ -530,10 +531,10 @@ export function GameListDialog({
 						>
 							<ToggleGroupItem value="comandante" className="min-w-0 flex-1 gap-1 px-1 text-xs">
 								<Icon icon="game-icons:crown" className="size-3.5" />
-								<span className="truncate">{t("Comandante")}</span>
+								<span className="truncate">{t("Commander##card")}</span>
 							</ToggleGroupItem>
 							<ToggleGroupItem value="cartas" className="min-w-0 flex-1 px-1 text-xs">
-								<span className="truncate">{t("Cartas")}</span>
+								<span className="truncate">{t("Cards")}</span>
 							</ToggleGroupItem>
 						</ToggleGroup>
 					)}
@@ -577,7 +578,7 @@ export function GameListDialog({
 					<MenuSheet
 						abierta={showWarnings && warnings.length > 0}
 						onCerrar={() => setShowWarnings(false)}
-						titulo={t("Avisos")}
+						titulo={t("Warnings")}
 					>
 						{warningList}
 						{blocked && <p className="text-xs text-muted-foreground">{blockingText}</p>}
@@ -603,7 +604,7 @@ export function GameListDialog({
 							<Input
 								value={name}
 								onChange={(e) => setName(e.target.value)}
-								placeholder={t("Nombre de la lista")}
+								placeholder={t("List name")}
 								maxLength={60}
 								className="h-8 w-64 text-xs"
 							/>
@@ -616,23 +617,23 @@ export function GameListDialog({
 								<Input
 									value={filter}
 									onChange={(e) => setFilter(e.target.value)}
-									placeholder={t("Nombre o tipo…")}
+									placeholder={t("Name or type…")}
 									className="h-8 w-52 pl-7 text-xs"
 								/>
 							</div>
 							<label className="flex items-center gap-1.5 text-xs">
 								<Switch checked={onlyChosen} onCheckedChange={setOnlyChosen} />
-								{t("Solo las elegidas")}
+								{t("Chosen only")}
 							</label>
 							<Button size="sm" variant="outline" onClick={() => setChoice(defaultChoice(all))}>
-								{t("Las del deck")}
+								{t("As in the deck")}
 							</Button>
 							<Button
 								size="sm"
 								variant="outline"
 								onClick={() => setChoice({ comandantes: [], cartas: [] })}
 							>
-								{t("Ninguna")}
+								{t("None##feminine")}
 							</Button>
 						</div>
 						<div className="flex min-h-0 flex-1 gap-2.5">
@@ -640,7 +641,7 @@ export function GameListDialog({
 								<section className="flex w-56 shrink-0 flex-col gap-1.5 rounded-lg border p-2">
 									<h4 className="flex items-center gap-1.5 text-xs font-semibold">
 										<Icon icon="game-icons:crown" className="size-3.5 text-amber-500" />
-										{t("Comandante")}
+										{t("Commander##card")}
 									</h4>
 									<ScrollArea className="min-h-0 flex-1">{commanderGrid}</ScrollArea>
 								</section>
@@ -659,7 +660,7 @@ export function GameListDialog({
 					{list && (
 						<Button variant="outline" onClick={() => void toDelete()} disabled={saving}>
 							<Icon icon="lucide:trash-2" className="size-4" />
-							{t("Borrar")}
+							{t("Delete")}
 						</Button>
 					)}
 					{cancelButton}

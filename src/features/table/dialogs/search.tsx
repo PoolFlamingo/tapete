@@ -75,13 +75,13 @@ export function topAfterTaking(top: CardId[], id: CardId, zone: Zone): CardId[] 
 }
 
 const TYPES: { tipo: SearchFilter["tipo"]; nombre: string }[] = [
-	{ tipo: "todo", nombre: "Todo" },
-	{ tipo: "tierra", nombre: "Tierras" },
-	{ tipo: "noTierra", nombre: "No tierras" },
-	{ tipo: "criatura", nombre: "Criaturas" },
-	{ tipo: "instantaneo", nombre: "Instantáneos y conjuros" },
-	{ tipo: "artefacto", nombre: "Artefactos" },
-	{ tipo: "encantamiento", nombre: "Encantamientos" },
+	{ tipo: "todo", nombre: markForTranslation("All") },
+	{ tipo: "tierra", nombre: markForTranslation("Lands") },
+	{ tipo: "noTierra", nombre: markForTranslation("Nonland") },
+	{ tipo: "criatura", nombre: markForTranslation("Creatures") },
+	{ tipo: "instantaneo", nombre: markForTranslation("Instants and sorceries") },
+	{ tipo: "artefacto", nombre: markForTranslation("Artifacts") },
+	{ tipo: "encantamiento", nombre: markForTranslation("Enchantments") },
 ];
 
 const FILTER_COLORS: SearchFilter["color"][] = ["", "W", "U", "B", "R", "G", "C"];
@@ -135,7 +135,7 @@ function CardGrid({
 						autoFocus
 						value={f.texto}
 						onChange={(e) => setF({ ...f, texto: e.target.value })}
-						placeholder={t("Nombre o tipo…")}
+						placeholder={t("Name or type…")}
 						className="h-7 w-48 pl-7 text-xs"
 					/>
 				</div>
@@ -169,14 +169,14 @@ function CardGrid({
 						<>
 							<div className="flex w-full items-center gap-2 text-[11px] text-muted-foreground">
 								<span className="h-px flex-1 bg-border" />
-								{t("Antes")}
+								{t("Earlier")}
 								<span className="h-px flex-1 bg-border" />
 							</div>
 							{renderList(before)}
 						</>
 					)}
 					{visibleItems.length === 0 && (
-						<p className="p-4 text-xs text-muted-foreground">{t("Ninguna carta coincide.")}</p>
+						<p className="p-4 text-xs text-muted-foreground">{t("No card matches.")}</p>
 					)}
 				</div>
 			</ScrollArea>
@@ -245,27 +245,27 @@ export function SearchDialog({
 		<Dialog open onOpenChange={(o) => !o && close(false)}>
 			<AdaptiveDialog className="sm:max-w-5xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Biblioteca")}</DialogTitle>
-					<DialogDescription>{t("{n} cartas", { n: cards.length })}</DialogDescription>
+					<DialogTitle>{t("Library")}</DialogTitle>
+					<DialogDescription>{t("{n} cards", { n: cards.length })}</DialogDescription>
 				</DialogHeader>
 				<CardGrid
 					cartas={cards}
 					filtroInicial={filter === "tierra" ? "tierra" : "todo"}
 					acciones={(c) => (
 						<>
-							<CardButton ayuda={t("Mano")} onClick={() => takeOut(c.id, "mano")}>
+							<CardButton ayuda={t("Hand")} onClick={() => takeOut(c.id, "mano")}>
 								<Icon icon="lucide:hand" className="size-3" />
 							</CardButton>
-							<CardButton ayuda={t("Campo")} onClick={() => takeOut(c.id, "campo")}>
+							<CardButton ayuda={t("Battlefield")} onClick={() => takeOut(c.id, "campo")}>
 								<Icon icon="lucide:layout-grid" className="size-3" />
 							</CardButton>
 							<CardButton
-								ayuda={t("Arriba")}
+								ayuda={t("Top")}
 								onClick={() => takeOut(c.id, "biblioteca", positions.arriba)}
 							>
 								<Icon icon="lucide:arrow-up-to-line" className="size-3" />
 							</CardButton>
-							<CardButton ayuda={t("Cementerio")} onClick={() => takeOut(c.id, "cementerio")}>
+							<CardButton ayuda={t("Graveyard")} onClick={() => takeOut(c.id, "cementerio")}>
 								<Icon icon="game-icons:tombstone" className="size-3" />
 							</CardButton>
 						</>
@@ -273,15 +273,15 @@ export function SearchDialog({
 				/>
 				{top.length > 0 && (
 					<p className="text-xs text-muted-foreground">
-						{t("Al barajar, las cartas que has puesto arriba vuelven a quedar arriba.")}
+						{t("When shuffling, the cards you put on top go back on top.")}
 					</p>
 				)}
 				<DialogFooter>
 					<Button variant="outline" onClick={() => close(false)}>
-						{t("Cerrar sin barajar")}
+						{t("Close without shuffling")}
 					</Button>
 					<Button onClick={() => close(true)} variant={takenOut ? "default" : "secondary"}>
-						{t("Barajar y cerrar")}
+						{t("Shuffle and close")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -290,10 +290,10 @@ export function SearchDialog({
 }
 
 const ZONE_NAMES: Partial<Record<Zone, string>> = {
-	cementerio: markForTranslation("Cementerio"),
-	exilio: markForTranslation("Exilio"),
-	mando: markForTranslation("Mando"),
-	banquillo: markForTranslation("Banquillo"),
+	cementerio: markForTranslation("Graveyard"),
+	exilio: markForTranslation("Exile"),
+	mando: markForTranslation("Command zone"),
+	banquillo: markForTranslation("Sideboard"),
 };
 
 /** Ver el cementerio, el exilio, el mando o el banquillo, con el separador «Antes». */
@@ -331,10 +331,10 @@ export function ZoneDialog({ jugador: player, zona: zone }: { jugador: PlayerId;
 			<AdaptiveDialog className="sm:max-w-5xl" cambiosSinGuardar={false}>
 				<DialogHeader>
 					<DialogTitle>
-						{ZONE_NAMES[which] ? t(ZONE_NAMES[which]) : t("Zona")}
+						{ZONE_NAMES[which] ? t(ZONE_NAMES[which]) : t("Zone")}
 						{list.length > 1 && ` · ${players[from]?.nombre ?? ""}`}
 					</DialogTitle>
-					<DialogDescription>{t("{n} cartas", { n: cards.length })}</DialogDescription>
+					<DialogDescription>{t("{n} cards", { n: cards.length })}</DialogDescription>
 				</DialogHeader>
 				{showTabs && (
 					<div className="flex flex-wrap items-center gap-1.5">
@@ -374,23 +374,26 @@ export function ZoneDialog({ jugador: player, zona: zone }: { jugador: PlayerId;
 					separadorAntes={which === "cementerio" || which === "exilio" ? round : undefined}
 					acciones={(c) => (
 						<>
-							<CardButton ayuda={t("Mano")} onClick={() => a(c.id, "mano")}>
+							<CardButton ayuda={t("Hand")} onClick={() => a(c.id, "mano")}>
 								<Icon icon="lucide:hand" className="size-3" />
 							</CardButton>
-							<CardButton ayuda={t("Campo")} onClick={() => a(c.id, "campo")}>
+							<CardButton ayuda={t("Battlefield")} onClick={() => a(c.id, "campo")}>
 								<Icon icon="lucide:layout-grid" className="size-3" />
 							</CardButton>
 							{which !== "cementerio" && (
-								<CardButton ayuda={t("Cementerio")} onClick={() => a(c.id, "cementerio")}>
+								<CardButton ayuda={t("Graveyard")} onClick={() => a(c.id, "cementerio")}>
 									<Icon icon="game-icons:tombstone" className="size-3" />
 								</CardButton>
 							)}
 							{which !== "exilio" && (
-								<CardButton ayuda={t("Exilio")} onClick={() => a(c.id, "exilio")}>
+								<CardButton ayuda={t("Exile")} onClick={() => a(c.id, "exilio")}>
 									<Icon icon="lucide:trash-2" className="size-3" />
 								</CardButton>
 							)}
-							<CardButton ayuda={t("Abajo")} onClick={() => a(c.id, "biblioteca", positions.abajo)}>
+							<CardButton
+								ayuda={t("Bottom")}
+								onClick={() => a(c.id, "biblioteca", positions.abajo)}
+							>
 								<Icon icon="lucide:arrow-down-to-line" className="size-3" />
 							</CardButton>
 						</>

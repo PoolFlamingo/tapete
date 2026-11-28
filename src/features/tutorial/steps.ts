@@ -15,352 +15,352 @@ export type Step = BaseStep;
 export const STEPS: Record<View, Step[]> = {
 	deck: [
 		{
-			titulo: markForTranslation("Te damos la bienvenida a Tapete"),
+			titulo: markForTranslation("Welcome to Tapete"),
 			texto: markForTranslation(
-				"Monta un deck de Magic con imágenes de Scryfall o tuyas, diseña tus propias proxies y sácalas en un PDF listo para imprimir. Este recorrido enseña qué hay en cada zona; puedes repetirlo cuando quieras con el botón de ayuda de arriba.",
+				"Build a Magic deck with images from Scryfall or your own, design your own proxies and get them as a print-ready PDF. This tour shows what each area does; you can replay it any time with the help button at the top.",
 			),
 		},
 		{
 			ancla: "pestanas",
-			titulo: markForTranslation("Cinco pantallas"),
+			titulo: markForTranslation("Five screens"),
 			texto: markForTranslation(
-				"Deck: la lista, las hojas y la exportación. Diseñar: el editor de cartas, para hacer tus propias proxies. Biblioteca: todos tus decks guardados. Buscar: consulta cualquier carta. Jugar: la mesa, para jugar un deck en solitario o con más gente.",
+				"Deck: the list, the sheets and the export. Design: the card editor, to make your own proxies. Library: all your saved decks. Search: look up any card. Play: the table, to play a deck alone or with other people.",
 			),
 		},
 		{
 			ancla: "nombre-deck",
-			titulo: markForTranslation("El nombre del deck"),
+			titulo: markForTranslation("The deck's name"),
 			texto: markForTranslation(
-				"Haz clic para cambiarlo. El deck se guarda solo mientras trabajas: a la derecha verás cuándo está guardado.",
+				"Click to change it. The deck saves itself while you work: on the right you'll see when it's saved.",
 			),
 		},
 		{
 			ancla: "lista-cuadro",
-			titulo: markForTranslation("La lista de cartas"),
+			titulo: markForTranslation("The card list"),
 			texto: markForTranslation(
-				"Pega aquí la lista, de Moxfield, Arena, MTGO o en texto plano («4 Lightning Bolt», con su set y número si quieres). «Cargar lista» busca las cartas en Scryfall y reemplaza el deck; «Añadir» las pone al final. Arriba, «Sets» deja elegir cartas de un set entero y «Ejemplo» pone una lista para probar.",
+				"Paste the list here, from Moxfield, Arena, MTGO or as plain text (“4 Lightning Bolt”, with its set and number if you like). “Load list” looks the cards up on Scryfall and replaces the deck; “Add” puts them at the end. At the top, “Sets” lets you pick cards from a whole set and “Example” puts in a list to try.",
 			),
 		},
 		{
 			ancla: "lista-opciones",
-			titulo: markForTranslation("Importar y opciones"),
+			titulo: markForTranslation("Import and options"),
 			texto: markForTranslation(
-				"Añade las fichas solas o detéctalas después, importa un deck desde una URL de Archidekt, sube imágenes propias de cartas o un reverso, y elige el idioma de las cartas, qué impresión se usa y la calidad de la vista previa.",
+				"Add tokens automatically or detect them later, import a deck from an Archidekt URL, upload your own card images or a back, and choose the card language, which printing is used and the preview quality.",
 			),
 		},
 		{
 			ancla: "vista-barra",
-			titulo: markForTranslation("La barra de la vista previa"),
+			titulo: markForTranslation("The preview toolbar"),
 			texto: markForTranslation(
-				"Añade cartas o páginas, ordena el deck solo, oculta las cartas de doble cara, mira los reversos o la información de cada carta, abre las estadísticas (curva, maná, robo, precios y legalidad) y cambia el zoom (también con Ctrl + rueda).",
+				"Add cards or pages, sort the deck automatically, hide double-faced cards, see the backs or each card's info, open the stats (curve, mana, draw odds, prices and legality) and change the zoom (Ctrl + wheel works too).",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Añade cartas o páginas, ordena el deck solo, oculta las cartas de doble cara, mira los reversos o la información de cada carta, abre las estadísticas (curva, maná, robo, precios y legalidad) y cambia el zoom.",
+					"Add cards or pages, sort the deck automatically, hide double-faced cards, see the backs or each card's info, open the stats (curve, mana, draw odds, prices and legality) and change the zoom.",
 				),
 			},
 		},
 		{
 			ancla: "vista-hojas",
-			titulo: markForTranslation("Las hojas"),
+			titulo: markForTranslation("The sheets"),
 			texto: markForTranslation(
-				"Así saldrá el papel. Arrastra las cartas para cambiar su orden o suelta encima imágenes de tu equipo. Con clic derecho en una carta: cambiar la variante, editarla, vincularla, diseñarla, marcarla como opcional o banquillo, fijarla… Con Ctrl o Mayús eliges varias; Ctrl+Z deshace.",
+				"This is how the paper will come out. Drag cards to reorder them or drop images from your computer on them. Right-click a card to change its variant, edit it, link it, design it, mark it as optional or sideboard, pin it… Ctrl or Shift selects several; Ctrl+Z undoes.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Así saldrá el papel. Arrastra las cartas para cambiar su orden. Mantén pulsada una carta para ver todo lo que se le puede hacer: cambiar la variante, editarla, vincularla, diseñarla, marcarla como opcional o banquillo, fijarla…",
+					"This is how the paper will come out. Drag cards to reorder them. Press and hold a card to see everything you can do with it: change its variant, edit it, link it, design it, mark it as optional or sideboard, pin it…",
 				),
 			},
 		},
 		{
 			ancla: "exportar-boton",
-			titulo: markForTranslation("Exportar"),
+			titulo: markForTranslation("Export"),
 			texto: markForTranslation(
-				"«Exportar PDF» crea el fichero para imprimir. Los tres puntos copian la lista para Moxfield, Arena o MTGO, la guardan en .txt o guardan el deck con sus imágenes (.pbdeck) para llevarlo a otro equipo.",
+				"“Export PDF” creates the file to print. The three dots copy the list for Moxfield, Arena or MTGO, save it as .txt or save the deck with its images (.pbdeck) to take it to another computer.",
 			),
 		},
 		{
 			ancla: "exportar-ajustes",
-			titulo: markForTranslation("Cómo sale el papel"),
+			titulo: markForTranslation("How the paper comes out"),
 			texto: markForTranslation(
-				"Papel y orientación, tamaño de carta (63 × 88, 63,5 × 88,9 o 65 × 90 mm, que llena justa una funda), separación y sangrado, guías de corte, doble cara, oscurecer bordes, alinear filas para el dúplex y presets de impresión. Todo se guarda con el deck y se deshace con Ctrl+Z.",
+				"Paper and orientation, card size (63 × 88, 63.5 × 88.9 or 65 × 90 mm, which fills a sleeve exactly), spacing and bleed, cut guides, double-sided printing, darkened edges, row alignment for duplex and print presets. Everything is saved with the deck and undone with Ctrl+Z.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Papel y orientación, tamaño de carta (63 × 88, 63,5 × 88,9 o 65 × 90 mm, que llena justa una funda), separación y sangrado, guías de corte, doble cara, oscurecer bordes, alinear filas para el dúplex y presets de impresión. Todo se guarda con el deck.",
+					"Paper and orientation, card size (63 × 88, 63.5 × 88.9 or 65 × 90 mm, which fills a sleeve exactly), spacing and bleed, cut guides, double-sided printing, darkened edges, row alignment for duplex and print presets. Everything is saved with the deck.",
 				),
 			},
 		},
 		{
 			ancla: "ajustes",
-			titulo: markForTranslation("Ajustes"),
+			titulo: markForTranslation("Settings"),
 			texto: markForTranslation(
-				"El idioma de la app, el tema y el aspecto, los nombres de las cartas en otros idiomas y las actualizaciones.",
+				"The app's language, the theme and look, card names in other languages and updates.",
 			),
 		},
 		{
 			ancla: "ayuda",
-			titulo: markForTranslation("Para repasar"),
+			titulo: markForTranslation("To go over it again"),
 			texto: markForTranslation(
-				"Este botón vuelve a abrir el tutorial de la pantalla en la que estés. Diseñar y Biblioteca tienen el suyo.",
+				"This button opens the tutorial of the screen you're on again. Design and Library have their own.",
 			),
 		},
 	],
 	disenar: [
 		{
-			titulo: markForTranslation("Diseñar: el editor de cartas"),
+			titulo: markForTranslation("Design: the card editor"),
 			texto: markForTranslation(
-				"Aquí haces tus propias proxies: la app pinta cada carta con su marco, sus textos y tu ilustración, en el idioma que elijas, y el PDF la imprime a su medida.",
+				"Here you make your own proxies: the app draws each card with its frame, its texts and your art, in the language you choose, and the PDF prints it at its size.",
 			),
 		},
 		{
 			ancla: "disenar-lista",
-			titulo: markForTranslation("Las cartas del deck"),
+			titulo: markForTranslation("The deck's cards"),
 			texto: markForTranslation(
-				"Elige la carta que quieres diseñar; cada una dice si está sin diseño, en borrador o lista. Arriba se busca por nombre, y con Alt+← y Alt+→ pasas a la anterior o a la siguiente.",
+				"Pick the card you want to design; each one says whether it has no design, is a draft or is ready. Search by name at the top, and Alt+← and Alt+→ take you to the previous or the next one.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Elige la carta que quieres diseñar; cada una dice si está sin diseño, en borrador o lista. Arriba se busca por nombre.",
+					"Pick the card you want to design; each one says whether it has no design, is a draft or is ready. Search by name at the top.",
 				),
 			},
 		},
 		{
 			ancla: "disenar-barra",
-			titulo: markForTranslation("Herramientas del deck"),
+			titulo: markForTranslation("Deck tools"),
 			texto: markForTranslation(
-				"«Renumerar» numera las cartas por el orden del deck, «Diseñar el deck» las hace todas de una vez, «Exportar imágenes» las guarda en PNG, «Colecciones» define un estilo común (marco, pie, ajustes) y «Letras, marcos y símbolos» añade letras, packs de marcos y símbolos.",
+				"“Renumber” numbers the cards in deck order, “Design the deck” does them all at once, “Export images” saves them as PNG, “Collections” defines a shared style (frame, footer, settings) and “Fonts, frames and symbols” adds fonts, frame packs and symbols.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Todo esto está en el menú «⋯» de la barra de arriba: «Renumerar» numera las cartas por el orden del deck, «Diseñar el deck» las hace todas de una vez, «Exportar imágenes» las guarda en PNG, «Colecciones» define un estilo común (marco, pie, ajustes) y «Letras, marcos y símbolos» añade letras, packs de marcos y símbolos.",
+					"All of this is in the “⋯” menu of the top bar: “Renumerar” numbers the cards in deck order, “Diseñar el deck” makes them all at once, “Exportar imágenes” saves them as PNG, “Colecciones” defines a shared style (frame, footer, settings) and “Letras, marcos y símbolos” adds fonts, frame packs and symbols.",
 				),
 			},
 		},
 		{
 			ancla: "disenar-vista",
-			titulo: markForTranslation("La vista previa"),
+			titulo: markForTranslation("The preview"),
 			texto: markForTranslation(
-				"La carta tal como se imprimirá. Elige el idioma del diseño, pasa de una parte o cara a otra (las partidas, las Secuelas y las de doble cara tienen dos, cada una con su ilustración) y enciende el margen de seguridad. Arrastra la ilustración para moverla y usa la rueda para acercarla.",
+				"The card as it will be printed. Choose the design language, switch between parts or faces (split cards, Aftermath cards and double-faced cards have two, each with its own art) and turn on the safe area. Drag the art to move it and use the wheel to zoom it.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"La carta tal como se imprimirá. Elige el idioma del diseño, pasa de una parte o cara a otra (las partidas, las Secuelas y las de doble cara tienen dos, cada una con su ilustración) y enciende el margen de seguridad. Arrastra la ilustración para moverla.",
+					"The card as it will be printed. Choose the design language, switch between parts or faces (split cards, Aftermath cards and double-faced cards have two, each with its own art) and turn on the safe area. Drag the art to move it.",
 				),
 			},
 		},
 		{
 			ancla: "disenar-incidencias",
-			titulo: markForTranslation("Avisos"),
+			titulo: markForTranslation("Warnings"),
 			texto: markForTranslation(
-				"Lo que conviene revisar: textos que no caben, símbolos que faltan, cartas sin texto oficial en ese idioma… Haz clic para verlos; algunos se arreglan con un botón.",
+				"What's worth checking: texts that don't fit, missing symbols, cards with no official text in that language… Click to see them; some are fixed with one button.",
 			),
 		},
 		{
 			ancla: "disenar-formulario",
-			titulo: markForTranslation("Lo que se puede cambiar"),
+			titulo: markForTranslation("What you can change"),
 			texto: markForTranslation(
-				"Carta: estilo y colección. Textos: nombre, tipo, reglas y ambientación en cada idioma. Arte: sube, pega, baja de Scryfall o recorta la ilustración de cada parte y encuádrala. Marco: pack, color y caja de reglas. Pie: número, set y artista. Ajustes finos: altura y tamaño de cada texto, radios y más.",
+				"Card: style and collection. Texts: name, type, rules and flavor in each language. Art: upload, paste, get from Scryfall or crop each part's art and frame it. Frame: pack, color and rules box. Footer: number, set and artist. Fine tuning: height and size of each text, radii and more.",
 			),
 		},
 		{
 			ancla: "disenar-pie",
-			titulo: markForTranslation("Guardar"),
+			titulo: markForTranslation("Save"),
 			texto: markForTranslation(
-				"Marca la carta como lista para imprimir, crea una variante con otro diseño, guarda o guarda y pasa a la siguiente. Los cambios no llegan al deck hasta que guardas.",
+				"Mark the card as ready to print, create a variant with another design, save, or save and go to the next one. Changes don't reach the deck until you save.",
 			),
 		},
 	],
 	buscar: [
 		{
-			titulo: markForTranslation("Buscar cartas"),
+			titulo: markForTranslation("Search cards"),
 			texto: markForTranslation(
-				"Consulta cualquier carta de Magic sin tocar tu deck: su texto, legalidad, precio e impresiones.",
+				"Look up any Magic card without touching your deck: its text, legality, price and printings.",
 			),
 		},
 		{
 			ancla: "buscar-campo",
-			titulo: markForTranslation("Qué buscar"),
+			titulo: markForTranslation("What to search for"),
 			texto: markForTranslation(
-				"Escribe un nombre, en cualquier idioma, o usa la sintaxis de Scryfall (t:dragon c:r).",
+				"Type a name, in any language, or use Scryfall syntax (t:dragon c:r).",
 			),
 		},
 		{
 			ancla: "identificar-foto",
-			titulo: markForTranslation("Identificar por foto"),
+			titulo: markForTranslation("Identify from a photo"),
 			texto: markForTranslation(
-				"¿Tienes la carta delante? Suelta o elige una foto suya y se reconoce la carta y su impresión.",
+				"Have the card in front of you? Drop or choose a photo of it and the card and its printing are recognised.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"¿Tienes la carta delante? Apunta con la cámara y se reconoce sola, con su impresión; puedes escanear varias seguidas.",
+					"Have the card in front of you? Point the camera at it and it's recognised automatically, printing included; you can scan several in a row.",
 				),
 			},
 		},
 		{
 			ancla: "buscar-filtros",
-			titulo: markForTranslation("Filtros"),
+			titulo: markForTranslation("Filters"),
 			texto: markForTranslation(
-				"Afina por colores, tipo, rareza, formato, coste, set o idioma. Los resultados cambian solos.",
+				"Narrow down by colours, type, rarity, format, cost, set or language. The results update by themselves.",
 			),
 		},
 		{
 			ancla: "buscar-resultados",
-			titulo: markForTranslation("Los resultados"),
+			titulo: markForTranslation("The results"),
 			texto: markForTranslation(
-				"Abre una carta para ver su ficha y sus otras impresiones, y añádela al deck abierto si quieres.",
+				"Open a card to see its details and other printings, and add it to the open deck if you like.",
 			),
 		},
 	],
 	biblioteca: [
 		{
-			titulo: markForTranslation("La biblioteca"),
+			titulo: markForTranslation("The library"),
 			texto: markForTranslation(
-				"Todos tus decks, que se guardan solos mientras trabajas. Haz clic en uno para abrirlo.",
+				"All your decks, which save themselves while you work. Click one to open it.",
 			),
 		},
 		{
 			ancla: "biblioteca-barra",
-			titulo: markForTranslation("Buscar y ordenar"),
+			titulo: markForTranslation("Search and sort"),
 			texto: markForTranslation(
-				"Busca por nombre, carta o nota (Ctrl+F); filtra por colores, formato, idioma, favoritos o cartas diseñadas; ordena, agrupa y cambia entre cuadrícula y lista.",
+				"Search by name, card or note (Ctrl+F); filter by colors, format, language, favourites or designed cards; sort, group and switch between grid and list.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Busca por nombre, carta o nota; filtra por colores, formato, idioma, favoritos o cartas diseñadas; ordena, agrupa y cambia entre cuadrícula y lista.",
+					"Search by name, card or note; filter by colors, format, language, favourites or designed cards; sort, group and switch between grid and list.",
 				),
 			},
 		},
 		{
 			ancla: "biblioteca-acciones",
-			titulo: markForTranslation("Nuevo, importar y espacio"),
+			titulo: markForTranslation("New, import and space"),
 			texto: markForTranslation(
-				"Crea un deck vacío, importa un .pbdeck (un deck con sus imágenes) o libera el espacio de las imágenes que ya no usa ningún deck.",
+				"Create an empty deck, import a .pbdeck (a deck with its images) or free the space of images no deck uses any more.",
 			),
 		},
 		{
 			ancla: "biblioteca-lateral",
-			titulo: markForTranslation("Etiquetas y favoritos"),
+			titulo: markForTranslation("Tags and favourites"),
 			texto: markForTranslation(
-				"Ordena tus decks con etiquetas propias (formato, idioma, estado…) y con favoritos. Ctrl + clic para elegir varias etiquetas a la vez.",
+				"Organize your decks with your own tags (format, language, status…) and favourites. Ctrl + click picks several tags at once.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Ordena tus decks con etiquetas propias (formato, idioma, estado…) y con favoritos.",
+					"Organize your decks with your own tags (format, language, status…) and favourites.",
 				),
 			},
 		},
 		{
 			ancla: "biblioteca-decks",
-			titulo: markForTranslation("Tus decks"),
+			titulo: markForTranslation("Your decks"),
 			texto: markForTranslation(
-				"Cada deck enseña sus colores, cartas, precio e idiomas. Con clic derecho o los tres puntos: abrir, renombrar, duplicar, etiquetas, idioma, propiedades (notas y portada), exportar .pbdeck o eliminar. Con Ctrl o Mayús eliges varios y actúas sobre todos.",
+				"Each deck shows its colors, cards, price and languages. Right-click or use the three dots to open, rename, duplicate, tag, set the language, see properties (notes and cover), export a .pbdeck or delete. Ctrl or Shift selects several to act on all of them.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Cada deck enseña sus colores, cartas, precio e idiomas. Mantén pulsado uno para elegirlo y toca otros para sumar; en sus tres puntos: abrir, renombrar, duplicar, etiquetas, idioma, propiedades (notas y portada), exportar .pbdeck o eliminar.",
+					"Each deck shows its colours, cards, price and languages. Press and hold one to select it and tap others to add them; in its three dots: open, rename, duplicate, tags, language, properties (notes and cover), export .pbdeck or delete.",
 				),
 			},
 		},
 	],
 	mesa: [
 		{
-			titulo: markForTranslation("La mesa de juego"),
+			titulo: markForTranslation("The game table"),
 			texto: markForTranslation(
-				"Juega con tus decks como en una mesa de verdad: sin reglas programadas, solo las cartas, la vida, los contadores y los dados. Tú decides qué pasa.",
+				"Play with your decks like at a real table: no programmed rules, just the cards, life, counters and dice. You decide what happens.",
 			),
 		},
 		{
 			ancla: "mesa-entrada",
-			titulo: markForTranslation("Elige deck y formato"),
+			titulo: markForTranslation("Choose deck and format"),
 			texto: markForTranslation(
-				"Elige un deck de la biblioteca, el formato, las vidas y las ayudas (robar y enderezar al empezar el turno). Cada deck puede tener su tapete. Si dejaste una partida a medias, aquí la sigues.",
+				"Choose a deck from the library, the format, life and the helpers (draw and untap at the start of the turn). Each deck can have its own playmat. If you left a game unfinished, resume it here.",
 			),
 		},
 		{
 			ancla: "mesa-solitario",
-			titulo: markForTranslation("Solitario"),
+			titulo: markForTranslation("Solo"),
 			texto: markForTranslation(
-				"Prepara las imágenes (la primera vez tarda un poco con las cartas diseñadas) y reparte la mano inicial.",
+				"Prepares the images (the first time takes a while with designed cards) and deals the opening hand.",
 			),
 		},
 		{
 			ancla: "mesa-red",
-			titulo: markForTranslation("Jugar en red"),
+			titulo: markForTranslation("Play online"),
 			texto: markForTranslation(
-				"Crea una partida y pasa el código a tus amigos, o pega el suyo para jugar o mirar. Las cartas propias y los tapetes de cada uno llegan solos.",
+				"Create a game and give the code to your friends, or paste theirs to play or watch. Everyone's custom cards and playmats arrive on their own.",
 			),
 		},
 		{
 			ancla: "mesa-barra",
-			titulo: markForTranslation("La barra de la mesa"),
+			titulo: markForTranslation("The table bar"),
 			texto: markForTranslation(
-				"El turno y su reloj, pausa, deshacer y rehacer, dados y monedas, fichas, el registro, el tapete, los atajos y terminar o reiniciar la partida.",
+				"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, shortcuts, and ending or restarting the game.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"El turno y su reloj, pausa, deshacer y rehacer, dados y monedas, fichas, el registro, el tapete y terminar o reiniciar la partida.",
+					"The turn and its clock, pause, undo and redo, dice and coins, tokens, the log, the playmat, and ending or restarting the game.",
 				),
 			},
 		},
 		{
 			ancla: "mesa-campo",
-			titulo: markForTranslation("El campo"),
+			titulo: markForTranslation("The battlefield"),
 			texto: markForTranslation(
-				"Arrastra las cartas a donde quieras; doble clic las gira. Con clic derecho en una carta, todo lo que se le puede hacer; en el campo vacío, enderezar todo, organizar o crear fichas. Arrastra en el vacío para elegir varias.",
+				"Drag cards wherever you want; double-click taps them. Right-click a card for everything you can do with it; on the empty battlefield, untap all, arrange or create tokens. Drag on empty space to select several.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Arrastra las cartas a donde quieras. Mantén pulsada una carta para ver todo lo que se le puede hacer; en el campo vacío, enderezar todo, organizar o crear fichas.",
+					"Drag cards wherever you like. Press and hold a card to see everything you can do with it; on the empty battlefield, untap everything, tidy up or create tokens.",
 				),
 			},
 		},
 		{
 			ancla: "mesa-mano",
-			titulo: markForTranslation("La mano"),
+			titulo: markForTranslation("The hand"),
 			texto: markForTranslation(
-				"Arrastra una carta al campo para jugarla, o a otra zona. Pasa el ratón por cualquier carta para verla en grande.",
+				"Drag a card onto the battlefield to play it, or to another zone. Hover over any card to see it large.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Arrastra una carta al campo para jugarla, o a otra zona. Toca una carta para verla en grande.",
+					"Drag a card onto the battlefield to play it, or to another zone. Tap a card to see it large.",
 				),
 			},
 		},
 		{
 			ancla: "mesa-biblioteca",
-			titulo: markForTranslation("La biblioteca"),
+			titulo: markForTranslation("The library"),
 			texto: markForTranslation(
-				"Un clic roba una carta. Con clic derecho: moler, escrutar, vigilar, buscar, revelar y lanzar, barajar… Con el ratón encima, del 1 al 9 roba esas cartas.",
+				"One click draws a card. Right-click: mill, scry, surveil, search, reveal and cast, shuffle… With the mouse over it, 1 to 9 draws that many cards.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"Un toque roba una carta. Mantén pulsada la biblioteca: moler, escrutar, vigilar, buscar, revelar y lanzar, barajar…",
+					"A tap draws a card. Press and hold the library for mill, scry, surveil, search, reveal and cast, shuffle…",
 				),
 			},
 		},
 		{
 			ancla: "mesa-vida",
-			titulo: markForTranslation("Tu vida"),
+			titulo: markForTranslation("Your life"),
 			texto: markForTranslation(
-				"− y + (o la rueda) cambian la vida; los clics seguidos se juntan. Con clic derecho: daño, veneno, daño de comandante, contadores y designaciones.",
+				"− and + (or the wheel) change your life; consecutive clicks add up. Right-click: damage, poison, commander damage, counters and designations.",
 			),
 			tactil: {
 				texto: markForTranslation(
-					"− y + cambian la vida; los toques seguidos se juntan. Mantén pulsada la vida: daño, veneno, daño de comandante, contadores y designaciones.",
+					"− and + change the life total; quick taps add up. Press and hold the life total for damage, poison, commander damage, counters and designations.",
 				),
 			},
 		},
 		{
 			ancla: "mesa-tablero",
-			titulo: markForTranslation("Atajos"),
+			titulo: markForTranslation("Shortcuts"),
 			texto: markForTranslation(
-				"Casi todo tiene su tecla (T gira, G al cementerio, H a la mano…). Pulsa ? para ver la lista. Ctrl+Z deshace, sin límite en solitario.",
+				"Almost everything has its key (T taps, G to graveyard, H to hand…). Press ? to see the list. Ctrl+Z undoes, unlimited in solo.",
 			),
 			tactil: {
-				titulo: markForTranslation("Los menús"),
+				titulo: markForTranslation("The menus"),
 				texto: markForTranslation(
-					"Mantén pulsada una carta, una zona o el campo vacío para abrir su menú: ahí está todo lo que en un teclado tiene su tecla. Deshacer y rehacer están en la barra de arriba.",
+					"Press and hold a card, a zone or the empty battlefield to open its menu: everything that has a key on a keyboard is there. Undo and redo are in the bar at the top.",
 				),
 			},
 		},

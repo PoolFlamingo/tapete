@@ -44,14 +44,12 @@ export function RandomDialog() {
 		<Dialog open onOpenChange={(o) => !o && useScreen.getState().abrir(null)}>
 			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Dados y monedas")}</DialogTitle>
-					<DialogDescription>
-						{t("El resultado sale también en el registro de la partida.")}
-					</DialogDescription>
+					<DialogTitle>{t("Dice and coins")}</DialogTitle>
+					<DialogDescription>{t("The result also appears in the game log.")}</DialogDescription>
 				</DialogHeader>
 				<LastRoll ultimo={last} />
 				<section className="flex flex-col gap-1.5">
-					<h4 className="text-xs font-semibold">{t("Moneda")}</h4>
+					<h4 className="text-xs font-semibold">{t("Coin")}</h4>
 					<div className="flex flex-wrap items-center gap-2.5 text-xs">
 						<Button
 							size="sm"
@@ -60,14 +58,14 @@ export function RandomDialog() {
 							}
 						>
 							<Icon icon="game-icons:two-coins" className="size-3.5" />
-							{t("Lanzar la moneda")}
+							{t("Flip the coin")}
 						</Button>
 						<label className="flex items-center gap-1.5">
 							<Switch checked={untilLoss} onCheckedChange={setUntilLoss} />
-							{t("Hasta perder")}
+							{t("Until you lose")}
 						</label>
 						<label className="flex items-center gap-1.5">
-							{t("Pulgares de Krark")}
+							{t("Krark's Thumbs")}
 							<NumberField
 								valor={thumbs}
 								onChange={(v) => setThumbs(v ?? 0)}
@@ -80,7 +78,7 @@ export function RandomDialog() {
 					</div>
 				</section>
 				<section className="flex flex-col gap-1.5">
-					<h4 className="text-xs font-semibold">{t("Tiradas rápidas")}</h4>
+					<h4 className="text-xs font-semibold">{t("Quick rolls")}</h4>
 					<div className="flex flex-wrap gap-1.5">
 						{DICE.map((d) => (
 							<Button key={d} size="sm" variant="outline" onClick={() => rollDice([[d, 1]])}>
@@ -91,7 +89,7 @@ export function RandomDialog() {
 							d100
 						</Button>
 						<Button size="sm" variant="outline" onClick={() => launch({ que: "dadoPlanar" })}>
-							{t("Dado planar")}
+							{t("Planar die")}
 						</Button>
 					</div>
 				</section>
@@ -103,9 +101,9 @@ export function RandomDialog() {
 						max={100}
 						paso={1}
 						ancho="w-16"
-						ariaLabel={t("Cuántos dados")}
+						ariaLabel={t("How many dice")}
 					/>
-					<span>{t("dados de")}</span>
+					<span>{t("dice of")}</span>
 					<SelectField<string>
 						valor={String(faces)}
 						onChange={(v) => setFaces(Number(v))}
@@ -114,7 +112,7 @@ export function RandomDialog() {
 					/>
 					<Button size="sm" onClick={() => rollDice([[faces, n]])}>
 						<Icon icon="game-icons:rolling-dices" className="size-3.5" />
-						{t("Tirar")}
+						{t("Roll")}
 					</Button>
 				</section>
 			</AdaptiveDialog>
@@ -141,17 +139,21 @@ function LastRoll({ ultimo: last }: { ultimo: Event | null }) {
 			{c.tipo === "dados" && (
 				<span className="pb-2 text-xs text-muted-foreground">
 					{c.tiradas.length > 1 || c.tiradas.some((x) => x.caras === 100)
-						? `${c.tiradas.map((x) => x.valor).join(" · ")} — ${t("Suma: {n}", { n: sum })}`
+						? `${c.tiradas.map((x) => x.valor).join(" · ")} — ${t("Sum: {n}", { n: sum })}`
 						: c.tiradas.map((x) => x.valor).join(" · ")}
 				</span>
 			)}
 			{c.tipo === "dadoPlanar" && (
 				<span className="pb-2 text-xs">
 					<span className="font-semibold">
-						{c.cara === "planeswalk" ? t("Planeswalk") : c.cara === "caos" ? t("Caos") : t("Nada")}
+						{c.cara === "planeswalk"
+							? t("Planeswalk")
+							: c.cara === "caos"
+								? t("Chaos")
+								: t("Blank")}
 					</span>
 					<span className="ml-2 text-muted-foreground">
-						{t("Esta tirada costaba {n}", { n: c.coste })}
+						{t("This roll cost {n}", { n: c.coste })}
 					</span>
 				</span>
 			)}

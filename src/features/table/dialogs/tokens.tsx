@@ -105,40 +105,40 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false} ocupado={busy}>
 				<DialogHeader>
-					<DialogTitle>{t("Crear ficha")}</DialogTitle>
+					<DialogTitle>{t("Create token")}</DialogTitle>
 					<DialogDescription>
 						{recipient === me
-							? t("Sale en tu campo. Pulsa la que quieras crear.")
-							: t("Sale en el campo de {quien}. Pulsa la que quieras crear.", {
+							? t("It appears on your battlefield. Click the one you want to create.")
+							: t("It appears on {quien}'s battlefield. Click the one you want to create.", {
 									quien: players[recipient]?.nombre ?? "",
 								})}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex items-center gap-2.5 text-xs">
-					<span>{t("Cantidad")}</span>
+					<span>{t("Amount")}</span>
 					<NumberField
 						valor={amount}
 						onChange={(v) => setAmount(v ?? 1)}
 						min={1}
 						max={asPile ? 1000 : 100}
 						paso={1}
-						ariaLabel={t("Cantidad")}
+						ariaLabel={t("Amount")}
 					/>
 					<label className="flex items-center gap-1.5">
 						<Switch checked={asPile} onCheckedChange={setAsPile} />
-						{t("Como un montón")}
+						{t("As a pile")}
 					</label>
 					{Object.keys(players).length > 1 && (
 						<div className="ml-auto flex items-center gap-1.5">
-							<span>{t("Para")}</span>
+							<span>{t("For")}</span>
 							<SelectField
 								valor={String(recipient)}
 								opciones={Object.values(players).map((j) => ({
 									valor: String(j.id),
-									etiqueta: j.id === me ? `${j.nombre} (${t("tú")})` : j.nombre,
+									etiqueta: j.id === me ? `${j.nombre} (${t("you")})` : j.nombre,
 								}))}
 								onChange={(v) => setRecipient(Number(v))}
-								ariaLabel={t("Para")}
+								ariaLabel={t("For")}
 							/>
 						</div>
 					)}
@@ -147,7 +147,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 					<div className="flex flex-col gap-2.5 p-1">
 						{fromDeck.length > 0 && (
 							<section className="flex flex-col gap-1.5">
-								<h4 className="text-xs font-semibold">{t("Las de tu deck")}</h4>
+								<h4 className="text-xs font-semibold">{t("From your deck")}</h4>
 								<div className="flex flex-wrap gap-2.5">
 									{fromDeck.map((f, i) => (
 										<button
@@ -164,7 +164,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 							</section>
 						)}
 						<section className="flex flex-col gap-1.5">
-							<h4 className="text-xs font-semibold">{t("Rápidas y de ayuda")}</h4>
+							<h4 className="text-xs font-semibold">{t("Quick and helper tokens")}</h4>
 							<div className="flex flex-wrap gap-1.5">
 								{[...QUICK_TOKENS, ...HELP].map((n) => (
 									<Button
@@ -176,7 +176,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 											setQ(n);
 											// Sin Scryfall, la rápida sale igual: genérica, con su nombre.
 											void search(`!"${n}"`, false, () => {
-												toast.info(t("Sin conexión: la ficha sale sin imagen."));
+												toast.info(t("Offline: the token appears without an image."));
 												void create({
 													tipo: "libre",
 													nombre: n,
@@ -193,18 +193,18 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 							</div>
 						</section>
 						<section className="flex flex-col gap-1.5" data-filtro="">
-							<h4 className="text-xs font-semibold">{t("Buscar en Scryfall")}</h4>
+							<h4 className="text-xs font-semibold">{t("Search Scryfall")}</h4>
 							<div className="flex items-center gap-2.5">
 								<Input
 									value={q}
 									onChange={(e) => setQ(e.target.value)}
 									onKeyDown={(e) => e.key === "Enter" && void search(q, onlyTokens)}
-									placeholder={t("Nombre de la ficha o de una carta para copiarla…")}
+									placeholder={t("Token name, or a card name to copy it…")}
 									className="h-7 text-xs"
 								/>
 								<label className="flex shrink-0 items-center gap-1.5 text-xs">
 									<Switch checked={onlyTokens} onCheckedChange={setOnlyTokens} />
-									{t("Solo fichas")}
+									{t("Tokens only")}
 								</label>
 								<Button size="sm" onClick={() => void search(q, onlyTokens)} disabled={busy}>
 									{busy ? (
@@ -216,9 +216,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 							</div>
 							{noResults && (
 								<p className="text-xs text-muted-foreground">
-									{t(
-										"Scryfall no ha encontrado nada. Prueba con el nombre de la ficha, como «Beast».",
-									)}
+									{t("Scryfall found nothing. Try the name of the token, like “Beast”.")}
 								</p>
 							)}
 							{results.length > 0 && (
@@ -242,12 +240,12 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 							)}
 						</section>
 						<section className="flex flex-col gap-1.5">
-							<h4 className="text-xs font-semibold">{t("Una libre")}</h4>
+							<h4 className="text-xs font-semibold">{t("A custom one")}</h4>
 							<div className="flex items-center gap-2.5">
 								<Input
 									value={free.nombre}
 									onChange={(e) => setFree({ ...free, nombre: e.target.value })}
-									placeholder={t("Nombre")}
+									placeholder={t("Name")}
 									maxLength={60}
 									className="h-7 text-xs"
 								/>
@@ -275,7 +273,7 @@ export function TokensDialog({ para: initialRecipient }: { para?: PlayerId }) {
 										})
 									}
 								>
-									{t("Crear")}
+									{t("Create")}
 								</Button>
 							</div>
 						</section>

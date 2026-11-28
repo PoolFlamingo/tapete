@@ -24,10 +24,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 		return (
 			<div className="grid h-svh place-items-center bg-background p-6 text-foreground">
 				<div className="flex max-w-md flex-col items-center gap-3 text-center">
-					<h1 className="text-sm font-semibold">{t("Algo ha fallado en la pantalla")}</h1>
+					<h1 className="text-sm font-semibold">{t("Something went wrong on screen")}</h1>
 					<p className="text-xs text-muted-foreground">
 						{t(
-							"Tus decks están a salvo: viven en la biblioteca local, no en esta pantalla. Puedes volver e intentarlo de nuevo.",
+							"Your decks are safe: they live in the local library, not on this screen. You can go back and try again.",
 						)}
 					</p>
 					<pre className="max-h-40 w-full overflow-auto rounded-md border bg-muted/40 p-2 text-left text-[11px] text-muted-foreground select-text">
@@ -35,10 +35,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 					</pre>
 					<div className="flex gap-2">
 						<Button size="sm" onClick={() => this.setState({ error: null })}>
-							{t("Volver")}
+							{t("Back")}
 						</Button>
 						<Button size="sm" variant="outline" onClick={() => window.location.reload()}>
-							{t("Recargar la ventana")}
+							{t("Reload the window")}
 						</Button>
 					</div>
 				</div>

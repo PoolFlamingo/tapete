@@ -81,9 +81,9 @@ function onNetNotice(a: NetNotice) {
 			toast(
 				a.soyYo
 					? standaloneTranslation(
-							markForTranslation("Ahora eres el anfitrión: la partida sigue con tu copia."),
+							markForTranslation("You are now the host: the game goes on with your copy."),
 						)
-					: standaloneTranslation(markForTranslation("{nombre} es el nuevo anfitrión."), {
+					: standaloneTranslation(markForTranslation("{nombre} is the new host."), {
 							nombre: useTable.getState().jugadores[a.jugador]?.nombre ?? "?",
 						}),
 			);
@@ -130,7 +130,7 @@ function onNetNotice(a: NetNotice) {
 			useLive.getState().senal(a.jugador, a.carta, a.a, performance.now());
 			break;
 		case "cerrada":
-			toast(standaloneTranslation(markForTranslation("El anfitrión ha cerrado la partida.")));
+			toast(standaloneTranslation(markForTranslation("The host has closed the game.")));
 			void leaveNet();
 			break;
 		case "rechazada":

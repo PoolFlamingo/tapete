@@ -207,22 +207,22 @@ export function Form({
 			<div className="shrink-0 border-b px-2.5 py-2 landscape:[[data-formato=movil][data-teclado]_&]:hidden">
 				<TabsList className="w-full [[data-formato=movil]_&]:h-11">
 					<TabsTrigger className={TAB_CLASSES} value="carta">
-						{t("Carta")}
+						{t("Card")}
 					</TabsTrigger>
 					<TabsTrigger className={TAB_CLASSES} value="textos">
-						{t("Textos")}
+						{t("Texts")}
 					</TabsTrigger>
 					<TabsTrigger className={TAB_CLASSES} value="arte">
-						{t("Arte")}
+						{t("Art")}
 					</TabsTrigger>
 					<TabsTrigger className={TAB_CLASSES} value="marco">
-						{t("Marco")}
+						{t("Frame")}
 					</TabsTrigger>
 					<TabsTrigger className={TAB_CLASSES} value="pie">
-						{t("Pie")}
+						{t("Footer")}
 					</TabsTrigger>
 					<TabsTrigger className={TAB_CLASSES} value="ajustes">
-						{t("Ajustes finos")}
+						{t("Fine tuning")}
 					</TabsTrigger>
 				</TabsList>
 			</div>
@@ -250,12 +250,10 @@ export function Form({
 						{summary?.artePropio === false ? (
 							<div className="flex flex-col items-start gap-2 text-xs text-muted-foreground">
 								<p>
-									{t(
-										"Esta parte no lleva ilustración propia: enseña la de la parte 1, como las cartas impresas.",
-									)}
+									{t("This part has no art of its own: it shows part 1's, like the printed cards.")}
 								</p>
 								<Button size="sm" variant="outline" onClick={() => setFace(0)}>
-									{t("Ir a la parte 1")}
+									{t("Go to part 1")}
 								</Button>
 							</div>
 						) : (
@@ -323,7 +321,7 @@ function PartSelector({
 			{design.faces.map((_, i) => (
 				<ToggleGroupItem key={i} value={String(i)} className="min-w-0 flex-1 gap-1 text-xs">
 					<span className="shrink-0">
-						{faces ? t("Cara {n}", { n: i + 1 }) : t("Parte {n}", { n: i + 1 })}
+						{faces ? t("Face {n}", { n: i + 1 }) : t("Part {n}", { n: i + 1 })}
 					</span>
 					<span className="truncate opacity-70">{design.card.faces[i]?.name}</span>
 				</ToggleGroupItem>
@@ -357,9 +355,9 @@ function FaceSettings({
 			<PartSelector design={design} cara={face} setCara={setFace} resumen={summary} />
 			{face > 0 && (
 				<SwitchRow
-					etiqueta={t("Estilo y ajustes propios de esta cara")}
+					etiqueta={t("Own style and settings for this face")}
 					ayuda={t(
-						"Apagado, esta cara usa lo mismo que la cara 1: el estilo, el marco, el emblema y los ajustes. Encendido, lo que cambies solo vale para ella.",
+						"Off, this face uses the same as face 1: style, frame, emblem and settings. On, what you change only applies to it.",
 					)}
 					valor={hasSettings(design, face)}
 					onChange={(v) => change((d) => withOwnSettings(d, face, v))}
@@ -392,7 +390,7 @@ function PartList({ partes: parts }: { partes: LayoutPart[] }) {
 	return (
 		<div className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 			<div className="text-[11px] font-semibold text-muted-foreground">
-				{t("Cómo se reparte el texto en la carta")}
+				{t("How the text is laid out on the card")}
 			</div>
 			<ol className="flex flex-col gap-1.5">
 				{parts.map((p, i) => (
@@ -441,7 +439,7 @@ function StyleRows({
 	const noVariant = "__carta";
 	return (
 		<>
-			<Row apilarEnMovil etiqueta={t("Estilo")}>
+			<Row apilarEnMovil etiqueta={t("Style")}>
 				<SelectField
 					valor={value}
 					opciones={styleOptions(t, lang, own, value)}
@@ -456,11 +454,11 @@ function StyleRows({
 				/>
 			</Row>
 			{variants.length > 0 && (
-				<Row apilarEnMovil etiqueta={t("Variante")}>
+				<Row apilarEnMovil etiqueta={t("Variant")}>
 					<SelectField
 						valor={design.variantePack ?? noVariant}
 						opciones={[
-							{ valor: noVariant, etiqueta: t("Según la carta") },
+							{ valor: noVariant, etiqueta: t("From the card") },
 							...variants.map((v) => ({
 								valor: v.id,
 								etiqueta: nameInLanguage(v.nombres, lang, v.id),
@@ -505,40 +503,40 @@ function CardTab({
 			<div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-2.5">
 				<div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
 					<Icon icon="lucide:lock" className="size-3.5" />
-					{t("Datos de la carta original (no se tocan)")}
+					{t("Original card data (not editable)")}
 				</div>
 				<dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-xs">
-					<InfoRow etiqueta={t("Nombre original")}>
+					<InfoRow etiqueta={t("Original name")}>
 						{design.card.faces.map((x) => x.name).join(" // ")}
 					</InfoRow>
-					<InfoRow etiqueta={t("Coste")}>
+					<InfoRow etiqueta={t("Cost")}>
 						<span className="font-mono">{f?.manaCost || "—"}</span>
 					</InfoRow>
-					<InfoRow etiqueta={t("Tipo")}>
+					<InfoRow etiqueta={t("Type")}>
 						{f && byLanguage(f.typeLine, designLang)}
 						{f?.typeLine.en && f.typeLine.en !== byLanguage(f.typeLine, designLang) && (
 							<span className="block text-muted-foreground">{f.typeLine.en}</span>
 						)}
 					</InfoRow>
-					{fr && <InfoRow etiqueta={t("Fuerza/resistencia")}>{fr}</InfoRow>}
-					<InfoRow etiqueta={t("Rareza")}>
+					{fr && <InfoRow etiqueta={t("Power/toughness")}>{fr}</InfoRow>}
+					<InfoRow etiqueta={t("Rarity")}>
 						{t(RARITIES[design.card.rarity] ?? design.card.rarity)}
 					</InfoRow>
-					<InfoRow etiqueta={t("Edición")}>
+					<InfoRow etiqueta={t("Set##edition")}>
 						{design.card.set.toUpperCase()} {design.card.collectorNumber}
 					</InfoRow>
 					{summary && (
-						<InfoRow etiqueta={t("Maquetación")}>{t(CARD_LAYOUTS[summary.maquetacion])}</InfoRow>
+						<InfoRow etiqueta={t("Layout")}>{t(CARD_LAYOUTS[summary.maquetacion])}</InfoRow>
 					)}
 				</dl>
 			</div>
 			{summary && summary.partes.length > 0 && <PartList partes={summary.partes} />}
 			<StyleRows design={design} cambiar={change} colecciones={collections} packs={packs} />
-			<Row apilarEnMovil etiqueta={t("Colección")}>
+			<Row apilarEnMovil etiqueta={t("Collection")}>
 				<SelectField
 					valor={design.collection ?? none}
 					opciones={[
-						{ valor: none, etiqueta: t("Ninguna") },
+						{ valor: none, etiqueta: t("None##feminine") },
 						...collections.map((c) => ({ valor: c.id, etiqueta: c.name })),
 					]}
 					onChange={(v) => change((d) => ({ ...d, collection: v === none ? undefined : v }))}
@@ -551,11 +549,13 @@ function CardTab({
 				className="self-end"
 				onClick={() => useUi.getState().abrir({ tipo: "colecciones" })}
 			>
-				{t("Gestionar colecciones…")}
+				{t("Manage collections…")}
 			</Button>
 			<SwitchRow
-				etiqueta={t("Lista para imprimir")}
-				ayuda={t("Las cartas en borrador se ven en el deck, pero así sabes cuáles has revisado.")}
+				etiqueta={t("Ready to print")}
+				ayuda={t(
+					"Draft cards still show in the deck, but this way you know which ones you've checked.",
+				)}
 				valor={design.status === "ready"}
 				onChange={(v) => change((d) => ({ ...d, status: v ? "ready" : "draft" }))}
 			/>
@@ -594,8 +594,8 @@ function TextsTab({
 						<Input
 							value={tx.name}
 							onChange={(e) => change((d) => withTexts(d, face, lang, { name: e.target.value }))}
-							placeholder={t("Nombre temático")}
-							aria-label={t("Nombre en {idioma}", { idioma: name })}
+							placeholder={t("Themed name")}
+							aria-label={t("Name in {idioma}", { idioma: name })}
 							className="h-8 text-xs"
 						/>
 						{lang !== "en" && (
@@ -608,18 +608,18 @@ function TextsTab({
 										change((d) => withTypeLine(d, face, lang, data.typeLine.en));
 								}}
 								placeholder={data.typeLine.en}
-								aria-label={t("Línea de tipo en {idioma}", { idioma: name })}
+								aria-label={t("Type line in {idioma}", { idioma: name })}
 								className="h-8 text-xs"
 							/>
 						)}
 						<TextArea
 							valor={tx.flavor}
 							onChange={(flavor) => change((d) => withTexts(d, face, lang, { flavor }))}
-							placeholder={t("Texto de ambientación (opcional)")}
-							ariaLabel={t("Ambientación en {idioma}", { idioma: name })}
+							placeholder={t("Flavor text (optional)")}
+							ariaLabel={t("Flavor text in {idioma}", { idioma: name })}
 						/>
 						<div className="flex items-center justify-between">
-							<span className="text-[11px] text-muted-foreground">{t("Texto de reglas")}</span>
+							<span className="text-[11px] text-muted-foreground">{t("Rules text")}</span>
 							{byHand ? (
 								<Button
 									size="xs"
@@ -629,7 +629,7 @@ function TextsTab({
 									}
 								>
 									<Icon icon="lucide:rotate-ccw" />
-									{t("Restaurar el oficial")}
+									{t("Restore the official one")}
 								</Button>
 							) : (
 								<Button
@@ -641,7 +641,7 @@ function TextsTab({
 										)
 									}
 								>
-									{t("Escribir a mano")}
+									{t("Write by hand")}
 								</Button>
 							)}
 						</div>
@@ -651,20 +651,20 @@ function TextsTab({
 									valor={tx.rulesOverride ?? ""}
 									onChange={(v) => change((d) => withTexts(d, face, lang, { rulesOverride: v }))}
 									filas={5}
-									ariaLabel={t("Reglas en {idioma}", { idioma: name })}
+									ariaLabel={t("Rules in {idioma}", { idioma: name })}
 								/>
 								<p className="text-[11px] text-amber-700 dark:text-amber-400">
-									{t("Reglas escritas a mano: cuida que digan exactamente lo mismo que la carta.")}
+									{t("Hand-written rules: make sure they say exactly the same as the card.")}
 								</p>
 								<p className="text-[11px] text-muted-foreground">
 									{t(
-										"[[así]] resalta unas palabras con el color del pack (si lo trae, como el de Balatro); sin él, salen normales.",
+										"[[like this]] highlights words with the pack's colour (if it has one, like Balatro's); without it, they look normal.",
 									)}
 								</p>
 							</>
 						) : (
 							<p className="whitespace-pre-line rounded-md bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-								{byLanguage(data.rules, lang) || t("(sin texto)")}
+								{byLanguage(data.rules, lang) || t("(no text)")}
 							</p>
 						)}
 					</div>
@@ -673,11 +673,11 @@ function TextsTab({
 			<SuggestedTranslation design={design} cara={face} cambiar={change} />
 			<p className="text-[11px] text-muted-foreground">
 				{t(
-					"En las reglas, el nombre original se cambia solo por el tuyo («Si Veldanava, Dragón de la Creación fuera a ir…»).",
+					"In the rules, the original name is replaced by yours automatically (“If Veldanava, Dragon of Creation would be put…”).",
 				)}
 			</p>
 			<SwitchRow
-				etiqueta={t("Poner el texto de ambientación")}
+				etiqueta={t("Show the flavor text")}
 				valor={design.options.showFlavor}
 				onChange={(v) => change((d) => ({ ...d, options: { ...d.options, showFlavor: v } }))}
 			/>
@@ -716,7 +716,7 @@ function ArtTab({
 		attempt(async () => {
 			const r = await openForImport({
 				multiple: false,
-				filters: [{ name: t("Imágenes"), extensions: EXTENSIONS }],
+				filters: [{ name: t("Images"), extensions: EXTENSIONS }],
 			});
 			if (!r?.[0]) return null;
 			const [img] = await call("blob_import_files", { paths: [r[0]] });
@@ -726,7 +726,7 @@ function ArtTab({
 		attempt(async () => {
 			// El portapapeles lo lee Rust: WebKitGTK no deja usar `navigator.clipboard.read()`.
 			const a = await call("art_from_clipboard", {});
-			if (!a) toast.info(t("No hay ninguna imagen en el portapapeles."));
+			if (!a) toast.info(t("There's no image on the clipboard."));
 			return a;
 		});
 	const scryfall = () =>
@@ -735,21 +735,21 @@ function ArtTab({
 		art && put({ ...art, framing: { ...art.framing, ...c } });
 	const origin =
 		art?.source.kind === "scryfallArtCrop"
-			? t("Ilustración de Scryfall")
+			? t("Scryfall illustration")
 			: art?.source.kind === "cardCrop"
-				? t("Recortada de una carta")
-				: t("Imagen subida");
+				? t("Cropped from a card")
+				: t("Uploaded image");
 
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="grid grid-cols-2 gap-1.5 [[data-tactil]_&_button]:h-auto [[data-tactil]_&_button]:py-2 [[data-tactil]_&_button]:whitespace-normal">
 				<Button size="sm" variant="outline" onClick={upload} disabled={busy}>
 					<Icon icon="lucide:upload" />
-					{t("Subir imagen…")}
+					{t("Upload image…")}
 				</Button>
 				<Button size="sm" variant="outline" onClick={paste} disabled={busy}>
 					<Icon icon="lucide:clipboard" />
-					{t("Pegar")}
+					{t("Paste")}
 				</Button>
 				<Button
 					size="sm"
@@ -759,11 +759,11 @@ function ArtTab({
 					disabled={busy || !design.card.scryfallId}
 				>
 					<Icon icon="lucide:sparkles" />
-					{t("Arte de Scryfall")}
+					{t("Scryfall art")}
 				</Button>
 				<Button size="sm" variant="outline" onClick={() => setCrop(true)} disabled={busy}>
 					<Icon icon="lucide:crop" />
-					{t("Recortar de una carta…")}
+					{t("Crop from a card…")}
 				</Button>
 			</div>
 			{art ? (
@@ -777,16 +777,14 @@ function ArtTab({
 							size="xs"
 							variant="ghost"
 							onClick={() => change((d) => withArt(d, face, undefined))}
-							aria-label={t("Quitar la ilustración")}
+							aria-label={t("Remove the illustration")}
 						>
 							<Icon icon="lucide:trash-2" />
 						</Button>
 					</div>
 					{art.image.width < 900 && (
 						<p className="text-[11px] text-amber-700 dark:text-amber-400">
-							{t(
-								"Esta imagen es pequeña para imprimir con nitidez (mejor 1200 px de ancho o más).",
-							)}
+							{t("This image is too small to print sharply (1200 px wide or more is better).")}
 						</p>
 					)}
 					<SliderRow
@@ -799,7 +797,7 @@ function ArtTab({
 						onChange={(zoom) => framing({ zoom })}
 					/>
 					<SliderRow
-						etiqueta={t("Encuadre horizontal")}
+						etiqueta={t("Horizontal framing")}
 						valor={art.framing.offsetX}
 						min={-1}
 						max={1}
@@ -807,7 +805,7 @@ function ArtTab({
 						onChange={(offsetX) => framing({ offsetX })}
 					/>
 					<SliderRow
-						etiqueta={t("Encuadre vertical")}
+						etiqueta={t("Vertical framing")}
 						valor={art.framing.offsetY}
 						min={-1}
 						max={1}
@@ -815,7 +813,7 @@ function ArtTab({
 						onChange={(offsetY) => framing({ offsetY })}
 					/>
 					<SliderRow
-						etiqueta={t("Giro")}
+						etiqueta={t("Rotation")}
 						valor={art.framing.rotation}
 						min={-180}
 						max={180}
@@ -830,13 +828,13 @@ function ArtTab({
 						onClick={() => framing({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 })}
 					>
 						<Icon icon="lucide:rotate-ccw" />
-						{t("Encuadre inicial")}
+						{t("Reset framing")}
 					</Button>
 				</>
 			) : (
 				<p className="text-xs text-muted-foreground">
 					{t(
-						"Sin ilustración. Sube una, pégala, usa la de Scryfall o recórtala de una carta ya hecha.",
+						"No illustration. Upload one, paste it, use Scryfall's or crop it from a finished card.",
 					)}
 				</p>
 			)}
@@ -893,10 +891,10 @@ export function FrameEditor({
 	const hasOriginal = packs.some((p) => p.id === ORIGINAL_ID);
 	const options = packs.map((p) => ({
 		valor: p.id,
-		etiqueta: p.importado ? p.nombre : t("Tapete (de la casa)"),
+		etiqueta: p.importado ? p.nombre : t("Tapete (built-in)"),
 	}));
 	// Los originales se ofrecen siempre; si no están, elegirlos los descarga.
-	if (!hasOriginal) options.push({ valor: ORIGINAL_ID, etiqueta: t("Original (descargar)") });
+	if (!hasOriginal) options.push({ valor: ORIGINAL_ID, etiqueta: t("Original (download)") });
 	// Y los del repositorio de packs (Balatro), igual.
 	const downloadables = useDownloadablePacks();
 	useEffect(() => {
@@ -904,7 +902,7 @@ export function FrameEditor({
 	}, [downloadables.lista, downloadables.cargar]);
 	const toDownload = (downloadables.lista ?? []).filter((d) => !packs.some((p) => p.id === d.id));
 	for (const d of toDownload) {
-		options.push({ valor: d.id, etiqueta: t("{nombre} (descargar)", { nombre: d.nombre }) });
+		options.push({ valor: d.id, etiqueta: t("{nombre} (download)", { nombre: d.nombre }) });
 	}
 	const choosePack = (pack: string) => {
 		if (toDownload.some((d) => d.id === pack)) {
@@ -922,7 +920,7 @@ export function FrameEditor({
 	};
 	return (
 		<div className="flex flex-col gap-2.5">
-			<Row apilarEnMovil etiqueta={t("Pack de marcos")}>
+			<Row apilarEnMovil etiqueta={t("Frame pack")}>
 				<SelectField valor={frame.pack} opciones={options} onChange={choosePack} ancho="w-52" />
 			</Row>
 			{downloadables.progreso && (
@@ -933,7 +931,7 @@ export function FrameEditor({
 						}
 					/>
 					<span className="text-[11px] text-muted-foreground">
-						{t("Descargando el pack: {hechas} de {total}", {
+						{t("Downloading the pack: {hechas} of {total}", {
 							hechas: downloadables.progreso.hechas,
 							total: downloadables.progreso.total,
 						})}
@@ -946,7 +944,7 @@ export function FrameEditor({
 						value={(originals.progreso.hechas * 100) / Math.max(1, originals.progreso.total)}
 					/>
 					<span className="text-[11px] text-muted-foreground">
-						{t("Descargando los marcos originales: {hechas} de {total}", {
+						{t("Downloading the original frames: {hechas} of {total}", {
 							hechas: originals.progreso.hechas,
 							total: originals.progreso.total,
 						})}
@@ -956,23 +954,23 @@ export function FrameEditor({
 				frame.pack === ORIGINAL_ID && (
 					<p className="text-[11px] text-muted-foreground">
 						{t(
-							"Marcos de imagen de Card Conjurer para los estilos Despejado, Extendido y Clásico; el paisaje usa el de la casa.",
+							"Card Conjurer image frames for the Borderless, Extended and Classic styles; the full-art basic land style uses the built-in one.",
 						)}
 					</p>
 				)
 			)}
 			<Row
 				apilarEnMovil
-				etiqueta={t("Color del marco")}
-				ayuda={t("Automático: un color, el suyo; dos colores, degradado; tres o más, oro.")}
+				etiqueta={t("Frame colour")}
+				ayuda={t("Automatic: one colour, its own; two colours, a gradient; three or more, gold.")}
 			>
 				<SelectField
 					valor={color.kind}
 					opciones={[
-						{ valor: "auto", etiqueta: t("Automático") },
-						{ valor: "palette", etiqueta: t("Un color") },
-						{ valor: "gradient", etiqueta: t("Degradado") },
-						{ valor: "custom", etiqueta: t("Personalizado") },
+						{ valor: "auto", etiqueta: t("Automatic") },
+						{ valor: "palette", etiqueta: t("One colour") },
+						{ valor: "gradient", etiqueta: t("Gradient") },
+						{ valor: "custom", etiqueta: t("Custom") },
 					]}
 					onChange={(k) =>
 						onChange({
@@ -991,7 +989,7 @@ export function FrameEditor({
 				/>
 			</Row>
 			{color.kind === "palette" && (
-				<Row apilarEnMovil etiqueta={t("Paleta")}>
+				<Row apilarEnMovil etiqueta={t("Palette")}>
 					<SelectField
 						valor={color.palette}
 						opciones={palettes}
@@ -1002,7 +1000,7 @@ export function FrameEditor({
 			)}
 			{color.kind === "gradient" && (
 				<>
-					<Row apilarEnMovil etiqueta={t("De")}>
+					<Row apilarEnMovil etiqueta={t("From")}>
 						<SelectField
 							valor={color.a}
 							opciones={palettes}
@@ -1010,7 +1008,7 @@ export function FrameEditor({
 							ancho="w-44"
 						/>
 					</Row>
-					<Row apilarEnMovil etiqueta={t("A")}>
+					<Row apilarEnMovil etiqueta={t("To")}>
 						<SelectField
 							valor={color.b}
 							opciones={palettes}
@@ -1021,27 +1019,27 @@ export function FrameEditor({
 				</>
 			)}
 			{color.kind === "custom" && (
-				<Row apilarEnMovil etiqueta={t("Color")}>
+				<Row apilarEnMovil etiqueta={t("Colour")}>
 					<input
 						type="color"
 						value={color.hex}
 						onChange={(e) => onChange({ ...frame, color: { kind: "custom", hex: e.target.value } })}
-						aria-label={t("Color")}
+						aria-label={t("Colour")}
 						className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-tactil]_&]:h-11 [[data-tactil]_&]:w-16"
 					/>
 				</Row>
 			)}
 			<Row
 				apilarEnMovil
-				etiqueta={t("Corona de legendaria")}
-				ayuda={t("Automática: solo en el estilo despejado y en las legendarias.")}
+				etiqueta={t("Legendary crown")}
+				ayuda={t("Automatic: only in the borderless style and on legendary cards.")}
 			>
 				<SelectField
 					valor={frame.crown}
 					opciones={[
-						{ valor: "auto", etiqueta: t("Automática") },
-						{ valor: "on", etiqueta: t("Siempre") },
-						{ valor: "off", etiqueta: t("Nunca") },
+						{ valor: "auto", etiqueta: t("Automatic##feminine") },
+						{ valor: "on", etiqueta: t("Always") },
+						{ valor: "off", etiqueta: t("Never") },
 					]}
 					onChange={(crown) => onChange({ ...frame, crown })}
 					ancho="w-44"
@@ -1049,16 +1047,16 @@ export function FrameEditor({
 			</Row>
 			<Row
 				apilarEnMovil
-				etiqueta={t("Caja de reglas")}
-				ayuda={t("Automática: teñida del color de la carta.")}
+				etiqueta={t("Rules box")}
+				ayuda={t("Automatic: tinted with the card's colour.")}
 			>
 				<SelectField
 					valor={frame.rulesBox.kind}
 					opciones={[
-						{ valor: "auto", etiqueta: t("Automática") },
-						{ valor: "dark", etiqueta: t("Oscura") },
-						{ valor: "light", etiqueta: t("Clara") },
-						{ valor: "tint", etiqueta: t("Otro tinte") },
+						{ valor: "auto", etiqueta: t("Automatic##feminine") },
+						{ valor: "dark", etiqueta: t("Dark##shade") },
+						{ valor: "light", etiqueta: t("Light##shade") },
+						{ valor: "tint", etiqueta: t("Other tint") },
 					]}
 					onChange={(k) =>
 						onChange({
@@ -1071,7 +1069,7 @@ export function FrameEditor({
 			</Row>
 			{bounds.kind === "tint" && (
 				<>
-					<Row apilarEnMovil etiqueta={t("Tinte")}>
+					<Row apilarEnMovil etiqueta={t("Tint")}>
 						<input
 							type="color"
 							value={bounds.hex.slice(0, 7)}
@@ -1081,12 +1079,12 @@ export function FrameEditor({
 									rulesBox: { kind: "tint", hex: e.target.value + bounds.hex.slice(7) },
 								})
 							}
-							aria-label={t("Tinte")}
+							aria-label={t("Tint")}
 							className="h-7 w-12 cursor-pointer rounded border bg-transparent [[data-tactil]_&]:h-11 [[data-tactil]_&]:w-16"
 						/>
 					</Row>
 					<SliderRow
-						etiqueta={t("Opacidad del tinte")}
+						etiqueta={t("Tint opacity")}
 						valor={opacityOf(bounds.hex)}
 						min={0}
 						max={100}
@@ -1134,8 +1132,8 @@ function EditableFrame({
 	return (
 		<>
 			<SwitchRow
-				etiqueta={t("Marco propio para esta carta")}
-				ayuda={t("Apagado, usa el de la colección: cambiarlo allí cambia todas sus cartas.")}
+				etiqueta={t("Own frame for this card")}
+				ayuda={t("Off, it uses the collection's: changing it there changes all its cards.")}
 				valor={own}
 				onChange={(v) => change((d) => ({ ...d, frame: v ? { ...frame } : undefined }))}
 			/>
@@ -1177,7 +1175,7 @@ function FrameTab({
 		try {
 			const r = await openForImport({
 				multiple: false,
-				filters: [{ name: t("Imágenes"), extensions: ["png", "webp", "jpg", "jpeg"] }],
+				filters: [{ name: t("Images"), extensions: ["png", "webp", "jpg", "jpeg"] }],
 			});
 			if (!r?.[0]) return;
 			const [img] = await call("blob_import_files", { paths: [r[0]] });
@@ -1196,17 +1194,17 @@ function FrameTab({
 			<div className="h-px bg-border" />
 			<Row
 				apilarEnMovil
-				etiqueta={t("Emblema")}
+				etiqueta={t("Emblem")}
 				ayuda={t(
-					"El adorno a la derecha de la línea de tipo: el de la colección para que todas las cartas vayan iguales.",
+					"The ornament to the right of the type line: the collection's, so all cards match.",
 				)}
 			>
 				<SelectField
 					valor={emblem.kind}
 					opciones={[
-						{ valor: "inherit", etiqueta: t("El de la colección") },
-						{ valor: "none", etiqueta: t("Ninguno") },
-						{ valor: "own", etiqueta: t("Uno propio…") },
+						{ valor: "inherit", etiqueta: t("The collection's") },
+						{ valor: "none", etiqueta: t("None") },
+						{ valor: "own", etiqueta: t("Own one…") },
 					]}
 					onChange={setEmblemType}
 					ancho="w-44"
@@ -1215,13 +1213,13 @@ function FrameTab({
 			{emblem.kind === "own" && (
 				<Button size="sm" variant="outline" className="self-end" onClick={uploadEmblem}>
 					<Icon icon="lucide:upload" />
-					{t("Cambiar emblema…")}
+					{t("Change emblem…")}
 				</Button>
 			)}
 			<SwitchRow
-				etiqueta={t("Estrechado del título propio")}
+				etiqueta={t("Own title squeeze")}
 				ayuda={t(
-					"Cuánto se estrechan el título y el tipo: siempre (el mínimo) y como mucho antes de reducir la letra (el límite).",
+					"How much the title and type line are condensed: always (the minimum) and at most before the text gets smaller (the limit).",
 				)}
 				valor={design.options.titleSqueezeMin !== undefined}
 				onChange={(v) =>
@@ -1238,7 +1236,7 @@ function FrameTab({
 			{design.options.titleSqueezeMin !== undefined && (
 				<>
 					<SliderRow
-						etiqueta={t("Estrechar hasta")}
+						etiqueta={t("Squeeze down to")}
 						valor={Math.round(design.options.titleSqueezeMin * 100)}
 						min={55}
 						max={75}
@@ -1255,7 +1253,7 @@ function FrameTab({
 						}
 					/>
 					<SliderRow
-						etiqueta={t("Estrechar siempre al menos")}
+						etiqueta={t("Always condense at least")}
 						valor={Math.round((design.options.titleSqueezeBase ?? 1) * 100)}
 						min={Math.round(design.options.titleSqueezeMin * 100)}
 						max={100}
@@ -1301,7 +1299,7 @@ function SettingsTab({
 			onCollection?.(saved);
 			put(undefined);
 			void rebuildThumbnails();
-			useUi.getState().anunciar(t("Ajustes guardados en la colección"));
+			useUi.getState().anunciar(t("Fine tuning saved to the collection"));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -1311,11 +1309,11 @@ function SettingsTab({
 	return (
 		<div className="flex flex-col gap-2.5">
 			<SwitchRow
-				etiqueta={t("Ajustes propios para esta carta")}
+				etiqueta={t("Custom fine tuning for this card")}
 				ayuda={
 					col
-						? t("Sin ellos, la carta usa los de su colección («{c}»).", { c: col.name })
-						: t("Sin ellos, la carta va como viene en el marco.")
+						? t("Without it, the card uses its collection's («{c}»).", { c: col.name })
+						: t("Without it, the card follows the frame's defaults.")
 				}
 				valor={own !== undefined}
 				onChange={(v) => put(v ? (col?.fineTuning ?? NO_FINE_TUNING) : undefined)}
@@ -1332,13 +1330,13 @@ function SettingsTab({
 							onClick={moveToCollection}
 						>
 							<Icon icon="lucide:save" />
-							{t("Usar estos ajustes en toda la colección «{c}»", { c: col.name })}
+							{t("Use this fine tuning for the whole «{c}» collection", { c: col.name })}
 						</Button>
 					)}
 				</>
 			) : (
 				<p className="text-[11px] text-muted-foreground">
-					{t("Para mover a la vez todas las cartas de una colección, ajústalo en «Colecciones».")}
+					{t("To move every card in a collection at once, adjust it in «Collections».")}
 				</p>
 			)}
 		</div>
@@ -1391,15 +1389,15 @@ function FooterTab({
 		<div className="flex flex-col gap-2.5">
 			<Row
 				apilarEnMovil
-				etiqueta={t("Número de colección")}
+				etiqueta={t("Collector number")}
 				ayuda={t(
-					"Se pone solo por el orden del deck («Renumerar»); si lo escribes, se queda el tuyo.",
+					"Set automatically from the deck order (“Renumber”); if you type one, yours stays.",
 				)}
 			>
 				<Input
 					value={footer.number}
 					onChange={(e) => put({ number: e.target.value, numberManual: true })}
-					aria-label={t("Número de colección")}
+					aria-label={t("Collector number")}
 					className="h-7 w-44 text-xs"
 				/>
 			</Row>
@@ -1410,46 +1408,46 @@ function FooterTab({
 					className="self-end"
 					onClick={() => put({ numberManual: false })}
 				>
-					{t("Volver a numerar solo")}
+					{t("Number automatically again")}
 				</Button>
 			)}
 			<TextField
-				etiqueta={t("Rareza (letra)")}
+				etiqueta={t("Rarity (letter)")}
 				valor={footer.rarity}
 				defecto={col?.rarityLetter ?? rarityLetterOf(design.card.rarity)}
 				onChange={(rarity) => put({ rarity })}
 			/>
 			<TextField
-				etiqueta={t("Código del set")}
+				etiqueta={t("Set code")}
 				valor={footer.setCode}
 				defecto={col?.setCode || design.card.set.toUpperCase()}
 				onChange={(setCode) => put({ setCode })}
 			/>
 			<TextField
-				etiqueta={t("Artista")}
+				etiqueta={t("Artist")}
 				valor={footer.artist}
 				defecto={col?.artist ?? design.card.artist ?? undefined}
 				onChange={(artist) => put({ artist })}
 			/>
 			<TextField
-				etiqueta={t("Créditos")}
+				etiqueta={t("Credits")}
 				valor={footer.credit}
 				defecto={col?.credit ?? undefined}
 				onChange={(credit) => put({ credit })}
 			/>
 			<TextField
-				etiqueta={t("Universo")}
+				etiqueta={t("Universe")}
 				valor={footer.universe}
 				defecto={col?.universe ?? undefined}
 				onChange={(universe) => put({ universe })}
 			/>
 			<TextField
-				etiqueta={t("Año")}
+				etiqueta={t("Year")}
 				valor={footer.year}
 				defecto={col?.year ?? undefined}
 				onChange={(year) => put({ year })}
 			/>
-			<Row apilarEnMovil etiqueta={t("Nombre original")}>
+			<Row apilarEnMovil etiqueta={t("Original name")}>
 				<SelectField
 					valor={design.options.originalName}
 					opciones={ORIGINAL_NAMES.map((o) => ({ valor: o.valor, etiqueta: t(o.etiqueta) }))}
@@ -1460,7 +1458,9 @@ function FooterTab({
 				/>
 			</Row>
 			<p className="text-[11px] text-muted-foreground">
-				{t("Lo que dejes vacío sale de la colección; la forma del pie se cambia en la colección.")}
+				{t(
+					"Anything left empty comes from the collection; the footer layout is changed in the collection.",
+				)}
 			</p>
 		</div>
 	);

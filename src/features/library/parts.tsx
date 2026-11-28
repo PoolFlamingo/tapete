@@ -15,52 +15,52 @@ export const TAG_COLORS: Record<string, { punto: string; chip: string; nombre: s
 	gray: {
 		punto: "bg-zinc-400",
 		chip: "bg-zinc-500/15 text-zinc-700 ring-zinc-500/30 dark:text-zinc-300",
-		nombre: markForTranslation("Gris"),
+		nombre: markForTranslation("Grey"),
 	},
 	red: {
 		punto: "bg-red-500",
 		chip: "bg-red-500/15 text-red-700 ring-red-500/30 dark:text-red-300",
-		nombre: markForTranslation("Rojo"),
+		nombre: markForTranslation("Red"),
 	},
 	orange: {
 		punto: "bg-orange-500",
 		chip: "bg-orange-500/15 text-orange-700 ring-orange-500/30 dark:text-orange-300",
-		nombre: markForTranslation("Naranja"),
+		nombre: markForTranslation("Orange"),
 	},
 	amber: {
 		punto: "bg-amber-400",
 		chip: "bg-amber-400/20 text-amber-800 ring-amber-500/30 dark:text-amber-200",
-		nombre: markForTranslation("Ámbar"),
+		nombre: markForTranslation("Amber"),
 	},
 	green: {
 		punto: "bg-green-500",
 		chip: "bg-green-500/15 text-green-700 ring-green-500/30 dark:text-green-300",
-		nombre: markForTranslation("Verde"),
+		nombre: markForTranslation("Green"),
 	},
 	teal: {
 		punto: "bg-teal-500",
 		chip: "bg-teal-500/15 text-teal-700 ring-teal-500/30 dark:text-teal-300",
-		nombre: markForTranslation("Turquesa"),
+		nombre: markForTranslation("Teal"),
 	},
 	sky: {
 		punto: "bg-sky-500",
 		chip: "bg-sky-500/15 text-sky-700 ring-sky-500/30 dark:text-sky-300",
-		nombre: markForTranslation("Celeste"),
+		nombre: markForTranslation("Sky"),
 	},
 	blue: {
 		punto: "bg-blue-600",
 		chip: "bg-blue-600/15 text-blue-700 ring-blue-600/30 dark:text-blue-300",
-		nombre: markForTranslation("Azul"),
+		nombre: markForTranslation("Blue"),
 	},
 	violet: {
 		punto: "bg-violet-500",
 		chip: "bg-violet-500/15 text-violet-700 ring-violet-500/30 dark:text-violet-300",
-		nombre: markForTranslation("Violeta"),
+		nombre: markForTranslation("Violet"),
 	},
 	pink: {
 		punto: "bg-pink-500",
 		chip: "bg-pink-500/15 text-pink-700 ring-pink-500/30 dark:text-pink-300",
-		nombre: markForTranslation("Rosa"),
+		nombre: markForTranslation("Pink"),
 	},
 };
 
@@ -196,8 +196,8 @@ export function ColorIdentityPips({
 
 export const DECK_KINDS: Record<DeckKind, string> = {
 	commander: markForTranslation("Commander"),
-	constructed: markForTranslation("Construido"),
-	limited: markForTranslation("Limitado"),
+	constructed: markForTranslation("Constructed"),
+	limited: markForTranslation("Limited"),
 };
 
 /**
@@ -206,7 +206,7 @@ export const DECK_KINDS: Record<DeckKind, string> = {
  */
 export const LANGUAGES: Record<string, string> = {
 	...Object.fromEntries(SCRYFALL_LANGUAGES.map((i) => [i.codigo, i.nativo])),
-	ph: markForTranslation("Phyrexiano"),
+	ph: markForTranslation("Phyrexian"),
 };
 
 /** Los idiomas de un deck por su nombre; con un candado si se eligió a mano. */
@@ -219,7 +219,7 @@ export function LanguageNames({ deck, det }: { deck: DeckSummary; det?: DeckDeta
 		<span className="inline-flex min-w-0 items-center justify-end gap-1">
 			<span className="truncate">{text || "—"}</span>
 			{deck.langOverride && (
-				<WithTooltip content={t("Elegido a mano")}>
+				<WithTooltip content={t("Set by hand")}>
 					<Icon icon="lucide:lock" className="size-3 shrink-0 text-muted-foreground" />
 				</WithTooltip>
 			)}
@@ -283,12 +283,12 @@ export function useMoney() {
 }
 
 const COLOR_NAMES: Record<string, string> = {
-	"": markForTranslation("Incoloro"),
-	W: markForTranslation("Blanco"),
-	U: markForTranslation("Azul"),
-	B: markForTranslation("Negro"),
-	R: markForTranslation("Rojo"),
-	G: markForTranslation("Verde"),
+	"": markForTranslation("Colourless"),
+	W: markForTranslation("White"),
+	U: markForTranslation("Blue"),
+	B: markForTranslation("Black"),
+	R: markForTranslation("Red"),
+	G: markForTranslation("Green"),
 	WU: "Azorius",
 	UB: "Dimir",
 	BR: "Rakdos",
@@ -309,11 +309,11 @@ const COLOR_NAMES: Record<string, string> = {
 	UBG: "Sultai",
 	WBR: "Mardu",
 	URG: "Temur",
-	WUBRG: markForTranslation("Cinco colores"),
+	WUBRG: markForTranslation("Five colours"),
 };
 
 /** El nombre de una identidad de color («Azorius», «Esper»…), sin traducir. */
 export function colorsName(colors: string[]): string {
 	const key = WUBRG.filter((c) => colors.includes(c)).join("");
-	return COLOR_NAMES[key] ?? markForTranslation("Cuatro colores");
+	return COLOR_NAMES[key] ?? markForTranslation("Four colours");
 }

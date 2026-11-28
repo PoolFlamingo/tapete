@@ -15,7 +15,7 @@ export function TouchHelp({ children, className }: { children: ReactNode; classN
 		<Popover>
 			<PopoverTrigger
 				type="button"
-				aria-label={t("Ayuda")}
+				aria-label={t("Help")}
 				className={cn(
 					"hidden size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground [[data-tactil]_&]:inline-flex",
 					className,

@@ -60,16 +60,16 @@ export function NameAndNote({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog compacto className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{t("Nombre y nota")}</DialogTitle>
+					<DialogTitle>{t("Name and note")}</DialogTitle>
 					<DialogDescription>
-						{t("Solo lo ves tú, en este equipo. {apodo} sigue viendo el suyo.", {
+						{t("Only you see this, on this device. {apodo} still sees their own name.", {
 							apodo: friend.apodo,
 						})}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-2.5 text-xs">
 					<label className="flex flex-col gap-1">
-						<span className="font-medium">{t("Nombre")}</span>
+						<span className="font-medium">{t("Name")}</span>
 						<Input
 							value={name}
 							maxLength={MAX_NAME}
@@ -79,11 +79,13 @@ export function NameAndNote({
 						/>
 					</label>
 					<label className="flex flex-col gap-1">
-						<span className="font-medium">{t("Nota")}</span>
+						<span className="font-medium">{t("Note")}</span>
 						<textarea
 							value={note}
 							maxLength={MAX_NOTE}
-							placeholder={t("Lo que quieras recordar: de qué le conoces, qué decks juega…")}
+							placeholder={t(
+								"Anything you want to remember: how you know them, what decks they play…",
+							)}
 							onChange={(e) => setNote(e.target.value)}
 							className="min-h-20 rounded-md border bg-transparent p-2 text-xs select-text"
 						/>
@@ -91,10 +93,10 @@ export function NameAndNote({
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={() => void save()}>
-						{t("Guardar")}
+						{t("Save")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -127,15 +129,15 @@ export function YourName({ onError }: { onError: (e: unknown) => void }) {
 	};
 	return (
 		<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
-			<span className="font-medium">{t("Tu nombre")}</span>
+			<span className="font-medium">{t("Your name")}</span>
 			{editing === null ? (
 				<div className="flex items-center gap-1.5">
 					<span className="min-w-0 flex-1 truncate text-sm">{name ?? "…"}</span>
-					<WithTooltip content={t("Cambiar tu nombre")}>
+					<WithTooltip content={t("Change your name")}>
 						<Button
 							size="icon-sm"
 							variant="outline"
-							aria-label={t("Cambiar tu nombre")}
+							aria-label={t("Change your name")}
 							disabled={name === null}
 							onClick={() => setEditing(name ?? "")}
 						>
@@ -148,7 +150,7 @@ export function YourName({ onError }: { onError: (e: unknown) => void }) {
 					<Input
 						value={editing}
 						maxLength={MAX_NAME}
-						aria-label={t("Tu nombre")}
+						aria-label={t("Your name")}
 						autoComplete="off"
 						autoFocus
 						onChange={(e) => setEditing(e.target.value)}
@@ -161,15 +163,17 @@ export function YourName({ onError }: { onError: (e: unknown) => void }) {
 						}}
 					/>
 					<Button size="sm" onClick={() => void save()}>
-						{t("Guardar")}
+						{t("Save")}
 					</Button>
 					<Button size="sm" variant="outline" onClick={() => setEditing(null)}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 				</div>
 			)}
 			<span className="text-muted-foreground">
-				{t("Así te ven tus amigos y los equipos cerca al pasar decks. Vacío: el del dispositivo.")}
+				{t(
+					"This is how your friends and nearby devices see you when passing decks. Empty: the device's name.",
+				)}
 			</span>
 		</section>
 	);

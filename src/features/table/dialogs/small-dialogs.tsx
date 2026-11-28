@@ -68,10 +68,10 @@ export function NumberDialog({ d }: { d: Extract<TableDialog, { tipo: "numero" }
 				/>
 				<DialogFooter>
 					<Button variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button onClick={ok} disabled={!valid}>
-						{t("Aceptar")}
+						{t("OK##accept")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -104,10 +104,10 @@ export function TextDialog({ d }: { d: Extract<TableDialog, { tipo: "texto" }> }
 				/>
 				<DialogFooter>
 					<Button variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button onClick={ok} disabled={!text.trim()}>
-						{t("Aceptar")}
+						{t("OK##accept")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -163,16 +163,16 @@ export function CounterDialog({
 		kinds.map((kind) => ({ tipo: kind, nombre: counterName(kind, t) }));
 	const filter = text.trim().toLowerCase();
 	const sections = [
-		{ titulo: t("Favoritos"), items: withName(favorites), ordenar: false },
-		{ titulo: t("Tus contadores"), items: withName(custom), ordenar: false },
-		{ titulo: t("Habituales"), items: CARD_COUNTERS, ordenar: false, traducir: true },
-		{ titulo: t("Maná"), items: MANA_COUNTERS, ordenar: false, traducir: true },
+		{ titulo: t("Favourites"), items: withName(favorites), ordenar: false },
+		{ titulo: t("Your counters"), items: withName(custom), ordenar: false },
+		{ titulo: t("Common##usual"), items: CARD_COUNTERS, ordenar: false, traducir: true },
+		{ titulo: t("Mana"), items: MANA_COUNTERS, ordenar: false, traducir: true },
 		{
-			titulo: t("Fuerza y resistencia"),
+			titulo: t("Power and toughness"),
 			items: PT_COUNTERS.map((c) => ({ tipo: c, nombre: c })),
 			ordenar: false,
 		},
-		{ titulo: t("Otros contadores"), items: OTHER_COUNTERS, ordenar: true, traducir: true },
+		{ titulo: t("Other counters"), items: OTHER_COUNTERS, ordenar: true, traducir: true },
 	]
 		.map((section) => ({
 			...section,
@@ -191,7 +191,7 @@ export function CounterDialog({
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Añadir contador")}</DialogTitle>
+					<DialogTitle>{t("Add counter")}</DialogTitle>
 				</DialogHeader>
 				<div className="flex gap-2.5">
 					<Input
@@ -201,15 +201,15 @@ export function CounterDialog({
 							setKind(e.target.value.trim());
 						}}
 						maxLength={29}
-						placeholder={t("Otro tipo…")}
+						placeholder={t("Other type…")}
 						className="h-8 min-w-0 flex-1 text-xs"
 					/>
-					<WithTooltip content={isFavorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}>
+					<WithTooltip content={isFavorite ? t("Remove from favourites") : t("Add to favourites")}>
 						<Button
 							size="icon-sm"
 							variant={isFavorite ? "default" : "outline"}
 							disabled={!chosen}
-							aria-label={isFavorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
+							aria-label={isFavorite ? t("Remove from favourites") : t("Add to favourites")}
 							aria-pressed={isFavorite}
 							onClick={() =>
 								setTableSettings({ contadoresFavoritos: toggleFavorite(favorites, chosen) })
@@ -219,27 +219,22 @@ export function CounterDialog({
 						</Button>
 					</WithTooltip>
 					{isCustom && (
-						<WithTooltip content={t("Olvidar este contador")}>
+						<WithTooltip content={t("Forget this counter")}>
 							<Button
 								size="icon-sm"
 								variant="outline"
-								aria-label={t("Olvidar este contador")}
+								aria-label={t("Forget this counter")}
 								onClick={forget}
 							>
 								<Icon icon="lucide:trash-2" />
 							</Button>
 						</WithTooltip>
 					)}
-					<NumberField
-						valor={n}
-						onChange={(v) => setN(v ?? 0)}
-						paso={1}
-						ariaLabel={t("Cantidad")}
-					/>
+					<NumberField valor={n} onChange={(v) => setN(v ?? 0)} paso={1} ariaLabel={t("Amount")} />
 				</div>
 				<SwitchRow
-					etiqueta={t("Temporal")}
-					ayuda={t("Se pierde al terminar el turno.")}
+					etiqueta={t("Temporary")}
+					ayuda={t("Lost at the end of the turn.")}
 					valor={temporary}
 					onChange={setTemporary}
 				/>
@@ -268,10 +263,10 @@ export function CounterDialog({
 				</ScrollArea>
 				<DialogFooter>
 					<Button variant="outline" onClick={close}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button onClick={ok} disabled={!chosen || n === 0}>
-						{t("Añadir")}
+						{t("Add")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -299,8 +294,8 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 		...c.palabrasClave.map((kind) => ({ tipo: kind, n: 1, clave: true })),
 	];
 	const groups = [
-		{ titulo: t("Contadores permanentes"), temporal: false },
-		{ titulo: t("Contadores temporales"), temporal: true },
+		{ titulo: t("Permanent counters"), temporal: false },
+		{ titulo: t("Temporary counters"), temporal: true },
 	]
 		.map((g) => ({ ...g, filas: rows.filter((f) => isTemporary(f.tipo) === g.temporal) }))
 		.filter((g) => g.filas.length > 0);
@@ -323,15 +318,13 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Editar contadores")}</DialogTitle>
+					<DialogTitle>{t("Edit counters")}</DialogTitle>
 					<DialogDescription>{c.origen?.nombre}</DialogDescription>
 				</DialogHeader>
 				<ScrollArea viewportClassName="max-h-[55vh]">
 					<div className="flex flex-col gap-3 p-1">
 						{groups.length === 0 && (
-							<p className="text-xs text-muted-foreground">
-								{t("Esta carta no tiene contadores.")}
-							</p>
+							<p className="text-xs text-muted-foreground">{t("This card has no counters.")}</p>
 						)}
 						{groups.map((g) => (
 							<div key={g.titulo} className="flex flex-col gap-1.5">
@@ -349,7 +342,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 												<Button
 													size="icon-sm"
 													variant="outline"
-													aria-label={t("Quitar uno")}
+													aria-label={t("Remove one")}
 													onClick={() => void add(f.tipo, -1)}
 												>
 													<Icon icon="lucide:minus" />
@@ -361,12 +354,12 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 													max={1_000_000}
 													paso={1}
 													ancho="w-16"
-													ariaLabel={t("Cantidad")}
+													ariaLabel={t("Amount")}
 												/>
 												<Button
 													size="icon-sm"
 													variant="outline"
-													aria-label={t("Añadir uno")}
+													aria-label={t("Add one")}
 													onClick={() => void add(f.tipo, 1)}
 												>
 													<Icon icon="lucide:plus" />
@@ -376,14 +369,14 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 										<WithTooltip
 											content={
 												g.temporal
-													? t("Hacerlo permanente")
-													: t("Hacerlo temporal (se pierde al terminar el turno)")
+													? t("Make it permanent")
+													: t("Make it temporary (lost at the end of the turn)")
 											}
 										>
 											<Button
 												size="icon-sm"
 												variant={g.temporal ? "default" : "outline"}
-												aria-label={g.temporal ? t("Hacerlo permanente") : t("Hacerlo temporal")}
+												aria-label={g.temporal ? t("Make it permanent") : t("Make it temporary")}
 												onClick={() => void toggle(f)}
 											>
 												<Icon icon="lucide:clock" />
@@ -392,7 +385,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 										<Button
 											size="icon-sm"
 											variant="outline"
-											aria-label={t("Quitar")}
+											aria-label={t("Remove")}
 											onClick={() => void (f.clave ? key(f.tipo, false) : setCount(f.tipo, 0))}
 										>
 											<Icon icon="lucide:trash-2" />
@@ -404,7 +397,7 @@ export function EditCountersDialog({ carta: card }: { carta: CardId }) {
 					</div>
 				</ScrollArea>
 				<DialogFooter>
-					<Button onClick={close}>{t("Cerrar")}</Button>
+					<Button onClick={close}>{t("Close")}</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
 		</Dialog>
@@ -429,17 +422,17 @@ export function PtDialog({ carta: card }: { carta: CardId }) {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Fuerza y resistencia")}</DialogTitle>
+					<DialogTitle>{t("Power and toughness")}</DialogTitle>
 					<DialogDescription>
-						{t("Impresa: {f}/{r}", {
+						{t("Printed: {f}/{r}", {
 							f: c.origen?.info.fuerza ?? "–",
 							r: c.origen?.info.resistencia ?? "–",
 						})}
 					</DialogDescription>
 				</DialogHeader>
-				{row(t("Otros bonos"), "otros", c.pt.otros, false)}
-				{row(t("Hasta el final del turno"), "hastaFinDeTurno", c.pt.hastaFinDeTurno, false)}
-				{row(t("Fija (tapa todo lo demás)"), "fijo", c.pt.fijo, true)}
+				{row(t("Other bonuses"), "otros", c.pt.otros, false)}
+				{row(t("Until end of turn"), "hastaFinDeTurno", c.pt.hastaFinDeTurno, false)}
+				{row(t("Set (overrides everything else)"), "fijo", c.pt.fijo, true)}
 			</AdaptiveDialog>
 		</Dialog>
 	);
@@ -482,7 +475,7 @@ function EditablePtRow({
 			/>
 			{isNull && (
 				<Button size="sm" variant="ghost" onClick={() => onChange(null)} disabled={value === null}>
-					{t("Quitar")}
+					{t("Remove")}
 				</Button>
 			)}
 		</div>
@@ -499,8 +492,8 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Etiquetas")}</DialogTitle>
-					<DialogDescription>{t("Hasta 4 por carta, de 20 letras como mucho.")}</DialogDescription>
+					<DialogTitle>{t("Tags")}</DialogTitle>
+					<DialogDescription>{t("Up to 4 per card, 20 characters at most.")}</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-wrap gap-1.5">
 					{c.etiquetas.map((e) => (
@@ -561,7 +554,7 @@ export function LabelDialog({ carta: card }: { carta: CardId }) {
 							setText("");
 						}}
 					>
-						{t("Añadir")}
+						{t("Add")}
 					</Button>
 				</div>
 			</AdaptiveDialog>
@@ -587,7 +580,7 @@ export function InspectDialog() {
 		<Dialog open onOpenChange={(o) => !o && useTable.getState().inspeccionar(null)}>
 			<AdaptiveDialog className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle>{c.origen?.nombre ?? t("Carta boca abajo")}</DialogTitle>
+					<DialogTitle>{c.origen?.nombre ?? t("Face-down card")}</DialogTitle>
 				</DialogHeader>
 				<div className="flex gap-2.5">
 					<div className="flex shrink-0 gap-2.5">
@@ -623,9 +616,9 @@ export function InspectDialog() {
 }
 
 const CONTEXTS = [
-	["carta", markForTranslation("Con el ratón sobre una carta (o elegidas)")],
-	["biblioteca", markForTranslation("Con el ratón sobre la biblioteca")],
-	["mesa", markForTranslation("En toda la mesa")],
+	["carta", markForTranslation("With the mouse over a card (or selected ones)")],
+	["biblioteca", markForTranslation("With the mouse over the library")],
+	["mesa", markForTranslation("Anywhere on the table")],
 ] as const;
 
 export function ShortcutsDialog() {
@@ -634,12 +627,12 @@ export function ShortcutsDialog() {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>{t("Atajos de teclado")}</DialogTitle>
+					<DialogTitle>{t("Keyboard shortcuts")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Sobre la biblioteca, del 1 al 9 roba esas cartas. Doble clic en una carta del campo la gira.",
+							"Over the library, 1 to 9 draws that many cards. Double-click a card on the battlefield to tap or untap it.",
 						)}{" "}
-						{t("En red, Alt + clic en una carta o en un jugador avisa a todos con un aro.")}
+						{t("In online games, Alt + click on a card or a player alerts everyone with a ring.")}
 					</DialogDescription>
 				</DialogHeader>
 				<ScrollArea viewportClassName="max-h-[60vh]">

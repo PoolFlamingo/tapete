@@ -24,7 +24,7 @@ export function PassTurnButton() {
 		<Button
 			size="icon"
 			onClick={() => void op.passTurn()}
-			aria-label={t("Pasar turno")}
+			aria-label={t("Pass turn")}
 			// Del alto de la barra de arriba (que es compacta): más grande se comía el campo.
 			className="absolute top-1 right-1 z-[7200] size-11 rounded-full shadow-xl"
 			data-tutorial="mesa-pasar"
@@ -49,12 +49,14 @@ export function RotateNotice() {
 	return (
 		<div className="absolute inset-x-3 top-1/3 z-[9500] flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/85 p-5 text-center text-white shadow-2xl">
 			<Icon icon="lucide:smartphone" className="size-12 rotate-90" />
-			<p className="text-base font-semibold">{t("Gira el teléfono")}</p>
+			<p className="text-base font-semibold">{t("Rotate your phone")}</p>
 			<p className="text-xs text-white/70">
-				{t("La mesa se juega en horizontal: se ve mejor y caben las manos y el campo.")}
+				{t(
+					"The table is played in landscape: it looks better and the hand and the battlefield fit.",
+				)}
 			</p>
 			<Button variant="secondary" onClick={() => setHidden(true)}>
-				{t("Seguir en vertical")}
+				{t("Continue in portrait")}
 			</Button>
 		</div>
 	);

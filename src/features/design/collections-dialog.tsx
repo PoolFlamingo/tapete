@@ -139,7 +139,7 @@ function Content() {
 	};
 	const create = () => {
 		setChosen("");
-		setDraft(newCollection(t("Nueva colección")));
+		setDraft(newCollection(t("New collection")));
 		setInEditor(true);
 	};
 
@@ -154,7 +154,7 @@ function Content() {
 			setChosen(saved.id);
 			setDraft(saved);
 			setTouched(true);
-			useUi.getState().anunciar(t("Colección guardada"));
+			useUi.getState().anunciar(t("Collection saved"));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -166,14 +166,14 @@ function Content() {
 	const duplicate = async (c: Collection) => {
 		try {
 			const copy = await call("collection_save", {
-				collection: { ...c, id: "", name: t("{n} (copia)", { n: c.name }) },
+				collection: { ...c, id: "", name: t("{n} (copy)", { n: c.name }) },
 			});
 			await reload();
 			if (!changed) {
 				setChosen(copy.id);
 				setDraft(copy);
 			}
-			useUi.getState().anunciar(t("Colección duplicada"));
+			useUi.getState().anunciar(t("Collection duplicated"));
 		} catch (e) {
 			toast.error(message(e));
 		}
@@ -205,16 +205,16 @@ function Content() {
 		>
 			{/* En el editor del teléfono, la barra de volver hace de título: el alto es para los campos. */}
 			<DialogHeader className={cn(mobile && inEditor && "sr-only")}>
-				<DialogTitle>{t("Colecciones")}</DialogTitle>
+				<DialogTitle>{t("Collections")}</DialogTitle>
 				<DialogDescription className="text-xs">
 					{t(
-						"Lo que comparten las cartas de un mazo o una serie: marco, emblema, pie y letras. Cambiar una colección cambia todas sus cartas.",
+						"What the cards of a deck or a series share: frame, emblem, footer and fonts. Changing a collection changes all its cards.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
 			{mobile && inEditor && (
 				<div className="-mt-2 pr-8 landscape:[[data-teclado]_&]:hidden">
-					<SectionBar titulo={t("Colecciones")} onVolver={() => setInEditor(false)} />
+					<SectionBar titulo={t("Collections")} onVolver={() => setInEditor(false)} />
 				</div>
 			)}
 			<div className="flex min-h-0 flex-1 gap-2.5">
@@ -227,7 +227,7 @@ function Content() {
 				>
 					<Button size="sm" variant="outline" onClick={create}>
 						<Icon icon="lucide:plus" />
-						{t("Nueva colección")}
+						{t("New collection")}
 					</Button>
 					<ScrollArea className="min-h-0 flex-1">
 						<ul className="flex flex-col gap-1 p-1 pr-2.5">
@@ -238,13 +238,11 @@ function Content() {
 								/>
 							)}
 							{list?.length === 0 && chosen !== "" && (
-								<li className="text-xs text-muted-foreground">
-									{t("Todavía no hay colecciones.")}
-								</li>
+								<li className="text-xs text-muted-foreground">{t("No collections yet.")}</li>
 							)}
 							{chosen === "" && (
 								<li className="rounded-md bg-muted px-2 py-1.5 text-xs font-medium italic ring-1 ring-primary/50">
-									{draft?.name || t("Nueva colección")}
+									{draft?.name || t("New collection")}
 								</li>
 							)}
 							{list?.map((c) => (
@@ -276,11 +274,11 @@ function Content() {
 									<>
 										<Button size="sm" variant="ghost" onClick={() => setDeletion(original)}>
 											<Icon icon="lucide:trash-2" />
-											{t("Borrar")}
+											{t("Delete")}
 										</Button>
 										<Button size="sm" variant="ghost" onClick={() => void duplicate(original)}>
 											<Icon icon="lucide:copy" />
-											{t("Duplicar")}
+											{t("Duplicate")}
 										</Button>
 									</>
 								)}
@@ -291,7 +289,7 @@ function Content() {
 										disabled={!changed}
 										onClick={() => (original ? setDraft(original) : create())}
 									>
-										{t("Descartar")}
+										{t("Discard")}
 									</Button>
 									<Button
 										size="sm"
@@ -303,14 +301,14 @@ function Content() {
 										) : (
 											<Icon icon="lucide:save" />
 										)}
-										{t("Guardar")}
+										{t("Save")}
 									</Button>
 								</div>
 							</div>
 						</>
 					) : (
 						<div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-muted-foreground">
-							{t("Crea una colección para compartir marco, emblema y pie entre cartas.")}
+							{t("Create a collection to share frame, emblem and footer between cards.")}
 						</div>
 					)}
 				</div>
@@ -318,11 +316,9 @@ function Content() {
 			<ConfirmDialog
 				abierto={!!deletion}
 				onCerrar={() => setDeletion(null)}
-				titulo={t("¿Borrar la colección «{nombre}»?", { nombre: deletion?.name ?? "" })}
-				descripcion={t(
-					"Sus cartas se quedan con su diseño, pero vuelven al marco y al pie de fábrica.",
-				)}
-				accion={t("Borrar")}
+				titulo={t("Delete the collection “{nombre}”?", { nombre: deletion?.name ?? "" })}
+				descripcion={t("Its cards keep their design, but go back to the default frame and footer.")}
+				accion={t("Delete")}
 				destructiva
 				onConfirmar={() => deletion && remove(deletion)}
 			/>
@@ -365,7 +361,7 @@ function CollectionRow({
 						size="icon-xs"
 						variant="ghost"
 						className="mr-0.5 hidden group-hover:inline-flex data-[state=open]:inline-flex"
-						aria-label={t("Más acciones")}
+						aria-label={t("More actions")}
 					>
 						<Icon icon="lucide:more-horizontal" />
 					</Button>
@@ -373,12 +369,12 @@ function CollectionRow({
 				<DropdownMenuContent align="start" className="text-xs">
 					<DropdownMenuItem onSelect={onDuplicate}>
 						<Icon icon="lucide:copy" />
-						{t("Duplicar")}
+						{t("Duplicate")}
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem variant="destructive" onSelect={onDelete}>
 						<Icon icon="lucide:trash-2" />
-						{t("Borrar")}
+						{t("Delete")}
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
@@ -446,7 +442,7 @@ function Editor({
 	const put = (p: Partial<Collection>) => onChange({ ...c, ...p });
 	const fontOptions = useMemo(
 		() => [
-			{ valor: "__pack", etiqueta: t("La del pack") },
+			{ valor: "__pack", etiqueta: t("The pack's##feminine") },
 			...families.map((f) => ({ valor: f, etiqueta: f })),
 		],
 		[families, t],
@@ -456,7 +452,7 @@ function Editor({
 		try {
 			const r = await openForImport({
 				multiple: false,
-				filters: [{ name: t("Imágenes"), extensions: ["png", "webp", "jpg", "jpeg"] }],
+				filters: [{ name: t("Images"), extensions: ["png", "webp", "jpg", "jpeg"] }],
 			});
 			if (!r?.[0]) return;
 			const [img] = await call("blob_import_files", { paths: [r[0]] });
@@ -469,15 +465,15 @@ function Editor({
 	return (
 		<div className="flex flex-col gap-2.5 p-3 pr-4">
 			<Heading>{t("General")}</Heading>
-			<Row apilarEnMovil etiqueta={t("Nombre")}>
+			<Row apilarEnMovil etiqueta={t("Name")}>
 				<Input
 					value={c.name}
 					onChange={(e) => put({ name: e.target.value })}
-					aria-label={t("Nombre")}
+					aria-label={t("Name")}
 					className="h-7 w-52 text-xs"
 				/>
 			</Row>
-			<Row apilarEnMovil etiqueta={t("Estilo de las cartas nuevas")}>
+			<Row apilarEnMovil etiqueta={t("Style for new cards")}>
 				<SelectField
 					valor={styleValue(
 						c.defaultStyle,
@@ -502,14 +498,14 @@ function Editor({
 				/>
 			</Row>
 
-			<Heading>{t("Marco")}</Heading>
+			<Heading>{t("Frame")}</Heading>
 			<FrameEditor marco={c.frame} onChange={(frame) => put({ frame })} packs={packs} />
 
-			<Heading>{t("Emblema")}</Heading>
+			<Heading>{t("Emblem")}</Heading>
 			<Row
 				apilarEnMovil
-				etiqueta={t("Emblema de la colección")}
-				ayuda={t("El adorno a la derecha de la línea de tipo, igual en todas sus cartas.")}
+				etiqueta={t("Collection emblem")}
+				ayuda={t("The ornament to the right of the type line, the same on all its cards.")}
 			>
 				{c.emblem && settings && (
 					<img
@@ -520,22 +516,22 @@ function Editor({
 				)}
 				<Button size="sm" variant="outline" onClick={uploadEmblem}>
 					<Icon icon="lucide:upload" />
-					{c.emblem ? t("Cambiar…") : t("Subir…")}
+					{c.emblem ? t("Change…") : t("Upload…")}
 				</Button>
 				{c.emblem && (
 					<Button
 						size="sm"
 						variant="ghost"
 						onClick={() => put({ emblem: undefined })}
-						aria-label={t("Quitar emblema")}
+						aria-label={t("Remove emblem")}
 					>
 						<Icon icon="lucide:x" />
 					</Button>
 				)}
 			</Row>
 
-			<Heading>{t("Letras")}</Heading>
-			<Row apilarEnMovil etiqueta={t("Letra del título")}>
+			<Heading>{t("Fonts")}</Heading>
+			<Row apilarEnMovil etiqueta={t("Title font")}>
 				<SelectField
 					valor={c.fontTitle ?? "__pack"}
 					opciones={fontOptions}
@@ -543,7 +539,7 @@ function Editor({
 					ancho="w-52"
 				/>
 			</Row>
-			<Row apilarEnMovil etiqueta={t("Letra de las reglas")}>
+			<Row apilarEnMovil etiqueta={t("Rules font")}>
 				<SelectField
 					valor={c.fontRules ?? "__pack"}
 					opciones={fontOptions}
@@ -553,21 +549,21 @@ function Editor({
 			</Row>
 			<Row
 				apilarEnMovil
-				etiqueta={t("Grosor del título")}
+				etiqueta={t("Title weight")}
 				ayuda={t(
-					"Una letra que ya es gruesa puede ir sin negrita. Si la letra no tiene ese grosor, sale el más parecido.",
+					"A font that's already heavy can go without bold. If the font doesn't have that weight, the closest one is used.",
 				)}
 			>
 				<WeightPicker valor={c.weightTitle} onChange={(weightTitle) => put({ weightTitle })} />
 			</Row>
-			<Row apilarEnMovil etiqueta={t("Grosor de la línea de tipo")}>
+			<Row apilarEnMovil etiqueta={t("Type line weight")}>
 				<WeightPicker valor={c.weightType} onChange={(weightType) => put({ weightType })} />
 			</Row>
-			<Row apilarEnMovil etiqueta={t("Grosor de las reglas")}>
+			<Row apilarEnMovil etiqueta={t("Rules text weight")}>
 				<WeightPicker valor={c.weightRules} onChange={(weightRules) => put({ weightRules })} />
 			</Row>
 			<SliderRow
-				etiqueta={t("Estrechar los títulos largos hasta")}
+				etiqueta={t("Squeeze long titles down to")}
 				valor={Math.round(c.titleSqueezeMin * 100)}
 				min={55}
 				max={75}
@@ -581,7 +577,7 @@ function Editor({
 				}
 			/>
 			<SliderRow
-				etiqueta={t("Estrechar siempre al menos")}
+				etiqueta={t("Always condense at least")}
 				valor={Math.round(c.titleSqueezeBase * 100)}
 				min={Math.round(c.titleSqueezeMin * 100)}
 				max={100}
@@ -590,64 +586,64 @@ function Editor({
 			/>
 			<p className="-mt-1 text-[11px] text-muted-foreground">
 				{t(
-					"El título y la línea de tipo van siempre así de estrechos, quepan o no; si aun así no caben, se estrechan más hasta el límite de arriba. Al 100 %, sin estrechar.",
+					"The title and type line are always this condensed, whether they fit or not; if they still don't fit, they're condensed further down to the limit above. At 100%, no condensing.",
 				)}
 			</p>
 
-			<Heading>{t("Pie")}</Heading>
-			<Row apilarEnMovil etiqueta={t("Nombre original")}>
+			<Heading>{t("Footer")}</Heading>
+			<Row apilarEnMovil etiqueta={t("Original name")}>
 				<SelectField
 					valor={c.originalName}
 					opciones={ORIGINAL_NAMES.map((o) => ({
 						valor: o.valor,
-						etiqueta: o.valor === "auto" ? t("Automático (en el pie)") : t(o.etiqueta),
+						etiqueta: o.valor === "auto" ? t("Automatic (in the footer)") : t(o.etiqueta),
 					}))}
 					onChange={(originalName) => put({ originalName })}
 					ancho="w-52"
 				/>
 			</Row>
 			<OptionalField
-				etiqueta={t("Código del set")}
+				etiqueta={t("Set code")}
 				valor={c.setCode || undefined}
-				placeholder={t("El de la carta")}
+				placeholder={t("The card's")}
 				onChange={(v) => put({ setCode: (v ?? "").toUpperCase() })}
 			/>
 			<OptionalField
-				etiqueta={t("Rareza (letra)")}
+				etiqueta={t("Rarity (letter)")}
 				valor={c.rarityLetter}
-				placeholder={t("La de la carta")}
+				placeholder={t("The card's##feminine")}
 				onChange={(rarityLetter) => put({ rarityLetter })}
 			/>
 			<OptionalField
-				etiqueta={t("Artista")}
+				etiqueta={t("Artist")}
 				valor={c.artist}
-				placeholder={t("El de la carta")}
+				placeholder={t("The card's")}
 				onChange={(artist) => put({ artist })}
 			/>
 			<OptionalField
-				etiqueta={t("Créditos")}
+				etiqueta={t("Credits")}
 				valor={c.credit}
 				onChange={(credit) => put({ credit })}
 			/>
 			<OptionalField
-				etiqueta={t("Universo")}
+				etiqueta={t("Universe")}
 				valor={c.universe}
 				onChange={(universe) => put({ universe })}
 			/>
-			<OptionalField etiqueta={t("Año")} valor={c.year} onChange={(year) => put({ year })} />
+			<OptionalField etiqueta={t("Year")} valor={c.year} onChange={(year) => put({ year })} />
 			<FooterTemplateField
-				etiqueta={t("Plantilla del pie en español")}
+				etiqueta={t("Spanish footer template")}
 				valor={c.footerTemplate.es}
 				onChange={(es) => put({ footerTemplate: { ...c.footerTemplate, es } })}
 			/>
 			<FooterTemplateField
-				etiqueta={t("Plantilla del pie en inglés")}
+				etiqueta={t("English footer template")}
 				valor={c.footerTemplate.en}
 				onChange={(en) => put({ footerTemplate: { ...c.footerTemplate, en } })}
 			/>
 			{designLang !== "es" && designLang !== "en" && (
 				<FooterTemplateField
-					etiqueta={t("Plantilla del pie ({idioma})", { idioma: languageInfo(designLang).nativo })}
+					etiqueta={t("Footer template ({idioma})", { idioma: languageInfo(designLang).nativo })}
 					valor={
 						hasLanguage(c.footerTemplate, designLang)
 							? byLanguage(c.footerTemplate, designLang)
@@ -658,11 +654,11 @@ function Editor({
 			)}
 			<p className="text-[11px] leading-relaxed text-muted-foreground">
 				{t(
-					"Fichas: {num} {rarity} {original} {set} {lang} {artist} {credit} {universe} {year} {brush} {star}. Un tabulador separa columnas; una línea nueva, filas; lo que va tras {>}, a la derecha. Vacía, la de fábrica. Si no pone {universe}, {year} ni {credit}, salen solos a la derecha de la última línea.",
+					"Tokens: {num} {rarity} {original} {set} {lang} {artist} {credit} {universe} {year} {brush} {star}. A tab separates columns; a new line, rows; whatever follows {>} goes on the right. Empty means the default one. If it doesn't use {universe}, {year} or {credit}, they go on the right of the last line on their own.",
 				)}
 			</p>
 
-			<Heading>{t("Ajustes finos")}</Heading>
+			<Heading>{t("Fine tuning")}</Heading>
 			<FineTuningFields
 				valor={c.fineTuning ?? NO_FINE_TUNING}
 				onChange={(f) => put({ fineTuning: hasFineTuning(f) ? f : undefined })}
@@ -700,11 +696,11 @@ function FooterTemplateField({
 /** Los grosores que se pueden pedir (la letra da el más parecido que tenga). */
 const WEIGHTS = [
 	{ valor: 400, etiqueta: markForTranslation("Normal") },
-	{ valor: 500, etiqueta: markForTranslation("Media") },
-	{ valor: 600, etiqueta: markForTranslation("Seminegrita") },
-	{ valor: 700, etiqueta: markForTranslation("Negrita") },
-	{ valor: 800, etiqueta: markForTranslation("Extranegrita") },
-	{ valor: 900, etiqueta: markForTranslation("Negra") },
+	{ valor: 500, etiqueta: markForTranslation("Medium##average") },
+	{ valor: 600, etiqueta: markForTranslation("Semibold") },
+	{ valor: 700, etiqueta: markForTranslation("Bold") },
+	{ valor: 800, etiqueta: markForTranslation("Extra bold") },
+	{ valor: 900, etiqueta: markForTranslation("Black##feminine") },
 ];
 
 function WeightPicker({
@@ -719,7 +715,7 @@ function WeightPicker({
 		<SelectField
 			valor={value === undefined ? "__pack" : String(value)}
 			opciones={[
-				{ valor: "__pack", etiqueta: t("El del pack") },
+				{ valor: "__pack", etiqueta: t("The pack's") },
 				...WEIGHTS.map((g) => ({
 					valor: String(g.valor),
 					etiqueta: `${t(g.etiqueta)} (${g.valor})`,

@@ -193,7 +193,7 @@ function StatTracker({
 					</button>
 				)}
 				{poison > 0 && (
-					<TapHelp ayuda={t("Veneno")}>
+					<TapHelp ayuda={t("Poison")}>
 						<span
 							className={cn(
 								"ml-0.5 flex items-center gap-0.5 text-xs tabular-nums",
@@ -206,7 +206,7 @@ function StatTracker({
 					</TapHelp>
 				)}
 				{commanders.map(([id, n]) => (
-					<TapHelp key={id} ayuda={t("Daño de {nombre}", { nombre: names[Number(id)] ?? "" })}>
+					<TapHelp key={id} ayuda={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
 						<span
 							className={cn(
 								"ml-0.5 flex items-center gap-0.5 text-xs tabular-nums",
@@ -219,7 +219,7 @@ function StatTracker({
 					</TapHelp>
 				))}
 				{attacked > 0 && (
-					<TapHelp ayuda={t("Atacantes")}>
+					<TapHelp ayuda={t("Attackers")}>
 						<span className="ml-0.5 flex items-center gap-0.5 text-xs text-rose-300 tabular-nums">
 							<Icon icon="game-icons:crossed-swords" className="size-3.5" />
 							{attacked}
@@ -264,40 +264,42 @@ function GhostMenu({
 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 			<ContextualContent className="w-64 text-xs">
 				<ContextMenuItem
-					onSelect={() => askNumber(t("Daño"), 1, (n) => perform(lifeAction(other, -Math.abs(n))))}
+					onSelect={() =>
+						askNumber(t("Damage"), 1, (n) => perform(lifeAction(other, -Math.abs(n))))
+					}
 				>
 					<Icon icon="game-icons:flame" />
-					{t("Daño…")}
+					{t("Damage…")}
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() =>
-						askNumber(t("Ganar vidas"), 1, (n) => perform(lifeAction(other, Math.abs(n))))
+						askNumber(t("Lifegain"), 1, (n) => perform(lifeAction(other, Math.abs(n))))
 					}
 				>
 					<Icon icon="game-icons:hearts" />
-					{t("Ganar vidas…")}
+					{t("Gain life…")}
 				</ContextMenuItem>
 				<ContextMenuSeparator />
 				<ContextMenuItem onSelect={() => perform(poisonAction(other, 1))}>
 					<Icon icon="game-icons:poison-bottle" />
-					{t("Un veneno más")}
+					{t("One more poison")}
 				</ContextMenuItem>
 				<ContextMenuItem disabled={poison === 0} onSelect={() => perform(poisonAction(other, -1))}>
 					<Icon icon="game-icons:poison-bottle" />
-					{t("Un veneno menos")}
+					{t("One less poison")}
 				</ContextMenuItem>
 				{commanders.length > 0 && (
 					<ContextMenuSub>
 						<ContextMenuSubTrigger>
 							<Icon icon="game-icons:crown" />
-							{t("Daño de comandante")}
+							{t("Commander damage")}
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="text-xs">
 							{commanders.map((c) => (
 								<ContextMenuItem
 									key={c.id}
 									onSelect={() =>
-										askNumber(t("Daño de {nombre}", { nombre: c.nombre }), 1, (n) => {
+										askNumber(t("Damage from {nombre}", { nombre: c.nombre }), 1, (n) => {
 											const delta = safeDelta(f.danoComandante[c.id] ?? 0, n);
 											return perform(
 												other === null
@@ -324,12 +326,12 @@ function GhostMenu({
 					onSelect={() => perform({ que: "anadirFantasma" })}
 				>
 					<Icon icon="game-icons:ghost" />
-					{t("Añadir otro fantasma")}
+					{t("Add another ghost")}
 				</ContextMenuItem>
 				{other !== null && (
 					<ContextMenuItem onSelect={() => perform({ que: "quitarFantasma", fantasma: other })}>
 						<Icon icon="lucide:x" />
-						{t("Quitar este fantasma")}
+						{t("Remove this ghost")}
 					</ContextMenuItem>
 				)}
 			</ContextualContent>

@@ -142,14 +142,14 @@ function Content() {
 	const state = error
 		? null
 		: !isOpen
-			? t("Abriendo la cámara…")
+			? t("Opening the camera…")
 			: latest
-				? t("Reconocida: {carta}", { carta: latest })
+				? t("Recognised: {carta}", { carta: latest })
 				: viewing?.leyendo
-					? t("Leyendo…")
+					? t("Reading…")
 					: viewing?.esquinas
-						? t("Quieto un momento…")
-						: t("Apunta a una carta, de frente y con luz.");
+						? t("Hold still a moment…")
+						: t("Point at a card, straight on and in good light.");
 
 	return (
 		<div
@@ -157,32 +157,32 @@ function Content() {
 			data-escaner-vista=""
 		>
 			<TopBar
-				titulo={t("Escanear cartas")}
+				titulo={t("Scan cards")}
 				inicio={
-					<WithTooltip content={t("Cerrar")}>
-						<Button size="icon-sm" variant="ghost" aria-label={t("Cerrar")} onClick={closeScanner}>
+					<WithTooltip content={t("Close")}>
+						<Button size="icon-sm" variant="ghost" aria-label={t("Close")} onClick={closeScanner}>
 							<Icon icon="lucide:x" />
 						</Button>
 					</WithTooltip>
 				}
 			>
-				<WithTooltip content={torch ? t("Apagar la linterna") : t("Encender la linterna")}>
+				<WithTooltip content={torch ? t("Turn off the flashlight") : t("Turn on the flashlight")}>
 					<Button
 						size="icon-sm"
 						variant={torch ? "default" : "ghost"}
-						aria-label={torch ? t("Apagar la linterna") : t("Encender la linterna")}
+						aria-label={torch ? t("Turn off the flashlight") : t("Turn on the flashlight")}
 						onClick={() => void toggleTorch()}
 						disabled={!isOpen}
 					>
 						<Icon icon={torch ? "lucide:flashlight-off" : "lucide:flashlight"} />
 					</Button>
 				</WithTooltip>
-				<WithTooltip content={t("Elegir de la galería")}>
+				<WithTooltip content={t("Choose from gallery")}>
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Elegir de la galería")}
-						onClick={() => void choosePhotos(t("Imágenes")).catch((e) => setNotice(message(e)))}
+						aria-label={t("Choose from gallery")}
+						onClick={() => void choosePhotos(t("Images")).catch((e) => setNotice(message(e)))}
 					>
 						<Icon icon="lucide:images" />
 					</Button>
@@ -214,7 +214,7 @@ function Content() {
 						</ScrollArea>
 						<div className="flex shrink-0 items-center gap-2 border-t p-2">
 							<span className="mr-auto truncate text-xs text-muted-foreground">
-								{t("{n} cartas reconocidas", { n })}
+								{t("{n} cards recognised", { n })}
 							</span>
 							{mode.tipo === "deck" && (
 								<Button size="sm" onClick={() => void addCards()} disabled={n === 0 || adding}>
@@ -223,7 +223,7 @@ function Content() {
 									) : (
 										<Icon icon="lucide:plus" />
 									)}
-									{t("Añadir al deck")}
+									{t("Add to the deck")}
 								</Button>
 							)}
 						</div>
@@ -310,12 +310,12 @@ function NoCamera({ error }: { error: unknown }) {
 				{noPermission && (
 					<Button size="sm" onClick={() => void openCameraSettings()}>
 						<Icon icon="lucide:settings" />
-						{t("Abrir los ajustes")}
+						{t("Open settings")}
 					</Button>
 				)}
-				<Button size="sm" variant="outline" onClick={() => void choosePhotos(t("Imágenes"))}>
+				<Button size="sm" variant="outline" onClick={() => void choosePhotos(t("Images"))}>
 					<Icon icon="lucide:images" />
-					{t("Elegir de la galería")}
+					{t("Choose from gallery")}
 				</Button>
 			</div>
 		</div>

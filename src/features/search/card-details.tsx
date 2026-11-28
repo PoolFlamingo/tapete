@@ -112,7 +112,7 @@ function Content({ id }: { id: string }) {
 				i === 0 ? base : { ...base, id: newId() },
 			);
 			useDeck.getState().setCartas((cs) => insertCards(cs, fresh));
-			toast.success(t("{n} × {carta} añadida", { n: fresh.length, carta: base.meta.name }));
+			toast.success(t("{n} × {carta} added", { n: fresh.length, carta: base.meta.name }));
 		} catch (e) {
 			toast.error(message(e));
 		} finally {
@@ -120,7 +120,7 @@ function Content({ id }: { id: string }) {
 		}
 	};
 
-	const title = details ? (details.nombreImpreso ?? details.nombre) : t("Cargando…");
+	const title = details ? (details.nombreImpreso ?? details.nombre) : t("Loading…");
 	const shownFace = details?.caras[details.dobleCara ? face : 0];
 	return (
 		<AdaptiveDialog
@@ -145,7 +145,7 @@ function Content({ id }: { id: string }) {
 					{!details ? (
 						<div className="flex justify-center py-16 text-muted-foreground">
 							{failure ? (
-								<p className="text-xs">{t("No se ha podido cargar la carta.")}</p>
+								<p className="text-xs">{t("The card could not be loaded.")}</p>
 							) : (
 								<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
 							)}
@@ -170,7 +170,7 @@ function Content({ id }: { id: string }) {
 								{details.dobleCara && (
 									<Button size="sm" variant="outline" onClick={() => setFace((c) => 1 - c)}>
 										<Icon icon="lucide:repeat-2" />
-										{t("Ver la otra cara")}
+										{t("See the other face")}
 									</Button>
 								)}
 							</div>
@@ -179,25 +179,25 @@ function Content({ id }: { id: string }) {
 									// Las caras de una carta no cambian de sitio.
 									<CardFaceDetails key={i} cara={c} />
 								))}
-								<DetailSection titulo={t("Esta impresión")}>
+								<DetailSection titulo={t("This printing")}>
 									<DetailField
 										nombre={t("Set")}
 										valor={`${details.setNombre} (${details.set.toUpperCase()})`}
 									/>
-									<DetailField nombre={t("Número")} valor={details.numero} />
+									<DetailField nombre={t("Number")} valor={details.numero} />
 									{details.rareza && (
-										<DetailField nombre={t("Rareza")} valor={rarityName(details.rareza, t)} />
+										<DetailField nombre={t("Rarity")} valor={rarityName(details.rareza, t)} />
 									)}
 									{details.fecha && (
-										<DetailField nombre={t("Fecha de salida")} valor={details.fecha} />
+										<DetailField nombre={t("Release date")} valor={details.fecha} />
 									)}
 									{shownFace?.artista && (
-										<DetailField nombre={t("Artista")} valor={shownFace.artista} />
+										<DetailField nombre={t("Artist")} valor={shownFace.artista} />
 									)}
 								</DetailSection>
 								<PriceList ficha={details} />
 								{details.legalidades.length > 0 && (
-									<DetailSection titulo={t("Legalidad")}>
+									<DetailSection titulo={t("Legality")}>
 										<div className="grid grid-cols-2 gap-1">
 											{details.legalidades.map((l) => (
 												<div
@@ -212,7 +212,7 @@ function Content({ id }: { id: string }) {
 									</DetailSection>
 								)}
 								{rulings && rulings.length > 0 && (
-									<DetailSection titulo={t("Aclaraciones de reglas (en inglés)")}>
+									<DetailSection titulo={t("Rulings (in English)")}>
 										<ul className="flex flex-col gap-2">
 											{rulings.map((a) => (
 												<li key={`${a.fecha}-${a.texto}`} className="flex flex-col gap-0.5">
@@ -229,7 +229,7 @@ function Content({ id }: { id: string }) {
 							{printings && printings.length > 1 && (
 								<div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
 									<span className="text-[11px] font-semibold text-muted-foreground">
-										{t("{n} impresiones", { n: printings.length })}
+										{t("{n} printings", { n: printings.length })}
 									</span>
 									<CardGrid
 										cartas={printings}
@@ -245,7 +245,7 @@ function Content({ id }: { id: string }) {
 			</DialogCuerpo>
 			<DialogFooter className="items-center">
 				<div className="flex items-center justify-between gap-2 sm:contents">
-					<span className="text-xs">{t("Copias")}</span>
+					<span className="text-xs">{t("Copies")}</span>
 					<NumberField
 						valor={copies}
 						onChange={(v) => setCopies(Math.max(1, Math.round(v ?? 1)))}
@@ -261,7 +261,7 @@ function Content({ id }: { id: string }) {
 					) : (
 						<Icon icon="lucide:plus" />
 					)}
-					{t("Añadir al deck")}
+					{t("Add to the deck")}
 				</Button>
 			</DialogFooter>
 		</AdaptiveDialog>
@@ -313,7 +313,7 @@ function PriceList({ ficha: details }: { ficha: CardDetails }) {
 				);
 	if (eur === null && eurFoil === null && usd === null && usdFoil === null) return null;
 	return (
-		<DetailSection titulo={t("Precio")}>
+		<DetailSection titulo={t("Price")}>
 			<div className="grid grid-cols-2 gap-x-2.5 gap-y-1">
 				<DetailField nombre="EUR" valor={money(eur, "EUR")} />
 				<DetailField nombre="EUR foil" valor={money(eurFoil, "EUR")} />
@@ -330,17 +330,17 @@ function LegalStatus({ estado: state }: { estado: string }) {
 		state === "legal"
 			? [t("Legal"), "text-green-700 dark:text-green-400"]
 			: state === "restricted"
-				? [t("Restringida"), "text-amber-700 dark:text-amber-400"]
+				? [t("Restricted"), "text-amber-700 dark:text-amber-400"]
 				: state === "banned"
-					? [t("Prohibida"), "text-destructive"]
-					: [t("No legal"), "text-muted-foreground"];
+					? [t("Banned"), "text-destructive"]
+					: [t("Not legal"), "text-muted-foreground"];
 	return <span className={cn("shrink-0 text-[10px] font-medium", className)}>{text}</span>;
 }
 
 function rarityName(rarity: string, t: (es: string) => string): string {
 	const r = RARITIES.find((x) => x.id === rarity);
 	if (r) return t(r.nombre);
-	return rarity === "special" ? t("Especial") : rarity === "bonus" ? t("Bonus") : rarity;
+	return rarity === "special" ? t("Special") : rarity === "bonus" ? t("Bonus") : rarity;
 }
 
 function DetailSection({ titulo: title, children }: { titulo: string; children: React.ReactNode }) {

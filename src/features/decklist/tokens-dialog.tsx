@@ -59,7 +59,7 @@ export function TokensDialog() {
 			const fresh: DeckCard[] = [];
 			for (const p of choose) fresh.push(await fetchCard(p.carta));
 			useDeck.getState().setCartas((cs) => insertCards(cs, fresh));
-			useUi.getState().anunciar(t("{n} fichas añadidas", { n: fresh.length }));
+			useUi.getState().anunciar(t("{n} tokens added", { n: fresh.length }));
 			close();
 		} catch (e) {
 			toast.error(message(e));
@@ -80,10 +80,10 @@ export function TokensDialog() {
 		<Dialog open={isOpen} onOpenChange={(o) => !o && !adding && close()}>
 			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Detectar fichas")}</DialogTitle>
+					<DialogTitle>{t("Detect tokens")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Las fichas que crean las cartas del deck (también las propias vinculadas) y que aún no tiene. Desmarca las que no quieras.",
+							"The tokens that the deck's cards create (linked custom cards too) and that it doesn't have yet. Untick the ones you don't want.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -92,11 +92,11 @@ export function TokensDialog() {
 						{proposals === null ? (
 							<p className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground">
 								<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-								{t("Buscando las fichas…")}
+								{t("Looking for tokens…")}
 							</p>
 						) : proposals.length === 0 ? (
 							<p className="py-16 text-center text-xs text-muted-foreground">
-								{t("No falta ninguna ficha.")}
+								{t("No tokens are missing.")}
 							</p>
 						) : (
 							<div className="flex flex-col gap-2.5">
@@ -108,7 +108,7 @@ export function TokensDialog() {
 								<ul className="flex flex-col gap-0.5 px-1.5 text-[11px] text-muted-foreground">
 									{proposals.map((p) => (
 										<li key={p.carta.id} className="truncate">
-											{t("{ficha}: la crea {carta}", {
+											{t("{ficha}: created by {carta}", {
 												ficha: p.carta.typeLine ?? p.carta.name,
 												carta: p.creadaPor,
 											})}
@@ -121,7 +121,7 @@ export function TokensDialog() {
 				</DialogCuerpo>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={close} disabled={adding}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={addCards} disabled={adding || chosen.size === 0}>
 						{adding ? (
@@ -129,7 +129,7 @@ export function TokensDialog() {
 						) : (
 							<Icon icon="lucide:plus" />
 						)}
-						{t("Añadir {n} fichas", { n: chosen.size })}
+						{t("Add {n} tokens", { n: chosen.size })}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

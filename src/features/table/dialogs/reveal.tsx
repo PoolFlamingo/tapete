@@ -190,37 +190,37 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 	};
 
 	const PRESETS: { valor: Preset; etiqueta: string }[] = [
-		{ valor: "descubrir", etiqueta: t("Descubrir N") },
-		{ valor: "cascada", etiqueta: t("Cascada (coste menor que N)") },
-		{ valor: "hasta", etiqueta: t("Revelar hasta un tipo") },
-		{ valor: "revelarN", etiqueta: t("Revelar N") },
-		{ valor: "jodah", etiqueta: t("Jodah (legendaria, coste menor que N)") },
-		{ valor: "sunbird", etiqueta: t("Sunbird's Invocation (revelar N)") },
-		{ valor: "medida", etiqueta: t("A medida") },
+		{ valor: "descubrir", etiqueta: t("Discover N") },
+		{ valor: "cascada", etiqueta: t("Cascade (cost less than N)") },
+		{ valor: "hasta", etiqueta: t("Reveal until a type") },
+		{ valor: "revelarN", etiqueta: t("Reveal N") },
+		{ valor: "jodah", etiqueta: t("Jodah (legendary, cost less than N)") },
+		{ valor: "sunbird", etiqueta: t("Sunbird's Invocation (reveal N)") },
+		{ valor: "medida", etiqueta: t("Custom##size") },
 	];
 
 	return (
 		<Dialog open onOpenChange={(o) => !o && revealedCards === null && close()}>
 			<AdaptiveDialog className="sm:max-w-3xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Revelar y lanzar")}</DialogTitle>
+					<DialogTitle>{t("Reveal and cast")}</DialogTitle>
 					<DialogDescription>
 						{revealedCards === null
-							? t("Elige cómo se revela. Todos verán lo revelado.")
+							? t("Choose how to reveal. Everyone will see what's revealed.")
 							: total > 1
 								? t(
-										"Revelación {vez} de {veces}. Elige qué haces con cada carta; el resto va abajo.",
+										"Reveal {vez} of {veces}. Choose what to do with each card; the rest goes to the bottom.",
 										{
 											vez: iteration,
 											veces: total,
 										},
 									)
-								: t("Elige qué haces con cada carta revelada; el resto va a su sitio.")}
+								: t("Choose what to do with each revealed card; the rest goes where it belongs.")}
 					</DialogDescription>
 				</DialogHeader>
 				{revealedCards === null ? (
 					<div className="flex flex-col gap-2.5">
-						<Row etiqueta={t("Efecto")}>
+						<Row etiqueta={t("Effect")}>
 							<SelectField<Preset>
 								valor={preset}
 								onChange={setPreset}
@@ -231,16 +231,14 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 						{preset !== "hasta" && (
 							<Row
 								etiqueta={
-									preset === "cascada" || preset === "jodah"
-										? t("Coste de maná de la carta (N)")
-										: "N"
+									preset === "cascada" || preset === "jodah" ? t("Mana value of the card (N)") : "N"
 								}
 							>
 								<NumberField valor={n} onChange={(v) => setN(v ?? 1)} min={0} max={30} paso={1} />
 							</Row>
 						)}
 						{repeatable && (
-							<Row etiqueta={t("Veces")}>
+							<Row etiqueta={t("Times")}>
 								<NumberField
 									valor={times}
 									onChange={(v) => setTimes(v ?? 1)}
@@ -252,14 +250,14 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 						)}
 						{(preset === "hasta" || preset === "medida") && (
 							<>
-								<Row etiqueta={t("Tipo o subtipo (en inglés)")}>
+								<Row etiqueta={t("Type or subtype (in English)")}>
 									<Input
 										value={kind}
 										onChange={(e) => setKind(e.target.value)}
 										className="h-7 w-48 text-xs"
 									/>
 								</Row>
-								<Row etiqueta={t("Parar tras cuántas")}>
+								<Row etiqueta={t("Stop after how many")}>
 									<NumberField
 										valor={stopAfter}
 										onChange={(v) => setStopAfter(v ?? 1)}
@@ -272,13 +270,13 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 						)}
 						{preset === "medida" && (
 							<>
-								<Row etiqueta={t("Que no sea tierra")}>
+								<Row etiqueta={t("Nonland")}>
 									<Switch
 										checked={custom.noTierra}
 										onCheckedChange={(v) => setCustom({ ...custom, noTierra: v })}
 									/>
 								</Row>
-								<Row etiqueta={t("Legendaria")}>
+								<Row etiqueta={t("Legendary")}>
 									<Switch
 										checked={custom.legendaria}
 										onCheckedChange={(v) => setCustom({ ...custom, legendaria: v })}
@@ -287,16 +285,16 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 							</>
 						)}
 						{(preset === "hasta" || preset === "revelarN" || preset === "medida") && (
-							<Row etiqueta={t("El resto va")}>
+							<Row etiqueta={t("The rest goes")}>
 								<SelectField<DigRest>
 									valor={rest}
 									onChange={setRest}
 									opciones={[
-										{ valor: "abajoAlAzar", etiqueta: t("Abajo, en orden al azar") },
-										{ valor: "abajo", etiqueta: t("Abajo, en este orden") },
-										{ valor: "cementerio", etiqueta: t("Al cementerio") },
-										{ valor: "exilio", etiqueta: t("Al exilio") },
-										{ valor: "arriba", etiqueta: t("Se queda arriba") },
+										{ valor: "abajoAlAzar", etiqueta: t("Bottom, in random order") },
+										{ valor: "abajo", etiqueta: t("Bottom, in this order") },
+										{ valor: "cementerio", etiqueta: t("To graveyard") },
+										{ valor: "exilio", etiqueta: t("To exile") },
+										{ valor: "arriba", etiqueta: t("Stays on top") },
 									]}
 								/>
 							</Row>
@@ -319,10 +317,10 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 										<div className="grid grid-cols-2 gap-0.5">
 											{(
 												[
-													["lanzar", t("Lanzar")],
-													["mano", t("Mano")],
-													["campo", t("Campo")],
-													["resto", t("Rechazar")],
+													["lanzar", t("Flip")],
+													["mano", t("Hand")],
+													["campo", t("Battlefield")],
+													["resto", t("Decline")],
 												] as [RevealDestination, string][]
 											).map(([d, name]) => (
 												<Button
@@ -340,7 +338,9 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 								);
 							})}
 							{list.length === 0 && (
-								<p className="p-4 text-xs text-muted-foreground">{t("No se ha revelado nada.")}</p>
+								<p className="p-4 text-xs text-muted-foreground">
+									{t("Nothing has been revealed.")}
+								</p>
 							)}
 						</div>
 					</ScrollArea>
@@ -349,13 +349,13 @@ export function RevealDialog({ presetInicial: initialPreset }: { presetInicial?:
 					{revealedCards === null ? (
 						<>
 							<Button variant="outline" onClick={close}>
-								{t("Cancelar")}
+								{t("Cancel")}
 							</Button>
-							<Button onClick={() => void reveal()}>{t("Revelar")}</Button>
+							<Button onClick={() => void reveal()}>{t("Reveal")}</Button>
 						</>
 					) : (
 						<Button onClick={() => void finish()}>
-							{iteration < total ? t("Siguiente revelación") : t("Hecho")}
+							{iteration < total ? t("Next reveal") : t("Done")}
 						</Button>
 					)}
 				</DialogFooter>

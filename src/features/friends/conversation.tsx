@@ -174,11 +174,11 @@ export function Conversation({
 		<div className="flex min-h-0 flex-1 flex-col gap-2">
 			{/* Sin la cabecera del diálogo (de lado y con el teclado), la X queda a esta altura. */}
 			<div className="flex items-center gap-1.5 landscape:[[data-formato=movil][data-teclado]_&]:pr-8">
-				<WithTooltip content={t("Volver a la lista")}>
+				<WithTooltip content={t("Back to the list")}>
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Volver a la lista")}
+						aria-label={t("Back to the list")}
 						onClick={() => useFriends.getState().verChat(null)}
 					>
 						<Icon icon="lucide:arrow-left" className="size-4" />
@@ -190,12 +190,12 @@ export function Conversation({
 						friend.enLinea ? "bg-emerald-500" : "bg-muted-foreground/40",
 					)}
 					role="img"
-					aria-label={friend.enLinea ? t("Conectado") : t("Desconectado")}
+					aria-label={friend.enLinea ? t("Online") : t("Offline")}
 				/>
 				<span className="flex min-w-0 flex-1 flex-col">
 					<span className="truncate text-sm font-semibold">{name}</span>
 					{isTyping ? (
-						<span className="truncate text-[11px] text-primary">{t("Escribiendo…")}</span>
+						<span className="truncate text-[11px] text-primary">{t("Typing…")}</span>
 					) : (
 						friend.alias && (
 							<span className="truncate text-[11px] text-muted-foreground">{friend.apodo}</span>
@@ -207,19 +207,19 @@ export function Conversation({
 					acciones={[
 						{
 							icono: "lucide:pencil",
-							texto: t("Nombre y nota"),
+							texto: t("Name and note"),
 							onClick: () => setRename(true),
 						},
 						{
 							icono: friend.verificado ? "lucide:shield-check" : "lucide:shield",
-							texto: t("Número de seguridad"),
+							texto: t("Safety number"),
 							onClick: () => setSecurity(true),
 						},
-						{ icono: "lucide:user-minus", texto: t("Quitar de amigos"), onClick: remove },
-						{ icono: "lucide:ban", texto: t("Bloquear"), onClick: block, destructiva: true },
+						{ icono: "lucide:user-minus", texto: t("Remove friend"), onClick: remove },
+						{ icono: "lucide:ban", texto: t("Block"), onClick: block, destructiva: true },
 						{
 							icono: "lucide:flag",
-							texto: t("Denunciar"),
+							texto: t("Report"),
 							onClick: () => setReport(true),
 							destructiva: true,
 						},
@@ -244,22 +244,21 @@ export function Conversation({
 					className="flex items-center gap-2 rounded-lg border border-amber-500/60 p-2 text-left text-xs"
 				>
 					<Icon icon="lucide:shield-alert" className="size-4 shrink-0 text-amber-500" />
-					{t(
-						"La clave de {apodo} ha cambiado (¿ha reinstalado la app?). Comprueba el número de seguridad.",
-						{ apodo: name },
-					)}
+					{t("{apodo}'s key has changed (did they reinstall the app?). Check the safety number.", {
+						apodo: name,
+					})}
 				</button>
 			)}
 			{!friend.claveValida && (
 				<p className="rounded-lg border border-destructive p-2 text-xs text-destructive">
-					{t("No se puede escribir a esta persona: su clave no está bien firmada.")}
+					{t("You can't message this person: their key isn't properly signed.")}
 				</p>
 			)}
 
 			<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 				<div className="flex flex-col gap-1.5 p-1 text-xs">
 					{messages.length === 0 && (
-						<p className="p-4 text-center text-muted-foreground">{t("Todavía no hay mensajes.")}</p>
+						<p className="p-4 text-center text-muted-foreground">{t("No messages yet.")}</p>
 					)}
 					{messages.map((m) => (
 						<Bubble
@@ -278,7 +277,7 @@ export function Conversation({
 				{canInvite && friend.claveValida && (
 					<Button size="sm" variant="outline" onClick={() => void invite()}>
 						<Icon icon="lucide:swords" className="size-4" />
-						{gameCode ? t("Invitar a tu partida") : t("Invitar a una partida")}
+						{gameCode ? t("Invite to your game") : t("Invite to a game")}
 					</Button>
 				)}
 				<div className="flex gap-1.5">
@@ -286,8 +285,8 @@ export function Conversation({
 						ref={field}
 						value={text}
 						maxLength={MAX_MESSAGE}
-						placeholder={t("Escribe un mensaje…")}
-						aria-label={t("Escribe un mensaje…")}
+						placeholder={t("Write a message…")}
+						aria-label={t("Write a message…")}
 						disabled={!friend.claveValida}
 						onChange={(e) => {
 							setText(e.target.value);
@@ -311,7 +310,7 @@ export function Conversation({
 						size="icon"
 						onClick={() => void send()}
 						disabled={!text.trim() || !friend.claveValida}
-						aria-label={t("Enviar")}
+						aria-label={t("Send")}
 					>
 						<Icon icon="lucide:send" className="size-4" />
 					</Button>
@@ -347,10 +346,10 @@ function Bubble({
 }) {
 	const { t } = useLang();
 	const state: Record<string, string> = {
-		pendiente: t("Enviando…"),
-		enviado: t("Enviado"),
-		entregado: t("Entregado"),
-		fallido: t("No se ha podido enviar"),
+		pendiente: t("Sending…"),
+		enviado: t("Sent"),
+		entregado: t("Delivered"),
+		fallido: t("Couldn't send"),
 	};
 	return (
 		<div
@@ -363,11 +362,11 @@ function Bubble({
 				<div className="flex flex-col gap-1.5">
 					<span className="flex items-center gap-1.5 font-medium">
 						<Icon icon="lucide:swords" className="size-4 text-primary" />
-						{m.mio ? t("Has invitado a una partida") : t("Te invita a una partida")}
+						{m.mio ? t("You sent a game invitation") : t("Invites you to a game")}
 					</span>
 					{!m.mio && (
 						<Button size="sm" onClick={() => onJoin(m.texto)}>
-							{t("Unirse")}
+							{t("Join")}
 						</Button>
 					)}
 				</div>
@@ -379,7 +378,7 @@ function Bubble({
 				{m.mio && <span>· {state[m.estado] ?? m.estado}</span>}
 				{m.mio && m.estado === "fallido" && (
 					<Button size="xs" variant="link" className="h-auto p-0" onClick={onRetry}>
-						{t("Reintentar")}
+						{t("Retry")}
 					</Button>
 				)}
 			</span>
@@ -406,7 +405,7 @@ function FriendMenu({
 	const mobile = useFormFactor().tamano === "movil";
 	if (mobile) {
 		return (
-			<MenuButton etiqueta={t("Más")} titulo={title}>
+			<MenuButton etiqueta={t("More")} titulo={title}>
 				{actions.map((a) => (
 					<MenuRow
 						key={a.icono}
@@ -421,9 +420,9 @@ function FriendMenu({
 	}
 	return (
 		<DropdownMenu>
-			<WithTooltip content={t("Más")}>
+			<WithTooltip content={t("More")}>
 				<DropdownMenuTrigger asChild>
-					<Button size="icon-sm" variant="ghost" aria-label={t("Más")}>
+					<Button size="icon-sm" variant="ghost" aria-label={t("More")}>
 						<Icon icon="lucide:more-horizontal" className="size-4" />
 					</Button>
 				</DropdownMenuTrigger>

@@ -77,7 +77,7 @@ export function GhostPreview() {
 						variant="secondary"
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={closeGhost}
-						aria-label={t("Cerrar")}
+						aria-label={t("Close")}
 						data-lee-cierra=""
 						className="pointer-events-auto absolute -top-2 -left-2 !min-h-8 !min-w-8 rounded-full shadow-lg"
 					>

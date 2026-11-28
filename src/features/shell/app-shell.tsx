@@ -139,11 +139,11 @@ export function AppShell({
 		});
 		setDefaultBack(
 			defaultBackAction(
-				() => texts.current("Pulsa otra vez para salir"),
+				() => texts.current("Press again to exit"),
 				() => {
 					const p = pendingItems();
 					return p.trabajo !== null || p.actualizando
-						? texts.current("Hay un trabajo en marcha; espera a que termine.")
+						? texts.current("A job is running; wait for it to finish.")
 						: null;
 				},
 			),
@@ -165,13 +165,13 @@ export function AppShell({
 			<ConfirmDialog
 				abierto={!!leaveDesign}
 				onCerrar={() => setLeaveDesign(null)}
-				titulo={t("¿Descartar los cambios?")}
-				descripcion={t("Hay cambios sin guardar en esta carta.")}
-				accion={t("Descartar")}
+				titulo={t("Discard the changes?")}
+				descripcion={t("This card has unsaved changes.")}
+				accion={t("Discard")}
 				destructiva
 				onConfirmar={() => leaveDesign?.()}
 				accionAlternativa={{
-					texto: t("Guardar y continuar"),
+					texto: t("Save and continue"),
 					onClick: async () => {
 						const ok = (await useEditing.getState().pendiente?.guardar()) ?? true;
 						if (ok) leaveDesign?.();
@@ -262,7 +262,7 @@ export function AppShell({
 					<div className={cn("leading-tight", tablet && "hidden")}>
 						<div className="text-sm font-semibold">Tapete</div>
 						<div className="hidden text-[10px] text-muted-foreground lg:block">
-							{t("Un lugar para cada jugador")}
+							{t("A place for every player")}
 						</div>
 					</div>
 				</div>
@@ -293,34 +293,34 @@ export function AppShell({
 					<ToggleGroupItem
 						value="disenar"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Diseñar")}
+						aria-label={t("Design")}
 					>
 						<Icon icon="lucide:brush" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Diseñar")}</span>
+						<span className="max-[860px]:hidden">{t("Design")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
 						value="biblioteca"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Biblioteca")}
+						aria-label={t("Library")}
 					>
 						<Icon icon="lucide:book-open" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Biblioteca")}</span>
+						<span className="max-[860px]:hidden">{t("Library")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
 						value="buscar"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Buscar")}
+						aria-label={t("Search")}
 					>
 						<Icon icon="lucide:search" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Buscar")}</span>
+						<span className="max-[860px]:hidden">{t("Search")}</span>
 					</ToggleGroupItem>
 					<ToggleGroupItem
 						value="mesa"
 						className={cn("gap-1.5 px-3 text-xs", tablet && "px-2")}
-						aria-label={t("Jugar")}
+						aria-label={t("Play")}
 					>
 						<Icon icon="game-icons:crossed-swords" className="size-3.5" />
-						<span className="max-[860px]:hidden">{t("Jugar")}</span>
+						<span className="max-[860px]:hidden">{t("Play")}</span>
 					</ToggleGroupItem>
 				</ToggleGroup>
 				{view !== "biblioteca" && view !== "buscar" && view !== "mesa" && <DeckName />}
@@ -335,33 +335,33 @@ export function AppShell({
 							onClick={() => setExportOpen(true)}
 						>
 							<Icon icon="lucide:printer" className="size-4" />
-							{t("Exportar")}
+							{t("Export")}
 						</Button>
 					)}
 					<FriendsButton />
-					<WithTooltip content={t("Tutorial de esta pantalla")}>
+					<WithTooltip content={t("Tutorial for this screen")}>
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							data-tutorial="ayuda"
 							onClick={() => useUi.getState().abrirTutorial(view)}
-							aria-label={t("Tutorial de esta pantalla")}
+							aria-label={t("Tutorial for this screen")}
 						>
 							<Icon icon="lucide:circle-help" className="size-4" />
 						</Button>
 					</WithTooltip>
 					{/* Estrecha la ventana, solo el icono: el tooltip dice qué es. */}
-					<WithTooltip content={settingsNotice ?? t("Ajustes")}>
+					<WithTooltip content={settingsNotice ?? t("Settings")}>
 						<Button
 							size="sm"
 							variant="ghost"
 							data-tutorial="ajustes"
 							onClick={() => setSettingsOpen(true)}
-							aria-label={settingsNotice ? `${t("Ajustes")}: ${settingsNotice}` : t("Ajustes")}
+							aria-label={settingsNotice ? `${t("Settings")}: ${settingsNotice}` : t("Settings")}
 							className="relative"
 						>
 							<Icon icon="lucide:settings" className="size-4" />
-							<span className="hidden lg:inline">{t("Ajustes")}</span>
+							<span className="hidden lg:inline">{t("Settings")}</span>
 							<UpdateDot />
 						</Button>
 					</WithTooltip>
@@ -425,7 +425,7 @@ export function AppShell({
 						aria-describedby={undefined}
 						className="gap-0 p-0 pt-[env(safe-area-inset-top)]"
 					>
-						<DialogTitle className="sr-only">{t("Exportar")}</DialogTitle>
+						<DialogTitle className="sr-only">{t("Export")}</DialogTitle>
 						<div className="min-h-0 flex-1">{rightPanel}</div>
 					</Sheet>
 				</Dialog>
@@ -470,7 +470,7 @@ function DeckName({ className }: { className?: string }) {
 				if (e.key === "Enter") (e.target as HTMLInputElement).blur();
 				if (e.key === "Escape") setText(name);
 			}}
-			aria-label={t("Nombre del deck")}
+			aria-label={t("Deck name")}
 			data-tutorial="nombre-deck"
 			className={cn(
 				"ml-2 h-7 w-64 min-w-24 shrink border-transparent bg-transparent text-sm font-medium shadow-none hover:border-input focus-visible:border-input",

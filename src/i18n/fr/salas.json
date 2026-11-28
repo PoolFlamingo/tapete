@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "Entre amis…",
-	"Expulsar": "Expulser",
-	"{ms} ms · directo": "{ms} ms · direct",
-	"{ms} ms · por relé": "{ms} ms · par relais",
-	"Empezar": "Commencer",
-	"El servidor no ha reconocido esta instalación.": "Le serveur n'a pas reconnu cette installation.",
-	"El servidor no ha entendido la petición.": "Le serveur n'a pas compris la demande."
+	"With friends…": "Entre amis…",
+	"Kick##player": "Expulser",
+	"{ms} ms · direct": "{ms} ms · direct",
+	"{ms} ms · via relay": "{ms} ms · par relais",
+	"Start": "Commencer",
+	"The server didn't recognise this installation.": "Le serveur n'a pas reconnu cette installation.",
+	"The server didn't understand the request.": "Le serveur n'a pas compris la demande."
 }

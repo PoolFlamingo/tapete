@@ -133,49 +133,49 @@ export function isSenderBusy(e: SenderState | null): boolean {
 /** Los textos de lo que puede salir mal. Los datos de Rust solo traen el `motivo`. */
 const REASONS: Record<string, string> = {
 	codigo_de_partida: markForTranslation(
-		"Ese es el código de una partida (empieza por PB1-). Aquí hace falta el de «Recibir un deck» (empieza por PBD1-).",
+		"That is the code of a game (it starts with PB1-). Here you need the one from “Receive a deck” (it starts with PBD1-).",
 	),
 	codigo_de_deck: markForTranslation(
-		"Ese es el código de «Recibir un deck» (empieza por PBD1-), no el de una partida.",
+		"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
 	),
-	codigo: markForTranslation("Ese código no es válido: cópialo entero, empieza por PBD1-."),
-	caducado: markForTranslation("El código ha caducado: pide otro en el equipo que recibe."),
-	rechazado: markForTranslation("El otro equipo no ha aceptado el envío."),
-	ocupado: markForTranslation("El otro equipo ya está recibiendo de alguien: espera un momento."),
+	codigo: markForTranslation("That code isn't valid: copy all of it; it starts with PBD1-."),
+	caducado: markForTranslation("The code has expired: ask for a new one on the receiving device."),
+	rechazado: markForTranslation("The other device didn't accept the transfer."),
+	ocupado: markForTranslation("The other device is already receiving from someone: wait a moment."),
 	version: markForTranslation(
-		"Los dos equipos tienen versiones distintas de la app: actualizadlos.",
+		"The two devices have different versions of the app: update them both.",
 	),
 	no_admite: markForTranslation(
-		"Ese equipo no ha admitido la conexión. Cierra y vuelve a abrir «Recibir» en él, o usa su código.",
+		'That device didn\'t let the connection in. Close and reopen "Receive" on it, or use its code.',
 	),
 	no_espera: markForTranslation(
-		"El otro equipo no está esperando un deck. Abre «Recibir» en él y usa el código nuevo.",
+		"The other device isn't waiting for a deck. Open “Receive” on it and use the new code.",
 	),
-	no_esta: markForTranslation("Ese equipo ya no está cerca: mira la lista otra vez."),
-	uno_mismo: markForTranslation("Ese código es de este mismo equipo."),
+	no_esta: markForTranslation("That device is no longer nearby: check the list again."),
+	uno_mismo: markForTranslation("That code belongs to this same device."),
 	conexion: markForTranslation(
-		"No se ha podido llegar al otro equipo. Comprobad que los dos tenéis internet y que sigue con la app abierta en «Recibir».",
+		'Couldn\'t reach the other device. Check that you both have internet and that it still has the app open on "Receive".',
 	),
 	cortado: markForTranslation(
-		"Se ha cortado la conexión. Lo que ya había llegado entero se ha guardado: volved a intentarlo con mejor cobertura.",
+		"The connection dropped. Anything that had fully arrived has been saved: try again with better coverage.",
 	),
 	sin_espacio: markForTranslation(
-		"No hay espacio libre suficiente en este equipo. Libera espacio o elige solo las cartas originales.",
+		"There isn't enough free space on this device. Free up some space or choose only the original cards.",
 	),
 	otro_sin_espacio: markForTranslation(
-		"Al otro equipo no le queda espacio libre suficiente. Puede liberar espacio o recibir solo las cartas originales.",
+		"The other device doesn't have enough free space. It can free up some space or receive only the original cards.",
 	),
-	tiempo: markForTranslation("El otro equipo ha tardado demasiado en responder."),
-	protocolo: markForTranslation("El otro equipo ha mandado algo que esta app no entiende."),
-	mdns: markForTranslation("Este equipo no puede buscar otros en la red local."),
-	huella: markForTranslation("El deck ha llegado dañado y no se ha guardado. Probad otra vez."),
-	paquete: markForTranslation("El otro equipo ha mandado algo que esta app no entiende."),
-	oferta: markForTranslation("El otro equipo ha mandado algo que esta app no entiende."),
-	oferta_grande: markForTranslation("Son demasiados decks para enviar de una vez: manda menos."),
-	falta_resolucion: markForTranslation("Elige qué hacer con los decks que ya tienes."),
-	sin_oferta: markForTranslation("Ya no hay nada que elegir."),
-	enviando: markForTranslation("Ya hay un envío en marcha."),
-	decks: markForTranslation("Elige entre 1 y 32 decks."),
+	tiempo: markForTranslation("The other device took too long to respond."),
+	protocolo: markForTranslation("The other device sent something this app doesn't understand."),
+	mdns: markForTranslation("This device can't look for others on the local network."),
+	huella: markForTranslation("The deck arrived damaged and wasn't saved. Try again."),
+	paquete: markForTranslation("The other device sent something this app doesn't understand."),
+	oferta: markForTranslation("The other device sent something this app doesn't understand."),
+	oferta_grande: markForTranslation("That's too many decks to send at once: send fewer."),
+	falta_resolucion: markForTranslation("Choose what to do with the decks you already have."),
+	sin_oferta: markForTranslation("There's nothing left to choose."),
+	enviando: markForTranslation("A transfer is already in progress."),
+	decks: markForTranslation("Choose between 1 and 32 decks."),
 };
 
 /**

@@ -62,13 +62,13 @@ export function LanguageNames() {
 			<div className="flex items-center justify-between gap-2.5">
 				<span className="flex items-center gap-2 text-xs font-medium">
 					<Icon icon="lucide:globe" className="size-3.5" />
-					{t("Nombres en otros idiomas")}
+					{t("Names in other languages")}
 				</span>
 				<div className="flex items-center gap-1.5">
 					{info?.descargado && progress === null && (
 						<Button size="xs" variant="ghost" onClick={() => setConfirmRemove(true)}>
 							<Icon icon="lucide:trash-2" />
-							{t("Quitar")}
+							{t("Remove")}
 						</Button>
 					)}
 					<Button size="xs" variant="outline" onClick={download} disabled={progress !== null}>
@@ -77,32 +77,32 @@ export function LanguageNames() {
 						) : (
 							<Icon icon="lucide:download" />
 						)}
-						{info?.descargado ? t("Actualizar") : t("Descargar (unos {mb} MB)", { mb })}
+						{info?.descargado ? t("Update") : t("Download (about {mb} MB)", { mb })}
 					</Button>
 				</div>
 			</div>
 			<p className="text-xs text-muted-foreground">
 				{t(
-					"Para encontrar las cartas escritas por su nombre en español u otro idioma que Scryfall no tiene impresas así (las antiguas, sobre todo), en la lista y al vincular. Sin descargarlo se pregunta en línea, más despacio.",
+					"To find cards written by their Spanish (or other language) name that Scryfall doesn't have printed that way (mostly old ones), in the list and when linking. Without it, an online service is asked, more slowly.",
 				)}
 			</p>
 			{progress !== null && (
 				<div className="flex items-center gap-2 text-[11px] text-muted-foreground">
 					<Progress value={reading ? 100 : progress} className="h-1.5 flex-1" />
-					<span>{reading ? t("Preparando el índice…") : `${progress} %`}</span>
+					<span>{reading ? t("Preparing the index…") : `${progress} %`}</span>
 				</div>
 			)}
 			{info?.descargado && progress === null && (
 				<p className="text-[11px] text-muted-foreground">
-					{t("{n} nombres descargados.", { n: info.nombres })}
+					{t("{n} names downloaded.", { n: info.nombres })}
 				</p>
 			)}
 			<ConfirmDialog
 				abierto={confirmRemove}
 				onCerrar={() => setConfirmRemove(false)}
-				titulo={t("¿Quitar los nombres en otros idiomas?")}
-				descripcion={t("Para volver a tenerlos hay que descargarlos otra vez ({mb} MB).", { mb })}
-				accion={t("Quitar")}
+				titulo={t("Remove the names in other languages?")}
+				descripcion={t("To get them back you'll have to download them again ({mb} MB).", { mb })}
+				accion={t("Remove")}
 				destructiva
 				onConfirmar={() => void remove()}
 			/>

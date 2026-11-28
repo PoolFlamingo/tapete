@@ -31,8 +31,8 @@ export async function renumber(t: T, message: (e: unknown) => string) {
 			.getState()
 			.anunciar(
 				freshCards.length
-					? t("{n} cartas renumeradas", { n: freshCards.length })
-					: t("La numeración ya estaba al día"),
+					? t("{n} cards renumbered", { n: freshCards.length })
+					: t("Numbering was already up to date"),
 			);
 	} catch (e) {
 		toast.error(message(e));
@@ -67,7 +67,7 @@ export async function completeLanguage(
 	const before = deck.cards;
 	const designedCards = before.filter((c) => c.design && (!ids || ids.has(c.id)));
 	const name = languageInfo(lang).nativo;
-	const phase = t("Preparando las cartas en {idioma}…", { idioma: name });
+	const phase = t("Preparing the cards in {idioma}…", { idioma: name });
 	const notice = toast.loading(phase);
 	const completed: DeckCard[] = [];
 	const job = useJob.getState();

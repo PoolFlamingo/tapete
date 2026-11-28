@@ -95,7 +95,7 @@ export function DecklistPanel() {
 			setWithoutHistory({ decklistText: r.text });
 			useUi
 				.getState()
-				.anunciar(t("Lista importada de Archidekt ({n} cartas)", { n: r.list.cardCount }));
+				.anunciar(t("List imported from Archidekt ({n} cards)", { n: r.list.cardCount }));
 			setUrl("");
 		} finally {
 			setImporting(false);
@@ -107,15 +107,15 @@ export function DecklistPanel() {
 	});
 
 	const policies: SelectOption<ImagePolicy>[] = [
-		{ valor: "withImage", etiqueta: t("Con imagen") },
-		{ valor: "bestAvailable", etiqueta: t("La mejor disponible") },
-		{ valor: "highresOnly", etiqueta: t("Solo alta resolución") },
+		{ valor: "withImage", etiqueta: t("With image") },
+		{ valor: "bestAvailable", etiqueta: t("Best available") },
+		{ valor: "highresOnly", etiqueta: t("High resolution only") },
 	];
 	const qualities: SelectOption<string>[] = [
-		{ valor: "244", etiqueta: t("Baja (244 px)") },
+		{ valor: "244", etiqueta: t("Low (244 px)") },
 		{ valor: "488", etiqueta: t("Normal (488 px)") },
-		{ valor: "672", etiqueta: t("Alta (672 px)") },
-		{ valor: "745", etiqueta: t("Máxima (745 px)") },
+		{ valor: "672", etiqueta: t("High (672 px)") },
+		{ valor: "745", etiqueta: t("Maximum (745 px)") },
 	];
 
 	const dialogs = (
@@ -123,11 +123,11 @@ export function DecklistPanel() {
 			<ConfirmDialog
 				abierto={confirmLoad}
 				onCerrar={() => setConfirmLoad(false)}
-				titulo={t("¿Reemplazar las cartas del deck?")}
+				titulo={t("Replace the deck's cards?")}
 				descripcion={t(
-					"Las cartas actuales se cambian por las de la lista. Se puede deshacer con Ctrl+Z.",
+					"The current cards are replaced by the ones in the list. You can undo with Ctrl+Z.",
 				)}
-				accion={t("Reemplazar")}
+				accion={t("Replace")}
 				onConfirmar={() => {
 					if (dontAsk) ui.setPreferencia("pedirConfirmacionAlCargar", false);
 					void load();
@@ -135,22 +135,22 @@ export function DecklistPanel() {
 			>
 				<label className="flex items-center gap-2 text-xs">
 					<Checkbox checked={dontAsk} onCheckedChange={(v) => setDontAsk(v === true)} />
-					{t("No volver a preguntar")}
+					{t("Don't ask again")}
 				</label>
 			</ConfirmDialog>
 
 			<ConfirmDialog
 				abierto={cacheToClear !== null}
 				onCerrar={() => setCacheToClear(null)}
-				titulo={t("¿Limpiar la caché de miniaturas?")}
+				titulo={t("Clear the thumbnail cache?")}
 				descripcion={t(
-					"Ocupa {mb} en {n} ficheros. Se vuelven a generar al verlas. Las imágenes de tus decks no se tocan.",
+					"It takes {mb} in {n} files. They're regenerated when viewed. Your decks' images aren't touched.",
 					{ mb: formatMegabytes(cacheToClear?.bytes ?? 0), n: cacheToClear?.files ?? 0 },
 				)}
-				accion={t("Limpiar")}
+				accion={t("Clear")}
 				onConfirmar={guarded(async () => {
 					const r = await call("cache_clear", {});
-					useUi.getState().anunciar(t("Caché limpiada ({mb})", { mb: formatMegabytes(r.bytes) }));
+					useUi.getState().anunciar(t("Cache cleared ({mb})", { mb: formatMegabytes(r.bytes) }));
 				})}
 			/>
 		</>
@@ -158,7 +158,7 @@ export function DecklistPanel() {
 
 	const listButtons = (
 		<>
-			<WithTooltip content={t("Ver un set entero y elegir cartas")}>
+			<WithTooltip content={t("Browse a whole set and pick cards")}>
 				<Button
 					size="xs"
 					variant="ghost"
@@ -169,7 +169,7 @@ export function DecklistPanel() {
 					{t("Sets")}
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Poner una lista de ejemplo")}>
+			<WithTooltip content={t("Insert an example list")}>
 				<Button
 					size="xs"
 					variant="ghost"
@@ -177,10 +177,10 @@ export function DecklistPanel() {
 					disabled={busy}
 				>
 					<Icon icon="lucide:file-text" />
-					{t("Ejemplo")}
+					{t("Example")}
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Vaciar el cuadro (las cartas del deck no se tocan)")}>
+			<WithTooltip content={t("Empty the box (the deck's cards aren't touched)")}>
 				<Button
 					size="xs"
 					variant="ghost"
@@ -188,7 +188,7 @@ export function DecklistPanel() {
 					disabled={busy || text === ""}
 				>
 					<Icon icon="lucide:eraser" />
-					{t("Limpiar")}
+					{t("Clear")}
 				</Button>
 			</WithTooltip>
 		</>
@@ -204,19 +204,19 @@ export function DecklistPanel() {
 	const loadBlock = (
 		<>
 			<div className="flex items-center justify-between text-[11px] text-muted-foreground">
-				<span>{parsed ? t("{n} cartas en la lista", { n: parsed.cardCount }) : " "}</span>
+				<span>{parsed ? t("{n} cards in the list", { n: parsed.cardCount }) : " "}</span>
 				{parsed && parsed.invalidCount > 0 && (
 					<span className="text-destructive">
-						{t("{n} líneas sin entender", { n: parsed.invalidCount })}
+						{t("{n} lines not understood", { n: parsed.invalidCount })}
 					</span>
 				)}
 			</div>
 			<div className="grid grid-cols-[1fr_auto] gap-1.5">
 				<Button size="sm" onClick={pressLoad} disabled={busy || !parsed?.cardCount}>
 					<Icon icon="lucide:download" />
-					{t("Cargar lista")}
+					{t("Load list")}
 				</Button>
-				<WithTooltip content={t("Añadir estas cartas al final del deck")}>
+				<WithTooltip content={t("Add these cards to the end of the deck")}>
 					<Button
 						size="sm"
 						variant="outline"
@@ -224,7 +224,7 @@ export function DecklistPanel() {
 						disabled={busy || !parsed?.cardCount}
 					>
 						<Icon icon="lucide:plus" />
-						{t("Añadir")}
+						{t("Add")}
 					</Button>
 				</WithTooltip>
 			</div>
@@ -234,11 +234,11 @@ export function DecklistPanel() {
 						checked={ui.addTokens}
 						onCheckedChange={(v) => ui.setPreferencia("addTokens", v === true)}
 					/>
-					{t("Añadir tokens automáticamente")}
+					{t("Add tokens automatically")}
 				</label>
 				<WithHelp
 					content={t(
-						"Busca las fichas que crean las cartas del deck ya cargado (también las propias vinculadas) y te deja elegir cuáles añadir.",
+						"Finds the tokens that the cards in the loaded deck create (linked custom cards too) and lets you pick which to add.",
 					)}
 				>
 					<Button
@@ -248,7 +248,7 @@ export function DecklistPanel() {
 						disabled={busy || !hasCards}
 					>
 						<Icon icon="lucide:coins" />
-						{t("Detectar fichas")}
+						{t("Detect tokens")}
 					</Button>
 				</WithHelp>
 			</div>
@@ -258,7 +258,7 @@ export function DecklistPanel() {
 		<>
 			<FieldSection
 				id="importar"
-				titulo={t("Importar desde URL")}
+				titulo={t("Import from URL")}
 				icono={<Icon icon="lucide:link" className="size-3.5" />}
 			>
 				<div className="flex gap-1.5">
@@ -282,42 +282,42 @@ export function DecklistPanel() {
 						) : (
 							<Icon icon="lucide:list-plus" />
 						)}
-						{t("Importar")}
+						{t("Import")}
 					</Button>
 				</div>
 				<label className="flex items-center gap-2 text-xs">
 					<Checkbox checked={withSideboard} onCheckedChange={(v) => setWithSideboard(v === true)} />
-					{t("Incluir el banquillo")}
+					{t("Include the sideboard")}
 				</label>
 				<p className="text-[11px] text-muted-foreground">
-					{t("Archidekt. De Moxfield no se puede: copia la lista y pégala arriba.")}
+					{t("Archidekt. Moxfield isn't possible: copy the list and paste it above.")}
 				</p>
 			</FieldSection>
 
 			<FieldSection
 				id="propias"
-				titulo={t("Imágenes propias")}
+				titulo={t("Custom images")}
 				icono={<Icon icon="lucide:image-plus" className="size-3.5" />}
 			>
 				<div className="grid grid-cols-2 gap-1.5">
 					<Button size="sm" variant="outline" onClick={guarded(() => uploadCustomCards(t))}>
 						<Icon icon="lucide:upload" />
-						{t("Subir cartas")}
+						{t("Upload cards")}
 					</Button>
 					<Button size="sm" variant="outline" onClick={guarded(() => uploadCardBack(t))}>
 						<Icon icon="lucide:square-stack" />
-						{t("Subir reverso")}
+						{t("Upload back")}
 					</Button>
 				</div>
 				<Button size="xs" variant="ghost" onClick={guarded(() => genericCardBack(t))}>
 					<Icon icon="lucide:refresh-cw" />
-					{t("Volver al reverso genérico")}
+					{t("Back to the generic card back")}
 				</Button>
 				<div className="flex flex-col gap-1.5">
 					<WithHelp
 						className="[[data-tactil]_&]:[&>button:first-child]:flex-1"
 						content={t(
-							"Busca en Scryfall la carta real de cada imagen propia (por el nombre del fichero o leyendo la carta: el título, el nombre original del pie o cualquier línea) y te enseña lo que ha encontrado para que lo revises antes de vincular. Con varias cartas seleccionadas, de partida solo esas.",
+							"Looks up the real Scryfall card for each custom image (by file name or by reading the card: the title, the original name at the bottom or any line) and shows you what it found so you can review it before linking. With several cards selected, only those to begin with.",
 						)}
 					>
 						<Button
@@ -337,60 +337,60 @@ export function DecklistPanel() {
 							disabled={busy}
 						>
 							<Icon icon="lucide:link-2" />
-							{t("Vincular con una carta")}
+							{t("Link to a card")}
 						</Button>
 					</WithHelp>
 				</div>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"También puedes arrastrar imágenes a la vista previa: sobre una carta la reemplazan; fuera, se añaden.",
+						"You can also drag images onto the preview: on a card they replace it; elsewhere, they're added.",
 					)}
 				</p>
 			</FieldSection>
 
 			<FieldSection
 				id="opciones"
-				titulo={t("Opciones")}
+				titulo={t("Options")}
 				icono={<Icon icon="lucide:languages" className="size-3.5" />}
 			>
-				<Row etiqueta={t("Idioma de las cartas")}>
+				<Row etiqueta={t("Card language")}>
 					<SelectField
 						valor={ui.lang}
 						opciones={LANGUAGES}
 						onChange={(v) => ui.setPreferencia("lang", v)}
-						ariaLabel={t("Idioma de las cartas")}
+						ariaLabel={t("Card language")}
 					/>
 				</Row>
 				<Row
-					etiqueta={t("Imágenes")}
-					ayuda={t("Qué impresión se elige cuando la lista no dice el set")}
+					etiqueta={t("Images")}
+					ayuda={t("Which printing is chosen when the list doesn't name the set")}
 				>
 					<SelectField
 						valor={ui.imagePolicy}
 						opciones={policies}
 						onChange={(v) => ui.setPreferencia("imagePolicy", v)}
-						ariaLabel={t("Imágenes")}
+						ariaLabel={t("Images")}
 					/>
 				</Row>
 				<Row
-					etiqueta={t("Calidad de la vista previa")}
-					ayuda={t("Solo la pantalla. El PDF siempre sale a la resolución de exportación.")}
+					etiqueta={t("Preview quality")}
+					ayuda={t("Screen only. The PDF always uses the export resolution.")}
 				>
 					<SelectField
 						valor={String(ui.calidadVista)}
 						opciones={qualities}
 						onChange={(v) => ui.setPreferencia("calidadVista", Number(v) as ThumbnailWidth)}
-						ariaLabel={t("Calidad de la vista previa")}
+						ariaLabel={t("Preview quality")}
 					/>
 				</Row>
 				<SwitchRow
-					etiqueta={t("Preguntar antes de reemplazar las cartas")}
+					etiqueta={t("Ask before replacing the cards")}
 					valor={ui.pedirConfirmacionAlCargar}
 					onChange={(v) => ui.setPreferencia("pedirConfirmacionAlCargar", v)}
 				/>
 				<WithHelp
 					className="[[data-tactil]_&]:[&>button:first-child]:flex-1"
-					content={t("Vuelve a pedir las cartas no fijadas en el idioma elegido")}
+					content={t("Fetches the unlocked cards again in the chosen language")}
 				>
 					<Button
 						size="sm"
@@ -399,12 +399,12 @@ export function DecklistPanel() {
 						disabled={busy || !hasCards}
 					>
 						<Icon icon="lucide:languages" />
-						{t("Reaplicar idioma")}
+						{t("Reapply language")}
 					</Button>
 				</WithHelp>
 				<Button size="xs" variant="ghost" onClick={askClearCache}>
 					<Icon icon="lucide:trash-2" />
-					{t("Limpiar caché de miniaturas")}
+					{t("Clear thumbnail cache")}
 				</Button>
 			</FieldSection>
 		</>
@@ -416,7 +416,7 @@ export function DecklistPanel() {
 				{/* Móvil: la barra de arriba de siempre y debajo todo en una sola
 				    columna que se desplaza (sin el asa: con el dedo no se reparte el alto). */}
 				<TopBar
-					titulo={t("Lista de cartas")}
+					titulo={t("Decklist")}
 					className="landscape:[[data-formato=movil][data-teclado]_&]:hidden"
 				>
 					<Button
@@ -424,20 +424,20 @@ export function DecklistPanel() {
 						variant="ghost"
 						onClick={() => useUi.getState().abrir({ tipo: "sets" })}
 						disabled={busy}
-						aria-label={t("Ver un set entero y elegir cartas")}
+						aria-label={t("Browse a whole set and pick cards")}
 					>
 						<Icon icon="lucide:grid-3x3" />
 					</Button>
-					<MenuButton etiqueta={t("Más acciones")} titulo={t("Lista de cartas")}>
+					<MenuButton etiqueta={t("More actions")} titulo={t("Decklist")}>
 						<MenuRow
 							icono="lucide:file-text"
-							texto={t("Poner una lista de ejemplo")}
+							texto={t("Insert an example list")}
 							onClick={() => setWithoutHistory({ decklistText: EXAMPLE })}
 							disabled={busy}
 						/>
 						<MenuRow
 							icono="lucide:eraser"
-							texto={t("Vaciar el cuadro (las cartas del deck no se tocan)")}
+							texto={t("Empty the box (the deck's cards aren't touched)")}
 							onClick={() => setWithoutHistory({ decklistText: "" })}
 							disabled={busy || text === ""}
 						/>
@@ -463,7 +463,7 @@ export function DecklistPanel() {
 		<section className="flex h-full min-h-0 flex-col [&_[data-slot=button]]:text-xs [&_button[data-slot=tooltip-trigger]]:text-xs">
 			<div className="flex items-center gap-1.5 px-2.5 pt-2.5">
 				<h2 className="flex-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-					{t("Lista de cartas")}
+					{t("Decklist")}
 				</h2>
 				{listButtons}
 			</div>
@@ -530,7 +530,7 @@ function PanelFooter() {
 						)}
 						<Button size="xs" variant="ghost" onClick={cancelJob} disabled={!job.jobId}>
 							<Icon icon="lucide:x" />
-							{t("Cancelar")}
+							{t("Cancel")}
 						</Button>
 					</div>
 					<Progress value={job.total ? (job.hechas / job.total) * 100 : 0} className="h-1" />
@@ -538,16 +538,16 @@ function PanelFooter() {
 			) : (
 				<div className="flex items-center gap-2">
 					<span className="font-medium">
-						{t("{n} cartas · {p} hojas", { n: cards, p: sheets })}
+						{t("{n} cards · {p} sheets", { n: cards, p: sheets })}
 						{markedCount > 0 && (
 							<WithHelp
 								content={t(
-									"Marcadas como variante de diseño, opcional, banquillo o copia: se imprimen, pero no cuentan para el mazo.",
+									"Marked as design variant, optional, sideboard or copy: they are printed, but do not count for the deck.",
 								)}
 							>
 								<span className="text-muted-foreground">
 									{" "}
-									· {t("{n} marcadas", { n: markedCount })}
+									· {t("{n} marked", { n: markedCount })}
 								</span>
 							</WithHelp>
 						)}

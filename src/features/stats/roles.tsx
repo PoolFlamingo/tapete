@@ -10,10 +10,10 @@ export function RolesTab({ s }: { s: DeckStats }) {
 	const without = s.roles.filter((r) => r.count === 0);
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Funciones")}>
+			<FilterBlock titulo={t("Roles")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Se deduce del texto de reglas de cada carta: es orientativo. Una carta puede tener varias funciones. El botón de la derecha selecciona esas cartas en el deck.",
+						"Worked out from each card's rules text, so take it as a guide. A card can have several roles. The button on the right selects those cards in the deck.",
 					)}
 				</p>
 				<FriendList
@@ -23,10 +23,10 @@ export function RolesTab({ s }: { s: DeckStats }) {
 						n: r.count,
 						txt: t(ROLES[r.key]?.nombre ?? r.key),
 					}))}
-					vacio={t("No se ha detectado ninguna.")}
+					vacio={t("None detected.")}
 				/>
 			</FilterBlock>
-			<FilterBlock titulo={t("Cartas de cada función")}>
+			<FilterBlock titulo={t("Cards for each role")}>
 				<div className="flex flex-col gap-1">
 					{used.map((r) => (
 						<CardList
@@ -39,7 +39,7 @@ export function RolesTab({ s }: { s: DeckStats }) {
 				</div>
 				{without.length > 0 && (
 					<p className="text-[11px] text-muted-foreground">
-						{t("Sin cartas: {f}", {
+						{t("No cards: {f}", {
 							f: without.map((r) => t(ROLES[r.key]?.nombre ?? r.key)).join(", "),
 						})}
 					</p>

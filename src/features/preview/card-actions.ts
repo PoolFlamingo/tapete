@@ -45,14 +45,14 @@ export function removeCards(ids: string[]) {
 	if (ids.length === 0) return;
 	useDeck.getState().setCartas((c) => removeEntries(c, ids));
 	useUi.getState().seleccionar([], null);
-	withUndo(markForTranslation("Cartas quitadas"));
+	withUndo(markForTranslation("Cards removed"));
 }
 
 /** Un aviso de algo que cambia mucho el deck, con su «Deshacer» a mano. */
 function withUndo(text: string) {
 	toast(standaloneTranslation(text), {
 		action: {
-			label: standaloneTranslation(markForTranslation("Deshacer")),
+			label: standaloneTranslation(markForTranslation("Undo")),
 			onClick: () => useDeck.getState().deshacer(),
 		},
 	});
@@ -186,8 +186,8 @@ export async function autoArrange(t: T) {
 		return c ? [c] : [];
 	});
 	useDeck.getState().setCartas(() => freshCards);
-	useUi.getState().anunciar(t("Cartas ordenadas"));
-	withUndo(markForTranslation("Cartas ordenadas"));
+	useUi.getState().anunciar(t("Cards arranged"));
+	withUndo(markForTranslation("Cards arranged"));
 }
 
 /** «+ Añadir página»: una página de huecos. */
@@ -246,10 +246,10 @@ export async function exportImage(id: string, back: boolean, t: T) {
 	const deck = useDeck.getState().deck;
 	const card = deck?.cards.find((c) => c.id === id);
 	if (!deck || !card) return;
-	const base = (card.meta.name || t("carta")).replace(/[\\/:*?"<>|]+/g, " ").trim();
-	const name = back ? `${base} (${t("reverso")})` : base;
+	const base = (card.meta.name || t("card")).replace(/[\\/:*?"<>|]+/g, " ").trim();
+	const name = back ? `${base} (${t("back")})` : base;
 	const destination = await saveForExport(
-		{ title: t("Exportar imagen"), filters: IMAGE_FORMATS },
+		{ title: t("Export image"), filters: IMAGE_FORMATS },
 		`${name}.png`,
 	);
 	if (!destination) return;
@@ -260,7 +260,7 @@ export async function exportImage(id: string, back: boolean, t: T) {
 		deckBack: deck.defaultBack,
 		path: destination,
 	});
-	useUi.getState().anunciar(t("Imagen guardada: {nombre}", { nombre: nameFromFile(path) }));
+	useUi.getState().anunciar(t("Image saved: {nombre}", { nombre: nameFromFile(path) }));
 }
 
 /** ¿Tiene reverso que guardar? (el propio, el de la otra cara o el del deck). */

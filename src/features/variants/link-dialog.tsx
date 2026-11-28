@@ -95,8 +95,8 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				.getState()
 				.anunciar(
 					withoutDesign
-						? t("Vinculada con {carta}. Se ha quitado su diseño anterior.", { carta: name })
-						: t("Vinculada con {carta}", { carta: name }),
+						? t("Linked to {carta}. Its previous design was removed.", { carta: name })
+						: t("Linked to {carta}", { carta: name }),
 				);
 			useUi.getState().abrir(null);
 		} catch (e) {
@@ -113,10 +113,10 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	return (
 		<AdaptiveDialog className="flex max-h-[88vh] flex-col sm:max-w-5xl" ocupado={busy !== null}>
 			<DialogHeader>
-				<DialogTitle>{t("Vincular con una carta")}</DialogTitle>
+				<DialogTitle>{t("Link to a card")}</DialogTitle>
 				<DialogDescription>
 					{t(
-						"Di qué carta real es esta imagen propia: la imagen no cambia, pero la carta cuenta en las estadísticas y en la info. Se aplica a todas las copias con la misma imagen.",
+						"Tell the app which real card this custom image is: the image stays the same, but the card counts in the stats and the card info. It applies to every copy with the same image.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
@@ -138,18 +138,18 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							) : (
 								<Icon icon="lucide:scan-text" />
 							)}
-							{t("Detectar con OCR")}
+							{t("Detect with OCR")}
 						</Button>
 						{!ocrReady && (
 							<p className="text-[10px] leading-snug text-muted-foreground">
 								{t(
-									"La primera vez se descargan los modelos del OCR (unos 12 MB). Después funciona sin red.",
+									"The first time, the OCR models are downloaded (about 12 MB). After that it works offline.",
 								)}
 							</p>
 						)}
 						{readText.length > 0 && (
 							<div className="text-[11px]">
-								<div className="font-medium">{t("Leído en la carta:")}</div>
+								<div className="font-medium">{t("Read on the card:")}</div>
 								{readText.map((l) => (
 									<button
 										key={l}
@@ -178,7 +178,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 								value={q}
 								onChange={(e) => setQ(e.target.value)}
 								onKeyDown={(e) => e.key === "Enter" && void identify(q, false)}
-								placeholder={t("Nombre de la carta (en cualquier idioma)…")}
+								placeholder={t("Card name (any language)…")}
 								className="h-8 pl-8 text-xs"
 							/>
 						</div>
@@ -192,18 +192,18 @@ function Content({ carta: card }: { carta: DeckCard }) {
 							) : (
 								<Icon icon="lucide:search" />
 							)}
-							{t("Buscar")}
+							{t("Search")}
 						</Button>
 					</div>
 					<DialogCuerpo className="min-h-64 flex-1" onViewportChange={setViewport}>
 						<ScrollRootContext.Provider value={viewport}>
 							{results === null ? (
 								<p className="py-16 text-center text-xs text-muted-foreground">
-									{t("Busca por nombre o pulsa «Detectar con OCR».")}
+									{t("Search by name or click “Detect with OCR”.")}
 								</p>
 							) : results.length === 0 ? (
 								<p className="py-16 text-center text-xs text-muted-foreground">
-									{t("Sin resultados.")}
+									{t("No results.")}
 								</p>
 							) : (
 								<CardGrid
@@ -232,7 +232,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 						}}
 					>
 						<Icon icon="lucide:link-2-off" />
-						{t("Quitar el vínculo")}
+						{t("Remove the link")}
 					</Button>
 				) : (
 					<span className="hidden sm:block" />
@@ -245,8 +245,8 @@ function Content({ carta: card }: { carta: DeckCard }) {
 					)}
 					<span className="truncate">
 						{chosen
-							? t("Vincular con {carta}", { carta: chosen.printedName ?? chosen.name })
-							: t("Vincular")}
+							? t("Link to {carta}", { carta: chosen.printedName ?? chosen.name })
+							: t("Link")}
 					</span>
 				</Button>
 			</DialogFooter>

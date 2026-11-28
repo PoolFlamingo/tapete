@@ -37,10 +37,10 @@ export function Security({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog compacto className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Número de seguridad")}</DialogTitle>
+					<DialogTitle>{t("Safety number")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Comparadlo en persona o por otro medio de confianza. Si es el mismo en los dos equipos, nadie lee vuestros mensajes por el camino.",
+							"Compare it in person or through another channel you trust. If it's the same on both devices, nobody is reading your messages along the way.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -50,21 +50,21 @@ export function Security({
 				{friend.verificado && (
 					<p className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
 						<Icon icon="lucide:shield-check" className="size-4" />
-						{t("Ya lo comprobaste.")}
+						{t("You've already checked it.")}
 					</p>
 				)}
 				<DialogFooter>
 					{friend.verificado || friend.claveCambio ? (
 						<Button size="sm" variant="outline" onClick={() => mark(false)}>
-							{t("Quitar la marca")}
+							{t("Remove the mark")}
 						</Button>
 					) : (
 						<Button size="sm" variant="outline" onClick={onClose}>
-							{t("Ahora no")}
+							{t("Not now")}
 						</Button>
 					)}
 					<Button size="sm" onClick={() => mark(true)}>
-						{t("Coincide")}
+						{t("It matches")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -73,11 +73,11 @@ export function Security({
 }
 
 const REASONS = [
-	["spam", markForTranslation("Mensajes no deseados")],
-	["abuse", markForTranslation("Insultos o acoso")],
-	["impersonation", markForTranslation("Se hace pasar por otra persona")],
-	["cheating", markForTranslation("Hace trampas")],
-	["other", markForTranslation("Otro motivo")],
+	["spam", markForTranslation("Spam")],
+	["abuse", markForTranslation("Insults or harassment")],
+	["impersonation", markForTranslation("Impersonating someone else")],
+	["cheating", markForTranslation("Cheating")],
+	["other", markForTranslation("Other reason")],
 ] as const;
 
 /** Denunciar a alguien: motivo y, si se quiere, una nota (nunca se mandan los mensajes). */
@@ -115,10 +115,10 @@ export function ReportDialog({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog compacto className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{t("Denunciar a {apodo}", { apodo: friendName(friend) })}</DialogTitle>
+					<DialogTitle>{t("Report {apodo}", { apodo: friendName(friend) })}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Lo revisa quien lleva el servidor. Tus mensajes no se mandan: si quieres enseñar uno, pégalo en la nota.",
+							"Whoever runs the server reviews it. Your messages aren't sent: if you want to show one, paste it into the note.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -139,17 +139,17 @@ export function ReportDialog({
 						value={note}
 						maxLength={2000}
 						onChange={(e) => setNote(e.target.value)}
-						placeholder={t("Nota (opcional)")}
-						aria-label={t("Nota (opcional)")}
+						placeholder={t("Note (optional)")}
+						aria-label={t("Note (optional)")}
 						className="mt-1 min-h-20 rounded-md border bg-transparent p-2 text-xs select-text"
 					/>
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" variant="destructive" disabled={busy} onClick={() => void send()}>
-						{t("Denunciar")}
+						{t("Report")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

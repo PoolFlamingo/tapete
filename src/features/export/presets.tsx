@@ -56,9 +56,9 @@ function Presets({
 		setPicked(id);
 		try {
 			apply(p.json);
-			useUi.getState().anunciar(t("Preset «{n}» cargado", { n: p.name }));
+			useUi.getState().anunciar(t("Preset “{n}” loaded", { n: p.name }));
 		} catch {
-			toast.error(t("Ese preset está dañado"));
+			toast.error(t("That preset is damaged"));
 		}
 	};
 
@@ -69,7 +69,7 @@ function Presets({
 			setName("");
 			setIsOpen(false);
 			refresh();
-			useUi.getState().anunciar(t("Preset «{n}» guardado", { n: p.name }));
+			useUi.getState().anunciar(t("Preset “{n}” saved", { n: p.name }));
 		} catch (e) {
 			toast.error(message(e));
 		}
@@ -93,7 +93,7 @@ function Presets({
 					className="h-7 min-w-0 flex-1 text-xs [[data-tactil]_&]:h-11"
 					disabled={list.length === 0}
 				>
-					<SelectValue placeholder={list.length ? t("Cargar preset…") : t("Sin presets")} />
+					<SelectValue placeholder={list.length ? t("Load preset…") : t("No presets")} />
 				</SelectTrigger>
 				<SelectContent>
 					{list.map((p) => (
@@ -104,41 +104,41 @@ function Presets({
 				</SelectContent>
 			</Select>
 			<Popover open={isOpen} onOpenChange={setIsOpen}>
-				<WithTooltip content={t("Guardar como preset")}>
+				<WithTooltip content={t("Save as preset")}>
 					<PopoverTrigger asChild>
 						<Button
 							size="icon-sm"
 							variant="outline"
 							className="size-7"
-							aria-label={t("Guardar como preset")}
+							aria-label={t("Save as preset")}
 						>
 							<Icon icon="lucide:save" />
 						</Button>
 					</PopoverTrigger>
 				</WithTooltip>
 				<PopoverContent className="flex w-64 flex-col gap-2 p-2.5">
-					<span className="text-xs font-medium">{t("Nombre del preset")}</span>
+					<span className="text-xs font-medium">{t("Preset name")}</span>
 					<Input
 						autoFocus
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						onKeyDown={(e) => e.key === "Enter" && name.trim() && void save()}
-						placeholder={t("p. ej. Brother HL-L2350")}
+						placeholder={t("e.g. Brother HL-L2350")}
 						className="h-7 text-xs [[data-tactil]_&]:h-11"
 					/>
 					<Button size="sm" disabled={!name.trim()} onClick={save}>
-						{t("Guardar")}
+						{t("Save")}
 					</Button>
 				</PopoverContent>
 			</Popover>
-			<WithTooltip content={t("Borrar el preset elegido")}>
+			<WithTooltip content={t("Delete the selected preset")}>
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					className="size-7"
 					disabled={!picked}
 					onClick={() => setConfirmDelete(true)}
-					aria-label={t("Borrar el preset elegido")}
+					aria-label={t("Delete the selected preset")}
 				>
 					<Icon icon="lucide:trash-2" />
 				</Button>
@@ -146,10 +146,10 @@ function Presets({
 			<ConfirmDialog
 				abierto={confirmDelete}
 				onCerrar={() => setConfirmDelete(false)}
-				titulo={t("¿Borrar el preset «{n}»?", {
+				titulo={t("Delete the preset “{n}”?", {
 					n: list.find((x) => x.id === picked)?.name ?? "",
 				})}
-				accion={t("Borrar")}
+				accion={t("Delete")}
 				destructiva
 				onConfirmar={() => void deletion()}
 			/>

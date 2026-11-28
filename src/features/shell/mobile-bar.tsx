@@ -9,10 +9,10 @@ import { UpdateButton, UpdateDot, useSettingsNotice } from "./auto-update";
 /** Las pantallas que tienen pestaña propia abajo, en este orden. */
 export const MOBILE_TABS: { vista: View; icono: string; texto: string }[] = [
 	{ vista: "deck", icono: "lucide:layers", texto: markForTranslation("Deck") },
-	{ vista: "disenar", icono: "lucide:brush", texto: markForTranslation("Diseñar") },
-	{ vista: "biblioteca", icono: "lucide:book-open", texto: markForTranslation("Biblioteca") },
-	{ vista: "buscar", icono: "lucide:search", texto: markForTranslation("Buscar") },
-	{ vista: "mesa", icono: "game-icons:crossed-swords", texto: markForTranslation("Jugar") },
+	{ vista: "disenar", icono: "lucide:brush", texto: markForTranslation("Design") },
+	{ vista: "biblioteca", icono: "lucide:book-open", texto: markForTranslation("Library") },
+	{ vista: "buscar", icono: "lucide:search", texto: markForTranslation("Search") },
+	{ vista: "mesa", icono: "game-icons:crossed-swords", texto: markForTranslation("Play") },
 ];
 
 /**
@@ -42,7 +42,7 @@ export function MobileBottomBar({
 	const updateNotice = useSettingsNotice();
 	return (
 		<nav
-			aria-label={t("Pantallas")}
+			aria-label={t("Screens")}
 			data-tutorial="pestanas"
 			className={cn(
 				"flex shrink-0 bg-background [[data-teclado]_&]:hidden",
@@ -79,14 +79,14 @@ export function MobileBottomBar({
 					side ? "min-h-0" : "min-h-14",
 					moreOpen ? "text-primary" : "text-muted-foreground",
 				)}
-				aria-label={updateNotice ? `${t("Más")}: ${updateNotice}` : t("Más")}
+				aria-label={updateNotice ? `${t("More")}: ${updateNotice}` : t("More")}
 			>
 				<span className="relative">
 					<Icon icon="lucide:menu" className="size-5" />
 					<UpdateDot />
 					<FriendsDot />
 				</span>
-				<span className="max-w-full truncate">{t("Más")}</span>
+				<span className="max-w-full truncate">{t("More")}</span>
 			</button>
 		</nav>
 	);
@@ -110,17 +110,17 @@ export function MoreSheet({
 	const { t } = useLang();
 	const notice = useSettingsNotice();
 	return (
-		<MenuSheet abierta={isOpen} onCerrar={onClose} titulo={t("Más")} sinRelleno>
+		<MenuSheet abierta={isOpen} onCerrar={onClose} titulo={t("More")} sinRelleno>
 			<MenuRow
 				icono="lucide:settings"
-				texto={t("Ajustes")}
+				texto={t("Settings")}
 				onClick={onSettings}
 				marca={<UpdateDot />}
 			/>
 			<FriendsRow />
 			<MenuRow
 				icono="lucide:circle-help"
-				texto={t("Tutorial de esta pantalla")}
+				texto={t("Tutorial for this screen")}
 				onClick={() => useUi.getState().abrirTutorial(view)}
 			/>
 			{notice && <p className="px-4 py-2 text-xs text-muted-foreground">{notice}</p>}
@@ -135,9 +135,9 @@ export function MoreSheet({
 export type DeckSubtab = "lista" | "hojas" | "exportar";
 
 const SUBTABS: { id: DeckSubtab; texto: string; icono: string }[] = [
-	{ id: "lista", texto: markForTranslation("Lista"), icono: "lucide:list" },
-	{ id: "hojas", texto: markForTranslation("Hojas"), icono: "lucide:files" },
-	{ id: "exportar", texto: markForTranslation("Exportar"), icono: "lucide:printer" },
+	{ id: "lista", texto: markForTranslation("List"), icono: "lucide:list" },
+	{ id: "hojas", texto: markForTranslation("Sheets"), icono: "lucide:files" },
+	{ id: "exportar", texto: markForTranslation("Export"), icono: "lucide:printer" },
 ];
 
 /** Lista, Hojas y Exportar, bajo la barra de arriba, en la pantalla Deck del móvil. */

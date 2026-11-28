@@ -54,7 +54,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 			<svg
 				viewBox="-110 -110 220 220"
 				role="img"
-				aria-label={t("¿Quién empieza?")}
+				aria-label={t("Who goes first?")}
 				className="aspect-square w-[min(68vmin,26rem)] shrink-0 drop-shadow-2xl"
 			>
 				<g ref={wheel}>
@@ -101,7 +101,7 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 				/>
 			</svg>
 			<div className="flex w-72 max-w-full min-w-0 flex-col items-center gap-2.5 text-center">
-				<h2 className="text-lg font-semibold">{t("¿Quién empieza?")}</h2>
+				<h2 className="text-lg font-semibold">{t("Who goes first?")}</h2>
 				{/* Con hueco fijo: lo de abajo no hace saltar la rueda al cambiar. */}
 				<div className="flex min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1">
 					{winner ? (
@@ -109,7 +109,9 @@ function RouletteLayer({ giro: spin }: { giro: Spin }) {
 							className="max-w-full animate-in truncate rounded-full px-4 py-1.5 text-lg font-semibold text-white shadow-lg duration-300 zoom-in-90 fade-in-0"
 							style={{ background: winner.color }}
 						>
-							{stopInfo?.mio ? t("Empiezas tú") : t("Empieza {quien}", { quien: winner.nombre })}
+							{stopInfo?.mio
+								? t("You go first")
+								: t("{quien} goes first", { quien: winner.nombre })}
 						</p>
 					) : (
 						job && (

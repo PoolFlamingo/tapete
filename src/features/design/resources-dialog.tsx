@@ -95,11 +95,11 @@ function Content() {
 		runBusy("letra", async () => {
 			const filePaths = await openForImport({
 				multiple: true,
-				filters: [{ name: t("Letras"), extensions: ["ttf", "otf"] }],
+				filters: [{ name: t("Fonts"), extensions: ["ttf", "otf"] }],
 			});
 			if (!filePaths) return;
 			for (const path of filePaths) await call("font_import", { path });
-			useUi.getState().anunciar(t("{n} letras importadas", { n: filePaths.length }));
+			useUi.getState().anunciar(t("{n} fonts imported", { n: filePaths.length }));
 		});
 
 	const importPack = (folder: boolean) =>
@@ -109,12 +109,12 @@ function Content() {
 			const filePaths = await openForImport(
 				asksFolder
 					? { directory: true, multiple: false }
-					: { multiple: false, filters: [{ name: t("Pack de marcos"), extensions: ["zip"] }] },
+					: { multiple: false, filters: [{ name: t("Frame pack"), extensions: ["zip"] }] },
 			);
 			const path = filePaths?.[0];
 			if (!path) return;
 			const p = await call("pack_import", { path: path });
-			useUi.getState().anunciar(t("Pack «{nombre}» importado", { nombre: p.nombre }));
+			useUi.getState().anunciar(t("Pack “{nombre}” imported", { nombre: p.nombre }));
 		});
 
 	const refreshSymbols = async () => {
@@ -140,24 +140,24 @@ function Content() {
 	return (
 		<AdaptiveDialog className="flex h-[min(80vh,620px)] flex-col sm:max-w-2xl">
 			<DialogHeader>
-				<DialogTitle>{t("Letras, marcos y símbolos")}</DialogTitle>
+				<DialogTitle>{t("Fonts, frames and symbols")}</DialogTitle>
 				{/* De lado, el alto es para las listas. */}
 				<DialogDescription className="text-xs landscape:[[data-formato=movil]_&]:sr-only">
 					{t(
-						"Lo que usa el editor para pintar las cartas. Lo de la casa siempre está; aquí se añade lo tuyo.",
+						"What the editor uses to draw cards. The built-in ones are always there; add your own here.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
 			<Tabs defaultValue="letras" className="flex min-h-0 flex-1 flex-col">
 				<TabsList>
 					<TabsTrigger value="letras" className="text-xs">
-						{t("Letras")}
+						{t("Fonts")}
 					</TabsTrigger>
 					<TabsTrigger value="packs" className="text-xs">
-						{t("Packs de marcos")}
+						{t("Frame packs")}
 					</TabsTrigger>
 					<TabsTrigger value="simbolos" className="text-xs">
-						{t("Símbolos")}
+						{t("Symbols")}
 					</TabsTrigger>
 				</TabsList>
 
@@ -165,7 +165,7 @@ function Content() {
 					<div className="flex flex-wrap items-center gap-2.5">
 						<p className="min-w-48 flex-1 text-xs text-muted-foreground">
 							{t(
-								"De la casa: Spectral (título y reglas) y Montserrat (pie). Importa .ttf u .otf para usarlas en una colección.",
+								"Built-in: Spectral (title and rules) and Montserrat (footer). Import .ttf or .otf files to use them in a collection.",
 							)}
 						</p>
 						<Button size="sm" variant="outline" onClick={importFonts} disabled={busy !== null}>
@@ -174,7 +174,7 @@ function Content() {
 							) : (
 								<Icon icon="lucide:type" />
 							)}
-							{t("Importar letras…")}
+							{t("Import fonts…")}
 						</Button>
 					</div>
 					<ScrollArea className="min-h-0 flex-1 rounded-md border">
@@ -183,14 +183,14 @@ function Content() {
 							descargar={(id) =>
 								runBusy(`libre-${id}`, () =>
 									call("font_free_download", { id }).then((l) => {
-										useUi.getState().anunciar(t("Letra «{n}» descargada", { n: l.familia }));
+										useUi.getState().anunciar(t("Font “{n}” downloaded", { n: l.familia }));
 									}),
 								)
 							}
 							version={fonts}
 						/>
 						<div className="border-y bg-muted/40 px-3 py-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-							{t("Tus letras")}
+							{t("Your fonts")}
 						</div>
 						<ul className="flex flex-col divide-y">
 							{fonts === null && (
@@ -201,7 +201,7 @@ function Content() {
 							)}
 							{fonts?.length === 0 && (
 								<li className="p-3 text-xs text-muted-foreground">
-									{t("No has importado ninguna letra.")}
+									{t("You haven't imported any fonts.")}
 								</li>
 							)}
 							{fonts?.map((l) => (
@@ -212,11 +212,11 @@ function Content() {
 											{l.id.slice(0, 12)} · {kb(l.bytes)}
 										</div>
 									</div>
-									<WithTooltip content={t("Las cartas que la usen pasarán a la letra del pack.")}>
+									<WithTooltip content={t("Cards using it will switch to the pack's font.")}>
 										<Button
 											size="sm"
 											variant="ghost"
-											aria-label={t("Quitar letra")}
+											aria-label={t("Remove font")}
 											disabled={busy !== null}
 											onClick={() =>
 												runBusy(l.id, () => call("font_remove", { id: l.id }).then(() => {}))
@@ -226,7 +226,7 @@ function Content() {
 										</Button>
 									</WithTooltip>
 									{/* Con el dedo no hay tooltip: el «ⓘ» dice lo mismo. */}
-									<TouchHelp>{t("Las cartas que la usen pasarán a la letra del pack.")}</TouchHelp>
+									<TouchHelp>{t("Cards using it will switch to the pack's font.")}</TouchHelp>
 								</li>
 							))}
 						</ul>
@@ -236,7 +236,7 @@ function Content() {
 				<TabsContent value="packs" className="flex min-h-0 flex-1 flex-col gap-2.5">
 					<div className="flex flex-wrap items-center gap-1.5">
 						<p className="min-w-48 flex-1 text-xs text-muted-foreground">
-							{t("Un pack es una carpeta (o un .zip) con su pack.json y sus capas en SVG.")}
+							{t("A pack is a folder (or a .zip) with its pack.json and its SVG layers.")}
 						</p>
 						{/* En Android no hay selector de carpetas: se importa el ZIP. */}
 						{!mobile && (
@@ -251,7 +251,7 @@ function Content() {
 								) : (
 									<Icon icon="lucide:folder-open" />
 								)}
-								{t("Carpeta…")}
+								{t("Folder…")}
 							</Button>
 						)}
 						<Button
@@ -280,10 +280,10 @@ function Content() {
 								<li key={p.id} className="flex items-center gap-2.5 px-3 py-2">
 									<div className="min-w-0 flex-1">
 										<div className="truncate text-xs font-medium">
-											{p.importado ? p.nombre : t("Tapete (de la casa)")}
+											{p.importado ? p.nombre : t("Tapete (built-in)")}
 										</div>
 										<div className="truncate text-[10px] text-muted-foreground">
-											{t("Estilos: {estilos}", {
+											{t("Styles: {estilos}", {
 												estilos: p.estilos
 													.map((e) => {
 														const known = STYLES.find((x) => x.valor === e);
@@ -294,11 +294,11 @@ function Content() {
 										</div>
 									</div>
 									{p.importado && (
-										<WithTooltip content={t("Las cartas que lo usen pasarán al pack de la casa.")}>
+										<WithTooltip content={t("Cards using it will switch to the built-in pack.")}>
 											<Button
 												size="sm"
 												variant="ghost"
-												aria-label={t("Quitar pack")}
+												aria-label={t("Remove pack")}
 												disabled={busy !== null}
 												onClick={() =>
 													runBusy(p.id, async () => {
@@ -313,7 +313,7 @@ function Content() {
 										</WithTooltip>
 									)}
 									{p.importado && (
-										<TouchHelp>{t("Las cartas que lo usen pasarán al pack de la casa.")}</TouchHelp>
+										<TouchHelp>{t("Cards using it will switch to the built-in pack.")}</TouchHelp>
 									)}
 								</li>
 							))}
@@ -324,7 +324,7 @@ function Content() {
 				<TabsContent value="simbolos" className="flex flex-col gap-2.5">
 					<p className="text-xs text-muted-foreground">
 						{t(
-							"Los símbolos de maná y de reglas vienen de Scryfall: se descargan la primera vez y se renuevan cada mes.",
+							"Mana and rules symbols come from Scryfall: they're downloaded the first time and refreshed every month.",
 						)}
 					</p>
 					<div className="flex items-center gap-2.5 rounded-md border p-3">
@@ -335,13 +335,13 @@ function Content() {
 									className="size-4 animate-spin text-muted-foreground"
 								/>
 							) : symbols.cargados === 0 ? (
-								t("No hay símbolos: hace falta conexión para descargarlos.")
+								t("No symbols: an internet connection is needed to download them.")
 							) : (
 								<>
-									<div className="font-medium">{t("{n} símbolos", { n: symbols.cargados })}</div>
+									<div className="font-medium">{t("{n} symbols", { n: symbols.cargados })}</div>
 									{date && (
 										<div className="text-[11px] text-muted-foreground">
-											{t("Descargados el {fecha}", { fecha: date })}
+											{t("Downloaded on {fecha}", { fecha: date })}
 										</div>
 									)}
 								</>
@@ -353,7 +353,7 @@ function Content() {
 							) : (
 								<Icon icon="lucide:refresh-cw" />
 							)}
-							{t("Descargar de nuevo")}
+							{t("Download again")}
 						</Button>
 					</div>
 				</TabsContent>
@@ -376,7 +376,7 @@ export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => voi
 					<div className="truncate text-xs font-medium">{t("Original (Card Conjurer)")}</div>
 					<div className="text-[10px] text-muted-foreground">
 						{t(
-							"Marcos de imagen para Despejado, Extendido y Clásico (unos 37 MB). Se descargan de GitHub la primera vez.",
+							"Image frames for Borderless, Extended and Classic (about 37 MB). They're downloaded from GitHub the first time.",
 						)}
 					</div>
 				</div>
@@ -395,7 +395,7 @@ export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => voi
 					) : (
 						<Icon icon="lucide:download" />
 					)}
-					{t("Descargar")}
+					{t("Download")}
 				</Button>
 			</div>
 			{progress && <Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />}
@@ -425,13 +425,12 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 							<div className="truncate text-xs font-medium">{d.nombre}</div>
 							<div className="text-[10px] text-muted-foreground">
 								{d.listo
-									? t(
-											"Descargado: {n} imágenes extra (reversos, fichas, tierras y cartas hechas).",
-											{
-												n: d.extras.length,
-											},
-										)
-									: t("Pack descargable (unos 45 MB con sus extras). Se descarga de GitHub.")}
+									? t("Downloaded: {n} extra images (backs, tokens, lands and finished cards).", {
+											n: d.extras.length,
+										})
+									: t(
+											"Downloadable pack (about 45 MB with its extras). It's downloaded from GitHub.",
+										)}
 							</div>
 						</div>
 						{d.listo ? (
@@ -441,7 +440,7 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 								onClick={() => setIsOpen(isOpen === d.id ? null : d.id)}
 							>
 								<Icon icon="lucide:images" />
-								{t("Contenido")}
+								{t("Contents")}
 							</Button>
 						) : (
 							<Button
@@ -459,7 +458,7 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 								) : (
 									<Icon icon="lucide:download" />
 								)}
-								{t("Descargar")}
+								{t("Download")}
 							</Button>
 						)}
 					</div>
@@ -474,10 +473,10 @@ export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () =>
 }
 
 const EXTRA_TYPES: { valor: ExtraKind; etiqueta: string }[] = [
-	{ valor: "reverso", etiqueta: markForTranslation("Reversos") },
-	{ valor: "ficha", etiqueta: markForTranslation("Fichas") },
-	{ valor: "tierra", etiqueta: markForTranslation("Tierras básicas") },
-	{ valor: "carta", etiqueta: markForTranslation("Cartas hechas") },
+	{ valor: "reverso", etiqueta: markForTranslation("Backs") },
+	{ valor: "ficha", etiqueta: markForTranslation("Tokens") },
+	{ valor: "tierra", etiqueta: markForTranslation("Basic lands") },
+	{ valor: "carta", etiqueta: markForTranslation("Finished cards") },
 ];
 
 /** Las imágenes extra de un pack, para ponerlas de reverso o añadirlas al deck. */
@@ -496,10 +495,10 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			const img = await call("pack_extra_use", { id: pack.id, path: current.ruta });
 			if (usage === "reverso") {
 				useDeck.getState().aplicar(() => ({ defaultBack: img }));
-				useUi.getState().anunciar(t("Reverso del deck cambiado"));
+				useUi.getState().anunciar(t("Deck back changed"));
 			} else {
 				useDeck.getState().setCartas((c) => insertCards(c, [customCard(img, current.nombre)]));
-				useUi.getState().anunciar(t("«{nombre}» añadida al deck", { nombre: current.nombre }));
+				useUi.getState().anunciar(t("“{nombre}” added to the deck", { nombre: current.nombre }));
 			}
 		} catch (e) {
 			toast.error(message(e));
@@ -554,7 +553,7 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 			<div className="flex flex-wrap items-center justify-end gap-1.5">
 				{!hasDeck && (
 					<span className="mr-auto text-[11px] text-muted-foreground">
-						{t("Abre un deck para usarlas.")}
+						{t("Open a deck to use them.")}
 					</span>
 				)}
 				<Button
@@ -564,11 +563,11 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 					onClick={() => applyExtra("reverso")}
 				>
 					<Icon icon="lucide:square-stack" />
-					{t("Usar como reverso del deck")}
+					{t("Use as the deck's back")}
 				</Button>
 				<Button size="sm" disabled={!current || !hasDeck} onClick={() => applyExtra("carta")}>
 					<Icon icon="lucide:plus" />
-					{t("Añadir al deck")}
+					{t("Add to the deck")}
 				</Button>
 			</div>
 		</div>
@@ -609,14 +608,14 @@ function FreeFonts({
 	}, [version]);
 	if (!list || list.length === 0) return null;
 	const groups: { titulo: string; letras: FreeFont[] }[] = [
-		{ titulo: t("Para el título"), letras: list.filter((l) => l.uso !== "reglas") },
-		{ titulo: t("Para las reglas"), letras: list.filter((l) => l.uso === "reglas") },
+		{ titulo: t("For the title"), letras: list.filter((l) => l.uso !== "reglas") },
+		{ titulo: t("For the rules text"), letras: list.filter((l) => l.uso === "reglas") },
 	];
 	return (
 		<div className="flex flex-col">
 			<p className="px-3 pt-2.5 pb-1.5 text-[11px] text-muted-foreground">
 				{t(
-					"Letras libres (licencia OFL) para descargar. Se usan en las colecciones como cualquier letra tuya.",
+					"Free fonts (OFL licence) to download. Use them in collections like any of your own fonts.",
 				)}
 			</p>
 			{groups.map((g) => (
@@ -641,8 +640,8 @@ function FreeFonts({
 										)}
 										<span className="text-[10px] text-muted-foreground">
 											{[
-												l.uso === "ambos" ? t("También para las reglas") : null,
-												!l.cursiva ? t("Sin cursiva") : null,
+												l.uso === "ambos" ? t("Also for the rules text") : null,
+												!l.cursiva ? t("No italic") : null,
 												kb(l.bytes),
 											]
 												.filter(Boolean)
@@ -652,7 +651,7 @@ function FreeFonts({
 									{l.descargada ? (
 										<span className="flex items-center gap-1 text-[11px] text-muted-foreground">
 											<Icon icon="lucide:check" className="size-3.5" />
-											{t("Descargada")}
+											{t("Downloaded##feminine")}
 										</span>
 									) : (
 										<Button
@@ -666,7 +665,7 @@ function FreeFonts({
 											) : (
 												<Icon icon="lucide:download" />
 											)}
-											{t("Descargar")}
+											{t("Download")}
 										</Button>
 									)}
 								</li>

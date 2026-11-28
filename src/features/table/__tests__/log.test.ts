@@ -87,13 +87,13 @@ describe("textos en piezas", () => {
 	it("el nombre de la carta sale como pieza aparte", () => {
 		const e = action(1, 0, { que: "adjuntar", carta: 7, a: 3 } as never);
 		const text = eventText(e, { cartas: cards, jugadores: players }, t, true);
-		expect(textParts(text)).toEqual(["Ana adjunta ", { carta: 7, nombre: "Sol Ring" }]);
-		expect(eventText(e, { cartas: cards, jugadores: players }, t)).toBe("Ana adjunta Sol Ring");
+		expect(textParts(text)).toEqual(["Ana attaches ", { carta: 7, nombre: "Sol Ring" }]);
+		expect(eventText(e, { cartas: cards, jugadores: players }, t)).toBe("Ana attaches Sol Ring");
 	});
 	it("lo oculto sigue siendo «una carta»", () => {
 		const e = action(1, 0, { que: "adjuntar", carta: 9, a: 3 } as never);
 		expect(eventText(e, { cartas: cards, jugadores: players }, t, true)).toBe(
-			"Ana adjunta una carta",
+			"Ana attaches a card",
 		);
 	});
 	it("la carta del fantasma sale como pieza aparte, junto a las de la mesa", () => {
@@ -111,19 +111,19 @@ describe("textos en piezas", () => {
 		} as unknown as Change);
 		const text = eventText(e, { cartas: cards, jugadores: players }, t, true);
 		expect(textParts(text)).toEqual([
-			"El fantasma contrarresta ",
+			"The ghost counters ",
 			{ carta: 7, nombre: "Sol Ring" },
-			" con ",
+			" with ",
 			{ fantasma: "Counterspell" },
 		]);
 		expect(eventText(e, { cartas: cards, jugadores: players }, t)).toBe(
-			"El fantasma contrarresta Sol Ring con Counterspell",
+			"The ghost counters Sol Ring with Counterspell",
 		);
 	});
 	it("pasar el turno dice cuánto tardó", () => {
 		const e = action(1, 0, { que: "pasarTurno" });
 		expect(eventText(e, { cartas: cards, jugadores: players }, t, false, "00:51")).toBe(
-			"Ana pasa el turno tras 00:51",
+			"Ana passes the turn after 00:51",
 		);
 	});
 });

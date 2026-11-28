@@ -18,146 +18,144 @@ type T = (source: string, vars?: Record<string, string | number>) => string;
 
 /** Las acciones y su frase (con `{quien}` y lo demás). */
 export const PHRASES: Record<Action["que"], string> = {
-	mover: markForTranslation("{quien} mueve {cartas} {destino}"),
-	girar: markForTranslation("{quien} gira {cartas}"),
-	bocaAbajo: markForTranslation("{quien} pone boca abajo {cartas}"),
-	cambiarCara: markForTranslation("{quien} transforma {carta}"),
-	contador: markForTranslation("{quien} cambia los contadores {tipo} de {cartas} ({delta})"),
-	fijarContador: markForTranslation("{quien} deja {carta} con {valor} contadores {tipo}"),
-	multiplicarContadores: markForTranslation("{quien} multiplica los contadores de {carta}"),
-	contadorClave: markForTranslation("{quien} cambia {palabra} en {cartas}"),
-	pt: markForTranslation("{quien} cambia la fuerza y resistencia de {carta}"),
-	masXMasY: markForTranslation("{quien} da {x}/{y} a {cartas}"),
-	etiqueta: markForTranslation("{quien} cambia las etiquetas de {carta}"),
-	ponerBolita: markForTranslation("{quien} pone una bolita"),
-	moverBolita: markForTranslation("{quien} mueve una bolita"),
-	quitarBolita: markForTranslation("{quien} quita una bolita"),
-	ponerNota: markForTranslation("{quien} apunta una nota: «{texto}»"),
-	editarNota: markForTranslation("{quien} cambia una nota: «{texto}»"),
-	quitarNota: markForTranslation("{quien} borra una nota"),
-	colocar: markForTranslation("{quien} recoloca {cartas}"),
-	notaEnCarta: markForTranslation("{quien} apunta una nota en {carta}: «{texto}»"),
-	atarNota: markForTranslation("{quien} ata una nota a {carta}"),
-	cambiarTapete: markForTranslation("{quien} cambia su tapete"),
-	adjuntar: markForTranslation("{quien} adjunta {carta}"),
-	faseFuera: markForTranslation("{quien} cambia la fase de {cartas}"),
-	noEndereza: markForTranslation("{quien} cambia si {cartas} se endereza"),
-	resaltar: markForTranslation("{quien} resalta {cartas}"),
-	copiaFicha: markForTranslation("{quien} crea una copia de {cartas}"),
-	darControl: markForTranslation("{quien} da el control de {cartas} a {a}"),
-	tomarControl: markForTranslation("{quien} toma el control de {cartas}"),
-	porJugador: markForTranslation("{texto} (lo hace {quien})"),
-	mirarMano: markForTranslation("{quien} mira la mano de {a}"),
-	habilidadEnPila: markForTranslation("{quien} pone una habilidad de {carta} en la pila"),
-	flecha: markForTranslation("{quien} señala un objetivo"),
-	quitarFlechas: markForTranslation("{quien} quita sus flechas"),
-	quitarFlecha: markForTranslation("{quien} quita una flecha"),
-	robar: markForTranslation("{quien} roba {n} cartas"),
-	moler: markForTranslation("{quien} muele {n} cartas"),
-	manifestar: markForTranslation("{quien} manifiesta {n} cartas"),
-	exiliarDeArriba: markForTranslation("{quien} exilia {n} cartas de su biblioteca"),
-	mirar: markForTranslation("{quien} mira {n} cartas de una biblioteca"),
-	ordenar: markForTranslation("{quien} coloca las cartas que miraba"),
-	revelarArriba: markForTranslation("{quien} revela {n} cartas de su biblioteca"),
-	ocultarArriba: markForTranslation("{quien} deja de revelar la carta de arriba"),
-	excavar: markForTranslation("{quien} revela cartas de su biblioteca"),
-	resolverExcavacion: markForTranslation("{quien} decide qué hace con lo revelado"),
-	buscar: markForTranslation("{quien} está buscando en su biblioteca"),
-	dejarDeMirar: markForTranslation("{quien} deja de mirar su biblioteca"),
-	deArribaRevelada: markForTranslation("{quien} cambia si juega con la de arriba revelada"),
-	barajar: markForTranslation("{quien} baraja su biblioteca"),
-	rueda: markForTranslation("{quien} hace una rueda"),
-	enderezarTodo: markForTranslation("{quien} endereza todo"),
-	organizar: markForTranslation("{quien} organiza su campo"),
-	crearFicha: markForTranslation("{quien} crea {n} fichas"),
-	mulligan: markForTranslation("{quien} hace mulligan"),
-	quedarseCon: markForTranslation("{quien} se queda su mano"),
-	vida: markForTranslation("{a}: {delta} vidas"),
-	vidaATodos: markForTranslation("{quien}: {delta} vidas a todos"),
-	drenar: markForTranslation("{quien} drena {n}"),
-	extorsion: markForTranslation("{quien} extorsiona {n}"),
-	veneno: markForTranslation("{a}: {delta} venenos"),
-	danoComandante: markForTranslation("{a} recibe {delta} de daño de comandante"),
+	mover: markForTranslation("{quien} moves {cartas} {destino}"),
+	girar: markForTranslation("{quien} taps or untaps {cartas}"),
+	bocaAbajo: markForTranslation("{quien} turns {cartas} face down"),
+	cambiarCara: markForTranslation("{quien} transforms {carta}"),
+	contador: markForTranslation("{quien} changes the {tipo} counters on {cartas} ({delta})"),
+	fijarContador: markForTranslation("{quien} sets {carta} to {valor} {tipo} counters"),
+	multiplicarContadores: markForTranslation("{quien} multiplies the counters on {carta}"),
+	contadorClave: markForTranslation("{quien} changes {palabra} on {cartas}"),
+	pt: markForTranslation("{quien} changes the power and toughness of {carta}"),
+	masXMasY: markForTranslation("{quien} gives {x}/{y} to {cartas}"),
+	etiqueta: markForTranslation("{quien} changes the labels on {carta}"),
+	ponerBolita: markForTranslation("{quien} places a marker"),
+	moverBolita: markForTranslation("{quien} moves a marker"),
+	quitarBolita: markForTranslation("{quien} removes a marker"),
+	ponerNota: markForTranslation("{quien} adds a note: “{texto}”"),
+	editarNota: markForTranslation("{quien} changes a note: “{texto}”"),
+	quitarNota: markForTranslation("{quien} deletes a note"),
+	colocar: markForTranslation("{quien} repositions {cartas}"),
+	notaEnCarta: markForTranslation("{quien} writes a note on {carta}: “{texto}”"),
+	atarNota: markForTranslation("{quien} pins a note to {carta}"),
+	cambiarTapete: markForTranslation("{quien} changes their playmat"),
+	adjuntar: markForTranslation("{quien} attaches {carta}"),
+	faseFuera: markForTranslation("{quien} phases {cartas} in or out"),
+	noEndereza: markForTranslation("{quien} changes whether {cartas} untaps"),
+	resaltar: markForTranslation("{quien} highlights {cartas}"),
+	copiaFicha: markForTranslation("{quien} creates a copy of {cartas}"),
+	darControl: markForTranslation("{quien} gives control of {cartas} to {a}"),
+	tomarControl: markForTranslation("{quien} takes control of {cartas}"),
+	porJugador: markForTranslation("{texto} ({quien} lo hace)"),
+	mirarMano: markForTranslation("{quien} looks at {a}'s hand"),
+	habilidadEnPila: markForTranslation("{quien} puts an ability of {carta} on the stack"),
+	flecha: markForTranslation("{quien} points to a target"),
+	quitarFlechas: markForTranslation("{quien} removes their arrows"),
+	quitarFlecha: markForTranslation("{quien} removes an arrow"),
+	robar: markForTranslation("{quien} draws {n} cards"),
+	moler: markForTranslation("{quien} mills {n} cards"),
+	manifestar: markForTranslation("{quien} manifests {n} cards"),
+	exiliarDeArriba: markForTranslation("{quien} exiles {n} cards from their library"),
+	mirar: markForTranslation("{quien} looks at {n} cards from a library"),
+	ordenar: markForTranslation("{quien} puts back the cards they were looking at"),
+	revelarArriba: markForTranslation("{quien} reveals {n} cards from their library"),
+	ocultarArriba: markForTranslation("{quien} stops revealing the top card"),
+	excavar: markForTranslation("{quien} reveals cards from their library"),
+	resolverExcavacion: markForTranslation("{quien} decides what to do with the revealed cards"),
+	buscar: markForTranslation("{quien} is searching their library"),
+	dejarDeMirar: markForTranslation("{quien} stops looking at their library"),
+	deArribaRevelada: markForTranslation("{quien} toggles playing with the top card revealed"),
+	barajar: markForTranslation("{quien} shuffles their library"),
+	rueda: markForTranslation("{quien} does a wheel"),
+	enderezarTodo: markForTranslation("{quien} untaps everything"),
+	organizar: markForTranslation("{quien} arranges their battlefield"),
+	crearFicha: markForTranslation("{quien} creates {n} tokens"),
+	mulligan: markForTranslation("{quien} mulligans"),
+	quedarseCon: markForTranslation("{quien} keeps their hand"),
+	vida: markForTranslation("{a}: {delta} life"),
+	vidaATodos: markForTranslation("{quien}: {delta} life to everyone"),
+	drenar: markForTranslation("{quien} drains {n}"),
+	extorsion: markForTranslation("{quien} extorts {n}"),
+	veneno: markForTranslation("{a}: {delta} poison"),
+	danoComandante: markForTranslation("{a} takes {delta} commander damage"),
 	contadorJugador: markForTranslation("{a}: {delta} {tipo}"),
-	designar: markForTranslation("{quien} cambia una designación"),
-	diaNoche: markForTranslation("{quien} cambia el día y la noche"),
-	lanzamientos: markForTranslation("{quien} cambia las veces lanzado de {carta}"),
-	sinCosteExtra: markForTranslation("{quien} cambia el impuesto de {carta}"),
-	revelarMano: markForTranslation("{quien} cambia si su mano está revelada"),
-	revelarA: markForTranslation("{quien} enseña {cartas}"),
-	mostrarATodos: markForTranslation("{quien} muestra {cartas} a todos"),
-	dejarDeMostrar: markForTranslation("{quien} deja de mostrar {cartas}"),
-	jugarBocaAbajo: markForTranslation("{quien} juega una carta boca abajo"),
-	descartar: markForTranslation("{quien} descarta"),
-	eliminar: markForTranslation("{a} queda fuera de la partida"),
-	conceder: markForTranslation("{quien} concede"),
-	vidaFantasma: markForTranslation("Fantasma: {delta} vidas"),
-	danoComandanteFantasma: markForTranslation("El fantasma recibe {delta} de daño de comandante"),
-	venenoFantasma: markForTranslation("Fantasma: {delta} venenos"),
-	verFantasma: markForTranslation("{quien} cambia si se ve el fantasma"),
-	anadirFantasma: markForTranslation("{quien} añade un fantasma"),
-	quitarFantasma: markForTranslation("{quien} quita el fantasma {i}"),
-	vidaOtroFantasma: markForTranslation("Fantasma {i}: {delta} vidas"),
-	danoComandanteOtroFantasma: markForTranslation(
-		"El fantasma {i} recibe {delta} de daño de comandante",
-	),
-	venenoOtroFantasma: markForTranslation("Fantasma {i}: {delta} venenos"),
-	senal: markForTranslation("{quien} cambia su señal"),
-	pasarTurno: markForTranslation("{quien} pasa el turno"),
-	turnoExtra: markForTranslation("{a} tendrá un turno extra"),
-	pausar: markForTranslation("{quien} pausa o reanuda la partida"),
-	saltarTurno: markForTranslation("{quien} salta el turno de {a}"),
-	reiniciar: markForTranslation("{quien} empieza otra partida"),
-	tirarDados: markForTranslation("{quien} tira dados"),
-	moneda: markForTranslation("{quien} lanza una moneda"),
-	dadoPlanar: markForTranslation("{quien} tira el dado planar"),
-	planeswalk: markForTranslation("{quien} hace planeswalk"),
-	ponerEnMarcha: markForTranslation("{quien} pone en marcha un plan"),
-	abandonarPlan: markForTranslation("{quien} abandona {carta}"),
-	resolver: markForTranslation("{quien} resuelve {carta}"),
-	apilarDespues: markForTranslation("{quien} pone {carta} en la pila"),
-	amontonar: markForTranslation("{quien} amontona {cartas}"),
-	sacarDelMonton: markForTranslation("{quien} saca {n} del montón"),
-	cambiarMonton: markForTranslation("{quien} cambia un montón ({delta})"),
-	separar: markForTranslation("{quien} separa un montón"),
-	agrupar: markForTranslation("{quien} agrupa {cartas}"),
-	alAzarDe: markForTranslation("{quien} saca una carta al azar"),
-	todoAlFondoAlAzar: markForTranslation("{quien} pone una zona entera al fondo de su biblioteca"),
-	barajarTodoDentro: markForTranslation("{quien} baraja una zona entera en su biblioteca"),
-	exiliarTodo: markForTranslation("{quien} exilia una zona entera"),
-	intensidadSparring: markForTranslation("{quien} cambia la intensidad del sparring"),
-	decidirSparring: markForTranslation("{quien} responde al fantasma"),
+	designar: markForTranslation("{quien} changes a designation"),
+	diaNoche: markForTranslation("{quien} changes day and night"),
+	lanzamientos: markForTranslation("{quien} changes how many times {carta} has been cast"),
+	sinCosteExtra: markForTranslation("{quien} changes the tax of {carta}"),
+	revelarMano: markForTranslation("{quien} toggles revealing their hand"),
+	revelarA: markForTranslation("{quien} shows {cartas}"),
+	mostrarATodos: markForTranslation("{quien} shows {cartas} to everyone"),
+	dejarDeMostrar: markForTranslation("{quien} stops showing {cartas}"),
+	jugarBocaAbajo: markForTranslation("{quien} plays a card face down"),
+	descartar: markForTranslation("{quien} discards"),
+	eliminar: markForTranslation("{a} is out of the game"),
+	conceder: markForTranslation("{quien} concedes"),
+	vidaFantasma: markForTranslation("Ghost: {delta} life"),
+	danoComandanteFantasma: markForTranslation("The ghost takes {delta} commander damage"),
+	venenoFantasma: markForTranslation("Ghost: {delta} poison"),
+	verFantasma: markForTranslation("{quien} toggles the ghost's visibility"),
+	anadirFantasma: markForTranslation("{quien} adds a ghost"),
+	quitarFantasma: markForTranslation("{quien} removes ghost {i}"),
+	vidaOtroFantasma: markForTranslation("Ghost {i}: {delta} life"),
+	danoComandanteOtroFantasma: markForTranslation("Ghost {i} takes {delta} commander damage"),
+	venenoOtroFantasma: markForTranslation("Ghost {i}: {delta} poison"),
+	senal: markForTranslation("{quien} changes their signal"),
+	pasarTurno: markForTranslation("{quien} passes the turn"),
+	turnoExtra: markForTranslation("{a} will take an extra turn"),
+	pausar: markForTranslation("{quien} pauses or resumes the game"),
+	saltarTurno: markForTranslation("{quien} skips {a}'s turn"),
+	reiniciar: markForTranslation("{quien} starts another game"),
+	tirarDados: markForTranslation("{quien} rolls dice"),
+	moneda: markForTranslation("{quien} flips a coin"),
+	dadoPlanar: markForTranslation("{quien} rolls the planar die"),
+	planeswalk: markForTranslation("{quien} planeswalks"),
+	ponerEnMarcha: markForTranslation("{quien} sets a scheme in motion"),
+	abandonarPlan: markForTranslation("{quien} abandons {carta}"),
+	resolver: markForTranslation("{quien} resolves {carta}"),
+	apilarDespues: markForTranslation("{quien} puts {carta} on the stack"),
+	amontonar: markForTranslation("{quien} piles up {cartas}"),
+	sacarDelMonton: markForTranslation("{quien} takes {n} from the pile"),
+	cambiarMonton: markForTranslation("{quien} changes a pile ({delta})"),
+	separar: markForTranslation("{quien} splits a pile"),
+	agrupar: markForTranslation("{quien} groups {cartas}"),
+	alAzarDe: markForTranslation("{quien} takes a card at random"),
+	todoAlFondoAlAzar: markForTranslation("{quien} puts a whole zone on the bottom of their library"),
+	barajarTodoDentro: markForTranslation("{quien} shuffles a whole zone into their library"),
+	exiliarTodo: markForTranslation("{quien} exiles a whole zone"),
+	intensidadSparring: markForTranslation("{quien} changes the sparring intensity"),
+	decidirSparring: markForTranslation("{quien} responds to the ghost"),
 	chat: markForTranslation("{quien}: {texto}"),
-	aviso: markForTranslation("{quien} avisa"),
-	terminar: markForTranslation("{quien} termina la partida"),
-	deshacer: markForTranslation("{quien} deshace"),
-	rehacer: markForTranslation("{quien} rehace"),
+	aviso: markForTranslation("{quien} sends an alert"),
+	terminar: markForTranslation("{quien} ends the game"),
+	deshacer: markForTranslation("{quien} undoes"),
+	rehacer: markForTranslation("{quien} redoes"),
 };
 
 /** Las que cuentan cartas, con una sola (la fuente española no tiene plural). */
 const SINGULAR_PHRASES: Partial<Record<Action["que"], string>> = {
-	robar: markForTranslation("{quien} roba una carta"),
-	moler: markForTranslation("{quien} muele una carta"),
-	manifestar: markForTranslation("{quien} manifiesta una carta"),
-	exiliarDeArriba: markForTranslation("{quien} exilia la carta de arriba de su biblioteca"),
-	mirar: markForTranslation("{quien} mira una carta de una biblioteca"),
-	revelarArriba: markForTranslation("{quien} revela la carta de arriba de su biblioteca"),
-	crearFicha: markForTranslation("{quien} crea una ficha"),
+	robar: markForTranslation("{quien} draws a card"),
+	moler: markForTranslation("{quien} mills a card"),
+	manifestar: markForTranslation("{quien} manifests a card"),
+	exiliarDeArriba: markForTranslation("{quien} exiles the top card of their library"),
+	mirar: markForTranslation("{quien} looks at a card from a library"),
+	revelarArriba: markForTranslation("{quien} reveals the top card of their library"),
+	crearFicha: markForTranslation("{quien} creates a token"),
 };
 
 const DESTINATIONS: Record<string, string> = {
-	biblioteca: markForTranslation("a la biblioteca"),
-	mano: markForTranslation("a la mano"),
-	campo: markForTranslation("al campo"),
-	cementerio: markForTranslation("al cementerio"),
-	exilio: markForTranslation("al exilio"),
-	mando: markForTranslation("al mando"),
-	banquillo: markForTranslation("al banquillo"),
-	planes: markForTranslation("a los planes"),
-	planesEnMarcha: markForTranslation("a los planes en marcha"),
-	pila: markForTranslation("a la pila"),
-	planos: markForTranslation("a los planos"),
-	planoActivo: markForTranslation("al plano activo"),
+	biblioteca: markForTranslation("to the library"),
+	mano: markForTranslation("to the hand"),
+	campo: markForTranslation("onto the battlefield"),
+	cementerio: markForTranslation("to the graveyard"),
+	exilio: markForTranslation("into exile"),
+	mando: markForTranslation("to the command zone"),
+	banquillo: markForTranslation("to the sideboard"),
+	planes: markForTranslation("to the schemes"),
+	planesEnMarcha: markForTranslation("to the ongoing schemes"),
+	pila: markForTranslation("onto the stack"),
+	planos: markForTranslation("to the planes"),
+	planoActivo: markForTranslation("to the active plane"),
 };
 
 /** Marcas que envuelven el nombre de una carta cuando se pide el texto en piezas. */
@@ -170,12 +168,12 @@ const CLOSE_GHOST_MARK = "\u0005";
 
 function cardName(m: Pick<Table, "cartas">, id: CardId, t: T, markup: boolean): string {
 	const name = m.cartas[id]?.origen?.nombre;
-	if (!name) return t("una carta");
+	if (!name) return t("a card");
 	return markup ? `${OPEN_MARK}${id}${MIDDLE_MARK}${name}${CLOSE_MARK}` : name;
 }
 
 function cardNames(m: Pick<Table, "cartas">, ids: CardId[], t: T, markup: boolean): string {
-	if (ids.length > 3) return t("{n} cartas", { n: ids.length });
+	if (ids.length > 3) return t("{n} cards", { n: ids.length });
 	return ids.map((id) => cardName(m, id, t, markup)).join(", ");
 }
 
@@ -225,30 +223,31 @@ export function eventText(
 	time?: string,
 ): string {
 	const who =
-		ev.actor.tipo === "jugador" ? (m.jugadores[ev.actor.id]?.nombre ?? "?") : t("La mesa");
+		ev.actor.tipo === "jugador" ? (m.jugadores[ev.actor.id]?.nombre ?? "?") : t("The table");
 	const c = ev.cambio;
 	switch (c.tipo) {
 		case "dados":
-			return t("{quien} tira: {tiradas}", {
+			return t("{quien} rolls: {tiradas}", {
 				quien: who,
 				tiradas: c.tiradas.map((x) => `d${x.caras}=${x.valor}`).join(", "),
 			});
 		case "monedas":
-			return t("{quien} lanza monedas: {resultado}", {
+			return t("{quien} flips coins: {resultado}", {
 				quien: who,
 				resultado: c.lanzamientos
-					.map((l) => l.map((x) => (x ? t("cara") : t("cruz"))).join("/"))
+					.map((l) => l.map((x) => (x ? t("heads") : t("tails"))).join("/"))
 					.join(", "),
 			});
 		case "dadoPlanar":
-			return t("{quien} tira el dado planar: {cara}", {
+			return t("{quien} rolls the planar die: {cara}", {
 				quien: who,
-				cara: c.cara === "planeswalk" ? t("Planeswalk") : c.cara === "caos" ? t("Caos") : t("Nada"),
+				cara:
+					c.cara === "planeswalk" ? t("Planeswalk") : c.cara === "caos" ? t("Chaos") : t("Blank"),
 			});
 		case "restaurar":
 			return c.deshecho === null
-				? t("{quien} empieza otra partida", { quien: who })
-				: t("{quien} deshace", { quien: who });
+				? t("{quien} starts another game", { quien: who })
+				: t("{quien} undoes", { quien: who });
 		case "sparring": {
 			const r = c.reaccion;
 			return logLine(
@@ -275,14 +274,14 @@ export function eventText(
 		const from = m.jugadores[a.de]?.nombre ?? "?";
 		return a.si
 			? t(PHRASES.mirarMano, { quien: who, a: from })
-			: t("{quien} deja de mirar la mano de {a}", { quien: who, a: from });
+			: t("{quien} stops looking at {a}'s hand", { quien: who, a: from });
 	}
 	if (a.que === "decidirSparring") {
 		return a.decision === "aceptar"
-			? t("{quien} resuelve la reacción del fantasma", { quien: who })
+			? t("{quien} resolves the ghost's reaction", { quien: who })
 			: a.decision === "teniaRespuesta"
-				? t("{quien} tenía respuesta para el fantasma", { quien: who })
-				: t("{quien} dice que la reacción del fantasma no aplica", { quien: who });
+				? t("{quien} had an answer for the ghost", { quien: who })
+				: t("{quien} says the ghost's reaction doesn't apply", { quien: who });
 	}
 	const vars: Record<string, string | number> = { quien: who };
 	if (a.que === "colocar")
@@ -303,9 +302,9 @@ export function eventText(
 		vars.texto = a.texto;
 	}
 	if (a.que === "notaEnCarta" && a.carta === null) return t(PHRASES.ponerNota, vars);
-	if (a.que === "atarNota" && a.carta === null) return t("{quien} suelta una nota", vars);
+	if (a.que === "atarNota" && a.carta === null) return t("{quien} unpins a note", vars);
 	if (a.que === "quitarFlecha" && a.de.tipo === "carta")
-		return t("{quien} quita la flecha de {de}", {
+		return t("{quien} removes the arrow from {de}", {
 			quien: who,
 			de: cardName(m, a.de.id, t, markup),
 		});
@@ -314,18 +313,18 @@ export function eventText(
 		const isAttack = a.tipo === "ataque";
 		if (a.a.tipo === "fantasma" || a.a.tipo === "otroFantasma")
 			return isAttack
-				? t("{quien} ataca al fantasma con {de}", { quien: who, de: from })
-				: t("{quien} señala al fantasma con {de}", { quien: who, de: from });
+				? t("{quien} attacks the ghost with {de}", { quien: who, de: from })
+				: t("{quien} targets the ghost with {de}", { quien: who, de: from });
 		if (a.a.tipo === "jugador") {
 			const toWhom = m.jugadores[a.a.id]?.nombre ?? "?";
 			return isAttack
-				? t("{quien} ataca a {a} con {de}", { quien: who, a: toWhom, de: from })
-				: t("{quien} señala a {a} con {de}", { quien: who, a: toWhom, de: from });
+				? t("{quien} attacks {a} with {de}", { quien: who, a: toWhom, de: from })
+				: t("{quien} targets {a} with {de}", { quien: who, a: toWhom, de: from });
 		}
 		const target = cardName(m, a.a.id, t, markup);
 		return isAttack
-			? t("{quien} ataca a {objetivo} con {de}", { quien: who, objetivo: target, de: from })
-			: t("{quien} señala {objetivo} con {de}", { quien: who, objetivo: target, de: from });
+			? t("{quien} attacks {objetivo} with {de}", { quien: who, objetivo: target, de: from })
+			: t("{quien} targets {objetivo} with {de}", { quien: who, objetivo: target, de: from });
 	}
 	// El primer fantasma es el 1; `fantasma` cuenta desde el segundo.
 	if ("fantasma" in a && typeof a.fantasma === "number") vars.i = a.fantasma + 2;
@@ -345,11 +344,11 @@ export function eventText(
 	if (a.que === "chat") vars.texto = a.texto;
 	if (a.que === "darControl") vars.a = m.jugadores[a.a]?.nombre ?? "?";
 	if (a.que === "tomarControl" && a.hastaFinDeTurno) {
-		return t("{quien} toma el control de {cartas} hasta el final del turno", vars);
+		return t("{quien} takes control of {cartas} until end of turn", vars);
 	}
 	if (a.que === "eliminar") vars.a = m.jugadores[a.jugador]?.nombre ?? "?";
 	if (a.que === "pasarTurno" && time) {
-		return t("{quien} pasa el turno tras {tiempo}", { quien: who, tiempo: time });
+		return t("{quien} passes the turn after {tiempo}", { quien: who, tiempo: time });
 	}
 	const singular = vars.n === 1 ? SINGULAR_PHRASES[a.que] : undefined;
 	return t(singular ?? PHRASES[a.que], vars);

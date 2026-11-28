@@ -33,11 +33,11 @@ function useReason() {
 		const j = players[id];
 		switch (c.tipo) {
 			case "vida":
-				return t("Vida a 0 o menos.");
+				return t("Life at 0 or less.");
 			case "veneno":
-				return t("Veneno: {cuantos}", { cuantos: j?.veneno ?? 0 });
+				return t("Poison: {cuantos}", { cuantos: j?.veneno ?? 0 });
 			case "comandante":
-				return t("Daño de comandante: {cuantos}", {
+				return t("Commander damage: {cuantos}", {
 					cuantos: j?.danoComandante[c.carta] ?? 0,
 				});
 		}
@@ -132,21 +132,21 @@ function ConfirmElimination() {
 					<DialogTitle className="flex items-center gap-2">
 						<Icon icon="game-icons:death-skull" className="size-4 text-rose-400" />
 						{isMe
-							? t("¿Confirmas que estás fuera?")
-							: t("¿Confirmas que {quien} está fuera?", { quien: j.nombre })}
+							? t("Are you out of the game?")
+							: t("Is {quien} out of the game?", { quien: j.nombre })}
 					</DialogTitle>
 					<DialogDescription>{reasonFor(pending, cause)}</DialogDescription>
 				</DialogHeader>
 				{others.length > 0 && (
 					<div className="flex items-center justify-between gap-2.5 text-xs">
-						<span>{t("Eliminado por")}</span>
+						<span>{t("Eliminated by")}</span>
 						<SelectField<string>
 							valor={by === null ? NOBODY : String(by)}
 							onChange={(v) =>
 								setChosen({ jugador: pending, por: v === NOBODY ? null : Number(v) })
 							}
 							opciones={[
-								{ valor: NOBODY, etiqueta: t("Nadie en concreto") },
+								{ valor: NOBODY, etiqueta: t("Nobody in particular") },
 								...others.map((id) => ({
 									valor: String(id),
 									etiqueta: players[id]?.nombre ?? "",
@@ -161,14 +161,14 @@ function ConfirmElimination() {
 						variant="outline"
 						onClick={() => setDismissed((d) => ({ ...d, [pending]: causeKey(cause) }))}
 					>
-						{t("Sigo en juego")}
+						{t("I'm still in")}
 					</Button>
 					<Button
 						variant="destructive"
 						onClick={() => void perform({ que: "eliminar", jugador: pending, por: by })}
 					>
 						<Icon icon="game-icons:death-skull" className="size-4" />
-						{isMe ? t("Estoy fuera") : t("Está fuera")}
+						{isMe ? t("I'm out") : t("They're out")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>
@@ -212,7 +212,7 @@ function OthersNotices() {
 			if (notifiedPlayers.current.get(id) === key) continue;
 			notifiedPlayers.current.set(id, key);
 			toast.warning(
-				t("{quien} ha llegado a un límite. {motivo}", {
+				t("{quien} has hit a limit. {motivo}", {
 					quien: j.nombre,
 					motivo: reasonFor(id, c),
 				}),
@@ -232,12 +232,12 @@ function OthersNotices() {
 						vivos: living,
 					});
 					toast.warning(
-						t("{quien} no ha confirmado si está fuera. ¿Lo apuntas?", { quien: j.nombre }),
+						t("{quien} hasn't confirmed whether they're out. Mark them out?", { quien: j.nombre }),
 						{
 							id: `muerte-${id}`,
 							duration: Number.POSITIVE_INFINITY,
 							action: {
-								label: t("Apuntar que está fuera"),
+								label: t("Mark as out"),
 								onClick: () => void perform({ que: "eliminar", jugador: id, por: by }),
 							},
 						},
@@ -283,17 +283,17 @@ function LastStanding() {
 			return;
 		}
 		toast(
-			t("Solo queda {quien} en pie. ¿Terminas la partida?", {
+			t("Only {quien} is left standing. End the game?", {
 				quien: wins.map((id) => players[id]?.nombre ?? "?").join(", "),
 			}),
 			{
 				id: "solo-queda",
 				duration: Number.POSITIVE_INFINITY,
 				action: {
-					label: t("Terminar la partida"),
+					label: t("End the game"),
 					onClick: () => useScreen.getState().abrir({ tipo: "terminar" }),
 				},
-				cancel: { label: t("Seguir jugando"), onClick: () => {} },
+				cancel: { label: t("Keep playing"), onClick: () => {} },
 			},
 		);
 	}, [seats, players, t, canManage]);

@@ -169,7 +169,7 @@ export function isSubscribed(): boolean {
 }
 
 /** El texto de la barra de trabajos al preparar los decks. */
-const PREPARING = markForTranslation("Preparando la mesa…");
+const PREPARING = markForTranslation("Setting up the table…");
 
 /**
  * Lanza un trabajo de la mesa (preparar los decks) con el progreso en la

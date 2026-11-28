@@ -32,7 +32,7 @@ export function PanelHeader({
 			type="button"
 			aria-expanded={!collapsed}
 			aria-label={
-				collapsed ? t("Desplegar {panel}", { panel: title }) : t("Plegar {panel}", { panel: title })
+				collapsed ? t("Expand {panel}", { panel: title }) : t("Collapse {panel}", { panel: title })
 			}
 			onClick={() => onCollapse(!collapsed)}
 			className="flex min-h-8 items-center gap-1.5"

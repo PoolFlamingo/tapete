@@ -16,14 +16,14 @@ import { call } from "@/lib/ipc";
 export function NetIdentity() {
 	const { t } = useLang();
 	const [path, setPath] = useState<string | null>(null);
-	const filters = () => [{ name: t("Identidad en red"), extensions: ["json"] }];
+	const filters = () => [{ name: t("Online identity"), extensions: ["json"] }];
 
 	const exportDeck = async () => {
 		const destination = await saveForExport({ filters: filters() }, "identidad-tapete.json");
 		if (!destination) return;
 		try {
 			await call("net_identity_export", { path: destination });
-			toast.success(t("Identidad exportada."));
+			toast.success(t("Identity exported."));
 		} catch (e) {
 			toast.error(errorMessage(e, t));
 		}
@@ -38,13 +38,13 @@ export function NetIdentity() {
 		if (!path) return;
 		try {
 			await call("net_identity_import", { path: path });
-			toast.success(t("Identidad cambiada."));
+			toast.success(t("Identity changed."));
 			setPath(null);
 		} catch (e) {
 			setPath(null);
 			toast.error(
 				isAppError(e) && e.code === "Busy"
-					? t("Sal de la partida o de la sala antes de cambiar la identidad.")
+					? t("Leave the game or the room before changing the identity.")
 					: errorMessage(e, t),
 			);
 		}
@@ -53,29 +53,29 @@ export function NetIdentity() {
 	return (
 		<>
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-				{t("Identidad en red")}
+				{t("Online identity")}
 			</h4>
 			<p className="text-xs text-muted-foreground">
 				{t(
-					"Tu identidad es lo que te reconoce en las partidas y los playgroups. Guárdala para jugar con ella desde otro equipo o para recuperarla. Quien tenga el fichero puede jugar como tú: no lo compartas.",
+					"Your identity is what recognises you in games and playgroups. Save it to play with it from another computer or to recover it. Anyone who has the file can play as you: don't share it.",
 				)}
 			</p>
 			<div className="flex flex-wrap gap-2.5">
 				<Button size="sm" variant="outline" onClick={() => void exportDeck()}>
-					{t("Exportar identidad…")}
+					{t("Export identity…")}
 				</Button>
 				<Button size="sm" variant="outline" onClick={() => void choose()}>
-					{t("Importar identidad…")}
+					{t("Import identity…")}
 				</Button>
 			</div>
 			<ConfirmDialog
 				abierto={path !== null}
 				onCerrar={() => setPath(null)}
-				titulo={t("¿Cambiar la identidad?")}
+				titulo={t("Change the identity?")}
 				descripcion={t(
-					"Este equipo pasará a ser el de la identidad del fichero. La de ahora se queda como copia en la carpeta de datos de la app.",
+					"This computer will take on the identity in the file. The current one is kept as a backup in the app's data folder.",
 				)}
-				accion={t("Cambiar")}
+				accion={t("Change")}
 				destructiva
 				onConfirmar={() => void importDeck()}
 			/>

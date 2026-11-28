@@ -27,32 +27,32 @@ export function WindowControls() {
 	if (!isFullscreen || isMac()) return null;
 	return (
 		<div className="flex items-center gap-0.5 border-l pl-2 duration-150 animate-in fade-in-0 slide-in-from-right-2 motion-reduce:animate-none">
-			<WithTooltip content={t("Minimizar")}>
+			<WithTooltip content={t("Minimize")}>
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					onClick={() => void minimizeWindow()}
-					aria-label={t("Minimizar")}
+					aria-label={t("Minimize")}
 				>
 					<Icon icon="lucide:minus" className="size-4" />
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Salir de pantalla completa (F11)")}>
+			<WithTooltip content={t("Exit full screen (F11)")}>
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					onClick={() => void toggleFullscreen()}
-					aria-label={t("Salir de pantalla completa (F11)")}
+					aria-label={t("Exit full screen (F11)")}
 				>
 					<Icon icon="lucide:minimize" className="size-4" />
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Cerrar")}>
+			<WithTooltip content={t("Close")}>
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					onClick={() => void closeWindow()}
-					aria-label={t("Cerrar")}
+					aria-label={t("Close")}
 					className="hover:bg-destructive hover:text-white dark:hover:bg-destructive"
 				>
 					<Icon icon="lucide:x" className="size-4" />

@@ -99,8 +99,8 @@ function Content() {
 				useDeck.getState().setCartas((cs) => cs.map((c) => byId.get(c.id) ?? c));
 			}
 			if (final.error && final.error.code !== "Cancelled") toast.error(message(final.error));
-			useUi.getState().anunciar(t("{n} borradores hechos", { n: completed.length }));
-			if (failed > 0) toast.warning(t("{n} cartas no se pudieron preparar.", { n: failed }));
+			useUi.getState().anunciar(t("{n} drafts made", { n: completed.length }));
+			if (failed > 0) toast.warning(t("{n} cards couldn't be prepared.", { n: failed }));
 			// Solo se cierra si sigue abierto este diálogo.
 			if (useUi.getState().dialogo?.tipo === "disenarDeck") useUi.getState().abrir(null);
 		} catch (e) {
@@ -119,10 +119,10 @@ function Content() {
 	return (
 		<AdaptiveDialog className="sm:max-w-md" ocupado={running} alInterrumpir={cancel}>
 			<DialogHeader>
-				<DialogTitle>{t("Diseñar el deck")}</DialogTitle>
+				<DialogTitle>{t("Design the deck")}</DialogTitle>
 				<DialogDescription className="text-xs">
 					{t(
-						"Un borrador para cada carta sin diseño: textos de la carta real, el arte de Scryfall de momento y su número por el orden del deck. Luego se revisan una a una.",
+						"A draft for every card without a design: the real card's texts, Scryfall's art for now and its number in deck order. Then you review them one by one.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
@@ -136,18 +136,18 @@ function Content() {
 						disabled={running}
 					>
 						<ToggleGroupItem value="todo" className="px-3 text-xs">
-							{t("Todo el deck")}
+							{t("The whole deck")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="seleccion" className="px-3 text-xs">
-							{t("Solo las seleccionadas")}
+							{t("Only the selected ones")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				)}
-				<Row etiqueta={t("Colección")}>
+				<Row etiqueta={t("Collection")}>
 					<SelectField
 						valor={collection || none}
 						opciones={[
-							{ valor: none, etiqueta: t("Ninguna") },
+							{ valor: none, etiqueta: t("None##feminine") },
 							...collections.map((c) => ({ valor: c.id, etiqueta: c.name })),
 						]}
 						onChange={(v) => setCollection(v === none ? "" : v)}
@@ -156,14 +156,14 @@ function Content() {
 				</Row>
 				<p className="text-xs text-muted-foreground">
 					{chosenCards.length === 0
-						? t("No hay cartas sin diseño que se puedan diseñar.")
-						: t("{n} cartas sin diseño", { n: chosenCards.length })}
+						? t("There are no cards without a design that can be designed.")
+						: t("{n} cards without a design", { n: chosenCards.length })}
 				</p>
 				{progress && (
 					<div className="flex flex-col gap-1.5">
 						<Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />
 						<span className="text-[11px] text-muted-foreground">
-							{t("{hechas} de {total}", { hechas: progress.hechas, total: progress.total })}
+							{t("{hechas} of {total}", { hechas: progress.hechas, total: progress.total })}
 						</span>
 					</div>
 				)}
@@ -171,7 +171,7 @@ function Content() {
 			<DialogFooter>
 				{running ? (
 					<Button size="sm" variant="outline" onClick={cancel}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 				) : (
 					<Button size="sm" onClick={begin} disabled={chosenCards.length === 0}>
@@ -180,7 +180,7 @@ function Content() {
 						) : (
 							<Icon icon="lucide:wand-2" />
 						)}
-						{t("Hacer los borradores")}
+						{t("Make the drafts")}
 					</Button>
 				)}
 			</DialogFooter>

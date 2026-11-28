@@ -64,7 +64,7 @@ export function ConfirmDialog({
 				{children}
 				<DialogFooter>
 					<Button variant="outline" size="sm" onClick={onClose} disabled={busy}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button
 						size="sm"

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MAX_CUSTOM, rememberCustom, toggleFavorite, typedKind } from "../counters";
 
-const t = (s: string) => (s === "Escudo" ? "Escudo" : s);
+// A translating `t()`: the catalog name differs from the kind once translated.
+const t = (s: string) => (s === "Shield" ? "Escudo" : s);
 
 describe("contadores propios y favoritos", () => {
 	it("solo recuerda los que no son del catálogo", () => {

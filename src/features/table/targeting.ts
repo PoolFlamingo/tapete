@@ -20,7 +20,7 @@ function warnFriendlyFire(
 	const m = useTable.getState();
 	if (mode.flecha !== "ataque" || !from) return;
 	if (attacksTeammate(m.jugadores, m.variantes, from.controlador, against)) {
-		toast.warning(t("Ese jugador es de tu equipo y el fuego amigo está apagado."));
+		toast.warning(t("That player is on your team and friendly fire is off."));
 	}
 }
 
@@ -52,7 +52,7 @@ export function chooseCard(c: CardView, t: Translate): boolean {
 		if (c.zona.tipo === "de" && c.zona.zona === "campo") {
 			void perform({ que: "atarNota", id: mode.nota, carta: c.id });
 		} else {
-			toast.warning(t("Las notas solo se atan a cartas del campo."));
+			toast.warning(t("Notes can only be pinned to battlefield cards."));
 		}
 	} else if (mode.tipo === "adjuntar" && mode.carta !== c.id) {
 		void op.attach(mode.carta, c.id);

@@ -105,10 +105,7 @@ export function ChatPanel() {
 						.map((id) => {
 							const isMuted = muted.includes(id);
 							return (
-								<WithTooltip
-									key={id}
-									content={isMuted ? t("Dejar de silenciar") : t("Silenciar (solo para mí)")}
-								>
+								<WithTooltip key={id} content={isMuted ? t("Unmute") : t("Mute (only for me)")}>
 									<Button
 										size="xs"
 										variant={isMuted ? "secondary" : "ghost"}
@@ -152,7 +149,7 @@ export function ChatPanel() {
 						</div>
 					))}
 					{messages.length === 0 && (
-						<p className="p-4 text-center text-muted-foreground">{t("Todavía no hay mensajes.")}</p>
+						<p className="p-4 text-center text-muted-foreground">{t("No messages yet.")}</p>
 					)}
 					<div ref={final} />
 				</div>
@@ -173,14 +170,14 @@ export function ChatPanel() {
 						))}
 						<Popover>
 							<PopoverTrigger asChild>
-								<Button size="xs" variant="outline" aria-label={t("Frases amigables")}>
+								<Button size="xs" variant="outline" aria-label={t("Friendly phrases")}>
 									<Icon icon="lucide:smile" />
-									{t("Frases")}
+									{t("Phrases")}
 								</Button>
 							</PopoverTrigger>
 							<PopoverContent align="end" className="flex w-72 flex-col gap-2 p-2.5 text-xs">
 								<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-									{t("Frases amigables")}
+									{t("Friendly phrases")}
 								</h4>
 								<div className="flex flex-wrap gap-1.5">
 									{FRIENDLY_MESSAGES.map((a) => (
@@ -202,8 +199,8 @@ export function ChatPanel() {
 							ref={inputRef}
 							value={text}
 							maxLength={MAX_CHAT}
-							placeholder={t("Escribe un mensaje…")}
-							aria-label={t("Escribe un mensaje…")}
+							placeholder={t("Write a message…")}
+							aria-label={t("Write a message…")}
 							onChange={(e) => setText(e.target.value)}
 							onBlur={(e) => {
 								cursor.current = {
@@ -221,16 +218,14 @@ export function ChatPanel() {
 							}}
 						/>
 						<EmojiButton alElegir={insertEmoji} />
-						<Button size="icon" onClick={send} disabled={!text.trim()} aria-label={t("Enviar")}>
+						<Button size="icon" onClick={send} disabled={!text.trim()} aria-label={t("Send")}>
 							<Icon icon="lucide:send" className="size-4" />
 						</Button>
 					</div>
 				</div>
 			) : (
 				<p className="px-1 text-center text-[11px] text-muted-foreground">
-					{replaying
-						? t("En la repetición no se escribe.")
-						: t("Los espectadores no pueden escribir.")}
+					{replaying ? t("You can't write during a replay.") : t("Spectators can't write.")}
 				</p>
 			)}
 		</div>

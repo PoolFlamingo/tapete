@@ -38,8 +38,8 @@ const LANG_KEY = "proxybuilder.lang";
  * ejecución no hace nada; existe para que `scripts/idiomas.mjs` la vea cuando
  * el texto vive en una tabla de datos y se traduce lejos de donde se escribe.
  */
-export function markForTranslation<T extends string>(es: T): T {
-	return es;
+export function markForTranslation<T extends string>(source: T): T {
+	return source;
 }
 
 /** El idioma elegido; sin elegir (o uno que ya no existe), inglés. */

@@ -140,12 +140,12 @@ export function Appearance() {
 	const { t } = useLang();
 	const [moreThemes, setMoreThemes] = useState(false);
 
-	const shadowNames = [t("Ninguna"), t("Suave"), t("Normal"), t("Fuerte"), t("Muy fuerte")];
+	const shadowNames = [t("None##feminine"), t("Soft"), t("Normal"), t("Strong"), t("Very strong")];
 
 	return (
 		<div className="flex w-full flex-col gap-4">
 			<div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-				<SettingCard title={t("Apariencia")} desc={t("Claro, oscuro o el del sistema.")}>
+				<SettingCard title={t("Appearance")} desc={t("Light, dark or the system setting.")}>
 					<ToggleGroup
 						type="single"
 						variant="outline"
@@ -155,27 +155,27 @@ export function Appearance() {
 					>
 						<ToggleGroupItem value="light" className="gap-1.5 px-3 text-xs">
 							<Icon icon="lucide:sun" className="size-3.5" />
-							{t("Claro")}
+							{t("Light")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="dark" className="gap-1.5 px-3 text-xs">
 							<Icon icon="lucide:moon" className="size-3.5" />
-							{t("Oscuro")}
+							{t("Dark")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="system" className="gap-1.5 px-3 text-xs">
 							<Icon icon="lucide:monitor" className="size-3.5" />
-							{t("Sistema")}
+							{t("System")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</SettingCard>
 
 				<SettingCard
-					title={t("Tamaño de la interfaz")}
-					desc={t("Escala toda la app.")}
+					title={t("Interface size")}
+					desc={t("Scales the whole app.")}
 					headerRight={
 						<MiniCheck
 							checked={smoothScroll}
 							onChange={setSmoothScroll}
-							label={t("Scroll suave")}
+							label={t("Smooth scrolling")}
 						/>
 					}
 				>
@@ -186,7 +186,7 @@ export function Appearance() {
 							className="size-7"
 							disabled={Math.round(scale * 100) <= MIN_SCALE}
 							onClick={() => setScale(Math.max(MIN_SCALE, Math.round(scale * 100) - 5) / 100)}
-							aria-label={t("Reducir")}
+							aria-label={t("Decrease")}
 						>
 							<Icon icon="lucide:minus" />
 						</Button>
@@ -198,7 +198,7 @@ export function Appearance() {
 							paso={5}
 							sufijo="%"
 							ancho="w-20"
-							ariaLabel={t("Tamaño de la interfaz")}
+							ariaLabel={t("Interface size")}
 						/>
 						<Button
 							size="icon-sm"
@@ -206,7 +206,7 @@ export function Appearance() {
 							className="size-7"
 							disabled={Math.round(scale * 100) >= MAX_SCALE}
 							onClick={() => setScale(Math.min(MAX_SCALE, Math.round(scale * 100) + 5) / 100)}
-							aria-label={t("Ampliar")}
+							aria-label={t("Increase")}
 						>
 							<Icon icon="lucide:plus" />
 						</Button>
@@ -217,17 +217,17 @@ export function Appearance() {
 				</SettingCard>
 
 				<SettingCard
-					title={t("Estilo de superficie")}
-					desc={t("Zeus: relieve 3D. Hera: diseño de cristal flotante.")}
+					title={t("Surface style")}
+					desc={t("Zeus: 3D relief. Hera: floating glass design.")}
 				>
 					{/* Con el tema Base los efectos están apagados a propósito (ver
               `ThemeProvider`). Si no se dijera aquí, quien pulsara Hera
               vería que no pasa nada y pensaría que está roto. */}
 					{theme === "base" && (
 						<p className="entra mb-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-snug text-muted-foreground">
-							{t("Con el tema")} <strong className="text-foreground">Base</strong>{" "}
+							{t("With the")} <strong className="text-foreground">Base</strong>{" "}
 							{t(
-								"esto no se aplica: Base se pinta tal cual sale de shadcn, sin cristal, sin fondo y sin sombras, para poder comparar contra él. Lo que elija aquí se guarda y vuelve en cuanto cambie de tema.",
+								"theme this doesn't apply: Base is drawn exactly as shadcn ships it — no glass, no background and no shadows — so you can compare against it. Whatever you choose here is saved and comes back as soon as you switch theme.",
 							)}
 						</p>
 					)}
@@ -240,7 +240,7 @@ export function Appearance() {
 							onValueChange={(v) => v && setSkin(v as typeof skin)}
 						>
 							<ToggleGroupItem value="none" className="px-3 text-xs">
-								{t("Plano")}
+								{t("Flat")}
 							</ToggleGroupItem>
 							<ToggleGroupItem value="zeus" className="px-3 text-xs">
 								Zeus
@@ -250,12 +250,12 @@ export function Appearance() {
 							</ToggleGroupItem>
 						</ToggleGroup>
 						{skin === "hera" && (
-							<MiniCheck checked={heraFiligree} onChange={setHeraFiligree} label={t("Filigrana")} />
+							<MiniCheck checked={heraFiligree} onChange={setHeraFiligree} label={t("Filigree")} />
 						)}
 					</div>
 				</SettingCard>
 
-				<SettingCard title={t("Fondo de pantalla")} desc={t("Para el estilo Plano.")}>
+				<SettingCard title={t("Background")} desc={t("For the Flat style.")}>
 					<ToggleGroup
 						type="single"
 						variant="outline"
@@ -264,10 +264,10 @@ export function Appearance() {
 						onValueChange={(v) => v && setBg(v as typeof bg)}
 					>
 						<ToggleGroupItem value="none" className="px-3 text-xs">
-							{t("Liso")}
+							{t("Plain")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="gradient" className="px-3 text-xs">
-							{t("Degradado")}
+							{t("Gradient")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="aurora" className="px-3 text-xs">
 							Aurora
@@ -276,8 +276,8 @@ export function Appearance() {
 				</SettingCard>
 
 				<SettingCard
-					title={t("Material de las tarjetas")}
-					desc={t("Sólido, cristal o cristal mate con grano.")}
+					title={t("Card material")}
+					desc={t("Solid, glass, or matte glass with grain.")}
 				>
 					<ToggleGroup
 						type="single"
@@ -287,31 +287,31 @@ export function Appearance() {
 						onValueChange={(v) => v && setMaterial(v as typeof material)}
 					>
 						<ToggleGroupItem value="solid" className="px-3 text-xs">
-							{t("Sólido")}
+							{t("Solid")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="glass" className="px-3 text-xs">
-							{t("Cristal")}
+							{t("Glass")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="matte" className="px-3 text-xs">
-							{t("Mate")}
+							{t("Matte")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</SettingCard>
 
 				<SettingCard
-					title={t("Efectos")}
-					desc={t("Desenfoque, grano y sombra.")}
+					title={t("Effects")}
+					desc={t("Blur, grain and shadow.")}
 					headerRight={
 						<MiniCheck
 							checked={fxSidebar}
 							onChange={setFxSidebar}
-							label={t("Incluye los paneles")}
+							label={t("Include the side panels")}
 						/>
 					}
 				>
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<LabeledRange
-							label={t("Desenfoque")}
+							label={t("Blur")}
 							value={blur}
 							display={`${blur}`}
 							min={0}
@@ -321,7 +321,7 @@ export function Appearance() {
 							disabled={material === "solid"}
 						/>
 						<LabeledRange
-							label={t("Grano")}
+							label={t("Grain")}
 							value={noise}
 							display={`${Math.round(noise * 100)}`}
 							min={0}
@@ -331,7 +331,7 @@ export function Appearance() {
 							disabled={material !== "matte"}
 						/>
 						<LabeledRange
-							label={t("Sombra")}
+							label={t("Shadow")}
 							value={shadow}
 							display={shadowNames[shadow] ?? t("Normal")}
 							min={0}
@@ -343,12 +343,12 @@ export function Appearance() {
 				</SettingCard>
 
 				<SettingCard
-					title={t("Tema de color")}
+					title={t("Colour theme")}
 					span
 					headerRight={
 						<Button size="sm" variant="outline" onClick={() => setMoreThemes(true)}>
 							<Icon icon="lucide:palette" />
-							{t("Más temas…")}
+							{t("More themes…")}
 						</Button>
 					}
 				>

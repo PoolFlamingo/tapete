@@ -30,15 +30,15 @@ export function EnlargeCards({
 					cambiosSinGuardar={false}
 				>
 					<DialogHeader>
-						<DialogTitle className="text-sm">{t("Comparar")}</DialogTitle>
+						<DialogTitle className="text-sm">{t("Compare")}</DialogTitle>
 						<DialogDescription className="text-xs">
 							{original
 								? `${original.printedName ?? original.name} · ${original.set.toUpperCase()} ${original.collectorNumber}`
-								: t("Sin carta de Scryfall elegida.")}
+								: t("No Scryfall card chosen.")}
 						</DialogDescription>
 					</DialogHeader>
 					<div className="grid min-h-0 flex-1 grid-cols-2 gap-4">
-						<SideColumn titulo={t("Tu carta")}>
+						<SideColumn titulo={t("Your card")}>
 							{settings && (
 								<img
 									src={thumbnailUrl(blob, encodeParams(settings, NEUTRAL_EDITS, false, 0), 745)}

@@ -76,7 +76,7 @@ export function RoomChoice({
 	return (
 		<div className="flex flex-col gap-1.5 rounded-lg border bg-card/40 p-2.5">
 			{onName && (
-				<Row etiqueta={t("Tu nombre")}>
+				<Row etiqueta={t("Your name")}>
 					<div className="relative">
 						<Icon
 							icon="lucide:user"
@@ -85,7 +85,7 @@ export function RoomChoice({
 						<Input
 							value={name}
 							onChange={(e) => put(e.target.value)}
-							placeholder={t("Jugador")}
+							placeholder={t("Player")}
 							maxLength={MAX_NAME_LENGTH}
 							className="h-7 w-44 pl-7 text-xs"
 						/>
@@ -106,9 +106,9 @@ export function RoomChoice({
 						/>
 					</Row>
 					{prepare.deckId && l && (
-						<Row etiqueta={t("Lista para jugar")}>
+						<Row etiqueta={t("Game list")}>
 							{prepare.pideLista && l.listas.length === 0 ? (
-								<span className="text-xs text-muted-foreground">{t("Ninguna todavía")}</span>
+								<span className="text-xs text-muted-foreground">{t("None yet")}</span>
 							) : (
 								<SelectField<string>
 									valor={prepare.lista ?? WHOLE_DECK}
@@ -122,7 +122,7 @@ export function RoomChoice({
 											: [
 													{
 														valor: WHOLE_DECK,
-														etiqueta: t("Todo el deck ({n})", { n: l.cuentan }),
+														etiqueta: t("Whole deck ({n})", { n: l.cuentan }),
 													},
 												]),
 										...l.listas.map((x) => ({ valor: x.id, etiqueta: x.nombre })),
@@ -136,7 +136,7 @@ export function RoomChoice({
 						<p className="flex items-start gap-1.5 rounded-md bg-amber-500/10 p-1.5 text-[11px] text-amber-600 dark:text-amber-300">
 							<Icon icon="lucide:list-checks" className="mt-0.5 size-3.5 shrink-0" />
 							{t(
-								"Este deck tiene {n} cartas y en Commander se juega con 100: haz una lista con el comandante y 99 más.",
+								"This deck has {n} cards and Commander is played with 100: make a list with the commander and 99 more.",
 								{ n: l.cuentan },
 							)}
 						</p>

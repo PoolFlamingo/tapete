@@ -148,7 +148,7 @@ function Tour({ vista: view }: { vista: View }) {
 						size="icon-xs"
 						variant="ghost"
 						onClick={close}
-						aria-label={t("Cerrar el tutorial")}
+						aria-label={t("Close the tutorial")}
 					>
 						<Icon icon="lucide:x" />
 					</Button>
@@ -162,16 +162,16 @@ function Tour({ vista: view }: { vista: View }) {
 				)}
 				<div className="flex items-center gap-1.5">
 					<span className="flex-1 text-[11px] text-muted-foreground">
-						{t("Paso {a} de {b}", { a: i + 1, b: steps.length })}
+						{t("Step {a} of {b}", { a: i + 1, b: steps.length })}
 					</span>
 					{i > 0 && (
 						<Button size="sm" variant="ghost" onClick={() => setI(i - 1)}>
 							<Icon icon="lucide:chevron-left" />
-							{t("Anterior")}
+							{t("Back##previous")}
 						</Button>
 					)}
 					<Button ref={nextNumber} size="sm" onClick={() => (last ? close() : setI(i + 1))}>
-						{last ? t("Terminar") : t("Siguiente")}
+						{last ? t("Finish##end") : t("Next")}
 						{!last && <Icon icon="lucide:chevron-right" />}
 					</Button>
 				</div>

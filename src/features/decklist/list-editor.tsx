@@ -8,10 +8,10 @@ import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 
 const REASONS: Record<LineError, string> = {
-	zeroQuantity: markForTranslation("La cantidad es 0"),
-	badQuantity: markForTranslation("La cantidad no se entiende"),
-	tooMany: markForTranslation("Demasiadas copias (máximo 999)"),
-	emptyName: markForTranslation("Falta el nombre de la carta"),
+	zeroQuantity: markForTranslation("The quantity is 0"),
+	badQuantity: markForTranslation("The quantity can't be read"),
+	tooMany: markForTranslation("Too many copies (999 max)"),
+	emptyName: markForTranslation("The card name is missing"),
 };
 
 /** Alto de cada línea, en px (el mismo para el texto y la columna de números). */
@@ -113,7 +113,7 @@ export function ListEditor({
 						disabled={disabled}
 						spellCheck={false}
 						wrap="off"
-						aria-label={t("Lista de cartas")}
+						aria-label={t("Decklist")}
 						placeholder={t("4 Lightning Bolt\n1 Sol Ring (CMM) 410\n…")}
 						className="relative block w-full resize-none overflow-hidden bg-transparent px-2.5 py-2 font-mono text-xs whitespace-pre outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
 						style={{ height: height, lineHeight: `${LINE_HEIGHT}px` }}

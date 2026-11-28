@@ -51,35 +51,35 @@ export function PlayerMarks({
 	return (
 		<span className={cn("flex items-center gap-1", className)}>
 			{first && (
-				<TapHelp ayuda={t("Primer jugador")}>
+				<TapHelp ayuda={t("First player")}>
 					<span className={marker}>
 						<Icon icon="lucide:flag" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{monarch && (
-				<TapHelp ayuda={t("Monarca")}>
+				<TapHelp ayuda={t("Monarch")}>
 					<span className={cn(marker, "text-amber-300")}>
 						<Icon icon="game-icons:crown" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{initiative && (
-				<TapHelp ayuda={t("Tiene la iniciativa")}>
+				<TapHelp ayuda={t("Has the initiative")}>
 					<span className={cn(marker, "text-sky-300")}>
 						<Icon icon="game-icons:dungeon-gate" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{blessing && (
-				<TapHelp ayuda={t("Bendición de la ciudad")}>
+				<TapHelp ayuda={t("City's blessing")}>
 					<span className={cn(marker, "text-yellow-200")}>
 						<Icon icon="game-icons:castle" className={icon} />
 					</span>
 				</TapHelp>
 			)}
 			{j.veneno > 0 && (
-				<TapHelp ayuda={t("Veneno")}>
+				<TapHelp ayuda={t("Poison")}>
 					<span className={cn(marker, j.veneno >= poisonLimit ? "text-rose-400" : "text-lime-300")}>
 						<Icon icon="game-icons:poison-bottle" className={icon} />
 						{j.veneno}
@@ -87,7 +87,7 @@ export function PlayerMarks({
 				</TapHelp>
 			)}
 			{commanders.map(([id, n]) => (
-				<TapHelp key={id} ayuda={t("Daño de {nombre}", { nombre: names[Number(id)] ?? "" })}>
+				<TapHelp key={id} ayuda={t("Damage from {nombre}", { nombre: names[Number(id)] ?? "" })}>
 					<span className={cn(marker, n >= commanderLimit ? "text-rose-400" : "text-orange-200")}>
 						<Icon icon="game-icons:crowned-skull" className={icon} />
 						{n}

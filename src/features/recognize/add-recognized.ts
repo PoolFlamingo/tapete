@@ -29,6 +29,6 @@ export async function addToDeck(
 	useDeck
 		.getState()
 		.setCartas((cs) => insertCards(slot ? removeEntries(cs, [slot]) : cs, fresh, en));
-	useUi.getState().anunciar(t("{n} cartas añadidas al deck", { n: fresh.length }));
+	useUi.getState().anunciar(t("{n} cards added to the deck", { n: fresh.length }));
 	return fresh.length;
 }

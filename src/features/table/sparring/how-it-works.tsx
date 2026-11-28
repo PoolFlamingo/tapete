@@ -31,34 +31,34 @@ export function HowItWorks({
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Icon icon="game-icons:ghost" className="size-4 text-primary" />
-						{t("Cómo funciona el sparring")}
+						{t("How sparring works")}
 					</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Un rival fantasma reacciona a algunas de tus jugadas, como lo haría una mesa de Commander: contrarresta lo que lanzas, elimina las amenazas que llegan al campo y barre la mesa cuando pasas el turno con muchas criaturas.",
+							"A ghost opponent reacts to some of your plays, the way a Commander table would: it counters what you cast, removes threats as they hit the battlefield and wipes the board when you pass the turn with lots of creatures.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-2.5 text-xs text-foreground/90">
 					<p>
 						{t(
-							"No hay inteligencia artificial ni reglas: tablas de cuándo suele pasar cada cosa (más hacia la mitad de la partida) y unas 120 cartas de interacción reales.",
+							"No AI and no rules engine: just tables of when each thing tends to happen (more toward the middle of the game) and about 120 real interaction cards.",
 						)}
 					</p>
 					<p>
 						{t(
-							"Tiene sus límites: no lanza lo que no podría pagar (en la ronda N tiene N manás, salvo las gratis como Force of Will), respeta el antimaleficio y de tus tierras solo toca las muy fuertes, como Gaea's Cradle.",
+							"It has its limits: it doesn't cast what it couldn't pay for (in round N it has N mana, except free spells like Force of Will), it respects hexproof and, of your lands, it only touches the very strong ones, like Gaea's Cradle.",
 						)}
 					</p>
 					<p>
 						{t(
-							"Va de buena fe: nunca mira tu mano. Tres formas de responder: «Resolverla» la aplica sola, «Tengo respuesta» la deja sin efecto y «No aplica» la quita si no tiene sentido. Intro, A y Esc hacen lo mismo.",
+							"It plays fair: it never looks at your hand. Three ways to respond: “Resolve it” applies it for you, “I have an answer” cancels it and “Doesn't apply” dismisses it if it makes no sense. Enter, A and Esc do the same.",
 						)}
 					</p>
 				</div>
 				<DialogFooter>
 					<Button size="sm" onClick={onClose}>
-						{firstTime ? t("Empezar el sparring") : t("Entendido")}
+						{firstTime ? t("Start sparring") : t("Got it")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

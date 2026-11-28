@@ -64,7 +64,7 @@ export function MobileEnlargedCard({
 			variant="secondary"
 			onPointerDown={(e) => e.stopPropagation()}
 			onClick={onClose}
-			aria-label={t("Cerrar")}
+			aria-label={t("Close")}
 			data-lee-cierra=""
 			className="pointer-events-auto shrink-0 rounded-full shadow-lg"
 		>

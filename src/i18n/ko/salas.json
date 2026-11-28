@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "친구와…",
-	"Expulsar": "내보내기",
-	"{ms} ms · directo": "{ms} ms · 직접",
-	"{ms} ms · por relé": "{ms} ms · 릴레이 경유",
-	"Empezar": "시작",
-	"El servidor no ha reconocido esta instalación.": "서버가 이 설치를 알아보지 못했습니다.",
-	"El servidor no ha entendido la petición.": "서버가 요청을 이해하지 못했습니다."
+	"With friends…": "친구와…",
+	"Kick##player": "내보내기",
+	"{ms} ms · direct": "{ms} ms · 직접",
+	"{ms} ms · via relay": "{ms} ms · 릴레이 경유",
+	"Start": "시작",
+	"The server didn't recognise this installation.": "서버가 이 설치를 알아보지 못했습니다.",
+	"The server didn't understand the request.": "서버가 요청을 이해하지 못했습니다."
 }

@@ -126,11 +126,11 @@ export function CropDialog({
 			{isOpen && (
 				<AdaptiveDialog className="flex max-h-[92vh] flex-col sm:max-w-3xl">
 					<DialogHeader>
-						<DialogTitle>{t("Recortar la ilustración de una carta")}</DialogTitle>
+						<DialogTitle>{t("Crop the illustration from a card")}</DialogTitle>
 						<DialogDescription className="text-xs">
 							{chosen
-								? t("Arrastra sobre la carta para marcar la zona de la ilustración.")
-								: t("Elige la carta ya hecha de la que sacar la ilustración.")}
+								? t("Drag over the card to mark the illustration area.")
+								: t("Pick the finished card to take the illustration from.")}
 						</DialogDescription>
 					</DialogHeader>
 					{chosen?.front && settings ? (
@@ -201,7 +201,7 @@ export function CropDialog({
 								)}
 								{withImage.length === 0 && (
 									<p className="col-span-3 text-xs text-muted-foreground sm:col-span-5">
-										{t("No hay cartas con imagen en el deck.")}
+										{t("There are no cards with an image in the deck.")}
 									</p>
 								)}
 							</div>
@@ -214,7 +214,7 @@ export function CropDialog({
 							className={cn(!chosen && "invisible")}
 							onClick={() => setChosen(null)}
 						>
-							{t("Elegir otra carta")}
+							{t("Pick another card")}
 						</Button>
 						<Button
 							size="sm"
@@ -222,7 +222,7 @@ export function CropDialog({
 							disabled={!chosen || busy || zone.w < 0.05 || zone.h < 0.05}
 						>
 							{busy && <Icon icon="lucide:loader-2" className="animate-spin" />}
-							{t("Usar esta zona")}
+							{t("Use this area")}
 						</Button>
 					</DialogFooter>
 				</AdaptiveDialog>

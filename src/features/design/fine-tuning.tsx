@@ -68,34 +68,34 @@ export function FineTuningFields({
 	const { t } = useLang();
 	const put = (c: Partial<FineTuning>) => onChange({ ...value, ...c });
 	const positions: [OffsetField, string][] = [
-		["title", t("Título")],
-		["cost", t("Coste de maná")],
-		["typeLine", t("Línea de tipo")],
-		["emblem", t("Emblema")],
-		["rules", t("Texto de reglas")],
-		["pt", t("Fuerza/resistencia")],
-		["footer", t("Pie")],
+		["title", t("Title")],
+		["cost", t("Mana cost")],
+		["typeLine", t("Type line")],
+		["emblem", t("Emblem")],
+		["rules", t("Rules text")],
+		["pt", t("Power/toughness")],
+		["footer", t("Footer")],
 	];
 	const sizes: [Exclude<TextSizeKey, "rulesLineSpacing" | "footerLineSpacing">, string][] = [
-		["titleSize", t("Título")],
-		["costSize", t("Símbolos de maná")],
-		["typeSize", t("Línea de tipo")],
-		["rulesSize", t("Texto de reglas")],
-		["ptSize", t("Fuerza/resistencia")],
-		["footerSize", t("Pie")],
+		["titleSize", t("Title")],
+		["costSize", t("Mana symbols")],
+		["typeSize", t("Type line")],
+		["rulesSize", t("Rules text")],
+		["ptSize", t("Power/toughness")],
+		["footerSize", t("Footer")],
 	];
 	return (
 		<div className="flex flex-col gap-2.5">
-			<p className="text-xs font-semibold">{t("Tamaño del texto e interlineado")}</p>
+			<p className="text-xs font-semibold">{t("Text size and line spacing")}</p>
 			<p className="text-[11px] text-muted-foreground">
 				{t(
-					"Cada texto en proporción al del marco (100 % = como viene). Más pequeñas, las reglas dejan más sitio al arte en los marcos con la caja que crece.",
+					"Each text relative to the frame's (100 % = as it comes). Smaller rules text leaves more room for the art in frames whose box grows.",
 				)}
 			</p>
 			<SwitchRow
-				etiqueta={t("Reglas: tamaño automático")}
+				etiqueta={t("Rules: automatic size")}
 				ayuda={t(
-					"La letra baja lo justo para que quepa y, en los marcos con la caja que crece, un poco antes de comerse el arte. Apagado, las reglas van al tamaño que elijas y la caja crece lo que haga falta.",
+					"The text shrinks just enough to fit and, in frames whose box grows, a little before it eats the art. Off, rules text uses the size you choose and the box grows as needed.",
 				)}
 				valor={value.rulesSize === undefined}
 				onChange={(v) => put({ rulesSize: v ? undefined : 1 })}
@@ -117,7 +117,7 @@ export function FineTuningFields({
 					/>
 				))}
 			<SliderRow
-				etiqueta={t("Interlineado de las reglas")}
+				etiqueta={t("Rules line spacing")}
 				valor={Math.round((value.rulesLineSpacing ?? 1) * 100)}
 				min={70}
 				max={160}
@@ -126,7 +126,7 @@ export function FineTuningFields({
 				onChange={(v) => put({ rulesLineSpacing: v === 100 ? undefined : v / 100 })}
 			/>
 			<SliderRow
-				etiqueta={t("Interlineado del pie")}
+				etiqueta={t("Footer line spacing")}
 				valor={Math.round((value.footerLineSpacing ?? 1) * 100)}
 				min={70}
 				max={160}
@@ -134,9 +134,9 @@ export function FineTuningFields({
 				sufijo="%"
 				onChange={(v) => put({ footerLineSpacing: v === 100 ? undefined : v / 100 })}
 			/>
-			<p className="pt-1 text-xs font-semibold">{t("Posición")}</p>
+			<p className="pt-1 text-xs font-semibold">{t("Position")}</p>
 			<p className="text-[11px] text-muted-foreground">
-				{t("Altura de cada cosa, en milímetros: en positivo baja y en negativo sube.")}
+				{t("Height of each element, in millimetres: positive moves it down, negative moves it up.")}
 			</p>
 			{positions.map(([k, label]) => (
 				<SliderRow
@@ -150,32 +150,32 @@ export function FineTuningFields({
 					onChange={(v) => put({ [k]: v })}
 				/>
 			))}
-			<p className="pt-1 text-xs font-semibold">{t("Caja de reglas")}</p>
+			<p className="pt-1 text-xs font-semibold">{t("Rules box")}</p>
 			<p className="text-[11px] text-muted-foreground">
 				{t(
-					"Cuánto más alta (en positivo, crece hacia arriba y la ilustración se acorta) o más baja (en negativo, la letra baja si hace falta). A 0, como viene. En el marco Balatro no cambia.",
+					"How much taller (positive: it grows upwards and the art gets shorter) or shorter (negative: the text shrinks if needed). At 0, as the frame comes. The Balatro frame doesn't change.",
 				)}
 			</p>
 			<Row
 				apilarEnMovil
-				etiqueta={t("Altura según el texto")}
+				etiqueta={t("Height follows the text")}
 				ayuda={t(
-					"Dinámica: la caja crece o se encoge según el texto y las fichas con poco texto quedan despejadas. Fija: siempre del alto máximo del marco. Según el marco: lo que decida cada marco (en Clásico y Extendido de la casa es fija).",
+					"Dynamic: the box grows or shrinks with the text, so cards with little text stay uncluttered. Fixed: always the frame's maximum height. By frame: whatever each frame decides (built-in Classic and Extended are fixed).",
 				)}
 			>
 				<SelectField
 					valor={heightModeOf(value)}
 					opciones={[
-						{ valor: "marco", etiqueta: t("Según el marco") },
-						{ valor: "dinamica", etiqueta: t("Dinámica") },
-						{ valor: "fija", etiqueta: t("Fija") },
+						{ valor: "marco", etiqueta: t("By frame") },
+						{ valor: "dinamica", etiqueta: t("Dynamic") },
+						{ valor: "fija", etiqueta: t("Fixed") },
 					]}
 					onChange={(v) => put({ rulesBoxDynamic: v === "marco" ? undefined : v === "dinamica" })}
 					ancho="w-36"
 				/>
 			</Row>
 			<SliderRow
-				etiqueta={t("Altura de la caja de reglas")}
+				etiqueta={t("Rules box height")}
 				valor={value.rulesBoxHeight ?? 0}
 				min={-10}
 				max={10}
@@ -184,16 +184,16 @@ export function FineTuningFields({
 				onChange={(v) => put({ rulesBoxHeight: v === 0 ? undefined : v })}
 			/>
 			<SwitchRow
-				etiqueta={t("Radio propio de la ilustración")}
+				etiqueta={t("Custom art corner radius")}
 				ayuda={t(
-					"Las esquinas de abajo de la ventana de la ilustración, en el estilo despejado (también con los marcos Original). A 0 mm, rectas.",
+					"The bottom corners of the art window, in the borderless style (Original frames included). At 0 mm, square.",
 				)}
 				valor={value.artRadius !== undefined}
 				onChange={(v) => put({ artRadius: v ? 6 : undefined })}
 			/>
 			{value.artRadius !== undefined && (
 				<SliderRow
-					etiqueta={t("Radio de la ilustración")}
+					etiqueta={t("Art corner radius")}
 					valor={value.artRadius}
 					min={0}
 					max={20}
@@ -203,9 +203,9 @@ export function FineTuningFields({
 				/>
 			)}
 			<SwitchRow
-				etiqueta={t("Difuminado de la ilustración a medida")}
+				etiqueta={t("Custom art fade")}
 				ayuda={t(
-					"Funde con negro el borde de abajo de la ilustración. Sin tocarlo, el del marco (en el extendido, 12 mm con 7 de extensión). A 0 mm, sin difuminado. La extensión hace que la ilustración siga por debajo de su ventana, perdiéndose: se ve donde el marco no la tapa (en el extendido, a los lados de la caja y debajo).",
+					"Fades the bottom edge of the art into black. Untouched, the frame's (12 mm with a 7 mm extension on extended). At 0 mm, no fade. The extension lets the art continue below its window as it fades out: it shows wherever the frame doesn't cover it (on extended, beside and below the box).",
 				)}
 				valor={value.artFade !== undefined}
 				onChange={(v) =>
@@ -219,7 +219,7 @@ export function FineTuningFields({
 			{value.artFade !== undefined && (
 				<>
 					<SliderRow
-						etiqueta={t("Difuminado de la ilustración")}
+						etiqueta={t("Art fade")}
 						valor={value.artFade}
 						min={0}
 						max={25}
@@ -228,7 +228,7 @@ export function FineTuningFields({
 						onChange={(artFade) => put({ artFade })}
 					/>
 					<SliderRow
-						etiqueta={t("Extensión del difuminado")}
+						etiqueta={t("Fade extension")}
 						valor={value.artFadeExtension ?? 0}
 						min={0}
 						max={35}
@@ -239,16 +239,16 @@ export function FineTuningFields({
 				</>
 			)}
 			<SwitchRow
-				etiqueta={t("Esquinas de la carta a medida")}
+				etiqueta={t("Custom card corners")}
 				ayuda={t(
-					"Sin tocarlo, la carta se ve redondeada y se imprime en ángulo recto. A medida, se ve y se imprime igual: a 0 mm, con esquinas rectas (para fundas).",
+					"Left alone, the card shows rounded and prints with square corners. Custom, it shows and prints the same: at 0 mm, square corners (for sleeves).",
 				)}
 				valor={value.cardRadius !== undefined}
 				onChange={(v) => put({ cardRadius: v ? 0 : undefined })}
 			/>
 			{value.cardRadius !== undefined && (
 				<SliderRow
-					etiqueta={t("Radio de las esquinas de la carta")}
+					etiqueta={t("Card corner radius")}
 					valor={value.cardRadius}
 					min={0}
 					max={6}
@@ -265,7 +265,7 @@ export function FineTuningFields({
 				onClick={() => onChange(NO_FINE_TUNING)}
 			>
 				<Icon icon="lucide:rotate-ccw" />
-				{t("Todo como viene en el marco")}
+				{t("Reset to the frame's defaults")}
 			</Button>
 		</div>
 	);

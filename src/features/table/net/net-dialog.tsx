@@ -106,12 +106,10 @@ export function NetDialog({
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-1.5">
 						<Icon icon="lucide:plug" className="size-4 text-primary" />
-						{t("Jugar en red")}
+						{t("Play online")}
 					</DialogTitle>
 					<DialogDescription>
-						{t(
-							"Sin servidor: quien crea la partida hace de anfitrión y pasa un código a los demás.",
-						)}
+						{t("No server: whoever creates the game is the host and gives a code to the others.")}
 					</DialogDescription>
 				</DialogHeader>
 				{netRole === null ? <JoinForm preparar={prepare} /> : <WaitingRoom preparar={prepare} />}
@@ -181,8 +179,8 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 			{(fromInvite || inviteTo) && noDeck && (
 				<p className="mb-2.5 rounded-lg border border-amber-500/60 p-2 text-xs">
 					{fromInvite
-						? t("Elige un deck en la lista para unirte a la partida.")
-						: t("Elige un deck en la lista para crear la partida e invitar a {apodo}.", {
+						? t("Choose a deck in the list to join the game.")
+						: t("Choose a deck in the list to create the game and invite {apodo}.", {
 								apodo: invitedFriend ? friendName(invitedFriend) : "",
 							})}
 				</p>
@@ -191,12 +189,14 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 				<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
 					<h3 className="flex items-center gap-1.5 text-xs font-semibold">
 						<Icon icon="game-icons:crown" className="size-3.5 text-primary" />
-						{t("Crear una partida")}
+						{t("Create a game")}
 					</h3>
 					<p className="text-xs text-muted-foreground">
 						{prepare.deckNombre
-							? t("Juegas con «{deck}». Pasa el código a los demás.", { deck: prepare.deckNombre })
-							: t("Elige antes un deck en la lista.")}
+							? t("You play with “{deck}”. Give the code to the others.", {
+									deck: prepare.deckNombre,
+								})
+							: t("Choose a deck in the list first.")}
 					</p>
 					<Button className="mt-auto" disabled={noDeck || busy || !!job} onClick={create}>
 						{busy && !job ? (
@@ -204,13 +204,13 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
 						)}
-						{t("Crear partida")}
+						{t("Create game")}
 					</Button>
 				</section>
 				<section className="flex flex-col gap-2.5 rounded-lg border bg-card/40 p-2.5">
 					<h3 className="flex items-center gap-1.5 text-xs font-semibold">
 						<Icon icon="lucide:users" className="size-3.5 text-primary" />
-						{t("Unirse con un código")}
+						{t("Join with a code")}
 					</h3>
 					<Input
 						value={code}
@@ -222,7 +222,7 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 							}
 						}}
 						placeholder="PB1-…"
-						aria-label={t("Código de la partida")}
+						aria-label={t("Game code")}
 						className="h-7 font-mono text-xs"
 						spellCheck={false}
 						autoCapitalize="none"
@@ -230,15 +230,15 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 					/>
 					{code.trim() !== "" && !isCodeValid && (
 						<p className="text-[11px] text-amber-700 dark:text-amber-400">
-							{t("Un código empieza por «PB1-»: pégalo entero, tal como te lo pasaron.")}
+							{t("A code starts with “PB1-”: paste all of it, just as you got it.")}
 						</p>
 					)}
 					<SelectField<RolEnSala>
 						valor={role}
 						onChange={setRole}
 						opciones={[
-							{ valor: "jugador", etiqueta: t("Jugar") },
-							{ valor: "espectador", etiqueta: t("Solo mirar") },
+							{ valor: "jugador", etiqueta: t("Play") },
+							{ valor: "espectador", etiqueta: t("Just watch") },
 						]}
 					/>
 					<Button className="mt-auto" disabled={!canJoin} onClick={join}>
@@ -247,7 +247,7 @@ function JoinForm({ preparar: prepare }: { preparar: Preparation }) {
 						) : (
 							<Icon icon="lucide:plug" className="size-4" />
 						)}
-						{t("Unirse")}
+						{t("Join")}
 					</Button>
 				</section>
 			</div>
@@ -326,15 +326,15 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 
 	const nameOf = (id: number) =>
 		id === HOST_ID
-			? prepare.nombre.trim() || t("Anfitrión")
-			: room.find((j) => j.id === id)?.apodo || t("Jugador");
+			? prepare.nombre.trim() || t("Host")
+			: room.find((j) => j.id === id)?.apodo || t("Player");
 	const seats: LocalSeat[] = ids.map((id) => ({
 		nombre: nameOf(id),
 		deckId: id === HOST_ID ? (prepare.deckId ?? "") : "",
 		equipo: teams[id] ?? null,
 		lista: id === HOST_ID ? (prepare.lista ?? undefined) : undefined,
 	}));
-	const seatName = (i: number) => seats[i]?.nombre || `${t("Jugador")} ${i + 1}`;
+	const seatName = (i: number) => seats[i]?.nombre || `${t("Player")} ${i + 1}`;
 	const problem = teamsProblem(seats, settings.modo);
 	const byTeams = settings.modo === "equipos";
 
@@ -342,8 +342,8 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 		const config = buildConfig(
 			seats,
 			settings,
-			(n) => t("Equipo {n}", { n }),
-			t("Contra el archienemigo"),
+			(n) => t("Team {n}", { n }),
+			t("Against the archenemy"),
 		);
 		// Sin equipos valen las opciones que se eligieron al preparar la mesa.
 		const base = settings.modo === "ninguno" ? prepare.opciones : config.opciones;
@@ -358,7 +358,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 		<div className="flex min-h-0 flex-1 flex-col gap-2.5">
 			{isHost && code && (
 				<div className="flex flex-col gap-1.5">
-					<span className="text-xs font-medium">{t("Código de la partida")}</span>
+					<span className="text-xs font-medium">{t("Game code")}</span>
 					<div className="flex items-start gap-1.5">
 						<code className="max-h-24 flex-1 overflow-hidden rounded-md border bg-muted/40 p-1.5 font-mono text-[10px] break-all select-text">
 							{code}
@@ -369,13 +369,13 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 							) : (
 								<Icon icon="lucide:copy" className="size-3.5" />
 							)}
-							{copied === "codigo" ? t("Copiado") : t("Copiar")}
+							{copied === "codigo" ? t("Copied") : t("Copy")}
 						</Button>
 						{canShare ? (
 							// El selector de apps de Android: el enlace, para mandarlo por mensajería.
 							<Button size="sm" onClick={() => void share()}>
 								<Icon icon="lucide:share-2" className="size-3.5" />
-								{t("Compartir")}
+								{t("Share")}
 							</Button>
 						) : (
 							<Button size="sm" variant="outline" onClick={() => void copy("enlace")}>
@@ -384,7 +384,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								) : (
 									<Icon icon="lucide:link" className="size-3.5" />
 								)}
-								{copied === "enlace" ? t("Copiado") : t("Copiar enlace")}
+								{copied === "enlace" ? t("Copied") : t("Copy link")}
 							</Button>
 						)}
 					</div>
@@ -400,7 +400,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 						aplicar={applyDeck}
 					/>
 					<div className="flex flex-col gap-1.5">
-						<span className="text-xs font-medium">{t("En la sala")}</span>
+						<span className="text-xs font-medium">{t("In the lobby")}</span>
 						{isHost ? (
 							<DndContext sensors={sensors} onDragEnd={onRelease}>
 								<ul className="flex flex-col gap-1">
@@ -439,7 +439,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 											<li key={id}>
 												<SortableRow
 													i={i}
-													etiqueta={t("Mover a {jugador}", { jugador: nameOf(id) })}
+													etiqueta={t("Move {jugador}", { jugador: nameOf(id) })}
 													alMover={seatButtons(ids.length, i, reorder, 1)}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border bg-card px-2.5 py-1.5">
@@ -456,9 +456,11 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								{room.map((j, i) => (
 									<RoomRow
 										key={`${i}-${j.apodo}`}
-										nombre={j.apodo || t("Jugador")}
+										nombre={j.apodo || t("Player")}
 										detalle={
-											j.rol === "espectador" ? t("Mirando") : (j.deck ?? t("Preparando su deck…"))
+											j.rol === "espectador"
+												? t("Watching")
+												: (j.deck ?? t("Preparing their deck…"))
 										}
 										color={j.rol === "jugador" ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null}
 										// El anfitrión va el primero.
@@ -478,9 +480,11 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								{apart.map((j) => (
 									<RoomRow
 										key={j.id}
-										nombre={j.apodo || t("Jugador")}
+										nombre={j.apodo || t("Player")}
 										detalle={
-											j.rol === "espectador" ? t("Mirando") : (j.deck ?? t("Preparando su deck…"))
+											j.rol === "espectador"
+												? t("Watching")
+												: (j.deck ?? t("Preparing their deck…"))
 										}
 										color={null}
 										icono={
@@ -494,7 +498,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 						)}
 						{room.length <= 1 && (
 							<p className="p-2.5 text-center text-xs text-muted-foreground">
-								{t("Todavía no ha llegado nadie.")}
+								{t("Nobody has arrived yet.")}
 							</p>
 						)}
 					</div>
@@ -508,10 +512,10 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 										onClick={() => reorder([0, ...randomOrder(ids.length - 1).map((i) => i + 1)])}
 									>
 										<Icon icon="lucide:shuffle" className="size-3.5" />
-										{t("Mezclar los asientos")}
+										{t("Shuffle the seats")}
 									</Button>
 									<span className="text-[11px] text-muted-foreground">
-										{t("Tú, el anfitrión, te quedas en el primer asiento.")}
+										{t("You, the host, keep the first seat.")}
 									</span>
 								</div>
 							)}
@@ -529,9 +533,9 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 								nombreDeAsiento={seatName}
 							/>
 							<SwitchRow
-								etiqueta={t("Proteger el campo de los demás")}
+								etiqueta={t("Protect other players' battlefields")}
 								ayuda={t(
-									"Solo tocas lo que controlas en el campo; lo de otro se coge con «Tomar el control». Cementerio, exilio y pila siguen abiertos.",
+									"On the battlefield you only touch what you control; take someone else's with “Take control”. Graveyard, exile and stack stay open.",
 								)}
 								valor={protectedBattlefield}
 								onChange={setProtectedBattlefield}
@@ -544,19 +548,19 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 			{isHost ? (
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Quien no haya mandado su deck al empezar se queda fuera; los que miran, siguen mirando.",
+						"Whoever hasn't sent their deck when the game starts is left out; spectators keep watching.",
 					)}
 				</p>
 			) : (
 				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
 					<Icon icon="lucide:loader-2" className="size-3.5 animate-spin" />
-					{t("Esperando a que el anfitrión empiece…")}
+					{t("Waiting for the host to start…")}
 				</p>
 			)}
 			<div className="flex flex-wrap justify-end gap-2.5">
 				<Button variant="outline" onClick={() => void leaveNet()}>
 					<Icon icon="lucide:log-out" className="size-4" />
-					{isHost ? t("Cerrar la partida") : t("Salir")}
+					{isHost ? t("Close the game") : t("Exit")}
 				</Button>
 				{isHost && (
 					<Button
@@ -568,7 +572,7 @@ function WaitingRoom({ preparar: prepare }: { preparar: Preparation }) {
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
 						)}
-						{withDeck <= 1 ? t("Empezar (solo tú)") : t("Empezar ({n} jugadores)", { n: withDeck })}
+						{withDeck <= 1 ? t("Start (just you)") : t("Start ({n} players)", { n: withDeck })}
 					</Button>
 				)}
 			</div>

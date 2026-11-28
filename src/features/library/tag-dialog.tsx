@@ -82,19 +82,17 @@ export function TagDialog({
 			toast.error(message(e));
 		}
 	};
-	const view: Tag = { id: "", name: clean || t("Etiqueta"), color, icon: icon };
+	const view: Tag = { id: "", name: clean || t("Tag"), color, icon: icon };
 	return (
 		<Dialog open={editing !== null} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-sm" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>
-						{editing?.tipo === "editar" ? t("Editar etiqueta") : t("Nueva etiqueta")}
-					</DialogTitle>
+					<DialogTitle>{editing?.tipo === "editar" ? t("Edit tag") : t("New tag")}</DialogTitle>
 					{editing?.tipo === "nueva" && editing.para.length > 0 && (
 						<DialogDescription>
 							{editing.para.length === 1
-								? t("Se pondrá al deck elegido.")
-								: t("Se pondrá a los {n} decks elegidos.", { n: editing.para.length })}
+								? t("It will be added to the selected deck.")
+								: t("It will be added to the {n} selected decks.", { n: editing.para.length })}
 						</DialogDescription>
 					)}
 				</DialogHeader>
@@ -107,7 +105,7 @@ export function TagDialog({
 							maxLength={40}
 							onChange={(e) => setName(e.target.value)}
 							onKeyDown={(e) => e.key === "Enter" && void done()}
-							placeholder={t("Commander, Español, Por imprimir…")}
+							placeholder={t("Commander, Spanish, To print…")}
 							className="text-sm"
 						/>
 					</div>
@@ -132,22 +130,22 @@ export function TagDialog({
 						))}
 					</div>
 					<div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-						{t("Así se verá:")} <TagChip tag={view} />
+						{t("Preview:")} <TagChip tag={view} />
 					</div>
 					{duplicate && (
 						<p className="text-[11px] text-amber-700 dark:text-amber-400">
 							{editing?.tipo === "editar"
-								? t("Ya hay una etiqueta «{n}».", { n: duplicate.name })
-								: t("Ya existe «{n}»: se usará esa.", { n: duplicate.name })}
+								? t("There's already a tag “{n}”.", { n: duplicate.name })
+								: t("“{n}” already exists: that one will be used.", { n: duplicate.name })}
 						</p>
 					)}
 				</div>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={() => void done()} disabled={blocked}>
-						{editing?.tipo === "editar" ? t("Guardar") : t("Crear")}
+						{editing?.tipo === "editar" ? t("Save") : t("Create")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

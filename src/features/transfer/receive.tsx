@@ -95,10 +95,10 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 				</DialogCuerpo>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cerrar")}
+						{t("Close")}
 					</Button>
 					<Button size="sm" onClick={open}>
-						{t("Volver a intentarlo")}
+						{t("Try again")}
 					</Button>
 				</DialogFooter>
 			</>
@@ -109,7 +109,7 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 			<DialogCuerpo>
 				<div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
 					<Icon icon="lucide:loader-2" className="size-4 animate-spin" />
-					{t("Preparando…")}
+					{t("Getting ready…")}
 				</div>
 			</DialogCuerpo>
 		);
@@ -121,14 +121,14 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 			return (
 				<>
 					<DialogCuerpo>
-						<p className="p-1">{t("El código ha caducado.")}</p>
+						<p className="p-1">{t("The code has expired.")}</p>
 					</DialogCuerpo>
 					<DialogFooter>
 						<Button size="sm" variant="outline" onClick={onClose}>
-							{t("Cerrar")}
+							{t("Close")}
 						</Button>
 						<Button size="sm" onClick={open}>
-							{t("Código nuevo")}
+							{t("New code")}
 						</Button>
 					</DialogFooter>
 				</>
@@ -142,7 +142,7 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 						<div className="flex flex-col items-center gap-2 p-6 text-center">
 							<Icon icon="lucide:loader-2" className="size-5 animate-spin text-muted-foreground" />
 							<p>
-								{t("Conectado con «{nombre}». Esperando a que mande los decks…", {
+								{t("Connected to “{nombre}”. Waiting for the decks…", {
 									nombre: state.remoto?.apodo || state.remoto?.huella || "",
 								})}
 							</p>
@@ -173,7 +173,7 @@ function Footer({ onCancelar: onCancel }: { onCancelar: () => void }) {
 	return (
 		<DialogFooter>
 			<Button size="sm" variant="outline" onClick={onCancel}>
-				{t("Cancelar")}
+				{t("Cancel")}
 			</Button>
 		</DialogFooter>
 	);
@@ -224,7 +224,7 @@ function DeviceName() {
 	}, [save]);
 	return (
 		<label className="flex w-full flex-col gap-1">
-			<span className="text-muted-foreground">{t("Nombre de este equipo")}</span>
+			<span className="text-muted-foreground">{t("This device's name")}</span>
 			<Input
 				value={name}
 				maxLength={MAX_NAME}
@@ -265,7 +265,7 @@ function WaitingForSender({
 	const copy = () => {
 		void navigator.clipboard
 			.writeText(state.codigoMensaje)
-			.then(() => toast.success(t("Código copiado")))
+			.then(() => toast.success(t("Code copied")))
 			.catch(() => {});
 	};
 	return (
@@ -275,19 +275,19 @@ function WaitingForSender({
 					<DeviceName />
 					<p className="text-center text-muted-foreground">
 						{t(
-							"En el otro equipo, abre «Enviar» y lee este QR o pega el código. Si estáis lejos, mándale el código por mensaje: vale con datos móviles.",
+							'On the other device, open "Send" and scan this QR or paste the code. If you\'re far apart, send the code by message: it works over mobile data.',
 						)}
 					</p>
 					<img
 						src={svgUrl(state.qr)}
-						alt={t("Código QR para recibir un deck")}
+						alt={t("QR code to receive a deck")}
 						className="size-56 max-w-full rounded-xl bg-white p-1"
 					/>
 					<div className="flex w-full flex-col gap-1">
 						<div className="flex items-center justify-between text-muted-foreground">
-							<span>{t("O pega este código")}</span>
+							<span>{t("Or paste this code")}</span>
 							<span className="tabular-nums">
-								{t("Caduca en {tiempo}", { tiempo: countdown(state.caduca, now) })}
+								{t("Expires in {tiempo}", { tiempo: countdown(state.caduca, now) })}
 							</span>
 						</div>
 						<div className="flex items-start gap-1.5">
@@ -298,7 +298,7 @@ function WaitingForSender({
 								size="icon-sm"
 								variant="outline"
 								onClick={copy}
-								aria-label={t("Copiar el código")}
+								aria-label={t("Copy the code")}
 							>
 								<Icon icon="lucide:copy" />
 							</Button>
@@ -307,7 +307,7 @@ function WaitingForSender({
 									size="icon-sm"
 									variant="outline"
 									onClick={share}
-									aria-label={t("Mandar el código por otra app")}
+									aria-label={t("Send the code with another app")}
 								>
 									<Icon icon="lucide:share-2" />
 								</Button>
@@ -321,8 +321,8 @@ function WaitingForSender({
 								className={cn("size-3.5 shrink-0", !state.distancia && "animate-spin")}
 							/>
 							{state.distancia
-								? t("Vale desde cualquier sitio con internet. Solo se puede usar una vez.")
-								: t("Buscando internet: por ahora, el código solo vale en tu misma red.")}
+								? t("Works from anywhere with internet. It can only be used once.")
+								: t("Looking for internet: for now, the code only works on your own network.")}
 						</div>
 						<div className="flex items-center gap-1.5">
 							<Icon
@@ -330,16 +330,16 @@ function WaitingForSender({
 								className="size-3.5 shrink-0"
 							/>
 							{state.cerca
-								? t("Visible para los equipos de tu red local.")
-								: t("No visible en la red local: hace falta el QR o el código.")}
+								? t("Visible to the devices on your local network.")
+								: t("Not visible on the local network: the QR or the code is needed.")}
 						</div>
-						<p>{t("Deja esta pantalla abierta hasta que el otro equipo se conecte.")}</p>
+						<p>{t("Keep this screen open until the other device connects.")}</p>
 					</div>
 				</div>
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
-					{t("Cerrar")}
+					{t("Close")}
 				</Button>
 			</DialogFooter>
 		</>
@@ -355,7 +355,7 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 				<div className="flex flex-col items-center gap-3 p-4 text-center">
 					<Icon icon="lucide:monitor-smartphone" className="size-8 text-muted-foreground" />
 					<p>
-						{t("«{nombre}» quiere enviarte decks.", {
+						{t("“{nombre}” wants to send you decks.", {
 							nombre: state.remoto?.apodo || state.remoto?.huella || "",
 						})}
 					</p>
@@ -363,7 +363,7 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 						{formatDigits(state.cifras ?? "")}
 					</div>
 					<p className="text-muted-foreground">
-						{t("Acéptalo solo si el otro equipo enseña este mismo código.")}
+						{t("Accept only if the other device shows this same code.")}
 					</p>
 				</div>
 			</DialogCuerpo>
@@ -373,10 +373,10 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 					variant="outline"
 					onClick={() => void call("transfer_answer_request", { accept: false })}
 				>
-					{t("Rechazar")}
+					{t("Decline")}
 				</Button>
 				<Button size="sm" onClick={() => void call("transfer_answer_request", { accept: true })}>
-					{t("Aceptar")}
+					{t("OK##accept")}
 				</Button>
 			</DialogFooter>
 		</>
@@ -414,21 +414,21 @@ function OfferStep({
 		<>
 			<DialogCuerpo>
 				<p className="p-1 text-muted-foreground">
-					{t("«{nombre}» te manda estos decks. Elige qué quieres de cada uno.", {
+					{t("“{nombre}” is sending you these decks. Choose what you want from each.", {
 						nombre: state.remoto?.apodo || state.remoto?.huella || "",
 					})}
 				</p>
 				<DeckOffer oferta={state.oferta} elegidos={chosen} onCambio={change} />
 				<p className="p-1 text-muted-foreground">
-					{t("Si estás con datos móviles, lo que recibas gasta de tu tarifa.")}
+					{t("If you're on mobile data, what you receive counts against your plan.")}
 				</p>
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={() => void call("transfer_receive_cancel")}>
-					{t("Cancelar")}
+					{t("Cancel")}
 				</Button>
 				<Button size="sm" onClick={() => void respond()} disabled={!ready || sending}>
-					{anythingLeft(chosen) ? t("Recibir") : t("No recibir nada")}
+					{anythingLeft(chosen) ? t("Receive") : t("Receive nothing")}
 				</Button>
 			</DialogFooter>
 		</>
@@ -444,12 +444,12 @@ function TransferProgress({ estado: state }: { estado: ReceiverState }) {
 			<div className="flex items-center justify-between">
 				<span className="truncate">
 					{p
-						? t("Recibiendo «{nombre}» ({i}/{total})", {
+						? t("Receiving “{nombre}” ({i}/{total})", {
 								nombre: p.nombre,
 								i: Math.min(p.decksHechos + 1, p.decksTotal),
 								total: p.decksTotal,
 							})
-						: t("Recibiendo…")}
+						: t("Receiving…")}
 				</span>
 				<span className="tabular-nums text-muted-foreground">{percent(p)} %</span>
 			</div>
@@ -460,7 +460,7 @@ function TransferProgress({ estado: state }: { estado: ReceiverState }) {
 				</span>
 			)}
 			{touch && (
-				<span className="text-muted-foreground">{t("Deja la app abierta hasta que termine.")}</span>
+				<span className="text-muted-foreground">{t("Keep the app open until it finishes.")}</span>
 			)}
 		</div>
 	);
@@ -503,9 +503,9 @@ function ReceiveResult({
 	};
 	const title =
 		state.fase === "terminado"
-			? t("Listo.")
+			? t("Done.")
 			: state.fase === "cancelado"
-				? t("Se ha cancelado. Lo que ya había llegado entero se ha guardado.")
+				? t("Cancelled. Whatever had already arrived in full was saved.")
 				: "";
 	return (
 		<>
@@ -519,10 +519,10 @@ function ReceiveResult({
 			</DialogCuerpo>
 			<DialogFooter>
 				<Button size="sm" variant="outline" onClick={onClose}>
-					{t("Cerrar")}
+					{t("Close")}
 				</Button>
 				<Button size="sm" onClick={onAnother}>
-					{t("Recibir otro")}
+					{t("Receive another")}
 				</Button>
 			</DialogFooter>
 		</>

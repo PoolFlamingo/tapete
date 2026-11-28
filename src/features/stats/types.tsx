@@ -18,7 +18,7 @@ export function TypesTab({ s }: { s: DeckStats }) {
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Tipos")}>
+				<FilterBlock titulo={t("Types")}>
 					<FriendList
 						filas={s.types.map((r) => ({
 							k: r.key,
@@ -33,7 +33,7 @@ export function TypesTab({ s }: { s: DeckStats }) {
 						</p>
 					)}
 				</FilterBlock>
-				<FilterBlock titulo={t("Rareza")}>
+				<FilterBlock titulo={t("Rarity")}>
 					<FriendList
 						filas={s.rarity.map((r) => ({
 							k: r.key,
@@ -44,15 +44,15 @@ export function TypesTab({ s }: { s: DeckStats }) {
 				</FilterBlock>
 			</div>
 
-			<FilterBlock titulo={t("Criaturas")}>
+			<FilterBlock titulo={t("Creatures")}>
 				<div className="grid grid-cols-3 gap-2.5">
-					<StatFigure titulo={t("Criaturas")} valor={String(s.creatures.count)} />
+					<StatFigure titulo={t("Creatures")} valor={String(s.creatures.count)} />
 					<StatFigure
-						titulo={t("Fuerza media")}
+						titulo={t("Average power")}
 						valor={s.creatures.averagePower?.toFixed(2) ?? "—"}
 					/>
 					<StatFigure
-						titulo={t("Resistencia media")}
+						titulo={t("Average toughness")}
 						valor={s.creatures.averageToughness?.toFixed(2) ?? "—"}
 					/>
 				</div>
@@ -66,25 +66,25 @@ export function TypesTab({ s }: { s: DeckStats }) {
 							clave: String(i),
 							etiqueta: i === 7 ? "7+" : String(i),
 							valor: n,
-							detalle: t("{n} criaturas de fuerza {f}", { n, f: i === 7 ? "7+" : i }),
+							detalle: t("{n} creatures with power {f}", { n, f: i === 7 ? "7+" : i }),
 						}))}
 					/>
 				)}
 			</FilterBlock>
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
-				<FilterBlock titulo={t("Subtipos")}>
+				<FilterBlock titulo={t("Subtypes")}>
 					<FriendList
 						ancho="8rem"
 						filas={s.subtypes.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
-						vacio={t("Ninguno.")}
+						vacio={t("None.")}
 					/>
 				</FilterBlock>
-				<FilterBlock titulo={t("Habilidades")}>
+				<FilterBlock titulo={t("Keywords")}>
 					<FriendList
 						ancho="8rem"
 						filas={s.keywords.map((r) => ({ k: r.key, n: r.count, txt: r.key }))}
-						vacio={t("Ninguna.")}
+						vacio={t("None.##feminine")}
 					/>
 				</FilterBlock>
 			</div>
@@ -93,7 +93,7 @@ export function TypesTab({ s }: { s: DeckStats }) {
 				titulo={t("Sets")}
 				extra={
 					<span className="text-[11px] text-muted-foreground">
-						{t("{n} sets · de {a} a {b}", {
+						{t("{n} sets · from {a} to {b}", {
 							n: s.sets.length,
 							a: formatDate(s.oldest),
 							b: formatDate(s.newest),

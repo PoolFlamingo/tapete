@@ -119,11 +119,9 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 		<Dialog open onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-2xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Banquillo")}</DialogTitle>
+					<DialogTitle>{t("Sideboard")}</DialogTitle>
 					<DialogDescription>
-						{t(
-							"Cambia cartas del mazo por cartas del banquillo: tienen que salir tantas como entran.",
-						)}
+						{t("Swap cards between the deck and the sideboard: as many must come out as go in.")}
 					</DialogDescription>
 				</DialogHeader>
 				{seats.length > 1 && (
@@ -151,23 +149,23 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 				{from && (
 					<div className="grid grid-cols-2 gap-2.5">
 						<CardColumn
-							titulo={t("Mazo ({cuantas})", {
+							titulo={t("Deck ({cuantas})", {
 								cuantas: from.mazo.reduce((a, g) => a + g.ids.length, 0),
 							})}
 							grupos={from.mazo}
 							cuantas={change.sale}
 							onTocar={(name, delta, max) => changeCount("sale", name, delta, max)}
-							etiqueta={(card) => t("Sacar {carta} del mazo", { carta: card })}
+							etiqueta={(card) => t("Take {carta} out of the deck", { carta: card })}
 						/>
 						<CardColumn
-							titulo={t("Banquillo ({cuantas})", {
+							titulo={t("Sideboard ({cuantas})", {
 								cuantas: from.banquillo.reduce((a, g) => a + g.ids.length, 0),
 							})}
 							grupos={from.banquillo}
 							cuantas={change.entra}
 							onTocar={(name, delta, max) => changeCount("entra", name, delta, max)}
-							etiqueta={(card) => t("Meter {carta} en el mazo", { carta: card })}
-							vacio={t("No hay cartas en el banquillo.")}
+							etiqueta={(card) => t("Put {carta} into the deck", { carta: card })}
+							vacio={t("There are no cards in the sideboard.")}
 						/>
 					</div>
 				)}
@@ -178,23 +176,21 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 					)}
 				>
 					{isValidSideboarding(change)
-						? t("Salen {sale} y entran {entra}.", {
+						? t("{sale} out, {entra} in.", {
 								sale: total(change.sale),
 								entra: total(change.entra),
 							})
-						: t("Tienen que salir y entrar las mismas cartas ({sale} y {entra}).", {
+						: t("The same number of cards must come out and go in ({sale} out, {entra} in).", {
 								sale: total(change.sale),
 								entra: total(change.entra),
 							})}
 				</p>
 				{isGuest && (
-					<p className="text-xs text-muted-foreground">
-						{t("El anfitrión empieza la siguiente partida.")}
-					</p>
+					<p className="text-xs text-muted-foreground">{t("The host starts the next game.")}</p>
 				)}
 				<DialogFooter>
 					<Button variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button disabled={!allValid || starting} onClick={() => void start()}>
 						{isGuest ? (
@@ -202,7 +198,7 @@ export function SideboardDialog({ onCerrar: onClose }: { onCerrar: () => void })
 						) : (
 							<Icon icon="lucide:play" className="size-4" />
 						)}
-						{isGuest ? t("Guardar") : t("Empezar la partida {siguiente}", { siguiente: next })}
+						{isGuest ? t("Save") : t("Start game {siguiente}", { siguiente: next })}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

@@ -128,8 +128,7 @@ function LifeContent() {
 			: o.tipo === "otroFantasma"
 				? ghostName(t, o.i, others.length)
 				: (players[o.id]?.nombre ?? "");
-	const title =
-		tab === "vida" ? t("Vida") : tab === "veneno" ? t("Veneno") : t("Daño de comandante");
+	const title = tab === "vida" ? t("Life") : tab === "veneno" ? t("Poison") : t("Commander damage");
 
 	return (
 		<AdaptiveDialog
@@ -139,14 +138,14 @@ function LifeContent() {
 		>
 			<DialogTitle className="sr-only">{title}</DialogTitle>
 			<DialogDescription className="sr-only">
-				{t("Toca para sumar o restar de uno en uno; mantén pulsado para hacerlo de diez en diez.")}
+				{t("Tap to add or subtract one at a time; hold to do it ten at a time.")}
 			</DialogDescription>
 			<div className="flex shrink-0 items-center gap-1.5 pr-10" role="tablist">
 				{(
 					[
-						["vida", t("Vida")],
-						["veneno", t("Veneno")],
-						["comandante", t("Comandante")],
+						["vida", t("Life")],
+						["veneno", t("Poison")],
+						["comandante", t("Commander##card")],
 					] as const
 				).map(([id, text]) => (
 					<button
@@ -190,7 +189,7 @@ function LifeContent() {
 				<ScrollArea className="w-52 shrink-0" viewportClassName="h-full">
 					<div className="flex flex-col gap-1 p-1">
 						<p className="px-1 text-[11px] text-muted-foreground">
-							{t("Elige a quién; puedes elegir a varios.")}
+							{t("Choose who; you can choose several.")}
 						</p>
 						{seats.map((id) => {
 							const j = players[id];
@@ -264,7 +263,7 @@ function LifeContent() {
 						) : (
 							<>
 								<span className="text-xs text-muted-foreground">
-									{t("{n} jugadores elegidos", { n: selected.length })}
+									{t("{n} players chosen", { n: selected.length })}
 								</span>
 								<Icon icon="lucide:users" className="size-10 text-muted-foreground" />
 							</>
@@ -315,7 +314,7 @@ function AddButton({
 	return (
 		<button
 			type="button"
-			aria-label={sign > 0 ? t("Sumar") : t("Restar")}
+			aria-label={sign > 0 ? t("Add##sum") : t("Subtract")}
 			onPointerDown={(e) => {
 				e.currentTarget.setPointerCapture(e.pointerId);
 				holder.current?.bajar();

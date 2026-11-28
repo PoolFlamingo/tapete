@@ -26,7 +26,7 @@ describe("nombreVisible", () => {
 			const dict = JSON.parse(
 				readFileSync(new URL(`../../i18n/${l}/shell.json`, import.meta.url), "utf8"),
 			) as Record<string, string>;
-			expect(UNTITLED_NAMES.has(dict["Deck sin título"]), l).toBe(true);
+			expect(UNTITLED_NAMES.has(dict["Untitled deck"]), l).toBe(true);
 		}
 	});
 

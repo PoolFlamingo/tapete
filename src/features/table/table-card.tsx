@@ -237,7 +237,7 @@ function CardMenuButton({ carta: card }: { carta: React.RefObject<HTMLDivElement
 	return (
 		<button
 			type="button"
-			aria-label={t("Menú de la carta")}
+			aria-label={t("Card menu")}
 			onPointerDown={(e) => e.stopPropagation()}
 			onClick={(e) => {
 				e.stopPropagation();

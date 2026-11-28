@@ -31,13 +31,13 @@ export function LoadState({
 					<p className="text-center text-destructive">{message(error)}</p>
 					<Button size="sm" variant="outline" onClick={onRetry}>
 						<Icon icon="lucide:refresh-cw" className="size-4" />
-						{t("Reintentar")}
+						{t("Retry")}
 					</Button>
 				</>
 			) : (
 				<>
 					<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
-					{t("Cargando…")}
+					{t("Loading…")}
 				</>
 			)}
 		</div>

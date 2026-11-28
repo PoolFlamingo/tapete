@@ -64,7 +64,7 @@ export function SectionBar({
 				size="icon"
 				variant="ghost"
 				onClick={onBack}
-				aria-label={t("Volver a la lista")}
+				aria-label={t("Back to the list")}
 			>
 				<Icon icon="lucide:chevron-left" />
 			</Button>

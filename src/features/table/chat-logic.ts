@@ -18,12 +18,12 @@ export const BUBBLE_MS = 6_000;
 
 /** Los avisos de un clic, con su texto y su tecla (Alt+1…6). */
 export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla: string }[] = [
-	{ tipo: "espera", texto: markForTranslation("Espera"), tecla: "Alt+1" },
-	{ tipo: "respondo", texto: markForTranslation("Respondo"), tecla: "Alt+2" },
+	{ tipo: "espera", texto: markForTranslation("Wait"), tecla: "Alt+1" },
+	{ tipo: "respondo", texto: markForTranslation("I respond"), tecla: "Alt+2" },
 	{ tipo: "ok", texto: markForTranslation("OK"), tecla: "Alt+3" },
-	{ tipo: "paso", texto: markForTranslation("Paso"), tecla: "Alt+4" },
-	{ tipo: "tuTurno", texto: markForTranslation("Tu turno"), tecla: "Alt+5" },
-	{ tipo: "pienso", texto: markForTranslation("Pienso"), tecla: "Alt+6" },
+	{ tipo: "paso", texto: markForTranslation("Pass"), tecla: "Alt+4" },
+	{ tipo: "tuTurno", texto: markForTranslation("Your turn"), tecla: "Alt+5" },
+	{ tipo: "pienso", texto: markForTranslation("Thinking##let me think"), tecla: "Alt+6" },
 ];
 
 /**
@@ -32,46 +32,46 @@ export const QUICK_MESSAGES: readonly { tipo: QuickMessage; texto: string; tecla
  * idioma (`t()`), aunque quien las mande use otro.
  */
 export const FRIENDLY_MESSAGES: readonly { tipo: QuickMessage; texto: string }[] = [
-	{ tipo: "holaATodos", texto: markForTranslation("¡Hola a todos!") },
-	{ tipo: "buenaPartida", texto: markForTranslation("¡Buena partida!") },
-	{ tipo: "buenaJugada", texto: markForTranslation("¡Buena jugada!") },
-	{ tipo: "jugadon", texto: markForTranslation("¡Vaya jugadón!") },
-	{ tipo: "quePasada", texto: markForTranslation("¡Qué pasada!") },
-	{ tipo: "gracias", texto: markForTranslation("¡Gracias!") },
-	{ tipo: "suerte", texto: markForTranslation("¡Mucha suerte!") },
-	{ tipo: "animo", texto: markForTranslation("¡Ánimo, tú puedes!") },
-	{ tipo: "buenMazo", texto: markForTranslation("¡Qué mazo más chulo!") },
-	{ tipo: "malaSuerte", texto: markForTranslation("¡Ay, qué mala suerte!") },
-	{ tipo: "meHasPillado", texto: markForTranslation("¡Me has pillado!") },
-	{ tipo: "perdon", texto: markForTranslation("¡Perdón, sin querer!") },
-	{ tipo: "vuelvoEnseguida", texto: markForTranslation("Vuelvo enseguida") },
-	{ tipo: "otraMas", texto: markForTranslation("¡Echamos otra!") },
+	{ tipo: "holaATodos", texto: markForTranslation("Hi everyone!") },
+	{ tipo: "buenaPartida", texto: markForTranslation("Good game!") },
+	{ tipo: "buenaJugada", texto: markForTranslation("Nice play!") },
+	{ tipo: "jugadon", texto: markForTranslation("What a play!") },
+	{ tipo: "quePasada", texto: markForTranslation("That was awesome!") },
+	{ tipo: "gracias", texto: markForTranslation("Thanks!") },
+	{ tipo: "suerte", texto: markForTranslation("Good luck!") },
+	{ tipo: "animo", texto: markForTranslation("You've got this!") },
+	{ tipo: "buenMazo", texto: markForTranslation("Awesome deck!") },
+	{ tipo: "malaSuerte", texto: markForTranslation("Oh, bad luck!") },
+	{ tipo: "meHasPillado", texto: markForTranslation("You got me!") },
+	{ tipo: "perdon", texto: markForTranslation("Sorry, my bad!") },
+	{ tipo: "vuelvoEnseguida", texto: markForTranslation("Be right back") },
+	{ tipo: "otraMas", texto: markForTranslation("One more game?") },
 ];
 
 /** Las señales de prioridad con su texto y su tecla (Ctrl+Mayús+1…4). */
 export const PINGS: readonly { senal: Signal; texto: string; atajo: string; tecla: string }[] = [
 	{
 		senal: "sinRespuesta",
-		texto: markForTranslation("Sin respuesta"),
-		atajo: markForTranslation("Señal: sin respuesta"),
+		texto: markForTranslation("No response"),
+		atajo: markForTranslation("Signal: no response"),
 		tecla: "Ctrl+Mayús+1",
 	},
 	{
 		senal: "espera",
-		texto: markForTranslation("Espera"),
-		atajo: markForTranslation("Señal: espera"),
+		texto: markForTranslation("Wait"),
+		atajo: markForTranslation("Signal: wait"),
 		tecla: "Ctrl+Mayús+2",
 	},
 	{
 		senal: "pensando",
-		texto: markForTranslation("Pensando"),
-		atajo: markForTranslation("Señal: pensando"),
+		texto: markForTranslation("Thinking"),
+		atajo: markForTranslation("Signal: thinking"),
 		tecla: "Ctrl+Mayús+3",
 	},
 	{
 		senal: "ausente",
-		texto: markForTranslation("Ausente"),
-		atajo: markForTranslation("Señal: ausente"),
+		texto: markForTranslation("Away"),
+		atajo: markForTranslation("Signal: away"),
 		tecla: "Ctrl+Mayús+4",
 	},
 ];

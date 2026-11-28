@@ -71,7 +71,7 @@ export function MissingPacksNotice({
 		>
 			<Icon icon="lucide:triangle-alert" className="size-4 shrink-0 text-amber-500" />
 			<span className="min-w-0 flex-1">
-				{t("Faltan los marcos {packs}: estas cartas se pintan con los de la casa.", {
+				{t("The {packs} frames are missing: these cards are drawn with the house frames.", {
 					packs: missing.map((p) => p.nombre).join(", "),
 				})}
 			</span>
@@ -80,7 +80,7 @@ export function MissingPacksNotice({
 					icon={downloading ? "lucide:loader-2" : "lucide:download"}
 					className={downloading ? "animate-spin" : undefined}
 				/>
-				{t("Descargar")}
+				{t("Download")}
 			</Button>
 		</div>
 	);

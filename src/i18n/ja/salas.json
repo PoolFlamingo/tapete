@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "友達と…",
-	"Expulsar": "追放",
-	"{ms} ms · directo": "{ms} ms・直接",
-	"{ms} ms · por relé": "{ms} ms・リレー経由",
-	"Empezar": "開始",
-	"El servidor no ha reconocido esta instalación.": "サーバーがこのインストールを認識しませんでした。",
-	"El servidor no ha entendido la petición.": "サーバーがリクエストを理解できませんでした。"
+	"With friends…": "友達と…",
+	"Kick##player": "追放",
+	"{ms} ms · direct": "{ms} ms・直接",
+	"{ms} ms · via relay": "{ms} ms・リレー経由",
+	"Start": "開始",
+	"The server didn't recognise this installation.": "サーバーがこのインストールを認識しませんでした。",
+	"The server didn't understand the request.": "サーバーがリクエストを理解できませんでした。"
 }

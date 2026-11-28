@@ -86,41 +86,42 @@ export function ConfirmClose() {
 		try {
 			await getCurrentWindow().destroy();
 		} catch {
-			toast.error(t("No se ha podido cerrar la ventana."));
+			toast.error(t("The window could not be closed."));
 		}
 	};
 
 	const reasons: string[] = [];
-	if (pending?.edicion) reasons.push(t("Hay cambios sin guardar en la carta que estás diseñando."));
+	if (pending?.edicion) reasons.push(t("The card you're designing has unsaved changes."));
 	if (pending?.trabajo != null) {
 		reasons.push(
 			pending.trabajo
-				? t("Hay un trabajo en marcha ({fase}).", { fase: pending.trabajo })
-				: t("Hay un trabajo en marcha."),
+				? t("A job is running ({fase}).", { fase: pending.trabajo })
+				: t("A job is running."),
 		);
 	}
-	if (pending?.actualizando) reasons.push(t("Se está descargando o instalando una actualización."));
-	if (pending?.dialogoEnCurso) reasons.push(t("Hay un proceso en marcha en una ventana abierta."));
-	if (pending?.dialogoSinGuardar)
-		reasons.push(t("Hay cambios sin guardar en una ventana abierta."));
+	if (pending?.actualizando) reasons.push(t("An update is being downloaded or installed."));
+	if (pending?.dialogoEnCurso) reasons.push(t("A process is running in an open window."));
+	if (pending?.dialogoSinGuardar) reasons.push(t("An open window has unsaved changes."));
 	if (pending?.partida)
-		reasons.push(t("Hay una partida en la mesa: se guarda y podrás seguirla al volver."));
+		reasons.push(
+			t("There's a game on the table: it will be saved and you can resume it when you come back."),
+		);
 	if (pending?.deck)
-		reasons.push(t("No se ha podido guardar el deck: se perderán sus últimos cambios."));
+		reasons.push(t("The deck could not be saved: its latest changes will be lost."));
 
 	return (
 		<ConfirmDialog
 			abierto={pending !== null}
 			onCerrar={closeDialog}
-			titulo={t("¿Cerrar Tapete?")}
-			descripcion={t("Si cierras ahora, esto se pierde o se interrumpe:")}
-			accion={t("Cerrar igualmente")}
+			titulo={t("Close Tapete?")}
+			descripcion={t("If you close now, this is lost or interrupted:")}
+			accion={t("Close anyway")}
 			destructiva
 			onConfirmar={() => void close()}
 			accionAlternativa={
 				pending?.edicion
 					? {
-							texto: t("Guardar y cerrar"),
+							texto: t("Save and close"),
 							onClick: async () => {
 								const ok = (await useEditing.getState().pendiente?.guardar()) ?? true;
 								if (ok) await close();

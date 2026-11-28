@@ -13,10 +13,10 @@ export function TransferButton() {
 			size={mobile ? "icon-sm" : "sm"}
 			variant="outline"
 			onClick={() => useTransferUi.getState().abrirPasar()}
-			aria-label={t("Enviar / Recibir")}
+			aria-label={t("Send / Receive")}
 		>
 			<Icon icon="lucide:arrow-left-right" />
-			{!mobile && t("Enviar / Recibir")}
+			{!mobile && t("Send / Receive")}
 		</Button>
 	);
 }

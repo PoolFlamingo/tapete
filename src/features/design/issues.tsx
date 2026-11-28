@@ -21,22 +21,22 @@ const LEVELS: {
 		nivel: "error",
 		icono: "lucide:octagon-alert",
 		color: "text-destructive",
-		titulo: markForTranslation("Errores"),
-		vacio: markForTranslation("No hay ningún error que mostrar."),
+		titulo: markForTranslation("Errors"),
+		vacio: markForTranslation("There are no errors to show."),
 	},
 	{
 		nivel: "aviso",
 		icono: "lucide:triangle-alert",
 		color: "text-amber-700 dark:text-amber-400",
-		titulo: markForTranslation("Avisos"),
-		vacio: markForTranslation("No hay ningún aviso que mostrar."),
+		titulo: markForTranslation("Warnings"),
+		vacio: markForTranslation("There are no warnings to show."),
 	},
 	{
 		nivel: "info",
 		icono: "lucide:info",
 		color: "text-muted-foreground",
-		titulo: markForTranslation("Información"),
-		vacio: markForTranslation("No hay ninguna información que mostrar."),
+		titulo: markForTranslation("Information"),
+		vacio: markForTranslation("There is no information to show."),
 	},
 ];
 
@@ -190,7 +190,7 @@ function CountBadge({
 									{a.kind === "faltanLetras" && (
 										<Button size="xs" variant="outline" onClick={() => setLang(a.lang)}>
 											<Icon icon="lucide:download" />
-											{t("Bajar las letras")}
+											{t("Download the fonts")}
 										</Button>
 									)}
 								</li>

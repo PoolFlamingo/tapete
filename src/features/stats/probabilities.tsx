@@ -35,7 +35,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const options = [
 		...p.roles.map((r) => ({
 			valor: `r:${r.key}`,
-			texto: t("{f} ({n} cartas)", { f: t(ROLES[r.key]?.nombre ?? r.key), n: r.copies }),
+			texto: t("{f} ({n} cards)", { f: t(ROLES[r.key]?.nombre ?? r.key), n: r.copies }),
 			prob: r,
 		})),
 		...p.cards.map((c) => ({
@@ -48,20 +48,20 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const [first, setFirst] = useState(true);
 	const [turn, setTurn] = useState(3);
 	const current = options.find((o) => o.valor === chosen) ?? options[0];
-	const turnName = (n: number) => (n === 0 ? t("Mano inicial") : t("Turno {n}", { n }));
+	const turnName = (n: number) => (n === 0 ? t("Opening hand") : t("Turn {n}", { n }));
 
 	if (p.deckSize === 0) {
 		return (
-			<p className="py-10 text-center text-xs text-muted-foreground">{t("El deck está vacío.")}</p>
+			<p className="py-10 text-center text-xs text-muted-foreground">{t("The deck is empty.")}</p>
 		);
 	}
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			<FilterBlock titulo={t("Calculadora de robo")}>
+			<FilterBlock titulo={t("Draw calculator")}>
 				<p className="text-[11px] text-muted-foreground">
 					{t(
-						"Probabilidad de haber robado al menos una copia antes de un turno, con un mazo de {n} cartas y mano de 7 (sin mulligan).",
+						"Chance of having drawn at least one copy by a given turn, with a {n}-card deck and a 7-card hand (no mulligan).",
 						{ n: p.deckSize },
 					)}
 				</p>
@@ -73,7 +73,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 						<SelectContent>
 							{p.roles.length > 0 && (
 								<SelectGroup>
-									<SelectLabel className="text-[10px]">{t("Funciones")}</SelectLabel>
+									<SelectLabel className="text-[10px]">{t("Roles")}</SelectLabel>
 									{options
 										.filter((o) => o.valor.startsWith("r:"))
 										.map((o) => (
@@ -84,7 +84,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 								</SelectGroup>
 							)}
 							<SelectGroup>
-								<SelectLabel className="text-[10px]">{t("Cartas")}</SelectLabel>
+								<SelectLabel className="text-[10px]">{t("Cards")}</SelectLabel>
 								{options
 									.filter((o) => o.valor.startsWith("c:"))
 									.map((o) => (
@@ -115,10 +115,10 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 						onValueChange={(v) => v && setFirst(v === "play")}
 					>
 						<ToggleGroupItem value="play" className="h-7 px-2 text-[11px]">
-							{t("Empiezo yo")}
+							{t("On the play")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="draw" className="h-7 px-2 text-[11px]">
-							{t("Empieza el rival")}
+							{t("On the draw")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</div>
@@ -129,7 +129,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 								{percent(current.prob.bySeen[turnIndex(turn, first)] ?? 0)}
 							</span>
 							<span className="text-center text-[11px] text-muted-foreground">
-								{t("{v} cartas vistas", { v: 7 + turnIndex(turn, first) })}
+								{t("{v} cards seen", { v: 7 + turnIndex(turn, first) })}
 							</span>
 						</div>
 						<BarChart
@@ -140,7 +140,7 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 							onPulsar={(key) => setTurn(Number(key))}
 							datos={Array.from({ length: TURNS + 1 }, (_, i) => ({
 								clave: String(i),
-								etiqueta: i === 0 ? t("Mano") : `T${i}`,
+								etiqueta: i === 0 ? t("Hand") : `T${i}`,
 								valor: current.prob.bySeen[turnIndex(i, first)] ?? 0,
 								detalle: `${turnName(i)}: ${percent(current.prob.bySeen[turnIndex(i, first)] ?? 0)}`,
 							}))}
@@ -151,10 +151,10 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 
 			<div className="grid gap-2.5 sm:grid-cols-2">
 				<FilterBlock
-					titulo={t("Tierras en la mano inicial")}
+					titulo={t("Lands in the opening hand")}
 					extra={
 						<span className="text-[11px] text-muted-foreground">
-							{t("{n} de media", { n: Math.round(p.expectedLands * 100) / 100 })}
+							{t("{n} on average", { n: Math.round(p.expectedLands * 100) / 100 })}
 						</span>
 					}
 				>
@@ -167,11 +167,11 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 							clave: String(k),
 							etiqueta: String(k),
 							valor: v,
-							detalle: t("{k} tierras: {p}", { k, p: percent(v) }),
+							detalle: t("{k} lands: {p}", { k, p: percent(v) }),
 						}))}
 					/>
 					<p className="text-[11px] text-muted-foreground">
-						{t("Manos de 2 a 4 tierras: {p} · con 0-1 o 5+: {q}", {
+						{t("Hands with 2 to 4 lands: {p} · with 0-1 or 5+: {q}", {
 							p: percent(p.openingLands.slice(2, 5).reduce((a, b) => a + b, 0)),
 							q: percent(
 								p.openingLands.slice(0, 2).reduce((a, b) => a + b, 0) +
@@ -180,22 +180,22 @@ export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 						})}
 					</p>
 				</FilterBlock>
-				<FilterBlock titulo={t("Llegar a las tierras de cada turno")}>
+				<FilterBlock titulo={t("Hitting land drops")}>
 					<p className="text-[11px] text-muted-foreground">
-						{t("Probabilidad de tener al menos N tierras en el turno N.")}
+						{t("Chance of having at least N lands on turn N.")}
 					</p>
 					<table className="w-full text-xs">
 						<thead>
 							<tr className="text-[10px] text-muted-foreground uppercase">
-								<th className="py-1 text-left font-semibold">{t("Turno")}</th>
-								<th className="py-1 text-right font-semibold">{t("Empiezo yo")}</th>
-								<th className="py-1 text-right font-semibold">{t("Empieza el rival")}</th>
+								<th className="py-1 text-left font-semibold">{t("Turn")}</th>
+								<th className="py-1 text-right font-semibold">{t("On the play")}</th>
+								<th className="py-1 text-right font-semibold">{t("On the draw")}</th>
 							</tr>
 						</thead>
 						<tbody>
 							{p.landDrops.map((d) => (
 								<tr key={d.turn} className="border-t border-border/50">
-									<td className="py-1">{t("Turno {n}", { n: d.turn })}</td>
+									<td className="py-1">{t("Turn {n}", { n: d.turn })}</td>
 									<td className={cn("py-1 text-right font-mono tabular-nums", tone(d.play))}>
 										{percent(d.play)}
 									</td>

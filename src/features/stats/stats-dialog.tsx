@@ -101,13 +101,13 @@ function Content() {
 	}, [cards, kind, attempt]);
 
 	const tabs: { valor: Tab; texto: string; icono: string }[] = [
-		{ valor: "resumen", texto: t("Resumen"), icono: "lucide:layout-dashboard" },
-		{ valor: "mana", texto: t("Maná"), icono: "lucide:droplet" },
-		{ valor: "tipos", texto: t("Tipos"), icono: "lucide:shapes" },
-		{ valor: "funciones", texto: t("Funciones"), icono: "lucide:wrench" },
-		{ valor: "probabilidades", texto: t("Probabilidades"), icono: "lucide:dices" },
-		{ valor: "precios", texto: t("Precios"), icono: "lucide:coins" },
-		{ valor: "legalidad", texto: t("Legalidad"), icono: "lucide:scale" },
+		{ valor: "resumen", texto: t("Overview"), icono: "lucide:layout-dashboard" },
+		{ valor: "mana", texto: t("Mana"), icono: "lucide:droplet" },
+		{ valor: "tipos", texto: t("Types"), icono: "lucide:shapes" },
+		{ valor: "funciones", texto: t("Roles"), icono: "lucide:wrench" },
+		{ valor: "probabilidades", texto: t("Probabilities"), icono: "lucide:dices" },
+		{ valor: "precios", texto: t("Prices"), icono: "lucide:coins" },
+		{ valor: "legalidad", texto: t("Legality"), icono: "lucide:scale" },
 	];
 
 	return (
@@ -118,14 +118,14 @@ function Content() {
 		>
 			<DialogHeader className="pr-6">
 				<DialogTitle className="flex items-center gap-2">
-					{t("Estadísticas del deck")}
+					{t("Deck stats")}
 					{loading && s && (
 						<Icon icon="lucide:loader-2" className="size-4 animate-spin text-muted-foreground" />
 					)}
 				</DialogTitle>
 				<DialogDescription className="text-xs">
 					{t(
-						"Datos y precios de Scryfall. Las cartas propias cuentan si están vinculadas a su carta de Scryfall.",
+						"Data and prices from Scryfall. Custom cards count if they're linked to their Scryfall card.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
@@ -134,13 +134,13 @@ function Content() {
 					<p className="text-center text-destructive">{message(error)}</p>
 					<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
 						<Icon icon="lucide:refresh-cw" className="size-4" />
-						{t("Reintentar")}
+						{t("Retry")}
 					</Button>
 				</div>
 			) : !s ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
 					<Icon icon="lucide:loader-2" className="size-5 animate-spin" />
-					{t("Leyendo los datos de las cartas…")}
+					{t("Reading card data…")}
 				</div>
 			) : (
 				<Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-0 flex-1">
@@ -175,7 +175,7 @@ function Content() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value="auto" className="text-xs">
-										{t("Automático: {c}", {
+										{t("Automatic: {c}", {
 											c: t(DECK_KIND_NAMES[s.detectedKind] ?? s.detectedKind),
 										})}
 									</SelectItem>

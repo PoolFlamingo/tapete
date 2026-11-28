@@ -48,9 +48,9 @@ export function MyArrowsDialog() {
 	const name = (e: Endpoint): string => {
 		switch (e.tipo) {
 			case "carta":
-				return cards[e.id]?.origen?.nombre ?? t("una carta");
+				return cards[e.id]?.origen?.nombre ?? t("a card");
 			case "jugador":
-				return e.id === me ? t("Tú") : (players[e.id]?.nombre ?? "?");
+				return e.id === me ? t("You") : (players[e.id]?.nombre ?? "?");
 			case "fantasma":
 				return ghostName(t, null, others);
 			case "otroFantasma":
@@ -67,15 +67,17 @@ export function MyArrowsDialog() {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-md" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Mis flechas")}</DialogTitle>
+					<DialogTitle>{t("My arrows")}</DialogTitle>
 					<DialogDescription>
-						{t("Quita solo la que sobra. La que señales se resalta en la mesa.")}
+						{t(
+							"Remove just the one you don't want. The one you point at is highlighted on the table.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogCuerpo>
 					{ownNotes.length === 0 ? (
 						<p className="p-2.5 text-center text-xs text-muted-foreground">
-							{t("No tienes flechas en la mesa.")}
+							{t("You have no arrows on the table.")}
 						</p>
 					) : (
 						<ul className="flex flex-col gap-1 p-1">
@@ -107,16 +109,16 @@ export function MyArrowsDialog() {
 													{name(f.de)} → {name(f.a)}
 												</span>
 												<span className="text-[10px] text-muted-foreground">
-													{isAttack ? t("Ataque") : t("Objetivo")}
+													{isAttack ? t("Attack") : t("Target")}
 												</span>
 											</span>
 										</button>
-										<WithTooltip content={t("Quitar esta flecha")}>
+										<WithTooltip content={t("Remove this arrow")}>
 											<Button
 												size="icon"
 												variant="ghost"
 												className="size-7 shrink-0"
-												aria-label={t("Quitar esta flecha")}
+												aria-label={t("Remove this arrow")}
 												onClick={() => remove(f)}
 											>
 												<Icon icon="lucide:trash-2" className="size-3.5" />
@@ -139,7 +141,7 @@ export function MyArrowsDialog() {
 						}}
 					>
 						<Icon icon="lucide:unlink" />
-						{t("Quitar todas")}
+						{t("Remove all")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

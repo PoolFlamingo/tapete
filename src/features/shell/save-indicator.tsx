@@ -20,27 +20,27 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 		saved: (
 			<>
 				<Icon icon="lucide:check" className="size-3.5 text-primary" />
-				<IndicatorText compacto={compact}>{t("Guardado")}</IndicatorText>
+				<IndicatorText compacto={compact}>{t("Saved")}</IndicatorText>
 			</>
 		),
 		saving: (
 			<>
 				<Icon icon="lucide:loader-2" className="size-3.5 animate-spin" />
-				<IndicatorText compacto={compact}>{t("Guardando…")}</IndicatorText>
+				<IndicatorText compacto={compact}>{t("Saving…")}</IndicatorText>
 			</>
 		),
 		dirty: compact ? (
 			<>
 				<Icon icon="lucide:circle-dot" className="size-3.5" />
-				<IndicatorText compacto>{t("Sin guardar")}</IndicatorText>
+				<IndicatorText compacto>{t("Unsaved")}</IndicatorText>
 			</>
 		) : (
-			t("Sin guardar")
+			t("Unsaved")
 		),
 		error: (
 			<>
 				<Icon icon="lucide:alert-triangle" className="size-3.5 text-destructive" />
-				<IndicatorText compacto={compact}>{t("Error al guardar")}</IndicatorText>
+				<IndicatorText compacto={compact}>{t("Couldn't save")}</IndicatorText>
 			</>
 		),
 	}[saved];
@@ -50,7 +50,7 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 	);
 	// Con error, se puede volver a intentar ahí mismo (el tooltip dice qué pasó).
 	return saved === "error" ? (
-		<WithTooltip content={`${message(error)} ${t("Pulsa para reintentar.")}`}>
+		<WithTooltip content={`${message(error)} ${t("Click to retry.")}`}>
 			<Button
 				size="xs"
 				variant="ghost"

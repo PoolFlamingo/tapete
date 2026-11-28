@@ -215,7 +215,7 @@ function MultipleBoards({ deckId }: { deckId: string | null }) {
 					<div
 						role="separator"
 						tabIndex={0}
-						aria-label={t("Separador entre los tableros")}
+						aria-label={t("Divider between the boards")}
 						aria-orientation={config.vertical ? "vertical" : "horizontal"}
 						aria-valuemin={Math.round(MIN_RATIO * 100)}
 						aria-valuemax={Math.round(MAX_RATIO * 100)}

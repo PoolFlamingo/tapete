@@ -36,7 +36,7 @@ export function FramePackSettings() {
 					</div>
 					<span className="flex items-center gap-1 text-[10px] text-muted-foreground">
 						<Icon icon="lucide:check" className="size-3" />
-						{t("Descargado")}
+						{t("Downloaded")}
 					</span>
 				</li>
 			) : (

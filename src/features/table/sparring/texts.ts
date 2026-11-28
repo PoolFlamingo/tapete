@@ -13,14 +13,14 @@ import { markForTranslation } from "@/components/language-provider";
 type T = (source: string, vars?: Record<string, string | number>) => string;
 
 export const INTENSITIES: { valor: Intensity; nombre: string }[] = [
-	{ valor: "apagado", nombre: markForTranslation("Desactivado") },
-	{ valor: "suave", nombre: markForTranslation("Ligero") },
-	{ valor: "realista", nombre: markForTranslation("Realista") },
-	{ valor: "despiadado", nombre: markForTranslation("Despiadado") },
+	{ valor: "apagado", nombre: markForTranslation("Off") },
+	{ valor: "suave", nombre: markForTranslation("Light##weight") },
+	{ valor: "realista", nombre: markForTranslation("Realistic") },
+	{ valor: "despiadado", nombre: markForTranslation("Cutthroat") },
 ];
 
 export function intensityName(i: Intensity, t: T): string {
-	return t(INTENSITIES.find((x) => x.valor === i)?.nombre ?? "Desactivado");
+	return t(INTENSITIES.find((x) => x.valor === i)?.nombre ?? "Off");
 }
 
 /** Lo que hace la reacción, como título («Exilia tu Metallic Mimic»). */
@@ -29,22 +29,22 @@ export function title(r: SparringReaction, target: string, t: T): string {
 	switch (r.tipo) {
 		case "eliminar":
 			return r.exilia
-				? t("Exilia tu {carta}", { carta: target })
-				: t("Destruye tu {carta}", { carta: target });
+				? t("Exiles your {carta}", { carta: target })
+				: t("Destroys your {carta}", { carta: target });
 		case "contrarrestar":
-			return t("Contrarresta tu {carta}", { carta: target });
+			return t("Counters your {carta}", { carta: target });
 		case "devolver":
-			return t("Devuelve {carta} a tu mano", { carta: target });
+			return t("Returns {carta} to your hand", { carta: target });
 		case "sacrificio":
-			return t("Te obliga a sacrificar una criatura");
+			return t("Forces you to sacrifice a creature");
 		case "barrer":
 			// Un barrido de daño: solo caen las que no lo aguantan.
 			if (r.porQue.params.dano !== undefined) {
-				return t("{dano} de daño a cada criatura: caen {n}", { dano: r.porQue.params.dano, n });
+				return t("{dano} damage to each creature: {n} die", { dano: r.porQue.params.dano, n });
 			}
 			return r.exilia
-				? t("Exilia tus {n} criaturas", { n })
-				: t("Destruye tus {n} criaturas", { n });
+				? t("Exiles your {n} creatures", { n })
+				: t("Destroys your {n} creatures", { n });
 	}
 }
 
@@ -54,34 +54,34 @@ export function why(e: Explanation, t: T): string {
 	switch (e.clave) {
 		case "contrarrestar":
 			return t(
-				"La ronda {ronda} está en el {ritmo} % del pico de la interacción, y {carta} pesa {peso}× como amenaza.",
+				"Round {ronda} is at {ritmo}% of the interaction peak, and {carta} weighs {peso}× as a threat.",
 				p,
 			);
 		case "barrer": {
 			const base = t(
-				"La ronda {ronda} está en el {ritmo} % del pico de los barridos, y tienes {n} criaturas en el campo.",
+				"Round {ronda} is at {ritmo}% of the board wipe peak, and you have {n} creatures on the battlefield.",
 				{ ...p, n: Number(p.criaturas ?? 0) },
 			);
 			// Las de resistencia `*` no las toca: las resuelve el jugador.
 			const toHand = Number(p.aMano ?? 0);
 			return toHand > 0
-				? `${base} ${t("{n} criaturas con resistencia desconocida: decide tú si caen.", { n: toHand })}`
+				? `${base} ${t("{n} creatures with unknown toughness: you decide whether they die.", { n: toHand })}`
 				: base;
 		}
 		default:
 			return t(
-				"La ronda {ronda} está en el {ritmo} % del pico de las eliminaciones, y {carta} pesa {peso}× como amenaza.",
+				"Round {ronda} is at {ritmo}% of the removal peak, and {carta} weighs {peso}× as a threat.",
 				p,
 			);
 	}
 }
 
 const SPREAD: Record<ReactionKind, string> = {
-	eliminar: markForTranslation("Las eliminaciones son el {pct} % de toda la interacción"),
-	contrarrestar: markForTranslation("Los contrahechizos son el {pct} % de toda la interacción"),
-	barrer: markForTranslation("Los barridos son el {pct} % de toda la interacción"),
-	devolver: markForTranslation("Devolver a la mano es el {pct} % de toda la interacción"),
-	sacrificio: markForTranslation("Los sacrificios forzados son el {pct} % de toda la interacción"),
+	eliminar: markForTranslation("Removal is {pct}% of all interaction"),
+	contrarrestar: markForTranslation("Counterspells are {pct}% of all interaction"),
+	barrer: markForTranslation("Board wipes are {pct}% of all interaction"),
+	devolver: markForTranslation("Bounce is {pct}% of all interaction"),
+	sacrificio: markForTranslation("Forced sacrifices are {pct}% of all interaction"),
 };
 
 /** Una línea de «Ver el porqué». */
@@ -91,26 +91,26 @@ export function baseLine(e: Explanation, t: T): string {
 		case "reparto":
 			return t(SPREAD[p.tipo as ReactionKind] ?? SPREAD.eliminar, p);
 		case "ritmo":
-			return t("La ronda {ronda} está en el {pct} % del pico de este tipo de reacción", p);
+			return t("Round {ronda} is at {pct}% of the peak for this kind of reaction", p);
 		case "amenaza":
 			return t(
-				"Peso de {carta} como amenaza: {peso}× (por su coste, si es el comandante y lo que hace)",
+				"{carta}'s weight as a threat: {peso}× (from its cost, whether it's the commander and what it does)",
 				p,
 			);
 		case "criaturas":
-			return t("Criaturas en tu campo: {cuantas} (barridos ×{mult})", {
+			return t("Creatures on your battlefield: {cuantas} (board wipes ×{mult})", {
 				cuantas: p.n ?? "0",
 				mult: p.mult ?? "1",
 			});
 		case "intensidad":
-			return t("Intensidad: {intensidad}", {
+			return t("Intensity: {intensidad}", {
 				intensidad: intensityName((p.intensidad ?? "apagado") as Intensity, t),
 			});
 		case "probabilidad":
-			return t("Saltó con un {pct} % de probabilidad", p);
+			return t("Triggered with a {pct}% chance", p);
 		case "modelo":
 			return t(
-				"Las tablas son un punto de partida para afinar jugando: no salen de partidas reales.",
+				"The tables are a starting point to fine-tune by playing: they don't come from real games.",
 			);
 		default:
 			return e.clave;
@@ -121,15 +121,15 @@ export function baseLine(e: Explanation, t: T): string {
 export function summary(r: SparringReaction, target: string, t: T): string {
 	switch (r.tipo) {
 		case "eliminar":
-			return t("Quitó {carta}", { carta: target });
+			return t("Removed {carta}", { carta: target });
 		case "contrarrestar":
-			return t("Contrarrestó {carta}", { carta: target });
+			return t("Countered {carta}", { carta: target });
 		case "devolver":
-			return t("Devolvió {carta} a la mano", { carta: target });
+			return t("Returned {carta} to hand", { carta: target });
 		case "sacrificio":
-			return t("Obligó a sacrificar una criatura");
+			return t("Forced a creature sacrifice");
 		case "barrer":
-			return t("Barrió el campo");
+			return t("Wiped the board");
 	}
 }
 
@@ -139,15 +139,15 @@ export function logLine(r: SparringReaction, target: string, t: T, card = r.cart
 	switch (r.tipo) {
 		case "eliminar":
 			return r.exilia
-				? t("El fantasma exilia {objetivo} con {carta}", vars)
-				: t("El fantasma destruye {objetivo} con {carta}", vars);
+				? t("The ghost exiles {objetivo} with {carta}", vars)
+				: t("The ghost destroys {objetivo} with {carta}", vars);
 		case "contrarrestar":
-			return t("El fantasma contrarresta {objetivo} con {carta}", vars);
+			return t("The ghost counters {objetivo} with {carta}", vars);
 		case "devolver":
-			return t("El fantasma devuelve {objetivo} a la mano con {carta}", vars);
+			return t("The ghost returns {objetivo} to hand with {carta}", vars);
 		case "sacrificio":
-			return t("El fantasma obliga a sacrificar una criatura con {carta}", vars);
+			return t("The ghost forces a creature sacrifice with {carta}", vars);
 		case "barrer":
-			return t("El fantasma barre el campo con {carta}", vars);
+			return t("The ghost wipes the board with {carta}", vars);
 	}
 }

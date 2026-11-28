@@ -66,13 +66,13 @@ export function SearchScreen() {
 	}, [key]);
 
 	const orders: SelectOption<CardSort>[] = [
-		{ valor: "nombre", etiqueta: t("Nombre") },
-		{ valor: "fecha", etiqueta: t("Fecha de salida") },
-		{ valor: "coste", etiqueta: t("Coste de maná") },
-		{ valor: "rareza", etiqueta: t("Rareza") },
-		{ valor: "fuerza", etiqueta: t("Fuerza") },
-		{ valor: "eur", etiqueta: t("Precio (€)") },
-		{ valor: "usd", etiqueta: t("Precio ($)") },
+		{ valor: "nombre", etiqueta: t("Name") },
+		{ valor: "fecha", etiqueta: t("Release date") },
+		{ valor: "coste", etiqueta: t("Mana cost") },
+		{ valor: "rareza", etiqueta: t("Rarity") },
+		{ valor: "fuerza", etiqueta: t("Power") },
+		{ valor: "eur", etiqueta: t("Price (€)") },
+		{ valor: "usd", etiqueta: t("Price ($)") },
 	];
 	const filterCount = countFilters(filters);
 
@@ -105,8 +105,8 @@ export function SearchScreen() {
 								if (e.key === "Enter") runSearch();
 								if (e.key === "Escape") setShowSuggestions(false);
 							}}
-							placeholder={t("Nombre de la carta…")}
-							aria-label={t("Buscar")}
+							placeholder={t("Card name…")}
+							aria-label={t("Search")}
 							enterKeyHint="search"
 							className="h-8 pl-8 text-xs"
 						/>
@@ -138,19 +138,19 @@ export function SearchScreen() {
 						) : (
 							<Icon icon="lucide:search" />
 						)}
-						<span className="max-sm:sr-only">{t("Buscar")}</span>
+						<span className="max-sm:sr-only">{t("Search")}</span>
 					</Button>
 					<RecognizeButton modo={{ tipo: "buscar" }} conTexto />
 					{!withSidebar && (
 						<Button
 							size="sm"
 							variant="outline"
-							aria-label={t("Filtros")}
+							aria-label={t("Filters")}
 							data-tutorial="buscar-filtros"
 							onClick={() => setFiltersSheet(true)}
 						>
 							<Icon icon="lucide:sliders-horizontal" />
-							<span className="max-sm:sr-only">{t("Filtros")}</span>
+							<span className="max-sm:sr-only">{t("Filters")}</span>
 							{filterCount > 0 && (
 								<span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-semibold text-primary-foreground">
 									{filterCount}
@@ -162,20 +162,20 @@ export function SearchScreen() {
 				{results && results.length > 0 && (
 					<div className="flex shrink-0 items-center gap-1.5 border-b px-2.5 py-1.5">
 						<span className="mr-auto truncate text-xs text-muted-foreground">
-							{t("{n} resultados", { n: total })}
+							{t("{n} results", { n: total })}
 						</span>
 						<SelectField
 							valor={filters.orden}
 							opciones={orders}
 							onChange={(order) => update({ orden: order })}
 							ancho="w-36"
-							ariaLabel={t("Ordenar por")}
+							ariaLabel={t("Sort by")}
 						/>
-						<WithTooltip content={filters.descendente ? t("Descendente") : t("Ascendente")}>
+						<WithTooltip content={filters.descendente ? t("Descending") : t("Ascending")}>
 							<Button
 								size="icon-sm"
 								variant="ghost"
-								aria-label={filters.descendente ? t("Descendente") : t("Ascendente")}
+								aria-label={filters.descendente ? t("Descending") : t("Ascending")}
 								onClick={() => update({ descendente: !filters.descendente })}
 							>
 								<Icon
@@ -197,17 +197,15 @@ export function SearchScreen() {
 					<ScrollRootContext.Provider value={viewport}>
 						{results === null ? (
 							<EmptyNotice icono="lucide:search">
-								{t(
-									"Busca por nombre, en cualquier idioma, o con la sintaxis de Scryfall (t:dragon c:r).",
-								)}
+								{t("Search by name, in any language, or with Scryfall syntax (t:dragon c:r).")}
 							</EmptyNotice>
 						) : results.length === 0 ? (
 							searching ? (
 								<EmptyNotice icono="lucide:loader-2" girando>
-									{t("Buscando…")}
+									{t("Searching…")}
 								</EmptyNotice>
 							) : (
-								<EmptyNotice icono="lucide:search-x">{t("Sin resultados.")}</EmptyNotice>
+								<EmptyNotice icono="lucide:search-x">{t("No results.")}</EmptyNotice>
 							)
 						) : (
 							<>
@@ -225,7 +223,7 @@ export function SearchScreen() {
 												variant="outline"
 												onClick={() => void loadNextPage(message)}
 											>
-												{t("Reintentar")}
+												{t("Retry")}
 											</Button>
 										</div>
 									) : (
@@ -244,8 +242,8 @@ export function SearchScreen() {
 				<MenuSheet
 					abierta={filtersSheet}
 					onCerrar={() => setFiltersSheet(false)}
-					titulo={t("Filtros")}
-					pie={<Button onClick={() => setFiltersSheet(false)}>{t("Ver los resultados")}</Button>}
+					titulo={t("Filters")}
+					pie={<Button onClick={() => setFiltersSheet(false)}>{t("See the results")}</Button>}
 				>
 					<FiltersPanel />
 				</MenuSheet>

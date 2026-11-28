@@ -61,14 +61,14 @@ export function DeckGames({
 	if (h.partidas === 0) {
 		return (
 			<p className="rounded-lg border p-6 text-center text-xs text-muted-foreground">
-				{t("Todavía no has terminado ninguna partida con este deck.")}
+				{t("You haven't finished any game with this deck yet.")}
 			</p>
 		);
 	}
 	return (
 		<div className="flex flex-col gap-2">
 			<p className="text-xs tabular-nums">
-				{t("Partidas: {partidas} · Victorias: {victorias} ({porcentaje} %)", {
+				{t("Games: {partidas} · Wins: {victorias} ({porcentaje}%)", {
 					partidas: h.partidas,
 					victorias: h.victorias,
 					porcentaje: winRate(h.partidas, h.victorias),
@@ -91,9 +91,9 @@ export function DeckGames({
 			<ConfirmDialog
 				abierto={remove !== null}
 				onCerrar={() => setToRemove(null)}
-				titulo={t("¿Borrar esta partida del historial?")}
-				descripcion={t("Se borra también su repetición.")}
-				accion={t("Borrar")}
+				titulo={t("Delete this game from the history?")}
+				descripcion={t("Its replay is deleted too.")}
+				accion={t("Delete")}
 				destructiva
 				onConfirmar={async () => {
 					if (remove === null) return;
@@ -137,19 +137,19 @@ function GameEntry({
 				)}
 			>
 				{row.gano && <Icon icon="lucide:trophy" className="size-3.5" />}
-				{row.gano ? t("Victoria") : t("Puesto {puesto}", { puesto: row.puesto })}
+				{row.gano ? t("Win") : t("Place {puesto}", { puesto: row.puesto })}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="truncate">
 					{opponents.length === 0
-						? t("En solitario")
-						: t("Con {rivales}", { rivales: opponents.join(", ") })}
+						? t("Solo##mode")
+						: t("With {rivales}", { rivales: opponents.join(", ") })}
 				</span>
 				<span className="truncate text-[11px] text-muted-foreground">
 					{[
 						formatDate,
 						winMethod ? t(winMethod) : null,
-						t("Rondas: {rondas} · Duración: {duracion}", {
+						t("Rounds: {rondas} · Duration: {duracion}", {
 							rondas: row.rondas,
 							duracion: formatDuration(row.duracionMs),
 						}),
@@ -160,11 +160,11 @@ function GameEntry({
 			</span>
 			{row.repetible && onViewReplay && (
 				<Button size="xs" variant="outline" onClick={() => onViewReplay(row.id)}>
-					{t("Ver repetición")}
+					{t("Watch replay")}
 				</Button>
 			)}
-			<WithTooltip content={t("Borrar")}>
-				<Button size="icon-sm" variant="ghost" onClick={onRemove} aria-label={t("Borrar")}>
+			<WithTooltip content={t("Delete")}>
+				<Button size="icon-sm" variant="ghost" onClick={onRemove} aria-label={t("Delete")}>
 					<Icon icon="lucide:trash-2" className="size-3.5" />
 				</Button>
 			</WithTooltip>

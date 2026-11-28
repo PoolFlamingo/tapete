@@ -40,8 +40,8 @@ function ActivePlane() {
 			data-tutorial="mesa-plano"
 		>
 			<PanelHeader
-				titulo={t("Plano activo")}
-				subtitulo={t("{cuantos} en el mazo", { cuantos: inDeck })}
+				titulo={t("Active plane")}
+				subtitulo={t("{cuantos} in the deck", { cuantos: inDeck })}
 				plegable={mobile}
 				plegado={mobile && collapsed}
 				onPlegar={setCollapsed}
@@ -56,7 +56,7 @@ function ActivePlane() {
 							<CardImage imagen={visibleFace(card)} ancho={244} nombre={card.origen?.nombre} />
 						) : (
 							<p className="flex size-full items-center justify-center p-2 text-center text-[11px] text-white/60">
-								{t("No hay planos: añade planos al deck.")}
+								{t("No planes: add planes to the deck.")}
 							</p>
 						)}
 					</div>
@@ -77,13 +77,13 @@ function ActivePlane() {
 							disabled={still}
 							onClick={() => void perform({ que: "dadoPlanar" })}
 						>
-							{t("Dado planar")}
+							{t("Planar die")}
 						</Button>
 					</div>
 					<p className="text-center text-[10px] text-white/60">
 						{rolls === 0
-							? t("La próxima tirada es gratis.")
-							: t("La próxima tirada cuesta {coste}.", { coste: rolls })}
+							? t("The next roll is free.")
+							: t("The next roll costs {coste}.", { coste: rolls })}
 					</p>
 				</>
 			)}

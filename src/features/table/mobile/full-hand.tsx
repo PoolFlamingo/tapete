@@ -77,14 +77,12 @@ function HandContent() {
 		>
 			<DialogTitle className="flex items-center gap-2 pr-10 text-sm">
 				<Icon icon="lucide:hand" className="size-4" />
-				{ids.length === 1
-					? t("Una carta en la mano")
-					: t("{n} cartas en la mano", { n: ids.length })}
+				{ids.length === 1 ? t("One card in hand") : t("{n} cards in hand", { n: ids.length })}
 				<span className="ml-auto flex gap-1" role="tablist">
 					{(
 						[
-							["tipo", t("Por tipo")],
-							["coste", t("Por coste")],
+							["tipo", t("By type")],
+							["coste", t("By cost")],
 						] as const
 					).map(([id, text]) => (
 						<button
@@ -104,7 +102,7 @@ function HandContent() {
 				</span>
 			</DialogTitle>
 			<DialogDescription className="sr-only">
-				{t("Toca una carta para elegirla y leerla; mantenla pulsada para ver su menú.")}
+				{t("Tap a card to choose and read it; hold it to see its menu.")}
 			</DialogDescription>
 			<ScrollArea className="min-h-0 flex-1" viewportClassName="h-full">
 				<div className="flex flex-col gap-3 p-1">
@@ -115,12 +113,12 @@ function HandContent() {
 							className="self-start"
 						>
 							<Icon icon="lucide:eye" className="size-4" />
-							{t("Mano de {nombre}: pulsa para verla", { nombre: name })}
+							{t("{nombre}'s hand: click to see it", { nombre: name })}
 						</Button>
 					)}
 					{!isPrivate && ids.length === 0 && (
 						<p className="p-6 text-center text-xs text-muted-foreground">
-							{own ? t("No tienes cartas en la mano.") : t("No ves la mano de este jugador.")}
+							{own ? t("You have no cards in your hand.") : t("You can't see this player's hand.")}
 						</p>
 					)}
 					{groups.map((g) => (
@@ -146,29 +144,29 @@ function groupTitle(g: HandGroup, t: (s: string, v?: Record<string, string | num
 	if (g.por === "tipo") {
 		switch (g.clave) {
 			case "tierra":
-				return t("Tierras");
+				return t("Lands");
 			case "criatura":
-				return t("Criaturas");
+				return t("Creatures");
 			case "planeswalker":
 				return t("Planeswalkers");
 			case "instantaneo":
-				return t("Instantáneos");
+				return t("Instants");
 			case "conjuro":
-				return t("Conjuros");
+				return t("Sorceries");
 			case "artefacto":
-				return t("Artefactos");
+				return t("Artifacts");
 			case "encantamiento":
-				return t("Encantamientos");
+				return t("Enchantments");
 			case "batalla":
-				return t("Batallas");
+				return t("Battles");
 			default:
-				return t("Otras");
+				return t("Other##feminine");
 		}
 	}
-	if (g.clave === "tierras") return t("Tierras");
+	if (g.clave === "tierras") return t("Lands");
 	return g.clave >= MAX_COST
-		? t("Coste {n} o más", { n: MAX_COST })
-		: t("Coste {n}", { n: g.clave });
+		? t("Cost {n} or more", { n: MAX_COST })
+		: t("Cost {n}", { n: g.clave });
 }
 
 /** Una carta de la mano: un toque la elige y la lee; mantenerla abre su menú. */
@@ -215,7 +213,7 @@ function SelectedCardActions({ id }: { id: CardId }) {
 	return (
 		<div className="flex shrink-0 items-center justify-between gap-2">
 			<span className="min-w-0 flex-1 truncate text-xs font-medium">
-				{c.origen?.nombre ?? t("Carta")}
+				{c.origen?.nombre ?? t("Card")}
 			</span>
 			<div className="flex shrink-0 gap-1.5">
 				<Button
@@ -223,7 +221,7 @@ function SelectedCardActions({ id }: { id: CardId }) {
 					onClick={() => void moveCards([id], destination("campo", positions.arriba, c.dueno))}
 				>
 					<Icon icon="lucide:play" className="size-4" />
-					{t("Jugar")}
+					{t("Play")}
 				</Button>
 				<Button
 					variant="outline"
@@ -231,9 +229,9 @@ function SelectedCardActions({ id }: { id: CardId }) {
 					onClick={() => void op.moveToZone(id, "cementerio")}
 				>
 					<Icon icon="game-icons:tombstone" className="size-4" />
-					{t("Al cementerio")}
+					{t("To graveyard")}
 				</Button>
-				<Button variant="outline" size="icon" aria-label={t("Menú de la carta")} onClick={openMenu}>
+				<Button variant="outline" size="icon" aria-label={t("Card menu")} onClick={openMenu}>
 					<Icon icon="lucide:ellipsis" className="size-4" />
 				</Button>
 			</div>

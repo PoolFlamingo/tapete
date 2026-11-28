@@ -47,10 +47,10 @@ export function FriendsDialog() {
 				<DialogHeader className="landscape:[[data-formato=movil][data-teclado]_&]:hidden">
 					<DialogTitle className="flex items-center gap-1.5">
 						<Icon icon="lucide:users" className="size-4 text-primary" />
-						{t("Amigos")}
+						{t("Friends")}
 					</DialogTitle>
 					<DialogDescription className={active ? "sr-only" : undefined}>
-						{t("Amigos, mensajes cifrados e invitaciones a partidas.")}
+						{t("Friends, encrypted messages and game invitations.")}
 					</DialogDescription>
 				</DialogHeader>
 				{active && state?.error && (
@@ -62,7 +62,7 @@ export function FriendsDialog() {
 							variant="outline"
 							onClick={() => void call("friends_sync").catch(onError)}
 						>
-							{t("Reintentar")}
+							{t("Retry")}
 						</Button>
 					</div>
 				)}
@@ -88,8 +88,8 @@ export function FriendNoticeTexts() {
 		void call("friends_texts", {
 			texts: {
 				titulo: "Tapete",
-				mensajeDe: t("Mensaje de {apodo}", { apodo: "{apodo}" }),
-				invitacionDe: t("{apodo} te invita a una partida", { apodo: "{apodo}" }),
+				mensajeDe: t("Message from {apodo}", { apodo: "{apodo}" }),
+				invitacionDe: t("{apodo} invites you to a game", { apodo: "{apodo}" }),
 			},
 		}).catch(() => {});
 	}, [t]);

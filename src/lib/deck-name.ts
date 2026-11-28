@@ -6,7 +6,7 @@
  * Solo es de pantalla: lo guardado no cambia.
  */
 
-/** «Deck sin título» en los 15 idiomas (lo comprueba un test contra los diccionarios). */
+/** The factory deck name in the 15 languages (a test checks it against the dictionaries). */
 export const UNTITLED_NAMES: ReadonlySet<string> = new Set([
 	"Deck sin título",
 	"Untitled deck",

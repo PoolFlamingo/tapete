@@ -45,33 +45,33 @@ export function GameSettings({
 	return (
 		<>
 			{hasSideboard(format) && (
-				<Row etiqueta={t("Partidas")}>
+				<Row etiqueta={t("Games")}>
 					<SelectField<string>
 						valor={String(settings.alMejorDe)}
 						onChange={(v) => onChange({ alMejorDe: Number(v) as BestOf })}
 						opciones={[
-							{ valor: "1", etiqueta: t("Una sola") },
-							{ valor: "3", etiqueta: t("Al mejor de 3") },
-							{ valor: "5", etiqueta: t("Al mejor de 5") },
+							{ valor: "1", etiqueta: t("Single game") },
+							{ valor: "3", etiqueta: t("Best of 3") },
+							{ valor: "5", etiqueta: t("Best of 5") },
 						]}
 					/>
 				</Row>
 			)}
-			<Row etiqueta={t("Equipos")}>
+			<Row etiqueta={t("Teams")}>
 				<SelectField<LocalTeamMode>
 					ancho="w-56"
 					valor={settings.modo}
 					onChange={(mode) => onChange({ modo: mode })}
 					opciones={[
-						{ valor: "ninguno", etiqueta: t("Sin equipos") },
-						{ valor: "equipos", etiqueta: t("Por equipos") },
-						{ valor: "dosCabezas", etiqueta: t("Dos Cabezas") },
-						{ valor: "archienemigo", etiqueta: t("Un archienemigo contra todos") },
+						{ valor: "ninguno", etiqueta: t("No teams") },
+						{ valor: "equipos", etiqueta: t("By teams") },
+						{ valor: "dosCabezas", etiqueta: t("Two-Headed Giant") },
+						{ valor: "archienemigo", etiqueta: t("An archenemy against everyone") },
 					]}
 				/>
 			</Row>
 			{settings.modo === "archienemigo" && (
-				<Row etiqueta={t("Archienemigo")}>
+				<Row etiqueta={t("Archenemy")}>
 					<SelectField<string>
 						valor={String(archenemySeat(settings, seats))}
 						onChange={(v) => onChange({ archienemigo: Number(v) })}
@@ -85,14 +85,14 @@ export function GameSettings({
 			{byTeams && (
 				<>
 					<SwitchRow
-						etiqueta={t("Fuego amigo")}
-						ayuda={t("Los efectos «a todos los oponentes» también alcanzan a tus compañeros.")}
+						etiqueta={t("Friendly fire")}
+						ayuda={t("“Each opponent” effects also hit your teammates.")}
 						valor={settings.fuegoAmigo}
 						onChange={(friendlyFire) => onChange({ fuegoAmigo: friendlyFire })}
 					/>
 					<SwitchRow
-						etiqueta={t("Vida compartida")}
-						ayuda={t("Cada equipo tiene una sola vida, la de todos sus jugadores.")}
+						etiqueta={t("Shared life")}
+						ayuda={t("Each team has a single life total, shared by all its players.")}
 						valor={settings.vidaCompartida}
 						onChange={(sharedLife) => onChange({ vidaCompartida: sharedLife })}
 					/>
@@ -100,9 +100,9 @@ export function GameSettings({
 			)}
 			{settings.modo !== "ninguno" && (
 				<SwitchRow
-					etiqueta={t("Los compañeros ven su mano")}
+					etiqueta={t("Teammates see each other's hand")}
 					ayuda={t(
-						"Quienes van en un mismo equipo ven la mano del otro sin pedirla. Los demás solo ven sus reversos.",
+						"Players on the same team see each other's hand without asking. Everyone else only sees the card backs.",
 					)}
 					valor={settings.manoDelCompanero}
 					onChange={(teammateHand) => onChange({ manoDelCompanero: teammateHand })}
@@ -111,7 +111,7 @@ export function GameSettings({
 			<SwitchRow
 				etiqueta={t("Planechase")}
 				ayuda={t(
-					"Un mazo común con los planos de los decks, el plano activo en la mesa y el dado planar.",
+					"A shared deck with the planes of the decks, the active plane on the table and the planar die.",
 				)}
 				valor={settings.planechase}
 				onChange={(planechase) => onChange({ planechase })}
@@ -119,13 +119,13 @@ export function GameSettings({
 			{settings.modo === "archienemigo" && (
 				<p className="text-xs text-muted-foreground">
 					{t(
-						"El archienemigo empieza con 40 vidas y pone en marcha los planes de su deck; los demás van juntos contra él.",
+						"The archenemy starts with 40 life and sets the schemes of their deck in motion; everyone else plays together against them.",
 					)}
 				</p>
 			)}
 			{settings.modo === "dosCabezas" && (
 				<p className="text-xs text-muted-foreground">
-					{t("Los equipos son las parejas por orden: 1 y 2, 3 y 4…")}
+					{t("Teams are the pairs in order: 1 and 2, 3 and 4…")}
 				</p>
 			)}
 		</>
@@ -146,12 +146,12 @@ export function StartingPlayerRow({
 }) {
 	const { t } = useLang();
 	return (
-		<Row etiqueta={t("Empieza")}>
+		<Row etiqueta={t("Goes first")}>
 			<SelectField<string>
 				valor={settings.primero === null ? "azar" : String(settings.primero)}
 				onChange={(v) => onChange({ primero: v === "azar" ? null : Number(v) })}
 				opciones={[
-					{ valor: "azar", etiqueta: t("Al azar") },
+					{ valor: "azar", etiqueta: t("At random") },
 					...Array.from({ length: seats }, (_, i) => ({
 						valor: String(i),
 						etiqueta: seatName(i),
@@ -176,8 +176,8 @@ export function TeamsWarning({
 	return (
 		<p className="text-xs text-amber-500">
 			{problem === "dosCabezasPares"
-				? t("Dos Cabezas necesita 4 jugadores o más, en número par.")
-				: t("Hace falta un equipo con al menos dos jugadores.")}
+				? t("Two-Headed Giant needs 4 or more players, in an even number.")
+				: t("At least one team needs two or more players.")}
 		</p>
 	);
 }
@@ -197,12 +197,12 @@ export function TeamSelector({
 				valor={team === null ? "-" : String(team)}
 				onChange={(v) => onChange(v === "-" ? null : Number(v))}
 				ancho="w-32"
-				ariaLabel={t("Equipo")}
+				ariaLabel={t("Team")}
 				opciones={[
-					{ valor: "-", etiqueta: t("Sin equipo") },
+					{ valor: "-", etiqueta: t("No team") },
 					...TEAM_COLORS.slice(0, MAX_TEAMS).map((_, e) => ({
 						valor: String(e),
-						etiqueta: t("Equipo {n}", { n: e + 1 }),
+						etiqueta: t("Team {n}", { n: e + 1 }),
 					})),
 				]}
 			/>
@@ -261,7 +261,7 @@ export function SortableRow({
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Subir")}
+						aria-label={t("Move up")}
 						disabled={!onMove.subir}
 						onClick={() => onMove.subir?.()}
 					>
@@ -270,7 +270,7 @@ export function SortableRow({
 					<Button
 						size="icon-sm"
 						variant="ghost"
-						aria-label={t("Bajar")}
+						aria-label={t("Move down")}
 						disabled={!onMove.bajar}
 						onClick={() => onMove.bajar?.()}
 					>

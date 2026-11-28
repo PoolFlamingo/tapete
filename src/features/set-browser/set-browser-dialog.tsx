@@ -98,14 +98,14 @@ function Content() {
 	}, [sets, setQuery]);
 
 	const types: SelectOption<string>[] = [
-		{ valor: "all", etiqueta: t("Todos los tipos") },
-		{ valor: "creature", etiqueta: t("Criaturas") },
-		{ valor: "instant", etiqueta: t("Instantáneos") },
-		{ valor: "sorcery", etiqueta: t("Conjuros") },
-		{ valor: "artifact", etiqueta: t("Artefactos") },
-		{ valor: "enchantment", etiqueta: t("Encantamientos") },
+		{ valor: "all", etiqueta: t("All types") },
+		{ valor: "creature", etiqueta: t("Creatures") },
+		{ valor: "instant", etiqueta: t("Instants") },
+		{ valor: "sorcery", etiqueta: t("Sorceries") },
+		{ valor: "artifact", etiqueta: t("Artifacts") },
+		{ valor: "enchantment", etiqueta: t("Enchantments") },
 		{ valor: "planeswalker", etiqueta: t("Planeswalkers") },
-		{ valor: "land", etiqueta: t("Tierras") },
+		{ valor: "land", etiqueta: t("Lands") },
 		{ valor: "token", etiqueta: "Tokens" },
 	];
 
@@ -119,7 +119,7 @@ function Content() {
 		deck.setSinHistorial({
 			decklistText: replace || !current.trim() ? text : `${current.replace(/\s+$/, "")}\n${text}`,
 		});
-		useUi.getState().anunciar(t("{n} cartas llevadas a la lista", { n: selection.length }));
+		useUi.getState().anunciar(t("{n} cards sent to the list", { n: selection.length }));
 		close();
 	};
 
@@ -138,11 +138,11 @@ function Content() {
 			onEscapeKeyDown={backOnEscape(mobile && set !== null, backToSets)}
 		>
 			<DialogHeader>
-				<DialogTitle>{t("Explorar sets")}</DialogTitle>
+				<DialogTitle>{t("Browse sets")}</DialogTitle>
 				<DialogDescription>
 					{set
 						? `${set.name} · ${set.code.toUpperCase()} · ${set.releasedAt ?? ""}`
-						: t("Elige un set de la lista.")}
+						: t("Pick a set from the list.")}
 				</DialogDescription>
 			</DialogHeader>
 			<div className="flex min-h-0 flex-1 gap-4">
@@ -161,7 +161,7 @@ function Content() {
 						<Input
 							value={setQuery}
 							onChange={(e) => setSetQuery(e.target.value)}
-							placeholder={t("Buscar set…")}
+							placeholder={t("Search set…")}
 							className="h-7 pl-7 text-xs"
 							type="search"
 						/>
@@ -208,7 +208,7 @@ function Content() {
 									variant="ghost"
 									onClick={() => setChosen(new Set(cards.map((c) => c.id)))}
 								>
-									{t("Elegir todas")}
+									{t("Select all##choose feminine")}
 								</Button>
 								<Button
 									size="xs"
@@ -216,7 +216,7 @@ function Content() {
 									onClick={() => setChosen(new Set())}
 									disabled={!chosen.size}
 								>
-									{t("Ninguna")}
+									{t("None##feminine")}
 								</Button>
 							</>
 						)}
@@ -228,7 +228,7 @@ function Content() {
 						<ScrollRootContext.Provider value={viewport}>
 							{cards && cards.length === 0 && !loading ? (
 								<p className="py-16 text-center text-xs text-muted-foreground">
-									{t("Sin resultados.")}
+									{t("No results.")}
 								</p>
 							) : (
 								<CardGrid
@@ -251,7 +251,7 @@ function Content() {
 			{showCards && (
 				<DialogFooter className="items-center">
 					<span className="mr-auto text-xs text-muted-foreground">
-						{t("{n} elegidas", { n: selection.length })}
+						{t("{n} selected", { n: selection.length })}
 					</span>
 					<Button
 						size="sm"
@@ -260,7 +260,7 @@ function Content() {
 						onClick={() => toList(true)}
 					>
 						<Icon icon="lucide:replace" />
-						{t("Reemplazar lista")}
+						{t("Replace list")}
 					</Button>
 					<Button
 						size="sm"
@@ -269,11 +269,11 @@ function Content() {
 						onClick={() => toList(false)}
 					>
 						<Icon icon="lucide:list-plus" />
-						{t("Añadir a la lista")}
+						{t("Add to list")}
 					</Button>
 					<Button size="sm" disabled={!selection.length} onClick={load}>
 						<Icon icon="lucide:plus" />
-						{t("Cargar cartas")}
+						{t("Load cards")}
 					</Button>
 				</DialogFooter>
 			)}

@@ -4,24 +4,24 @@ import { isLang, localeOf } from "@/lib/languages";
 /** Nombre y aspecto de cada color de maná (fijos: el color tiene significado). */
 export const COLORS: Record<string, { nombre: string; chip: string; barra: string }> = {
 	W: {
-		nombre: markForTranslation("Blanco"),
+		nombre: markForTranslation("White"),
 		chip: "bg-amber-100 text-amber-900",
 		barra: "bg-amber-200",
 	},
-	U: { nombre: markForTranslation("Azul"), chip: "bg-sky-500 text-white", barra: "bg-sky-500" },
+	U: { nombre: markForTranslation("Blue"), chip: "bg-sky-500 text-white", barra: "bg-sky-500" },
 	B: {
-		nombre: markForTranslation("Negro"),
+		nombre: markForTranslation("Black"),
 		chip: "bg-neutral-800 text-white",
 		barra: "bg-neutral-600 dark:bg-neutral-400",
 	},
-	R: { nombre: markForTranslation("Rojo"), chip: "bg-red-600 text-white", barra: "bg-red-600" },
+	R: { nombre: markForTranslation("Red"), chip: "bg-red-600 text-white", barra: "bg-red-600" },
 	G: {
-		nombre: markForTranslation("Verde"),
+		nombre: markForTranslation("Green"),
 		chip: "bg-green-600 text-white",
 		barra: "bg-green-600",
 	},
 	C: {
-		nombre: markForTranslation("Incoloro"),
+		nombre: markForTranslation("Colourless"),
 		chip: "bg-stone-400 text-black",
 		barra: "bg-stone-400",
 	},
@@ -29,123 +29,121 @@ export const COLORS: Record<string, { nombre: string; chip: string; barra: strin
 
 /** Los tipos principales, con el color con el que se apilan en la curva. */
 export const TYPES: Record<string, { nombre: string; clase: string }> = {
-	Creature: { nombre: markForTranslation("Criaturas"), clase: "bg-emerald-500" },
+	Creature: { nombre: markForTranslation("Creatures"), clase: "bg-emerald-500" },
 	Planeswalker: { nombre: markForTranslation("Planeswalkers"), clase: "bg-amber-500" },
-	Battle: { nombre: markForTranslation("Batallas"), clase: "bg-orange-600" },
-	Instant: { nombre: markForTranslation("Instantáneos"), clase: "bg-sky-500" },
-	Sorcery: { nombre: markForTranslation("Conjuros"), clase: "bg-rose-500" },
-	Artifact: { nombre: markForTranslation("Artefactos"), clase: "bg-zinc-400" },
-	Enchantment: { nombre: markForTranslation("Encantamientos"), clase: "bg-violet-500" },
-	Land: { nombre: markForTranslation("Tierras"), clase: "bg-yellow-700" },
-	Other: { nombre: markForTranslation("Otros"), clase: "bg-pink-400" },
+	Battle: { nombre: markForTranslation("Battles"), clase: "bg-orange-600" },
+	Instant: { nombre: markForTranslation("Instants"), clase: "bg-sky-500" },
+	Sorcery: { nombre: markForTranslation("Sorceries"), clase: "bg-rose-500" },
+	Artifact: { nombre: markForTranslation("Artifacts"), clase: "bg-zinc-400" },
+	Enchantment: { nombre: markForTranslation("Enchantments"), clase: "bg-violet-500" },
+	Land: { nombre: markForTranslation("Lands"), clase: "bg-yellow-700" },
+	Other: { nombre: markForTranslation("Other"), clase: "bg-pink-400" },
 };
 
 export const SUPERTYPES: Record<string, string> = {
-	Legendary: markForTranslation("Legendarias"),
-	Basic: markForTranslation("Básicas"),
-	Snow: markForTranslation("Nevadas"),
-	World: markForTranslation("Mundo"),
-	Ongoing: markForTranslation("En curso"),
+	Legendary: markForTranslation("Legendary##plural"),
+	Basic: markForTranslation("Basic"),
+	Snow: markForTranslation("Snow"),
+	World: markForTranslation("World"),
+	Ongoing: markForTranslation("Ongoing"),
 };
 
 export const RARITIES: Record<string, string> = {
-	common: markForTranslation("Común"),
-	uncommon: markForTranslation("Infrecuente"),
-	rare: markForTranslation("Rara"),
-	mythic: markForTranslation("Mítica"),
-	special: markForTranslation("Especial"),
+	common: markForTranslation("Common"),
+	uncommon: markForTranslation("Uncommon"),
+	rare: markForTranslation("Rare"),
+	mythic: markForTranslation("Mythic"),
+	special: markForTranslation("Special"),
 	bonus: markForTranslation("Bonus"),
 };
 
 /** Las funciones que detecta Rust por el texto de reglas. */
 export const ROLES: Record<string, { nombre: string; ayuda: string }> = {
 	ramp: {
-		nombre: markForTranslation("Rampa"),
+		nombre: markForTranslation("Ramp"),
 		ayuda: markForTranslation(
-			"Da maná o pone tierras en juego (piedras, criaturas de maná, Tesoros…).",
+			"Makes mana or puts lands onto the battlefield (rocks, mana creatures, Treasures…).",
 		),
 	},
 	draw: {
-		nombre: markForTranslation("Robo"),
-		ayuda: markForTranslation("Roba cartas o exilia de la biblioteca para jugarlas."),
+		nombre: markForTranslation("Card draw"),
+		ayuda: markForTranslation("Draws cards or exiles from the library to play them."),
 	},
 	removal: {
-		nombre: markForTranslation("Eliminación"),
+		nombre: markForTranslation("Removal"),
 		ayuda: markForTranslation(
-			"Destruye, exilia, hace daño, devuelve a la mano o hace sacrificar un objetivo.",
+			"Destroys, exiles, deals damage to, bounces or makes someone sacrifice a target.",
 		),
 	},
 	wipe: {
-		nombre: markForTranslation("Barridos"),
-		ayuda: markForTranslation("Elimina todas las criaturas (o permanentes) a la vez."),
+		nombre: markForTranslation("Board wipes"),
+		ayuda: markForTranslation("Removes every creature (or permanent) at once."),
 	},
 	counter: {
-		nombre: markForTranslation("Contrahechizos"),
-		ayuda: markForTranslation("Contrarresta hechizos o habilidades."),
+		nombre: markForTranslation("Counterspells"),
+		ayuda: markForTranslation("Counters spells or abilities."),
 	},
 	tutor: {
-		nombre: markForTranslation("Tutores"),
-		ayuda: markForTranslation("Busca en la biblioteca algo que no es una tierra."),
+		nombre: markForTranslation("Tutors"),
+		ayuda: markForTranslation("Searches the library for something that isn't a land."),
 	},
 	protection: {
-		nombre: markForTranslation("Protección"),
-		ayuda: markForTranslation(
-			"Da antimaleficio, indestructible, protección, custodia o hace fasear.",
-		),
+		nombre: markForTranslation("Protection"),
+		ayuda: markForTranslation("Gives hexproof, indestructible, protection or ward, or phases out."),
 	},
 	recursion: {
-		nombre: markForTranslation("Recursión"),
-		ayuda: markForTranslation("Recupera cartas del cementerio o deja jugarlas desde allí."),
+		nombre: markForTranslation("Recursion"),
+		ayuda: markForTranslation(
+			"Gets cards back from the graveyard or lets you play them from there.",
+		),
 	},
-	tokens: { nombre: markForTranslation("Fichas"), ayuda: markForTranslation("Crea fichas.") },
+	tokens: { nombre: markForTranslation("Tokens"), ayuda: markForTranslation("Creates tokens.") },
 	anthem: {
-		nombre: markForTranslation("Potenciadores"),
-		ayuda: markForTranslation("Da +X/+X a las criaturas que controlas."),
+		nombre: markForTranslation("Anthems"),
+		ayuda: markForTranslation("Gives +X/+X to creatures you control."),
 	},
 	lifegain: {
-		nombre: markForTranslation("Ganar vidas"),
-		ayuda: markForTranslation("Ganas vidas o tiene vínculo vital."),
+		nombre: markForTranslation("Lifegain"),
+		ayuda: markForTranslation("You gain life, or it has lifelink."),
 	},
 	mill: {
-		nombre: markForTranslation("Moler"),
-		ayuda: markForTranslation("Pone cartas de la biblioteca en el cementerio."),
+		nombre: markForTranslation("Mill"),
+		ayuda: markForTranslation("Puts cards from a library into a graveyard."),
 	},
 	extraTurn: {
-		nombre: markForTranslation("Turnos extra"),
-		ayuda: markForTranslation("Da un turno adicional."),
+		nombre: markForTranslation("Extra turns"),
+		ayuda: markForTranslation("Gives an extra turn."),
 	},
 	landDenial: {
-		nombre: markForTranslation("Destrucción de tierras"),
-		ayuda: markForTranslation(
-			"Destruye o hace sacrificar tierras en masa, o no las deja enderezar.",
-		),
+		nombre: markForTranslation("Land destruction"),
+		ayuda: markForTranslation("Destroys or sacrifices lands en masse, or stops them untapping."),
 	},
 };
 
 export const DECK_KIND_NAMES: Record<string, string> = {
 	commander: markForTranslation("Commander (100)"),
-	constructed: markForTranslation("Construido (60)"),
-	limited: markForTranslation("Limitado (40)"),
+	constructed: markForTranslation("Constructed (60)"),
+	limited: markForTranslation("Limited (40)"),
 };
 
 /** Los brackets de Commander (los oficiales). */
 export const BRACKETS: Record<number, { nombre: string; ayuda: string }> = {
 	2: {
-		nombre: markForTranslation("Núcleo"),
+		nombre: markForTranslation("Core"),
 		ayuda: markForTranslation(
-			"Sin Game Changers, sin destrucción masiva de tierras y sin encadenar turnos extra. (El 1, Exhibición, depende del tema del mazo y no se puede deducir.)",
+			"No Game Changers, no mass land destruction and no chained extra turns. (Bracket 1, Exhibition, depends on the deck's theme and can't be worked out.)",
 		),
 	},
 	3: {
-		nombre: markForTranslation("Mejorado"),
+		nombre: markForTranslation("Upgraded"),
 		ayuda: markForTranslation(
-			"Hasta tres Game Changers, sin destrucción masiva de tierras ni combos de dos cartas tempranos.",
+			"Up to three Game Changers, no mass land destruction and no early two-card combos.",
 		),
 	},
 	4: {
-		nombre: markForTranslation("Optimizado"),
+		nombre: markForTranslation("Optimized"),
 		ayuda: markForTranslation(
-			"Sin restricciones: más de tres Game Changers o destrucción masiva de tierras.",
+			"No restrictions: more than three Game Changers or mass land destruction.",
 		),
 	},
 };

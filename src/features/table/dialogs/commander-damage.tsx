@@ -32,17 +32,17 @@ export function CommanderDamageDialog() {
 		<Dialog open onOpenChange={(o) => !o && close()}>
 			<AdaptiveDialog className="sm:max-w-4xl" cambiosSinGuardar={false}>
 				<DialogHeader>
-					<DialogTitle>{t("Daño de comandante")}</DialogTitle>
+					<DialogTitle>{t("Commander damage")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Cuánto ha recibido cada jugador de cada comandante. Con {limite} o más de uno solo, queda fuera.",
+							"How much each player has taken from each commander. At {limite} or more from a single one, they're out.",
 							{ limite: limit },
 						)}
 					</DialogDescription>
 				</DialogHeader>
 				{commanders.length === 0 ? (
 					<p className="p-2.5 text-center text-xs text-muted-foreground">
-						{t("No hay comandantes en la mesa.")}
+						{t("There are no commanders on the table.")}
 					</p>
 				) : (
 					<ScrollArea className="max-h-[60vh]">
@@ -53,7 +53,7 @@ export function CommanderDamageDialog() {
 							<thead>
 								<tr>
 									<th className="w-28 text-left font-medium text-muted-foreground">
-										{t("Jugador")}
+										{t("Player")}
 									</th>
 									{commanders.map((c) => (
 										<CommanderHeading key={c.id} c={c} />
@@ -89,10 +89,10 @@ function CommanderHeading({ c }: { c: CommanderInfo }) {
 				<span className="truncate">{c.nombre}</span>
 			</div>
 			<div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
-				<span>{t("Impuesto: {coste}", { coste: tax })}</span>
+				<span>{t("Tax: {coste}", { coste: tax })}</span>
 				<span className="flex items-center gap-0.5">
 					<StepButton
-						etiqueta={t("Una vez menos")}
+						etiqueta={t("One less time")}
 						disabled={castCount === 0}
 						onClick={() => void perform({ que: "lanzamientos", comandante: c.id, delta: -1 })}
 					>
@@ -100,7 +100,7 @@ function CommanderHeading({ c }: { c: CommanderInfo }) {
 					</StepButton>
 					<b className="min-w-3 text-center tabular-nums">{castCount}</b>
 					<StepButton
-						etiqueta={t("Una vez más")}
+						etiqueta={t("One more time")}
 						onClick={() => void perform({ que: "lanzamientos", comandante: c.id, delta: 1 })}
 					>
 						<Icon icon="lucide:plus" className="size-3" />
@@ -169,7 +169,7 @@ function DamageCell({
 		>
 			<span className="flex items-center justify-center gap-1">
 				<StepButton
-					etiqueta={t("Quitar daño de {comandante} a {jugador}", {
+					etiqueta={t("Remove {comandante} damage from {jugador}", {
 						comandante: commander.nombre,
 						jugador: name,
 					})}
@@ -180,7 +180,7 @@ function DamageCell({
 				</StepButton>
 				<b className="min-w-5 text-sm tabular-nums">{damage}</b>
 				<StepButton
-					etiqueta={t("Dar daño de {comandante} a {jugador}", {
+					etiqueta={t("Deal {comandante} damage to {jugador}", {
 						comandante: commander.nombre,
 						jugador: name,
 					})}

@@ -72,7 +72,7 @@ export function DiceSettings() {
 		if (!remove) {
 			const paths = await openForImport({
 				multiple: false,
-				filters: [{ name: t("Imágenes"), extensions: ["png", "jpg", "jpeg", "webp"] }],
+				filters: [{ name: t("Images"), extensions: ["png", "jpg", "jpeg", "webp"] }],
 			});
 			if (!paths?.[0]) return;
 			path = paths[0];
@@ -101,7 +101,7 @@ export function DiceSettings() {
 	return (
 		<>
 			<h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
-				{t("Dados y monedas")}
+				{t("Dice and coins")}
 			</h4>
 			<div className="relative h-52 overflow-hidden rounded-xl border bg-muted/30">
 				{/* Como en la mesa: 3D con física y sombras (o el nivel de Ajustes). */}
@@ -116,53 +116,53 @@ export function DiceSettings() {
 					}}
 				>
 					<Icon icon="lucide:dices" className="size-3.5" />
-					{t("Probar")}
+					{t("Try it")}
 				</Button>
 			</div>
 			<SwitchRow
-				etiqueta={t("Del color del jugador")}
+				etiqueta={t("Player's colour")}
 				ayuda={t(
-					"En solitario y en red, tus dados llevan el color de la app; en una partida local de varios, cada jugador tira con el color de su asiento.",
+					"In solo and online games, your dice use the app's colour; in a local game with several players, each player rolls with their seat colour.",
 				)}
 				valor={local.color === null}
 				onChange={(v) => change({ color: v ? null : appColor })}
 			/>
 			{local.color !== null && (
-				<Row etiqueta={t("Color del dado")}>
+				<Row etiqueta={t("Die colour")}>
 					<input
 						type="color"
 						value={local.color}
 						onChange={(e) => change({ color: e.target.value })}
-						aria-label={t("Color del dado")}
+						aria-label={t("Die colour")}
 						className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5"
 					/>
 				</Row>
 			)}
-			<Row etiqueta={t("Color de los números")}>
+			<Row etiqueta={t("Number colour")}>
 				<input
 					type="color"
 					value={local.numeros}
 					onChange={(e) => change({ numeros: e.target.value })}
-					aria-label={t("Color de los números")}
+					aria-label={t("Number colour")}
 					className="h-7 w-12 cursor-pointer rounded-md border bg-transparent p-0.5"
 				/>
 			</Row>
-			<Row etiqueta={t("Acabado")}>
+			<Row etiqueta={t("Finish")}>
 				<SelectField<DiceLook["acabado"]>
 					valor={local.acabado}
 					onChange={(v) => change({ acabado: v })}
 					opciones={[
-						{ valor: "liso", etiqueta: t("Liso") },
-						{ valor: "nacarado", etiqueta: t("Nacarado") },
-						{ valor: "marmol", etiqueta: t("Mármol") },
-						{ valor: "purpurina", etiqueta: t("Purpurina") },
-						{ valor: "translucido", etiqueta: t("Translúcido") },
+						{ valor: "liso", etiqueta: t("Plain") },
+						{ valor: "nacarado", etiqueta: t("Pearl") },
+						{ valor: "marmol", etiqueta: t("Marble") },
+						{ valor: "purpurina", etiqueta: t("Glitter") },
+						{ valor: "translucido", etiqueta: t("Translucent") },
 					]}
 				/>
 			</Row>
 			<Row
-				etiqueta={t("Imagen propia")}
-				ayuda={t("Va en cada cara, debajo de los números, en lugar del color y el acabado.")}
+				etiqueta={t("Custom image")}
+				ayuda={t("Shown on every face, under the numbers, instead of the colour and finish.")}
 			>
 				<div className="flex items-center gap-1.5">
 					{view?.imagen && local.imagen && (
@@ -170,7 +170,7 @@ export function DiceSettings() {
 					)}
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => void image(false)}>
 						<Icon icon="lucide:image-plus" className="size-3.5" />
-						{t("Elegir…")}
+						{t("Choose…")}
 					</Button>
 					{local.imagen && (
 						<Button
@@ -178,21 +178,21 @@ export function DiceSettings() {
 							variant="ghost"
 							disabled={busy}
 							onClick={() => void image(true)}
-							aria-label={t("Quitar la imagen")}
+							aria-label={t("Remove the image")}
 						>
 							<Icon icon="lucide:x" className="size-3.5" />
 						</Button>
 					)}
 				</div>
 			</Row>
-			<Row etiqueta={t("Moneda")}>
+			<Row etiqueta={t("Coin")}>
 				<SelectField<DiceLook["moneda"]>
 					valor={local.moneda}
 					onChange={(v) => change({ moneda: v })}
 					opciones={[
-						{ valor: "oro", etiqueta: t("Oro") },
-						{ valor: "plata", etiqueta: t("Plata") },
-						{ valor: "cobre", etiqueta: t("Cobre") },
+						{ valor: "oro", etiqueta: t("Gold") },
+						{ valor: "plata", etiqueta: t("Silver") },
+						{ valor: "cobre", etiqueta: t("Copper") },
 					]}
 				/>
 			</Row>

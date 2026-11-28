@@ -67,7 +67,7 @@ function Content() {
 		// En Android no hay selector de carpetas: sale un ZIP con las mismas
 		// carpetas por idioma, que se guarda o se comparte.
 		const folder = await chooseImagesDestination({
-			titulo: t("Exportar imágenes"),
+			titulo: t("Export images"),
 			nombre: safeName(useDeck.getState().deck?.name ?? "deck", "zip"),
 		});
 		if (!folder) return;
@@ -102,11 +102,11 @@ function Content() {
 				setProgress(null);
 				return;
 			}
-			useUi.getState().anunciar(t("{n} imágenes exportadas", { n: final.files }));
+			useUi.getState().anunciar(t("{n} images exported", { n: final.files }));
 			if (folder.startsWith("content://")) {
-				toast.success(t("{n} imágenes exportadas", { n: final.files }), {
+				toast.success(t("{n} images exported", { n: final.files }), {
 					action: {
-						label: t("Compartir"),
+						label: t("Share"),
 						onClick: () => void call("file_share", { path: folder }),
 					},
 				});
@@ -127,10 +127,10 @@ function Content() {
 	return (
 		<AdaptiveDialog className="sm:max-w-md" ocupado={running} alInterrumpir={cancel}>
 			<DialogHeader>
-				<DialogTitle>{t("Exportar imágenes")}</DialogTitle>
+				<DialogTitle>{t("Export images")}</DialogTitle>
 				<DialogDescription className="text-xs">
 					{t(
-						"Cada carta diseñada como PNG, a la medida exacta del corte. Cada idioma va a su carpeta («es», «fr»…) dentro de la que elijas, con el nombre «número - nombre».",
+						"Each designed card as a PNG, at the exact cut size. Each language goes to its own folder (“es”, “fr”…) inside the one you choose, named “number - name”.",
 					)}
 				</DialogDescription>
 			</DialogHeader>
@@ -144,14 +144,14 @@ function Content() {
 						disabled={running}
 					>
 						<ToggleGroupItem value="todo" className="px-3 text-xs">
-							{t("Todo el deck")}
+							{t("The whole deck")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="seleccion" className="px-3 text-xs">
-							{t("Solo las seleccionadas")}
+							{t("Only the selected ones")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				)}
-				<Row etiqueta={t("Calidad")}>
+				<Row etiqueta={t("Quality")}>
 					<ToggleGroup type="single" size="sm" value={ppi} onValueChange={(v) => v && setPpi(v)}>
 						{["300", "600", "900"].map((v) => (
 							<ToggleGroupItem key={v} value={v} className="px-2.5 text-xs">
@@ -161,7 +161,7 @@ function Content() {
 					</ToggleGroup>
 				</Row>
 				<div className="flex flex-col gap-1.5">
-					<span className="text-xs font-medium">{t("Idiomas")}</span>
+					<span className="text-xs font-medium">{t("Languages")}</span>
 					<div className="grid grid-cols-3 gap-1 p-1">
 						{LANGUAGES.map((i) => (
 							<label
@@ -186,15 +186,15 @@ function Content() {
 				</div>
 				<p className="text-xs text-muted-foreground">
 					{chosenCards.length === 0
-						? t("No hay cartas diseñadas.")
-						: t("{n} cartas diseñadas", { n: chosenCards.length })}
+						? t("There are no designed cards.")
+						: t("{n} designed cards", { n: chosenCards.length })}
 				</p>
 				{progress && <Progress value={(progress.hechas * 100) / Math.max(1, progress.total)} />}
 			</div>
 			<DialogFooter>
 				{running ? (
 					<Button size="sm" variant="outline" onClick={cancel}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 				) : (
 					<Button
@@ -203,7 +203,7 @@ function Content() {
 						disabled={chosenCards.length === 0 || languages.length === 0}
 					>
 						<Icon icon="lucide:folder-open" />
-						{mobile ? t("Elegir dónde guardar el ZIP y exportar") : t("Elegir carpeta y exportar")}
+						{mobile ? t("Choose where to save the ZIP and export") : t("Choose folder and export")}
 					</Button>
 				)}
 			</DialogFooter>

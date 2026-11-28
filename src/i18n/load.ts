@@ -4,15 +4,13 @@
 // que se carga al elegirlo, para no meter los 14 en el arranque.
 
 import type { Lang } from "@/lib/languages";
-import PLURALES_ES from "./plurales-es.json";
 import type { Dictionary } from "./types";
 
+// English is the source language (`en/` only adds plural forms) and ships in the
+// main bundle; every other language is its own chunk.
 const EN_AREAS = import.meta.glob<Dictionary>("./en/*.json", { eager: true, import: "default" });
-// El español (`es/`) no se carga: es la fuente, y `pnpm idiomas` la comprueba.
-// Solo sus plurales (`plurales-es.json`: «1 carta» frente a «2 cartas»), que la
-// cadena fuente no puede decir sola.
 const LAZY_AREAS = import.meta.glob<Dictionary>(
-	["./*/*.json", "!./en/*.json", "!./es/*.json", "!./*/identicas.json"],
+	["./*/*.json", "!./en/*.json", "!./*/identicas.json"],
 	{ import: "default" },
 );
 
@@ -23,14 +21,11 @@ function mergeAreas(areas: Dictionary[]): Dictionary {
 
 const EN = mergeAreas(Object.values(EN_AREAS));
 
-const loadedByLang = new Map<Lang, Dictionary>([
-	["en", EN],
-	["es", PLURALES_ES as Dictionary],
-]);
+const loadedByLang = new Map<Lang, Dictionary>([["en", EN]]);
 
 export { EN };
 
-/** El diccionario de `lang`, si ya está cargado (el del español solo lleva sus plurales). */
+/** El diccionario de `lang`, si ya está cargado. */
 export function loadedDictionary(lang: Lang): Dictionary | undefined {
 	return loadedByLang.get(lang);
 }
@@ -41,7 +36,7 @@ export function loadedDictionary(lang: Lang): Dictionary | undefined {
  */
 export async function loadDictionary(lang: Lang): Promise<Dictionary | undefined> {
 	const done = loadedByLang.get(lang);
-	if (done || lang === "es") return done;
+	if (done) return done;
 	const load = Object.entries(LAZY_AREAS)
 		.filter(([path]) => path.startsWith(`./${lang}/`))
 		.map(([, area]) => area());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comprobar, comprobarFuente } from "../idiomas.mjs";
+import { comprobar } from "../idiomas.mjs";
 
 const pedidas = new Map([
 	["Hola", "a.tsx"],
@@ -114,28 +114,58 @@ describe("comprobar", () => {
 	});
 });
 
-describe("comprobarFuente (español)", () => {
-	it("cada cadena vale lo mismo que su clave: pasa", () => {
-		const r = comprobarFuente({
-			...base,
-			areas: { comun: { Hola: "Hola", "{n} cartas": "{n} cartas" } },
-			pedidas: new Map([
-				["Hola", "a.tsx"],
-				["{n} cartas", "a.tsx"],
-			]),
+describe("comprobar (English, the source)", () => {
+	const source = {
+		...base,
+		codigo: "en",
+		locale: "en-GB",
+		pedidas: new Map([
+			["Hello", "a.tsx"],
+			["{n} cards", "a.tsx"],
+		]),
+	};
+
+	it("passes when each value is the source string, or a plural whose `other` is", () => {
+		const r = comprobar({
+			...source,
+			areas: {
+				comun: { Hello: "Hello", "{n} cards": { one: "{n} card", other: "{n} cards" } },
+			},
 		});
 		expect(r.errores).toEqual([]);
 	});
 
-	it("una traducción distinta, una cadena que falta y un área que falta fallan", () => {
-		const r = comprobarFuente({
-			...base,
-			areas: { otra: { Hola: "Hi" } },
-			pedidas: new Map([["Adiós", "a.tsx"]]),
+	it("fails on a different value, a missing string and a missing area", () => {
+		const r = comprobar({
+			...source,
+			areas: { otra: { Hello: "Hi" } },
+			pedidas: new Map([["Bye", "a.tsx"]]),
 		});
 		expect(r.errores).toHaveLength(3);
-		expect(r.errores.some((e) => e.includes('el valor no es la fuente: "Hola"'))).toBe(true);
-		expect(r.errores.some((e) => e.includes('falta "Adiós"'))).toBe(true);
-		expect(r.errores.some((e) => e.includes("falta el área comun.json"))).toBe(true);
+		expect(r.errores).toContain('in en the value must be the source: "Hello"');
+		expect(r.errores.some((e) => e.includes('"Bye"'))).toBe(true);
+		expect(r.errores.some((e) => e.includes("comun.json"))).toBe(true);
+	});
+
+	it("fails on a plural whose `other` is not the source", () => {
+		const r = comprobar({
+			...source,
+			areas: {
+				comun: { Hello: "Hello", "{n} cards": { one: "{n} card", other: "{n} items" } },
+			},
+		});
+		expect(r.errores).toEqual(['in en the value must be the source: "{n} cards"']);
+	});
+
+	it("does not ask other languages to repeat the source", () => {
+		const r = comprobar({
+			...source,
+			codigo: "de",
+			locale: "de-DE",
+			areas: {
+				comun: { Hello: "Hallo", "{n} cards": { one: "{n} Karte", other: "{n} Karten" } },
+			},
+		});
+		expect(r.errores).toEqual([]);
 	});
 });

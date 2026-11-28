@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "和朋友…",
-	"Expulsar": "踢出",
-	"{ms} ms · directo": "{ms} 毫秒 · 直连",
-	"{ms} ms · por relé": "{ms} 毫秒 · 经中继",
-	"Empezar": "开始",
-	"El servidor no ha reconocido esta instalación.": "服务器无法识别此安装。",
-	"El servidor no ha entendido la petición.": "服务器无法理解该请求。"
+	"With friends…": "和朋友…",
+	"Kick##player": "踢出",
+	"{ms} ms · direct": "{ms} 毫秒 · 直连",
+	"{ms} ms · via relay": "{ms} 毫秒 · 经中继",
+	"Start": "开始",
+	"The server didn't recognise this installation.": "服务器无法识别此安装。",
+	"The server didn't understand the request.": "服务器无法理解该请求。"
 }

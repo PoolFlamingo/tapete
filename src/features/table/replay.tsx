@@ -141,7 +141,7 @@ export function ReplayBar() {
 			else if (e.code === "ArrowRight") void goTo(Math.min(total, pos + 1), how);
 			else if (e.code === "ArrowLeft") void goTo(Math.max(0, pos - 1), how);
 			else if (e.code === "Home") void goTo(0, how);
-			else if (e.code === "End") void goTo(total, how);
+			else if (e.code === "Finish##end") void goTo(total, how);
 			else return;
 			e.preventDefault();
 		};
@@ -161,13 +161,13 @@ export function ReplayBar() {
 			data-tutorial="mesa-repeticion"
 		>
 			<div className="flex items-center gap-2 text-xs">
-				<span className="font-medium">{t("Repetición")}</span>
+				<span className="font-medium">{t("Replay")}</span>
 				<span className="truncate text-white/70">
 					{milestone
-						? t("Turno {n} · ronda {r}", { n: milestone.turno, r: milestone.ronda }) +
+						? t("Turn {n} · round {r}", { n: milestone.turno, r: milestone.ronda }) +
 							" · " +
 							name(milestone.activo)
-						: t("Antes del primer turno")}
+						: t("Before the first turn")}
 				</span>
 				<span className="ml-auto text-white/60 tabular-nums">
 					{formatDuration(now - start)} / {formatDuration((rep.tMs[total - 1] ?? start) - start)}
@@ -180,7 +180,7 @@ export function ReplayBar() {
 					step={1}
 					value={[pos]}
 					onValueChange={([v]) => void goTo(v ?? 0, how)}
-					aria-label={t("Línea de tiempo")}
+					aria-label={t("Timeline")}
 				/>
 				{rep.hitos.map((h) => (
 					<span
@@ -191,17 +191,17 @@ export function ReplayBar() {
 				))}
 			</div>
 			<div className="flex flex-wrap items-center gap-1">
-				<ControlButton ayuda={t("Al principio")} onClick={() => void goTo(0, how)}>
+				<ControlButton ayuda={t("To the start")} onClick={() => void goTo(0, how)}>
 					<Icon icon="lucide:skip-back" className="size-4" />
 				</ControlButton>
 				<ControlButton
-					ayuda={t("Turno anterior")}
+					ayuda={t("Previous turn")}
 					onClick={() => void goTo(previousMilestone(rep.hitos, pos), how)}
 				>
 					<Icon icon="lucide:chevrons-left" className="size-4" />
 				</ControlButton>
 				<ControlButton
-					ayuda={playing ? t("Pausar") : t("Reproducir")}
+					ayuda={playing ? t("Pause") : t("Play##replay")}
 					onClick={() => {
 						if (!playing && pos >= total) void goTo(0, how);
 						setPlaying((r) => !r);
@@ -214,36 +214,36 @@ export function ReplayBar() {
 					)}
 				</ControlButton>
 				<ControlButton
-					ayuda={t("Turno siguiente")}
+					ayuda={t("Next turn")}
 					onClick={() => void goTo(nextMilestone(rep.hitos, pos, total), how)}
 				>
 					<Icon icon="lucide:chevrons-right" className="size-4" />
 				</ControlButton>
-				<ControlButton ayuda={t("Al final")} onClick={() => void goTo(total, how)}>
+				<ControlButton ayuda={t("To the end")} onClick={() => void goTo(total, how)}>
 					<Icon icon="lucide:skip-forward" className="size-4" />
 				</ControlButton>
 				<span className="mx-1 whitespace-nowrap text-[11px] text-white/60 tabular-nums">
 					{pos} / {total}
 				</span>
 				<span className="ml-auto flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap text-[11px]">
-					<span className="text-white/60">{t("Velocidad")}</span>
+					<span className="text-white/60">{t("Speed")}</span>
 					<SelectField<string>
 						valor={String(speed)}
 						onChange={(v) => setSpeed(Number(v))}
 						opciones={SPEEDS.map((v) => ({ valor: String(v), etiqueta: `${v}×` }))}
 						ancho="w-20"
-						ariaLabel={t("Velocidad")}
+						ariaLabel={t("Speed")}
 					/>
-					<span className="text-white/60">{t("Ver como")}</span>
+					<span className="text-white/60">{t("View as")}</span>
 					<SelectField<string>
 						valor={how === null ? EVERYTHING : String(how)}
 						onChange={(v) => void goTo(pos, v === EVERYTHING ? null : Number(v))}
 						opciones={[
-							{ valor: EVERYTHING, etiqueta: t("Todo a la vista") },
+							{ valor: EVERYTHING, etiqueta: t("Everything visible") },
 							...seats.map((id) => ({ valor: String(id), etiqueta: name(id) })),
 						]}
 						ancho="w-44"
-						ariaLabel={t("Ver como")}
+						ariaLabel={t("View as")}
 					/>
 					<Button
 						size="sm"
@@ -252,7 +252,7 @@ export function ReplayBar() {
 						onClick={() => void leaveReplay()}
 					>
 						<Icon icon="lucide:log-out" className="size-4" />
-						{t("Salir de la repetición")}
+						{t("Leave replay")}
 					</Button>
 				</span>
 			</div>

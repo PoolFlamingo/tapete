@@ -1,9 +1,9 @@
 {
-	"Con amigos…": "Met vrienden…",
-	"Expulsar": "Eruit zetten",
-	"{ms} ms · directo": "{ms} ms · direct",
-	"{ms} ms · por relé": "{ms} ms · via relay",
-	"Empezar": "Beginnen",
-	"El servidor no ha reconocido esta instalación.": "De server herkende deze installatie niet.",
-	"El servidor no ha entendido la petición.": "De server begreep het verzoek niet."
+	"With friends…": "Met vrienden…",
+	"Kick##player": "Eruit zetten",
+	"{ms} ms · direct": "{ms} ms · direct",
+	"{ms} ms · via relay": "{ms} ms · via relay",
+	"Start": "Beginnen",
+	"The server didn't recognise this installation.": "De server herkende deze installatie niet.",
+	"The server didn't understand the request.": "De server begreep het verzoek niet."
 }

@@ -57,16 +57,16 @@ export function RespondButton({
 		const others = who.filter((j) => j !== viewing);
 		if (others.length === 0) {
 			return (
-				<WithTooltip content={t("Volver al jugador del turno (Mayús+R)")}>
+				<WithTooltip content={t("Back to the turn's player (Shift+R)")}>
 					<Button
 						size="sm"
 						variant="secondary"
 						className={cn("h-7 gap-1 px-2 text-xs", className)}
 						onClick={() => void returnToTurn()}
-						{...propsFor(t("Volver a {nombre}", { nombre: players[active]?.nombre ?? "" }))}
+						{...propsFor(t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" }))}
 					>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{text(t("Volver a {nombre}", { nombre: players[active]?.nombre ?? "" }))}
+						{text(t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" }))}
 					</Button>
 				</WithTooltip>
 			);
@@ -74,28 +74,26 @@ export function RespondButton({
 		// Con más de un jugador que responde: volver al turno o saltar a otro.
 		return (
 			<DropdownMenu>
-				<WithTooltip content={t("Cambiar de jugador que responde (Mayús+R)")}>
+				<WithTooltip content={t("Switch the responding player (Shift+R)")}>
 					<DropdownMenuTrigger asChild>
 						<Button
 							size="sm"
 							variant="secondary"
 							className={cn("h-7 gap-1 px-2 text-xs", className)}
-							{...propsFor(
-								t("Respondiendo como {nombre}", { nombre: players[viewing]?.nombre ?? "" }),
-							)}
+							{...propsFor(t("Responding as {nombre}", { nombre: players[viewing]?.nombre ?? "" }))}
 						>
 							<Icon icon="lucide:reply" className="size-3.5" />
-							{text(t("Respondiendo como {nombre}", { nombre: players[viewing]?.nombre ?? "" }))}
+							{text(t("Responding as {nombre}", { nombre: players[viewing]?.nombre ?? "" }))}
 						</Button>
 					</DropdownMenuTrigger>
 				</WithTooltip>
 				<DropdownMenuContent align="center" className="z-[9000] w-56">
 					<DropdownMenuItem onSelect={() => void returnToTurn()}>
 						<Icon icon="lucide:corner-up-left" className="size-3.5" />
-						{t("Volver a {nombre}", { nombre: players[active]?.nombre ?? "" })}
+						{t("Back to {nombre}", { nombre: players[active]?.nombre ?? "" })}
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
-					<DropdownMenuLabel>{t("Responder como…")}</DropdownMenuLabel>
+					<DropdownMenuLabel>{t("Respond as…")}</DropdownMenuLabel>
 					{others.map((j) => (
 						<PlayerItem key={j} id={j} />
 					))}
@@ -107,37 +105,37 @@ export function RespondButton({
 	const [first] = who;
 	if (who.length === 1 && first !== undefined) {
 		return (
-			<WithTooltip content={t("Responder desde la mesa de otro jugador (Mayús+R)")}>
+			<WithTooltip content={t("Respond from another player's board (Shift+R)")}>
 				<Button
 					size="sm"
 					variant="ghost"
 					className={cn(STYLE, className)}
 					onClick={() => void respondAs(first)}
-					{...propsFor(t("Responder como {nombre}", { nombre: players[first]?.nombre ?? "" }))}
+					{...propsFor(t("Respond as {nombre}", { nombre: players[first]?.nombre ?? "" }))}
 				>
 					<Icon icon="lucide:reply" className="size-3.5" />
-					{text(t("Responder como {nombre}", { nombre: players[first]?.nombre ?? "" }))}
+					{text(t("Respond as {nombre}", { nombre: players[first]?.nombre ?? "" }))}
 				</Button>
 			</WithTooltip>
 		);
 	}
 	return (
 		<DropdownMenu>
-			<WithTooltip content={t("Responder desde la mesa de otro jugador (Mayús+R)")}>
+			<WithTooltip content={t("Respond from another player's board (Shift+R)")}>
 				<DropdownMenuTrigger asChild>
 					<Button
 						size="sm"
 						variant="ghost"
 						className={cn(STYLE, className)}
-						{...propsFor(t("Responder"))}
+						{...propsFor(t("Respond"))}
 					>
 						<Icon icon="lucide:reply" className="size-3.5" />
-						{text(t("Responder"))}
+						{text(t("Respond"))}
 					</Button>
 				</DropdownMenuTrigger>
 			</WithTooltip>
 			<DropdownMenuContent align="center" className="z-[9000] w-56">
-				<DropdownMenuLabel>{t("Responder como…")}</DropdownMenuLabel>
+				<DropdownMenuLabel>{t("Respond as…")}</DropdownMenuLabel>
 				{who.map((j) => (
 					<PlayerItem key={j} id={j} />
 				))}

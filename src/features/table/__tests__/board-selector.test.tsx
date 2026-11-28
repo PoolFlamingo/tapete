@@ -115,13 +115,13 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 	it("el ojo enseña su tablero sin terminar la flecha", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
-		const eye = stage.querySelector('[aria-label="Ver el tablero de Bea"]');
+		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
 		if (!eye) throw new Error("no está el ojo");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
 		expect(useScreen.getState().modo).not.toBeNull();
-		expect(stage.querySelector('[aria-label="Ver el tablero de Ana"]')).toBeNull();
+		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
 	it("adjuntar solo admite cartas: pulsar sigue cambiando de tablero", () => {
@@ -148,6 +148,6 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 			},
 		} as never);
 		paint();
-		expect(stage.querySelector('[aria-label="Ataques contra Bea: 1"]')).not.toBeNull();
+		expect(stage.querySelector('[aria-label="Attacks on Bea: 1"]')).not.toBeNull();
 	});
 });

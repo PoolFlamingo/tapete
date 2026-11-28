@@ -54,12 +54,12 @@ function DeckTile({
 	const optionName = (o: EleccionPasar) =>
 		o === "conProxies"
 			? d.proxies
-				? t("Con proxies ({peso})", {
+				? t("With proxies ({peso})", {
 						peso: `${d.optimizado ? "≈ " : ""}${formatBytes(d.tamano, lang)}`,
 					})
-				: t("Recibirlo ({peso})", { peso: formatBytes(d.tamano, lang) })
+				: t("Receive it ({peso})", { peso: formatBytes(d.tamano, lang) })
 			: o === "soloOriginales"
-				? t("Solo cartas originales ({peso})", { peso: formatBytes(d.tamanoOriginales, lang) })
+				? t("Original cards only ({peso})", { peso: formatBytes(d.tamanoOriginales, lang) })
 				: t("No");
 	return (
 		<div className={cn("rounded-xl border p-2.5", !accepts && "opacity-70")}>
@@ -78,8 +78,8 @@ function DeckTile({
 				<div className="min-w-0 flex-1">
 					<div className="truncate text-sm font-medium">{d.nombre}</div>
 					<div className="text-muted-foreground">
-						{t("{n} cartas", { n: d.cartas })}
-						{d.proxies ? ` · ${t("con proxies")}` : ""}
+						{t("{n} cards", { n: d.cartas })}
+						{d.proxies ? ` · ${t("with proxies")}` : ""}
 					</div>
 				</div>
 			</div>
@@ -90,7 +90,7 @@ function DeckTile({
 				value={chosen.eleccion}
 				onValueChange={(v) => v && onUpdate({ ...chosen, eleccion: v as EleccionPasar })}
 				className={cn("mt-2 w-full", mobile ? "flex-col" : "flex-wrap")}
-				aria-label={t("Qué hacer con este deck")}
+				aria-label={t("What to do with this deck")}
 			>
 				{optionsFor(deck).map((o) => (
 					<ToggleGroupItem
@@ -135,11 +135,11 @@ function ConflictChoice({
 		new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 	const who =
 		c.masReciente === "aqui"
-			? t("El de aquí es más reciente.")
+			? t("The one here is more recent.")
 			: c.masReciente === "llega"
-				? t("El que llega es más reciente.")
+				? t("The incoming one is more recent.")
 				: c.masReciente === "igual"
-					? t("Es la misma versión.")
+					? t("It's the same version.")
 					: "";
 	return (
 		<div className="mt-2 flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2">
@@ -147,10 +147,10 @@ function ConflictChoice({
 				<Icon icon="lucide:triangle-alert" className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
 				<div>
 					<div className="font-medium">
-						{t("Ya tienes este deck: «{nombre}».", { nombre: c.nombre })}
+						{t("You already have this deck: “{nombre}”.", { nombre: c.nombre })}
 					</div>
 					<div className="text-muted-foreground">
-						{t("Cambiado por última vez el {fecha}.", { fecha: formatDate(c.actualizado) })} {who}
+						{t("Last changed on {fecha}.", { fecha: formatDate(c.actualizado) })} {who}
 					</div>
 				</div>
 			</div>
@@ -164,44 +164,44 @@ function ConflictChoice({
 					else if (v) onUpdate(v as ResolucionPasar);
 				}}
 				className={cn("w-full", mobile ? "flex-col" : "flex-wrap")}
-				aria-label={t("Qué hacer con el de aquí")}
+				aria-label={t("What to do with the one here")}
 			>
 				<ToggleGroupItem
 					value="reemplazar"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
-					{t("Reemplazar el de aquí")}
+					{t("Replace the one here")}
 				</ToggleGroupItem>
 				<ToggleGroupItem
 					value="guardarLosDos"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
-					{t("Guardar los dos")}
+					{t("Keep both")}
 				</ToggleGroupItem>
 				<ToggleGroupItem
 					value="cancelar"
 					className={cn("h-auto min-h-7 justify-start px-2 py-1 text-xs", mobile && "w-full")}
 				>
-					{t("Cancelar")}
+					{t("Cancel")}
 				</ToggleGroupItem>
 			</ToggleGroup>
 			{resolution === "reemplazar" && (
 				<p className="text-[11px] leading-snug text-muted-foreground">
 					{t(
-						"Se queda tu deck con sus etiquetas, favorito, notas, idioma y partidas; toma las cartas, las listas para jugar y la portada del que llega.",
+						"Your deck stays with its tags, favorite, notes, language and games; it takes the cards, the play lists and the cover from the incoming one.",
 					)}
 				</p>
 			)}
 			{resolution === "reemplazar" && deck.deck.optimizado && (
 				<p className="text-[11px] leading-snug text-amber-500">
 					{t(
-						"Este deck llega comprimido: si reemplazas el tuyo, puedes perder sus imágenes originales. Para conservarlas, elige «Guardar los dos» o pide que te lo envíen en «Calidad original».",
+						"This deck arrives compressed: if you replace yours, you may lose its original images. To keep them, choose “Keep both” or ask for it in “Original quality”.",
 					)}
 				</p>
 			)}
 			{!resolution && (
 				<p className="text-[11px] leading-snug text-muted-foreground">
-					{t("Elige una opción, o «No» para dejarlo.")}
+					{t("Choose an option, or “No” to skip it.")}
 				</p>
 			)}
 		</div>

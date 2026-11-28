@@ -266,7 +266,7 @@ export function DesignPreview({
 
 	const faces = design?.faces.length ?? 0;
 	const faceName = (i: number) =>
-		printedFaces > 1 ? t("Cara {n}", { n: i + 1 }) : t("Parte {n}", { n: i + 1 });
+		printedFaces > 1 ? t("Face {n}", { n: i + 1 }) : t("Part {n}", { n: i + 1 });
 	return (
 		<div className="flex h-full flex-col" data-tutorial="disenar-vista">
 			{!compact && (
@@ -275,7 +275,7 @@ export function DesignPreview({
 						valor={lang}
 						onCambio={setLang}
 						ancho="w-40"
-						ariaLabel={t("Idioma de las cartas diseñadas")}
+						ariaLabel={t("Language of designed cards")}
 					/>
 					{faces > 1 && (
 						<ToggleGroup
@@ -293,7 +293,7 @@ export function DesignPreview({
 					)}
 					<label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
 						<Switch checked={showSafeArea} onCheckedChange={setShowSafeArea} />
-						{t("Margen de seguridad")}
+						{t("Safe area")}
 					</label>
 				</div>
 			)}
@@ -312,7 +312,7 @@ export function DesignPreview({
 								valor={lang}
 								onCambio={setLang}
 								ancho="w-10 justify-center px-1 [&>svg:last-child]:hidden"
-								ariaLabel={t("Idioma de las cartas diseñadas")}
+								ariaLabel={t("Language of designed cards")}
 								soloBandera
 							/>
 							{faces > 1 &&
@@ -333,7 +333,7 @@ export function DesignPreview({
 							<Button
 								size="icon-sm"
 								variant={showSafeArea ? "secondary" : "ghost"}
-								aria-label={t("Margen de seguridad")}
+								aria-label={t("Safe area")}
 								aria-pressed={showSafeArea}
 								onClick={() => setShowSafeArea((v) => !v)}
 							>
@@ -374,7 +374,7 @@ export function DesignPreview({
 								/>
 							) : (
 								<span className="px-6 text-center text-xs text-muted-foreground">
-									{t("Elige una carta de la lista para diseñarla.")}
+									{t("Pick a card from the list to design it.")}
 								</span>
 							)}
 						</div>
@@ -402,9 +402,7 @@ export function DesignPreview({
 						/>
 					)}
 					{hasArt && shown && !isTouch && (
-						<WithTooltip
-							content={t("Arrastra para mover la ilustración; la rueda la acerca o aleja.")}
-						>
+						<WithTooltip content={t("Drag to move the illustration; the wheel zooms in or out.")}>
 							<span className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-muted-foreground">
 								<Icon icon="lucide:move" className="size-3.5" />
 							</span>
@@ -415,7 +413,7 @@ export function DesignPreview({
 				{hasArt && shown && isTouch && (
 					<TouchHelp className="absolute right-2 bottom-2 [[data-tactil]_&]:size-10 bg-background/80">
 						{t(
-							"Arrastra con un dedo para mover la ilustración; con dos dedos la acercas o la alejas.",
+							"Drag with one finger to move the illustration; with two fingers you zoom in or out.",
 						)}
 					</TouchHelp>
 				)}

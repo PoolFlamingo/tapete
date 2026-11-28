@@ -19,9 +19,9 @@ import { useJob } from "@/stores/job-store";
 import { useUi } from "@/stores/ui-store";
 
 const PHASES: Record<ExportPhase, string> = {
-	prepare: markForTranslation("Preparando imágenes…"),
-	compose: markForTranslation("Componiendo páginas…"),
-	write: markForTranslation("Escribiendo el PDF…"),
+	prepare: markForTranslation("Preparing images…"),
+	compose: markForTranslation("Composing pages…"),
+	write: markForTranslation("Writing the PDF…"),
 };
 
 /** Por encima de esto se avisa antes de exportar. */
@@ -46,7 +46,7 @@ export function megabytes(b: number) {
  */
 export function safeName(name: string, ext: string) {
 	const base =
-		visibleName(name, standaloneTranslation("Deck sin título"))
+		visibleName(name, standaloneTranslation("Untitled deck"))
 			.replace(/[\\/:*?"<>|]+/g, " ")
 			.trim() || "deck";
 	return `${base}.${ext}`;
@@ -70,12 +70,12 @@ export async function askDestination(t: T): Promise<string | null> {
 	if (!deck) return null;
 	if ((await isMobile()) && (await willBeSplit(deck))) {
 		return saveForExport(
-			{ title: t("Exportar PDF"), filters: [{ name: "ZIP", extensions: ["zip"] }] },
+			{ title: t("Export PDF"), filters: [{ name: "ZIP", extensions: ["zip"] }] },
 			safeName(deck.name, "zip"),
 		);
 	}
 	return saveForExport(
-		{ title: t("Exportar PDF"), filters: [{ name: "PDF", extensions: ["pdf"] }] },
+		{ title: t("Export PDF"), filters: [{ name: "PDF", extensions: ["pdf"] }] },
 		safeName(deck.name, "pdf"),
 	);
 }
@@ -124,7 +124,7 @@ export async function exportTo(
 		const d = await end;
 		if (d.error) {
 			if (d.error.code === "Cancelled") {
-				useUi.getState().anunciar(t("Exportación cancelada"));
+				useUi.getState().anunciar(t("Export cancelled"));
 				return null;
 			}
 			throw d.error;
@@ -176,7 +176,7 @@ export async function sharePdf(t: T): Promise<void> {
 	// Con poca memoria, como al exportar: mejor avisar que dejar que el sistema cierre la app.
 	const estimate = await call("export_estimate", { deck });
 	if (estimate.lowMemory) {
-		toast.warning(t("A tu equipo le queda poca memoria libre para esto: la app podría cerrarse."));
+		toast.warning(t("Your device is low on free memory for this: the app might close."));
 		return;
 	}
 	const split = estimate.files > 1;
@@ -190,8 +190,8 @@ export async function sharePdf(t: T): Promise<void> {
 async function notifyDone(r: ExportResult, t: T) {
 	const text =
 		r.paths.length > 1
-			? t("PDF guardado en {f} ficheros ({n} páginas)", { f: r.paths.length, n: r.pages })
-			: t("PDF guardado ({n} páginas)", { n: r.pages });
+			? t("PDF saved in {f} files ({n} pages)", { f: r.paths.length, n: r.pages })
+			: t("PDF saved ({n} pages)", { n: r.pages });
 	useUi.getState().anunciar(text);
 	const path = r.paths[0];
 	if (await isMobile()) {
@@ -200,16 +200,16 @@ async function notifyDone(r: ExportResult, t: T) {
 		toast.success(text, {
 			description: megabytes(r.bytes),
 			duration: 12000,
-			action: { label: t("Compartir"), onClick: () => void call("file_share", { path: path }) },
+			action: { label: t("Share"), onClick: () => void call("file_share", { path: path }) },
 		});
 		return;
 	}
 	toast.success(text, {
 		description: `${megabytes(r.bytes)} · ${path}`,
 		duration: 12000,
-		action: { label: t("Abrir"), onClick: () => void call("export_open", { path: path }) },
+		action: { label: t("Open"), onClick: () => void call("export_open", { path: path }) },
 		cancel: {
-			label: t("Mostrar en carpeta"),
+			label: t("Show in folder"),
 			onClick: () => void call("export_reveal", { path: path }),
 		},
 	});
@@ -220,29 +220,29 @@ export async function exportCalibration(t: T) {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
 	const destination = await saveForExport(
-		{ title: t("Hoja de calibración"), filters: [{ name: "PDF", extensions: ["pdf"] }] },
-		safeName(t("calibracion-duplex"), "pdf"),
+		{ title: t("Calibration sheet"), filters: [{ name: "PDF", extensions: ["pdf"] }] },
+		safeName(t("duplex-calibration"), "pdf"),
 	);
 	if (!destination) return;
 	const path = await call("export_calibration", {
 		settings: deck.settings,
 		path: destination,
 		texts: {
-			title: t("Hoja de calibración dúplex"),
+			title: t("Duplex calibration sheet"),
 			instructions: [
-				t("1. Imprime esta hoja a doble cara con los mismos ajustes que usarás para el deck."),
+				t("1. Print this sheet double-sided with the same settings you'll use for the deck."),
 				t(
-					"2. Mira la hoja a contraluz: cada cruz roja del reverso debería caer en el centro de su casilla.",
+					"2. Hold the sheet up to the light: each red cross on the back should land in the centre of its slot.",
 				),
-				t("3. Mide con la regla cuánto se desvía cada fila (derecha y abajo, en positivo)."),
-				t("4. En «Alinear filas», pulsa «Corregir con lo medido» y teclea esas medidas."),
+				t("3. Use the ruler to measure how far each row is off (right and down are positive)."),
+				t("4. In “Align rows”, click “Correct with measurements” and type them in."),
 			],
 		},
 	});
-	useUi.getState().anunciar(t("Hoja de calibración guardada"));
-	toast.success(t("Hoja de calibración guardada"), {
+	useUi.getState().anunciar(t("Calibration sheet saved"));
+	toast.success(t("Calibration sheet saved"), {
 		action: (await isMobile())
-			? { label: t("Compartir"), onClick: () => void call("file_share", { path: path }) }
-			: { label: t("Abrir"), onClick: () => void call("export_open", { path: path }) },
+			? { label: t("Share"), onClick: () => void call("file_share", { path: path }) }
+			: { label: t("Open"), onClick: () => void call("export_open", { path: path }) },
 	});
 }

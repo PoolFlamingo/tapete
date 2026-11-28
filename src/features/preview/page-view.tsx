@@ -64,13 +64,13 @@ export const PageView = memo(function PageView({
 				className="flex items-center justify-between gap-2.5 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase"
 				style={{ width: page.widthMm * e }}
 			>
-				<span>{t("Página {n} de {total}", { n: cardNumber, total })}</span>
-				<WithTooltip content={t("Eliminar las cartas de esta página")}>
+				<span>{t("Page {n} of {total}", { n: cardNumber, total })}</span>
+				<WithTooltip content={t("Delete the cards on this page")}>
 					<Button
 						size="icon-xs"
 						variant="ghost"
 						onClick={() => onDelete(page)}
-						aria-label={t("Eliminar las cartas de esta página")}
+						aria-label={t("Delete the cards on this page")}
 					>
 						<Icon icon="lucide:trash-2" />
 					</Button>
@@ -147,12 +147,12 @@ function EmptyCell({
 		>
 			<button
 				type="button"
-				aria-label={t("Añadir carta")}
+				aria-label={t("Add card")}
 				onClick={() => useUi.getState().abrir({ tipo: "anadir" })}
 				className="flex size-full flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider text-black/40 uppercase hover:bg-black/5 hover:text-black/70"
 			>
 				<Icon icon="lucide:plus" className="size-5" />
-				{first && t("Añadir carta")}
+				{first && t("Add card")}
 			</button>
 		</div>
 	);

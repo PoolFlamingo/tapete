@@ -62,10 +62,10 @@ export function FpsWatcher() {
 		const m = useUi.getState().mesa;
 		if (m.calidad === 146 && !m.sombras && !m.efecto3d && m.reducirAnimaciones) return;
 		notified.current = true;
-		toast(t("La mesa va lenta en este equipo."), {
+		toast(t("The table is running slowly on this computer."), {
 			duration: 15_000,
 			action: {
-				label: t("Bajar la calidad"),
+				label: t("Lower the quality"),
 				onClick: () => useUi.getState().setMesa(PERFORMANCE_MODE),
 			},
 		});

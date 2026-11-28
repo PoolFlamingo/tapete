@@ -36,12 +36,12 @@ type ListViewColumn = ListColumn & {
 
 /** Las columnas de la lista. `orden`: por dónde ordena pulsar su cabecera. */
 const COLUMNS: ListViewColumn[] = [
-	{ id: "nombre", titulo: markForTranslation("Nombre"), px: 240, orden: "nombre", movil: true },
-	{ id: "colores", titulo: markForTranslation("Colores"), px: 96, orden: "colores" },
-	{ id: "clase", titulo: markForTranslation("Clase"), px: 104, quitar: 5 },
+	{ id: "nombre", titulo: markForTranslation("Name"), px: 240, orden: "nombre", movil: true },
+	{ id: "colores", titulo: markForTranslation("Colours"), px: 96, orden: "colores" },
+	{ id: "clase", titulo: markForTranslation("Class"), px: 104, quitar: 5 },
 	{
 		id: "cartas",
-		titulo: markForTranslation("Cartas"),
+		titulo: markForTranslation("Cards"),
 		px: 64,
 		orden: "cartas",
 		derecha: true,
@@ -49,7 +49,7 @@ const COLUMNS: ListViewColumn[] = [
 	},
 	{
 		id: "coste",
-		titulo: markForTranslation("Coste medio"),
+		titulo: markForTranslation("Average cost"),
 		px: 96,
 		orden: "coste",
 		derecha: true,
@@ -57,16 +57,16 @@ const COLUMNS: ListViewColumn[] = [
 	},
 	{
 		id: "precio",
-		titulo: markForTranslation("Precio"),
+		titulo: markForTranslation("Price"),
 		px: 80,
 		orden: "precio",
 		derecha: true,
 		quitar: 6,
 	},
-	{ id: "idioma", titulo: markForTranslation("Idioma"), px: 120, quitar: 2 },
-	{ id: "propias", titulo: markForTranslation("Propias"), px: 64, quitar: 1 },
-	{ id: "modificado", titulo: markForTranslation("Modificado"), px: 112, orden: "modificado" },
-	{ id: "abierto", titulo: markForTranslation("Abierto"), px: 112, orden: "abierto", quitar: 3 },
+	{ id: "idioma", titulo: markForTranslation("Language"), px: 120, quitar: 2 },
+	{ id: "propias", titulo: markForTranslation("Custom##own cards"), px: 64, quitar: 1 },
+	{ id: "modificado", titulo: markForTranslation("Modified"), px: 112, orden: "modificado" },
+	{ id: "abierto", titulo: markForTranslation("Opened"), px: 112, orden: "abierto", quitar: 3 },
 ];
 
 export function ListView({ decks }: { decks: DeckSummary[] }) {
@@ -128,7 +128,7 @@ function ListHeader({
 							!all,
 						)
 					}
-					aria-label={t("Seleccionar todos")}
+					aria-label={t("Select all")}
 				/>
 			)}
 			<span />
@@ -243,7 +243,7 @@ function GameRow({
 					<span className="truncate">
 						{t(DECK_KINDS[det.kind])}
 						{det.bracket !== null && (
-							<WithTooltip content={t("Bracket mínimo que permiten las cartas")}>
+							<WithTooltip content={t("Lowest bracket the cards allow")}>
 								<span className="ml-1 text-muted-foreground">B{det.bracket}</span>
 							</WithTooltip>
 						)}
@@ -257,7 +257,7 @@ function GameRow({
 						<span>{det ? det.deckSize : d.cardCount}</span>
 						{det && det.tokens > 0 && (
 							<span className="text-[10px] text-muted-foreground">
-								{t("+{n} fichas", { n: det.tokens })}
+								{t("+{n} tokens", { n: det.tokens })}
 							</span>
 						)}
 					</div>
@@ -306,7 +306,7 @@ function GameRow({
 							e.preventDefault();
 							sel.alternar(d.id, e);
 						}}
-						aria-label={t("Seleccionar")}
+						aria-label={t("Select")}
 					/>
 				)}
 				<button
@@ -332,7 +332,7 @@ function GameRow({
 					</div>
 				))}
 				<DeckMenuButton deck={d}>
-					<Button size="icon-xs" variant="ghost" aria-label={t("Más acciones")}>
+					<Button size="icon-xs" variant="ghost" aria-label={t("More actions")}>
 						<Icon icon="lucide:more-horizontal" />
 					</Button>
 				</DeckMenuButton>
@@ -360,7 +360,7 @@ function Price({ det }: { det: DeckDetails }) {
 				? money(det.priceUsd, "USD")
 				: "—";
 	return det.unknown > 0 && text !== "—" ? (
-		<WithTooltip content={t("Sin contar {n} cartas sin datos de Scryfall", { n: det.unknown })}>
+		<WithTooltip content={t("Not counting {n} cards without Scryfall data", { n: det.unknown })}>
 			<span>≈ {text}</span>
 		</WithTooltip>
 	) : (
@@ -378,9 +378,9 @@ function CustomCount({ det }: { det: DeckDetails }) {
 			content={
 				<div className="flex flex-col gap-0.5">
 					<span>
-						{t("Imágenes propias: {n} ({v} vinculadas)", { n: det.custom, v: det.customLinked })}
+						{t("Custom images: {n} ({v} linked)", { n: det.custom, v: det.customLinked })}
 					</span>
-					<span>{t("Diseñadas: {n} ({l} listas)", { n: det.designed, l: det.designedReady })}</span>
+					<span>{t("Designed: {n} ({l} ready)", { n: det.designed, l: det.designedReady })}</span>
 				</div>
 			}
 		>

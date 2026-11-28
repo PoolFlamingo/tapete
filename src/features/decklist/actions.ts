@@ -20,10 +20,10 @@ import { useUi } from "@/stores/ui-store";
 export type T = (es: string, vars?: Record<string, string | number>) => string;
 
 const PHASES: Record<ResolvePhase, string> = {
-	lookup: markForTranslation("Buscando cartas…"),
-	language: markForTranslation("Buscando el idioma…"),
-	tokens: markForTranslation("Buscando tokens…"),
-	images: markForTranslation("Descargando imágenes…"),
+	lookup: markForTranslation("Looking up cards…"),
+	language: markForTranslation("Finding the language…"),
+	tokens: markForTranslation("Finding tokens…"),
+	images: markForTranslation("Downloading images…"),
 };
 
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp"];
@@ -79,7 +79,7 @@ function warnUnresolved(r: ResolveResult, t: T): string | null {
 		.map((u) => u.name)
 		.join(", ");
 	const more = r.unresolved.length > 5 ? ` (+${r.unresolved.length - 5})` : "";
-	return t("Sin encontrar: {nombres}", { nombres: names + more });
+	return t("Not found: {nombres}", { nombres: names + more });
 }
 
 /**
@@ -93,12 +93,12 @@ export async function loadList(
 ): Promise<string | null> {
 	const list = await call("parse_decklist", { text: text });
 	if (list.cardCount === 0) {
-		useUi.getState().anunciar(t("La lista no tiene cartas"));
+		useUi.getState().anunciar(t("The list has no cards"));
 		return null;
 	}
 	const r = await resolveDecklist(list, t);
 	if (!r) {
-		useUi.getState().anunciar(t("Cancelado: no se ha cambiado nada"));
+		useUi.getState().anunciar(t("Cancelled: nothing was changed"));
 		return null;
 	}
 	const deck = useDeck.getState();
@@ -112,8 +112,8 @@ export async function loadList(
 		.getState()
 		.anunciar(
 			mode === "reemplazar"
-				? t("{n} cartas cargadas", { n: r.cards.length })
-				: t("{n} cartas añadidas", { n: r.cards.length }),
+				? t("{n} cards loaded", { n: r.cards.length })
+				: t("{n} cards added", { n: r.cards.length }),
 		);
 	return warnUnresolved(r, t);
 }
@@ -124,7 +124,7 @@ export async function reapplyLanguage(t: T): Promise<string | null> {
 	if (!deck) return null;
 	const { lista: list, ids } = listToReapply(deck.cards);
 	if (ids.length === 0) {
-		useUi.getState().anunciar(t("No hay cartas de Scryfall sin fijar"));
+		useUi.getState().anunciar(t("There are no unlocked Scryfall cards"));
 		return null;
 	}
 	const r = await resolveDecklist(list, t, { addTokens: false });
@@ -137,7 +137,7 @@ export async function reapplyLanguage(t: T): Promise<string | null> {
 			r.unresolved.map((u) => u.lineNo),
 		),
 	);
-	useUi.getState().anunciar(t("Idioma reaplicado a {n} cartas", { n: r.cards.length }));
+	useUi.getState().anunciar(t("Language reapplied to {n} cards", { n: r.cards.length }));
 	return warnUnresolved(r, t);
 }
 
@@ -146,8 +146,8 @@ export async function chooseImages(t: T, multiple = true) {
 	const paths = await openForImport({
 		multiple: multiple,
 		directory: false,
-		title: t("Elegir imágenes"),
-		filters: [{ name: t("Imágenes"), extensions: IMAGE_EXTENSIONS }],
+		title: t("Choose images"),
+		filters: [{ name: t("Images"), extensions: IMAGE_EXTENSIONS }],
 	});
 	if (!paths || paths.length === 0) return null;
 	const images = await call("blob_import_files", { paths: paths });
@@ -160,7 +160,7 @@ export async function addCustomImages(paths: string[], t: T, en?: number) {
 	const images = await call("blob_import_files", { paths: paths });
 	const fresh: DeckCard[] = images.map((img, i) => customCard(img, nameFromFile(paths[i])));
 	useDeck.getState().setCartas((c) => insertCards(c, fresh, en));
-	useUi.getState().anunciar(t("{n} imágenes propias añadidas", { n: fresh.length }));
+	useUi.getState().anunciar(t("{n} custom images added", { n: fresh.length }));
 }
 
 export async function uploadCustomCards(t: T) {
@@ -168,7 +168,7 @@ export async function uploadCustomCards(t: T) {
 	if (!r) return;
 	const fresh = r.imagenes.map((img, i) => customCard(img, nameFromFile(r.rutas[i])));
 	useDeck.getState().setCartas((c) => insertCards(c, fresh));
-	useUi.getState().anunciar(t("{n} imágenes propias añadidas", { n: fresh.length }));
+	useUi.getState().anunciar(t("{n} custom images added", { n: fresh.length }));
 }
 
 /** «Subir reversos»: el primero pasa a ser el reverso por defecto del deck. */
@@ -177,11 +177,11 @@ export async function uploadCardBack(t: T) {
 	const img = r?.imagenes[0];
 	if (!img) return;
 	useDeck.getState().aplicar(() => ({ defaultBack: img }));
-	useUi.getState().anunciar(t("Reverso del deck cambiado"));
+	useUi.getState().anunciar(t("Deck back changed"));
 }
 
 export async function genericCardBack(t: T) {
 	const img = await call("blob_generic_back", {});
 	useDeck.getState().aplicar(() => ({ defaultBack: img }));
-	useUi.getState().anunciar(t("Reverso genérico restablecido"));
+	useUi.getState().anunciar(t("Generic back restored"));
 }

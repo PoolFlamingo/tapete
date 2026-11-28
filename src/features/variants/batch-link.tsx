@@ -67,9 +67,9 @@ type Phase = "elegir" | "leyendo" | "revisar" | "aplicando";
 const NONE = "__ninguna";
 
 const CONFIDENCE: Record<Confidence, { texto: string; clase: string }> = {
-	exact: { texto: markForTranslation("Exacta"), clase: "bg-green-600/90 text-white" },
+	exact: { texto: markForTranslation("Exact"), clase: "bg-green-600/90 text-white" },
 	probable: { texto: markForTranslation("Probable"), clase: "bg-amber-500/90 text-black" },
-	none: { texto: markForTranslation("Sin propuesta"), clase: "bg-muted text-muted-foreground" },
+	none: { texto: markForTranslation("No match"), clase: "bg-muted text-muted-foreground" },
 };
 
 /** «~45 s», «~3 min». */
@@ -78,8 +78,8 @@ function remainingTime(
 	t: (es: string, v?: Record<string, string | number>) => string,
 ) {
 	if (!Number.isFinite(seconds) || seconds <= 0) return "";
-	if (seconds < 60) return t("quedan ~{n} s", { n: Math.max(1, Math.round(seconds)) });
-	return t("quedan ~{n} min", { n: Math.round(seconds / 60) });
+	if (seconds < 60) return t("~{n} s left", { n: Math.max(1, Math.round(seconds)) });
+	return t("~{n} min left", { n: Math.round(seconds / 60) });
 }
 
 function Content({
@@ -179,7 +179,7 @@ function Content({
 				completed++;
 				setProgress({ hechas: completed, total: toLink.length });
 			}
-			useUi.getState().anunciar(t("{n} cartas propias vinculadas", { n: completed }));
+			useUi.getState().anunciar(t("{n} custom cards linked", { n: completed }));
 			useUi.getState().abrir(null);
 		} catch (e) {
 			toast.error(message(e));
@@ -211,13 +211,13 @@ function Content({
 			cambiosSinGuardar={phase === "revisar" && rows.length > 0}
 		>
 			<DialogHeader>
-				<DialogTitle>{t("Vincular en bloque")}</DialogTitle>
+				<DialogTitle>{t("Bulk link")}</DialogTitle>
 				<DialogDescription>
 					{inSelection
-						? t("{n} imágenes propias distintas entre las cartas seleccionadas.", {
+						? t("{n} distinct custom images among the selected cards.", {
 								n: customCards.length,
 							})
-						: t("{n} imágenes propias distintas en el deck.", { n: customCards.length })}
+						: t("{n} distinct custom images in the deck.", { n: customCards.length })}
 				</DialogDescription>
 			</DialogHeader>
 
@@ -233,41 +233,43 @@ function Content({
 							className="self-start"
 						>
 							<ToggleGroupItem value="deck" className="h-7 px-2.5 text-[11px]">
-								{t("Todo el deck ({n})", { n: fromDeck.length })}
+								{t("Whole deck ({n})", { n: fromDeck.length })}
 							</ToggleGroupItem>
 							<ToggleGroupItem value="seleccion" className="h-7 px-2.5 text-[11px]">
-								{t("Solo las seleccionadas ({n})", { n: fromSelection.length })}
+								{t("Selected only ({n})", { n: fromSelection.length })}
 							</ToggleGroupItem>
 						</ToggleGroup>
 					)}
-					<p className="text-xs font-medium">{t("¿Qué cartas quieres leer?")}</p>
+					<p className="text-xs font-medium">{t("Which cards do you want to read?")}</p>
 					<div className="grid gap-2 sm:grid-cols-2">
 						<Choice
 							activa={scope === "faltan"}
 							onClick={() => setScope("faltan")}
-							titulo={t("Solo las que faltan")}
-							detalle={t("{n} sin vincular", { n: missing.length })}
+							titulo={t("Only the missing ones")}
+							detalle={t("{n} not linked", { n: missing.length })}
 							deshabilitada={missing.length === 0}
 						/>
 						<Choice
 							activa={scope === "todas"}
 							onClick={() => setScope("todas")}
-							titulo={t("Todas otra vez")}
-							detalle={t("{n} imágenes, también las ya vinculadas", { n: customCards.length })}
+							titulo={t("All of them again")}
+							detalle={t("{n} images, including the ones already linked", {
+								n: customCards.length,
+							})}
 							deshabilitada={customCards.length === 0}
 						/>
 					</div>
 					<label className="flex items-center gap-2 text-xs">
 						<Checkbox checked={ocr} onCheckedChange={(v) => setOcr(v === true)} />
 						<Icon icon="lucide:scan-text" className="size-3.5" />
-						{t("Leer la carta entera con OCR (más fiable, unos 2 s por carta)")}
+						{t("Read the whole card with OCR (more reliable, about 2 s per card)")}
 					</label>
 					<p className="text-[11px] text-muted-foreground">
 						{ocr
 							? t(
-									"Sin OCR solo se usa el nombre del fichero. La primera vez, el OCR descarga sus modelos (unos 12 MB).",
+									"Without OCR only the file name is used. The first time, OCR downloads its models (about 12 MB).",
 								)
-							: t("Sin OCR solo se usa el nombre del fichero: va rápido, pero acierta menos.")}
+							: t("Without OCR only the file name is used: it's fast, but less accurate.")}
 					</p>
 				</div>
 			)}
@@ -278,8 +280,8 @@ function Content({
 						<Icon icon="lucide:loader-2" className="size-3.5 animate-spin text-primary" />
 						<span className="flex-1">
 							{phase === "leyendo"
-								? t("Leyendo {h} de {n}", { h: progress.hechas, n: progress.total })
-								: t("Vinculando {h} de {n}", { h: progress.hechas, n: progress.total })}
+								? t("Reading {h} of {n}", { h: progress.hechas, n: progress.total })
+								: t("Linking {h} of {n}", { h: progress.hechas, n: progress.total })}
 						</span>
 						{phase === "leyendo" && (
 							<span className="font-mono text-[11px] text-muted-foreground">
@@ -297,13 +299,13 @@ function Content({
 			{(phase === "revisar" || (phase === "leyendo" && rows.length > 0)) && (
 				<div className="flex flex-wrap items-center gap-2.5 text-[11px]">
 					<span className="rounded bg-green-600/15 px-1.5 py-0.5">
-						{t("Exactas: {n}", { n: countOf("exact") })}
+						{t("Exact: {n}", { n: countOf("exact") })}
 					</span>
 					<span className="rounded bg-amber-500/15 px-1.5 py-0.5">
-						{t("Probables: {n}", { n: countOf("probable") })}
+						{t("Probable: {n}", { n: countOf("probable") })}
 					</span>
 					<span className="rounded bg-muted px-1.5 py-0.5">
-						{t("Sin propuesta: {n}", {
+						{t("No match: {n}", {
 							n: countOf("none") + rows.filter((f) => !f.resultado).length,
 						})}
 					</span>
@@ -316,10 +318,10 @@ function Content({
 						onValueChange={(v) => (v === "todas" || v === "revisar") && setFilter(v)}
 					>
 						<ToggleGroupItem value="todas" className="h-6 px-2 text-[11px]">
-							{t("Todas")}
+							{t("All")}
 						</ToggleGroupItem>
 						<ToggleGroupItem value="revisar" className="h-6 px-2 text-[11px]">
-							{t("Sin marcar")}
+							{t("Unchecked")}
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</div>
@@ -347,25 +349,25 @@ function Content({
 				{phase === "elegir" && (
 					<Button size="sm" onClick={begin} disabled={chosenCards.length === 0}>
 						<Icon icon="lucide:scan-text" />
-						{t("Empezar ({n})", { n: chosenCards.length })}
+						{t("Start ({n})", { n: chosenCards.length })}
 					</Button>
 				)}
 				{phase === "leyendo" && (
 					<Button size="sm" variant="outline" onClick={cancelReading}>
 						<Icon icon="lucide:x" />
-						{t("Parar y revisar lo leído")}
+						{t("Stop and review what was read")}
 					</Button>
 				)}
 				{phase === "revisar" && (
 					<Button size="sm" onClick={apply} disabled={toLink.length === 0}>
 						<Icon icon="lucide:link-2" />
-						{t("Vincular {n}", { n: toLink.length })}
+						{t("Link {n}", { n: toLink.length })}
 					</Button>
 				)}
 				{phase === "aplicando" && (
 					<Button size="sm" variant="outline" onClick={() => (stop.current = true)}>
 						<Icon icon="lucide:x" />
-						{t("Parar")}
+						{t("Stop")}
 					</Button>
 				)}
 			</DialogFooter>
@@ -427,7 +429,7 @@ const LinkRowItem = memo(function LinkRowItem({
 	const confidence = r?.confidence ?? "none";
 	const chosen = r?.candidates.find((c) => c.id === row.elegida) ?? null;
 	const options: SelectOption<string>[] = [
-		{ valor: NONE, etiqueta: t("No vincular") },
+		{ valor: NONE, etiqueta: t("Don't link") },
 		...(r?.candidates ?? []).map((c) => ({
 			valor: c.id,
 			etiqueta: `${c.printedName ?? c.name} · ${c.set.toUpperCase()} ${c.collectorNumber}${c.lang !== "en" ? ` · ${c.lang}` : ""}`,
@@ -444,9 +446,9 @@ const LinkRowItem = memo(function LinkRowItem({
 				checked={row.marcada}
 				disabled={blocked || !row.elegida}
 				onCheckedChange={(v) => onUpdate({ marcada: v === true })}
-				aria-label={t("Vincular esta")}
+				aria-label={t("Link this one")}
 			/>
-			<button type="button" className={thumbnail} onClick={enlarge} aria-label={t("Ver en grande")}>
+			<button type="button" className={thumbnail} onClick={enlarge} aria-label={t("View large")}>
 				{visible && card.front && settings && (
 					<img
 						src={thumbnailUrl(
@@ -472,7 +474,7 @@ const LinkRowItem = memo(function LinkRowItem({
 							)
 						}
 						ancho="w-full max-w-md"
-						ariaLabel={t("Carta de Scryfall")}
+						ariaLabel={t("Scryfall card")}
 					/>
 					<span
 						className={cn(
@@ -484,7 +486,7 @@ const LinkRowItem = memo(function LinkRowItem({
 					</span>
 				</div>
 			</div>
-			<button type="button" className={thumbnail} onClick={enlarge} aria-label={t("Ver en grande")}>
+			<button type="button" className={thumbnail} onClick={enlarge} aria-label={t("View large")}>
 				{visible && chosen?.thumb && (
 					<img
 						src={searchUrl(chosen.thumb)}

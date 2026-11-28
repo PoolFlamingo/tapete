@@ -44,10 +44,10 @@ export function CardList({
 	const lang = settings?.designLang ?? "es";
 	const [filter, setFilter] = useState("");
 	const label: Record<DesignState, string> = {
-		sinVincular: t("Sin vincular"),
-		sinDiseno: t("Sin diseño"),
-		borrador: t("Borrador"),
-		listo: t("Listo"),
+		sinVincular: t("Not linked"),
+		sinDiseno: t("No design"),
+		borrador: t("Draft"),
+		listo: t("Ready"),
 	};
 	const visibleItems = useMemo(() => {
 		const f = filter.trim().toLowerCase();
@@ -72,12 +72,12 @@ export function CardList({
 				<Input
 					value={filter}
 					onChange={(e) => setFilter(e.target.value)}
-					placeholder={t("Buscar carta…")}
+					placeholder={t("Search card…")}
 					className="h-8 pl-7 text-xs"
 				/>
 			</div>
 			<p className="text-[11px] text-muted-foreground">
-				{t("{hechas} de {total} listas", { hechas: completed, total: groups.length })}
+				{t("{hechas} of {total} ready", { hechas: completed, total: groups.length })}
 			</p>
 			<ScrollArea className="min-h-0 flex-1">
 				<ul className="flex flex-col gap-1 p-1 pr-2.5">
@@ -85,7 +85,7 @@ export function CardList({
 						const c = g.cartas[0];
 						if (!c) return null;
 						const state = stateOf(g);
-						const name = nameOf(g, lang, t("Carta sin nombre"));
+						const name = nameOf(g, lang, t("Unnamed card"));
 						const row = (
 							<button
 								type="button"
@@ -136,10 +136,10 @@ export function CardList({
 						);
 						const unlinked = isTouch
 							? t(
-									"Vincúlala primero con su carta de Scryfall (mantén pulsada la carta en el deck → «Vincular con una carta…»).",
+									"Link it first to its Scryfall card (press and hold the card in the deck → “Link to a card…”).",
 								)
 							: t(
-									"Vincúlala primero con su carta de Scryfall (clic derecho en el deck → «Vincular con una carta…»).",
+									"Link it to its Scryfall card first (right-click in the deck → “Link to a card…”).",
 								);
 						return (
 							<li key={g.clave}>

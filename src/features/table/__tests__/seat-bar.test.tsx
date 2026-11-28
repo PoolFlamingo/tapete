@@ -104,14 +104,14 @@ describe("la barra de asientos del móvil", () => {
 	it("el ojo enseña su tablero sin terminar la flecha, para apuntar a una de sus cartas", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
-		const eye = stage.querySelector('[aria-label="Ver el tablero de Bea"]');
+		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
 		if (!eye) throw new Error("no está el ojo");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
 		expect(useScreen.getState().modo).not.toBeNull();
 		// El tablero que ya se ve no lo necesita.
-		expect(stage.querySelector('[aria-label="Ver el tablero de Ana"]')).toBeNull();
+		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
 	it("adjuntar solo admite cartas: tocar sigue cambiando de tablero", () => {
@@ -127,17 +127,17 @@ describe("la barra de asientos del móvil", () => {
 		try {
 			useUi.getState().setMesa({ reducirAnimaciones: false });
 			paint();
-			const collapse = stage.querySelector('[aria-label="Plegar la barra de jugadores"]');
+			const collapse = stage.querySelector('[aria-label="Fold the player bar"]');
 			if (!collapse) throw new Error("no está el botón de plegar");
 			press(collapse);
 			// Mientras sale siguen los dos: la barra encogiéndose y el botón creciendo.
 			expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(true);
-			expect(stage.querySelector('[aria-label="Enseñar los jugadores"]')).not.toBeNull();
+			expect(stage.querySelector('[aria-label="Show the players"]')).not.toBeNull();
 			act(() => vi.advanceTimersByTime(200));
 			expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
-			press(stage.querySelector('[aria-label="Enseñar los jugadores"]') as Element);
+			press(stage.querySelector('[aria-label="Show the players"]') as Element);
 			act(() => vi.advanceTimersByTime(200));
-			expect(stage.querySelector('[aria-label="Enseñar los jugadores"]')).toBeNull();
+			expect(stage.querySelector('[aria-label="Show the players"]')).toBeNull();
 		} finally {
 			vi.useRealTimers();
 		}
@@ -145,7 +145,7 @@ describe("la barra de asientos del móvil", () => {
 
 	it("plegada, se abre sola al empezar una flecha", () => {
 		paint();
-		const collapse = stage.querySelector('[aria-label="Plegar la barra de jugadores"]');
+		const collapse = stage.querySelector('[aria-label="Fold the player bar"]');
 		if (!collapse) throw new Error("no está el botón de plegar");
 		press(collapse);
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
@@ -154,7 +154,7 @@ describe("la barra de asientos del móvil", () => {
 		// Al terminar vuelve a como estaba.
 		act(() => useScreen.getState().setModo(null));
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
-		press(stage.querySelector('[aria-label="Enseñar los jugadores"]') as Element);
+		press(stage.querySelector('[aria-label="Show the players"]') as Element);
 	});
 
 	it("enseña cuántos ataques tiene cada jugador", () => {
@@ -172,7 +172,7 @@ describe("la barra de asientos del móvil", () => {
 			},
 		} as never);
 		paint();
-		expect(stage.querySelector('[aria-label="Ataques contra Bea: 1"]')).not.toBeNull();
-		expect(stage.querySelector('[aria-label^="Ataques contra Ana"]')).toBeNull();
+		expect(stage.querySelector('[aria-label="Attacks on Bea: 1"]')).not.toBeNull();
+		expect(stage.querySelector('[aria-label^="Attacks on Ana"]')).toBeNull();
 	});
 });

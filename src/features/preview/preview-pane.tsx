@@ -206,7 +206,9 @@ export function PreviewPane() {
 
 	const controls = (
 		<>
-			<WithTooltip content={t("Junta las copias, quita los huecos y deja las fijadas en su sitio")}>
+			<WithTooltip
+				content={t("Groups copies, removes empty slots and leaves locked cards in place")}
+			>
 				<Button
 					size="xs"
 					variant="outline"
@@ -214,7 +216,7 @@ export function PreviewPane() {
 					onClick={() => autoArrange(t).catch((e) => toast.error(message(e)))}
 				>
 					<Icon icon="lucide:wand-2" />
-					{t("Auto ordenar")}
+					{t("Auto arrange")}
 				</Button>
 			</WithTooltip>
 			<Toggle
@@ -225,7 +227,7 @@ export function PreviewPane() {
 				onPressedChange={(v) => useUi.getState().setInfoCarta(v)}
 			>
 				<Icon icon="lucide:info" className="size-3" />
-				{t("Info de carta")}
+				{t("Card info")}
 			</Toggle>
 			<Toggle
 				size="sm"
@@ -235,7 +237,7 @@ export function PreviewPane() {
 				onPressedChange={(v) => useUi.getState().setVerReversos(v)}
 			>
 				<Icon icon="lucide:square-stack" className="size-3" />
-				{t("Ver reversos")}
+				{t("Show backs")}
 			</Toggle>
 			<ToggleGroup
 				type="single"
@@ -248,17 +250,15 @@ export function PreviewPane() {
 				}
 			>
 				<ToggleGroupItem value="all" className="h-6 px-2 text-xs [[data-tactil]_&]:h-11">
-					{t("Todas")}
+					{t("All")}
 				</ToggleGroupItem>
-				<WithTooltip content={t("Quita las cartas de doble cara de las hojas y del PDF")}>
+				<WithTooltip content={t("Removes double-faced cards from the sheets and the PDF")}>
 					<ToggleGroupItem value="hideDfc" className="h-6 px-2 text-xs [[data-tactil]_&]:h-11">
-						{t("Ocultar DFC")}
+						{t("Hide DFC")}
 					</ToggleGroupItem>
 				</WithTooltip>
 			</ToggleGroup>
-			<WithTooltip
-				content={t("Curva, maná, funciones, probabilidades de robo, precios y legalidad")}
-			>
+			<WithTooltip content={t("Curve, mana, roles, draw odds, prices and legality")}>
 				<Button
 					size="xs"
 					variant="outline"
@@ -266,7 +266,7 @@ export function PreviewPane() {
 					onClick={() => useUi.getState().abrir({ tipo: "estadisticas" })}
 				>
 					<Icon icon="lucide:bar-chart-3" />
-					{t("Estadísticas")}
+					{t("Stats")}
 				</Button>
 			</WithTooltip>
 		</>
@@ -274,18 +274,18 @@ export function PreviewPane() {
 
 	const zoomControls = (
 		<>
-			<WithTooltip content={t("Alejar")}>
+			<WithTooltip content={t("Zoom out")}>
 				<Button
 					size="icon-xs"
 					variant="ghost"
 					onClick={() => setZoom(zoom - ZOOM_STEP)}
 					disabled={zoom <= ZOOM_MIN}
-					aria-label={t("Alejar")}
+					aria-label={t("Zoom out")}
 				>
 					<Icon icon="lucide:minus" />
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Ctrl + rueda del ratón para acercar o alejar")}>
+			<WithTooltip content={t("Ctrl + mouse wheel to zoom in or out")}>
 				<div>
 					<NumberField
 						valor={Math.round(zoom * 100)}
@@ -295,28 +295,28 @@ export function PreviewPane() {
 						paso={5}
 						sufijo="%"
 						ancho="w-[4.5rem]"
-						ariaLabel={t("Zoom de la vista previa")}
+						ariaLabel={t("Preview zoom")}
 					/>
 				</div>
 			</WithTooltip>
-			<WithTooltip content={t("Acercar")}>
+			<WithTooltip content={t("Zoom in")}>
 				<Button
 					size="icon-xs"
 					variant="ghost"
 					onClick={() => setZoom(zoom + ZOOM_STEP)}
 					disabled={zoom >= ZOOM_MAX}
-					aria-label={t("Acercar")}
+					aria-label={t("Zoom in")}
 				>
 					<Icon icon="lucide:plus" />
 				</Button>
 			</WithTooltip>
-			<WithTooltip content={t("Volver al 100 %")}>
+			<WithTooltip content={t("Back to 100%")}>
 				<Button
 					size="icon-xs"
 					variant="ghost"
 					onClick={() => setZoom(1)}
 					disabled={zoom === 1}
-					aria-label={t("Volver al 100 %")}
+					aria-label={t("Back to 100%")}
 				>
 					<Icon icon="lucide:rotate-ccw" />
 				</Button>
@@ -326,7 +326,7 @@ export function PreviewPane() {
 
 	const notices = plan?.warnings ?? [];
 	const paper = settings.landscape
-		? t("{papel} apaisado", { papel: settings.paper })
+		? t("{papel} landscape", { papel: settings.paper })
 		: settings.paper;
 
 	return (
@@ -339,29 +339,29 @@ export function PreviewPane() {
 				)}
 				data-tutorial="vista-barra"
 			>
-				<WithTooltip content={t("La vista es aproximada; el resultado exacto es el del PDF.")}>
+				<WithTooltip content={t("The preview is approximate; the PDF is the exact result.")}>
 					<span className="mr-1 flex items-center gap-1.5 text-xs font-medium max-[639px]:hidden">
 						<Icon icon="lucide:eye" className="size-3.5 text-muted-foreground" />
-						{t("Vista {papel}", { papel: paper })}
+						{t("{papel} preview", { papel: paper })}
 					</span>
 				</WithTooltip>
-				<WithTooltip content={t("Deshacer (Ctrl+Z)")}>
+				<WithTooltip content={t("Undo (Ctrl+Z)")}>
 					<Button
 						size={mobile ? "icon-sm" : "icon-xs"}
 						variant={mobile ? "ghost" : "outline"}
 						disabled={!canUndo}
-						aria-label={t("Deshacer")}
+						aria-label={t("Undo")}
 						onClick={() => useDeck.getState().deshacer()}
 					>
 						<Icon icon="lucide:undo-2" />
 					</Button>
 				</WithTooltip>
-				<WithTooltip content={t("Rehacer (Ctrl+Mayús+Z)")}>
+				<WithTooltip content={t("Redo (Ctrl+Shift+Z)")}>
 					<Button
 						size={mobile ? "icon-sm" : "icon-xs"}
 						variant={mobile ? "ghost" : "outline"}
 						disabled={!canRedo}
-						aria-label={t("Rehacer")}
+						aria-label={t("Redo")}
 						onClick={() => useDeck.getState().rehacer()}
 					>
 						<Icon icon="lucide:redo-2" />
@@ -372,7 +372,7 @@ export function PreviewPane() {
 						size="icon-sm"
 						variant="ghost"
 						onClick={() => setOptions(true)}
-						aria-label={t("Opciones de la vista")}
+						aria-label={t("View options")}
 					>
 						<Icon icon="lucide:sliders-horizontal" />
 					</Button>
@@ -383,7 +383,7 @@ export function PreviewPane() {
 					<div className="ml-auto flex items-center gap-1">
 						<Button size="sm" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
 							<Icon icon="lucide:plus" />
-							{t("Añadir carta")}
+							{t("Add card")}
 						</Button>
 					</div>
 				) : (
@@ -391,7 +391,7 @@ export function PreviewPane() {
 						{zoomControls}
 						<Button size="xs" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
 							<Icon icon="lucide:plus" />
-							{t("Añadir carta")}
+							{t("Add card")}
 						</Button>
 					</div>
 				)}
@@ -410,12 +410,14 @@ export function PreviewPane() {
 							<Icon icon="lucide:alert-triangle" className="size-3.5" />
 							{w.kind === "dfcWithoutBack"
 								? t(
-										"{n} cartas de doble cara sin dúplex: su otra cara no se imprime (activa «Pares DFC intercalados» o el dúplex).",
+										"{n} double-faced cards without duplex: their other face isn't printed (turn on “Interleaved DFC pairs” or duplex).",
 										{ n: w.count },
 									)
 								: w.kind === "bigCardsDoNotFit"
-									? t("{n} cartas grandes no caben en este papel y no se imprimen.", { n: w.count })
-									: t("{n} cartas sin reverso: el deck no tiene reverso por defecto.", {
+									? t("{n} large cards don't fit on this paper and won't be printed.", {
+											n: w.count,
+										})
+									: t("{n} cards without a back: the deck has no default back.", {
 											n: w.count,
 										})}
 						</span>
@@ -438,20 +440,20 @@ export function PreviewPane() {
 										<EmptyMedia variant="icon">
 											<Icon icon="lucide:layers" />
 										</EmptyMedia>
-										<EmptyTitle>{t("El deck está vacío")}</EmptyTitle>
+										<EmptyTitle>{t("The deck is empty")}</EmptyTitle>
 										<EmptyDescription>
 											{mobile
 												? t(
-														"Pega una lista en la pestaña «Lista» y pulsa «Cargar lista», o añade cartas una a una.",
+														"Paste a list in the “List” tab and tap “Load list”, or add cards one by one.",
 													)
 												: t(
-														"Pega una lista a la izquierda y pulsa «Cargar lista», o añade cartas una a una.",
+														"Paste a list on the left and click “Load list”, or add cards one by one.",
 													)}
 										</EmptyDescription>
 									</EmptyHeader>
 									<Button size="sm" onClick={() => useUi.getState().abrir({ tipo: "anadir" })}>
 										<Icon icon="lucide:plus" />
-										{t("Añadir carta")}
+										{t("Add card")}
 									</Button>
 								</Empty>
 							) : (
@@ -495,17 +497,13 @@ export function PreviewPane() {
 					onClick={() => addPage(perPage)}
 				>
 					<Icon icon="lucide:file-plus-2" />
-					{t("Añadir página")}
+					{t("Add page")}
 				</Button>
 			</div>
 
 			{/* Móvil: lo de la barra que no cabe (auto ordenar, reversos, DFC, estadísticas). */}
 			{mobile && (
-				<MenuSheet
-					abierta={options}
-					onCerrar={() => setOptions(false)}
-					titulo={t("Opciones de la vista")}
-				>
+				<MenuSheet abierta={options} onCerrar={() => setOptions(false)} titulo={t("View options")}>
 					<div className="flex flex-col gap-1.5">
 						<span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
 							{t("Zoom")}
@@ -519,9 +517,9 @@ export function PreviewPane() {
 			<ConfirmDialog
 				abierto={deletion !== null}
 				onCerrar={() => setDeletion(null)}
-				titulo={t("¿Eliminar las cartas de esta página?")}
-				descripcion={t("Se puede deshacer con Ctrl+Z.")}
-				accion={t("Eliminar")}
+				titulo={t("Delete the cards on this page?")}
+				descripcion={t("You can undo with Ctrl+Z.")}
+				accion={t("Delete")}
 				destructiva
 				onConfirmar={() => {
 					if (!deletion) return;
@@ -594,7 +592,7 @@ function DragPreview({
 					<img src={url} alt="" draggable={false} className="size-full object-cover" />
 				) : (
 					<div className="flex size-full items-center justify-center text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-						{card?.meta.name || t("Hueco")}
+						{card?.meta.name || t("Empty slot")}
 					</div>
 				)}
 			</div>

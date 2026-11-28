@@ -175,14 +175,14 @@ export function CardList({
 				) : (
 					header
 				)}
-				<WithTooltip content={t("Seleccionar estas cartas en el deck")}>
+				<WithTooltip content={t("Select these cards in the deck")}>
 					<Button
 						size="icon-xs"
 						variant="ghost"
 						disabled={ids.length === 0}
-						aria-label={t("Seleccionar estas cartas en el deck")}
+						aria-label={t("Select these cards in the deck")}
 						onClick={() =>
-							selectInDeck(ids, t("{n} cartas seleccionadas: {f}", { n: ids.length, f: title }))
+							selectInDeck(ids, t("{n} cards selected: {f}", { n: ids.length, f: title }))
 						}
 					>
 						<Icon icon="lucide:mouse-pointer-click" />

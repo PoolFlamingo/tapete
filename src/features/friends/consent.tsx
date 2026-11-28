@@ -27,47 +27,49 @@ export function Consent({ onError }: { onError: (e: unknown) => void }) {
 		<div className="flex flex-col gap-2.5 text-xs">
 			<p>
 				{t(
-					"Para tener amigos, escribiros y mandaros invitaciones, la app usa el servidor de Tapete. La partida sigue yendo de un equipo a otro, sin pasar por él.",
+					"To have friends, message each other and send invitations, the app uses the Tapete server. The game itself still goes straight from one device to another, without passing through it.",
 				)}
 			</p>
 			<div className="grid gap-2.5 sm:grid-cols-2">
 				<div className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 					<span className="flex items-center gap-1.5 font-medium">
 						<Icon icon="lucide:upload" className="size-4 text-primary" />
-						{t("Se manda")}
+						{t("Sent##what is sent")}
 					</span>
 					<ul className="list-disc space-y-1 pl-4 text-muted-foreground">
-						<li>{t("Tu apodo (el de jugar en red) y la clave pública de este equipo.")}</li>
-						<li>{t("La plataforma y la versión de la app.")}</li>
-						<li>{t("Con quién eres amigo y cuándo se te vio conectado.")}</li>
-						<li>{t("Tus mensajes, cifrados: el servidor no puede leerlos.")}</li>
+						<li>
+							{t("Your nickname (the one you use for online play) and this device's public key.")}
+						</li>
+						<li>{t("Your platform and app version.")}</li>
+						<li>{t("Who you're friends with and when you were last online.")}</li>
+						<li>{t("Your messages, encrypted: the server can't read them.")}</li>
 					</ul>
 				</div>
 				<div className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 					<span className="flex items-center gap-1.5 font-medium">
 						<Icon icon="lucide:shield-check" className="size-4 text-primary" />
-						{t("No se manda")}
+						{t("Not sent")}
 					</span>
 					<ul className="list-disc space-y-1 pl-4 text-muted-foreground">
-						<li>{t("El texto de tus mensajes ni las invitaciones.")}</li>
-						<li>{t("Tus decks, tus cartas ni tus partidas.")}</li>
-						<li>{t("Tu nombre real, tu correo ni tus contactos.")}</li>
+						<li>{t("The text of your messages or your invitations.")}</li>
+						<li>{t("Your decks, your cards or your games.")}</li>
+						<li>{t("Your real name, your email or your contacts.")}</li>
 					</ul>
 				</div>
 			</div>
 			<p className="text-muted-foreground">
 				{t(
-					"Los mensajes que nadie recoge se borran a los 30 días. Puedes dejarlo cuando quieras en este mismo diálogo y pedir que se borre todo del servidor.",
+					"Messages nobody picks up are deleted after 30 days. You can leave whenever you like from this same dialog and ask for everything to be deleted from the server.",
 				)}
 			</p>
 			<DialogFooter className="items-center gap-2 sm:justify-between">
 				<Button variant="link" size="sm" onClick={() => void call("friends_privacy")}>
 					<Icon icon="lucide:external-link" className="size-4" />
-					{t("Política de privacidad")}
+					{t("Privacy policy")}
 				</Button>
 				<Button size="sm" onClick={() => void accept()} disabled={busy}>
 					{busy && <Icon icon="lucide:loader-2" className="size-4 animate-spin" />}
-					{t("Aceptar y entrar")}
+					{t("Accept and continue")}
 				</Button>
 			</DialogFooter>
 		</div>

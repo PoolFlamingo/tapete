@@ -26,8 +26,8 @@ export function ghostName(
 	other: number | null,
 	others: number,
 ): string {
-	if (others === 0) return t("Fantasma");
-	return t("Fantasma {i}", { i: other === null ? 1 : other + 2 });
+	if (others === 0) return t("Ghost");
+	return t("Ghost {i}", { i: other === null ? 1 : other + 2 });
 }
 
 /** Qué se está contando. */

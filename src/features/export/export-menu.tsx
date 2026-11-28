@@ -20,10 +20,10 @@ import { megabytes, safeName, shareList, sharePackage, sharePdf } from "./action
 
 /** Los formatos para copiar, como en «Export» de Moxfield. */
 const COPY_FORMATS: [ListFormat, string][] = [
-	["moxfield", markForTranslation("Para Moxfield")],
-	["arena", markForTranslation("Para Arena")],
-	["mtgo", markForTranslation("Para MTGO")],
-	["texto", markForTranslation("En texto plano")],
+	["moxfield", markForTranslation("For Moxfield")],
+	["arena", markForTranslation("For Arena")],
+	["mtgo", markForTranslation("For MTGO")],
+	["texto", markForTranslation("Plain text")],
 ];
 
 /**
@@ -45,11 +45,11 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 	const fileAction = (destination: string) =>
 		mobile
 			? {
-					label: t("Compartir"),
+					label: t("Share"),
 					onClick: () => void call("file_share", { path: destination }),
 				}
 			: {
-					label: t("Mostrar en carpeta"),
+					label: t("Show in folder"),
 					onClick: () => void call("export_reveal", { path: destination }),
 				};
 
@@ -59,11 +59,11 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 		try {
 			const text = await call("deck_list_text", { deck, format: format });
 			if (!text.trim()) {
-				toast.info(t("El deck no tiene cartas que poner en la lista."));
+				toast.info(t("The deck has no cards to put in the list."));
 				return;
 			}
 			await navigator.clipboard.writeText(text);
-			toast.success(t("Lista copiada ({formato})", { formato: t(name) }));
+			toast.success(t("List copied ({formato})", { formato: t(name) }));
 		} catch (e) {
 			toast.error(message(e));
 		}
@@ -74,12 +74,12 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 		if (!deck) return;
 		try {
 			const destination = await saveForExport(
-				{ title: t("Descargar para MTGO"), filters: [{ name: "MTGO", extensions: ["txt"] }] },
+				{ title: t("Download for MTGO"), filters: [{ name: "MTGO", extensions: ["txt"] }] },
 				safeName(deck.name, "txt"),
 			);
 			if (!destination) return;
 			await call("deck_list_save", { deck, format: "mtgo", path: destination });
-			toast.success(t("Lista guardada para MTGO"), { action: fileAction(destination) });
+			toast.success(t("List saved for MTGO"), { action: fileAction(destination) });
 		} catch (e) {
 			toast.error(message(e));
 		}
@@ -92,14 +92,14 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 			await saveNow();
 			const destination = await saveForExport(
 				{
-					title: t("Exportar deck con sus imágenes"),
+					title: t("Export deck with its images"),
 					filters: [{ name: "Tapete", extensions: ["pbdeck"] }],
 				},
 				safeName(deck.name, "pbdeck"),
 			);
 			if (!destination) return;
 			const bytes = await call("deck_export_package", { id: deck.id, path: destination });
-			toast.success(t("Deck exportado ({mb})", { mb: megabytes(bytes) }), {
+			toast.success(t("Deck exported ({mb})", { mb: megabytes(bytes) }), {
 				action: fileAction(destination),
 			});
 		} catch (e) {
@@ -109,12 +109,12 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 
 	return (
 		<DropdownMenu>
-			<WithTooltip content={t("Más formas de exportar")}>
+			<WithTooltip content={t("More ways to export")}>
 				<DropdownMenuTrigger asChild>
 					<Button
 						size="icon"
 						disabled={isDisabled}
-						aria-label={t("Más formas de exportar")}
+						aria-label={t("More ways to export")}
 						className="h-auto w-8 shrink-0 rounded-l-none border-l border-primary-foreground/25"
 					>
 						<Icon icon="lucide:ellipsis-vertical" />
@@ -123,7 +123,7 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 			</WithTooltip>
 			<DropdownMenuContent align="end" className="w-60 text-xs">
 				<DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase">
-					{t("Copiar la lista")}
+					{t("Copy the list")}
 				</DropdownMenuLabel>
 				{COPY_FORMATS.map(([format, name]) => (
 					<DropdownMenuItem key={format} onSelect={() => void copyList(format, name)}>
@@ -134,29 +134,29 @@ export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boole
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={() => void downloadMtgo()}>
 					<Icon icon="lucide:download" />
-					{t("Descargar para MTGO (.txt)")}
+					{t("Download for MTGO (.txt)")}
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={() => void savePackage()}>
 					<Icon icon="lucide:package" />
-					{t("Deck con sus imágenes (.pbdeck)")}
+					{t("Deck with its images (.pbdeck)")}
 				</DropdownMenuItem>
 				{mobile && (
 					<>
 						<DropdownMenuSeparator />
 						<DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase">
-							{t("Compartir")}
+							{t("Share")}
 						</DropdownMenuLabel>
 						<DropdownMenuItem onSelect={() => share(() => sharePdf(t))}>
 							<Icon icon="lucide:share-2" />
-							{t("Compartir el PDF")}
+							{t("Share the PDF")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={() => share(shareList)}>
 							<Icon icon="lucide:share-2" />
-							{t("Compartir la lista (texto)")}
+							{t("Share the list (text)")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={() => share(sharePackage)}>
 							<Icon icon="lucide:share-2" />
-							{t("Compartir el deck (.pbdeck)")}
+							{t("Share the deck (.pbdeck)")}
 						</DropdownMenuItem>
 					</>
 				)}

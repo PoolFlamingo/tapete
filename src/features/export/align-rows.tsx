@@ -87,14 +87,14 @@ export function AlignRows({ filas: rows }: { filas: number }) {
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			{table("front", t("Frente"))}
+			{table("front", t("Front"))}
 			<OffsetPresets kind="frontOffsets" />
-			{table("back", t("Reverso"))}
+			{table("back", t("Back##card back"))}
 			<OffsetPresets kind="backOffsets" />
 			<div className="grid grid-cols-2 gap-1.5">
 				<Button size="sm" variant="outline" onClick={() => setMeasure(true)}>
 					<Icon icon="lucide:crosshair" />
-					{t("Corregir con lo medido")}
+					{t("Correct with measurements")}
 				</Button>
 				<Button
 					size="sm"
@@ -102,7 +102,7 @@ export function AlignRows({ filas: rows }: { filas: number }) {
 					onClick={() => setSettings((s) => ({ ...s, rowOffsets: { front: [], back: [] } }))}
 				>
 					<Icon icon="lucide:rotate-ccw" />
-					{t("Restablecer")}
+					{t("Reset")}
 				</Button>
 			</div>
 			<CorrectFromMeasurements abierto={measure} onCerrar={() => setMeasure(false)} filas={rows} />
@@ -145,10 +145,10 @@ function CorrectFromMeasurements({
 		<Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
 			<AdaptiveDialog className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{t("Corregir con lo medido")}</DialogTitle>
+					<DialogTitle>{t("Correct with measurements")}</DialogTitle>
 					<DialogDescription>
 						{t(
-							"Mirando la hoja de calibración al trasluz desde el frente, ¿cuánto se desvía la cruz roja de cada fila? Derecha y abajo, en positivo.",
+							"Holding the calibration sheet up to the light from the front, how far is each row's red cross off? Right and down are positive.",
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -188,10 +188,10 @@ function CorrectFromMeasurements({
 				</DialogCuerpo>
 				<DialogFooter>
 					<Button size="sm" variant="outline" onClick={onClose}>
-						{t("Cancelar")}
+						{t("Cancel")}
 					</Button>
 					<Button size="sm" onClick={apply}>
-						{t("Corregir el reverso")}
+						{t("Correct the back")}
 					</Button>
 				</DialogFooter>
 			</AdaptiveDialog>

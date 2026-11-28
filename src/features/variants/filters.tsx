@@ -7,7 +7,7 @@ import { SCRYFALL_LANGUAGES } from "@/lib/languages";
 export function useFilterLanguages(): SelectOption<string>[] {
 	const { t } = useLang();
 	return [
-		{ valor: "any", etiqueta: t("Cualquier idioma") },
+		{ valor: "any", etiqueta: t("Any language") },
 		...SCRYFALL_LANGUAGES.map((i) => ({ valor: i.codigo, etiqueta: i.nativo })),
 	];
 }
@@ -32,11 +32,11 @@ export function SearchFilters({
 				opciones={languages}
 				onChange={onLang}
 				ancho="w-40"
-				ariaLabel={t("Idioma")}
+				ariaLabel={t("Language")}
 			/>
 			<label className="flex items-center gap-2 text-xs">
 				<Checkbox checked={highRes} onCheckedChange={(v) => onHighRes(v === true)} />
-				{t("Solo alta resolución")}
+				{t("High resolution only")}
 			</label>
 		</div>
 	);

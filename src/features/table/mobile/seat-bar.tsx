@@ -70,7 +70,7 @@ export function SeatBar() {
 	const collapsedButton = button.montado && (
 		<button
 			type="button"
-			aria-label={t("Enseñar los jugadores")}
+			aria-label={t("Show the players")}
 			onClick={() => collapse(false)}
 			className={cn(
 				"absolute top-12 left-1 z-[7000] flex size-10 origin-top-left items-center justify-center rounded-xl border border-white/10 bg-black/60 text-white shadow-lg backdrop-blur-md duration-200",
@@ -132,7 +132,7 @@ export function SeatBar() {
 										/>
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">
 											<span className="truncate font-medium">
-												{id === me && online ? t("{nombre} (tú)", { nombre: j.nombre }) : j.nombre}
+												{id === me && online ? t("{nombre} (you)", { nombre: j.nombre }) : j.nombre}
 											</span>
 											{/* Debajo del nombre, para no comerle sitio en esta barra tan estrecha. */}
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
@@ -140,7 +140,7 @@ export function SeatBar() {
 													<Icon
 														icon="lucide:play"
 														role="img"
-														aria-label={t("Tiene el turno")}
+														aria-label={t("Has the turn")}
 														className="size-3 shrink-0 text-primary"
 													/>
 												)}
@@ -148,7 +148,7 @@ export function SeatBar() {
 													<Icon
 														icon="lucide:flag"
 														role="img"
-														aria-label={t("Primer jugador")}
+														aria-label={t("First player")}
 														className="mr-0.5 size-3 shrink-0"
 													/>
 												)}
@@ -158,7 +158,7 @@ export function SeatBar() {
 													<span
 														role="img"
 														className="ml-auto flex items-center gap-0.5 rounded-sm bg-rose-600 px-1 font-semibold text-white"
-														aria-label={t("Ataques contra {nombre}: {cuantos}", {
+														aria-label={t("Attacks on {nombre}: {cuantos}", {
 															nombre: j.nombre,
 															cuantos: attackers,
 														})}
@@ -173,7 +173,7 @@ export function SeatBar() {
 									{isTargeting && viewing !== id && (
 										<button
 											type="button"
-											aria-label={t("Ver el tablero de {nombre}", { nombre: j.nombre })}
+											aria-label={t("See {nombre}'s board", { nombre: j.nombre })}
 											onClick={() => void viewPlayer(id)}
 											className="flex w-9 shrink-0 items-center justify-center rounded-lg bg-white/10"
 										>
@@ -201,7 +201,7 @@ export function SeatBar() {
 										<span className="flex min-w-0 flex-1 flex-col leading-tight">
 											{/* Con varios, el número: «Fantasma 2» no cabe en esta barra y se cortaría. */}
 											<span className="truncate font-medium">
-												{others.length > 0 ? i + 1 : t("Fantasma")}
+												{others.length > 0 ? i + 1 : t("Ghost")}
 											</span>
 											<span className="flex items-center gap-0.5 text-white/70 tabular-nums">
 												<Icon icon="game-icons:hearts" className="size-3" />
@@ -217,7 +217,7 @@ export function SeatBar() {
 					{seats.length > 1 && (
 						<button
 							type="button"
-							aria-label={t("Enfocar al jugador activo")}
+							aria-label={t("Follow the active player")}
 							aria-pressed={follow}
 							onClick={() => setFollow(!follow)}
 							className={cn(
@@ -230,7 +230,7 @@ export function SeatBar() {
 					)}
 					<button
 						type="button"
-						aria-label={t("Plegar la barra de jugadores")}
+						aria-label={t("Fold the player bar")}
 						onClick={() => collapse(true)}
 						className="flex size-11 items-center justify-center rounded-lg bg-white/10"
 					>
