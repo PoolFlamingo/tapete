@@ -1,0 +1,69 @@
+[
+Heartbeat {
+t: 1,
+},
+Echo {
+t: 1,
+t_host: 2,
+},
+Ghost {
+player: PlayerId(
+1,
+),
+board: PlayerId(
+0,
+),
+card: Some(
+CardId(
+3,
+),
+),
+more: [
+CardId(
+4,
+),
+],
+x: 5000,
+y: 2000,
+t: 9,
+},
+Signal {
+player: PlayerId(
+0,
+),
+card: None,
+to: Some(
+PlayerId(
+1,
+),
+),
+t: 9,
+},
+Links {
+rows: [
+PlayerLink {
+player: PlayerId(
+0,
+),
+rtt_ms: 0,
+direct: true,
+},
+PlayerLink {
+player: PlayerId(
+1,
+),
+rtt_ms: 42,
+direct: false,
+},
+],
+absent_players: [
+AbsentPlayer {
+player: PlayerId(
+2,
+),
+ago_ms: 31000,
+},
+],
+t: 10,
+},
+]

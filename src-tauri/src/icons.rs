@@ -98,7 +98,7 @@ fn chosen_file(data: &Path) -> PathBuf {
     data.join("iconos").join("elegidos.json")
 }
 
-fn read_chosen(data: &Path) -> BTreeMap<String, IconData> {
+pub(crate) fn read_chosen(data: &Path) -> BTreeMap<String, IconData> {
     std::fs::read(chosen_file(data))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())

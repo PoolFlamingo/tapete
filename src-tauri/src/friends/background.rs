@@ -29,9 +29,14 @@ use super::notifications::{body, NoticeTexts};
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const FOLDER: &str = "amigos";
-const TEXTS: &str = "textos-avisos.json";
-const NOTIFIED: &str = "avisados.json";
-const ALIAS: &str = "alias.json";
+pub(crate) const TEXTS: &str = "textos-avisos.json";
+pub(crate) const NOTIFIED: &str = "avisados.json";
+pub(crate) const ALIAS: &str = "alias.json";
+
+/// Where the files the background check reads are kept.
+pub(crate) fn folder(data: &Path) -> std::path::PathBuf {
+    data.join(FOLDER)
+}
 
 /// A notification for the system, already written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -46,32 +51,32 @@ pub struct SystemNotification {
     pub body: String,
 }
 
-#[derive(Default, Serialize, Deserialize)]
-struct Notified {
-    ids: Vec<String>,
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Notified {
+    pub(crate) ids: Vec<String>,
 }
 
 /// Saves the notification texts for when the app is closed.
 pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
-    let folder = data.join(FOLDER);
-    std::fs::create_dir_all(&folder)?;
+    let dir = folder(data);
+    std::fs::create_dir_all(&dir)?;
     let json =
         serde_json::to_vec(t).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    std::fs::write(folder.join(TEXTS), json)?;
+    std::fs::write(dir.join(TEXTS), json)?;
     Ok(())
 }
 
 /// Saves the names given to friends for when the app is closed.
 pub fn save_aliases(data: &Path, alias: &BTreeMap<String, String>) -> AppResult<()> {
-    let folder = data.join(FOLDER);
-    std::fs::create_dir_all(&folder)?;
+    let dir = folder(data);
+    std::fs::create_dir_all(&dir)?;
     let json = serde_json::to_vec(alias)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
-    std::fs::write(folder.join(ALIAS), json)?;
+    std::fs::write(dir.join(ALIAS), json)?;
     Ok(())
 }
 
-fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
+pub(crate) fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     std::fs::read(path)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
@@ -137,19 +142,19 @@ pub(crate) fn notifications_for(
 
 /// One background round: looks at the server and returns the notifications to show.
 pub async fn check(data: &Path, key: &SecretKey) -> AppResult<Vec<SystemNotification>> {
-    let folder = data.join(FOLDER);
-    let Some(texts) = read::<NoticeTexts>(&folder.join(TEXTS)) else {
+    let dir = folder(data);
+    let Some(texts) = read::<NoticeTexts>(&dir.join(TEXTS)) else {
         return Ok(Vec::new());
     };
-    let notified = read::<Notified>(&folder.join(NOTIFIED)).unwrap_or_default();
+    let notified = read::<Notified>(&dir.join(NOTIFIED)).unwrap_or_default();
     let s = FriendsClient::create(super::client::base())?
         .sync(key, None)
         .await?;
-    let alias = read::<BTreeMap<String, String>>(&folder.join(ALIAS)).unwrap_or_default();
+    let alias = read::<BTreeMap<String, String>>(&dir.join(ALIAS)).unwrap_or_default();
     let (notices, remaining) = notifications_for(key, &s, &texts, &alias, &notified.ids);
     if remaining != notified.ids {
         let json = serde_json::to_vec(&Notified { ids: remaining }).unwrap_or_default();
-        std::fs::write(folder.join(NOTIFIED), json)?;
+        std::fs::write(dir.join(NOTIFIED), json)?;
     }
     Ok(notices)
 }

@@ -1,0 +1,7 @@
+[
+None,
+Teams {
+friendly_fire: true,
+},
+TwoHeadedGiant,
+]

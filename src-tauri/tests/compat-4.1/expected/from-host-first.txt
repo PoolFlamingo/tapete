@@ -1,0 +1,78 @@
+[
+Room {
+players: [
+RoomMember {
+id: 0,
+nickname: "Pablo",
+role: Player,
+deck: Some(
+"Prueba",
+),
+},
+],
+},
+Event {
+epoch: 1,
+event: Event {
+seq: 41,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 5,
+change: Action {
+action: Draw {
+n: 1,
+},
+random: None,
+},
+},
+confirms: Some(
+7,
+),
+fingerprint: None,
+},
+Rejection {
+id: Some(
+8,
+),
+reason: "ritmo",
+},
+Closed,
+Handover {
+player: PlayerId(
+0,
+),
+successor: PlayerId(
+1,
+),
+},
+Sideboard {
+view: SideboardView {
+deck: [
+SideboardCard {
+id: "c1",
+name: "Isla",
+},
+],
+sideboard: [],
+},
+},
+SideboardRefused {
+reason: "sin_terminar",
+},
+Match {
+current_match: Some(
+Match {
+best_of: 3,
+closed: [],
+},
+),
+first: Some(
+PlayerId(
+1,
+),
+),
+},
+]

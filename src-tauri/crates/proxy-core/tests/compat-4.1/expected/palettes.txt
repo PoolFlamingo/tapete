@@ -1,0 +1,11 @@
+[
+W,
+U,
+B,
+R,
+G,
+Gold,
+Artifact,
+Land,
+Colorless,
+]

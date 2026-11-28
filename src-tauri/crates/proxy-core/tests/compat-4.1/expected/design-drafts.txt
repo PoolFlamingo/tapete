@@ -1,0 +1,684 @@
+[
+DesignDraft {
+design: CardDesign {
+version: 1,
+status: Draft,
+collection: Some(
+"col1",
+),
+style: Classic,
+pack_style: Some(
+"planeta",
+),
+pack_variant: Some(
+"espectral",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: CardCrop {
+blob: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: FullArt,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Footer,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: CardCrop {
+blob: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: FullArt,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Footer,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+],
+before: BeforeDesign {
+source: Custom {
+scryfall_id: Some(
+"x",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: Some(
+"o",
+),
+layout: "split",
+keywords: [
+"Flying",
+],
+rarity: "rare",
+frame_effects: [
+"legendary",
+],
+colors: [
+"W",
+],
+color_identity: [
+"W",
+"U",
+],
+cmc: 4.0,
+set: "akh",
+collector_number: "210",
+artist: Some(
+"Artista",
+),
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+],
+textless_es: true,
+textless: [
+"fr",
+"de",
+],
+oversized: true,
+hand_modifier: Some(
+"+1",
+),
+life_modifier: Some(
+"-2",
+),
+meld_top: Some(
+true,
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Treasure",
+},
+),
+fetched_at: 42,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: true,
+rarity: Some(
+"R",
+),
+set_code: Some(
+"RTS",
+),
+artist: Some(
+"S.J.",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+year: Some(
+"2026",
+),
+},
+options: DesignOptions {
+original_name: Auto,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+emblem: Inherit,
+thumb_key: Some(
+"1111111111111111111111111111111111111111111111111111111111111111",
+),
+},
+warnings: [
+NoOfficialText,
+TextDoesNotFit {
+slot: "rules",
+excess: 2.0,
+},
+TitleShrunk {
+slot: "title",
+},
+RulesEdited {
+face: 1,
+lang: Es,
+},
+MissingName {
+face: 1,
+lang: En,
+},
+FontNotFound {
+family: "x",
+},
+MissingSymbols {
+symbols: [
+"{Q}",
+],
+},
+PackWithoutLayout {
+layout: "split",
+},
+StyleNotInPack {
+style: "vale",
+},
+UnknownLayout {
+layout: "x",
+},
+CollectionLost,
+NoRibbon,
+MissingFonts {
+lang: Ko,
+},
+],
+},
+]

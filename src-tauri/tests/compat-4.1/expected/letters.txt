@@ -1,0 +1,14 @@
+[
+Letter {
+content: Text {
+text: "¿Jugamos? tipo texto",
+},
+sent_at: 1700000000000,
+},
+Letter {
+content: Invitation {
+code: "PB1-eyJh",
+},
+sent_at: 2,
+},
+]

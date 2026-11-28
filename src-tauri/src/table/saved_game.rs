@@ -25,7 +25,7 @@ pub const EVERY: u32 = 50;
 /// lose more than this.
 pub const EVERY_MS: u64 = 20_000;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedGame {
     #[serde(rename = "versionCatalogo")]

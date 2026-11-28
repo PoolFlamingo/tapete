@@ -30,7 +30,7 @@ const GRACE_MS: i64 = 24 * 60 * 60 * 1000;
 /// all stops working, and the deck is not worth that much.
 const DISK_RESERVE: u64 = 200 * 1024 * 1024;
 /// `app_settings` key with the hash of the generic back.
-const BACK_KEY: &str = "generic_back_blob";
+pub(crate) const BACK_KEY: &str = "generic_back_blob";
 /// The app's own generic back (original design, `scripts/reverso.py`).
 const GENERIC_BACK: &[u8] = include_bytes!("../../assets/reverso-generico.png");
 

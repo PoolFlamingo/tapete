@@ -24,7 +24,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::state::AppState;
 use crate::store::settings;
 
-const KEY: &str = "app.icono";
+pub(crate) const KEY: &str = "app.icono";
 
 /// The logo colors as `#rrggbb`, as the frontend sends them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

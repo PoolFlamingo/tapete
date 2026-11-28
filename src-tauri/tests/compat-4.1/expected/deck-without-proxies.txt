@@ -1,0 +1,733 @@
+(
+Deck {
+id: "imported",
+name: "Mazo de prueba",
+decklist_text: "1 Sol Ring\n// tipo nombre",
+cards: [
+DeckCard {
+id: "card-0",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R0,
+crop: Crop {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+},
+adjust: Adjustments {
+brightness: 0.0,
+exposure: 0.0,
+contrast: 0.0,
+saturation: 0.0,
+warmth: 0.0,
+vibrance: 0.0,
+sharpness: 0.0,
+clarity: 0.0,
+noise_reduction: 0.0,
+vignette: 0.0,
+fade: 0.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 0",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: None,
+highres: false,
+type_line: Some(
+"Creature",
+),
+image_lang: None,
+},
+design: None,
+mark: None,
+},
+DeckCard {
+id: "card-1",
+source: Token {
+scryfall_id: "t1",
+},
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R0,
+crop: Crop {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+},
+adjust: Adjustments {
+brightness: 0.0,
+exposure: 0.0,
+contrast: 0.0,
+saturation: 0.0,
+warmth: 0.0,
+vibrance: 0.0,
+sharpness: 0.0,
+clarity: 0.0,
+noise_reduction: 0.0,
+vignette: 0.0,
+fade: 0.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 1",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: None,
+highres: false,
+type_line: Some(
+"Creature",
+),
+image_lang: None,
+},
+design: None,
+mark: Some(
+Variant,
+),
+},
+DeckCard {
+id: "card-2",
+source: Scryfall {
+scryfall_id: "s2",
+},
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R0,
+crop: Crop {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+},
+adjust: Adjustments {
+brightness: 0.0,
+exposure: 0.0,
+contrast: 0.0,
+saturation: 0.0,
+warmth: 0.0,
+vibrance: 0.0,
+sharpness: 0.0,
+clarity: 0.0,
+noise_reduction: 0.0,
+vignette: 0.0,
+fade: 0.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 2",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: None,
+highres: false,
+type_line: Some(
+"Creature",
+),
+image_lang: None,
+},
+design: None,
+mark: Some(
+Optional,
+),
+},
+DeckCard {
+id: "card-3",
+source: Blank,
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 3",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Sideboard,
+),
+},
+DeckCard {
+id: "card-4",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: Some(
+FaceImage {
+blob: "a7a0d1b6801cd48462418b01933626cac2edd6ef17139e5e7a696a3fc9f698d7",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "ffdb0ace007ae468242489fb914a0410138b39121a80e4c1b27d48e1eef3eefb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 4",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Copies,
+),
+},
+DeckCard {
+id: "card-5",
+source: Token {
+scryfall_id: "t1",
+},
+front: Some(
+FaceImage {
+blob: "a7a0d1b6801cd48462418b01933626cac2edd6ef17139e5e7a696a3fc9f698d7",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 5",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: None,
+},
+DeckCard {
+id: "card-6",
+source: Scryfall {
+scryfall_id: "s2",
+},
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R0,
+crop: Crop {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+},
+adjust: Adjustments {
+brightness: 0.0,
+exposure: 0.0,
+contrast: 0.0,
+saturation: 0.0,
+warmth: 0.0,
+vibrance: 0.0,
+sharpness: 0.0,
+clarity: 0.0,
+noise_reduction: 0.0,
+vignette: 0.0,
+fade: 0.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 6",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: None,
+highres: false,
+type_line: Some(
+"Creature",
+),
+image_lang: None,
+},
+design: None,
+mark: Some(
+Variant,
+),
+},
+DeckCard {
+id: "card-7",
+source: Blank,
+front: None,
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 7",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Optional,
+),
+},
+DeckCard {
+id: "card-8",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: Some(
+FaceImage {
+blob: "a7a0d1b6801cd48462418b01933626cac2edd6ef17139e5e7a696a3fc9f698d7",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 8",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Sideboard,
+),
+},
+DeckCard {
+id: "card-9",
+source: Token {
+scryfall_id: "t1",
+},
+front: Some(
+FaceImage {
+blob: "a7a0d1b6801cd48462418b01933626cac2edd6ef17139e5e7a696a3fc9f698d7",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 9",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Copies,
+),
+},
+],
+settings: PrintSettings {
+paper: A4,
+landscape: true,
+card_size: CardSize {
+width_mm: 65.0,
+height_mm: 90.0,
+},
+min_margin_mm: 3.0,
+gap_mm: 1.0,
+bleed_mm: 2.0,
+bleed_on_backs: false,
+bleed_mode: Mirror,
+fill_corners: true,
+cut_guides: CutGuides {
+enabled: true,
+color: "#00c853",
+width_px: 0.5,
+offset_mm: 0.0,
+length_mm: 5.0,
+},
+edge_darkening: EdgeDarkening {
+enabled: true,
+mode: SolidBlack,
+amount: 80.0,
+width_pct: 8.0,
+auto_detect: true,
+apply_scryfall: true,
+apply_uploads: false,
+apply_backs: false,
+},
+duplex: LongEdge,
+interleave_dfc: true,
+dfc_filter: HideDfc,
+quality: Dpi600,
+encoding: Encoding {
+format: Png,
+jpeg_quality: 95,
+},
+row_offsets: RowOffsets {
+front: [
+Offset {
+x_mm: 0.1,
+y_mm: 0.2,
+},
+],
+back: [
+Offset {
+x_mm: -0.1,
+y_mm: -0.2,
+},
+],
+},
+split_every: Some(
+5,
+),
+design_lang: En,
+big_cards_back: true,
+},
+default_back: None,
+schema_version: 2,
+},
+[
+(
+"Torneo",
+[
+"card-0",
+],
+[
+"card-1",
+"card-2",
+],
+),
+],
+[
+(
+"Mesa",
+"blue",
+None,
+),
+(
+"Torneo de caña",
+"red",
+Some(
+"game-icons:crown",
+),
+),
+],
+(
+"notas del deck\ncon tipo y nombre",
+Some(
+"fr",
+),
+Some(
+Commander,
+),
+Some(
+"card-2",
+),
+Lineage {
+lineage: "deck-uno",
+updated_at: 1795879296087,
+},
+),
+[],
+)

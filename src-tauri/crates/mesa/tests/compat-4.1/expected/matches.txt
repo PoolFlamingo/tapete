@@ -1,0 +1,17 @@
+[
+Match {
+best_of: 1,
+closed: [],
+},
+Match {
+best_of: 3,
+closed: [
+[
+PlayerId(
+0,
+),
+],
+[],
+],
+},
+]

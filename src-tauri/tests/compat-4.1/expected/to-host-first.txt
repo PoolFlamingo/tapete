@@ -1,0 +1,80 @@
+[
+Hello {
+protocol: 2,
+app_version: "2.7.8",
+catalog_version: 1,
+role: Player,
+nickname: "Pablo",
+secret: Some(
+"00000000000000000000000000000000",
+),
+last_seq: None,
+epoch: 1,
+address: None,
+only_if_active: false,
+},
+Preparation {
+deck: TableDeck {
+name: "Prueba",
+cards: [
+TableCard {
+deck_card: "c0",
+section: Deck,
+origin: CardOrigin {
+deck_card: "c0",
+name: "Carta 0",
+faces: [
+Custom {
+sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: None,
+info: CardInfo {
+kind: None,
+cmc_tenths: None,
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+],
+playmat: None,
+back: Generic,
+},
+},
+Nickname {
+nickname: "Ana",
+},
+Intent {
+id: 7,
+action: Draw {
+n: 1,
+},
+},
+Ask {
+from_seq: 40,
+},
+AskSideboard,
+SwapSideboard {
+leaves: [
+"c1",
+],
+enters: [
+"b1",
+],
+},
+Goodbye,
+]

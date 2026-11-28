@@ -1,0 +1,39 @@
+[
+Hello {
+version: 1,
+secret: Some(
+"abababababababababababababababab",
+),
+pass: Some(
+"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+),
+nickname: "Ana",
+},
+Offer {
+decks: [
+OfferedDeck {
+name: "Mazo",
+cards: 100,
+proxies: true,
+size: 1234,
+originals_size: 999,
+lineage: Some(
+"abc-123",
+),
+updated_at: Some(
+55,
+),
+cover: Some(
+"/9j/",
+),
+optimized: true,
+},
+],
+},
+Package {
+index: 1,
+size: 10,
+fingerprint: "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+},
+Finished,
+]

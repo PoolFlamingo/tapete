@@ -1,0 +1,77 @@
+[
+(
+Es,
+"Tapete · No a la venta",
+"Hecho con Tapete · No a la venta",
+),
+(
+En,
+"Tapete · Not for sale",
+"Made with Tapete · Not for sale",
+),
+(
+Fr,
+"Tapete · Ne peut être vendue",
+"Créé avec Tapete · Ne peut être vendu",
+),
+(
+De,
+"Tapete · Nicht zum Verkauf",
+"Erstellt mit Tapete · Nicht zum Verkauf",
+),
+(
+It,
+"Tapete · Non in vendita",
+"Creato con Tapete · Non in vendita",
+),
+(
+Pt,
+"Tapete · Proibida a venda",
+"Feito com o Tapete · Proibida a venda",
+),
+(
+Ro,
+"Tapete · Nu este de vânzare",
+"Creat cu Tapete · Nu este de vânzare",
+),
+(
+Pl,
+"Tapete · Nie na sprzedaż",
+"Utworzono w Tapete · Nie na sprzedaż",
+),
+(
+Nl,
+"Tapete · Niet te koop",
+"Gemaakt met Tapete · Niet te koop",
+),
+(
+Ru,
+"Tapete · Не для продажи",
+"Сделано в Tapete · Не для продажи",
+),
+(
+Uk,
+"Tapete · Не для продажу",
+"Створено в Tapete · Не для продажу",
+),
+(
+Ja,
+"Tapete · 非売品",
+"Tapeteで作成 · 非売品",
+),
+(
+Ko,
+"Tapete · 비매품",
+"Tapete로 제작 · 비매품",
+),
+(
+Zhs,
+"Tapete · 非卖品",
+"由 Tapete 制作 · 非卖品",
+),
+(
+Zht,
+"Tapete · 非賣品",
+"由 Tapete 製作 · 非賣品",
+),
+]

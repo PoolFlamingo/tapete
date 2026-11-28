@@ -1,0 +1,151 @@
+//! **Data written by Tapete 4.1.1 still reads the same.** Every file in `compat-4.1/` was written
+//! by the code whose formats had the 4.1.1 names, and `compat-4.1/expected/` holds the value each
+//! one was read into (its `Debug` text). Rust identifiers do not change when stored names do, so a
+//! member that stopped being read (and silently took its default) shows up as a difference.
+//!
+//! 🛑 These files are never regenerated: a newer version writes other names, and rewriting them
+//! would throw the proof away.
+
+use std::fmt::Debug;
+use std::path::PathBuf;
+
+use mesa::action::Event;
+use mesa::list::GameList;
+use mesa::matches::Match;
+use mesa::model::Game;
+use mesa::setup::{Config, TableDeck};
+use mesa::summary::GameSummary;
+use mesa::view::{TableView, ViewPatch};
+use mesa::{Log, UndoMode};
+use serde::de::DeserializeOwned;
+
+fn folder() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/compat-4.1")
+}
+
+fn text(name: &str) -> String {
+    std::fs::read_to_string(folder().join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+}
+
+fn read<T: DeserializeOwned>(name: &str) -> T {
+    serde_json::from_str(&text(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+}
+
+fn check<T: Debug>(name: &str, value: &T) {
+    // One member per line, without the indentation (it would be most of the file).
+    let got: String = format!("{value:#?}")
+        .lines()
+        .map(|l| format!("{}\n", l.trim_start()))
+        .collect();
+    let path = folder().join("expected").join(format!("{name}.txt"));
+    let want = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+    if got != want {
+        let line = got
+            .lines()
+            .zip(want.lines())
+            .position(|(a, b)| a != b)
+            .unwrap_or(0);
+        let from = line.saturating_sub(8);
+        let around = |s: &str| s.lines().skip(from).take(16).collect::<Vec<_>>().join("\n");
+        panic!(
+            "{name} reads differently from line {line}\n--- now\n{}\n--- 4.1.1\n{}",
+            around(&got),
+            around(&want)
+        );
+    }
+}
+
+#[test]
+fn the_catalogue_of_every_version_reads_the_same() {
+    for v in 1..=8 {
+        let path = format!("{}/tests/catalogo/v{v}.json", env!("CARGO_MANIFEST_DIR"));
+        let events: Vec<Event> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        check(&format!("catalogue-v{v}"), &events);
+    }
+}
+
+#[test]
+fn whole_games_read_the_same_and_replay() {
+    for name in ["game-duel", "game-teams", "game-solo"] {
+        let initial: Game = read(&format!("{name}-initial.json"));
+        let events: Vec<Event> = read(&format!("{name}-events.json"));
+        let end: Game = read(&format!("{name}-end.json"));
+        check(&format!("{name}-initial"), &initial);
+        check(&format!("{name}-events"), &events);
+        check(&format!("{name}-end"), &end);
+        let log = Log::rebuild(initial, events, UndoMode::Unlimited).unwrap();
+        // Replaying the old events with this engine ends in the same game.
+        assert_eq!(log.game(), &end, "{name}");
+    }
+}
+
+#[test]
+fn views_and_patches_read_the_same() {
+    let views: Vec<TableView> = read("views.json");
+    check("views", &views);
+    let patches: Vec<ViewPatch> = read("patches.json");
+    check("patches", &patches);
+}
+
+#[test]
+fn setups_decks_lists_matches_and_summaries_read_the_same() {
+    check("configs", &read::<Vec<Config>>("configs.json"));
+    check("table-decks", &read::<Vec<TableDeck>>("table-decks.json"));
+    check("game-lists", &read::<Vec<GameList>>("game-lists.json"));
+    check("matches", &read::<Vec<Match>>("matches.json"));
+    check("summaries", &read::<Vec<GameSummary>>("summaries.json"));
+}
+
+#[test]
+fn the_fingerprint_of_an_old_game_is_computed() {
+    // Not stable across the renaming (it hashes the JSON), but host and guest of the same version
+    // have to agree on it for a game read from an old file.
+    let a: Game = read("game-duel-end.json");
+    let b: Game = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+    assert_eq!(a, b);
+    assert_eq!(mesa::fingerprint(&a), mesa::fingerprint(&b));
+}
+
+#[test]
+fn every_variant_reads_the_same() {
+    use mesa::action::Action;
+    use mesa::death::Cause;
+    use mesa::format::{Format, Options, TeamMode};
+    use mesa::list::{ListCard, ListWarning};
+    use mesa::setup::TableSection;
+    use mesa::sparring::SparringReaction;
+
+    check("every-actions", &read::<Vec<Action>>("every-actions.json"));
+    check(
+        "every-reactions",
+        &read::<Vec<SparringReaction>>("every-reactions.json"),
+    );
+    check("every-game", &read::<Game>("every-game.json"));
+    check("every-view", &read::<TableView>("every-view.json"));
+    check("every-events", &read::<Vec<Event>>("every-events.json"));
+    check("every-formats", &read::<Vec<Format>>("every-formats.json"));
+    check("every-options", &read::<Vec<Options>>("every-options.json"));
+    check(
+        "every-team-modes",
+        &read::<Vec<TeamMode>>("every-team-modes.json"),
+    );
+    check(
+        "every-sections",
+        &read::<Vec<TableSection>>("every-sections.json"),
+    );
+    check("every-causes", &read::<Vec<Cause>>("every-causes.json"));
+    check(
+        "every-warnings",
+        &read::<Vec<ListWarning>>("every-warnings.json"),
+    );
+    check(
+        "every-list-cards",
+        &read::<Vec<ListCard>>("every-list-cards.json"),
+    );
+}
+
+#[test]
+fn the_embedded_ghost_cards_read_the_same() {
+    check("ghost-cards", &mesa::sparring::cards::all());
+}

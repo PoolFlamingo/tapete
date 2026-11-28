@@ -1,0 +1,8 @@
+[
+SetAside {
+variants: 1,
+optional_ones: 2,
+sideboard: 3,
+copies: 4,
+},
+]

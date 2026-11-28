@@ -78,6 +78,16 @@ fn save_key(folder: &Path, key: &SecretKey, vault: Option<&dyn Vault>) -> AppRes
     write_private(&folder.join(PLAINTEXT_FILE), &key.to_bytes())
 }
 
+/// Where the key saved before importing another one is.
+#[cfg(test)]
+pub(crate) fn previous_key_file(data: &Path, sealed: bool) -> std::path::PathBuf {
+    data.join("identidad").join(if sealed {
+        PREVIOUS_SEALED_FILE
+    } else {
+        PREVIOUS_FILE
+    })
+}
+
 /// The identity from before importing another: it does not stay in plaintext either.
 fn seal_previous(folder: &Path, vault: &dyn Vault) {
     let path = folder.join(PREVIOUS_FILE);

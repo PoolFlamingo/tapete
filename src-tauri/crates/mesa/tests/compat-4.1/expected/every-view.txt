@@ -1,0 +1,2077 @@
+TableView {
+version: 0,
+me: Some(
+PlayerId(
+0,
+),
+),
+format: Commander,
+variants: Variants {
+teams: TwoHeadedGiant,
+archenemy: Some(
+PlayerId(
+1,
+),
+),
+planechase: true,
+private_hands_in_team: true,
+},
+options: Options {
+starting_life: 40,
+starting_hand: 7,
+mulligan: LondonFirstFree,
+first_player_skips_draw: true,
+assists: Assists {
+draw_at_start: true,
+untap_at_start: true,
+automatic_tax: true,
+counters_on_enter: true,
+warn_zero_life: true,
+},
+poison_limit: 10,
+commander_damage_limit: 21,
+everyone_touches_everything: false,
+others_battlefield_protected: false,
+},
+players: [
+PlayerView {
+id: PlayerId(
+0,
+),
+name: "J0",
+color: "#e11d48",
+team: Some(
+TeamId(
+0,
+),
+),
+life: 40,
+poison: 3,
+counters: {
+"energy": 2,
+},
+commander_damage: {
+CardId(
+1,
+): 5,
+},
+cast_count: {
+CardId(
+1,
+): 2,
+},
+no_extra_cost: [
+CardId(
+1,
+),
+],
+playmat: Some(
+Generic,
+),
+mulligans: 2,
+eliminated: Some(
+Elimination {
+round: 4,
+by: Some(
+PlayerId(
+2,
+),
+),
+},
+),
+out_of_game: None,
+hand_revealed: true,
+top_revealed: true,
+signal: Some(
+Thinking,
+),
+tokens: [
+CardOrigin {
+deck_card: "deck-Rayo",
+name: "Rayo",
+faces: [
+Custom {
+sha256: "abababababababababababababababababababababababababababababababab",
+width: 745,
+height: 1040,
+},
+Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/x.png",
+},
+Generic,
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Rayo",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature Land",
+),
+cmc_tenths: Some(
+30,
+),
+cost: Some(
+"{2}{R}",
+),
+colors: [
+'R',
+'G',
+],
+is_land: true,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: Some(
+"4",
+),
+keywords: [
+"Flying",
+],
+roles: [
+"ramp",
+],
+flat_bonus: Some(
+(
+2,
+1,
+),
+),
+is_commander: true,
+},
+},
+],
+back: Generic,
+},
+PlayerView {
+id: PlayerId(
+1,
+),
+name: "J1",
+color: "#e11d48",
+team: None,
+life: 40,
+poison: 0,
+counters: {},
+commander_damage: {},
+cast_count: {},
+no_extra_cost: [],
+playmat: None,
+mulligans: 0,
+eliminated: None,
+out_of_game: None,
+hand_revealed: false,
+top_revealed: false,
+signal: None,
+tokens: [],
+back: Generic,
+},
+],
+cards: [
+CardView {
+id: CardId(
+2,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Library,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+2,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Rayo",
+name: "Rayo",
+faces: [
+Custom {
+sha256: "abababababababababababababababababababababababababababababababab",
+width: 745,
+height: 1040,
+},
+Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/x.png",
+},
+Generic,
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Rayo",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature Land",
+),
+cmc_tenths: Some(
+30,
+),
+cost: Some(
+"{2}{R}",
+),
+colors: [
+'R',
+'G',
+],
+is_land: true,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: Some(
+"4",
+),
+keywords: [
+"Flying",
+],
+roles: [
+"ramp",
+],
+flat_bonus: Some(
+(
+2,
+1,
+),
+),
+is_commander: true,
+},
+},
+),
+back: Generic,
+face: 1,
+tapped: true,
+face_down: true,
+phased_out: true,
+does_not_untap: true,
+counters: {
+"+1/+1": 2,
+},
+keywords: [
+"Flying",
+],
+labels: [
+Label {
+text: "etiqueta",
+color: 3,
+},
+],
+pt: Pt {
+others: (
+1,
+1,
+),
+until_end_of_turn: (
+2,
+2,
+),
+fixed: Some(
+(
+3,
+3,
+),
+),
+},
+attached_to: Some(
+CardId(
+1,
+),
+),
+return_to: Some(
+PlayerId(
+1,
+),
+),
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+z: 4,
+highlighted: Some(
+2,
+),
+is_token: true,
+copy_of: Some(
+CardId(
+2,
+),
+),
+amount: 3,
+grouped_under: Some(
+CardId(
+2,
+),
+),
+entered_round: 2,
+ability: Some(
+"volar",
+),
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+3,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Library,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+2,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Rayo",
+name: "Rayo",
+faces: [
+Custom {
+sha256: "abababababababababababababababababababababababababababababababab",
+width: 745,
+height: 1040,
+},
+Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/x.png",
+},
+Generic,
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Rayo",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature Land",
+),
+cmc_tenths: Some(
+30,
+),
+cost: Some(
+"{2}{R}",
+),
+colors: [
+'R',
+'G',
+],
+is_land: true,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: Some(
+"4",
+),
+keywords: [
+"Flying",
+],
+roles: [
+"ramp",
+],
+flat_bonus: Some(
+(
+2,
+1,
+),
+),
+is_commander: true,
+},
+},
+),
+back: Generic,
+face: 1,
+tapped: true,
+face_down: true,
+phased_out: true,
+does_not_untap: true,
+counters: {
+"+1/+1": 2,
+},
+keywords: [
+"Flying",
+],
+labels: [
+Label {
+text: "etiqueta",
+color: 3,
+},
+],
+pt: Pt {
+others: (
+1,
+1,
+),
+until_end_of_turn: (
+2,
+2,
+),
+fixed: Some(
+(
+3,
+3,
+),
+),
+},
+attached_to: Some(
+CardId(
+1,
+),
+),
+return_to: Some(
+PlayerId(
+1,
+),
+),
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+z: 4,
+highlighted: Some(
+2,
+),
+is_token: true,
+copy_of: Some(
+CardId(
+2,
+),
+),
+amount: 3,
+grouped_under: Some(
+CardId(
+2,
+),
+),
+entered_round: 2,
+ability: Some(
+"volar",
+),
+gaze: false,
+revealed: true,
+},
+CardView {
+id: CardId(
+4,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+2,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Rayo",
+name: "Rayo",
+faces: [
+Custom {
+sha256: "abababababababababababababababababababababababababababababababab",
+width: 745,
+height: 1040,
+},
+Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/x.png",
+},
+Generic,
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Rayo",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature Land",
+),
+cmc_tenths: Some(
+30,
+),
+cost: Some(
+"{2}{R}",
+),
+colors: [
+'R',
+'G',
+],
+is_land: true,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: Some(
+"4",
+),
+keywords: [
+"Flying",
+],
+roles: [
+"ramp",
+],
+flat_bonus: Some(
+(
+2,
+1,
+),
+),
+is_commander: true,
+},
+},
+),
+back: Generic,
+face: 1,
+tapped: true,
+face_down: true,
+phased_out: true,
+does_not_untap: true,
+counters: {
+"+1/+1": 2,
+},
+keywords: [
+"Flying",
+],
+labels: [
+Label {
+text: "etiqueta",
+color: 3,
+},
+],
+pt: Pt {
+others: (
+1,
+1,
+),
+until_end_of_turn: (
+2,
+2,
+),
+fixed: Some(
+(
+3,
+3,
+),
+),
+},
+attached_to: Some(
+CardId(
+1,
+),
+),
+return_to: Some(
+PlayerId(
+1,
+),
+),
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+z: 4,
+highlighted: Some(
+2,
+),
+is_token: true,
+copy_of: Some(
+CardId(
+2,
+),
+),
+amount: 3,
+grouped_under: Some(
+CardId(
+2,
+),
+),
+entered_round: 2,
+ability: Some(
+"volar",
+),
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+13,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Forest 12",
+name: "Forest 12",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 12",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 12",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+17,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Bear 0",
+name: "Bear 0",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 0",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+23,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Bear 6",
+name: "Bear 6",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 6",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 6",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+24,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Library,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Bear 7",
+name: "Bear 7",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 7",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 7",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+30,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Bear 13",
+name: "Bear 13",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Bear 13",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 13",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+34,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Shock 3",
+name: "Shock 3",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 3",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 3",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+39,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Garruk",
+name: "Garruk",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Garruk",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Garruk",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Planeswalker — Garruk",
+),
+cmc_tenths: Some(
+40,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: true,
+power: None,
+toughness: None,
+loyalty: Some(
+"3",
+),
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+41,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Command,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Yusri",
+name: "Yusri",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000000Yusri",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Yusri",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature — Efreet",
+),
+cmc_tenths: Some(
+30,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: true,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+42,
+),
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Sideboard,
+},
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Pyroblast",
+name: "Pyroblast",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Pyroblast",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Pyroblast",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+CardView {
+id: CardId(
+83,
+),
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Command,
+},
+owner: PlayerId(
+1,
+),
+controller: PlayerId(
+1,
+),
+origin: Some(
+CardOrigin {
+deck_card: "deck-Yusri",
+name: "Yusri",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000000Yusri",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Yusri",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature — Efreet",
+),
+cmc_tenths: Some(
+30,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: true,
+},
+},
+),
+back: Generic,
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: [],
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+return_to: None,
+pos: None,
+z: 0,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+gaze: false,
+revealed: false,
+},
+],
+zones: [
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Library,
+},
+count: 33,
+cards: None,
+visible: [
+(
+0,
+CardId(
+24,
+),
+),
+(
+4,
+CardId(
+3,
+),
+),
+(
+6,
+CardId(
+2,
+),
+),
+],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+},
+count: 7,
+cards: Some(
+[
+CardId(
+34,
+),
+CardId(
+17,
+),
+CardId(
+13,
+),
+CardId(
+39,
+),
+CardId(
+30,
+),
+CardId(
+4,
+),
+CardId(
+23,
+),
+],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Battlefield,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Graveyard,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Exile,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Command,
+},
+count: 1,
+cards: Some(
+[
+CardId(
+41,
+),
+],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+0,
+),
+zone: Sideboard,
+},
+count: 1,
+cards: Some(
+[
+CardId(
+42,
+),
+],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Library,
+},
+count: 33,
+cards: None,
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Hand,
+},
+count: 7,
+cards: None,
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Battlefield,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Graveyard,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Exile,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Command,
+},
+count: 1,
+cards: Some(
+[
+CardId(
+83,
+),
+],
+),
+visible: [],
+},
+ZoneView {
+zone: Owned {
+player: PlayerId(
+1,
+),
+zone: Sideboard,
+},
+count: 1,
+cards: None,
+visible: [],
+},
+ZoneView {
+zone: Common {
+zone: Stack,
+},
+count: 0,
+cards: Some(
+[],
+),
+visible: [],
+},
+],
+general: GeneralView {
+turn: Turn {
+number: 0,
+round: 0,
+active: PlayerId(
+0,
+),
+first: PlayerId(
+0,
+),
+since_ms: 1000,
+extra: [
+PlayerId(
+2,
+),
+],
+planar_rolls: 2,
+},
+teams: [
+Team {
+id: TeamId(
+0,
+),
+name: "rojo",
+color: "#f00",
+shared_life: Some(
+60,
+),
+},
+],
+arrows: [
+Arrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: OtherGhost(
+0,
+),
+kind: Target,
+of_player: PlayerId(
+1,
+),
+},
+],
+markers: [
+Marker {
+id: 1,
+battlefield_of: PlayerId(
+1,
+),
+pos: Pos {
+x: 100,
+y: 200,
+},
+color: 1,
+size: L,
+},
+],
+notes: [],
+designations: Designations {
+monarch: Some(
+PlayerId(
+1,
+),
+),
+initiative: Some(
+PlayerId(
+2,
+),
+),
+blessing: [
+PlayerId(
+1,
+),
+],
+day_night: Some(
+Night,
+),
+},
+paused: true,
+ghost: Some(
+GhostLife {
+life: 30,
+commander_damage: {
+CardId(
+1,
+): 4,
+},
+visible: true,
+poison: 2,
+},
+),
+extra_ghosts: [
+GhostLife {
+life: 30,
+commander_damage: {
+CardId(
+1,
+): 4,
+},
+visible: true,
+poison: 2,
+},
+],
+sparring: SparringState {
+intensity: Ruthless,
+reactions: [
+LoggedReaction {
+round: 3,
+reaction: SparringReaction {
+id: 9,
+kind: Eliminate,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+decision: Some(
+HadAnswer,
+),
+},
+LoggedReaction {
+round: 3,
+reaction: SparringReaction {
+id: 9,
+kind: CounterSpell,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+decision: Some(
+HadAnswer,
+),
+},
+LoggedReaction {
+round: 3,
+reaction: SparringReaction {
+id: 9,
+kind: Wipe,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+decision: Some(
+HadAnswer,
+),
+},
+LoggedReaction {
+round: 3,
+reaction: SparringReaction {
+id: 9,
+kind: Bounce,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+decision: Some(
+HadAnswer,
+),
+},
+LoggedReaction {
+round: 3,
+reaction: SparringReaction {
+id: 9,
+kind: Sacrifice,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+decision: Some(
+HadAnswer,
+),
+},
+],
+},
+mulligan: Some(
+MulliganState {
+decided: [
+PlayerId(
+1,
+),
+],
+},
+),
+end: Some(
+Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Combo,
+note: "una nota de la partida",
+},
+),
+},
+}

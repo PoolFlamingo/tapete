@@ -10,6 +10,8 @@ pub mod android;
 pub mod app_icon;
 pub mod archidekt;
 pub mod commands;
+#[cfg(test)]
+mod compat_4_1;
 pub mod deep_link;
 pub mod design;
 pub mod error;

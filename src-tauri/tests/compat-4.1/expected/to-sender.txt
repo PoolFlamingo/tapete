@@ -1,0 +1,23 @@
+[
+Ready {
+nickname: "Bea",
+},
+Rejection {
+reason: "version",
+},
+Reply {
+decisions: [
+No,
+WithProxies,
+OriginalsOnly,
+],
+},
+Done {
+index: 1,
+ok: false,
+reason: Some(
+"ocupado",
+),
+},
+Goodbye,
+]

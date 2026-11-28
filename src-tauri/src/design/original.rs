@@ -25,14 +25,14 @@ pub const ID: &str = "original";
 const REPO: &str = "https://raw.githubusercontent.com/Investigamer/cardconjurer";
 
 #[derive(Debug, Deserialize)]
-struct ImageList {
+pub(crate) struct ImageList {
     commit: String,
     base: String,
     #[serde(rename = "imagenes")]
     images: BTreeMap<String, String>,
 }
 
-fn list() -> AppResult<ImageList> {
+pub(crate) fn list() -> AppResult<ImageList> {
     serde_json::from_str(ORIGINAL_IMAGES)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }

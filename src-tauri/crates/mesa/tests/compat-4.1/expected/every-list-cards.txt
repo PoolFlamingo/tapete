@@ -1,0 +1,22 @@
+[
+ListCard {
+id: "c1",
+name: "Yusri",
+kind: Some(
+"Legendary Creature",
+),
+color_identity: [
+'U',
+'R',
+],
+can_be_commander: true,
+with_partner: true,
+unlimited: true,
+image: Some(
+"abc",
+),
+mark: Some(
+"variante",
+),
+},
+]

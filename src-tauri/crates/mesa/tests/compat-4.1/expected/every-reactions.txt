@@ -1,0 +1,147 @@
+[
+SparringReaction {
+id: 9,
+kind: Eliminate,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+SparringReaction {
+id: 9,
+kind: CounterSpell,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+SparringReaction {
+id: 9,
+kind: Wipe,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+SparringReaction {
+id: 9,
+kind: Bounce,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+SparringReaction {
+id: 9,
+kind: Sacrifice,
+target: [
+CardId(
+1,
+),
+],
+card: PhantomCard {
+name: "Swords to Plowshares",
+scryfall_id: "x",
+cost: "{W}",
+},
+exiles: true,
+reason: Explanation {
+key: "reason",
+params: {
+"n": "2",
+},
+},
+base: [
+Explanation {
+key: "base",
+params: {
+"carta": "Rayo",
+},
+},
+],
+},
+]

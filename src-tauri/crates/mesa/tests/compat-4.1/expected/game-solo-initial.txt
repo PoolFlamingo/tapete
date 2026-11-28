@@ -1,0 +1,3720 @@
+Game {
+id: "compat",
+format: Commander,
+variants: Variants {
+teams: None,
+archenemy: None,
+planechase: false,
+private_hands_in_team: false,
+},
+options: Options {
+starting_life: 40,
+starting_hand: 7,
+mulligan: LondonFirstFree,
+first_player_skips_draw: true,
+assists: Assists {
+draw_at_start: true,
+untap_at_start: true,
+automatic_tax: true,
+counters_on_enter: true,
+warn_zero_life: true,
+},
+poison_limit: 10,
+commander_damage_limit: 21,
+everyone_touches_everything: false,
+others_battlefield_protected: false,
+},
+players: [
+Player {
+id: PlayerId(
+0,
+),
+name: "J0",
+color: "#e11d48",
+team: None,
+life: 40,
+poison: 0,
+counters: {},
+commander_damage: {},
+cast_count: {},
+no_extra_cost: {},
+playmat: Some(
+Custom {
+sha256: "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+width: 1920,
+height: 1080,
+},
+),
+mulligans: 0,
+eliminated: None,
+hand_revealed: false,
+top_revealed: false,
+signal: None,
+tokens: [
+CardOrigin {
+deck_card: "deck-Treasure",
+name: "Treasure",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Treasure",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Treasure",
+),
+info: CardInfo {
+kind: Some(
+"Token Artifact — Treasure",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+],
+back: Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/back.png",
+},
+},
+],
+teams: [],
+cards: {
+CardId(
+1,
+): Card {
+id: CardId(
+1,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 0",
+name: "Forest 0",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 0",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+2,
+): Card {
+id: CardId(
+2,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 1",
+name: "Forest 1",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 1",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+3,
+): Card {
+id: CardId(
+3,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 2",
+name: "Forest 2",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 2",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 2",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+4,
+): Card {
+id: CardId(
+4,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 3",
+name: "Forest 3",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 3",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 3",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+5,
+): Card {
+id: CardId(
+5,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 4",
+name: "Forest 4",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 4",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 4",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+6,
+): Card {
+id: CardId(
+6,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 5",
+name: "Forest 5",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 5",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 5",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+7,
+): Card {
+id: CardId(
+7,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 6",
+name: "Forest 6",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 6",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 6",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+8,
+): Card {
+id: CardId(
+8,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 7",
+name: "Forest 7",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 7",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 7",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+9,
+): Card {
+id: CardId(
+9,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 8",
+name: "Forest 8",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 8",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 8",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+10,
+): Card {
+id: CardId(
+10,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 9",
+name: "Forest 9",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 9",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 9",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+11,
+): Card {
+id: CardId(
+11,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 10",
+name: "Forest 10",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 10",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 10",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+12,
+): Card {
+id: CardId(
+12,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 11",
+name: "Forest 11",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 11",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 11",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+13,
+): Card {
+id: CardId(
+13,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 12",
+name: "Forest 12",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 12",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 12",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+14,
+): Card {
+id: CardId(
+14,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 13",
+name: "Forest 13",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 13",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 13",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+15,
+): Card {
+id: CardId(
+15,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 14",
+name: "Forest 14",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 14",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 14",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+16,
+): Card {
+id: CardId(
+16,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Forest 15",
+name: "Forest 15",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Forest 15",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 15",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+17,
+): Card {
+id: CardId(
+17,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 0",
+name: "Bear 0",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 0",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+18,
+): Card {
+id: CardId(
+18,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 1",
+name: "Bear 1",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 1",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+19,
+): Card {
+id: CardId(
+19,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 2",
+name: "Bear 2",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 2",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 2",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+20,
+): Card {
+id: CardId(
+20,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 3",
+name: "Bear 3",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 3",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 3",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+21,
+): Card {
+id: CardId(
+21,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 4",
+name: "Bear 4",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 4",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 4",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+22,
+): Card {
+id: CardId(
+22,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 5",
+name: "Bear 5",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 5",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 5",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+23,
+): Card {
+id: CardId(
+23,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 6",
+name: "Bear 6",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 6",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 6",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+24,
+): Card {
+id: CardId(
+24,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 7",
+name: "Bear 7",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 7",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 7",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+25,
+): Card {
+id: CardId(
+25,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 8",
+name: "Bear 8",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 8",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 8",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+26,
+): Card {
+id: CardId(
+26,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 9",
+name: "Bear 9",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Bear 9",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 9",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+27,
+): Card {
+id: CardId(
+27,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 10",
+name: "Bear 10",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Bear 10",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 10",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+28,
+): Card {
+id: CardId(
+28,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 11",
+name: "Bear 11",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Bear 11",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 11",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+29,
+): Card {
+id: CardId(
+29,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 12",
+name: "Bear 12",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Bear 12",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 12",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+30,
+): Card {
+id: CardId(
+30,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Bear 13",
+name: "Bear 13",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Bear 13",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Bear 13",
+),
+info: CardInfo {
+kind: Some(
+"Creature — Bear",
+),
+cmc_tenths: Some(
+20,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: false,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+31,
+): Card {
+id: CardId(
+31,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 0",
+name: "Shock 0",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 0",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+32,
+): Card {
+id: CardId(
+32,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 1",
+name: "Shock 1",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 1",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+33,
+): Card {
+id: CardId(
+33,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 2",
+name: "Shock 2",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 2",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 2",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+34,
+): Card {
+id: CardId(
+34,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 3",
+name: "Shock 3",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 3",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 3",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+35,
+): Card {
+id: CardId(
+35,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 4",
+name: "Shock 4",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 4",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 4",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+36,
+): Card {
+id: CardId(
+36,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Shock 5",
+name: "Shock 5",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000Shock 5",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Shock 5",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+37,
+): Card {
+id: CardId(
+37,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Ring 0",
+name: "Ring 0",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Ring 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Ring 0",
+),
+info: CardInfo {
+kind: Some(
+"Artifact",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+38,
+): Card {
+id: CardId(
+38,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Ring 1",
+name: "Ring 1",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Ring 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Ring 1",
+),
+info: CardInfo {
+kind: Some(
+"Artifact",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+39,
+): Card {
+id: CardId(
+39,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Garruk",
+name: "Garruk",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000000Garruk",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Garruk",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Planeswalker — Garruk",
+),
+cmc_tenths: Some(
+40,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: true,
+power: None,
+toughness: None,
+loyalty: Some(
+"3",
+),
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+40,
+): Card {
+id: CardId(
+40,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Saga",
+name: "Saga",
+faces: [
+Custom {
+sha256: "000000000000000000000000000000000000000000000000000000000000Saga",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Saga",
+),
+info: CardInfo {
+kind: Some(
+"Enchantment — Saga",
+),
+cmc_tenths: Some(
+30,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+41,
+): Card {
+id: CardId(
+41,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Yusri",
+name: "Yusri",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000000Yusri",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Yusri",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature — Efreet",
+),
+cmc_tenths: Some(
+30,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: true,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+CardId(
+42,
+): Card {
+id: CardId(
+42,
+),
+owner: PlayerId(
+0,
+),
+controller: PlayerId(
+0,
+),
+origin: CardOrigin {
+deck_card: "deck-Pyroblast",
+name: "Pyroblast",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Pyroblast",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Pyroblast",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+face: 0,
+tapped: false,
+face_down: false,
+phased_out: false,
+does_not_untap: false,
+counters: {},
+keywords: {},
+labels: [],
+pt: Pt {
+others: (
+0,
+0,
+),
+until_end_of_turn: (
+0,
+0,
+),
+fixed: None,
+},
+attached_to: None,
+pos: None,
+z: 0,
+view_for: Nobody,
+highlighted: None,
+is_token: false,
+copy_of: None,
+amount: 1,
+grouped_under: None,
+entered_round: 0,
+ability: None,
+return_to: None,
+},
+},
+zones: {
+Owned {
+player: PlayerId(
+0,
+),
+zone: Library,
+}: [
+CardId(
+30,
+),
+CardId(
+35,
+),
+CardId(
+29,
+),
+CardId(
+13,
+),
+CardId(
+7,
+),
+CardId(
+1,
+),
+CardId(
+32,
+),
+CardId(
+37,
+),
+CardId(
+24,
+),
+CardId(
+3,
+),
+CardId(
+36,
+),
+CardId(
+4,
+),
+CardId(
+5,
+),
+CardId(
+39,
+),
+CardId(
+16,
+),
+CardId(
+17,
+),
+CardId(
+20,
+),
+CardId(
+25,
+),
+CardId(
+19,
+),
+CardId(
+38,
+),
+CardId(
+28,
+),
+CardId(
+6,
+),
+CardId(
+12,
+),
+CardId(
+8,
+),
+CardId(
+26,
+),
+CardId(
+21,
+),
+CardId(
+2,
+),
+CardId(
+18,
+),
+CardId(
+15,
+),
+CardId(
+27,
+),
+CardId(
+31,
+),
+CardId(
+23,
+),
+CardId(
+11,
+),
+],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Hand,
+}: [
+CardId(
+14,
+),
+CardId(
+9,
+),
+CardId(
+10,
+),
+CardId(
+33,
+),
+CardId(
+22,
+),
+CardId(
+40,
+),
+CardId(
+34,
+),
+],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Battlefield,
+}: [],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Graveyard,
+}: [],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Exile,
+}: [],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Command,
+}: [
+CardId(
+41,
+),
+],
+Owned {
+player: PlayerId(
+0,
+),
+zone: Sideboard,
+}: [
+CardId(
+42,
+),
+],
+Common {
+zone: Stack,
+}: [],
+},
+turn: Turn {
+number: 0,
+round: 0,
+active: PlayerId(
+0,
+),
+first: PlayerId(
+0,
+),
+since_ms: 1000,
+extra: [],
+planar_rolls: 0,
+},
+arrows: [],
+markers: [],
+notes: [],
+designations: Designations {
+monarch: None,
+initiative: None,
+blessing: [],
+day_night: None,
+},
+paused: false,
+ghost: Some(
+GhostLife {
+life: 40,
+commander_damage: {},
+visible: true,
+poison: 0,
+},
+),
+extra_ghosts: [
+GhostLife {
+life: 40,
+commander_damage: {},
+visible: true,
+poison: 0,
+},
+GhostLife {
+life: 40,
+commander_damage: {},
+visible: true,
+poison: 0,
+},
+GhostLife {
+life: 40,
+commander_damage: {},
+visible: true,
+poison: 0,
+},
+],
+sparring: SparringState {
+intensity: Off,
+reactions: [],
+},
+mulligan: Some(
+MulliganState {
+decided: [],
+},
+),
+seq: 0,
+next_id: 43,
+end: None,
+}

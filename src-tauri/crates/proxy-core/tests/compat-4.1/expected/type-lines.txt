@@ -1,0 +1,383 @@
+[
+(
+Es,
+[
+Some(
+"Criatura legendaria — Elfo Druida",
+),
+Some(
+"Artefacto — Equipo",
+),
+None,
+Some(
+"Instantáneo — Aventura",
+),
+Some(
+"Planeswalker legendario — Jace",
+),
+Some(
+"Criatura encantamiento — Deidad",
+),
+None,
+Some(
+"Conjuro",
+),
+],
+),
+(
+En,
+[
+None,
+None,
+None,
+None,
+None,
+None,
+None,
+None,
+],
+),
+(
+Fr,
+[
+Some(
+"Créature légendaire — elfe et Druid",
+),
+Some(
+"Artefact — équipement",
+),
+Some(
+"Terrain de base — forêt",
+),
+Some(
+"Éphémère — Adventure",
+),
+Some(
+"Planeswalker légendaire — Jace",
+),
+Some(
+"Créature-enchantement — dieu",
+),
+None,
+Some(
+"Rituel",
+),
+],
+),
+(
+De,
+[
+Some(
+"Legendäre Kreatur — Elf, Druide",
+),
+Some(
+"Artefakt — Ausrüstung",
+),
+Some(
+"Standardland — Wald",
+),
+Some(
+"Spontanzauber — Abenteuer",
+),
+Some(
+"Legendärer Planeswalker — Jace",
+),
+Some(
+"Verzauberungskreatur — Gott",
+),
+None,
+Some(
+"Hexerei",
+),
+],
+),
+(
+It,
+[
+Some(
+"Creatura Leggendaria — Elfo Druido",
+),
+Some(
+"Artefatto — Equipaggiamento",
+),
+Some(
+"Terra Base — Foresta",
+),
+Some(
+"Istantaneo — Avventura",
+),
+Some(
+"Planeswalker Leggendario — Jace",
+),
+Some(
+"Creatura Incantesimo — Dio",
+),
+None,
+Some(
+"Stregoneria",
+),
+],
+),
+(
+Pt,
+[
+Some(
+"Criatura Lendária — Elfo Druida",
+),
+Some(
+"Artefato — Equipamento",
+),
+Some(
+"Terreno Básico — Floresta",
+),
+Some(
+"Mágica Instantânea — Aventura",
+),
+Some(
+"Planeswalker Lendário — Jace",
+),
+Some(
+"Criatura Encantamento — Deus",
+),
+None,
+Some(
+"Feitiço",
+),
+],
+),
+(
+Ro,
+[
+Some(
+"Creatură legendară — Elf Druid",
+),
+Some(
+"Artefact — Echipament",
+),
+Some(
+"Teren de bază — Pădure",
+),
+Some(
+"Instantaneu — Adventure",
+),
+Some(
+"Planeswalker legendar — Jace",
+),
+None,
+None,
+Some(
+"Vrajă",
+),
+],
+),
+(
+Pl,
+[
+Some(
+"Legendarny stwór — Elf Druid",
+),
+Some(
+"Artefakt — Ekwipunek",
+),
+Some(
+"Podstawowa kraina — Las",
+),
+Some(
+"Czar natychmiastowy — Adventure",
+),
+Some(
+"Legendarny planeswalker — Jace",
+),
+None,
+None,
+Some(
+"Czar",
+),
+],
+),
+(
+Nl,
+[
+Some(
+"Legendarisch wezen — Elf Druid",
+),
+Some(
+"Artefact — Uitrusting",
+),
+Some(
+"Basisland — Bos",
+),
+Some(
+"Instant — Adventure",
+),
+Some(
+"Legendarische planeswalker — Jace",
+),
+None,
+None,
+Some(
+"Tovenarij",
+),
+],
+),
+(
+Ru,
+[
+Some(
+"Легендарное Существо — Эльф Друид",
+),
+Some(
+"Артефакт — Снаряжение",
+),
+Some(
+"Базовая Земля — Лес",
+),
+Some(
+"Мгновенное заклинание — Приключение",
+),
+Some(
+"Легендарный Planeswalker — Джейс",
+),
+Some(
+"Чары Существо — Бог",
+),
+None,
+Some(
+"Волшебство",
+),
+],
+),
+(
+Uk,
+[
+Some(
+"Легендарна Істота — Elf Druid",
+),
+Some(
+"Артефакт — Спорядження",
+),
+Some(
+"Базова Земля — Ліс",
+),
+Some(
+"Миттєве закляття — Adventure",
+),
+Some(
+"Легендарний Planeswalker — Jace",
+),
+None,
+None,
+Some(
+"Чаклунство",
+),
+],
+),
+(
+Ja,
+[
+Some(
+"伝説のクリーチャー — エルフ・ドルイド",
+),
+Some(
+"アーティファクト — 装備品",
+),
+Some(
+"基本土地 — 森",
+),
+Some(
+"インスタント — 出来事",
+),
+Some(
+"伝説のプレインズウォーカー — ジェイス",
+),
+Some(
+"クリーチャー・エンチャント — 神",
+),
+None,
+Some(
+"ソーサリー",
+),
+],
+),
+(
+Ko,
+[
+Some(
+"전설적 생물 — 엘프 드루이드",
+),
+Some(
+"마법물체 — 장비",
+),
+Some(
+"기본 대지 — 숲",
+),
+Some(
+"순간마법 — 모험",
+),
+Some(
+"전설적 플레인즈워커 — 제이스",
+),
+Some(
+"부여마법 생물 — 신",
+),
+None,
+Some(
+"집중마법",
+),
+],
+),
+(
+Zhs,
+[
+Some(
+"传奇生物 ～妖精／Druid",
+),
+Some(
+"神器 ～武具",
+),
+Some(
+"基本地 ～树林",
+),
+Some(
+"瞬间 ～历险",
+),
+Some(
+"传奇鹏洛客 ～杰斯",
+),
+Some(
+"结界生物 ～神",
+),
+None,
+Some(
+"法术",
+),
+],
+),
+(
+Zht,
+[
+Some(
+"傳奇生物 ～妖精／德魯伊",
+),
+Some(
+"神器 ～武具",
+),
+Some(
+"基本地 ～樹林",
+),
+Some(
+"瞬間 ～歷險",
+),
+Some(
+"傳奇鵬洛客 ～傑斯",
+),
+Some(
+"結界生物 ～神",
+),
+None,
+Some(
+"巫術",
+),
+],
+),
+]

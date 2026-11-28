@@ -1,0 +1,16 @@
+[
+Decision {
+index: 0,
+choice: WithProxies,
+resolution: Some(
+Replace,
+),
+},
+Decision {
+index: 1,
+choice: OriginalsOnly,
+resolution: Some(
+KeepBoth,
+),
+},
+]

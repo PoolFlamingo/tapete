@@ -26,13 +26,13 @@ use crate::store::blobs::write_atomic;
 const MANIFEST: &str = include_str!("../../assets/packs-descargables.json");
 
 #[derive(Debug, Clone, Deserialize)]
-struct Manifest {
+pub(crate) struct Manifest {
     repo: String,
     packs: Vec<DownloadablePack>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct DownloadablePack {
+pub(crate) struct DownloadablePack {
     id: String,
     #[serde(rename = "nombre")]
     name: String,
@@ -51,7 +51,7 @@ struct DownloadablePack {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct DownloadableFont {
+pub(crate) struct DownloadableFont {
     #[serde(rename = "ruta")]
     path: String,
     sha256: String,
@@ -121,7 +121,7 @@ pub struct PackDownloadProgressEvent {
     pub total: u32,
 }
 
-fn manifest() -> AppResult<Manifest> {
+pub(crate) fn manifest() -> AppResult<Manifest> {
     serde_json::from_str(MANIFEST)
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }

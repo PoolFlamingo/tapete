@@ -19,7 +19,7 @@ const REPO: &str = "https://raw.githubusercontent.com/google/fonts";
 const CAP: usize = 32 << 20;
 
 #[derive(Debug, Clone, Deserialize)]
-struct CjkFont {
+pub(crate) struct CjkFont {
     lang: DesignLang,
     // `familia` and `bytes` in the catalog are for whoever reads it: the family is given by the
     // font and the size is checked against the cap when downloading it.
@@ -29,14 +29,14 @@ struct CjkFont {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct License {
+pub(crate) struct License {
     #[serde(rename = "ruta")]
     path: String,
     sha256: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct Catalog {
+pub(crate) struct Catalog {
     commit: String,
     base: String,
     #[serde(rename = "letras")]
@@ -45,7 +45,7 @@ struct Catalog {
     license: License,
 }
 
-fn catalog() -> AppResult<Catalog> {
+pub(crate) fn catalog() -> AppResult<Catalog> {
     serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 

@@ -1,0 +1,2555 @@
+[
+Event {
+seq: 1,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 2000,
+change: Action {
+action: KeepHand {
+to_bottom: [],
+},
+random: None,
+},
+},
+Event {
+seq: 2,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 2000,
+change: Action {
+action: KeepHand {
+to_bottom: [],
+},
+random: None,
+},
+},
+Event {
+seq: 3,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 1,
+change: Action {
+action: Draw {
+n: 2,
+},
+random: None,
+},
+},
+Event {
+seq: 4,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 2,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 5,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 3,
+change: Action {
+action: Manifest {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 6,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 4,
+change: Action {
+action: Draw {
+n: 2,
+},
+random: None,
+},
+},
+Event {
+seq: 7,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 5,
+change: Action {
+action: Dig {
+mode: RevealN(
+3,
+),
+filter: Filter {
+non_land: true,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+stop_after: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 8,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 6,
+change: Action {
+action: GiveControl {
+cards: [
+CardId(
+71,
+),
+],
+to: PlayerId(
+0,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 9,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 7,
+change: Action {
+action: Wheel {
+draw: Some(
+3,
+),
+},
+random: Some(
+6432450796990294708,
+),
+},
+},
+Event {
+seq: 10,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 8,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 11,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 9,
+change: Action {
+action: Move {
+cards: [
+CardId(
+6,
+),
+],
+to: Destination {
+zone: Owned(
+Battlefield,
+),
+player: None,
+position: OnBattlefield(
+Pos {
+x: 539,
+y: 5029,
+},
+),
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 12,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 10,
+change: Action {
+action: PlayWithTopRevealed {
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 13,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 11,
+change: Action {
+action: Tap {
+cards: [
+CardId(
+6,
+),
+],
+tapped: true,
+},
+random: None,
+},
+},
+Event {
+seq: 14,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 12,
+change: Action {
+action: RevealHand {
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 15,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 13,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 16,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 14,
+change: Action {
+action: Search {
+from: PlayerId(
+1,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 17,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 16,
+change: Action {
+action: HideTop {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 18,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 18,
+change: Action {
+action: Discard {
+mode: Random(
+1,
+),
+},
+random: Some(
+10403964113915512446,
+),
+},
+},
+Event {
+seq: 19,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 19,
+change: Action {
+action: Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+stop_after: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 20,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 21,
+change: Action {
+action: Wheel {
+draw: Some(
+3,
+),
+},
+random: Some(
+6976827202264503747,
+),
+},
+},
+Event {
+seq: 21,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 22,
+change: Action {
+action: StopLooking {
+from: PlayerId(
+1,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 22,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 23,
+change: Action {
+action: Shuffle,
+random: Some(
+15783551150292301276,
+),
+},
+},
+Event {
+seq: 23,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 25,
+change: Action {
+action: Drain {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 24,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 27,
+change: Action {
+action: Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+stop_after: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 25,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 28,
+change: Action {
+action: Shuffle,
+random: Some(
+14498254400102219540,
+),
+},
+},
+Event {
+seq: 26,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 29,
+change: Action {
+action: CreateToken {
+from: FromDeck {
+index: 0,
+},
+amount: 3,
+pile: false,
+pos: None,
+},
+random: None,
+},
+},
+Event {
+seq: 27,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 31,
+change: Action {
+action: ShowEveryone {
+cards: [
+CardId(
+44,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 28,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 32,
+change: Action {
+action: ResolveDig {
+chosen: [],
+rest: [],
+to: BottomRandom,
+},
+random: Some(
+3796296939145303648,
+),
+},
+},
+Event {
+seq: 29,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 33,
+change: Action {
+action: Detach {
+pile: CardId(
+86,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 30,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 34,
+change: Action {
+action: RandomFrom {
+zone: Graveyard,
+filter: Filter {
+non_land: false,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+to: Hand,
+},
+random: Some(
+5125790964700677404,
+),
+},
+},
+Event {
+seq: 31,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 35,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 32,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 36,
+change: Action {
+action: TokenCopy {
+cards: [
+CardId(
+71,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 33,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 37,
+change: Action {
+action: Manifest {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 34,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 38,
+change: Action {
+action: ExileFromTop {
+n: 1,
+mode: Normal,
+},
+random: None,
+},
+},
+Event {
+seq: 35,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 39,
+change: Action {
+action: Drain {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 36,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 40,
+change: Action {
+action: Counter {
+cards: [
+CardId(
+88,
+),
+],
+kind: "+1/+1",
+delta: 2,
+},
+random: None,
+},
+},
+Event {
+seq: 37,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 41,
+change: Action {
+action: StopShowing {
+cards: [
+CardId(
+25,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 38,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 42,
+change: Action {
+action: FaceDown {
+cards: [
+CardId(
+88,
+),
+],
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 39,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 43,
+change: Action {
+action: FaceDown {
+cards: [
+CardId(
+6,
+),
+],
+value: false,
+},
+random: None,
+},
+},
+Event {
+seq: 40,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 44,
+change: Action {
+action: Move {
+cards: [
+CardId(
+79,
+),
+],
+to: Destination {
+zone: Owned(
+Library,
+),
+player: None,
+position: ShuffleIn,
+},
+how: None,
+},
+random: Some(
+1081960695757752881,
+),
+},
+},
+Event {
+seq: 41,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 45,
+change: Action {
+action: Arrow {
+from: Card(
+CardId(
+6,
+),
+),
+to: Player(
+PlayerId(
+0,
+),
+),
+kind: Attack,
+},
+random: None,
+},
+},
+Event {
+seq: 42,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 46,
+change: Action {
+action: Drain {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 43,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 47,
+change: Action {
+action: Tap {
+cards: [
+CardId(
+6,
+),
+],
+tapped: true,
+},
+random: None,
+},
+},
+Event {
+seq: 44,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 48,
+change: Coins {
+cast_count: [
+[
+true,
+],
+[
+true,
+],
+[
+true,
+],
+[
+false,
+],
+],
+until_lost: true,
+animation_seed: 503769958,
+},
+},
+Event {
+seq: 45,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 49,
+change: Action {
+action: Move {
+cards: [
+CardId(
+18,
+),
+],
+to: Destination {
+zone: Owned(
+Command,
+),
+player: None,
+position: XFromTop(
+4,
+),
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 46,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 50,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 47,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 51,
+change: Dice {
+rolls: [
+Roll {
+faces: 20,
+value: 6,
+},
+Roll {
+faces: 20,
+value: 6,
+},
+Roll {
+faces: 6,
+value: 5,
+},
+],
+animation_seed: 3240404692,
+},
+},
+Event {
+seq: 48,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 52,
+change: Action {
+action: PlayWithTopRevealed {
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 49,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 53,
+change: Coins {
+cast_count: [
+[
+true,
+false,
+],
+[
+true,
+false,
+],
+],
+until_lost: false,
+animation_seed: 43240692,
+},
+},
+Event {
+seq: 50,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 54,
+change: Action {
+action: Reorder {
+from: PlayerId(
+1,
+),
+top: [
+CardId(
+66,
+),
+],
+bottom: [],
+graveyard: [
+CardId(
+50,
+),
+CardId(
+49,
+),
+],
+exile: [],
+},
+random: None,
+},
+},
+Event {
+seq: 51,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 55,
+change: Action {
+action: StackAfter {
+card: CardId(
+55,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 52,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 56,
+change: Action {
+action: SwitchFace {
+card: CardId(
+87,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 53,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 57,
+change: Action {
+action: Manifest {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 54,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 59,
+change: Action {
+action: StopShowing {
+cards: [
+CardId(
+68,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 55,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 60,
+change: Action {
+action: Counter {
+cards: [
+CardId(
+66,
+),
+],
+kind: "+1/+1",
+delta: -1,
+},
+random: None,
+},
+},
+Event {
+seq: 56,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 61,
+change: Action {
+action: SwitchFace {
+card: CardId(
+85,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 57,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 62,
+change: Action {
+action: Move {
+cards: [
+CardId(
+74,
+),
+],
+to: Destination {
+zone: Owned(
+Graveyard,
+),
+player: None,
+position: Random,
+},
+how: None,
+},
+random: Some(
+15763756547597277605,
+),
+},
+},
+Event {
+seq: 58,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 63,
+change: Action {
+action: ResolveDig {
+chosen: [],
+rest: [],
+to: Graveyard,
+},
+random: None,
+},
+},
+Event {
+seq: 59,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 64,
+change: Action {
+action: Resolve {
+card: CardId(
+55,
+),
+how: Auto,
+},
+random: Some(
+11887984276739688045,
+),
+},
+},
+Event {
+seq: 60,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 65,
+change: Action {
+action: Attach {
+card: CardId(
+87,
+),
+to: Some(
+CardId(
+55,
+),
+),
+},
+random: None,
+},
+},
+Event {
+seq: 61,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 66,
+change: Action {
+action: Reorder {
+from: PlayerId(
+0,
+),
+top: [
+CardId(
+19,
+),
+],
+bottom: [],
+graveyard: [
+CardId(
+4,
+),
+CardId(
+28,
+),
+],
+exile: [],
+},
+random: None,
+},
+},
+Event {
+seq: 62,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 67,
+change: Action {
+action: Mill {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 63,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 68,
+change: Action {
+action: RandomFrom {
+zone: Graveyard,
+filter: Filter {
+non_land: false,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+to: Hand,
+},
+random: Some(
+12346966810478251528,
+),
+},
+},
+Event {
+seq: 64,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 70,
+change: Action {
+action: PlayFaceDown {
+card: CardId(
+68,
+),
+pos: None,
+},
+random: None,
+},
+},
+Event {
+seq: 65,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 71,
+change: Action {
+action: TokenCopy {
+cards: [
+CardId(
+71,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 66,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 72,
+change: Action {
+action: SwitchFace {
+card: CardId(
+86,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 67,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 73,
+change: Action {
+action: ResolveDig {
+chosen: [],
+rest: [],
+to: Graveyard,
+},
+random: None,
+},
+},
+Event {
+seq: 68,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 74,
+change: Action {
+action: Move {
+cards: [
+CardId(
+16,
+),
+],
+to: Destination {
+zone: Owned(
+Library,
+),
+player: None,
+position: Bottom,
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 69,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 75,
+change: Action {
+action: Reorder {
+from: PlayerId(
+1,
+),
+top: [
+CardId(
+54,
+),
+CardId(
+73,
+),
+CardId(
+45,
+),
+],
+bottom: [],
+graveyard: [],
+exile: [],
+},
+random: None,
+},
+},
+Event {
+seq: 70,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 76,
+change: Action {
+action: Move {
+cards: [
+CardId(
+10,
+),
+],
+to: Destination {
+zone: Owned(
+Command,
+),
+player: None,
+position: Bottom,
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 71,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 77,
+change: Action {
+action: Life {
+player: PlayerId(
+0,
+),
+delta: -4,
+},
+random: None,
+},
+},
+Event {
+seq: 72,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 78,
+change: Action {
+action: Move {
+cards: [
+CardId(
+46,
+),
+],
+to: Destination {
+zone: Owned(
+Command,
+),
+player: None,
+position: Top,
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 73,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 79,
+change: Action {
+action: Discard {
+mode: Random(
+1,
+),
+},
+random: Some(
+1946739224308148915,
+),
+},
+},
+Event {
+seq: 74,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 80,
+change: Dice {
+rolls: [
+Roll {
+faces: 20,
+value: 6,
+},
+Roll {
+faces: 20,
+value: 18,
+},
+Roll {
+faces: 6,
+value: 6,
+},
+],
+animation_seed: 1027831300,
+},
+},
+Event {
+seq: 75,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 81,
+change: Action {
+action: ShuffleAllIn {
+zone: Graveyard,
+},
+random: Some(
+984109756844473948,
+),
+},
+},
+Event {
+seq: 76,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 83,
+change: Action {
+action: Wheel {
+draw: Some(
+3,
+),
+},
+random: Some(
+24630257879871954,
+),
+},
+},
+Event {
+seq: 77,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 84,
+change: Action {
+action: Move {
+cards: [
+CardId(
+75,
+),
+],
+to: Destination {
+zone: Owned(
+Battlefield,
+),
+player: None,
+position: Index(
+2,
+),
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 78,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 85,
+change: Dice {
+rolls: [
+Roll {
+faces: 20,
+value: 2,
+},
+Roll {
+faces: 20,
+value: 2,
+},
+Roll {
+faces: 6,
+value: 4,
+},
+],
+animation_seed: 696437916,
+},
+},
+Event {
+seq: 79,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 86,
+change: Action {
+action: Look {
+from: PlayerId(
+1,
+),
+n: 3,
+from_side: Top,
+},
+random: None,
+},
+},
+Event {
+seq: 80,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 87,
+change: Action {
+action: Life {
+player: PlayerId(
+0,
+),
+delta: 5,
+},
+random: None,
+},
+},
+Event {
+seq: 81,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 88,
+change: Action {
+action: CreateToken {
+from: FromDeck {
+index: 0,
+},
+amount: 1,
+pile: true,
+pos: None,
+},
+random: None,
+},
+},
+Event {
+seq: 82,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 89,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 83,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 90,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 84,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 91,
+change: Action {
+action: UntapAll,
+random: None,
+},
+},
+Event {
+seq: 85,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 92,
+change: Action {
+action: Arrow {
+from: Card(
+CardId(
+66,
+),
+),
+to: Player(
+PlayerId(
+1,
+),
+),
+kind: Attack,
+},
+random: None,
+},
+},
+Event {
+seq: 86,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 94,
+change: Action {
+action: LookAtHand {
+from: PlayerId(
+1,
+),
+value: false,
+},
+random: None,
+},
+},
+Event {
+seq: 87,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 95,
+change: Action {
+action: ExileFromTop {
+n: 1,
+mode: FaceDown,
+},
+random: None,
+},
+},
+Event {
+seq: 88,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 97,
+change: Action {
+action: Search {
+from: PlayerId(
+0,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 89,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 98,
+change: Action {
+action: Detach {
+pile: CardId(
+86,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 90,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 99,
+change: Action {
+action: TokenCopy {
+cards: [
+CardId(
+68,
+),
+],
+},
+random: None,
+},
+},
+Event {
+seq: 91,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 101,
+change: Action {
+action: PerPlayer {
+player: PlayerId(
+1,
+),
+action: Mill {
+n: 1,
+},
+},
+random: None,
+},
+},
+Event {
+seq: 92,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 102,
+change: Coins {
+cast_count: [
+[
+true,
+],
+[
+false,
+],
+],
+until_lost: true,
+animation_seed: 941916482,
+},
+},
+Event {
+seq: 93,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 103,
+change: Action {
+action: RandomFrom {
+zone: Graveyard,
+filter: Filter {
+non_land: false,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+to: Hand,
+},
+random: Some(
+16123295257297550357,
+),
+},
+},
+Event {
+seq: 94,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 104,
+change: Action {
+action: Move {
+cards: [
+CardId(
+51,
+),
+],
+to: Destination {
+zone: Common(
+Stack,
+),
+player: None,
+position: OnBattlefield(
+Pos {
+x: 9506,
+y: 9055,
+},
+),
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 95,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 105,
+change: Action {
+action: Look {
+from: PlayerId(
+1,
+),
+n: 3,
+from_side: Top,
+},
+random: None,
+},
+},
+Event {
+seq: 96,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 106,
+change: Action {
+action: ExileFromTop {
+n: 1,
+mode: Hidden,
+},
+random: None,
+},
+},
+Event {
+seq: 97,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 107,
+change: Action {
+action: StackAfter {
+card: CardId(
+76,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 98,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 108,
+change: Action {
+action: StopLooking {
+from: PlayerId(
+1,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 99,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 109,
+change: Action {
+action: PlayWithTopRevealed {
+value: false,
+},
+random: None,
+},
+},
+Event {
+seq: 100,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 110,
+change: Action {
+action: HideTop {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 101,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 111,
+change: Coins {
+cast_count: [
+[
+true,
+],
+[
+true,
+],
+[
+true,
+],
+[
+true,
+],
+[
+false,
+],
+],
+until_lost: true,
+animation_seed: 1069163580,
+},
+},
+Event {
+seq: 102,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 112,
+change: Action {
+action: Drain {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 103,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 113,
+change: Dice {
+rolls: [
+Roll {
+faces: 20,
+value: 1,
+},
+Roll {
+faces: 20,
+value: 12,
+},
+Roll {
+faces: 6,
+value: 1,
+},
+],
+animation_seed: 1044739822,
+},
+},
+Event {
+seq: 104,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 114,
+change: Action {
+action: PlayWithTopRevealed {
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 105,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 116,
+change: Action {
+action: Move {
+cards: [
+CardId(
+51,
+),
+],
+to: Destination {
+zone: Owned(
+Library,
+),
+player: None,
+position: Index(
+3,
+),
+},
+how: None,
+},
+random: None,
+},
+},
+Event {
+seq: 106,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 117,
+change: Action {
+action: PlayFaceDown {
+card: CardId(
+77,
+),
+pos: None,
+},
+random: None,
+},
+},
+Event {
+seq: 107,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 118,
+change: Action {
+action: GiveControl {
+cards: [
+CardId(
+55,
+),
+],
+to: PlayerId(
+0,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 108,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 119,
+change: Action {
+action: Drain {
+n: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 109,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 120,
+change: Action {
+action: PassTurn,
+random: None,
+},
+},
+Event {
+seq: 110,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 121,
+change: Action {
+action: PerPlayer {
+player: PlayerId(
+1,
+),
+action: Mill {
+n: 1,
+},
+},
+random: None,
+},
+},
+Event {
+seq: 111,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 122,
+change: Action {
+action: StackAfter {
+card: CardId(
+37,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 112,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 123,
+change: Action {
+action: Tap {
+cards: [
+CardId(
+88,
+),
+],
+tapped: false,
+},
+random: None,
+},
+},
+Event {
+seq: 113,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 124,
+change: Action {
+action: Draw {
+n: 2,
+},
+random: None,
+},
+},
+Event {
+seq: 114,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 125,
+change: Action {
+action: Detach {
+pile: CardId(
+88,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 115,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 126,
+change: Action {
+action: RevealHand {
+value: false,
+},
+random: None,
+},
+},
+Event {
+seq: 116,
+actor: Player(
+PlayerId(
+1,
+),
+),
+t_ms: 127,
+change: Action {
+action: ShuffleAllIn {
+zone: Graveyard,
+},
+random: Some(
+3529419948941367953,
+),
+},
+},
+Event {
+seq: 117,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 128,
+change: Action {
+action: StackAfter {
+card: CardId(
+7,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 118,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 129,
+change: Action {
+action: StopLooking {
+from: PlayerId(
+0,
+),
+},
+random: None,
+},
+},
+Event {
+seq: 119,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 130,
+change: Action {
+action: RevealHand {
+value: true,
+},
+random: None,
+},
+},
+Event {
+seq: 120,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: Wheel {
+draw: Some(
+3,
+),
+},
+random: Some(
+3372968515825349287,
+),
+},
+},
+Event {
+seq: 121,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: Chat {
+text: "gg",
+},
+random: None,
+},
+},
+Event {
+seq: 122,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: TakeControl {
+cards: [
+CardId(
+1,
+),
+],
+until_end_of_turn: true,
+},
+random: None,
+},
+},
+Event {
+seq: 123,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: AddNote {
+text: "2 de maná rojo",
+temporary: true,
+private: true,
+},
+random: None,
+},
+},
+Event {
+seq: 124,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: EditNote {
+id: 1,
+text: "3 de maná",
+temporary: false,
+private: false,
+},
+random: None,
+},
+},
+Event {
+seq: 125,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: RemoveNote {
+id: 1,
+},
+random: None,
+},
+},
+Event {
+seq: 126,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: GhostPoison {
+delta: 2,
+},
+random: None,
+},
+},
+Event {
+seq: 127,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: Place {
+cards: [
+(
+CardId(
+1,
+),
+Pos {
+x: 10,
+y: 20,
+},
+),
+],
+player: None,
+},
+random: None,
+},
+},
+Event {
+seq: 128,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: Arrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Ghost,
+kind: Attack,
+},
+random: None,
+},
+},
+Event {
+seq: 129,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: NoteOnCard {
+text: "+2/+0 hasta el final del turno",
+temporary: true,
+private: false,
+card: Some(
+CardId(
+1,
+),
+),
+},
+random: None,
+},
+},
+Event {
+seq: 130,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: AttachNote {
+id: 2,
+card: None,
+},
+random: None,
+},
+},
+Event {
+seq: 131,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: QuickNotice {
+kind: GoodGame,
+},
+random: None,
+},
+},
+Event {
+seq: 132,
+actor: Player(
+PlayerId(
+0,
+),
+),
+t_ms: 131,
+change: Action {
+action: QuickNotice {
+kind: BeRightBack,
+},
+random: None,
+},
+},
+]

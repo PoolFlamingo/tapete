@@ -1,0 +1,9 @@
+[
+Deck,
+Commander,
+Companion,
+Sideboard,
+Token,
+Plane,
+Scheme,
+]

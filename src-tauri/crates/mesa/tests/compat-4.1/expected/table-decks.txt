@@ -1,0 +1,169 @@
+[
+TableDeck {
+name: "D0",
+cards: [
+TableCard {
+deck_card: "deck-Forest 0",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 0",
+name: "Forest 0",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 0",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Yusri",
+section: Commander,
+origin: CardOrigin {
+deck_card: "deck-Yusri",
+name: "Yusri",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000000Yusri",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Yusri",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature — Efreet",
+),
+cmc_tenths: Some(
+30,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Pyroblast",
+section: Sideboard,
+origin: CardOrigin {
+deck_card: "deck-Pyroblast",
+name: "Pyroblast",
+faces: [
+Custom {
+sha256: "0000000000000000000000000000000000000000000000000000000Pyroblast",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Pyroblast",
+),
+info: CardInfo {
+kind: Some(
+"Instant",
+),
+cmc_tenths: Some(
+10,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Treasure",
+section: Token,
+origin: CardOrigin {
+deck_card: "deck-Treasure",
+name: "Treasure",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Treasure",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Treasure",
+),
+info: CardInfo {
+kind: Some(
+"Token Artifact — Treasure",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: false,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+],
+playmat: None,
+back: Generic,
+},
+]

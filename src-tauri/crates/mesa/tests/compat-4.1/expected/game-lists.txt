@@ -1,0 +1,13 @@
+[
+GameList {
+id: "l1",
+name: "Torneo de los viernes",
+commanders: [
+"c1",
+],
+cards: [
+"c2",
+"c3",
+],
+},
+]

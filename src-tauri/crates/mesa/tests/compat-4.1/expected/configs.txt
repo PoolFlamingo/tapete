@@ -1,0 +1,354 @@
+[
+Config {
+format: Commander,
+variants: Variants {
+teams: None,
+archenemy: None,
+planechase: false,
+private_hands_in_team: false,
+},
+options: Options {
+starting_life: 40,
+starting_hand: 7,
+mulligan: LondonFirstFree,
+first_player_skips_draw: true,
+assists: Assists {
+draw_at_start: true,
+untap_at_start: true,
+automatic_tax: true,
+counters_on_enter: true,
+warn_zero_life: true,
+},
+poison_limit: 10,
+commander_damage_limit: 21,
+everyone_touches_everything: false,
+others_battlefield_protected: false,
+},
+players: [
+NewPlayer {
+name: "J0",
+color: "#e11d48",
+team: None,
+library_zone: TableDeck {
+name: "D0",
+cards: [
+TableCard {
+deck_card: "deck-Forest 0",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 0",
+name: "Forest 0",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 0",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Forest 1",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 1",
+name: "Forest 1",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 1",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+],
+playmat: None,
+back: Generic,
+},
+},
+NewPlayer {
+name: "J1",
+color: "#e11d48",
+team: None,
+library_zone: TableDeck {
+name: "D1",
+cards: [
+TableCard {
+deck_card: "deck-Forest 0",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 0",
+name: "Forest 0",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 0",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Forest 1",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 1",
+name: "Forest 1",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 1",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+],
+playmat: None,
+back: Generic,
+},
+},
+],
+teams: [],
+first: Some(
+PlayerId(
+0,
+),
+),
+extra_ghosts: None,
+},
+Config {
+format: Commander,
+variants: Variants {
+teams: None,
+archenemy: None,
+planechase: false,
+private_hands_in_team: false,
+},
+options: Options {
+starting_life: 40,
+starting_hand: 7,
+mulligan: LondonFirstFree,
+first_player_skips_draw: true,
+assists: Assists {
+draw_at_start: true,
+untap_at_start: true,
+automatic_tax: true,
+counters_on_enter: true,
+warn_zero_life: true,
+},
+poison_limit: 10,
+commander_damage_limit: 21,
+everyone_touches_everything: false,
+others_battlefield_protected: false,
+},
+players: [
+NewPlayer {
+name: "J0",
+color: "#e11d48",
+team: None,
+library_zone: TableDeck {
+name: "D0",
+cards: [
+TableCard {
+deck_card: "deck-Forest 0",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 0",
+name: "Forest 0",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 0",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 0",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+TableCard {
+deck_card: "deck-Forest 1",
+section: Deck,
+origin: CardOrigin {
+deck_card: "deck-Forest 1",
+name: "Forest 1",
+faces: [
+Custom {
+sha256: "00000000000000000000000000000000000000000000000000000000Forest 1",
+width: 745,
+height: 1040,
+},
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Forest 1",
+),
+info: CardInfo {
+kind: Some(
+"Basic Land — Forest",
+),
+cmc_tenths: Some(
+0,
+),
+cost: None,
+colors: [],
+is_land: true,
+is_creature: false,
+is_legendary: false,
+power: None,
+toughness: None,
+loyalty: None,
+keywords: [],
+roles: [],
+flat_bonus: None,
+is_commander: false,
+},
+},
+},
+],
+playmat: Some(
+Custom {
+sha256: "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+width: 1920,
+height: 1080,
+},
+),
+back: Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/back.png",
+},
+},
+},
+],
+teams: [],
+first: Some(
+PlayerId(
+0,
+),
+),
+extra_ghosts: Some(
+3,
+),
+},
+]

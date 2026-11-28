@@ -1,0 +1,12 @@
+[
+  {
+    "tipo": "texto",
+    "texto": "¿Jugamos? tipo texto",
+    "enviado": 1700000000000
+  },
+  {
+    "tipo": "invitacion",
+    "codigo": "PB1-eyJh",
+    "enviado": 2
+  }
+]

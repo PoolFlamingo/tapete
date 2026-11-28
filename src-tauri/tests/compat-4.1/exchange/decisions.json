@@ -1,0 +1,12 @@
+[
+  {
+    "indice": 0,
+    "eleccion": "conProxies",
+    "resolucion": "reemplazar"
+  },
+  {
+    "indice": 1,
+    "eleccion": "soloOriginales",
+    "resolucion": "guardarLosDos"
+  }
+]

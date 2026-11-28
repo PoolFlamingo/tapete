@@ -1,0 +1,25 @@
+[
+Size {
+has: 1,
+from_side: 100,
+until: Some(
+100,
+),
+},
+NoCommander,
+TooManyCommanders,
+CannotBeCommander {
+name: "x",
+},
+NoPartner,
+Duplicate {
+name: "x",
+times: 2,
+},
+OutsideColorIdentity {
+name: "x",
+},
+NoLongerThere {
+n: 2,
+},
+]

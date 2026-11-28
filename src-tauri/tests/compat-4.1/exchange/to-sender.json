@@ -1,0 +1,27 @@
+[
+  {
+    "t": "listo",
+    "apodo": "Bea"
+  },
+  {
+    "t": "rechazo",
+    "motivo": "version"
+  },
+  {
+    "t": "respuesta",
+    "decisiones": [
+      "no",
+      "conProxies",
+      "soloOriginales"
+    ]
+  },
+  {
+    "t": "hecho",
+    "indice": 1,
+    "ok": false,
+    "motivo": "ocupado"
+  },
+  {
+    "t": "adios"
+  }
+]

@@ -1,0 +1,2067 @@
+[
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Owned(
+Library,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+how: Some(
+Cast,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Common(
+Planes,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Bottom,
+},
+how: Some(
+Put,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Owned(
+Battlefield,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Index(
+3,
+),
+},
+how: Some(
+Cast,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Common(
+Stack,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: XFromTop(
+2,
+),
+},
+how: Some(
+Put,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Owned(
+Exile,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: OnBattlefield(
+Pos {
+x: 100,
+y: 200,
+},
+),
+},
+how: Some(
+Cast,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Common(
+ActivePlane,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Random,
+},
+how: Some(
+Put,
+),
+},
+Move {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: Destination {
+zone: Owned(
+Sideboard,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: ShuffleIn,
+},
+how: Some(
+Cast,
+),
+},
+RandomFrom {
+zone: Library,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Library,
+},
+AllToBottomRandom {
+zone: Library,
+},
+ShuffleAllIn {
+zone: Library,
+},
+ExileAll {
+zone: Library,
+},
+RandomFrom {
+zone: Hand,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Hand,
+},
+AllToBottomRandom {
+zone: Hand,
+},
+ShuffleAllIn {
+zone: Hand,
+},
+ExileAll {
+zone: Hand,
+},
+RandomFrom {
+zone: Battlefield,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Battlefield,
+},
+AllToBottomRandom {
+zone: Battlefield,
+},
+ShuffleAllIn {
+zone: Battlefield,
+},
+ExileAll {
+zone: Battlefield,
+},
+RandomFrom {
+zone: Graveyard,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Graveyard,
+},
+AllToBottomRandom {
+zone: Graveyard,
+},
+ShuffleAllIn {
+zone: Graveyard,
+},
+ExileAll {
+zone: Graveyard,
+},
+RandomFrom {
+zone: Exile,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Exile,
+},
+AllToBottomRandom {
+zone: Exile,
+},
+ShuffleAllIn {
+zone: Exile,
+},
+ExileAll {
+zone: Exile,
+},
+RandomFrom {
+zone: Command,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Command,
+},
+AllToBottomRandom {
+zone: Command,
+},
+ShuffleAllIn {
+zone: Command,
+},
+ExileAll {
+zone: Command,
+},
+RandomFrom {
+zone: Sideboard,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Sideboard,
+},
+AllToBottomRandom {
+zone: Sideboard,
+},
+ShuffleAllIn {
+zone: Sideboard,
+},
+ExileAll {
+zone: Sideboard,
+},
+RandomFrom {
+zone: Schemes,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: Schemes,
+},
+AllToBottomRandom {
+zone: Schemes,
+},
+ShuffleAllIn {
+zone: Schemes,
+},
+ExileAll {
+zone: Schemes,
+},
+RandomFrom {
+zone: OngoingSchemes,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+to: OngoingSchemes,
+},
+AllToBottomRandom {
+zone: OngoingSchemes,
+},
+ShuffleAllIn {
+zone: OngoingSchemes,
+},
+ExileAll {
+zone: OngoingSchemes,
+},
+Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Less,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+stop_after: 2,
+},
+Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+LessOrEqual,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+stop_after: 2,
+},
+Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Equal,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+stop_after: 2,
+},
+Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+GreaterOrEqual,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+stop_after: 2,
+},
+Dig {
+mode: UntilMatch,
+filter: Filter {
+non_land: true,
+supertype: Some(
+"Basic",
+),
+kind: Some(
+"Land",
+),
+cmc: Some(
+(
+Greater,
+3,
+),
+),
+colors: [
+'W',
+],
+name: Some(
+"Isla",
+),
+},
+stop_after: 2,
+},
+Dig {
+mode: RevealN(
+4,
+),
+filter: Filter {
+non_land: false,
+supertype: None,
+kind: None,
+cmc: None,
+colors: [],
+name: None,
+},
+stop_after: 1,
+},
+Pt {
+card: CardId(
+1,
+),
+row: Others,
+value: Some(
+(
+2,
+-1,
+),
+),
+},
+PlusXPlusY {
+cards: [
+CardId(
+1,
+),
+],
+x: 2,
+y: 3,
+row: Others,
+},
+Pt {
+card: CardId(
+1,
+),
+row: UntilEndOfTurn,
+value: Some(
+(
+2,
+-1,
+),
+),
+},
+PlusXPlusY {
+cards: [
+CardId(
+1,
+),
+],
+x: 2,
+y: 3,
+row: UntilEndOfTurn,
+},
+Pt {
+card: CardId(
+1,
+),
+row: Fixed,
+value: Some(
+(
+2,
+-1,
+),
+),
+},
+PlusXPlusY {
+cards: [
+CardId(
+1,
+),
+],
+x: 2,
+y: 3,
+row: Fixed,
+},
+PutMarker {
+battlefield_of: PlayerId(
+1,
+),
+pos: Pos {
+x: 100,
+y: 200,
+},
+color: 2,
+size: S,
+},
+PutMarker {
+battlefield_of: PlayerId(
+1,
+),
+pos: Pos {
+x: 100,
+y: 200,
+},
+color: 2,
+size: M,
+},
+PutMarker {
+battlefield_of: PlayerId(
+1,
+),
+pos: Pos {
+x: 100,
+y: 200,
+},
+color: 2,
+size: L,
+},
+Arrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Attack,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Card(
+CardId(
+1,
+),
+),
+kind: Attack,
+},
+Arrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Target,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Card(
+CardId(
+1,
+),
+),
+kind: Target,
+},
+RemoveArrows {
+from: Some(
+Card(
+CardId(
+1,
+),
+),
+),
+},
+Arrow {
+from: Player(
+PlayerId(
+1,
+),
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Attack,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Player(
+PlayerId(
+1,
+),
+),
+kind: Attack,
+},
+Arrow {
+from: Player(
+PlayerId(
+1,
+),
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Target,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Player(
+PlayerId(
+1,
+),
+),
+kind: Target,
+},
+RemoveArrows {
+from: Some(
+Player(
+PlayerId(
+1,
+),
+),
+),
+},
+Arrow {
+from: Ghost,
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Attack,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Ghost,
+kind: Attack,
+},
+Arrow {
+from: Ghost,
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Target,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: Ghost,
+kind: Target,
+},
+RemoveArrows {
+from: Some(
+Ghost,
+),
+},
+Arrow {
+from: OtherGhost(
+1,
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Attack,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: OtherGhost(
+1,
+),
+kind: Attack,
+},
+Arrow {
+from: OtherGhost(
+1,
+),
+to: Player(
+PlayerId(
+2,
+),
+),
+kind: Target,
+},
+RemoveArrow {
+from: Card(
+CardId(
+1,
+),
+),
+to: OtherGhost(
+1,
+),
+kind: Target,
+},
+RemoveArrows {
+from: Some(
+OtherGhost(
+1,
+),
+),
+},
+ExileFromTop {
+n: 2,
+mode: Normal,
+},
+ExileFromTop {
+n: 2,
+mode: FaceDown,
+},
+ExileFromTop {
+n: 2,
+mode: Hidden,
+},
+Look {
+from: PlayerId(
+1,
+),
+n: 3,
+from_side: Top,
+},
+Look {
+from: PlayerId(
+1,
+),
+n: 3,
+from_side: Bottom,
+},
+ResolveDig {
+chosen: [
+(
+CardId(
+1,
+),
+Destination {
+zone: Owned(
+Hand,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+),
+],
+rest: [
+CardId(
+2,
+),
+],
+to: Bottom,
+},
+ResolveDig {
+chosen: [
+(
+CardId(
+1,
+),
+Destination {
+zone: Owned(
+Hand,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+),
+],
+rest: [
+CardId(
+2,
+),
+],
+to: BottomRandom,
+},
+ResolveDig {
+chosen: [
+(
+CardId(
+1,
+),
+Destination {
+zone: Owned(
+Hand,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+),
+],
+rest: [
+CardId(
+2,
+),
+],
+to: Graveyard,
+},
+ResolveDig {
+chosen: [
+(
+CardId(
+1,
+),
+Destination {
+zone: Owned(
+Hand,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+),
+],
+rest: [
+CardId(
+2,
+),
+],
+to: Exile,
+},
+ResolveDig {
+chosen: [
+(
+CardId(
+1,
+),
+Destination {
+zone: Owned(
+Hand,
+),
+player: Some(
+PlayerId(
+1,
+),
+),
+position: Top,
+},
+),
+],
+rest: [
+CardId(
+2,
+),
+],
+to: Top,
+},
+CreateToken {
+from: FromDeck {
+index: 2,
+},
+amount: 3,
+pile: true,
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+},
+CreateToken {
+from: Card {
+origin: CardOrigin {
+deck_card: "deck-Rayo",
+name: "Rayo",
+faces: [
+Custom {
+sha256: "abababababababababababababababababababababababababababababababab",
+width: 745,
+height: 1040,
+},
+Scryfall {
+id: "0000579f-7b35-4ed3-b44c-db2a538066fe",
+face: 1,
+url: "https://cards.scryfall.io/x.png",
+},
+Generic,
+],
+back: Generic,
+scryfall_id: Some(
+"sf-Rayo",
+),
+info: CardInfo {
+kind: Some(
+"Legendary Creature Land",
+),
+cmc_tenths: Some(
+30,
+),
+cost: Some(
+"{2}{R}",
+),
+colors: [
+'R',
+'G',
+],
+is_land: true,
+is_creature: true,
+is_legendary: true,
+power: Some(
+"2",
+),
+toughness: Some(
+"2",
+),
+loyalty: Some(
+"4",
+),
+keywords: [
+"Flying",
+],
+roles: [
+"ramp",
+],
+flat_bonus: Some(
+(
+2,
+1,
+),
+),
+is_commander: true,
+},
+},
+},
+amount: 1,
+pile: false,
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+},
+CreateToken {
+from: Free {
+name: "Soldado",
+power: Some(
+"1",
+),
+toughness: Some(
+"2",
+),
+colors: [
+'W',
+'U',
+],
+},
+amount: 2,
+pile: true,
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+},
+Designate {
+kind: Monarch,
+to: Some(
+PlayerId(
+1,
+),
+),
+},
+Designate {
+kind: Initiative,
+to: Some(
+PlayerId(
+1,
+),
+),
+},
+Designate {
+kind: Blessing,
+to: Some(
+PlayerId(
+1,
+),
+),
+},
+DayNight {
+value: Some(
+Day,
+),
+},
+DayNight {
+value: Some(
+Night,
+),
+},
+Discard {
+mode: All,
+},
+Discard {
+mode: Random(
+2,
+),
+},
+Discard {
+mode: Chosen(
+[
+CardId(
+1,
+),
+],
+),
+},
+Signal {
+signal: Some(
+NoResponse,
+),
+},
+Signal {
+signal: Some(
+Wait,
+),
+},
+Signal {
+signal: Some(
+Thinking,
+),
+},
+Signal {
+signal: Some(
+Absent,
+),
+},
+Resolve {
+card: CardId(
+1,
+),
+how: Auto,
+},
+Resolve {
+card: CardId(
+1,
+),
+how: Permanent,
+},
+Resolve {
+card: CardId(
+1,
+),
+how: Spell,
+},
+Resolve {
+card: CardId(
+1,
+),
+how: AdventureHalf,
+},
+Resolve {
+card: CardId(
+1,
+),
+how: OmenHalf,
+},
+SparringIntensity {
+intensity: Off,
+},
+SparringIntensity {
+intensity: Gentle,
+},
+SparringIntensity {
+intensity: Realistic,
+},
+SparringIntensity {
+intensity: Ruthless,
+},
+DecideSparring {
+reaction: 7,
+decision: Accept,
+choice: Some(
+CardId(
+1,
+),
+),
+},
+DecideSparring {
+reaction: 7,
+decision: HadAnswer,
+choice: Some(
+CardId(
+1,
+),
+),
+},
+DecideSparring {
+reaction: 7,
+decision: NotApplicable,
+choice: Some(
+CardId(
+1,
+),
+),
+},
+QuickNotice {
+kind: Wait,
+},
+QuickNotice {
+kind: Responding,
+},
+QuickNotice {
+kind: Ok,
+},
+QuickNotice {
+kind: Pass,
+},
+QuickNotice {
+kind: YourTurn,
+},
+QuickNotice {
+kind: LetMeThink,
+},
+QuickNotice {
+kind: HelloEveryone,
+},
+QuickNotice {
+kind: GoodGame,
+},
+QuickNotice {
+kind: NicePlay,
+},
+QuickNotice {
+kind: GreatPlay,
+},
+QuickNotice {
+kind: Awesome,
+},
+QuickNotice {
+kind: Thanks,
+},
+QuickNotice {
+kind: GoodLuck,
+},
+QuickNotice {
+kind: CheerUp,
+},
+QuickNotice {
+kind: NiceDeck,
+},
+QuickNotice {
+kind: BadLuck,
+},
+QuickNotice {
+kind: YouGotMe,
+},
+QuickNotice {
+kind: Sorry,
+},
+QuickNotice {
+kind: BeRightBack,
+},
+QuickNotice {
+kind: OneMore,
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Combat,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Combo,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Commander,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Poison,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Mill,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Alternate,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: NonCombat,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Concession,
+note: "una nota de la partida",
+},
+},
+Finish {
+outcome: Outcome {
+winners: [
+PlayerId(
+1,
+),
+],
+how: Draw,
+note: "una nota de la partida",
+},
+},
+Tap {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+tapped: true,
+},
+FaceDown {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+value: true,
+},
+SwitchFace {
+card: CardId(
+1,
+),
+},
+Counter {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+kind: "+1/+1",
+delta: 2,
+},
+SetCounter {
+card: CardId(
+1,
+),
+kind: "tipo",
+value: 3,
+},
+MultiplyCounters {
+card: CardId(
+1,
+),
+by: 2,
+},
+KeywordCounter {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+keyword: "Flying",
+value: true,
+},
+Label {
+card: CardId(
+1,
+),
+label: Label {
+text: "mi etiqueta",
+color: 9,
+},
+add: true,
+},
+MoveMarker {
+id: 3,
+pos: Pos {
+x: 100,
+y: 200,
+},
+},
+RemoveMarker {
+id: 3,
+},
+Attach {
+card: CardId(
+1,
+),
+to: Some(
+CardId(
+2,
+),
+),
+},
+PhaseOut {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+value: true,
+},
+DoesNotUntap {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+value: true,
+},
+Highlight {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+color: Some(
+3,
+),
+},
+TokenCopy {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+},
+GiveControl {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: PlayerId(
+2,
+),
+},
+TakeControl {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+until_end_of_turn: true,
+},
+PerPlayer {
+player: PlayerId(
+2,
+),
+action: Life {
+player: PlayerId(
+2,
+),
+delta: -2,
+},
+},
+LookAtHand {
+from: PlayerId(
+2,
+),
+value: true,
+},
+AbilityOnStack {
+card: CardId(
+1,
+),
+text: "robar una carta",
+},
+Draw {
+n: 1,
+},
+Mill {
+n: 2,
+},
+Manifest {
+n: 1,
+},
+Reorder {
+from: PlayerId(
+1,
+),
+top: [
+CardId(
+1,
+),
+],
+bottom: [
+CardId(
+2,
+),
+],
+graveyard: [
+CardId(
+1,
+),
+],
+exile: [
+CardId(
+2,
+),
+],
+},
+RevealTop {
+n: 1,
+},
+HideTop {
+n: 1,
+},
+Search {
+from: PlayerId(
+1,
+),
+},
+StopLooking {
+from: PlayerId(
+1,
+),
+},
+PlayWithTopRevealed {
+value: true,
+},
+Shuffle,
+Wheel {
+draw: Some(
+7,
+),
+},
+UntapAll,
+Arrange,
+Mulligan,
+KeepHand {
+to_bottom: [
+CardId(
+1,
+),
+],
+},
+Life {
+player: PlayerId(
+1,
+),
+delta: -1,
+},
+LifeToAll {
+delta: -2,
+opponents_only: true,
+},
+Drain {
+n: 1,
+},
+Extort {
+n: 1,
+},
+Poison {
+player: PlayerId(
+1,
+),
+delta: 1,
+},
+CommanderDamage {
+player: PlayerId(
+1,
+),
+commander: CardId(
+1,
+),
+delta: 3,
+},
+PlayerCounter {
+player: PlayerId(
+1,
+),
+kind: "energy",
+delta: 2,
+},
+CastCount {
+commander: CardId(
+1,
+),
+delta: 1,
+},
+NoExtraCost {
+commander: CardId(
+1,
+),
+value: true,
+},
+RevealHand {
+value: true,
+},
+ShowEveryone {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+},
+StopShowing {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+},
+RevealTo {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+to: [
+PlayerId(
+1,
+),
+PlayerId(
+2,
+),
+],
+},
+PlayFaceDown {
+card: CardId(
+1,
+),
+pos: Some(
+Pos {
+x: 100,
+y: 200,
+},
+),
+},
+Eliminate {
+player: PlayerId(
+1,
+),
+by: Some(
+PlayerId(
+2,
+),
+),
+},
+Concede,
+GhostLife {
+delta: -3,
+},
+GhostCommanderDamage {
+commander: CardId(
+1,
+),
+delta: 3,
+},
+ShowGhost {
+value: true,
+},
+GhostPoison {
+delta: 1,
+},
+AddGhost,
+RemoveGhost {
+ghost: 1,
+},
+OtherGhostLife {
+ghost: 1,
+delta: -1,
+},
+OtherGhostCommanderDamage {
+ghost: 1,
+commander: CardId(
+1,
+),
+delta: 2,
+},
+OtherGhostPoison {
+ghost: 1,
+delta: 1,
+},
+PassTurn,
+ExtraTurn {
+player: PlayerId(
+1,
+),
+},
+Pause {
+value: true,
+},
+SkipTurn {
+player: PlayerId(
+1,
+),
+},
+Restart,
+RollDice {
+dice: [
+(
+6,
+2,
+),
+(
+20,
+19,
+),
+],
+},
+Coin {
+count: 2,
+until_lost: true,
+thumbs: 1,
+},
+PlanarDie,
+Planeswalk,
+SetInMotion,
+AbandonScheme {
+card: CardId(
+1,
+),
+},
+StackAfter {
+card: CardId(
+1,
+),
+},
+Pile {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+},
+TakeFromPile {
+pile: CardId(
+1,
+),
+n: 2,
+},
+SwapPile {
+pile: CardId(
+1,
+),
+delta: -1,
+},
+Detach {
+pile: CardId(
+1,
+),
+},
+Group {
+cards: [
+CardId(
+1,
+),
+CardId(
+2,
+),
+],
+under: Some(
+CardId(
+2,
+),
+),
+},
+Chat {
+text: "hola, tipo",
+},
+AddNote {
+text: "nota",
+temporary: true,
+private: true,
+},
+EditNote {
+id: 1,
+text: "otra",
+temporary: true,
+private: true,
+},
+RemoveNote {
+id: 1,
+},
+Place {
+cards: [
+(
+CardId(
+1,
+),
+Pos {
+x: 100,
+y: 200,
+},
+),
+(
+CardId(
+2,
+),
+Pos {
+x: 100,
+y: 200,
+},
+),
+],
+player: Some(
+PlayerId(
+1,
+),
+),
+},
+NoteOnCard {
+text: "en la carta",
+temporary: true,
+private: true,
+card: Some(
+CardId(
+1,
+),
+),
+},
+AttachNote {
+id: 1,
+card: Some(
+CardId(
+1,
+),
+),
+},
+ChangePlaymat {
+playmat: Some(
+Custom {
+sha256: "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+width: 10,
+height: 20,
+},
+),
+},
+Undo {
+until: Some(
+4,
+),
+},
+Redo,
+]

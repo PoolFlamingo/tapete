@@ -1,0 +1,3339 @@
+[
+Deck {
+id: "d1",
+name: "Mazo de prueba",
+decklist_text: "1 Sol Ring\n// tipo nombre",
+cards: [
+DeckCard {
+id: "c0",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 0",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: Some(
+CardDesign {
+version: 1,
+status: Draft,
+collection: Some(
+"col1",
+),
+style: Borderless,
+pack_style: Some(
+"planeta",
+),
+pack_variant: Some(
+"espectral",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Auto,
+crown: Auto,
+rules_box: Auto,
+},
+),
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: Upload,
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Extended,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Auto,
+crown: Auto,
+rules_box: Auto,
+},
+),
+emblem: Inherit,
+options: DesignOptions {
+original_name: Auto,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: Upload,
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Extended,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Auto,
+crown: Auto,
+rules_box: Auto,
+},
+),
+emblem: Inherit,
+options: DesignOptions {
+original_name: Auto,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+],
+before: BeforeDesign {
+source: Custom {
+scryfall_id: Some(
+"x",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: Some(
+"o",
+),
+layout: "split",
+keywords: [
+"Flying",
+],
+rarity: "rare",
+frame_effects: [
+"legendary",
+],
+colors: [
+"W",
+],
+color_identity: [
+"W",
+"U",
+],
+cmc: 4.0,
+set: "akh",
+collector_number: "210",
+artist: Some(
+"Artista",
+),
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+],
+textless_es: true,
+textless: [
+"fr",
+"de",
+],
+oversized: true,
+hand_modifier: Some(
+"+1",
+),
+life_modifier: Some(
+"-2",
+),
+meld_top: Some(
+true,
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Treasure",
+},
+),
+fetched_at: 42,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: true,
+rarity: Some(
+"R",
+),
+set_code: Some(
+"RTS",
+),
+artist: Some(
+"S.J.",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+year: Some(
+"2026",
+),
+},
+options: DesignOptions {
+original_name: Footer,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+thumb_key: Some(
+"1111111111111111111111111111111111111111111111111111111111111111",
+),
+},
+),
+mark: None,
+},
+DeckCard {
+id: "c1",
+source: Token {
+scryfall_id: "t1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 1",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: Some(
+CardDesign {
+version: 1,
+status: Ready,
+collection: Some(
+"col1",
+),
+style: Extended,
+pack_style: Some(
+"planeta",
+),
+pack_variant: Some(
+"espectral",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Palette {
+palette: Gold,
+},
+crown: On,
+rules_box: Dark,
+},
+),
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: ScryfallArtCrop {
+url: "https://cards.scryfall.io/art.jpg",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Classic,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Palette {
+palette: Gold,
+},
+crown: On,
+rules_box: Dark,
+},
+),
+emblem: None,
+options: DesignOptions {
+original_name: Ribbon,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: ScryfallArtCrop {
+url: "https://cards.scryfall.io/art.jpg",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Classic,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Palette {
+palette: Gold,
+},
+crown: On,
+rules_box: Dark,
+},
+),
+emblem: None,
+options: DesignOptions {
+original_name: Ribbon,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+],
+before: BeforeDesign {
+source: Custom {
+scryfall_id: Some(
+"x",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: Some(
+"o",
+),
+layout: "split",
+keywords: [
+"Flying",
+],
+rarity: "rare",
+frame_effects: [
+"legendary",
+],
+colors: [
+"W",
+],
+color_identity: [
+"W",
+"U",
+],
+cmc: 4.0,
+set: "akh",
+collector_number: "210",
+artist: Some(
+"Artista",
+),
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+],
+textless_es: true,
+textless: [
+"fr",
+"de",
+],
+oversized: true,
+hand_modifier: Some(
+"+1",
+),
+life_modifier: Some(
+"-2",
+),
+meld_top: Some(
+true,
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Treasure",
+},
+),
+fetched_at: 42,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: true,
+rarity: Some(
+"R",
+),
+set_code: Some(
+"RTS",
+),
+artist: Some(
+"S.J.",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+year: Some(
+"2026",
+),
+},
+options: DesignOptions {
+original_name: Hidden,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+emblem: Own {
+image: FaceImage {
+blob: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+thumb_key: Some(
+"1111111111111111111111111111111111111111111111111111111111111111",
+),
+},
+),
+mark: Some(
+Variant,
+),
+},
+DeckCard {
+id: "c2",
+source: Custom {
+scryfall_id: Some(
+"s2",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Custom {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 2",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: Some(
+CardDesign {
+version: 1,
+status: Draft,
+collection: Some(
+"col1",
+),
+style: Classic,
+pack_style: Some(
+"planeta",
+),
+pack_variant: Some(
+"espectral",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: CardCrop {
+blob: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: FullArt,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Footer,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: CardCrop {
+blob: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+},
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: FullArt,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Gradient {
+a: W,
+b: Colorless,
+},
+crown: Off,
+rules_box: Light,
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Footer,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+],
+before: BeforeDesign {
+source: Custom {
+scryfall_id: Some(
+"x",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: Some(
+"o",
+),
+layout: "split",
+keywords: [
+"Flying",
+],
+rarity: "rare",
+frame_effects: [
+"legendary",
+],
+colors: [
+"W",
+],
+color_identity: [
+"W",
+"U",
+],
+cmc: 4.0,
+set: "akh",
+collector_number: "210",
+artist: Some(
+"Artista",
+),
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+],
+textless_es: true,
+textless: [
+"fr",
+"de",
+],
+oversized: true,
+hand_modifier: Some(
+"+1",
+),
+life_modifier: Some(
+"-2",
+),
+meld_top: Some(
+true,
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Treasure",
+},
+),
+fetched_at: 42,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: true,
+rarity: Some(
+"R",
+),
+set_code: Some(
+"RTS",
+),
+artist: Some(
+"S.J.",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+year: Some(
+"2026",
+),
+},
+options: DesignOptions {
+original_name: Auto,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+emblem: Inherit,
+thumb_key: Some(
+"1111111111111111111111111111111111111111111111111111111111111111",
+),
+},
+),
+mark: Some(
+Optional,
+),
+},
+DeckCard {
+id: "c3",
+source: Blank,
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 3",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: Some(
+CardDesign {
+version: 1,
+status: Ready,
+collection: Some(
+"col1",
+),
+style: FullArt,
+pack_style: Some(
+"planeta",
+),
+pack_variant: Some(
+"espectral",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Custom {
+hex: "#123456",
+},
+crown: On,
+rules_box: Tint {
+hex: "#654321",
+},
+},
+),
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: Upload,
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Borderless,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Custom {
+hex: "#123456",
+},
+crown: On,
+rules_box: Tint {
+hex: "#654321",
+},
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Hidden,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+source: Upload,
+framing: ArtFraming {
+zoom: 1.5,
+offset_x: 0.1,
+offset_y: -0.2,
+rotation: 3.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+en: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+others: {
+Fr: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Ja: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+Zht: FaceTexts {
+name: "Crepúsculo",
+flavor: "tipo \"que\" nombre",
+rules_override: Some(
+"reglas a mano",
+),
+},
+},
+},
+settings: Some(
+FaceSettings {
+style: Borderless,
+pack_style: Some(
+"tierra",
+),
+pack_variant: Some(
+"sinDados",
+),
+frame: Some(
+FrameOptions {
+pack: "builtin",
+color: Custom {
+hex: "#123456",
+},
+crown: On,
+rules_box: Tint {
+hex: "#654321",
+},
+},
+),
+emblem: Own {
+image: FaceImage {
+blob: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+options: DesignOptions {
+original_name: Hidden,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+},
+),
+},
+],
+before: BeforeDesign {
+source: Custom {
+scryfall_id: Some(
+"x",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: Some(
+"o",
+),
+layout: "split",
+keywords: [
+"Flying",
+],
+rarity: "rare",
+frame_effects: [
+"legendary",
+],
+colors: [
+"W",
+],
+color_identity: [
+"W",
+"U",
+],
+cmc: 4.0,
+set: "akh",
+collector_number: "210",
+artist: Some(
+"Artista",
+),
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {
+Fr: "Rituel",
+Ja: "Rituel",
+Zht: "Rituel",
+},
+},
+rules: ByLang {
+es: "Destruye",
+en: "Destroy",
+others: {
+Fr: "Détruit",
+Ja: "Détruit",
+Zht: "Détruit",
+},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {
+"fr": "Aube",
+"ja": "夜明け",
+},
+colors: [
+"W",
+],
+power: Some(
+"3",
+),
+toughness: Some(
+"4",
+),
+loyalty: Some(
+"5",
+),
+defense: Some(
+"6",
+),
+},
+],
+textless_es: true,
+textless: [
+"fr",
+"de",
+],
+oversized: true,
+hand_modifier: Some(
+"+1",
+),
+life_modifier: Some(
+"-2",
+),
+meld_top: Some(
+true,
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Treasure",
+},
+),
+fetched_at: 42,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: true,
+rarity: Some(
+"R",
+),
+set_code: Some(
+"RTS",
+),
+artist: Some(
+"S.J.",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+year: Some(
+"2026",
+),
+},
+options: DesignOptions {
+original_name: Ribbon,
+rules_size_pt: Some(
+8.5,
+),
+show_flavor: true,
+title_squeeze_min: Some(
+0.6,
+),
+title_squeeze_base: Some(
+0.9,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+emblem: None,
+thumb_key: Some(
+"1111111111111111111111111111111111111111111111111111111111111111",
+),
+},
+),
+mark: Some(
+Sideboard,
+),
+},
+DeckCard {
+id: "c4",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 4",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Copies,
+),
+},
+DeckCard {
+id: "c5",
+source: Token {
+scryfall_id: "t1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Custom {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 5",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: None,
+},
+DeckCard {
+id: "c6",
+source: Custom {
+scryfall_id: Some(
+"s2",
+),
+external: Some(
+ExternalRef {
+source: Cockatrice,
+id: "Goblin",
+},
+),
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 6",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Variant,
+),
+},
+DeckCard {
+id: "c7",
+source: Blank,
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Dfc {
+image: FaceImage {
+blob: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 7",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Optional,
+),
+},
+DeckCard {
+id: "c8",
+source: Scryfall {
+scryfall_id: "s1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: Custom {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+},
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 8",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Sideboard,
+),
+},
+DeckCard {
+id: "c9",
+source: Token {
+scryfall_id: "t1",
+},
+front: Some(
+FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R270,
+crop: Crop {
+zoom: 1.2,
+offset_x: 0.1,
+offset_y: -0.3,
+},
+adjust: Adjustments {
+brightness: 1.0,
+exposure: 2.0,
+contrast: 3.0,
+saturation: 4.0,
+warmth: 5.0,
+vibrance: 6.0,
+sharpness: 7.0,
+clarity: 8.0,
+noise_reduction: 9.0,
+vignette: 10.0,
+fade: 11.0,
+},
+},
+locked: true,
+meta: CardMeta {
+name: "Carta 9",
+set: Some(
+"akh",
+),
+collector_number: Some(
+"1",
+),
+lang: Some(
+"es",
+),
+lang_fallback: true,
+layout: Some(
+"split",
+),
+is_dfc: true,
+image_status: Some(
+"highres_scan",
+),
+highres: true,
+type_line: Some(
+"Creature",
+),
+image_lang: Some(
+"fr",
+),
+},
+design: None,
+mark: Some(
+Copies,
+),
+},
+],
+settings: PrintSettings {
+paper: A4,
+landscape: true,
+card_size: CardSize {
+width_mm: 65.0,
+height_mm: 90.0,
+},
+min_margin_mm: 3.0,
+gap_mm: 1.0,
+bleed_mm: 2.0,
+bleed_on_backs: false,
+bleed_mode: Mirror,
+fill_corners: true,
+cut_guides: CutGuides {
+enabled: true,
+color: "#00c853",
+width_px: 0.5,
+offset_mm: 0.0,
+length_mm: 5.0,
+},
+edge_darkening: EdgeDarkening {
+enabled: true,
+mode: SolidBlack,
+amount: 80.0,
+width_pct: 8.0,
+auto_detect: true,
+apply_scryfall: true,
+apply_uploads: false,
+apply_backs: false,
+},
+duplex: LongEdge,
+interleave_dfc: true,
+dfc_filter: HideDfc,
+quality: Dpi600,
+encoding: Encoding {
+format: Png,
+jpeg_quality: 95,
+},
+row_offsets: RowOffsets {
+front: [
+Offset {
+x_mm: 0.1,
+y_mm: 0.2,
+},
+],
+back: [
+Offset {
+x_mm: -0.1,
+y_mm: -0.2,
+},
+],
+},
+split_every: Some(
+5,
+),
+design_lang: En,
+big_cards_back: true,
+},
+default_back: Some(
+FaceImage {
+blob: "0000000000000000000000000000000000000000000000000000000000000000",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+schema_version: 2,
+},
+]

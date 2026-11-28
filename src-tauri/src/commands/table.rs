@@ -870,6 +870,11 @@ pub fn table_originals(app: AppHandle, ids: Vec<String>, language: String) -> Ap
     Ok(())
 }
 
+/// The `app_settings` key that remembers the Scryfall id of a ghost card.
+pub(crate) fn sparring_card_key(name: &str) -> String {
+    format!("mesa.sparring.{name}")
+}
+
 /// The card the sparring ghost reacts with. The ghost's cards
 /// go by name (`mesa/assets/sparring/cartas.json`): the first
 /// time it is searched in Scryfall and its id is remembered in `app_settings`
@@ -882,7 +887,7 @@ pub async fn table_sparring_card(
     if mesa::sparring::cards::by_name(&name).is_none() {
         return Err(AppError::new(ErrorCode::InvalidInput));
     }
-    let key = format!("mesa.sparring.{name}");
+    let key = sparring_card_key(&name);
     let id = match crate::store::settings::get(&state.db, &key)? {
         Some(id) if images::is_scryfall_id(&id) => id,
         _ => {

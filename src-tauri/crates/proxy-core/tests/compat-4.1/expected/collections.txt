@@ -1,0 +1,248 @@
+[
+Collection {
+id: "col1",
+name: "Mi colección",
+default_style: Extended,
+default_pack_style: Some(
+"vale",
+),
+frame: FrameOptions {
+pack: "builtin",
+color: Custom {
+hex: "#abcdef",
+},
+crown: Off,
+rules_box: Tint {
+hex: "#000000",
+},
+},
+emblem: Some(
+FaceImage {
+blob: "9999999999999999999999999999999999999999999999999999999999999999",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+set_code: "RTS",
+rarity_letter: Some(
+"S",
+),
+year: Some(
+"2025",
+),
+artist: Some(
+"artista",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+original_name: Ribbon,
+footer_template: ByLang {
+es: "pie {n}",
+en: "footer {n}",
+others: {
+Fr: "pied",
+Ja: "pied",
+Zht: "pied",
+},
+},
+font_title: Some(
+"f1",
+),
+font_rules: Some(
+"f2",
+),
+title_squeeze_min: 0.6,
+title_squeeze_base: 0.95,
+weight_title: Some(
+700.0,
+),
+weight_type: Some(
+600.0,
+),
+weight_rules: Some(
+400.0,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+Collection {
+id: "col2",
+name: "Mi colección",
+default_style: Extended,
+default_pack_style: Some(
+"vale",
+),
+frame: FrameOptions {
+pack: "builtin",
+color: Custom {
+hex: "#abcdef",
+},
+crown: Off,
+rules_box: Tint {
+hex: "#000000",
+},
+},
+emblem: Some(
+FaceImage {
+blob: "9999999999999999999999999999999999999999999999999999999999999999",
+width: 745,
+height: 1040,
+origin: Upload,
+},
+),
+set_code: "RTS",
+rarity_letter: Some(
+"S",
+),
+year: Some(
+"2025",
+),
+artist: Some(
+"artista",
+),
+credit: Some(
+"crédito",
+),
+universe: Some(
+"universo",
+),
+original_name: Ribbon,
+footer_template: ByLang {
+es: "pie {n}",
+en: "footer {n}",
+others: {
+Fr: "pied",
+Ja: "pied",
+Zht: "pied",
+},
+},
+font_title: Some(
+"f1",
+),
+font_rules: Some(
+"f2",
+),
+title_squeeze_min: 0.6,
+title_squeeze_base: 0.95,
+weight_title: Some(
+700.0,
+),
+weight_type: Some(
+600.0,
+),
+weight_rules: Some(
+400.0,
+),
+fine_tuning: Some(
+FineTuning {
+title: 0.5,
+cost: -0.5,
+type_line: 1.0,
+emblem: 1.5,
+rules: -1.0,
+pt: 2.0,
+footer: 0.25,
+rules_box_opacity: 0.6,
+art_radius: Some(
+1.0,
+),
+card_radius: Some(
+2.0,
+),
+art_fade: Some(
+3.0,
+),
+art_fade_extension: Some(
+4.0,
+),
+rules_box_height: Some(
+5.0,
+),
+rules_box_dynamic: Some(
+true,
+),
+title_size: Some(
+1.1,
+),
+cost_size: Some(
+1.2,
+),
+type_size: Some(
+0.9,
+),
+rules_size: Some(
+0.8,
+),
+pt_size: Some(
+1.3,
+),
+footer_size: Some(
+0.7,
+),
+rules_line_spacing: Some(
+1.4,
+),
+footer_line_spacing: Some(
+0.75,
+),
+},
+),
+},
+]

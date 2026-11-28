@@ -1,0 +1,1 @@
+[{"tipo":"tamano","hay":1,"desde":100,"hasta":100},{"tipo":"sinComandante"},{"tipo":"demasiadosComandantes"},{"tipo":"noPuedeSerComandante","nombre":"x"},{"tipo":"sinPareja"},{"tipo":"repetida","nombre":"x","veces":2},{"tipo":"fueraDeIdentidad","nombre":"x"},{"tipo":"yaNoEstan","n":2}]

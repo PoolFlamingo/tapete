@@ -1,0 +1,6 @@
+[
+Commander,
+Constructed,
+Limited,
+Free,
+]

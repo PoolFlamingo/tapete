@@ -1,0 +1,34 @@
+[
+  {
+    "t": "hola",
+    "version": 1,
+    "secreto": "abababababababababababababababab",
+    "pase": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "apodo": "Ana"
+  },
+  {
+    "t": "oferta",
+    "decks": [
+      {
+        "nombre": "Mazo",
+        "cartas": 100,
+        "proxies": true,
+        "tamano": 1234,
+        "tamanoOriginales": 999,
+        "linaje": "abc-123",
+        "actualizado": 55,
+        "portada": "/9j/",
+        "optimizado": true
+      }
+    ]
+  },
+  {
+    "t": "paquete",
+    "indice": 1,
+    "tamano": 10,
+    "huella": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+  },
+  {
+    "t": "fin"
+  }
+]

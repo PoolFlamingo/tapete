@@ -1,0 +1,2037 @@
+[
+  {
+    "tipo": "hola",
+    "protocolo": 9,
+    "versionApp": "4.1.1",
+    "versionCatalogo": 8,
+    "rol": "espectador",
+    "apodo": "Ana",
+    "secreto": "00000000000000000000000000000000",
+    "ultimoSeq": 3,
+    "epoch": 2,
+    "direccion": "{}",
+    "soloSiActivo": true
+  },
+  {
+    "tipo": "preparacion",
+    "deck": {
+      "nombre": "Prueba",
+      "cartas": [
+        {
+          "cartaDeck": "c0",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c0",
+            "nombre": "Carta 0",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c1",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c1",
+            "nombre": "Carta 1",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c2",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c2",
+            "nombre": "Carta 2",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c3",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c3",
+            "nombre": "Carta 3",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c4",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c4",
+            "nombre": "Carta 4",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c5",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c5",
+            "nombre": "Carta 5",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c6",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c6",
+            "nombre": "Carta 6",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c7",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c7",
+            "nombre": "Carta 7",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c8",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c8",
+            "nombre": "Carta 8",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c9",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c9",
+            "nombre": "Carta 9",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c10",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c10",
+            "nombre": "Carta 10",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c11",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c11",
+            "nombre": "Carta 11",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c12",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c12",
+            "nombre": "Carta 12",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c13",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c13",
+            "nombre": "Carta 13",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c14",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c14",
+            "nombre": "Carta 14",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c15",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c15",
+            "nombre": "Carta 15",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c16",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c16",
+            "nombre": "Carta 16",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c17",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c17",
+            "nombre": "Carta 17",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c18",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c18",
+            "nombre": "Carta 18",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c19",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c19",
+            "nombre": "Carta 19",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c20",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c20",
+            "nombre": "Carta 20",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c21",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c21",
+            "nombre": "Carta 21",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c22",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c22",
+            "nombre": "Carta 22",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c23",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c23",
+            "nombre": "Carta 23",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c24",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c24",
+            "nombre": "Carta 24",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c25",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c25",
+            "nombre": "Carta 25",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c26",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c26",
+            "nombre": "Carta 26",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c27",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c27",
+            "nombre": "Carta 27",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c28",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c28",
+            "nombre": "Carta 28",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c29",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c29",
+            "nombre": "Carta 29",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c30",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c30",
+            "nombre": "Carta 30",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c31",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c31",
+            "nombre": "Carta 31",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c32",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c32",
+            "nombre": "Carta 32",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c33",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c33",
+            "nombre": "Carta 33",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c34",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c34",
+            "nombre": "Carta 34",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c35",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c35",
+            "nombre": "Carta 35",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c36",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c36",
+            "nombre": "Carta 36",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c37",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c37",
+            "nombre": "Carta 37",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c38",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c38",
+            "nombre": "Carta 38",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c39",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c39",
+            "nombre": "Carta 39",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c40",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c40",
+            "nombre": "Carta 40",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c41",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c41",
+            "nombre": "Carta 41",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c42",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c42",
+            "nombre": "Carta 42",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c43",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c43",
+            "nombre": "Carta 43",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c44",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c44",
+            "nombre": "Carta 44",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c45",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c45",
+            "nombre": "Carta 45",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c46",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c46",
+            "nombre": "Carta 46",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c47",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c47",
+            "nombre": "Carta 47",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c48",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c48",
+            "nombre": "Carta 48",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c49",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c49",
+            "nombre": "Carta 49",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c50",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c50",
+            "nombre": "Carta 50",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c51",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c51",
+            "nombre": "Carta 51",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c52",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c52",
+            "nombre": "Carta 52",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c53",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c53",
+            "nombre": "Carta 53",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c54",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c54",
+            "nombre": "Carta 54",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c55",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c55",
+            "nombre": "Carta 55",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c56",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c56",
+            "nombre": "Carta 56",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c57",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c57",
+            "nombre": "Carta 57",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Land",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": true,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c58",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c58",
+            "nombre": "Carta 58",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        },
+        {
+          "cartaDeck": "c59",
+          "seccion": "mazo",
+          "origen": {
+            "cartaDeck": "c59",
+            "nombre": "Carta 59",
+            "caras": [
+              {
+                "tipo": "generica"
+              }
+            ],
+            "dorso": {
+              "tipo": "generica"
+            },
+            "scryfallId": null,
+            "info": {
+              "tipo": "Creature",
+              "cmcDecimas": null,
+              "coste": null,
+              "colores": [],
+              "esTierra": false,
+              "esCriatura": false,
+              "esLegendaria": false,
+              "fuerza": null,
+              "resistencia": null,
+              "lealtad": null,
+              "palabrasClave": [],
+              "funciones": [],
+              "bonoFijo": null,
+              "esComandante": false
+            }
+          }
+        }
+      ],
+      "tapete": null,
+      "dorso": {
+        "tipo": "generica"
+      }
+    }
+  },
+  {
+    "tipo": "apodo",
+    "apodo": "Bea"
+  },
+  {
+    "tipo": "intencion",
+    "id": 7,
+    "accion": {
+      "que": "pasarTurno"
+    }
+  },
+  {
+    "tipo": "pide",
+    "desdeSeq": 40
+  },
+  {
+    "tipo": "pideBanquillo"
+  },
+  {
+    "tipo": "cambiaBanquillo",
+    "sale": [
+      "c1"
+    ],
+    "entra": [
+      "b1"
+    ]
+  },
+  {
+    "tipo": "adios"
+  }
+]

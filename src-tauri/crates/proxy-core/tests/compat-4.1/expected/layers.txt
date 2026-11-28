@@ -1,0 +1,236 @@
+[
+Layer {
+svg: "marco.svg",
+png: Some(
+"capas/a{color}.png",
+),
+en: None,
+slices: Some(
+[
+1.0,
+2.0,
+],
+),
+from: None,
+mask: Some(
+"mask.png",
+),
+rules_box_tint: true,
+colors: {
+"W": "#fff",
+},
+when: Condition {
+crown: Some(
+true,
+),
+pt: Some(
+false,
+),
+ribbon: Some(
+true,
+),
+emblem: Some(
+false,
+),
+card_type: Some(
+[
+"land",
+],
+),
+basic: Some(
+true,
+),
+legendary: Some(
+true,
+),
+colors: Some(
+[
+1,
+2,
+],
+),
+symbols: Some(
+[
+3,
+4,
+],
+),
+variant: Some(
+"sinDados",
+),
+text_box: Some(
+[
+"auto",
+],
+),
+rules: Some(
+false,
+),
+},
+scaling: Some(
+Smooth,
+),
+blend: Some(
+Normal,
+),
+opacity: Some(
+0.5,
+),
+},
+Layer {
+svg: "marco.svg",
+png: Some(
+"capas/a{color}.png",
+),
+en: None,
+slices: Some(
+[
+1.0,
+2.0,
+],
+),
+from: None,
+mask: Some(
+"mask.png",
+),
+rules_box_tint: true,
+colors: {
+"W": "#fff",
+},
+when: Condition {
+crown: Some(
+true,
+),
+pt: Some(
+false,
+),
+ribbon: Some(
+true,
+),
+emblem: Some(
+false,
+),
+card_type: Some(
+[
+"land",
+],
+),
+basic: Some(
+true,
+),
+legendary: Some(
+true,
+),
+colors: Some(
+[
+1,
+2,
+],
+),
+symbols: Some(
+[
+3,
+4,
+],
+),
+variant: Some(
+"sinDados",
+),
+text_box: Some(
+[
+"auto",
+],
+),
+rules: Some(
+false,
+),
+},
+scaling: Some(
+Pixel,
+),
+blend: Some(
+Darken,
+),
+opacity: Some(
+0.5,
+),
+},
+Layer {
+svg: "marco.svg",
+png: Some(
+"capas/a{color}.png",
+),
+en: None,
+slices: Some(
+[
+1.0,
+2.0,
+],
+),
+from: None,
+mask: Some(
+"mask.png",
+),
+rules_box_tint: true,
+colors: {
+"W": "#fff",
+},
+when: Condition {
+crown: Some(
+true,
+),
+pt: Some(
+false,
+),
+ribbon: Some(
+true,
+),
+emblem: Some(
+false,
+),
+card_type: Some(
+[
+"land",
+],
+),
+basic: Some(
+true,
+),
+legendary: Some(
+true,
+),
+colors: Some(
+[
+1,
+2,
+],
+),
+symbols: Some(
+[
+3,
+4,
+],
+),
+variant: Some(
+"sinDados",
+),
+text_box: Some(
+[
+"auto",
+],
+),
+rules: Some(
+false,
+),
+},
+scaling: Some(
+Smooth,
+),
+blend: Some(
+Multiply,
+),
+opacity: Some(
+0.5,
+),
+},
+]

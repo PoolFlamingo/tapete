@@ -1,0 +1,197 @@
+CardDesign {
+version: 1,
+status: Draft,
+collection: Some(
+"c1",
+),
+style: Borderless,
+pack_style: None,
+pack_variant: None,
+frame: None,
+faces: [
+FaceDesign {
+art: Some(
+ArtRef {
+image: FaceImage {
+blob: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+width: 10,
+height: 10,
+origin: Upload,
+},
+source: CardCrop {
+blob: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+},
+framing: ArtFraming {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+rotation: 0.0,
+},
+},
+),
+texts: ByLang {
+es: FaceTexts {
+name: "Crepúsculo de Veldora",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+FaceDesign {
+art: None,
+texts: ByLang {
+es: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+en: FaceTexts {
+name: "",
+flavor: "",
+rules_override: None,
+},
+others: {},
+},
+settings: None,
+},
+],
+before: BeforeDesign {
+source: Scryfall {
+scryfall_id: "x",
+},
+front: Some(
+FaceImage {
+blob: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+width: 10,
+height: 10,
+origin: Upload,
+},
+),
+back: DeckDefault,
+edits: CardEdits {
+rotation: R0,
+crop: Crop {
+zoom: 1.0,
+offset_x: 0.0,
+offset_y: 0.0,
+},
+adjust: Adjustments {
+brightness: 0.0,
+exposure: 0.0,
+contrast: 0.0,
+saturation: 0.0,
+warmth: 0.0,
+vibrance: 0.0,
+sharpness: 0.0,
+clarity: 0.0,
+noise_reduction: 0.0,
+vignette: 0.0,
+fade: 0.0,
+},
+},
+},
+card: CardData {
+scryfall_id: "x",
+oracle_id: None,
+layout: "split",
+keywords: [],
+rarity: "rare",
+frame_effects: [],
+colors: [],
+color_identity: [],
+cmc: 9.0,
+set: "akh",
+collector_number: "210",
+artist: None,
+faces: [
+FaceData {
+name: "Dusk",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {},
+},
+rules: ByLang {
+es: "Destruye todas las criaturas con fuerza de 3 o más.",
+en: "Destroy all creatures with power 3 or greater.",
+others: {},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {},
+colors: [],
+power: None,
+toughness: None,
+loyalty: None,
+defense: None,
+},
+FaceData {
+name: "Dawn",
+mana_cost: "{2}{W}{W}",
+type_line: ByLang {
+es: "Conjuro",
+en: "Sorcery",
+others: {},
+},
+rules: ByLang {
+es: "Destruye todas las criaturas con fuerza de 3 o más.",
+en: "Destroy all creatures with power 3 or greater.",
+others: {},
+},
+printed_name_es: Some(
+"Ocaso",
+),
+printed_names: {},
+colors: [],
+power: None,
+toughness: None,
+loyalty: None,
+defense: None,
+},
+],
+textless_es: false,
+textless: [],
+oversized: false,
+hand_modifier: None,
+life_modifier: None,
+meld_top: None,
+external: None,
+fetched_at: 0,
+},
+footer: FooterOptions {
+number: "0002",
+number_manual: false,
+rarity: None,
+set_code: None,
+artist: None,
+credit: None,
+universe: None,
+year: None,
+},
+options: DesignOptions {
+original_name: Auto,
+rules_size_pt: None,
+show_flavor: false,
+title_squeeze_min: None,
+title_squeeze_base: None,
+fine_tuning: None,
+},
+emblem: Own {
+image: FaceImage {
+blob: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+width: 10,
+height: 10,
+origin: Upload,
+},
+},
+thumb_key: None,
+}

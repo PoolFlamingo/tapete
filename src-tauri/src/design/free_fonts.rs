@@ -31,7 +31,7 @@ pub enum FontUse {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct CatalogFile {
+pub(crate) struct CatalogFile {
     #[serde(rename = "ruta")]
     path: String,
     sha256: String,
@@ -39,7 +39,7 @@ struct CatalogFile {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct FontFamily {
+pub(crate) struct FontFamily {
     id: String,
     #[serde(rename = "familia")]
     family: String,
@@ -54,21 +54,21 @@ struct FontFamily {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct LicenseFile {
+pub(crate) struct LicenseFile {
     #[serde(rename = "ruta")]
     path: String,
     sha256: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-struct Catalog {
+pub(crate) struct Catalog {
     commit: String,
     base: String,
     #[serde(rename = "familias")]
     families: Vec<FontFamily>,
 }
 
-fn catalog() -> AppResult<Catalog> {
+pub(crate) fn catalog() -> AppResult<Catalog> {
     serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
 }
 

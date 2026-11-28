@@ -29,7 +29,7 @@ use crate::state::AppState;
 use crate::store::{decks, settings};
 
 /// The images where it was already seen that it is not worth it.
-const DISCARDED: &str = "optimizar.descartadas";
+pub(crate) const DISCARDED: &str = "optimizar.descartadas";
 /// How many images are held in memory at once, at most.
 const MAX_BATCH: usize = 16;
 

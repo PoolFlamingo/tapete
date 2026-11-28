@@ -1,0 +1,20 @@
+(
+Some(
+NoticeTexts {
+title: "Tapete",
+message_from: "Mensaje de {nombre}",
+invitation_from: "{nombre} te invita",
+},
+),
+Some(
+{
+"ana": "Ana del club",
+},
+),
+Some(
+[
+"m1",
+"m2",
+],
+),
+)

@@ -116,12 +116,12 @@ pub struct SymbolsInfo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct SymbolIndex {
+pub(crate) struct SymbolIndex {
     #[serde(rename = "fecha")]
-    date: i64,
+    pub(crate) date: i64,
     /// code → file
     #[serde(rename = "simbolos")]
-    symbols: BTreeMap<String, String>,
+    pub(crate) symbols: BTreeMap<String, String>,
 }
 
 struct ResourceState {
