@@ -1,4 +1,4 @@
--- English names for the tables, columns and stored values that were Spanish (4.2).
+-- English names for the tables, columns and stored values that were Spanish (4.1.2).
 -- Runs inside the migration transaction: either everything changes or nothing does.
 -- JSON kept in columns is not rewritten: the code reads both spellings.
 

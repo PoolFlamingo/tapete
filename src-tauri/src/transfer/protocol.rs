@@ -33,7 +33,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use super::types::{Choice, OfferedDeck};
 use crate::net::protocol::{read_frame, write_frame, FrameError};
 
-/// The protocol version. 2: English names in every message (4.2); the ALPN is the same.
+/// The protocol version. 2: English names in every message (4.1.2); the ALPN is the same.
 pub const VERSION: u32 = 2;
 /// `Rejection { reason: "version" }` as a version 1 sender reads it, so that it says the
 /// versions do not match instead of failing in a confusing way.

@@ -1,5 +1,5 @@
--- English names for the saved settings (4.2). Only the keys change: the values are read in both
--- spellings. A key 4.2 already wrote wins over the old one.
+-- English names for the saved settings (4.1.2). Only the keys change: the values are read in both
+-- spellings. A key 4.1.2 already wrote wins over the old one.
 
 UPDATE OR IGNORE app_settings SET key = CASE key
     WHEN 'app.icono' THEN 'app.icon'

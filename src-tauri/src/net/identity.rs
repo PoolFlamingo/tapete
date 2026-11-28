@@ -353,7 +353,7 @@ struct IdentityFile {
 }
 
 const FILE_KIND: &str = "proxy-builder-identidad";
-/// 2: English names (4.2).
+/// 2: English names (4.1.2).
 const FILE_VERSION: u32 = 2;
 /// A real identity file measures about 200 bytes.
 const MAX_FILE: u64 = 4096;

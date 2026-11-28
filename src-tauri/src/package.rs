@@ -4,7 +4,7 @@
 //! - `blobs/<sha256>.<ext>`: every image the deck uses (fronts, backs, default back and, since 2,
 //!   art, emblems and the "before" images of the designs), once.
 //!
-//! Version 3 (4.2) has English names; versions 1 and 2 are still read through aliases, and an
+//! Version 3 (4.1.2) has English names; versions 1 and 2 are still read through aliases, and an
 //! earlier app rejects 3.
 //!
 //! Version 2 carries card editor designs and the collections they use; a 1.x app rejects it
@@ -117,7 +117,7 @@ struct Library {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "idioma")]
     language: Option<String>,
-    /// The format chosen by hand (since 4.2). An earlier app ignores it.
+    /// The format chosen by hand (since 4.1.2). An earlier app ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "deckKind", alias = "clase")]
     deck_kind: Option<proxy_core::stats::DeckKind>,

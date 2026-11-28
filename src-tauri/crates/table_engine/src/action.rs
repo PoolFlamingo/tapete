@@ -67,7 +67,7 @@ use crate::model::{
 use crate::sparring::{Decision, Intensity, SparringReaction};
 
 /// Bumped with each new or changed variant of `Action` or `Change`.
-/// 9: the same catalogue as 8 under English names (4.2). Events written by earlier
+/// 9: the same catalogue as 8 under English names (4.1.2). Events written by earlier
 /// versions are still read through aliases (`tests/catalogo/v1.json` to `v8.json`).
 pub const CATALOG_VERSION: u32 = 9;
 

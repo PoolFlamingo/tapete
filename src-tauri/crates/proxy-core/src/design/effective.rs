@@ -466,7 +466,7 @@ mod tests {
 
     /// 🛑 The fingerprint of a card in Spanish or English does not change by adding
     /// languages (or anything it does not have): it is not repainted. (They changed
-    /// once, with the names of 4.2: those cards were repainted once.)
+    /// once, with the names of 4.1.2: those cards were repainted once.)
     #[test]
     fn spanish_and_english_fingerprints_are_unchanged() {
         let d = test_design();

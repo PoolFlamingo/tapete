@@ -72,7 +72,7 @@ and PDF engine). Before touching something big, read the plan step that covers i
   install an APK, name of a `content://`) is in `plugins/android-extra/` (Kotlin) and is
   called **only from Rust** through `src/android.rs`; on desktop they are no-ops or `Unsupported`.
   The screen asks “mobile?” with `lib/platform.ts`.
-- 🛑 **Stored and exchanged data are in English since 4.2, and the 4.1 names must keep being read.** The
+- 🛑 **Stored and exchanged data are in English since 4.1.2, and the 4.1 names must keep being read.** The
   `compat-4.1` fixtures (in `src-tauri/tests/`, in `tests/` of `proxy-core` and `table_engine`, and in
   `src/lib/__tests__/`) are never regenerated. Where the old names are: `serde(alias)` on members and
   variants, and `legacy_tags!` for the tag keys (`table_engine/src/legacy.rs`); the migrations
@@ -296,7 +296,7 @@ lacks a string gets the English one.
   hidden zone only the number). `log.rs` undoes with `Change::Restore`
   (the whole game), redoes by re-resolving intents and replays with snapshots
   every 50. 🛑 `Action`/`Change` are never changed or removed: a new variant
-  = bump `CATALOG_VERSION` and write `tests/catalogo/v<N>.json` (the one exception was 4.2: catalogue 9 is
+  = bump `CATALOG_VERSION` and write `tests/catalogo/v<N>.json` (the one exception was 4.1.2: catalogue 9 is
   catalogue 8 under English names, and what versions 1 to 8 wrote is still read through aliases).
   The app: `src-tauri/src/table/` (`setup.rs` from the deck to the table, with the
   images at 745 px in `app_cache_dir/mesa/` served by `pbimg://…/m/`;
@@ -372,7 +372,7 @@ lacks a string gets the English one.
   on purpose (`Host::leave`, also on closing the window) with a direct
   code and some player connected, **hands over the game** (`FromHost::Handover`,
   successor = lowest connected seat; the one who left does not count for the
-  majority, `gone`) instead of closing it. `PROTOCOL` = 10 (4.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
+  majority, `gone`) instead of closing it. `PROTOCOL` = 10 (4.1.2: English names in every message, catalogue v9; 7 to 9 are noted below), before 6 (catalogue v5: 14 friendly chat phrases as variants of `QuickMessage`, which each screen writes in its language with `t()` and `FRIENDLY_MESSAGES`; Pablo, 2026-11-03), before 5 (catalogue v4: poison and arrows to the ghost, notes attached to cards, `Place` to drop several cards in a single event; Pablo, 2026-10-29), before 4 (notes and 16 label colours; catalogue v3) and 3 (Pablo, 2026-10-29: `ToHost::Nickname`; in the waiting room each one changes their name and their deck/list on the fly, `features/table/net/room-choice.tsx`, commands `net_nickname`, `net_deck`, `net_host_deck`; the name is remembered in `features/table/name.ts`). Test with real
   processes: `net/process_tests.rs` (`#[ignore]`, `--ignored`); a host
   killed with `SIGKILL` is noticed after ~30 s (QUIC idle timeout).
   **Real time and links** (Phase E closed): `net/latency.rs` sends by
@@ -625,7 +625,7 @@ lacks a string gets the English one.
     `plans/20261021 - idiomas-y-emoji/`): `DesignLang` has the 15 of the
     interface. `ByLang` always keeps `es` and `en` and the others only if
     they exist (`others`), so adding languages changes neither an es/en design nor its
-    fingerprint (the fingerprints changed once, with the 4.2 names; tests
+    fingerprint (the fingerprints changed once, with the 4.1.2 names; tests
     `spanish_and_english_fingerprints_are_unchanged` and `old_design_rewrites_with_only_new_names`,
     with `tests/compatibility/design-2.5.9.json`). On screen they are read with
     `lib/by-language.ts` (`ts-rs` only sees `es`/`en`). Printed names and “no

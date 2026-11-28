@@ -1,4 +1,4 @@
-//! **Reading what 4.1 wrote.** Stored and exchanged data have English names since 4.2; the older
+//! **Reading what 4.1 wrote.** Stored and exchanged data have English names since 4.1.2; the older
 //! names are still read. Members and variants carry `#[serde(alias = "…")]`. The keys that say
 //! which variant an object is (its tag, and its content if it has one) cannot have an alias in
 //! serde, so the types that need it derive with `#[serde(remote = "Self")]` and
