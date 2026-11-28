@@ -173,7 +173,7 @@ fn index(s: &Session) -> AppResult<(Vec<u64>, Vec<Milestone>)> {
     let mut next = 0usize;
     for ev in &s.log.events {
         apply(&mut p, ev).map_err(|e| {
-            AppError::new(ErrorCode::Internal).with("detail", format!("repetición: {e}"))
+            AppError::new(ErrorCode::Internal).with("detail", format!("replay: {e}"))
         })?;
         if next < seqs.len() && seqs[next] == ev.seq {
             next += 1;

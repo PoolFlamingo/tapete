@@ -245,7 +245,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
         .err();
     let message = almacen::mine(&st.db, id)?
         .map(|(m, _)| m)
-        .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "mensaje perdido"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "message lost"))?;
     Ok(SendResult { message, error })
 }
 

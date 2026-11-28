@@ -64,7 +64,7 @@ impl Db {
     pub fn conn(&self) -> AppResult<MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "candado de la base"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "database lock"))
     }
 }
 

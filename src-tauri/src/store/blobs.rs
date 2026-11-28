@@ -363,7 +363,7 @@ static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 pub fn write_atomic(destination: &Path, bytes: &[u8]) -> AppResult<()> {
     let dir = destination
         .parent()
-        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "ruta sin carpeta"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "path without folder"))?;
     std::fs::create_dir_all(dir)?;
     let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = destination.with_extension(format!(

@@ -128,7 +128,7 @@ pub fn close(me: &SecretKey, to: &Pub, card: &Letter) -> AppResult<Vec<u8>> {
         .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let boxed = SalsaBox::new(to, &secret(me))
         .encrypt(Nonce::from_slice(&nonce), plain.as_slice())
-        .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "cifrar"))?;
+        .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "encrypt"))?;
     let mut out = Vec::with_capacity(1 + 24 + boxed.len());
     out.push(VERSION);
     out.extend_from_slice(&nonce);

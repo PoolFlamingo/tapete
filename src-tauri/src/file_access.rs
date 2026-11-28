@@ -187,7 +187,7 @@ fn cache_of(app: &AppHandle) -> AppResult<PathBuf> {
     app.try_state::<AppState>()
         .map(|s| s.paths.cache.clone())
         .or_else(|| app.path().app_cache_dir().ok())
-        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "sin carpeta de caché"))
+        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "no cache folder"))
 }
 
 /// Deletes what is left from earlier sessions (copies that were never dropped).

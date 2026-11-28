@@ -222,7 +222,7 @@ fn read_plaintext(path: &Path) -> Option<SecretKey> {
 fn seal_checked(vault: &dyn Vault, plain: &[u8]) -> AppResult<Vec<u8>> {
     let sealed_bytes = vault.seal(plain)?;
     if vault.open(&sealed_bytes)? != plain {
-        return Err(AppError::new(ErrorCode::Internal).with("detail", "cofre"));
+        return Err(AppError::new(ErrorCode::Internal).with("detail", "vault"));
     }
     Ok(sealed_bytes)
 }

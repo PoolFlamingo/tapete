@@ -387,13 +387,13 @@ impl DesignResources {
     fn read(&self) -> AppResult<std::sync::RwLockReadGuard<'_, ResourceState>> {
         self.state
             .read()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "recursos"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "resources"))
     }
 
     fn write(&self) -> AppResult<std::sync::RwLockWriteGuard<'_, ResourceState>> {
         self.state
             .write()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "recursos"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "resources"))
     }
 
     /// What a render with the requested pack needs (if it does not exist, the house one; the caller
@@ -405,7 +405,7 @@ impl DesignResources {
             .get(pack)
             .or_else(|| e.packs.get("builtin"))
             .cloned()
-            .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "sin pack"))?;
+            .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "no pack"))?;
         let fonts: Vec<&str> = e.fonts.iter().map(|(i, _)| i.id.as_str()).collect();
         // The pack symbols (if it brings any) on top of the Scryfall ones.
         let symbols = match &p.symbols {

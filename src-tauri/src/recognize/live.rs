@@ -286,7 +286,7 @@ pub fn start(app: &AppHandle, channel: Channel<ScannerState>) -> AppResult<()> {
     });
     match ACTIVE.lock() {
         Ok(mut g) => *g = Some(c.clone()),
-        Err(_) => return Err(AppError::new(ErrorCode::Internal).with("detail", "escáner")),
+        Err(_) => return Err(AppError::new(ErrorCode::Internal).with("detail", "scanner")),
     }
     let app = app.clone();
     std::thread::Builder::new()

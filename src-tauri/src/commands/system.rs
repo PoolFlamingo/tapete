@@ -37,7 +37,7 @@ pub fn ping() -> String {
 /// the screen with their code and are translated.
 #[tauri::command]
 pub fn ping_error() -> AppResult<()> {
-    Err(AppError::new(ErrorCode::InvalidInput).with("detail", "prueba"))
+    Err(AppError::new(ErrorCode::InvalidInput).with("detail", "test"))
 }
 
 /// Which system the app runs on (the screen uses it to decide whether it is touched with a

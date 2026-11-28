@@ -225,7 +225,7 @@ pub fn run_export(
                 let r = match &spec.design {
                     Some(d) => {
                         let e = order.designs.get(&d.fingerprint).ok_or_else(|| {
-                            AppError::new(ErrorCode::Internal).with("detail", "diseño perdido")
+                            AppError::new(ErrorCode::Internal).with("detail", "design lost")
                         })?;
                         render_design_for_pdf(state, e, d, spec)?
                     }
@@ -378,7 +378,7 @@ fn export_into(
         zip
     } else {
         PathBuf::from(r.paths.first().ok_or_else(|| {
-            AppError::new(ErrorCode::Internal).with("detail", "exportación sin ficheros")
+            AppError::new(ErrorCode::Internal).with("detail", "export without files")
         })?)
     };
     crate::file_access::copy_to(app, destination, &to_copy)?;
@@ -448,7 +448,7 @@ pub fn export_pdf(
                 &app, &app_state, &deck, &path, as_zip, lang_app, &cancelled, &progress,
             )
         }))
-        .unwrap_or_else(|_| Err(AppError::new(ErrorCode::Internal).with("detail", "pánico")));
+        .unwrap_or_else(|_| Err(AppError::new(ErrorCode::Internal).with("detail", "panic")));
         app_state.jobs.unregister(job_id);
         let (result, error) = match r {
             Ok(x) => (Some(x), None),
