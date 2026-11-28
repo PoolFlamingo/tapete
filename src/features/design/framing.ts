@@ -2,26 +2,24 @@ import type { ArtFraming } from "@/bindings/ArtFraming";
 import type { CardDesign } from "@/bindings/CardDesign";
 import type { DesignLang } from "@/bindings/DesignLang";
 
-/** Un paso de arrastre (en fracciones del ancho y del alto de la carta) o de rueda. */
+/** One drag step (in fractions of the card's width and height) or wheel step. */
 export type FramingChange = { dx?: number; dy?: number; zoom?: number };
 
-/** Medidas de la carta (mm) con las que se cuentan los arrastres. */
+/** Card measurements (mm) the drags are computed with. */
 export const CARD_MM = { w: 63, h: 88 };
 
-/** El zoom más pequeño (`ZOOM_MIN` en Rust): por debajo de 1, la imagen
- *  cabe entera en su hueco. */
+/** The smallest zoom (`ZOOM_MIN` in Rust): below 1, the whole image fits in its slot. */
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 3;
 
-/** El hueco de la ilustración (mm) y la proporción de la imagen. */
+/** The art slot (mm) and the image's aspect ratio. */
 export type ArtHole = { w: number; h: number; iw: number; ih: number };
 
 /**
- * Cómo cubre la imagen el hueco (la cuenta de `pintar_arte` en Rust): su
- * tamaño sin girar (`rw`, `rh`) y cuánto sobra a cada lado de su caja girada
- * (`hx`, `hy`), que es lo que recorre el desplazamiento de -1 a 1. Con zoom
- * por debajo de 1 es negativo: lo que falta, y el desplazamiento la mueve
- * dentro del hueco.
+ * How the image covers the slot (the calculation of `paint_art` in Rust): its unrotated size (`rw`,
+ * `rh`) and how much is left over on each side of its rotated box (`hx`, `hy`), which is what the
+ * offset travels from -1 to 1. With zoom below 1 it is negative: what is missing, and the offset
+ * moves it within the slot.
  */
 function cover(f: ArtFraming, { w, h, iw, ih }: ArtHole) {
 	const a = (f.rotation * Math.PI) / 180;
@@ -42,14 +40,13 @@ function cover(f: ArtFraming, { w, h, iw, ih }: ArtHole) {
 const clampUnit = (v: number) => Math.min(1, Math.max(-1, v));
 
 /**
- * El encuadre tras arrastrar `dx`/`dy` (fracciones del ancho y del alto de la
- * carta) o girar la rueda. La ilustración sigue al ratón 1:1, tenga el zoom
- * o el giro que tenga, hasta que llega a un borde.
+ * The framing after dragging `dx`/`dy` (fractions of the card's width and height) or turning the
+ * wheel. The art follows the mouse 1:1, whatever its zoom or rotation, until it reaches an edge.
  */
 export function moveFraming(f: ArtFraming, c: FramingChange, hole: ArtHole): ArtFraming {
 	const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, f.zoom + (c.zoom ?? 0)));
 	const { hx, hy } = cover({ ...f, zoom }, hole);
-	// Lo que se mueve el ratón, en mm; el desplazamiento recorre la holgura.
+	// What the mouse moves, in mm; the offset travels the slack.
 	const mx = (c.dx ?? 0) * CARD_MM.w;
 	const my = (c.dy ?? 0) * CARD_MM.h;
 	return {
@@ -60,13 +57,13 @@ export function moveFraming(f: ArtFraming, c: FramingChange, hole: ArtHole): Art
 	};
 }
 
-/** ¿El hueco va girado de lado (la ilustración se ve tumbada)? */
+/** Is the slot rotated sideways (the art looks lying down)? */
 export const isSideways = (angle: number) => Math.abs(Math.abs(angle) - 90) < 1;
 
 /**
- * El hueco tal como lo ve la ilustración (mm), sin girar: en la mitad de abajo
- * de una Secuela o en una partida, la pieza va girada y el hueco tumbado.
- * `arte` es el hueco en fracciones de la carta, como lo da `design_overlay`.
+ * The slot as the art sees it (mm), unrotated: on the bottom half of an Aftermath card or on a
+ * split card, the piece is rotated and the slot lies sideways. `art` is the slot in fractions of
+ * the card, as `design_overlay` gives it.
  */
 export function unrotatedHole(art: readonly number[], angle: number): { w: number; h: number } {
 	const w = (art[2] ?? 0) * CARD_MM.w;
@@ -75,9 +72,8 @@ export function unrotatedHole(art: readonly number[], angle: number): { w: numbe
 }
 
 /**
- * Un arrastre en la pantalla (fracciones de la carta) visto desde la pieza
- * girada `giro` grados (positivo, a la derecha): así la ilustración sigue al
- * ratón aunque esté tumbada.
+ * A drag on screen (fractions of the card) seen from the piece rotated `angle` degrees (positive,
+ * to the right): this way the art follows the mouse even when it is lying down.
  */
 export function dragOnPiece(c: FramingChange, angle: number): FramingChange {
 	if (!angle || (c.dx === undefined && c.dy === undefined)) return c;
@@ -91,10 +87,10 @@ export function dragOnPiece(c: FramingChange, angle: number): FramingChange {
 }
 
 /**
- * Lo que identifica la capa de un diseño (`design_overlay`): todo menos el
- * encuadre de la ilustración que se mueve (la de `cara`). Mientras solo cambia
- * ese encuadre, la capa sirve. El de las demás sí cuenta: en una compuesta la
- * capa de una parte lleva pintada la ilustración de la otra con su encuadre.
+ * What identifies the layer of a design (`design_overlay`): everything but the framing of the art
+ * being moved (that of `face`). While only that framing changes, the layer is valid. The others'
+ * framing does count: on a composite one, a part's layer has the other part's art painted in with
+ * its framing.
  */
 export function layerKey(d: CardDesign, face: number, lang: DesignLang): string {
 	const sin = {
@@ -106,27 +102,25 @@ export function layerKey(d: CardDesign, face: number, lang: DesignLang): string 
 	return `${face}|${lang}|${JSON.stringify(sin)}`;
 }
 
-/** Por debajo de 1 la imagen no cubre el hueco: lleva el fondo desenfocado. */
+/** Below 1 the image does not cover the slot: it gets the blurred background. */
 export const coversHole = (f: ArtFraming) => f.zoom >= 1;
 
-/** Dónde va la ilustración dentro de su hueco, para CSS. */
+/** Where the art goes within its slot, for CSS. */
 export type ArtGeometry = {
-	/** Ancho y alto de la imagen, en % del hueco. */
+	/** Width and height of the image, in % of the slot. */
 	ancho: number;
 	alto: number;
-	/** Desplazamiento desde la esquina del hueco, en % del tamaño de la imagen
-	 *  (lo que pide `translate`). */
+	/** Offset from the slot's corner, in % of the image size (what `translate` asks for). */
 	tx: number;
 	ty: number;
-	/** Giro en grados alrededor de su centro. */
+	/** Rotation in degrees around its center. */
 	giro: number;
 };
 
 /**
- * La misma cuenta que `pintar_arte` en Rust (`proxy-core::diseno::render`):
- * la imagen cubre el hueco (girada, su caja), con el zoom, y el
- * desplazamiento va de un borde al otro de lo que sobra. `iw`/`ih` solo
- * cuentan por su proporción; `w`/`h` son el hueco en cualquier unidad.
+ * The same calculation as `paint_art` in Rust (`proxy-core::design::render`): the image covers the
+ * slot (its box, if rotated), with the zoom, and the offset goes from one edge to the other of what
+ * is left over. `iw`/`ih` only count for their ratio; `w`/`h` are the slot in any unit.
  */
 export function artGeometry(
 	f: ArtFraming,
@@ -138,7 +132,7 @@ export function artGeometry(
 	const { rw, rh, hx, hy } = cover(f, { w, h, iw, ih });
 	const dx = clampUnit(f.offsetX) * hx;
 	const dy = clampUnit(f.offsetY) * hy;
-	// Centro de la imagen y, de ahí, su esquina (sin girar).
+	// Center of the image and, from there, its corner (unrotated).
 	const leftEdge = w / 2 - dx - rw / 2;
 	const topEdge = h / 2 - dy - rh / 2;
 	return {

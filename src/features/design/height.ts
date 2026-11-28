@@ -1,16 +1,15 @@
 /**
- * El alto que de verdad se ve de una pantalla en el móvil. El teclado de
- * Android solo encoge el viewport visual (`window.visualViewport`): la
- * ventana sigue midiendo lo mismo y `dvh` no se entera, así que lo que había
- * abajo queda tapado. Esto da el alto de un contenedor que empieza en
- * `arriba` (px desde el borde de la ventana) recortado a lo que se ve.
+ * The height of a screen that is actually visible on mobile. The Android keyboard only shrinks the
+ * visual viewport (`window.visualViewport`): the window keeps measuring the same and `dvh` does not
+ * find out, so whatever was at the bottom gets covered. This gives the height of a container that
+ * starts at `arriba` (px from the window edge) cut down to what is visible.
  */
 export function visibleHeight(m: {
-	/** El alto que tiene el contenedor sin teclado. */
+	/** The container's height without the keyboard. */
 	contenedor: number;
-	/** Dónde empieza, respecto a la ventana. */
+	/** Where it starts, relative to the window. */
 	arriba: number;
-	/** El viewport visual: su alto y cuánto se ha desplazado. */
+	/** The visual viewport: its height and how far it has scrolled. */
 	visualAlto: number;
 	visualArriba: number;
 }): number {
@@ -18,22 +17,22 @@ export function visibleHeight(m: {
 	return Math.max(0, Math.min(m.contenedor, Math.round(visibleBottom - m.arriba)));
 }
 
-/** Lo que miden, con su margen, los controles que flotan a cada lado de la carta (px). */
+/** How wide, with their margin, the controls floating on each side of the card are (px). */
 export const CARD_CONTROLS = 48;
 
-/** Cuánto alto ocupa la carta en la pantalla de Diseñar del móvil: más
- *  pequeña mientras se escribe, para que quepa el campo. */
+/** How much height the card takes on the mobile Design screen: smaller while typing, so that the
+ *  field fits. */
 export function cardHeight(height: number, typing: boolean): number {
 	return Math.round(height * (typing ? 0.22 : 0.44));
 }
 
-/** El teléfono de lado: el ancho de la columna de la carta, que va a toda la
- *  altura, con sitio a cada lado para sus controles (`CONTROLES_CARTA`). */
+/** The phone in landscape: the width of the card column, which goes at full height, with room on
+ *  each side for its controls (`CARD_CONTROLS`). */
 export function cardColumnWidth(height: number): number {
 	return Math.round((height * 63) / 88) + 2 * CARD_CONTROLS;
 }
 
-/** ¿Es este elemento un campo donde se escribe (y por tanto sale el teclado)? */
+/** Is this element a field you type into (and therefore the keyboard comes up)? */
 export function isTextField(el: { tagName?: string; isContentEditable?: boolean; type?: string }) {
 	const tag = el.tagName?.toLowerCase();
 	if (el.isContentEditable) return true;

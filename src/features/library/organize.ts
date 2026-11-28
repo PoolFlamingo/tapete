@@ -4,10 +4,9 @@ import type { DeckSummary } from "@/bindings/DeckSummary";
 import type { Tag } from "@/bindings/Tag";
 
 /**
- * Filtrar, ordenar y agrupar los decks de la biblioteca. Funciones puras: la
- * pantalla solo pinta lo que salga de aquí. Los detalles (colores, precio…)
- * pueden no haber llegado aún: un deck sin ellos no pasa un filtro que los
- * necesite y va al final al ordenar por ellos.
+ * Filtering, sorting and grouping the library decks. Pure functions: the screen only paints what
+ * comes out of here. The details (colors, price…) may not have arrived yet: a deck without them
+ * does not pass a filter that needs them, and goes last when sorting by them.
  */
 
 export type SortOrder =
@@ -20,22 +19,22 @@ export type SortOrder =
 	| "coste"
 	| "colores";
 export type GroupBy = "ninguno" | "etiqueta" | "color" | "clase" | "idioma";
-/** Con los colores elegidos: que los tenga todos, que sean exactamente esos o
- *  que no use otros (se puede jugar con ellos). */
+/** With the chosen colors: that it has all of them, that they are exactly those, or that it uses
+ *  no others (it can be played with them). */
 export type ColorMatchMode = "incluye" | "exacto" | "dentro";
 
 export type Filters = {
 	texto: string;
 	etiquetas: string[];
-	/** Con varias etiquetas: que tenga todas (y no solo alguna). */
+	/** With several tags: that it has all of them (and not just one). */
 	todasLasEtiquetas: boolean;
 	sinEtiqueta: boolean;
 	favoritos: boolean;
-	/** W U B R G y C (incoloro). */
+	/** W U B R G and C (colorless). */
 	colores: string[];
 	modoColor: ColorMatchMode;
 	clases: DeckKind[];
-	/** Legal en este formato (`modern`, `commander`…). */
+	/** Legal in this format (`modern`, `commander`…). */
 	formato: string | null;
 	idioma: string | null;
 	conDisenos: boolean;
@@ -57,7 +56,7 @@ export const EMPTY_FILTERS: Filters = {
 	conPropias: false,
 };
 
-/** Los filtros del panel (no cuentan el texto ni la barra lateral). */
+/** The panel filters (the text and the sidebar do not count). */
 export function panelFilterCount(f: Filters): number {
 	return (
 		(f.colores.length > 0 ? 1 : 0) +
@@ -84,14 +83,14 @@ export type DetailsById = Record<string, DeckDetails | undefined>;
 export const WUBRG = ["W", "U", "B", "R", "G"] as const;
 
 /**
- * Los idiomas de un deck: el elegido a mano si lo hay; si no, los que se
- * calculan de sus cartas (el más usado primero).
+ * A deck's languages: the one chosen by hand if any; otherwise, the ones computed from its cards
+ * (most used first).
  */
 export function deckLanguages(d: DeckSummary, x: DeckDetails | undefined): string[] {
 	return d.langOverride ? [d.langOverride] : (x?.langs ?? []);
 }
 
-/** Sin tildes ni mayúsculas, para buscar. */
+/** Without accents or capitals, for searching. */
 export function normalize(s: string): string {
 	return s
 		.normalize("NFD")
@@ -116,7 +115,7 @@ function matchesColors(id: string[], f: Filters): boolean {
 	}
 }
 
-/** Lo que se mira al buscar: nombre, portada, notas, etiquetas y cartas. */
+/** What is looked at when searching: name, cover, notes, tags and cards. */
 function haystack(
 	d: DeckSummary,
 	det: DeckDetails | undefined,
@@ -166,13 +165,13 @@ export function filterDecks(
 	});
 }
 
-/** Orden de un grupo de colores: por cuántos y luego WUBRG. */
+/** Order of a color group: by how many and then WUBRG. */
 export function colorsKey(id: string[]): string {
 	const pos = id.map((c) => WUBRG.indexOf(c as (typeof WUBRG)[number])).sort((a, b) => a - b);
 	return `${id.length}${pos.join("")}`;
 }
 
-/** Ordena (copia). Los decks sin el dato van al final, sea cual sea el sentido. */
+/** Sorts (a copy). Decks without the data go last, whatever the direction. */
 export function sortDecks(
 	decks: DeckSummary[],
 	det: DetailsById,
@@ -219,7 +218,7 @@ export function sortDecks(
 	});
 }
 
-/** De qué es un grupo (la pantalla pone el título). */
+/** What a group is of (the screen supplies the title). */
 export type GroupKey =
 	| { tipo: "todos" }
 	| { tipo: "etiqueta"; tag: Tag }
@@ -234,8 +233,8 @@ export type Group = { id: string; clave: GroupKey; decks: DeckSummary[] };
 const DECK_KINDS: DeckKind[] = ["commander", "constructed", "limited"];
 
 /**
- * Reparte los decks (ya filtrados y ordenados) en grupos. Por etiqueta, un
- * deck con varias sale en cada una; los demás, en un solo grupo.
+ * Splits the decks (already filtered and sorted) into groups. By tag, a deck with several appears
+ * in each one; the others, in a single group.
  */
 export function groupDecks(
 	decks: DeckSummary[],
@@ -271,7 +270,7 @@ export function groupDecks(
 	};
 	for (const d of decks) {
 		const x = det[d.id];
-		// El idioma elegido a mano no necesita los detalles.
+		// The language chosen by hand does not need the details.
 		if (by === "idioma" && d.langOverride) {
 			addTo(`l:${d.langOverride}`, { tipo: "idioma", idioma: d.langOverride }, d);
 			continue;
@@ -289,7 +288,7 @@ export function groupDecks(
 			addTo(`l:${language}`, { tipo: "idioma", idioma: language }, d);
 		}
 	}
-	// Los grupos sin datos o sin idioma, al final.
+	// Groups without data or without a language, at the end.
 	const rank = (g: Group): [number, string] => {
 		const c = g.clave;
 		if (c.tipo === "sinDatos") return [2, ""];
@@ -307,7 +306,7 @@ export function groupDecks(
 		});
 }
 
-/** Cuántos decks hay con cada etiqueta (y sin ninguna, y favoritos). */
+/** How many decks there are with each tag (and with none, and favorites). */
 export function countDecks(decks: DeckSummary[]): {
 	porEtiqueta: Map<string, number>;
 	sinEtiqueta: number;
@@ -325,8 +324,8 @@ export function countDecks(decks: DeckSummary[]): {
 }
 
 /**
- * La selección tras pulsar `id` con Ctrl (añade o quita) o Mayús (el tramo
- * desde el ancla, en el orden de `visibles`).
+ * The selection after pressing `id` with Ctrl (adds or removes) or Shift (the range from the
+ * anchor, in the order of `visibleList`).
  */
 export function updateSelection(
 	current: string[],
@@ -345,9 +344,8 @@ export function updateSelection(
 }
 
 /**
- * Qué hace pulsar un deck: con Mayús, elegir el tramo; con Ctrl (o Cmd), o con
- * algo ya elegido (el modo selección del dedo), sumar o quitar ese deck; si no,
- * abrirlo.
+ * What pressing a deck does: with Shift, select the range; with Ctrl (or Cmd), or with something
+ * already selected (the finger selection mode), add or remove that deck; otherwise, open it.
  */
 export function clickIntent(
 	chosen: number,
@@ -359,9 +357,8 @@ export function clickIntent(
 }
 
 /**
- * Mantener pulsado un deck con el dedo: entra en el modo selección con él
- * elegido. Si ya estaba entre los elegidos, queda como está (no lo quita:
- * quitar es un toque).
+ * Long-pressing a deck with a finger: enters selection mode with it selected. If it was already
+ * among the selected, it stays as it is (it is not removed: removing is a tap).
  */
 export function enterSelection(current: string[], id: string): string[] {
 	return current.includes(id) ? current : [...current, id];

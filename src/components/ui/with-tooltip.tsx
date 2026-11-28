@@ -5,18 +5,17 @@ import type { ReactElement, ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * ⚠️ REGLA DE COMPOSICIÓN — leer antes de anidarlo con otro *Trigger de Radix.
+ * ⚠️ COMPOSITION RULE — read before nesting it with another Radix *Trigger.
  *
- * `WithTooltip` ya renderiza `<TooltipTrigger asChild>{children}</TooltipTrigger>`
- * por dentro. Al combinarlo con otro `*Trigger asChild` de Radix
- * (DropdownMenuTrigger, PopoverTrigger, SheetTrigger, DialogTrigger,
- * AccordionTrigger, etc.), el tooltip TIENE que ser el envoltorio EXTERIOR,
- * nunca el interior. El otro trigger espera que su hijo directo sea un
- * elemento consciente del DOM (un Button, un <a>...); un componente de React
- * como `WithTooltip` rompe la fusión de refs/handlers del `Slot` y el
- * desplegable/popover deja de abrirse.
+ * `WithTooltip` already renders `<TooltipTrigger asChild>{children}</TooltipTrigger>`
+ * internally. When combining it with another Radix `*Trigger asChild`
+ * (DropdownMenuTrigger, PopoverTrigger, SheetTrigger, DialogTrigger, AccordionTrigger,
+ * etc.), the tooltip HAS to be the OUTER wrapper, never the inner one. The other trigger
+ * expects its direct child to be a DOM-aware element (a Button, an <a>...); a React
+ * component like `WithTooltip` breaks the `Slot`'s merging of refs/handlers and the
+ * dropdown/popover stops opening.
  *
- *   ❌ Roto:                          ✅ Correcto:
+ *   ❌ Broken:                        ✅ Correct:
  *   <DropdownMenu>                   <DropdownMenu>
  *     <DropdownMenuTrigger asChild>    <WithTooltip content="…">
  *       <WithTooltip content="…">         <DropdownMenuTrigger asChild>
@@ -26,12 +25,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
  *   </DropdownMenu>                  </DropdownMenu>
  */
 interface WithTooltipProps {
-	/** Contenido del tooltip. Si es nullish o cadena vacía, el envoltorio renderiza los hijos sin tocar. */
+	/** Tooltip content. If nullish or an empty string, the wrapper renders the children untouched. */
 	content: ReactNode;
 	children: ReactElement;
 	side?: "top" | "right" | "bottom" | "left";
 	align?: "start" | "center" | "end";
-	/** Fuerza a desactivar el tooltip (p. ej. mientras un padre está cargando). */
+	/** Forces the tooltip off (e.g. while a parent is loading). */
 	disabled?: boolean;
 	className?: string;
 }

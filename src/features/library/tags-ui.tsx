@@ -8,9 +8,8 @@ import { useLibrary } from "./store";
 import { TagDialog, type TagEditing } from "./tag-dialog";
 
 /**
- * El crear, editar y borrar etiquetas de la barra lateral y del menú de los
- * decks: el estado de sus diálogos y los diálogos (`dialogos`, que la pantalla
- * pone en su árbol).
+ * Creating, editing and deleting tags from the sidebar and the deck menu: the state of their
+ * dialogs and the dialogs (`dialogos`, which the screen puts in its tree).
  */
 export function useTagsUi(): {
 	editar: (e: TagEditing) => void;
@@ -37,7 +36,7 @@ export function useTagsUi(): {
 						.getState()
 						.borrarEtiqueta(id)
 						.then(() => {
-							// Fuera de los filtros de las dos pantallas, que ya no existe.
+							// Removed from the filters of both screens, since it no longer exists.
 							for (const o of [LIBRARY_ORGANIZER, PLAY_ORGANIZER]) {
 								const f = o.filtros.getState();
 								if (f.filtros.etiquetas.includes(id))

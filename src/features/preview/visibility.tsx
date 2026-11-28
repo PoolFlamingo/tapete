@@ -1,13 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 /**
- * **Solo lo que se ve tiene imágenes** (petición de Pablo). Cada página mira
- * si toca el viewport del `ScrollArea` (más una pantalla por arriba y otra
- * por abajo); si no, se queda con las cajas y sin `<img>`, así WebKit suelta
- * los mapas de bits y Rust solo procesa lo visible.
+ * **Only what is visible has images** (Pablo's request). Each page checks whether it touches the
+ * viewport of the `ScrollArea` (plus one screen above and another below); if not, it keeps the
+ * boxes and no `<img>`, so WebKit releases the bitmaps and Rust only processes what is visible.
  *
- * 🛑 El `root` es el VIEWPORT del `ScrollArea`, no el documento: el
- * documento no se desplaza nunca y todas las páginas «se verían».
+ * 🛑 The `root` is the VIEWPORT of the `ScrollArea`, not the document: the document never scrolls
+ * and every page would “be visible”.
  */
 export const ScrollRootContext = createContext<HTMLElement | null>(null);
 

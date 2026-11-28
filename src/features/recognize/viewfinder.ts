@@ -1,13 +1,13 @@
 /**
- * La geometría del escáner en vivo (pura, con tests): el marco guía y dónde cae
- * en la pantalla la carta que ve Rust.
+ * The geometry of the live scanner (pure, with tests): the guide frame and where the card Rust sees
+ * falls on screen.
  */
 import type { Point } from "@/bindings/Point";
 
-/** Proporción de una carta de Magic (63 × 88 mm). */
+/** Proportion of a Magic card (63 × 88 mm). */
 const ASPECT_RATIO = 63 / 88;
 
-/** El marco guía: una carta centrada que ocupa como mucho el 75 % de la caja. */
+/** The guide frame: a centered card taking at most 75 % of the box. */
 export function guideFrame(w: number, h: number): { x: number; y: number; w: number; h: number } {
 	const width = Math.min(w * 0.75, h * 0.75 * ASPECT_RATIO);
 	const height = width / ASPECT_RATIO;
@@ -15,10 +15,9 @@ export function guideFrame(w: number, h: number): { x: number; y: number; w: num
 }
 
 /**
- * Las esquinas (en fracciones del fotograma de `ancho × alto`) en píxeles de
- * la caja del visor. La vista previa llena la pantalla recortando lo que sobra
- * por los lados (`FILL_CENTER` de CameraX), así que se encaja igual; `origen`
- * es dónde empieza la caja en la pantalla.
+ * The corners (in fractions of the `width × height` frame) in pixels of the viewfinder box. The
+ * preview fills the screen, cropping what is left over on the sides (CameraX's `FILL_CENTER`), so
+ * it is fitted the same way; `origin` is where the box starts on screen.
  */
 export function fitCorners(
 	corners: Point[],

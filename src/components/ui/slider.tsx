@@ -3,7 +3,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Deslizador de shadcn (Radix), con un solo valor o un rango. */
+/** shadcn (Radix) slider, with a single value or a range. */
 function Slider({
 	className,
 	defaultValue,

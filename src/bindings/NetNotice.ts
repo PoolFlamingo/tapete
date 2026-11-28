@@ -6,10 +6,10 @@ import type { PlayerLink } from "./PlayerLink";
 import type { RoomMember } from "./RoomMember";
 
 /**
- * Lo que la red le cuenta a la pantalla (`red://aviso`).
+ * What the network tells the screen (`red://aviso`).
  */
 export type NetNotice = { "tipo": "sala", jugadores: Array<RoomMember>, } | { "tipo": "empezada" } | { "tipo": "reconectando", intento: number, } | { "tipo": "conectada" } | { "tipo": "perdida" } | { "tipo": "cerrada" } | { "tipo": "rechazada", motivo: string, } | { "tipo": "enlaces", desfaseMs: number, filas: Array<PlayerLink>, } | { "tipo": "ausentes", filas: Array<AbsentPlayer>, } | { "tipo": "fantasma", jugador: PlayerId, tablero: PlayerId, carta: CardId | null, 
 /**
- * Las demás cartas que arrastra con ella.
+ * The other cards dragged with it.
  */
 mas: Array<CardId>, x: number, y: number, } | { "tipo": "senal", jugador: PlayerId, carta: CardId | null, a: PlayerId | null, } | { "tipo": "buscandoAnfitrion", candidato: PlayerId, } | { "tipo": "nuevoAnfitrion", jugador: PlayerId, soyYo: boolean, } | { "tipo": "mayoria", activa: boolean, conectados: number, total: number, };

@@ -3,10 +3,10 @@ import type { DeckCard } from "./DeckCard";
 
 export type DesignProgressEvent = { jobId: number, done: number, total: number, 
 /**
- * La carta ya con su borrador; `None` si se saltó o falló.
+ * The card already with its draft; `None` if it was skipped or failed.
  */
 card: DeckCard | null, 
 /**
- * Esta carta no se pudo preparar (se sigue con las demás).
+ * This card could not be prepared (the rest are still processed).
  */
 failed: boolean, };

@@ -180,12 +180,11 @@ function DropdownMenuSubTrigger({
 			data-slot="dropdown-menu-sub-trigger"
 			data-inset={inset}
 			className={cn(
-				// `data-[disabled]`: lo mismo que ya llevaba `DropdownMenuItem` y le
-				// faltaba a ÉSTE (21/09/2026). Radix sí marca el disparador con
-				// `data-disabled` y deja de abrir el submenú, pero sin estas dos
-				// clases se pintaba idéntico a uno activo — misma tinta, mismo
-				// hover—, así que «Crear expediente» sobre un asunto vacío parecía
-				// roto en vez de deshabilitado (principio 4: gris y diciendo por qué).
+				// `data-[disabled]`: the same thing `DropdownMenuItem` already had and THIS ONE was missing
+				// (2026-09-21). Radix does mark the trigger with `data-disabled` and stops opening the
+				// submenu, but without these two classes it was painted identically to an active one —same
+				// ink, same hover—, so “Crear expediente” on an empty matter looked broken instead of
+				// disabled (principle 4: grey and saying why).
 				"flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 data-[state=open]:bg-accent data-[state=open]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
 				className,
 			)}

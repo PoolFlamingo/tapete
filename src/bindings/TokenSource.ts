@@ -2,6 +2,6 @@
 import type { CardOrigin } from "./CardOrigin";
 
 /**
- * De dónde sale una ficha nueva.
+ * Where a new token comes from.
  */
 export type TokenSource = { "tipo": "delDeck", indice: number, } | { "tipo": "carta", origen: CardOrigin, } | { "tipo": "libre", nombre: string, fuerza: string | null, resistencia: string | null, colores: Array<string>, };

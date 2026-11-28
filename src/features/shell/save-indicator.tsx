@@ -6,8 +6,8 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { saveNow, useDeck } from "@/stores/deck-store";
 
 /**
- * «Guardado / Guardando… / Sin guardar / Error al guardar», en la barra superior.
- * `compacto` (móvil): solo el icono; el texto queda para el lector de pantalla.
+ * “Saved / Saving… / Unsaved / Error saving”, in the top bar. `compacto` (mobile): only the icon;
+ * the text is left for the screen reader.
  */
 export function SaveIndicator({ compacto: compact = false }: { compacto?: boolean }) {
 	const { t, mensaje: message } = useLang();
@@ -48,14 +48,14 @@ export function SaveIndicator({ compacto: compact = false }: { compacto?: boolea
 	const label = (
 		<span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">{content}</span>
 	);
-	// Con error, se puede volver a intentar ahí mismo (el tooltip dice qué pasó).
+	// With an error, it can be retried right there (the tooltip says what happened).
 	return saved === "error" ? (
 		<WithTooltip content={`${message(error)} ${t("Click to retry.")}`}>
 			<Button
 				size="xs"
 				variant="ghost"
 				className="text-[11px] text-muted-foreground"
-				// táctil: sin tooltip, al tocarlo se reintenta y el motivo sale en un aviso (`toast.error`)
+				// touch: no tooltip; tapping it retries and the reason appears in a notice (`toast.error`)
 				onClick={() =>
 					void saveNow().catch((e) => {
 						toast.error(message(e));

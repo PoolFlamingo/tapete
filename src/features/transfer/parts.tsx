@@ -12,8 +12,8 @@ import type { ImageDownloadProgress } from "./images";
 import { errorText, formatBytes, packageSize } from "./logic";
 
 /**
- * Cómo va un paquete: optimizado, en calidad original o sin proxies. Con `info`
- * enseña lo que pesa cada opción. `sinProxies`: lo que le pasa a quien lo reciba.
+ * How a package goes: optimized, in original quality or without proxies. With `info` it shows what
+ * each option weighs. `sinProxies`: what happens to whoever receives it.
  */
 export function ModePicker({
 	modo: mode,
@@ -73,7 +73,7 @@ const ICONS: Record<OpStatus, { icono: string; clase: string }> = {
 	fallo: { icono: "lucide:x", clase: "text-destructive" },
 };
 
-/** Qué pasó con cada deck. `onAbrir` (solo al recibir): el botón «Abrir». */
+/** What happened to each deck. `onAbrir` (only when receiving): the “Open” button. */
 export function Results({
 	resultados: results,
 	onAbrir: onOpen,
@@ -114,7 +114,7 @@ export function Results({
 	);
 }
 
-/** «Bajando las imágenes…» tras recibir «solo cartas originales». */
+/** “Downloading the images…” after receiving “original cards only”. */
 export function ImagesProgressBar({
 	avance: progressValue,
 	fallidas: failedCount,

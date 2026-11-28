@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { CardList, FilterBlock, StatFigure } from "./parts";
 import { BRACKETS, COLORS, type Currency, currencyFormat, TYPES } from "./texts";
 
-/** Lo que salta a la vista: cifras, la curva, los colores y los avisos. */
+/** What stands out: figures, the curve, the colors and the warnings. */
 export function Overview({ s, moneda: currency }: { s: DeckStats; moneda: Currency }) {
 	const { t, lang } = useLang();
 	const [view, setView] = useState<"tipo" | "permanentes">("tipo");

@@ -529,7 +529,7 @@ export function Board({ deckId }: { deckId: string | null }) {
 								height: visible.h,
 							}}
 							onPointerDown={onBattlefieldPress}
-							// táctil: mantenerlo pulsado abre el menú (el sistema manda el mismo evento).
+							// touch: mantenerlo pulsado abre el menú (el sistema manda el mismo evento).
 							onContextMenu={(e) => {
 								const p = point(e);
 								menuPos.current = pxToPos(layout.campo, p.x, p.y);
@@ -1047,14 +1047,14 @@ function Zones({ disp: layout, alPulsar: onPress }: { disp: BoardLayout; alPulsa
 		<>
 			<LibraryMenu jugador={me}>
 				<div
-					// táctil: la zona bajo el ratón es solo de los atajos de teclado; la carta de
+					// touch: la zona bajo el ratón es solo de los atajos de teclado; la carta de
 					// arriba revelada se lee con la lupa de abajo.
 					onPointerEnter={(e) => {
 						useScreen.getState().setZonaSobre("biblioteca");
 						// La revelada se lee en grande, como cualquier carta de la mesa.
 						enlargeTop?.onPointerEnter(e);
 					}}
-					// táctil: ídem.
+					// touch: ídem.
 					onPointerLeave={(e) => {
 						useScreen.getState().setZonaSobre(null);
 						enlargeTop?.onPointerLeave(e);

@@ -1,7 +1,7 @@
 import { markForTranslation } from "@/components/language-provider";
 import { isLang, localeOf } from "@/lib/languages";
 
-/** Nombre y aspecto de cada color de maná (fijos: el color tiene significado). */
+/** Name and look of each mana color (fixed: the color has meaning). */
 export const COLORS: Record<string, { nombre: string; chip: string; barra: string }> = {
 	W: {
 		nombre: markForTranslation("White"),
@@ -27,7 +27,7 @@ export const COLORS: Record<string, { nombre: string; chip: string; barra: strin
 	},
 };
 
-/** Los tipos principales, con el color con el que se apilan en la curva. */
+/** The main types, with the color they are stacked with in the curve. */
 export const TYPES: Record<string, { nombre: string; clase: string }> = {
 	Creature: { nombre: markForTranslation("Creatures"), clase: "bg-emerald-500" },
 	Planeswalker: { nombre: markForTranslation("Planeswalkers"), clase: "bg-amber-500" },
@@ -57,7 +57,7 @@ export const RARITIES: Record<string, string> = {
 	bonus: markForTranslation("Bonus"),
 };
 
-/** Las funciones que detecta Rust por el texto de reglas. */
+/** The roles Rust detects from the rules text. */
 export const ROLES: Record<string, { nombre: string; ayuda: string }> = {
 	ramp: {
 		nombre: markForTranslation("Ramp"),
@@ -126,7 +126,7 @@ export const DECK_KIND_NAMES: Record<string, string> = {
 	limited: markForTranslation("Limited (40)"),
 };
 
-/** Los brackets de Commander (los oficiales). */
+/** The Commander brackets (the official ones). */
 export const BRACKETS: Record<number, { nombre: string; ayuda: string }> = {
 	2: {
 		nombre: markForTranslation("Core"),

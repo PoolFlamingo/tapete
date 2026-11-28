@@ -1,18 +1,18 @@
 import { type Events, on } from "@/lib/ipc";
 
 /**
- * **Un trabajo largo de Rust** (resolver una lista, exportar un PDF): se
- * lanza, avisa del avance por un evento y termina con otro.
+ * **A long Rust job** (resolving a list, exporting a PDF): it is launched, reports progress
+ * through one event and finishes with another.
  *
- * 🛑 Se escucha ANTES de lanzar: un trabajo corto puede terminar antes de
- * que el `invoke` devuelva su id, y su evento final se perdería. Lo que llega
- * antes de saber el id se guarda y se reparte después.
+ * 🛑 Listen BEFORE launching: a short job may finish before `invoke` returns its id, and its
+ * final event would be lost. What arrives before the id is known is stored and dispatched
+ * later.
  */
 type WithJobId = { jobId: number };
 
 export type Job<D> = {
 	jobId: number;
-	/** Se cumple con la carga del evento final (también si fue un error). */
+	/** Resolves with the final event's payload (also if it was an error). */
 	fin: Promise<D>;
 };
 

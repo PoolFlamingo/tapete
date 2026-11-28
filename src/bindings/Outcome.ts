@@ -3,10 +3,10 @@ import type { PlayerId } from "./PlayerId";
 import type { WinMethod } from "./WinMethod";
 
 /**
- * Cómo acabó la partida.
+ * How the game ended.
  */
 export type Outcome = { 
 /**
- * Varios = empate o un equipo.
+ * Several = draw or a team.
  */
 ganadores: Array<PlayerId>, como: WinMethod, nota: string, };

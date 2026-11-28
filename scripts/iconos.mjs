@@ -1,87 +1,88 @@
 #!/usr/bin/env node
 /**
- * **Los iconos de la app, dentro de la app.** Busca en `src/` cada id de
- * Iconify escrito tal cual (`"lucide:crown"`, `"game-icons:crossed-swords"`),
- * saca sus datos de `@iconify/json` (con los alias resueltos) y escribe
- * `src/lib/icons/bundled.ts`: el `<Icono>` los pinta como un `<svg>` sin
- * esperar a nada. Los iconos que elige la persona (el selector) no van aquí:
- * los baja Rust (`iconos.rs`) y se guardan en `app_data_dir/iconos/`.
+ * **The app's icons, inside the app.** Looks in `src/` for every Iconify id
+ * written literally (`"lucide:crown"`, `"game-icons:crossed-swords"`),
+ * takes its data from `@iconify/json` (with aliases resolved) and writes
+ * `src/lib/icons/bundled.ts`: `<Icon>` paints them as an `<svg>` without
+ * waiting for anything. The icons the person chooses (the picker) do not go
+ * here: Rust downloads them (`icons.rs`) and they are stored in
+ * `app_data_dir/iconos/`.
  *
- *   node scripts/iconos.mjs          escribe el fichero
- *   node scripts/iconos.mjs --check  falla si el fichero no está al día
+ *   node scripts/iconos.mjs          writes the file
+ *   node scripts/iconos.mjs --check  fails if the file is not up to date
  *
- * Los ids que se montan con texto (`` `lucide:${x}` ``) no se ven: se ponen
- * escritos enteros en algún sitio (una tabla) para que entren.
+ * The ids built from text (`` `lucide:${x}` ``) are not seen: write them out in
+ * full somewhere (a table) so that they get in.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getIconData, iconToSVG } from "@iconify/utils";
 
-const RAIZ = join(fileURLToPath(import.meta.url), "..", "..");
-const SALIDA = join(RAIZ, "src", "lib", "icons", "bundled.ts");
-const JSON_DIR = join(RAIZ, "node_modules", "@iconify", "json", "json");
-const SALTAR = new Set(["node_modules", "bindings", "assets", "__tests__"]);
-const EXTENSIONES = new Set([".ts", ".tsx"]);
-// Cualquier `prefijo:nombre` entre comillas; los que no son iconos (`16:9`,
-// `pbimg:…`) se caen solos porque su prefijo no es una colección o el nombre
-// no está en ella.
+const ROOT = join(fileURLToPath(import.meta.url), "..", "..");
+const OUTPUT = join(ROOT, "src", "lib", "icons", "bundled.ts");
+const JSON_DIR = join(ROOT, "node_modules", "@iconify", "json", "json");
+const SKIP = new Set(["node_modules", "bindings", "assets", "__tests__"]);
+const EXTENSIONS = new Set([".ts", ".tsx"]);
+// Any `prefix:name` between quotes; the ones that are not icons (`16:9`,
+// `pbimg:…`) drop out by themselves because their prefix is not a collection or
+// the name is not in it.
 const ID = /["'`]([a-z][a-z0-9-]*:[a-z0-9][a-z0-9-]*)["'`]/g;
 
-function recorrer(dir, ids) {
+function walk(dir, ids) {
 	for (const e of readdirSync(dir)) {
-		if (SALTAR.has(e)) continue;
-		const ruta = join(dir, e);
-		if (statSync(ruta).isDirectory()) recorrer(ruta, ids);
-		else if (EXTENSIONES.has(extname(e)) && !/\.test\.tsx?$/.test(e) && ruta !== SALIDA)
-			for (const m of readFileSync(ruta, "utf8").matchAll(ID)) ids.add(m[1]);
+		if (SKIP.has(e)) continue;
+		const path = join(dir, e);
+		if (statSync(path).isDirectory()) walk(path, ids);
+		else if (EXTENSIONS.has(extname(e)) && !/\.test\.tsx?$/.test(e) && path !== OUTPUT)
+			for (const m of readFileSync(path, "utf8").matchAll(ID)) ids.add(m[1]);
 	}
 }
 
-const colecciones = new Map();
-function coleccion(prefijo) {
-	if (!colecciones.has(prefijo)) {
-		const ruta = join(JSON_DIR, `${prefijo}.json`);
-		colecciones.set(prefijo, existsSync(ruta) ? JSON.parse(readFileSync(ruta, "utf8")) : null);
+const collections = new Map();
+function collection(prefix) {
+	if (!collections.has(prefix)) {
+		const path = join(JSON_DIR, `${prefix}.json`);
+		collections.set(prefix, existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null);
 	}
-	return colecciones.get(prefijo);
+	return collections.get(prefix);
 }
 
 const ids = new Set();
-recorrer(join(RAIZ, "src"), ids);
-const datos = {};
-const faltan = [];
+walk(join(ROOT, "src"), ids);
+const data = {};
+const missing = [];
 for (const id of [...ids].sort()) {
-	const [prefijo, nombre] = id.split(":");
-	const c = coleccion(prefijo);
+	const [prefix, name] = id.split(":");
+	const c = collection(prefix);
 	if (!c) continue;
-	const icono = getIconData(c, nombre);
-	if (!icono) {
-		faltan.push(id);
+	const icon = getIconData(c, name);
+	if (!icon) {
+		missing.push(id);
 		continue;
 	}
-	const svg = iconToSVG(icono);
-	datos[id] = { body: svg.body, vb: svg.attributes.viewBox };
+	const svg = iconToSVG(icon);
+	data[id] = { body: svg.body, vb: svg.attributes.viewBox };
 }
 
-const texto = `// GENERADO por scripts/iconos.mjs (\`pnpm iconos\`): no se edita a mano.
-// Los iconos que la app escribe tal cual, listos para pintar sin esperar.
+const text = `// GENERATED by scripts/iconos.mjs (\`pnpm iconos\`): do not edit by hand.
+// The icons the app writes literally, ready to paint without waiting.
 
-export const BUNDLED: Record<string, { body: string; vb: string }> = ${JSON.stringify(datos)};
+export const BUNDLED: Record<string, { body: string; vb: string }> = ${JSON.stringify(data)};
 `;
 
-if (faltan.length) {
-	console.error(`Iconos que no existen: ${faltan.join(", ")}`);
+if (missing.length) {
+	console.error(`Icons that do not exist: ${missing.join(", ")}`);
 	process.exit(1);
 }
-const rel = relative(RAIZ, SALIDA);
+const rel = relative(ROOT, OUTPUT);
 if (process.argv.includes("--check")) {
-	const actual = existsSync(SALIDA) ? readFileSync(SALIDA, "utf8") : "";
-	if (actual !== texto) {
-		console.error(`${rel} no está al día: \`pnpm iconos\`.`);
+	const current = existsSync(OUTPUT) ? readFileSync(OUTPUT, "utf8") : "";
+	if (current !== text) {
+		console.error(`${rel} is not up to date: \`pnpm iconos\`.`);
 		process.exit(1);
 	}
 } else {
-	writeFileSync(SALIDA, texto);
-	console.log(`${rel}: ${Object.keys(datos).length} iconos.`);
+	writeFileSync(OUTPUT, text);
+	console.log(`${rel}: ${Object.keys(data).length} icons.`);
 }

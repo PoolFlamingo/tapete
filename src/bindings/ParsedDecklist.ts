@@ -3,6 +3,6 @@ import type { ParsedLine } from "./ParsedLine";
 
 export type ParsedDecklist = { lines: Array<ParsedLine>, 
 /**
- * Suma de cantidades de las cartas incluidas.
+ * Sum of the quantities of the included cards.
  */
 cardCount: number, invalidCount: number, };

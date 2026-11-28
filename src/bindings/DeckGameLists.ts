@@ -2,7 +2,7 @@
 import type { GameList } from "./GameList";
 
 /**
- * Las listas para jugar de un deck y cuántas cartas suyas cuentan (para
- * saber si hace falta elegir una: más de las que caben en el formato).
+ * A deck's game lists and how many of its cards count (to
+ * know whether one has to be chosen: more than fit in the format).
  */
 export type DeckGameLists = { listas: Array<GameList>, cuentan: number, };

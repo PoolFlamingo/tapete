@@ -14,7 +14,7 @@ function CountBadge({ n }: { n: number }) {
 	);
 }
 
-/** La entrada a «Amigos» en la barra de arriba (escritorio), con lo que hay por mirar. */
+/** The entry to “Friends” in the top bar (desktop), with what is there to look at. */
 export function FriendsButton() {
 	const { t } = useLang();
 	const n = useFriends((s) => pendingItems(s.estado));
@@ -36,7 +36,7 @@ export function FriendsButton() {
 	);
 }
 
-/** La entrada a «Amigos» en la hoja «Más» del móvil. */
+/** The entry to “Friends” in the mobile “More” sheet. */
 export function FriendsRow() {
 	const { t } = useLang();
 	const n = useFriends((s) => pendingItems(s.estado));
@@ -56,7 +56,7 @@ export function FriendsRow() {
 	);
 }
 
-/** El punto del «Más» del móvil cuando hay algo de amigos por mirar. */
+/** The dot on the mobile “More” when there is something about friends to look at. */
 export function FriendsDot() {
 	const n = useFriends((s) => pendingItems(s.estado));
 	if (n === 0) return null;

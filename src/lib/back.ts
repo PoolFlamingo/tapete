@@ -1,13 +1,12 @@
 /**
- * El botón (o gesto) «atrás» de Android. Orden:
+ * Android's “back” button (or gesture). Order:
  *
- * 1. Si hay una capa de Radix abierta (diálogo, menú, lista), se cierra la de
- *    arriba con un `Escape`: es lo que Radix ya entiende.
- * 2. Si no, el último manejador registrado que lo atienda (los paneles de la
- *    mesa, Diseñar…): `registrarAtras`, el último registrado va primero. Uno
- *    que no pueda hacer nada devuelve `false` y pasa al siguiente.
- * 3. Si ninguno, el de por defecto (`fijarAtrasPorDefecto`): en la biblioteca,
- *    «pulsa otra vez para salir».
+ * 1. If a Radix layer is open (dialog, menu, list), the top one is closed with an `Escape`:
+ *    that is what Radix already understands.
+ * 2. Otherwise, the last registered handler that handles it (the table panels, Design…):
+ *    `registerBack`, the last registered goes first. One that cannot do anything returns
+ *    `false` and passes to the next.
+ * 3. If none, the default one (`setDefaultBack`): in the library, “press again to exit”.
  */
 export type BackHandler = () => boolean | undefined;
 
@@ -30,7 +29,7 @@ export function createBack(environment: Environment) {
 		fijarPorDefecto(f: (() => void) | null) {
 			fallbackAction = f;
 		},
-		/** Atiende un «atrás». Devuelve quién lo atendió. */
+		/** Handles a “back”. Returns who handled it. */
 		atras(): "capa" | "manejador" | "defecto" | "nadie" {
 			if (environment.capaAbierta()) {
 				environment.cerrarCapa();
@@ -48,9 +47,9 @@ export function createBack(environment: Environment) {
 	};
 }
 
-/** Las capas de Radix abiertas (llevan `data-state="open"`); un `role="dialog"`
- *  propio que no sea de Radix —p. ej. la reacción del sparring, donde `Escape`
- *  decide— no cuenta: el «atrás» nunca toma una decisión de juego. */
+/** The open Radix layers (they have `data-state="open"`); a custom `role="dialog"` that is
+ *  not from Radix —e.g. the sparring reaction, where `Escape` decides— does not count:
+ *  “back” never makes a game decision. */
 const LAYERS = ["dialog", "alertdialog", "menu", "listbox"]
 	.map((r) => `[role="${r}"][data-state="open"]`)
 	.join(", ");
@@ -58,9 +57,9 @@ const LAYERS = ["dialog", "alertdialog", "menu", "listbox"]
 const global = createBack({
 	capaAbierta: () => typeof document !== "undefined" && !!document.querySelector(LAYERS),
 	cerrarCapa: () => {
-		// Sobre el foco (Radix lo deja dentro de la capa): así los atajos de la
-		// pantalla, que miran si la tecla viene de un diálogo o un menú, no hacen
-		// además lo suyo con el `Escape` (soltar la selección).
+		// On the focused element (Radix leaves it inside the layer): that way the screen's
+		// shortcuts, which check whether the key comes from a dialog or a menu, do not also do
+		// their thing with the `Escape` (dropping the selection).
 		const destination = document.activeElement ?? document;
 		destination.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
@@ -72,7 +71,7 @@ export const registerBack = global.registrar;
 export const setDefaultBack = global.fijarPorDefecto;
 export const goBack = global.atras;
 
-/** Engancha el botón «atrás» de Android a `atras()`. Devuelve cómo soltarlo. */
+/** Hooks Android's “back” button to `goBack()`. Returns how to unhook it. */
 export async function bindBack(): Promise<() => void> {
 	const { onBackButtonPress } = await import("@tauri-apps/api/app");
 	const listener = await onBackButtonPress(() => {

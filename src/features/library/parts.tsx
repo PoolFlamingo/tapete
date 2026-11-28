@@ -10,7 +10,7 @@ import { localeOf, SCRYFALL_LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { deckLanguages, WUBRG } from "./organize";
 
-/** Los colores de etiqueta (los mismos que acepta Rust). */
+/** The tag colors (the same ones Rust accepts). */
 export const TAG_COLORS: Record<string, { punto: string; chip: string; nombre: string }> = {
 	gray: {
 		punto: "bg-zinc-400",
@@ -67,8 +67,8 @@ export const TAG_COLORS: Record<string, { punto: string; chip: string; nombre: s
 export const TAG_COLOR_IDS = Object.keys(TAG_COLORS);
 
 /**
- * El punto de color de una etiqueta o, si tiene icono, su icono en ese color
- * (mide lo mismo de ancho que la fila de puntos: nada se descoloca).
+ * A tag's color dot or, if it has an icon, its icon in that color (it is as wide as the row of
+ * dots: nothing gets out of place).
  */
 export function TagDot({
 	color,
@@ -118,7 +118,7 @@ export function TagChip({ tag, className }: { tag: Tag; className?: string }) {
 	);
 }
 
-/** Las etiquetas de un deck, hasta `max` (y «+n»). */
+/** A deck's tags, up to `max` (and “+n”). */
 export function TagChips({
 	ids,
 	etiquetas: tags,
@@ -154,7 +154,7 @@ export function TagChips({
 	);
 }
 
-/** Un círculo de maná con su letra (no son los símbolos del juego). */
+/** A mana circle with its letter (these are not the game symbols). */
 export function Pip({ color, className }: { color: string; className?: string }) {
 	const { t } = useLang();
 	const c = COLORS[color];
@@ -173,7 +173,7 @@ export function Pip({ color, className }: { color: string; className?: string })
 	);
 }
 
-/** La identidad de color de un deck (incolora: «C»). */
+/** A deck's color identity (colorless: “C”). */
 export function ColorIdentityPips({
 	colores: colors,
 	className,
@@ -201,15 +201,15 @@ export const DECK_KINDS: Record<DeckKind, string> = {
 };
 
 /**
- * Nombre del idioma de las cartas: el suyo propio (no se traduce), salvo el
- * phyrexiano, que no es de la tabla de la app.
+ * Name of the cards' language: its own one (not translated), except Phyrexian, which is not in the
+ * app's table.
  */
 export const LANGUAGES: Record<string, string> = {
 	...Object.fromEntries(SCRYFALL_LANGUAGES.map((i) => [i.codigo, i.nativo])),
 	ph: markForTranslation("Phyrexian"),
 };
 
-/** Los idiomas de un deck por su nombre; con un candado si se eligió a mano. */
+/** A deck's languages by name; with a padlock if it was chosen by hand. */
 export function LanguageNames({ deck, det }: { deck: DeckSummary; det?: DeckDetails }) {
 	const { t } = useLang();
 	const text = deckLanguages(deck, det)
@@ -227,7 +227,7 @@ export function LanguageNames({ deck, det }: { deck: DeckSummary; det?: DeckDeta
 	);
 }
 
-/** Los formatos que se pueden filtrar (los de las estadísticas). */
+/** The formats that can be filtered (the statistics ones). */
 export const FORMATS: Record<string, string> = {
 	standard: "Standard",
 	pioneer: "Pioneer",
@@ -240,7 +240,7 @@ export const FORMATS: Record<string, string> = {
 	brawl: "Brawl",
 };
 
-/** Una fecha corta según el idioma de la interfaz. */
+/** A short date according to the interface language. */
 export function useDateFormat() {
 	const { lang } = useLang();
 	return (ms: number | null, withTime = true) =>
@@ -252,7 +252,7 @@ export function useDateFormat() {
 				});
 }
 
-/** «hace 3 días», «hace 2 h»… */
+/** “3 days ago”, “2 h ago”… */
 export function useTimeAgo() {
 	const { lang } = useLang();
 	const rtf = new Intl.RelativeTimeFormat(localeOf(lang), { numeric: "auto" });
@@ -269,7 +269,7 @@ export function useTimeAgo() {
 	};
 }
 
-/** «€1.234,56» / «$80.00». */
+/** “€1.234,56” / “$80.00”. */
 export function useMoney() {
 	const { lang } = useLang();
 	return (v: number | null, currency: "EUR" | "USD" = "EUR") =>
@@ -312,7 +312,7 @@ const COLOR_NAMES: Record<string, string> = {
 	WUBRG: markForTranslation("Five colours"),
 };
 
-/** El nombre de una identidad de color («Azorius», «Esper»…), sin traducir. */
+/** The name of a color identity (“Azorius”, “Esper”…), not translated. */
 export function colorsName(colors: string[]): string {
 	const key = WUBRG.filter((c) => colors.includes(c)).join("");
 	return COLOR_NAMES[key] ?? markForTranslation("Four colours");

@@ -8,27 +8,27 @@ import type { Team } from "./Team";
 import type { Variants } from "./Variants";
 
 /**
- * Lo que elige la pantalla al empezar.
+ * What the screen chooses on starting.
  */
 export type TableConfig = { jugadores: Array<TablePlayer>, formato: Format, variantes: Variants, 
 /**
- * `None`: las de fábrica del formato.
+ * `None`: the format's factory ones.
  */
 opciones: Options | null, intensidad: Intensity, 
 /**
- * Los equipos de la partida (Fase G); los de 2HG los monta el motor solo.
+ * The game's teams (Phase G); the 2HG ones are set up by the engine itself.
  */
 equipos: Array<Team>, 
 /**
- * «Al mejor de» 1, 3 o 5 partidas, con banquillo entre ellas (Fase G);
- * `None`, una partida suelta.
+ * "Best of" 1, 3 or 5 games, with a sideboard between them (Phase G);
+ * `None`, a single game.
  */
 alMejorDe?: number, 
 /**
- * Quién empieza la primera partida (por asiento); `None`, se sortea.
+ * Who starts the first game (by seat); `None`, it is drawn.
  */
 primero?: PlayerId, 
 /**
- * Los rivales imaginados de más en solitario, aparte del primero.
+ * The extra imagined rivals in solo play, apart from the first.
  */
 fantasmasExtra?: number, };

@@ -12,6 +12,6 @@ import type { Turn } from "./Turn";
 
 export type GeneralView = { turno: Turn, equipos: Array<Team>, flechas: Array<Arrow>, bolitas: Array<Marker>, 
 /**
- * Las notas que este mirador puede leer (las privadas, solo su autor).
+ * The notes this viewer can read (private ones, only their author).
  */
 notas: Array<Note>, designaciones: Designations, pausada: boolean, fantasma: GhostLife | null, fantasmasExtra: Array<GhostLife>, sparring: SparringState, mulligan: MulliganState | null, fin: Outcome | null, };

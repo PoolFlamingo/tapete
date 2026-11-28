@@ -4,16 +4,15 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import { duplicateCards } from "@/lib/deck-ops";
 
 /**
- * Las cartas del deck agrupadas como se diseñan: todas las copias de la misma
- * carta de Scryfall (o de la misma ficha de Cockatrice) juntas (un diseño se
- * aplica a todas, salvo «solo esta copia»). Las propias sin vincular van
- * sueltas y no se pueden diseñar.
+ * The deck cards grouped the way they are designed: all copies of the same Scryfall card (or the
+ * same Cockatrice token) together (a design applies to all of them, except with “only this copy”).
+ * Unlinked custom ones stay on their own and cannot be designed.
  */
 export type CardGroup = {
 	clave: string;
-	/** La carta de Scryfall (`null` = propia sin vincular o vinculada a otra fuente). */
+	/** The Scryfall card (`null` = custom card, unlinked or linked to another source). */
 	scryfallId: string | null;
-	/** Vinculada con una carta (de Scryfall o de otra fuente): se puede diseñar. */
+	/** Linked to a card (from Scryfall or another source): it can be designed. */
 	vinculada: boolean;
 	cartas: DeckCard[];
 };
@@ -31,15 +30,15 @@ export function scryfallIdOf(c: DeckCard): string | null {
 }
 
 /**
- * La carta de otra fuente (`cockatrice:<id>`) de una propia vinculada a una
- * ficha que Scryfall no tiene.
+ * The card from another source (`cockatrice:<id>`) of a custom card linked to a token Scryfall does
+ * not have.
  */
 export function externalRefOf(c: DeckCard): string | null {
 	if (c.source.kind !== "custom" || c.source.scryfallId || !c.source.externa) return null;
 	return `${c.source.externa.fuente}:${c.source.externa.id}`;
 }
 
-/** ¿Se puede diseñar? Vinculada con una carta de Scryfall o de otra fuente. */
+/** Can it be designed? Linked to a card from Scryfall or from another source. */
 export const designable = (c: DeckCard) => scryfallIdOf(c) !== null || externalRefOf(c) !== null;
 
 export function groupCards(cards: DeckCard[]): CardGroup[] {
@@ -58,9 +57,8 @@ export function groupCards(cards: DeckCard[]): CardGroup[] {
 }
 
 /**
- * La carta a la que pasan las flechas desde `actual` (la copia que se está
- * diseñando): la primera de la carta siguiente o, con `porCopias`, la copia
- * siguiente aunque sea de la misma carta. Da la vuelta al llegar al final.
+ * The card the arrows move to from `current` (the copy being designed): the first one of the next
+ * card or, with `byCopies`, the next copy even if it is of the same card. Wraps around at the end.
  */
 export function neighbor(
 	eligible: CardGroup[],
@@ -79,7 +77,7 @@ export function neighbor(
 	return ids[(i + dir + ids.length) % ids.length] ?? null;
 }
 
-/** El estado de diseño de un grupo (el de su primera copia). */
+/** The design state of a group (that of its first copy). */
 export type DesignState = "sinVincular" | "sinDiseno" | "borrador" | "listo";
 
 export function stateOf(g: CardGroup): DesignState {
@@ -89,7 +87,7 @@ export function stateOf(g: CardGroup): DesignState {
 	return d.status === "ready" ? "listo" : "borrador";
 }
 
-/** Cómo era una carta antes de diseñarla (para «Quitar diseño»). */
+/** How a card was before being designed (for “Remove design”). */
 export function beforeDesignOf(c: DeckCard): BeforeDesign {
 	return (
 		c.design?.before ?? {
@@ -101,7 +99,7 @@ export function beforeDesignOf(c: DeckCard): BeforeDesign {
 	);
 }
 
-/** Los números de colección que ya hay en el deck (para numerar el siguiente). */
+/** The collection numbers already in the deck (to number the next one). */
 export function usedNumbers(cards: DeckCard[]): string[] {
 	const v: string[] = [];
 	for (const c of cards) if (c.design?.footer.number) v.push(c.design.footer.number);
@@ -109,9 +107,8 @@ export function usedNumbers(cards: DeckCard[]): string[] {
 }
 
 /**
- * Pone la carta guardada (`nueva`, que devuelve Rust con su miniatura) en el
- * deck: en `principal` y, si `todas`, en las demás copias del grupo, cada una
- * con su propio «antes».
+ * Puts the saved card (`created`, returned by Rust with its thumbnail) into the deck: in `main`
+ * and, if `all`, in the other copies of the group, each with its own “before”.
  */
 export function applyToDeck(
 	cards: DeckCard[],
@@ -132,9 +129,9 @@ export function applyToDeck(
 }
 
 /**
- * Otra copia de la carta `id`, justo detrás de ella y con una copia de su
- * diseño, marcada como variante de diseño (se imprime, pero no cuenta para el
- * mazo). Si `id` no está, las cartas no cambian.
+ * Another copy of card `id`, right after it and with a copy of its design, marked as a design
+ * variant (it prints, but does not count towards the deck). If `id` is not there, the cards do not
+ * change.
  */
 export function withVariant(cards: DeckCard[], id: string, replacement: string): DeckCard[] {
 	return duplicateCards(cards, [id], () => replacement).map((c) =>
@@ -142,7 +139,7 @@ export function withVariant(cards: DeckCard[], id: string, replacement: string):
 	);
 }
 
-/** Deja las cartas como estaban antes del diseño. */
+/** Leaves the cards as they were before the design. */
 export function removeDesign(cards: DeckCard[], ids: Set<string>): DeckCard[] {
 	return cards.map((c) => {
 		if (!ids.has(c.id) || !c.design) return c;

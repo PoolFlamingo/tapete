@@ -9,19 +9,19 @@ const list = (commanders: string[]): GameList => ({
 	cartas: [],
 });
 
-describe("formato de fábrica de un deck", () => {
-	it("sale de la clase que deduce Rust", () => {
+describe("factory format of a deck", () => {
+	it("comes from the kind that Rust deduces", () => {
 		expect(deckFormat("commander", null)).toBe("commander");
 		expect(deckFormat("constructed", null)).toBe("constructed");
 		expect(deckFormat("limited", [])).toBe("limited");
 	});
 
-	it("una lista con comandante lo hace Commander aunque las cartas no lo digan", () => {
+	it("a list with a commander makes it Commander even if the cards do not say so", () => {
 		expect(deckFormat("constructed", [list([]), list(["c1"])])).toBe("commander");
 		expect(deckFormat("constructed", [list([])])).toBe("constructed");
 	});
 
-	it("lo elegido a mano manda sobre todo, también sobre la lista", () => {
+	it("what is chosen by hand overrides everything, including the list", () => {
 		expect(deckFormat("commander", [list(["c1"])], "constructed")).toBe("constructed");
 		expect(deckFormat("constructed", null, "commander")).toBe("commander");
 		expect(deckFormat("commander", null, "limited")).toBe("limited");

@@ -3,6 +3,6 @@ import type { PresetKind } from "./PresetKind";
 
 export type Preset = { id: string, kind: PresetKind, name: string, 
 /**
- * El contenido (JSON de `Vec<Offset>` o de `PrintSettings`).
+ * The content (JSON of `Vec<Offset>` or of `PrintSettings`).
  */
 json: string, };

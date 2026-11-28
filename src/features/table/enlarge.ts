@@ -44,7 +44,7 @@ function apply(id: CardId, enlargeEvent: EnlargeEvent, kind: string) {
 }
 
 export type EnlargeHandlers = {
-	// táctil: un toque (`onPointerUp`); entrar y salir son del ratón.
+	// touch: un toque (`onPointerUp`); entrar y salir son del ratón.
 	onPointerEnter: (e: PointerEvent) => void;
 	onPointerLeave: (e: PointerEvent) => void;
 	onPointerUp: (e: PointerEvent) => void;
@@ -61,7 +61,7 @@ const IGNORE_TOUCH = (): void => {};
  */
 export function enlargeHandlers(id: CardId, withTouch = true): EnlargeHandlers {
 	return {
-		// táctil: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
+		// touch: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
 		onPointerEnter: (e) => apply(id, "entra", e.pointerType),
 		onPointerLeave: (e) => apply(id, "sale", e.pointerType),
 		onPointerUp: withTouch ? (e) => apply(id, "toque", e.pointerType) : IGNORE_TOUCH,

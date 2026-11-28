@@ -1,17 +1,17 @@
 /**
- * Lo que se le pasa a CADA fichero que entra en un commit (patrón de judlex).
+ * What is run on EACH file that goes into a commit (judlex pattern).
  *
- * 🛑 Solo toca lo que está en el índice: aquí se ARREGLA (formatear, aplicar
- * los arreglos seguros de Biome) y lint-staged vuelve a añadir el fichero; el
- * `pre-commit` COMPRUEBA el proyecto entero.
+ * 🛑 It only touches what is in the index: here things are FIXED (formatting,
+ * applying Biome's safe fixes) and lint-staged adds the file again; the
+ * `pre-commit` CHECKS the whole project.
  */
 const config = {
 	"*.{ts,tsx,js,jsx,mjs,cjs}": ["biome check --write --no-errors-on-unmatched"],
 	"!(pnpm-lock).{json,html}": ["biome format --write --no-errors-on-unmatched"],
-	// 🛑 `rustfmt` a pelo sobre los ficheros del índice, NUNCA `cargo fmt`, que
-	// formatea el crate entero y metería en el commit ficheros que nadie tocó.
-	// `--edition 2021` no es opcional: sin ella rustfmt asume la 2015 y deja el
-	// fichero como estaba sin decir nada.
+	// 🛑 Bare `rustfmt` on the files in the index, NEVER `cargo fmt`, which
+	// formats the whole crate and would put into the commit files nobody touched.
+	// `--edition 2021` is not optional: without it rustfmt assumes 2015 and leaves
+	// the file as it was without saying anything.
 	"src-tauri/**/*.rs": ["rustfmt --edition 2021"],
 };
 

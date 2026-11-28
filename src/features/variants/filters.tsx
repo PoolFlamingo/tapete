@@ -3,7 +3,7 @@ import { useLang } from "@/components/language-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SCRYFALL_LANGUAGES } from "@/lib/languages";
 
-/** Idiomas para filtrar búsquedas (`any` = cualquiera). */
+/** Languages to filter searches by (`any` = any). */
 export function useFilterLanguages(): SelectOption<string>[] {
 	const { t } = useLang();
 	return [
@@ -42,7 +42,7 @@ export function SearchFilters({
 	);
 }
 
-/** `any` → `null` (lo que espera Rust). */
+/** `any` → `null` (what Rust expects). */
 export function languageForRust(lang: string): string | null {
 	return lang === "any" ? null : lang;
 }

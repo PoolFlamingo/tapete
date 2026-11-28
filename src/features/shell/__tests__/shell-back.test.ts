@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { backDestination, createDoubleTapExit } from "../shell-back";
 
-describe("crearSalidaConDobleToque", () => {
+describe("createDoubleTapExit", () => {
 	const mount = (windowMs?: number) => {
 		let clock = 1000;
 		const notify = vi.fn();
@@ -15,14 +15,14 @@ describe("crearSalidaConDobleToque", () => {
 		return { atras: goBack, avisar: notify, salir: exit, pasar: (ms: number) => (clock += ms) };
 	};
 
-	it("la primera pulsación avisa y no sale", () => {
+	it("the first press warns and does not exit", () => {
 		const { atras: goBack, avisar: notify, salir: exit } = mount();
 		goBack();
 		expect(notify).toHaveBeenCalledTimes(1);
 		expect(exit).not.toHaveBeenCalled();
 	});
 
-	it("la segunda dentro de la ventana sale", () => {
+	it("the second one within the window exits", () => {
 		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount();
 		goBack();
 		advance(1500);
@@ -31,7 +31,7 @@ describe("crearSalidaConDobleToque", () => {
 		expect(notify).toHaveBeenCalledTimes(1);
 	});
 
-	it("pasada la ventana vuelve a avisar en vez de salir", () => {
+	it("past the window it warns again instead of exiting", () => {
 		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount(2000);
 		goBack();
 		advance(2500);
@@ -40,7 +40,7 @@ describe("crearSalidaConDobleToque", () => {
 		expect(notify).toHaveBeenCalledTimes(2);
 	});
 
-	it("tras salir, la cuenta empieza de cero", () => {
+	it("after exiting, the count starts from zero", () => {
 		const { atras: goBack, avisar: notify, salir: exit, pasar: advance } = mount();
 		goBack();
 		advance(100);
@@ -52,8 +52,8 @@ describe("crearSalidaConDobleToque", () => {
 	});
 });
 
-describe("destinoDeAtras", () => {
-	it("solo Diseñar vuelve a Deck", () => {
+describe("backDestination", () => {
+	it("only Design goes back to Deck", () => {
 		expect(backDestination("disenar")).toBe("deck");
 		expect(backDestination("deck")).toBeNull();
 		expect(backDestination("biblioteca")).toBeNull();

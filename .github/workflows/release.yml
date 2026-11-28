@@ -1,36 +1,37 @@
-# Instaladores de Linux, Windows y macOS (Fase 9). Se lanza a mano (pestaña
-# Actions → release → Run workflow) y deja los ficheros en un borrador de
-# release con la etiqueta `v<versión de tauri.conf.json>`.
+# Linux, Windows and macOS installers (Phase 9). Started by hand (Actions tab →
+# release → Run workflow) and leaves the files in a draft release with the tag
+# `v<version in tauri.conf.json>`.
 #
-# 🛑 Solo a mano, no al subir etiquetas: publicar el borrador crea la etiqueta,
-# y con el disparador de etiquetas eso volvía a compilarlo todo (13/10/2026).
-# Sin firma de código en v1: Windows SmartScreen y Gatekeeper avisarán (README).
+# 🛑 By hand only, not on pushing tags: publishing the draft creates the tag, and
+# with a tag trigger that built everything again (2026-10-13).
+# No code signing in v1: Windows SmartScreen and Gatekeeper will warn (README).
 #
-# Actualizaciones dentro de la app (`src-tauri/src/actualizar.rs`): con
-# `createUpdaterArtifacts` cada instalador sale firmado (`.sig`, minisign) y
-# tauri-action junta en `latest.json` una entrada por instalador
-# (`linux-x86_64-deb`, `windows-x86_64-nsis`, `darwin-aarch64-app`…). La app lo
-# lee de `releases/latest/download/latest.json`: solo cuenta al publicar el
-# borrador. 🛑 Sin el secreto `TAURI_SIGNING_PRIVATE_KEY` (la clave privada de
-# `~/.tauri/proxy-builder.key`, sin contraseña) `tauri build` falla.
+# In-app updates (`src-tauri/src/updater.rs`): with `createUpdaterArtifacts` each
+# installer comes out signed (`.sig`, minisign) and tauri-action gathers into
+# `latest.json` one entry per installer (`linux-x86_64-deb`,
+# `windows-x86_64-nsis`, `darwin-aarch64-app`…). The app reads it from
+# `releases/latest/download/latest.json`: it only counts once the draft is
+# published. 🛑 Without the `TAURI_SIGNING_PRIVATE_KEY` secret (the private key in
+# `~/.tauri/proxy-builder.key`, without a password) `tauri build` fails.
 #
-# El APK de Android (trabajo `android`): solo `aarch64`, firmado con la clave de
-# Android de Pablo (secretos `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` y
-# `ANDROID_KEY_BASE64`: el `.jks` en base64) y, aparte, con la clave del
-# actualizador (`tauri signer sign`, el mismo secreto que el escritorio) para
-# su `.sig`. Se sube al mismo borrador, por eso espera a `build` (que es quien
-# lo crea). 🛑 NO toca `latest.json`: los trabajos de escritorio lo reescriben
-# en paralelo y se pisarían. La entrada `android-aarch64` la añade
-# `scripts/release.mjs` (en el equipo de Pablo) leyendo el `.sig`.
-# 🛑 La clave de Android no se pierde ni se cambia nunca: Android no instala un
-# APK firmado con otra clave encima de otro, y desinstalar borra la biblioteca.
+# The Android APK (`android` job): `aarch64` only, signed with Pablo's Android
+# key (secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
+# `ANDROID_KEY_BASE64`: the `.jks` in base64) and, separately, with the updater
+# key (`tauri signer sign`, the same secret as the desktop) for its `.sig`. It is
+# uploaded to the same draft, which is why it waits for `build` (which is what
+# creates it). 🛑 It does NOT touch `latest.json`: the desktop jobs rewrite it in
+# parallel and they would overwrite each other. The `android-aarch64` entry is
+# added by `scripts/release.mjs` (on Pablo's machine) reading the `.sig`.
+# 🛑 The Android key is never lost or changed: Android does not install an APK
+# signed with another key on top of another one, and uninstalling deletes the
+# library.
 name: release
 
 on:
   workflow_dispatch:
     inputs:
       solo_android:
-        description: "Solo el APK de Android (el borrador ya tiene los instaladores de escritorio)"
+        description: "Android APK only (the draft already has the desktop installers)"
         type: boolean
         default: false
 
@@ -39,7 +40,7 @@ permissions:
 
 jobs:
   build:
-    # Con «solo_android» no se recompila el escritorio: el borrador ya lo trae.
+    # With «solo_android» the desktop is not rebuilt: the draft already has it.
     if: ${{ !inputs.solo_android }}
     strategy:
       fail-fast: false
@@ -57,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Librerías de Tauri (Linux)
+      - name: Tauri libraries (Linux)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
@@ -95,8 +96,8 @@ jobs:
           args: ${{ matrix.args }}
 
   android:
-    # El borrador de la release lo crea `tauri-action` en `build` (o ya existe,
-    # con «solo_android»: entonces `build` sale saltado).
+    # The release draft is created by `tauri-action` in `build` (or it already exists,
+    # with «solo_android»: then `build` is skipped).
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-24.04
@@ -112,11 +113,11 @@ jobs:
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
-          # Por defecto instala `tools`, que Google ya no publica y hace fallar
-          # el paso («Failed to find package 'tools'»). Lo demás va en el paso siguiente.
+          # By default it installs `tools`, which Google no longer publishes and which makes
+          # the step fail («Failed to find package 'tools'»). The rest goes in the next step.
           packages: platform-tools
 
-      - name: SDK y NDK de Android
+      - name: Android SDK and NDK
         run: |
           sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;${NDK_VERSION}"
           echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
@@ -139,28 +140,28 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Clave de firma de Android
+      - name: Android signing key
         env:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
         run: |
           if [ -z "$ANDROID_KEY_BASE64" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Faltan los secretos ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD y ANDROID_KEY_BASE64: un APK sin firmar no se instala."
+            echo "::error::The ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and ANDROID_KEY_BASE64 secrets are missing: an unsigned APK cannot be installed."
             exit 1
           fi
           echo "$ANDROID_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/android.jks"
-          # Se comprueba ya, en segundos, que el secreto abre el almacén (si no, el
-          # fallo llega tras 17 minutos de compilación: «keystore password was incorrect»).
+          # Check right now, in seconds, that the secret opens the keystore (otherwise the
+          # failure arrives after 17 minutes of building: «keystore password was incorrect»).
           if ! salida=$(keytool -list -keystore "$RUNNER_TEMP/android.jks" -storepass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>&1); then
-            # Lo que dice keytool no lleva la contraseña (GitHub enmascara los secretos).
+            # What keytool says does not contain the password (GitHub masks the secrets).
             echo "keytool: $salida"
-            echo "Tamaño del .jks: $(wc -c < "$RUNNER_TEMP/android.jks") bytes"
-            echo "::error::ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_BASE64 no encajan (el mensaje de keytool está arriba: contraseña incorrecta, alias que no existe o fichero que no es un .jks)."
+            echo "Size of the .jks: $(wc -c < "$RUNNER_TEMP/android.jks") bytes"
+            echo "::error::ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_BASE64 do not match (the keytool message is above: wrong password, an alias that does not exist or a file that is not a .jks)."
             exit 1
           fi
-          # `keystore.properties` es un fichero de propiedades de Java: una `\` de la
-          # contraseña sería un escape, así que se duplica.
+          # `keystore.properties` is a Java properties file: a `\` in the password would be
+          # an escape, so it is doubled.
           clave_escapada=$(printf '%s' "$ANDROID_KEY_PASSWORD" | sed 's/\\/\\\\/g')
           {
             printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
@@ -168,14 +169,14 @@ jobs:
             printf 'storeFile=%s\n' "${RUNNER_TEMP}/android.jks"
           } > src-tauri/gen/android/keystore.properties
 
-      - name: Compilar el APK (arm64)
-        # Sin símbolos en la librería de Rust: de 100 MB a 72 MB (el APK la guarda
-        # sin comprimir). Solo aquí: los binarios de escritorio no cambian.
+      - name: Build the APK (arm64)
+        # No symbols in the Rust library: from 100 MB to 72 MB (the APK stores it
+        # uncompressed). Only here: the desktop binaries do not change.
         env:
           CARGO_PROFILE_RELEASE_STRIP: symbols
         run: pnpm tauri android build --apk --target aarch64 --ci
 
-      - name: Nombre, firma y comprobaciones
+      - name: Name, signature and checks
         id: apk
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -185,27 +186,27 @@ jobs:
           SALIDA=src-tauri/gen/android/app/build/outputs/apk
           mapfile -t APKS < <(find "$SALIDA" -name '*.apk' -path '*release*')
           if [ "${#APKS[@]}" -ne 1 ]; then
-            echo "::error::Esperaba un solo APK de release en $SALIDA y hay ${#APKS[@]}: ${APKS[*]}"
+            echo "::error::Expected a single release APK in $SALIDA and there are ${#APKS[@]}: ${APKS[*]}"
             exit 1
           fi
-          case "${APKS[0]}" in *unsigned*) echo "::error::El APK ha salido sin firmar: ${APKS[0]}"; exit 1;; esac
+          case "${APKS[0]}" in *unsigned*) echo "::error::The APK came out unsigned: ${APKS[0]}"; exit 1;; esac
           APK="Tapete_${VERSION}_android-arm64.apk"
           cp "${APKS[0]}" "$APK"
           BT="${ANDROID_HOME}/build-tools/36.0.0"
           "$BT/apksigner" verify --print-certs "$APK"
-          # Tauri saca el versionCode de la versión: mayor*1000000 + menor*1000 + parche.
+          # Tauri derives the versionCode from the version: major*1000000 + minor*1000 + patch.
           IFS=. read -r MA MI PA <<< "$VERSION"
           ESPERADO=$((MA * 1000000 + MI * 1000 + PA))
           INSIGNIA=$("$BT/aapt" dump badging "$APK" | grep -m1 '^package:')
           echo "$INSIGNIA"
-          case "$INSIGNIA" in *"versionCode='${ESPERADO}'"*) ;; *) echo "::error::El versionCode no es ${ESPERADO}"; exit 1;; esac
-          # La firma del actualizador, atada a la versión (`requireSignedVersion`).
+          case "$INSIGNIA" in *"versionCode='${ESPERADO}'"*) ;; *) echo "::error::The versionCode is not ${ESPERADO}"; exit 1;; esac
+          # The updater signature, tied to the version (`requireSignedVersion`).
           pnpm tauri signer sign --app-version "$VERSION" "$APK"
           test -s "$APK.sig"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
 
-      - name: Subir al borrador (sin tocar latest.json)
+      - name: Upload to the draft (without touching latest.json)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -213,6 +214,6 @@ jobs:
             "${{ steps.apk.outputs.apk }}" "${{ steps.apk.outputs.apk }}.sig" \
             --clobber --repo "${{ github.repository }}"
 
-      - name: Borrar la clave
+      - name: Delete the key
         if: always()
         run: rm -f "$RUNNER_TEMP/android.jks" src-tauri/gen/android/keystore.properties

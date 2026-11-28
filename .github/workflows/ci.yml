@@ -1,4 +1,4 @@
-# Las mismas puertas que en local (CLAUDE.md), en cada push y pull request.
+# The same gates as locally (CLAUDE.md), on every push and pull request.
 name: ci
 
 on:
@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # Los .deb se cachean: el mirror de Ubuntu a veces baja a ~50 kB/s y esos
-      # 55 MB tardaban hasta 20 minutos (el resto del CI son ~3).
-      - name: Librerías de Tauri
+      # The .deb files are cached: the Ubuntu mirror sometimes drops to ~50 kB/s and
+      # those 55 MB took up to 20 minutes (the rest of CI is ~3).
+      - name: Tauri libraries
         uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1
         with:
           packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -35,5 +35,5 @@ jobs:
       - run: pnpm check:rust-fmt
       - run: pnpm check:clippy
       - run: pnpm test:rust
-      - name: Sin OpenSSL en el árbol
+      - name: No OpenSSL in the tree
         run: "! cargo tree --manifest-path src-tauri/Cargo.toml -i openssl 2>/dev/null"

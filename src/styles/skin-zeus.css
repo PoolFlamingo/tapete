@@ -1,13 +1,13 @@
 /* ────────────────────────────────────────────────────────────────────────
-   Skin "Zeus" (neumórfico) — portado del proyecto JUDLEX.
-   Reviste los componentes shadcn con relieve 3D, superficies en degradado y
-   "filigrana" (líneas finas verticales). Consume los tokens de color del tema
-   activo (var(--card), --primary…), así que combina con cualquier paleta.
-   Se activa con <html data-skin="zeus">.
+   "Zeus" skin (neumorphic) — ported from the JUDLEX project.
+   Dresses the shadcn components with 3D relief, gradient surfaces and
+   "filigree" (fine vertical lines). It consumes the active theme's colour tokens
+   (var(--card), --primary…), so it combines with any palette.
+   Enabled with <html data-skin="zeus">.
    ──────────────────────────────────────────────────────────────────────── */
 
 [data-skin="zeus"] {
-  /* Radio alineado al de la ventana (variable global --radius). */
+  /* Radius aligned with the window one (global --radius variable). */
   --ef-radius-lg: calc(var(--radius) + 0.15rem);
   --ef-radius-md: var(--radius);
   --ef-radius-sm: calc(var(--radius) - 0.2rem);
@@ -15,7 +15,7 @@
   --ef-edge: color-mix(in oklch, var(--foreground) 13%, transparent);
   --ef-edge-soft: color-mix(in oklch, var(--foreground) 7%, transparent);
 
-  /* Sombras (base negra: funcionan sobre cualquier paleta). */
+  /* Shadows (black base: they work over any palette). */
   --ef-panel-shadow: 8px 8px 22px rgba(0, 0, 0, 0.42),
     -3px -3px 12px rgba(255, 255, 255, 0.025),
     inset 0 1px 1px rgba(255, 255, 255, 0.06);
@@ -28,7 +28,7 @@
   --ef-well-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.5),
     0 1px 0 rgba(255, 255, 255, 0.04);
 
-  /* Superficies en degradado, derivadas del color del tema activo. */
+  /* Gradient surfaces, derived from the active theme's colour. */
   --ef-panel-surface: linear-gradient(
     180deg,
     color-mix(in oklch, var(--card) 90%, white 9%) 0%,
@@ -46,10 +46,10 @@
   );
   --ef-well-bg: color-mix(in oklch, var(--background) 80%, black 10%);
 
-  /* Filigrana: hairlines verticales finas, muy sutiles, como capa de fondo.
-     Finas (1px/4px) como el original. Lo que las rompía era la capa GPU
-     (translateZ) que rasterizaba a baja resolución y luego escalaba; al
-     quitarla, las líneas vuelven a verse nítidas. */
+  /* Filigree: fine, very subtle vertical hairlines as a background layer. Fine
+     (1px/4px) like the original. What broke them was the GPU layer (translateZ)
+     that rasterised at low resolution and then scaled; with it removed, the lines
+     look sharp again. */
   --ef-filigrana: repeating-linear-gradient(
     90deg,
     color-mix(in oklch, var(--foreground) 5%, transparent) 0 1px,
@@ -57,7 +57,7 @@
   );
 }
 
-/* ── Armazón: rail (sidebar) + contenido como paneles con relieve ───────── */
+/* ── Frame: rail (sidebar) + content as panels with relief ──────────────── */
 [data-skin="zeus"] [data-slot="sidebar-inner"] {
   border-right: 1px solid var(--ef-edge);
   background: var(--ef-filigrana), var(--ef-rail-surface);
@@ -70,7 +70,7 @@
   border-bottom: 1px solid var(--ef-edge-soft);
 }
 
-/* Items de navegación del rail: relieve al activo. */
+/* Rail navigation items: relief on the active one. */
 [data-skin="zeus"] [data-slot="sidebar-menu-button"] {
   border-radius: var(--ef-radius-sm);
 }
@@ -79,7 +79,7 @@
   box-shadow: var(--ef-button-shadow);
 }
 
-/* ── Tarjetas / paneles ────────────────────────────────────────────────── */
+/* ── Cards / panels ────────────────────────────────────────────────────── */
 [data-skin="zeus"] [data-slot="card"] {
   border: 1px solid var(--ef-edge);
   border-radius: var(--ef-radius-md);
@@ -87,10 +87,10 @@
   background: var(--ef-filigrana), var(--ef-panel-surface);
 }
 
-/* ── Botones ───────────────────────────────────────────────────────────── */
+/* ── Buttons ───────────────────────────────────────────────────────────── */
 [data-skin="zeus"] [data-slot="button"] {
   border-radius: var(--ef-radius-sm);
-  /* No animamos box-shadow (repintarla cada frame es lo que laguea en WKWebView). */
+  /* We do not animate box-shadow (repainting it every frame is what lags in WKWebView). */
   transition: transform 0.12s ease, background 0.16s ease;
 }
 [data-skin="zeus"] [data-slot="button"][data-variant="outline"],
@@ -133,7 +133,7 @@
   transform: translateY(0);
 }
 
-/* ── Campos hundidos: input, select ────────────────────────────────────── */
+/* ── Sunken fields: input, select ──────────────────────────────────────── */
 [data-skin="zeus"] [data-slot="input"],
 [data-skin="zeus"] [data-slot="textarea"],
 [data-skin="zeus"] [data-slot="select-trigger"] {
@@ -143,7 +143,7 @@
   border-radius: var(--ef-radius-sm);
 }
 
-/* ── Superficies flotantes: popover, dropdown, select, tooltip ─────────── */
+/* ── Floating surfaces: popover, dropdown, select, tooltip ─────────────── */
 [data-skin="zeus"] [data-slot="popover-content"],
 [data-skin="zeus"] [data-slot="dropdown-menu-content"],
 [data-skin="zeus"] [data-slot="select-content"],
@@ -154,14 +154,14 @@
   background: var(--ef-filigrana), var(--ef-panel-surface);
 }
 
-/* ── Badges / chips: pequeño relieve ───────────────────────────────────── */
+/* ── Badges / chips: slight relief ─────────────────────────────────────── */
 [data-skin="zeus"] [data-slot="badge"] {
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-/* Toggle group (segmentado) como campo hundido con relieve al activo. */
+/* Toggle group (segmented) as a sunken field with relief on the active one. */
 [data-skin="zeus"] [data-slot="toggle-group"] {
   background: var(--ef-well-bg);
   box-shadow: var(--ef-well-shadow);
@@ -169,9 +169,9 @@
   padding: 3px;
 }
 [data-skin="zeus"] [data-slot="toggle-group"] {
-  /* La activa es el primario con su texto (09/10/2026), como en el resto de
-     skins; Zeus solo le pone su relieve. Antes mezclaba el acento con la
-     superficie y llevaba una barra al pie. */
+  /* The active one is the primary with its text (2026-10-09), as in the other
+     skins; Zeus only gives it its relief. Before, it mixed the accent with the
+     surface and had a bar at the bottom. */
   --pestana-activa: var(--primary);
   --pestana-activa-sombra: var(--ef-button-shadow);
   --pestana-activa-texto: var(--primary-foreground);
@@ -182,8 +182,8 @@
   border-radius: calc(var(--ef-radius-sm) - 3px);
 }
 
-/* ── Diálogos (añadido de JUDLEX: MacUp no usa Dialog) ─────────────────────
-   Mismo relieve y misma superficie que los demás paneles flotantes. */
+/* ── Dialogs (JUDLEX addition: MacUp does not use Dialog) ──────────────────
+   Same relief and same surface as the other floating panels. */
 [data-skin="zeus"] [data-slot="dialog-content"] {
   border: 1px solid var(--ef-edge);
   border-radius: var(--ef-radius-md);

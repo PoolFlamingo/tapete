@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 import { type Choice, formatBytes, optionsFor } from "./logic";
 
 /**
- * **La oferta de decks**, para elegir qué se recibe de cada uno: con proxies,
- * solo las cartas originales o no, y —si ya está aquí— qué hacer con el que ya
- * hay. La usan «Recibir» (lo que manda otro equipo) y la importación de un
- * `.pbdeck`. Solo pinta y avisa de lo elegido (`cuentas.ts` decide).
+ * **The deck offer**, to choose what is received of each one: with proxies, only the original cards
+ * or no, and —if it is already here— what to do with the existing one. Used by “Receive” (what
+ * another device sends) and by importing a `.pbdeck`. It only paints and reports what was chosen
+ * (`logic.ts` decides).
  */
 export function DeckOffer({
 	oferta: offer,
@@ -114,7 +114,7 @@ function DeckTile({
 	);
 }
 
-/** «Ya tienes este deck»: cuál es más reciente y qué hacer con el de aquí. */
+/** “You already have this deck”: which one is more recent and what to do with the one here. */
 function ConflictChoice({
 	deck,
 	resolucion: resolution,
@@ -124,7 +124,7 @@ function ConflictChoice({
 	deck: ReviewedDeck;
 	resolucion: ResolucionPasar | null;
 	onCambio: (r: ResolucionPasar) => void;
-	/** «Cancelar»: este deck no se recibe. */
+	/** “Cancel”: this deck is not received. */
 	onCancelar: () => void;
 }) {
 	const { t, lang } = useLang();

@@ -2,36 +2,36 @@
 import type { DeckKind } from "./DeckKind";
 
 /**
- * Lo que se enseña de un deck en la Biblioteca (lo barato: sale de la base
- * sin leer las cartas; lo que hay que contar va en `DeckDetails`).
+ * What is shown of a deck in the Library (the cheap part: it comes from the database without
+ * reading the cards; what has to be counted goes in `DeckDetails`).
  */
 export type DeckSummary = { id: string, name: string, cardCount: number, createdAt: number, updatedAt: number, 
 /**
- * Cuándo se abrió por última vez (`None`: nunca desde la 2.2).
+ * When it was last opened (`None`: never since 2.2).
  */
 openedAt: number | null, 
 /**
- * Huella de la imagen de la portada (la elegida o la primera carta).
+ * Hash of the cover image (the chosen one or the first card).
  */
 thumbnail: string | null, 
 /**
- * El nombre de la carta de la portada.
+ * The name of the cover card.
  */
 coverName: string | null, 
 /**
- * La carta elegida como portada, si se eligió.
+ * The card chosen as cover, if one was chosen.
  */
 coverCardId: string | null, pinned: boolean, notes: string, 
 /**
- * El idioma elegido a mano (código de Scryfall); manda sobre el que se
- * calcula de las cartas.
+ * The language chosen by hand (Scryfall code); it takes precedence over the one computed from
+ * the cards.
  */
 langOverride: string | null, 
 /**
- * El formato elegido a mano; manda sobre el que se deduce de las cartas.
+ * The format chosen by hand; it takes precedence over the one deduced from the cards.
  */
 kindOverride: DeckKind | null, 
 /**
- * Las etiquetas del deck (ids de `tags`).
+ * The deck tags (ids of `tags`).
  */
 tags: Array<string>, };

@@ -2,18 +2,18 @@
 import type { Extra } from "./Extra";
 
 /**
- * Cómo está un pack descargable.
+ * The state of a downloadable pack.
  */
 export type DownloadablePackInfo = { id: string, nombre: string, 
 /**
- * Bajado entero y cargado.
+ * Fully downloaded and loaded.
  */
 listo: boolean, faltan: number, total: number, 
 /**
- * Lo que pesa todo (bytes, aproximado).
+ * What everything weighs (bytes, approximate).
  */
 bytes: number, 
 /**
- * Lo extra que trae (reversos, fichas…), si está bajado.
+ * The extras it brings (backs, tokens…), if it is downloaded.
  */
 extras: Array<Extra>, };

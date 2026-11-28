@@ -26,9 +26,9 @@ import { useUi } from "@/stores/ui-store";
 import { useLibrary } from "./store";
 
 /**
- * **Liberar espacio**: borrar las imágenes que no usa nadie y optimizar las de
- * los decks (Rust: `optimizar.rs`), que sustituye los originales de este equipo
- * y no se puede deshacer: se eligen los decks y se confirma.
+ * **Free up space**: delete the images nobody uses and optimize those of the decks (Rust:
+ * `optimize.rs`), which replaces this device's originals and cannot be undone: you choose the decks
+ * and confirm.
  */
 export function FreeSpaceDialog({
 	abierto: isOpen,
@@ -67,7 +67,7 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 				setDecks([]);
 				toast.error(message(e));
 			});
-	// Solo al abrir.
+	// Only on open.
 	useEffect(() => {
 		void reload();
 	}, []);
@@ -107,8 +107,8 @@ function Content({ onCerrar: onClose }: { onCerrar: () => void }) {
 
 	const optimize = async () => {
 		setProgressValue(0);
-		// Si está el deck abierto, Rust lo reescribe: lo pendiente se guarda antes
-		// y se vuelve a cargar sin historial (deshacer apuntaría a los originales).
+		// If it is the open deck, Rust rewrites it: pending changes are saved first and it is reloaded
+		// without history (undo would point to the originals).
 		const isOpen = useDeck.getState().deck?.id;
 		let giveBack: ReturnDeck | null = null;
 		try {

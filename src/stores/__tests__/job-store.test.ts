@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useJob } from "@/stores/job-store";
 
-describe("store del trabajo en marcha", () => {
+describe("running job store", () => {
 	beforeEach(() => useJob.getState().terminar());
 
-	it("empieza sin id y a cero", () => {
+	it("starts without an id and at zero", () => {
 		useJob.getState().empezar("resolver", "Buscando cartas…");
 		expect(useJob.getState().actual).toEqual({
 			tipo: "resolver",
@@ -15,7 +15,7 @@ describe("store del trabajo en marcha", () => {
 		});
 	});
 
-	it("guarda el id y el avance sin perder lo demás", () => {
+	it("stores the id and progress without losing the rest", () => {
 		const s = useJob.getState;
 		s().empezar("exportar", "Preparando");
 		s().setId(42);
@@ -31,13 +31,13 @@ describe("store del trabajo en marcha", () => {
 		expect(s().actual).toBeNull();
 	});
 
-	it("sin trabajo, el id y el avance no crean uno", () => {
+	it("without a job, the id and progress do not create one", () => {
 		useJob.getState().setId(1);
 		useJob.getState().avanzar("x", 1, 2);
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("empezar otro trabajo sustituye al anterior", () => {
+	it("starting another job replaces the previous one", () => {
 		const s = useJob.getState;
 		s().empezar("resolver", "a");
 		s().setId(5);

@@ -5,8 +5,8 @@ import { openInitialDeck, startAutosave, useDeck } from "@/stores/deck-store";
 import { startPlan } from "@/stores/plan-store";
 
 /**
- * Al arrancar: abre el último deck (o crea uno), enciende el autoguardado y
- * los atajos de deshacer/rehacer. Devuelve el error si no se pudo abrir nada.
+ * At startup: opens the last deck (or creates one), turns on autosave and the undo/redo shortcuts.
+ * Returns the error if nothing could be opened.
  */
 export function useInitialDeck(): unknown {
 	const { t } = useLang();
@@ -15,8 +15,8 @@ export function useInitialDeck(): unknown {
 	useEffect(() => {
 		const stop = startAutosave();
 		const stopPlan = startPlan();
-		// Al abrir un deck, las miniaturas de diseño que se quedaron viejas
-		// (cambió una colección, una letra, el motor…) se rehacen.
+		// On opening a deck, the design thumbnails that have gone stale (a collection, a font, the
+		// engine… changed) are rebuilt.
 		const stopDesigns = useDeck.subscribe((s, before) => {
 			if (s.deck && s.deck.id !== before.deck?.id) void rebuildThumbnails();
 		});
@@ -26,13 +26,13 @@ export function useInitialDeck(): unknown {
 			stopPlan();
 			stopDesigns();
 		};
-		// Solo al montar: el nombre del deck nuevo se decide una vez.
+		// Only on mount: the new deck's name is decided once.
 	}, []);
 
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
-			// En un campo de texto manda el deshacer del propio campo.
+			// In a text field the field's own undo rules.
 			const el = e.target instanceof Element ? e.target : null;
 			if (el?.closest("input, textarea, [contenteditable='true']")) return;
 			e.preventDefault();

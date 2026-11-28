@@ -5,8 +5,8 @@ import type { ViewPatch } from "@/bindings/ViewPatch";
 import { fromView, useTable, withPatch } from "@/stores/table-store";
 import datos from "./fixtures/mesa-parches.json";
 
-// Una partida de ejemplo jugada en Rust (`crates/mesa/tests/fixtures.rs`):
-// la primera vista, los parches de 60 acciones y la vista final.
+// A sample game played in Rust (`crates/mesa/tests/fixtures.rs`): the first view, the
+// patches of 60 actions and the final view.
 const {
 	inicial: initial,
 	parches: patches,
@@ -24,10 +24,10 @@ const eventName = (seq: number): Event => ({
 	cambio: { tipo: "accion", accion: { que: "barajar" } },
 });
 
-describe("mesa-store", () => {
+describe("table-store", () => {
 	beforeEach(() => useTable.getState().cerrar());
 
-	it("los parches sobre la primera vista dan la vista final", () => {
+	it("the patches on the first view give the final view", () => {
 		let m = fromView(initial);
 		for (const p of patches) {
 			const nextNumber = withPatch(m, p);
@@ -37,7 +37,7 @@ describe("mesa-store", () => {
 		expect(m).toEqual(fromView(final));
 	});
 
-	it("un salto de versión pide la vista entera", () => {
+	it("a version jump requests the whole view", () => {
 		const m = fromView(initial);
 		const p = patches[1];
 		expect(withPatch(m, p)).toBeNull();
@@ -47,18 +47,18 @@ describe("mesa-store", () => {
 		expect(useTable.getState().registro).toHaveLength(1);
 	});
 
-	it("la vista con registro (deshacer, reiniciar) reemplaza el registro", () => {
+	it("a view with log (undo, restart) replaces the log", () => {
 		useTable.getState().recibirVista(initial);
 		useTable.getState().recibirParche(patches[0], eventName(1));
 		expect(useTable.getState().registro).toHaveLength(1);
-		// Sin registro (un salto de versión) se queda el que había.
+		// Without a log (a version jump) the previous one stays.
 		useTable.getState().recibirVista(initial);
 		expect(useTable.getState().registro).toHaveLength(1);
 		useTable.getState().recibirVista(initial, []);
 		expect(useTable.getState().registro).toHaveLength(0);
 	});
 
-	it("una carta que no se tocó sigue siendo el mismo objeto", () => {
+	it("an untouched card is still the same object", () => {
 		const m = fromView(initial);
 		const p = patches[0];
 		const nextNumber = withPatch(m, p);
@@ -71,7 +71,7 @@ describe("mesa-store", () => {
 		}
 	});
 
-	it("la selección pierde las cartas que desaparecen", () => {
+	it("the selection loses the cards that disappear", () => {
 		useTable.getState().recibirVista(initial);
 		const p = patches.find((x) => x.quitadas.length > 0 && x.version === initial.version + 1);
 		if (!p) return;

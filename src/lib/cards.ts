@@ -7,13 +7,13 @@ import type { ParsedLine } from "@/bindings/ParsedLine";
 import { markForTranslation } from "@/components/language-provider";
 import { emptySlots, newId } from "./deck-ops";
 
-/** Lo que va al dorso de una carta al imprimir a doble cara (para «Ver reversos»). */
+/** What goes on the back of a card when printing double-sided (for “Show backs”). */
 export function backImage(c: DeckCard, deck: Deck): FaceImage | null {
 	if (c.back.kind === "dfc" || c.back.kind === "custom") return c.back.image;
 	return deck.defaultBack;
 }
 
-/** Una carta propia a partir de una imagen subida. */
+/** A custom card from an uploaded image. */
 export function customCard(img: FaceImage, name: string): DeckCard {
 	const [base] = emptySlots(1);
 	return {
@@ -26,10 +26,10 @@ export function customCard(img: FaceImage, name: string): DeckCard {
 }
 
 /**
- * El nombre de carta que da un fichero: sin carpeta ni extensión y sin la
- * numeración que suelen llevar las carpetas de proxies («0001 - », «T003 - »,
- * «12. ») ni las marcas de cara o de repetido del final («(1)», «~2»), como
- * los que saca «Exportar imágenes». Si no queda nada, el nombre tal cual.
+ * The card name a file gives: without folder or extension and without the numbering proxy
+ * folders usually carry (“0001 - ”, “T003 - ”, “12. ”) or the trailing face or duplicate
+ * marks (“(1)”, “~2”), like those “Export images” produces. If nothing is left, the name as
+ * is.
  */
 export function nameFromFile(path: string): string {
 	const f = (path.split(/[\\/]/).pop() ?? path).replace(/\.[^.]+$/, "");
@@ -46,7 +46,7 @@ export type Badge = {
 	ayuda: string;
 };
 
-/** Las marcas fijas de una carta del deck (`DeckCard.marca`), con su texto. */
+/** The fixed marks of a deck card (`DeckCard.marca`), with their text. */
 export const MARKS: Record<CardMarker, { nombre: string; insignia: string; ayuda: string }> = {
 	variante: {
 		nombre: markForTranslation("Design variant"),
@@ -74,7 +74,7 @@ export const MARKS: Record<CardMarker, { nombre: string; insignia: string; ayuda
 	},
 };
 
-/** Las marcas que se pintan sobre una carta (CUSTOM, ↩ EN, LOWRES…). */
+/** The badges drawn over a card (CUSTOM, ↩ EN, LOWRES…). */
 export function cardBadges(c: DeckCard): Badge[] {
 	const mark: Badge[] = c.marca
 		? [{ texto: MARKS[c.marca].insignia, tono: "marca", ayuda: MARKS[c.marca].ayuda }]
@@ -83,7 +83,7 @@ export function cardBadges(c: DeckCard): Badge[] {
 }
 
 function ownBadges(c: DeckCard): Badge[] {
-	// Una carta diseñada se pinta aquí: lo de la imagen de Scryfall no aplica.
+	// A designed card is painted here: the Scryfall image matters do not apply.
 	if (c.design)
 		return [
 			c.design.status === "ready"
@@ -109,7 +109,7 @@ function ownBadges(c: DeckCard): Badge[] {
 					}
 				: c.source.externa
 					? {
-							// Una ficha que Scryfall no tiene (Cockatrice): también vinculada.
+							// A token Scryfall does not have (Cockatrice): also linked.
 							texto: "CUSTOM ↔",
 							tono: "info",
 							ayuda: markForTranslation("Own image linked to a Cockatrice token"),
@@ -145,9 +145,8 @@ function ownBadges(c: DeckCard): Badge[] {
 }
 
 /**
- * La lista que vuelve a pedir a Scryfall las cartas no fijadas, una línea por
- * copia, para cambiarles el idioma («Reaplicar idioma»). Devuelve también qué
- * carta va con cada línea.
+ * The list that asks Scryfall again for the unpinned cards, one line per copy, to change
+ * their language (“Reapply language”). It also returns which card goes with each line.
  */
 export function listToReapply(cards: DeckCard[]): {
 	lista: ParsedDecklist;
@@ -176,9 +175,9 @@ export function listToReapply(cards: DeckCard[]): {
 }
 
 /**
- * Aplica el resultado de «Reaplicar idioma»: cada línea resuelta trae la
- * carta nueva en orden; las no resueltas (por número de línea) se saltan y la
- * carta se queda como estaba. Se conservan id, retoques y fijado.
+ * Applies the result of “Reapply language”: each resolved line brings the new card in order;
+ * unresolved ones (by line number) are skipped and the card stays as it was. Id, edits and
+ * pinning are kept.
  */
 export function applyReapplied(
 	cards: DeckCard[],

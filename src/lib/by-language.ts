@@ -4,23 +4,23 @@ import type { DesignLang } from "@/bindings/DesignLang";
 import type { FaceTexts } from "@/bindings/FaceTexts";
 
 /**
- * Los valores por idioma de un diseño (`ByLang` de Rust). `ts-rs` solo ve
- * `es` y `en` (los que siempre están); los demás idiomas van en la misma
- * forma, `{ es, en, fr?, … }`, y se leen y escriben con estas funciones.
+ * A design's per-language values (Rust's `ByLang`). `ts-rs` only sees `es` and `en` (the ones
+ * always present); the other languages go in the same shape, `{ es, en, fr?, … }`, and are
+ * read and written with these functions.
  */
 type ByLanguage<T> = ByLang<T> & Partial<Record<DesignLang, T>>;
 
-/** Si `lang` tiene valor propio (`es` y `en` siempre lo tienen). */
+/** Whether `lang` has its own value (`es` and `en` always do). */
 export function hasLanguage<T>(v: ByLang<T>, lang: DesignLang): boolean {
 	return (v as ByLanguage<T>)[lang] !== undefined;
 }
 
-/** El valor de `lang`; si no tiene, el inglés (como `ByLang::get` en Rust). */
+/** The value of `lang`; without one, the English one (like `ByLang::get` in Rust). */
 export function byLanguage<T>(v: ByLang<T>, lang: DesignLang): T {
 	return (v as ByLanguage<T>)[lang] ?? v.en;
 }
 
-/** El mismo `ByLang` con `lang` cambiado. */
+/** The same `ByLang` with `lang` changed. */
 export function withLanguage<T>(v: ByLang<T>, lang: DesignLang, value: T): ByLang<T> {
 	return { ...v, [lang]: value } as ByLang<T>;
 }
@@ -28,14 +28,14 @@ export function withLanguage<T>(v: ByLang<T>, lang: DesignLang, value: T): ByLan
 const NO_TEXTS: FaceTexts = { name: "", flavor: "" };
 
 /**
- * Los textos de una cara en `lang`. Como `FaceDesign::textos` en Rust: un
- * idioma que no es el español ni el inglés no toma nada del inglés.
+ * A face's texts in `lang`. Like `FaceDesign::texts` in Rust: a language other than Spanish
+ * or English takes nothing from English.
  */
 export function textsFor(v: ByLang<FaceTexts>, lang: DesignLang): FaceTexts {
 	return (v as ByLanguage<FaceTexts>)[lang] ?? NO_TEXTS;
 }
 
-/** Si el texto de `lang` es el Oracle en inglés (como `CardData::sin_texto_en`). */
+/** Whether the `lang` text is the English Oracle (like `CardData::is_textless_in`). */
 export function lacksTextIn(c: CardData, lang: DesignLang): boolean {
 	if (lang === "es") return c.sinTextoEs;
 	if (lang === "en") return false;

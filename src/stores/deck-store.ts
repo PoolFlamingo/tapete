@@ -5,19 +5,17 @@ import type { PrintSettings } from "@/bindings/PrintSettings";
 import { call } from "@/lib/ipc";
 
 /**
- * **El deck abierto.** Un solo store para la pantalla del deck: las cartas,
- * los ajustes de impresión, el historial para deshacer y el estado del
- * autoguardado.
+ * **The open deck.** A single store for the deck screen: the cards, the print settings, the
+ * undo history and the autosave state.
  *
- * 🛑 Todo cambio pasa por `aplicar()`, que apunta el estado anterior en el
- * historial y marca el deck como pendiente de guardar. El guardado lo hace
- * `iniciarAutoguardado()` (800 ms después del último cambio, uno en vuelo
- * cada vez), así que ninguna pantalla llama a `deck_save` por su cuenta.
+ * 🛑 Every change goes through `aplicar()`, which records the previous state in the history
+ * and marks the deck as pending save. Saving is done by `startAutosave()` (800 ms after the
+ * last change, one in flight at a time), so no screen calls `deck_save` on its own.
  */
 
 export type SaveState = "saved" | "saving" | "dirty" | "error";
 
-/** Lo que se deshace: cartas, ajustes y reverso (no el texto de la lista). */
+/** What gets undone: cards, settings and back (not the list text). */
 type Snapshot = Pick<Deck, "cards" | "settings" | "defaultBack">;
 
 const MAX_HISTORY = 100;
@@ -26,7 +24,7 @@ type DeckStore = {
 	deck: Deck | null;
 	guardado: SaveState;
 	errorGuardado: unknown;
-	/** Versión que crece con cada cambio (el autoguardado la compara). */
+	/** A version that grows with every change (the autosave compares it). */
 	version: number;
 	pasado: Snapshot[];
 	futuro: Snapshot[];
@@ -35,13 +33,12 @@ type DeckStore = {
 	aplicar: (change: (d: Deck) => Partial<Deck>) => void;
 	setCartas: (f: (c: DeckCard[]) => DeckCard[]) => void;
 	setAjustes: (f: (s: PrintSettings) => PrintSettings) => void;
-	/** Cambios que no se deshacen (nombre, texto de la lista). */
+	/** Changes that are not undone (name, list text). */
 	setSinHistorial: (change: Partial<Pick<Deck, "name" | "decklistText">>) => void;
 	/**
-	 * Cambia cartas sin apuntarlo en el historial: para lo que no es un cambio
-	 * del usuario (miniaturas de diseño rehechas). Solo toca las cartas que
-	 * siguen siendo el mismo objeto que `antes` (si el usuario las cambió
-	 * entretanto, gana su cambio).
+	 * Changes cards without recording it in the history: for what is not a user change (redone
+	 * design thumbnails). It only touches the cards that are still the same object as `antes` (if
+	 * the user changed them meanwhile, their change wins).
 	 */
 	refrescarCartas: (before: DeckCard[], fresh: DeckCard[]) => void;
 	deshacer: () => void;
@@ -134,9 +131,9 @@ export const useDeck = create<DeckStore>((set, get) => ({
 }));
 
 /**
- * Guarda el deck 800 ms después del último cambio. Un solo guardado en vuelo:
- * si llega otro cambio mientras guarda, al terminar se encadena el siguiente
- * con la última versión. Devuelve la función que lo para.
+ * Saves the deck 800 ms after the last change. A single save in flight: if another change
+ * arrives while saving, when it finishes the next one is chained with the latest version.
+ * Returns the function that stops it.
  */
 export function startAutosave(delayMs = 800): () => void {
 	let timer: ReturnType<typeof setTimeout> | null = null;
@@ -150,8 +147,8 @@ export function startAutosave(delayMs = 800): () => void {
 			pending = true;
 			return;
 		}
-		// Rust está reescribiendo este deck: se espera a que lo devuelva (y
-		// si al volver se recargó, ya no hay nada que guardar).
+		// Rust is rewriting this deck: wait for it to give it back (and if it was reloaded on
+		// return, there is nothing left to save).
 		if (loan?.id === deck.id) {
 			schedule();
 			return;
@@ -165,7 +162,7 @@ export function startAutosave(delayMs = 800): () => void {
 		});
 		try {
 			await call("deck_save", { deck });
-			// Si hubo cambios mientras guardaba, sigue sucio.
+			// If there were changes while saving, it stays dirty.
 			_markSaved(useDeck.getState().version === version ? "saved" : "dirty");
 		} catch (e) {
 			_markSaved("error", e);
@@ -199,7 +196,7 @@ export function startAutosave(delayMs = 800): () => void {
 }
 
 /**
- * Abre el último deck usado o, si no hay (o ya no existe), crea uno nuevo.
+ * Opens the last used deck or, if there is none (or it no longer exists), creates a new one.
  */
 export async function openInitialDeck(newName: string): Promise<Deck> {
 	const last = await call("app_setting_get", { key: "last_deck_id" });
@@ -217,13 +214,13 @@ export async function openInitialDeck(newName: string): Promise<Deck> {
 	return deck;
 }
 
-/** Guarda ya lo que haya pendiente (antes de cambiar de deck). */
+/** Saves right now whatever is pending (before switching decks). */
 export async function saveNow(): Promise<void> {
 	const { deck, guardado: saved, version, _marcarGuardado: _markSaved } = useDeck.getState();
 	if (!deck || saved === "saved") return;
 	if (loan?.id === deck.id) {
-		// Mientras Rust lo reemplaza, lo de la pantalla ya no vale; mientras
-		// le completa las imágenes, se guarda mezclado con lo que ya bajó.
+		// While Rust replaces it, what is on screen is no longer valid; while it completes its
+		// images, it is saved merged with what it already downloaded.
 		if (!loan.conservar) return;
 		const inRust = await call("deck_open", { id: deck.id });
 		const current = useDeck.getState().deck ?? deck;
@@ -237,32 +234,31 @@ export async function saveNow(): Promise<void> {
 }
 
 /**
- * **Prestar el deck abierto a Rust.** Cuando Rust escribe en la base un deck
- * con su id (reemplazarlo al importar o recibir otra versión, completar las
- * imágenes que faltan), el autoguardado de la pantalla lo pisaría con la
- * copia vieja. Mientras dura el préstamo no se guarda nada de la pantalla.
+ * **Lending the open deck to Rust.** When Rust writes a deck with its id into the database
+ * (replacing it on import or on receiving another version, completing missing images), the
+ * screen's autosave would overwrite it with the old copy. While the loan lasts nothing from the
+ * screen is saved.
  */
 type Loan = {
 	id: string;
-	/** Completar: lo que la persona cambie entretanto se conserva. */
+	/** Complete: what the person changes meanwhile is kept. */
 	conservar: boolean;
-	/** Las cartas al empezar: las que siguen siendo el mismo objeto no se han tocado. */
+	/** The cards at the start: the ones still being the same object have not been touched. */
 	cartas: DeckCard[];
 	version: number;
 	veces: number;
 };
 let loan: Loan | null = null;
 let saveInFlight: Promise<void> | null = null;
-/** La vuelta del último préstamo (volver a leer el deck), mientras dura. */
+/** The return of the last loan (re-reading the deck), while it lasts. */
 let returning: Promise<void> | null = null;
 
-/** Lo que devuelve el préstamo: vuelve a leer el deck de Rust. */
+/** What the loan returns: re-reads the deck from Rust. */
 export type ReturnDeck = () => Promise<void>;
 
 /**
- * Las cartas tras el préstamo con `conservar`: la de Rust para las que la
- * persona no tocó (siguen siendo el mismo objeto que `antes`), la suya para
- * las demás.
+ * The cards after a loan with `conservar`: Rust's for those the person did not touch (still
+ * the same object as `antes`), theirs for the rest.
  */
 export function mergeCards(
 	before: DeckCard[],
@@ -278,11 +274,10 @@ export function mergeCards(
 }
 
 /**
- * Antes de que Rust escriba el deck `id`: si es el abierto, guarda lo
- * pendiente, para el autoguardado y devuelve la función que, al terminar
- * (bien o mal), lo vuelve a leer de Rust. Si no es el abierto, `null`.
- * `conservar: false` (reemplazar) tira lo de la pantalla y carga lo de Rust
- * sin historial; `true` (completar) mezcla con `mezclarCartas`.
+ * Before Rust writes deck `id`: if it is the open one, saves what is pending, stops the
+ * autosave and returns the function that, when done (well or badly), re-reads it from Rust. If
+ * it is not the open one, `null`. `conservar: false` (replace) discards what is on screen and
+ * loads Rust's without history; `true` (complete) merges with `mergeCards`.
  */
 export async function lendDeck(
 	id: string,
@@ -316,7 +311,7 @@ export async function lendDeck(
 				if (!p.conservar || now.version === p.version) now.cargar(inRust);
 				else now.refrescarCartas(p.cartas, inRust.cards);
 			} catch {
-				// Si ya no existe o no se puede leer, se queda lo de la pantalla.
+				// If it no longer exists or cannot be read, what is on screen stays.
 			} finally {
 				loan = null;
 			}
@@ -327,7 +322,7 @@ export async function lendDeck(
 	};
 }
 
-/** Abre otro deck de la biblioteca (guardando antes el actual). */
+/** Opens another deck from the library (saving the current one first). */
 export async function openDeck(id: string): Promise<Deck> {
 	await saveNow();
 	const deck = await call("deck_open", { id });

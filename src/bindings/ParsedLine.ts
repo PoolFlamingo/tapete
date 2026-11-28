@@ -5,14 +5,14 @@ import type { Section } from "./Section";
 
 export type ParsedLine = { 
 /**
- * Número de línea, empezando en 1.
+ * Line number, starting at 1.
  */
 lineNo: number, raw: string, kind: LineKind, qty: number, name: string, 
 /**
- * Código del set en minúsculas (`cmm`).
+ * Set code in lowercase (`cmm`).
  */
 set: string | null, collector: string | null, foil: boolean, section: Section, 
 /**
- * `false` para la maybeboard y lo marcado `{noDeck}` en Archidekt.
+ * `false` for the maybeboard and what is marked `{noDeck}` in Archidekt.
  */
 included: boolean, error: LineError | null, };

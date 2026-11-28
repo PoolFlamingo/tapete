@@ -2,6 +2,6 @@
 import type { FaceImage } from "./FaceImage";
 
 /**
- * Qué va al dorso de la carta cuando se imprime a doble cara.
+ * What goes on the card's back when printing double-sided.
  */
 export type BackSpec = { "kind": "deckDefault" } | { "kind": "dfc", image: FaceImage, } | { "kind": "custom", image: FaceImage, };

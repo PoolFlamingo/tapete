@@ -5,18 +5,18 @@ import type { ColorMode } from "./ColorMode";
 import type { CostFilter } from "./CostFilter";
 
 /**
- * Lo que se ha pedido en la pantalla.
+ * What has been asked for on the screen.
  */
 export type CardFilters = { 
 /**
- * Un nombre o la sintaxis de Scryfall.
+ * A name or Scryfall syntax.
  */
 texto: string, 
 /**
- * `texto` es el nombre exacto de una carta (elegido en las sugerencias).
+ * `text` is the exact name of a card (chosen in the suggestions).
  */
 exacto: boolean, 
 /**
- * De `w`, `u`, `b`, `r`, `g` y `c` (incolora).
+ * Out of `w`, `u`, `b`, `r`, `g` and `c` (colorless).
  */
 colores: Array<string>, modoColores: ColorMode, tipo: string | null, rarezas: Array<string>, formato: string | null, coste: CostFilter | null, set: string | null, idioma: string | null, orden: CardSort, descendente: boolean, unicas: CardUniqueness, };

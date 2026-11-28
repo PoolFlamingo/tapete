@@ -5,24 +5,24 @@ import type { FriendView } from "@/bindings/FriendView";
 import { call, on } from "@/lib/ipc";
 
 /**
- * **Amigos y mensajes** en pantalla (plan Tapete, Fase D). Todo lo decide Rust (`amigos/`):
- * aquí solo se guarda lo último que dijo (`amigos://estado`), qué conversación está abierta y
- * el código de una invitación que hay que llevar a «Unirse con un código».
+ * **Friends and messages** on screen (Tapete plan, Phase D). Rust decides everything
+ * (`friends/`): here only the last thing it said (`amigos://estado`), which conversation is
+ * open and the code of an invitation to take to «Join with a code» are kept.
  */
 type FriendsStore = {
 	estado: FriendsState | null;
-	/** El diálogo de amigos está abierto. */
+	/** The friends dialog is open. */
 	abierto: boolean;
-	/** La clave del amigo cuya conversación se ve (null: la lista). */
+	/** The key of the friend whose conversation is shown (null: the list). */
 	chat: string | null;
-	/** Una invitación aceptada: «Jugar» abre «Jugar en red» con este código y se une con el deck
-	 * elegido (si no hay ninguno, el código queda puesto y se pide uno). */
+	/** An accepted invitation: «Play» opens «Play online» with this code and joins with the chosen
+	 * deck (if there is none, the code stays filled in and one is asked for). */
 	unirse: string | null;
-	/** «Invitar a una partida» sin partida creada: «Jugar» la crea y le invita (su clave). */
+	/** «Invite to a game» without a game created: «Play» creates it and invites them (their key). */
 	invitarA: string | null;
-	/** Un enlace de amigo: «Añadir con un código» sale con este código puesto. */
+	/** A friend link: «Add with a code» opens with this code filled in. */
 	anadir: string | null;
-	/** Quién me está escribiendo: su clave → hasta cuándo se enseña (ms). */
+	/** Who is typing to me: their key → until when it is shown (ms). */
 	escribiendo: Record<string, number>;
 	poner: (e: FriendsState) => void;
 	abrir: (chat?: string | null) => void;
@@ -50,15 +50,15 @@ export const useFriends = create<FriendsStore>((set) => ({
 	pedirAnadir: (addCards) => set({ anadir: addCards }),
 }));
 
-/** Cuánto dura «escribiendo…» desde el último aviso (la otra app lo manda cada 3 s). */
+/** How long «typing…» lasts since the last notice (the other app sends it every 3 s). */
 export const TYPING_MS = 6000;
 
-/** El nombre con el que veo a un amigo: el que le puse yo o, si no, el suyo. */
+/** The name I see a friend by: the one I gave them or, failing that, theirs. */
 export function friendName(a: Pick<FriendView, "alias" | "apodo">): string {
 	return a.alias ?? a.apodo;
 }
 
-/** Si ese amigo me está escribiendo ahora (se apaga solo al pasar `ESCRIBIENDO_MS`). */
+/** Whether that friend is typing to me right now (it turns off by itself after `TYPING_MS`). */
 export function useTyping(key: string): boolean {
 	const target = useFriends((s) => s.escribiendo[key] ?? 0);
 	const [, repaint] = useState(0);
@@ -80,7 +80,7 @@ function noteTyping(key: string, target: number | null): void {
 	});
 }
 
-/** Lo que hay que mirar: mensajes sin leer y solicitudes recibidas. */
+/** What needs looking at: unread messages and received requests. */
 export function pendingItems(e: FriendsState | null): number {
 	if (!e?.activo) return 0;
 	return e.amigos.reduce((n, a) => n + a.sinLeer, 0) + e.recibidas.length;
@@ -88,7 +88,7 @@ export function pendingItems(e: FriendsState | null): number {
 
 let started = false;
 
-/** Carga el estado y escucha los cambios (una vez, al montar el shell). */
+/** Loads the state and listens for changes (once, when the shell mounts). */
 export function startFriends(): void {
 	if (started) return;
 	started = true;
@@ -97,13 +97,13 @@ export function startFriends(): void {
 		.catch(() => {});
 	void on("amigos://estado", (e) => useFriends.getState().poner(e));
 	void on("amigos://escribiendo", (key) => noteTyping(key, Date.now() + TYPING_MS));
-	// Llegó lo que escribía: ya no está escribiendo.
+	// What they were typing arrived: they are no longer typing.
 	void on("amigos://mensajes", (keys) => {
 		for (const c of keys) noteTyping(c, null);
 	});
 }
 
-/** Solo para los tests. */
+/** For tests only. */
 export function resetFriends(): void {
 	started = false;
 	useFriends.setState({

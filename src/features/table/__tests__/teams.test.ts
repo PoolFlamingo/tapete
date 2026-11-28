@@ -10,8 +10,8 @@ const v = (teams: Variants["equipos"]): Variants => ({
 	manoPrivadaEnEquipo: false,
 });
 
-describe("equipos en pantalla", () => {
-	it("son compañeros con el mismo equipo y nunca sin equipo ni consigo mismo", () => {
+describe("teams on screen", () => {
+	it("they are teammates with the same team and never without a team or with oneself", () => {
 		expect(areTeammates(players, 0, 1)).toBe(true);
 		expect(areTeammates(players, 0, 2)).toBe(false);
 		expect(areTeammates(players, 3, 3)).toBe(false);
@@ -19,7 +19,7 @@ describe("equipos en pantalla", () => {
 		expect(areTeammates(players, 0, 9)).toBe(false);
 	});
 
-	it("hay fuego amigo sin equipos y con la opción encendida", () => {
+	it("there is friendly fire without teams and with the option on", () => {
 		expect(hasFriendlyFire(null)).toBe(true);
 		expect(hasFriendlyFire(v({ tipo: "ninguno" }))).toBe(true);
 		expect(hasFriendlyFire(v({ tipo: "equipos", fuegoAmigo: true }))).toBe(true);
@@ -27,7 +27,7 @@ describe("equipos en pantalla", () => {
 		expect(hasFriendlyFire(v({ tipo: "dosCabezas" }))).toBe(false);
 	});
 
-	it("avisa solo de un ataque a un compañero sin fuego amigo", () => {
+	it("only warns of an attack on a teammate without friendly fire", () => {
 		const without = v({ tipo: "equipos", fuegoAmigo: false });
 		expect(attacksTeammate(players, without, 0, 1)).toBe(true);
 		expect(attacksTeammate(players, without, 0, 2)).toBe(false);

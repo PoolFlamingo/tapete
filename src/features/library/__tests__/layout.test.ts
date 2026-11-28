@@ -17,36 +17,36 @@ const COLS: ListColumn[] = [
 const desktop = { casillas: true, movil: false, tactil: false };
 const ids = (c: ListColumn[]) => c.map((x) => x.id);
 
-describe("clasesCuadricula", () => {
-	it("el móvil lleva dos columnas, y una por debajo de 360 px, sea cual sea el tamaño", () => {
+describe("gridClasses", () => {
+	it("mobile gets two columns, and one below 360 px, whatever the size", () => {
 		for (const t of ["s", "m", "l"] as const) {
 			const c = gridClasses("movil", t);
 			expect(c).toContain("grid-cols-1");
 			expect(c).toContain("min-[360px]:grid-cols-2");
-			// En horizontal, más columnas.
+			// In landscape, more columns.
 			expect(c).toContain("min-[600px]:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]");
 		}
 	});
 
-	it("escritorio y tableta conservan las columnas de siempre", () => {
+	it("desktop and tablet keep the usual columns", () => {
 		expect(gridClasses("escritorio", "m")).toContain("minmax(180px,1fr)");
 		expect(gridClasses("tableta", "l")).toContain("minmax(240px,1fr)");
 		expect(gridClasses("escritorio", "s")).toContain("gap-4");
 	});
 });
 
-describe("columnasQueCaben", () => {
-	it("con sitio de sobra caben todas", () => {
+describe("columnsThatFit", () => {
+	it("with plenty of room they all fit", () => {
 		expect(ids(columnsThatFit(COLS, 2000, desktop))).toEqual(ids(COLS));
 	});
 
-	it("quita primero las de número más bajo", () => {
+	it("removes the lowest-numbered ones first", () => {
 		const cols = ids(columnsThatFit(COLS, 1300, desktop));
 		expect(cols).not.toContain("propias");
 		expect(cols).toContain("precio");
 	});
 
-	it("en estrecho se quedan nombre, colores, cartas y modificado", () => {
+	it("when narrow, name, colors, cards and modified remain", () => {
 		expect(ids(columnsThatFit(COLS, 200, desktop))).toEqual([
 			"nombre",
 			"colores",
@@ -55,30 +55,30 @@ describe("columnasQueCaben", () => {
 		]);
 	});
 
-	it("el móvil se queda con nombre y cartas", () => {
+	it("mobile keeps name and cards", () => {
 		const mobile = { casillas: true, movil: true, tactil: true };
 		expect(ids(columnsThatFit(COLS, 391, mobile))).toEqual(["nombre", "cartas"]);
 	});
 
-	it("en un móvil muy estrecho, solo el nombre", () => {
+	it("on a very narrow phone, only the name", () => {
 		const mobile = { casillas: true, movil: true, tactil: true };
 		expect(ids(columnsThatFit(COLS, 250, mobile))).toEqual(["nombre"]);
 	});
 });
 
-describe("plantillaLista", () => {
-	it("escritorio: casilla, portada, columnas y menú", () => {
+describe("listTemplate", () => {
+	it("desktop: checkbox, cover, columns and menu", () => {
 		const cols = COLS.slice(0, 2);
 		expect(listTemplate(cols, desktop)).toBe("28px 40px minmax(240px,1fr) 96px 32px");
 	});
 
-	it("sin casillas no hay columna de casilla", () => {
+	it("without checkboxes there is no checkbox column", () => {
 		expect(listTemplate(COLS.slice(0, 1), { ...desktop, casillas: false })).toBe(
 			"40px minmax(240px,1fr) 32px",
 		);
 	});
 
-	it("en el móvil el nombre se encoge del todo y el menú crece para el dedo", () => {
+	it("on mobile the name shrinks all the way and the menu grows for the finger", () => {
 		const mobile = { casillas: true, movil: true, tactil: true };
 		expect(listTemplate([COLS[0], COLS[3]], mobile)).toBe("28px 40px minmax(0,1fr) 64px 56px");
 	});

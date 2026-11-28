@@ -93,7 +93,7 @@ export function MyArrowsDialog() {
 									>
 										<button
 											type="button"
-											// táctil: tocar la fila la resalta (onClick); la papelera de al lado la quita.
+											// touch: tocar la fila la resalta (onClick); la papelera de al lado la quita.
 											onPointerEnter={(e) => e.pointerType === "mouse" && highlight(i)}
 											onPointerLeave={(e) => e.pointerType === "mouse" && highlight(null)}
 											onFocus={() => highlight(i)}

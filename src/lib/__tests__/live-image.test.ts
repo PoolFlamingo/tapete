@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LatestLoad } from "@/lib/live-image";
 
-/** Un cargador de mentira: guarda las cargas y las termina cuando se le dice. */
+/** A fake loader: it stores the loads and finishes them when told to. */
 function manualLoader() {
 	const pending: { url: string; listo: (ok: boolean) => void }[] = [];
 	return {
@@ -15,8 +15,8 @@ function manualLoader() {
 	};
 }
 
-describe("CargaUltima", () => {
-	it("carga de una en una y, de las pedidas mientras tanto, solo la última", () => {
+describe("LatestLoad", () => {
+	it("loads one at a time and, of those requested meanwhile, only the last", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
 		const payload = new LatestLoad(c.cargar, (u) => seenIds.push(u));
@@ -26,14 +26,14 @@ describe("CargaUltima", () => {
 		payload.pedir("d");
 		expect(c.pendientes.map((p) => p.url)).toEqual(["a"]);
 		c.acabar();
-		// «b» y «c» se saltan: tras «a» va directamente «d».
+		// «b» and «c» are skipped: after «a» it goes straight to «d».
 		expect(c.pendientes.map((p) => p.url)).toEqual(["d"]);
 		c.acabar();
 		expect(seenIds).toEqual(["a", "d"]);
 		expect(payload.ocupado).toBe(false);
 	});
 
-	it("una imagen que falla no se muestra, pero se sigue con la siguiente", () => {
+	it("an image that fails is not shown, but it goes on with the next one", () => {
 		const c = manualLoader();
 		const seenIds: string[] = [];
 		const payload = new LatestLoad(c.cargar, (u) => seenIds.push(u));
@@ -44,7 +44,7 @@ describe("CargaUltima", () => {
 		expect(seenIds).toEqual(["buena"]);
 	});
 
-	it("pedir la misma que está cargando no la repite", () => {
+	it("requesting the one already loading does not repeat it", () => {
 		const c = manualLoader();
 		const payload = new LatestLoad(c.cargar, () => {});
 		payload.pedir("a");
@@ -54,7 +54,7 @@ describe("CargaUltima", () => {
 		expect(c.pendientes).toHaveLength(0);
 	});
 
-	it("avisa de cuándo está ocupada", () => {
+	it("reports when it is busy", () => {
 		const c = manualLoader();
 		const states: boolean[] = [];
 		const payload = new LatestLoad(
@@ -66,11 +66,11 @@ describe("CargaUltima", () => {
 		payload.pedir("b");
 		c.acabar();
 		c.acabar();
-		// Ocupada de «a» a «b» sin pasar por libre entre medias.
+		// Busy from «a» to «b» without going idle in between.
 		expect(states).toEqual([true, false]);
 	});
 
-	it("un cargador que termina enseguida (de caché) también funciona", () => {
+	it("a loader that finishes immediately (from cache) also works", () => {
 		const seenIds: string[] = [];
 		const payload = new LatestLoad(
 			(_u, ready) => ready(true),

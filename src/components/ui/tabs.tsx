@@ -3,7 +3,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Pestañas (las de shadcn/ui, a la densidad de la app). */
+/** Tabs (shadcn/ui's, at the app's density). */
 function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
 	return (
 		<TabsPrimitive.Root

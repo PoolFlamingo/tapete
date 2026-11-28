@@ -2,6 +2,6 @@
 
 export type Creatures = { count: number, averagePower: number | null, averageToughness: number | null, 
 /**
- * Criaturas por fuerza, de 0 a 7+ (sin las de fuerza variable).
+ * Creatures by power, from 0 to 7+ (without variable-power ones).
  */
 power: Array<number>, };

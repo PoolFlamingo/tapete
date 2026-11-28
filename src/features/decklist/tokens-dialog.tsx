@@ -23,9 +23,9 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 
 /**
- * **Detectar fichas** en el deck que ya hay: las que crean sus cartas (de
- * Scryfall o propias vinculadas) y que no tiene. Rust las busca; aquí se
- * revisan (todas marcadas de partida) y se añaden al final las elegidas.
+ * **Detect tokens** in the existing deck: the ones its cards create (Scryfall ones or linked custom
+ * ones) and that it does not have. Rust looks for them; here they are reviewed (all checked by
+ * default) and the chosen ones are added at the end.
  */
 export function TokensDialog() {
 	const { t, mensaje: message } = useLang();

@@ -1,7 +1,7 @@
 /**
- * **Cuándo se vio a un amigo**, en palabras del idioma («hace 5 minutos»), con
- * `Intl.RelativeTimeFormat`. El servidor da la fecha (ISO); `null` si no se sabe o
- * si la fecha no se entiende.
+ * **When a friend was last seen**, in the words of the language (“5 minutes ago”), with
+ * `Intl.RelativeTimeFormat`. The server gives the date (ISO); `null` if unknown or if the date
+ * cannot be understood.
  */
 export function seenAgo(iso: string | null, locale: string, now = Date.now()): string | null {
 	if (!iso) return null;

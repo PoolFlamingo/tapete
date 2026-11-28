@@ -5,9 +5,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 /**
- * El «ⓘ» que abre un `Popover` con un toque: donde un `Tooltip` lleva
- * información de verdad (una explicación, un aviso), porque el de Radix no
- * sale con el dedo. Se enseña solo en táctil (`[data-tactil]`).
+ * The “ⓘ” that opens a `Popover` on tap: where a `Tooltip` carries real information (an
+ * explanation, a warning), because the Radix one does not appear with a finger. Shown only
+ * on touch (`[data-tactil]`).
  */
 export function TouchHelp({ children, className }: { children: ReactNode; className?: string }) {
 	const { t } = useLang();

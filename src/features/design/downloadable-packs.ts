@@ -3,16 +3,16 @@ import type { DownloadablePackInfo } from "@/bindings/DownloadablePackInfo";
 import { call, on } from "@/lib/ipc";
 
 /**
- * **Los packs de marcos descargables** del repositorio de packs (Balatro):
- * cómo están y la descarga en marcha. `version` sube al terminar una descarga
- * para que quien lista los packs los vuelva a pedir.
+ * **The downloadable frame packs** from the packs repository (Balatro): their state and the
+ * download in progress. `version` goes up when a download finishes so that whoever lists the packs
+ * asks for them again.
  */
 type State = {
 	lista: DownloadablePackInfo[] | null;
 	progreso: { id: string; hechas: number; total: number } | null;
 	version: number;
 	cargar: () => Promise<void>;
-	/** Descarga lo que falte de un pack. Rechaza con el error de Rust. */
+	/** Downloads whatever a pack is missing. Rejects with the Rust error. */
 	descargar: (id: string) => Promise<void>;
 };
 

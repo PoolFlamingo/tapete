@@ -23,18 +23,18 @@ import { call } from "@/lib/ipc";
 import { THEMES, type ThemeName } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
-/** La galería de la comunidad, dentro del diálogo (CSP: `frame-src` en `tauri.conf.json`). */
+/** The community gallery, inside the dialog (CSP: `frame-src` in `tauri.conf.json`). */
 const GALLERY = "https://tweakcn.com/community";
 
-/** Solo un texto que nombre tweakcn: una palabra suelta copiada sin querer no se busca. */
+/** Only a text that names tweakcn: a single word copied by accident is not looked up. */
 const isTweakcnLink = (text: string) => /tweakcn\.com\/\S/i.test(text);
 
-/** El tema de fábrica cuando el elegido ya no está instalado (el verde de Tapete). */
+/** The factory theme for when the chosen one is no longer installed (Tapete's green). */
 const FACTORY_THEME: ThemeName = DEFAULT_THEME;
 
 /**
- * Pide a Rust los temas instalados al arrancar y, si el elegido ya no está
- * (quitado o borrado a mano), vuelve al de fábrica. Va montado en `App`.
+ * Asks Rust for the installed themes at startup and, if the chosen one is gone (removed or deleted
+ * by hand), goes back to the factory one. Mounted in `App`.
  */
 export function SyncThemes() {
 	const { theme, setTheme } = useTheme();
@@ -51,13 +51,13 @@ export function SyncThemes() {
 	return null;
 }
 
-/** Una muestra del tema con sus propias variables (sin aplicarlo a la app). */
+/** A sample of the theme with its own variables (without applying it to the app). */
 function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
 	const { t } = useLang();
 	const { resolvedMode } = useTheme();
 	return (
 		<>
-			{/* Solo variables comprobadas por Rust (`temas.rs`), con su propio selector. */}
+			{/* Only variables checked by Rust (`themes.rs`), with their own selector. */}
 			<style>{themeEntry.css}</style>
 			<div
 				data-theme={`tw-${themeEntry.id}`}
@@ -97,13 +97,12 @@ function ThemeSwatch({ tema: themeEntry }: { tema: CatalogTheme }) {
 }
 
 /**
- * **Más temas de tweakcn**: los del catálogo oficial que la app aún no trae y
- * cualquiera de la comunidad por su enlace. tweakcn no tiene un listado público
- * de la comunidad, así que su galería va dentro del diálogo, en un iframe: su
- * botón de compartir copia el enlace del tema (el iframe lleva
- * `clipboard-write`) y pegarlo en cualquier parte del diálogo lo muestra (el
- * iframe no dice qué tema está abierto: es de otro origen). Rust lo baja con
- * sus letras; aquí se ve, se instala y se usa.
+ * **More tweakcn themes**: the ones in the official catalog that the app does not ship yet, and any
+ * community one by its link. tweakcn has no public listing of the community, so its gallery goes
+ * inside the dialog, in an iframe: its share button copies the theme link (the iframe has
+ * `clipboard-write`) and pasting it anywhere in the dialog shows it (the iframe does not say which
+ * theme is open: it is from another origin). Rust downloads it with its fonts; here it is viewed,
+ * installed and used.
  */
 export function TweakcnThemes({
 	abierto: isOpen,
@@ -126,7 +125,7 @@ export function TweakcnThemes({
 		if (!isOpen) return;
 		setCatalog(null);
 		call("themes_catalog", {})
-			// Solo los que la app no trae de serie.
+			// Only the ones the app does not ship with.
 			.then((c) => setCatalog(c.filter((x) => !THEMES.some((s) => s.name === x.id))))
 			.catch(() => setCatalog([]));
 	}, [isOpen]);
@@ -147,8 +146,8 @@ export function TweakcnThemes({
 		}
 	};
 
-	// Pegar un enlace de tweakcn en cualquier parte del diálogo (fuera del campo,
-	// que lo hace en su `onPaste`) lo pone en el campo y lo enseña.
+	// Pasting a tweakcn link anywhere in the dialog (outside the field, which does it in its
+	// `onPaste`) puts it in the field and shows it.
 	const showThemeRef = useRef(showTheme);
 	useEffect(() => {
 		showThemeRef.current = showTheme;

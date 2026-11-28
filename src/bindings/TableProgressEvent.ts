@@ -2,10 +2,10 @@
 
 export type TableProgressEvent = { jobId: number, 
 /**
- * Qué deck se prepara (de `mazos`).
+ * Which deck is being prepared (of `decks`).
  */
 mazo: number, mazos: number, 
 /**
- * Cartas preparadas de ese deck.
+ * Cards prepared from that deck.
  */
 hechas: number, total: number, };

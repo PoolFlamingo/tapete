@@ -11,14 +11,14 @@ const COLOR: Record<string, string> = {
 };
 const NEUTRAL = "#cfc9c5";
 
-/** El fondo de un símbolo: su color o, si es híbrido (`W/U`), los dos a medias. */
+/** A symbol's background: its color or, if it is hybrid (`W/U`), both half and half. */
 function symbolBackground(symbol: string): string {
 	const colors = symbol.split("/").flatMap((p) => (COLOR[p] ? [COLOR[p]] : []));
 	if (colors.length === 2) return `linear-gradient(135deg, ${colors[0]} 50%, ${colors[1]} 50%)`;
 	return colors[0] ?? NEUTRAL;
 }
 
-/** Un símbolo de Scryfall sin las llaves (`T`, `2`, `W/U`…), a la medida del texto. */
+/** A Scryfall symbol without the braces (`T`, `2`, `W/U`…), sized to the text. */
 export function ManaSymbol({ simbolo: symbol }: { simbolo: string }) {
 	return (
 		<span
@@ -40,12 +40,12 @@ export function ManaSymbol({ simbolo: symbol }: { simbolo: string }) {
 	);
 }
 
-/** Un texto de reglas o un coste, con sus símbolos pintados. */
+/** A rules text or a cost, with its symbols painted. */
 export function TextWithSymbols({ texto: text }: { texto: string }) {
 	return (
 		<>
 			{splitSymbols(text).map((t, i) => (
-				// El mismo texto parte siempre igual: su posición es una clave estable.
+				// The same text always splits the same way: its position is a stable key.
 				<Fragment key={i}>{t.simbolo ? <ManaSymbol simbolo={t.texto} /> : t.texto}</Fragment>
 			))}
 		</>

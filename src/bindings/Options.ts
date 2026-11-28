@@ -4,19 +4,19 @@ import type { MulliganMode } from "./MulliganMode";
 
 export type Options = { vidaInicial: number, manoInicial: number, mulligan: MulliganMode, 
 /**
- * El primero en jugar no roba en su primer turno.
+ * The first to play does not draw on their first turn.
  */
 primeroNoRoba: boolean, ayudas: Assists, limiteVeneno: number, limiteComandante: number, 
 /**
- * Cualquiera mueve las cartas de cualquiera (como en una mesa de
- * verdad). De fábrica, cada uno lo suyo (Q-A1).
+ * Anyone moves anyone's cards (like at a real table). By default, each their own
+ * (Q-A1).
  */
 todosTocanTodo: boolean, 
 /**
- * En el campo solo se toca lo que uno controla: lo de otro, con
- * «Tomar el control» (queda en el registro) y, una vez suyo, es suyo
- * (también para su dueño). Cementerio, exilio y pila siguen abiertos.
- * Es lo que se usa en red; de fábrica, apagado (mesa local y solitario).
- * Las partidas guardadas de antes no lo traen: apagado.
+ * On the battlefield you only touch what you control: someone else's, with "Take
+ * control" (it goes into the log) and, once yours, it is yours (for its owner too).
+ * Graveyard, exile and stack remain open.
+ * It is what is used over the network; by default, off (local table and solo play).
+ * Games saved before do not carry it: off.
  */
 campoAjenoProtegido: boolean, };

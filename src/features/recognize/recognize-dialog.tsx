@@ -1,9 +1,8 @@
 /**
- * **Identificar por foto** (escritorio y galería): soltar o elegir fotos de
- * cartas reales; Rust encuentra la carta en cada una, la lee y propone la
- * impresión. En Buscar, cada una abre su ficha; desde «Añadir carta», entran
- * al deck con sus copias. En el móvil, «Escanear con la cámara» pasa al
- * escáner en vivo con la misma bandeja.
+ * **Identify by photo** (desktop and gallery): drop or choose photos of real cards; Rust finds the
+ * card in each one, reads it and proposes the printing. In Search, each one opens its details; from
+ * “Add card”, they go into the deck with their copies. On mobile, “Scan with the camera” switches
+ * to the live scanner with the same tray.
  */
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useState } from "react";
@@ -39,13 +38,13 @@ export function RecognizeDialog() {
 	);
 }
 
-/** El nombre de una ruta de fichero (en una URI de Android no hay uno que valga). */
+/** The name from a file path (an Android URI has none worth using). */
 export function nameFromPath(path: string): string | undefined {
 	if (path.startsWith("content://")) return undefined;
 	return path.split(/[\\/]/).pop() || undefined;
 }
 
-/** Elegir fotos con el diálogo del sistema (la galería en el móvil) y leerlas. */
+/** Choose photos with the system dialog (the gallery on mobile) and read them. */
 export async function choosePhotos(filterName: string): Promise<void> {
 	const paths = await openForImport({
 		multiple: true,
@@ -57,7 +56,10 @@ export async function choosePhotos(filterName: string): Promise<void> {
 		.leer(paths.map((path) => ({ ruta: path, nombre: nameFromPath(path) })));
 }
 
-/** Soltar fotos sobre el diálogo (solo escritorio): las lee y dice si hay algo encima. */
+/**
+ * Dropping photos onto the dialog (desktop only): reads them and says whether something is hovering
+ * over it.
+ */
 function useDropPhotos(mobile: boolean): boolean {
 	const [isOver, setIsOver] = useState(false);
 	useEffect(() => {
@@ -83,7 +85,7 @@ function useDropPhotos(mobile: boolean): boolean {
 				else f();
 			})
 			.catch(() => {
-				/* fuera de Tauri (tests) */
+				/* outside Tauri (tests) */
 			});
 		return () => {
 			alive = false;

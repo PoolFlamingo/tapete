@@ -4,7 +4,7 @@
  *
  * TypeScript singleton port — same module as ZodHub / base/web
  * (`/home/estigio/Projects/Nextjs/base/web/lib/SmoothScroll.ts`).
- * Wire via `SmoothScrollClient` + Apariencia → «Scroll suave».
+ * Wire via `SmoothScrollClient` + Appearance → «Smooth scroll».
  * NO Lenis: this animates native `scrollTop` on the overflowing ancestor.
  */
 
@@ -78,10 +78,10 @@ declare global {
 }
 
 /**
- * ¿Puede este elemento desplazarse más en la dirección de la rueda?
+ * Can this element scroll further in the wheel's direction?
  *
- * Pura, para poder probarla. `alto` es lo que se ve (`clientHeight`, o la
- * altura de la ventana si es la raíz del documento).
+ * Pure, so it can be tested. `alto` is what is visible (`clientHeight`, or the window's
+ * height if it is the document root).
  */
 export function canScrollY(
 	scrollTop: number,
@@ -479,15 +479,14 @@ export class SmoothScroll {
 
 		let overflowing = this.overflowingAncestor(target);
 
-		// 🛑 **Una lista con scroll propio que llega a su final pasa la rueda al
-		// siguiente scroll de arriba** (09/10/2026). La librería original elige el
-		// primer ancestro que desborda y se queda con él SIEMPRE: con una lista
-		// dentro de una página (el muro de Novedades, 4 entradas de alto, más alto
-		// que la ventana) la rueda se gastaba en la lista, que ya estaba al final,
-		// y la página no bajaba nunca: las últimas entradas quedaban inalcanzables
-		// con el ratón. El navegador, sin esto, sí encadena el scroll; aquí lo
-		// hacíamos nosotros al interceptar el evento.
-		// Solo en vertical y mientras la rueda sea sobre todo vertical.
+		// 🛑 **A list with its own scroll that reaches its end passes the wheel on to the next
+		// scroller above** (2026-10-09). The original library picks the first overflowing ancestor
+		// and ALWAYS sticks with it: with a list inside a page (the Novedades wall, 4 entries tall,
+		// taller than the window) the wheel was spent on the list, which was already at the end,
+		// and the page never went down: the last entries were unreachable with the mouse. The
+		// browser, without this, does chain the scroll; here we were doing it by intercepting the
+		// event.
+		// Only vertically and while the wheel is mostly vertical.
 		for (
 			let hops = 0;
 			overflowing &&
@@ -640,14 +639,12 @@ export class SmoothScroll {
 	}
 
 	private uniqueID(el: Element): number {
-		// 🛑 `=== undefined`, NO `||` (que es lo que había). `uniqueIDCounter`
-		// arranca en 0, así que el PRIMER elemento numerado recibe el id `0`, que
-		// es falsy: con `||` se le asignaba un id NUEVO en cada llamada, su
-		// entrada de caché no se encontraba jamás y `cacheX`/`cacheY` crecían sin
-		// tope mientras se hacía scroll. Salió al mirar el único error que dejaba
-		// `biome check` en el repo (`noAssignInExpressions`, 23/08/2026): la regla
-		// existe precisamente porque una asignación escondida dentro de una
-		// expresión no se lee, y aquí escondía un fallo real.
+		// 🛑 `=== undefined`, NOT `||` (which is what was there). `uniqueIDCounter` starts at 0, so
+		// the FIRST numbered element gets id `0`, which is falsy: with `||` it was assigned a NEW id
+		// on every call, its cache entry was never found and `cacheX`/`cacheY` grew without bound
+		// while scrolling. It surfaced when looking at the only error `biome check` left in the repo
+		// (`noAssignInExpressions`, 2026-08-23): the rule exists precisely because an assignment
+		// hidden inside an expression is not read, and here it hid a real bug.
 		if (el.uniqueID === undefined) {
 			el.uniqueID = this.uniqueIDCounter++;
 		}

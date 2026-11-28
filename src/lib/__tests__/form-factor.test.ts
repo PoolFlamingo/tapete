@@ -9,8 +9,8 @@ const base = {
 	forzado: null,
 };
 
-describe("tamanoPorAncho", () => {
-	it("corta en 640 y 1024", () => {
+describe("sizeForWidth", () => {
+	it("breaks at 640 and 1024", () => {
 		expect(sizeForWidth(412)).toBe("movil");
 		expect(sizeForWidth(639)).toBe("movil");
 		expect(sizeForWidth(640)).toBe("tableta");
@@ -20,21 +20,21 @@ describe("tamanoPorAncho", () => {
 	});
 });
 
-describe("formatoDe", () => {
-	it("un ordenador con ratón no es táctil", () => {
+describe("formFactorFor", () => {
+	it("a computer with a mouse is not touch", () => {
 		expect(formFactorFor(base)).toEqual({ tamano: "escritorio", tactil: false, horizontal: true });
 	});
 
-	it("Android es táctil aunque el puntero no se declare grueso", () => {
+	it("Android is touch even if the pointer is not declared coarse", () => {
 		const f = formFactorFor({ ...base, ancho: 412, alto: 915, plataforma: "android" });
 		expect(f).toEqual({ tamano: "movil", tactil: true, horizontal: false });
 	});
 
-	it("una pantalla táctil de escritorio sí lo es", () => {
+	it("a desktop touch screen is", () => {
 		expect(formFactorFor({ ...base, puntero_grueso: true }).tactil).toBe(true);
 	});
 
-	it("girar la tableta cambia horizontal y no el tamaño si el ancho sigue siendo de tableta", () => {
+	it("rotating the tablet changes landscape and not the size if the width is still tablet", () => {
 		const h = formFactorFor({ ...base, ancho: 1000, alto: 800, plataforma: "android" });
 		const v = formFactorFor({ ...base, ancho: 800, alto: 1000, plataforma: "android" });
 		expect(h.horizontal).toBe(true);
@@ -43,7 +43,7 @@ describe("formatoDe", () => {
 		expect(v.tamano).toBe("tableta");
 	});
 
-	it("la tableta de 1280 dp en horizontal sale como escritorio y en vertical como tableta", () => {
+	it("the 1280 dp tablet is desktop in landscape and tablet in portrait", () => {
 		expect(formFactorFor({ ...base, ancho: 1280, alto: 800, plataforma: "android" }).tamano).toBe(
 			"escritorio",
 		);
@@ -52,26 +52,26 @@ describe("formatoDe", () => {
 		);
 	});
 
-	it("un teléfono de lado (914 × 411 dp) es un móvil aunque mida más de 640 de ancho", () => {
+	it("a phone sideways (914 × 411 dp) is a phone even if wider than 640", () => {
 		const f = formFactorFor({ ...base, ancho: 914, alto: 411, plataforma: "android" });
 		expect(f).toEqual({ tamano: "movil", tactil: true, horizontal: true });
-		// Una tableta no: su lado corto pasa de 600.
+		// A tablet is not: its short side is over 600.
 		expect(formFactorFor({ ...base, ancho: 960, alto: 600, plataforma: "android" }).tamano).toBe(
 			"tableta",
 		);
-		// Y un ordenador con el ratón, por baja que sea la ventana, tampoco.
+		// Nor is a computer with a mouse, however short the window.
 		expect(formFactorFor({ ...base, ancho: 800, alto: 500 }).tamano).toBe("tableta");
 	});
 
-	it("forzar el formato manda sobre el ancho y activa lo táctil", () => {
+	it("forcing the form factor overrides the width and turns on touch", () => {
 		const f = formFactorFor({ ...base, forzado: "movil" });
 		expect(f.tamano).toBe("movil");
 		expect(f.tactil).toBe(true);
 	});
 });
 
-describe("formatoForzado", () => {
-	it("solo acepta movil y tableta", () => {
+describe("forcedFormFactor", () => {
+	it("only accepts movil and tableta", () => {
 		expect(forcedFormFactor("movil")).toBe("movil");
 		expect(forcedFormFactor("tableta")).toBe("tableta");
 		expect(forcedFormFactor("escritorio")).toBeNull();

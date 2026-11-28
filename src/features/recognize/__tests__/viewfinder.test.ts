@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { fitCorners, guideFrame } from "../viewfinder";
 
-describe("el visor del escáner", () => {
-	it("el marco guía es una carta centrada que cabe en la caja", () => {
+describe("the scanner viewfinder", () => {
+	it("the guide frame is a centered card that fits in the box", () => {
 		const g = guideFrame(400, 800);
 		expect(g.w / g.h).toBeCloseTo(63 / 88);
 		expect(g.w).toBeCloseTo(300);
 		expect(g.x).toBeCloseTo(50);
 		expect(g.y + g.h / 2).toBeCloseTo(400);
-		// De lado manda el alto.
+		// In landscape the height rules.
 		const l = guideFrame(800, 400);
 		expect(l.h).toBeCloseTo(300);
 		expect(l.x + l.w / 2).toBeCloseTo(400);
 	});
 
-	it("encaja el fotograma como la vista previa, recortando lo que sobra", () => {
-		// Un fotograma de 720 × 1280 en una pantalla de 400 × 800: escala 0,625,
-		// de 450 × 800, centrado (sobran 25 px por cada lado).
+	it("fits the frame like the preview, cropping what is left over", () => {
+		// A 720 × 1280 frame on a 400 × 800 screen: scale 0.625, 450 × 800, centered (25 px left over
+		// on each side).
 		const [a, b] = fitCorners(
 			[
 				{ x: 0, y: 0 },
@@ -32,7 +32,7 @@ describe("el visor del escáner", () => {
 		expect(b.y).toBeCloseTo(800);
 	});
 
-	it("resta dónde empieza la caja del visor", () => {
+	it("subtracts where the viewfinder box starts", () => {
 		const [p] = fitCorners(
 			[{ x: 0.5, y: 0.5 }],
 			100,

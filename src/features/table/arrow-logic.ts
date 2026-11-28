@@ -5,21 +5,21 @@ import type { Endpoint } from "@/bindings/Endpoint";
 import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
- * De quién es el extremo de una flecha: el jugador al que se apunta, o el que
- * controla la carta (una flecha a una criatura de otro va, en el fondo, a ese
- * jugador: es lo que dice de a quién se ataca).
+ * Who the end of an arrow belongs to: the targeted player, or whoever controls
+ * the card (an arrow to someone else's creature goes, in the end, to that
+ * player: it is what says who is being attacked).
  */
 export function endpointOwner(
 	e: Endpoint,
 	cards: Record<CardId, Pick<CardView, "controlador"> | undefined>,
 ): PlayerId | null {
 	if (e.tipo === "jugador") return e.id;
-	// El fantasma no es un jugador de la mesa.
+	// The ghost is not a player at the table.
 	if (e.tipo === "fantasma" || e.tipo === "otroFantasma") return null;
 	return cards[e.id]?.controlador ?? null;
 }
 
-/** Cuántas flechas de **ataque** (de cualquiera) apuntan a este jugador o a sus cartas. */
+/** How many **attack** arrows (from anyone) point at this player or their cards. */
 export function attackersOf(
 	arrows: readonly Arrow[],
 	cards: Record<CardId, Pick<CardView, "controlador"> | undefined>,
@@ -32,7 +32,7 @@ export function attackersOf(
 	return n;
 }
 
-/** Un id válido para un `<marker>` de SVG que sale de un color (cada color, su punta). */
+/** A valid id for an SVG `<marker>` derived from a color (each color, its own head). */
 export function arrowheadId(color: string): string {
 	return `punta-${color.replace(/[^a-zA-Z0-9]/g, "")}`;
 }
@@ -40,10 +40,11 @@ export function arrowheadId(color: string): string {
 type ScreenPoint = { x: number; y: number };
 
 /**
- * Dónde entra en el campo (`w`×`h`) una flecha que viene de fuera, hacia el
- * punto `hacia` (el centro de la otra mesa, en las coordenadas de este
- * tablero): el punto del borde en esa dirección desde el centro, a `margen`
- * del borde. Sin `hacia`, arriba en el centro (el rival imaginado).
+ * Where an arrow coming from outside enters the battlefield (`w`×`h`), towards
+ * the point `toward` (the center of the other table, in this board's
+ * coordinates): the point on the edge in that direction from the center,
+ * `margin` away from the edge. Without `toward`, top center (the imagined
+ * opponent).
  */
 export function entryFrom(
 	w: number,
@@ -59,7 +60,7 @@ export function entryFrom(
 	if (dx === 0 && dy === 0) return { x: cx, y: Math.min(30, h / 2) };
 	const mx = Math.max(0, cx - margin);
 	const my = Math.max(0, cy - margin);
-	// Lo que hay que estirar la dirección para tocar el borde más cercano.
+	// How much the direction has to be stretched to touch the nearest edge.
 	const k = Math.min(
 		dx === 0 ? Infinity : mx / Math.abs(dx),
 		dy === 0 ? Infinity : my / Math.abs(dy),

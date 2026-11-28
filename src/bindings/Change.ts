@@ -6,6 +6,6 @@ import type { SparringReaction } from "./SparringReaction";
 
 export type Change = { "tipo": "accion", accion: Action, azar?: number, } | { "tipo": "dados", tiradas: Array<Roll>, semillaAnimacion: number, } | { "tipo": "monedas", lanzamientos: Array<Array<boolean>>, hastaPerder: boolean, semillaAnimacion: number, } | { "tipo": "dadoPlanar", cara: PlanarFace, 
 /**
- * Lo que costó esta tirada (las anteriores del turno).
+ * What this roll cost (the previous ones this turn).
  */
 coste: number, semillaAnimacion: number, } | { "tipo": "restaurar", deshecho: number | null, } | { "tipo": "sparring", reaccion: SparringReaction, };

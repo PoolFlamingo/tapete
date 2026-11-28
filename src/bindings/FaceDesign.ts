@@ -6,8 +6,8 @@ import type { FaceTexts } from "./FaceTexts";
 
 export type FaceDesign = { art?: ArtRef, texts: ByLang<FaceTexts>, 
 /**
- * Estilo y ajustes propios de esta cara, distintos de los de la carta
- * (solo en las de dos caras impresas). Sin escribirse si no hay, por la
- * huella de los diseños de antes.
+ * Style and settings of this face, different from the card's
+ * (only on those with two printed faces). Not written if there are none, because of the
+ * fingerprint of earlier designs.
  */
 ajustes?: FaceSettings, };

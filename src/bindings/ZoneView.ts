@@ -4,10 +4,10 @@ import type { ZoneRef } from "./ZoneRef";
 
 export type ZoneView = { zona: ZoneRef, cuantas: number, 
 /**
- * Las cartas en orden, si el que mira ve la zona.
+ * The cards in order, if the viewer sees the zone.
  */
 cartas: Array<CardId> | null, 
 /**
- * En una zona oculta, las que conoce y su sitio.
+ * In a hidden zone, the ones they know and their place.
  */
 visibles: Array<[number, CardId]>, };

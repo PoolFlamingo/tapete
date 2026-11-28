@@ -2,23 +2,23 @@
 import type { PackStyle } from "./PackStyle";
 
 /**
- * Un pack de marcos disponible.
+ * An available frame pack.
  */
 export type PackInfo = { id: string, nombre: string, 
 /**
- * `false` para el de la casa (no se puede quitar).
+ * `false` for the house one (it cannot be removed).
  */
 importado: boolean, estilos: Array<string>, 
 /**
- * Los estilos propios del pack (los que no son de serie), para elegirlos.
+ * The pack's own styles (those that are not built in), for picking them.
  */
 estilosPropios: Array<PackStyle>, 
 /**
- * Estilo de serie que el pack no trae → el propio con el que se pinta
- * (`Pack::propio_para`), para que el selector enseñe el de verdad.
+ * Built-in style the pack does not bring → the own one it is painted with
+ * (`Pack::substitute_for`), so that the selector shows the real one.
  */
 sustitutos: { [key in string]: string }, 
 /**
- * De dónde salen sus imágenes, si lo dice.
+ * Where its images come from, if it says so.
  */
 origen: string | null, };

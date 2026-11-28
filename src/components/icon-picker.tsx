@@ -12,24 +12,23 @@ import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { useIcons } from "@/stores/icons-store";
 
-/** «Todas»: buscar por nombre en todas las colecciones. */
+/** “All”: search by name across all collections. */
 const ALL = "*";
-/** Iconos que se pintan de una vez (y cada «Más»). */
+/** Icons rendered at once (and per “More”). */
 const PAGE_SIZE = 240;
-/** La colección con la que se abre si no hay icono: la de los juegos. */
+/** The collection it opens with when there is no icon: the games one. */
 const DEFAULT_COLLECTION = "game-icons";
 
-// Lo que ya trajo Rust en esta sesión (Rust además lo guarda en disco).
+// What Rust already brought this session (Rust also saves it to disk).
 let collections: IconCollection[] | null = null;
 const names = new Map<string, string[]>();
 const searches = new Map<string, string[]>();
 
 /**
- * **Elegir cualquier icono de Iconify** (las más de 200 colecciones): una
- * colección o «Todas» (buscar por nombre en todas) y un filtro. Devuelve el id
- * entero (`game-icons:crown`) y Rust lo guarda para que se vea sin red
- * (`icons_choose`). Como el `IconPicker` de la web, pero los datos los pide
- * Rust: la vista no sale a internet.
+ * **Pick any Iconify icon** (more than 200 collections): a collection or “All” (search by
+ * name across all of them) and a filter. It returns the full id (`game-icons:crown`) and
+ * Rust saves it so it can be seen offline (`icons_choose`). Like the web's `IconPicker`,
+ * but Rust fetches the data: the view does not go out to the internet.
  */
 export function IconPicker({
 	valor: value,
@@ -71,7 +70,7 @@ export function IconPicker({
 		};
 	}, [isOpen]);
 
-	// Los ids de la colección (filtrados aquí) o de la búsqueda (en Rust).
+	// The ids of the collection (filtered here) or of the search (in Rust).
 	useEffect(() => {
 		if (!isOpen) return;
 		let live = true;

@@ -5,16 +5,15 @@ import { call } from "@/lib/ipc";
 import { THEMES } from "@/lib/themes";
 
 /**
- * **Los temas de tweakcn instalados** (`src-tauri/src/temas.rs`). Su CSS va en
- * un `<style>` propio y cada uno entra al final de `THEMES`. Los dos se
- * recuerdan también aquí (`RECUERDO_KEY`) para ponerlos antes de montar la
- * pantalla (`prepararTemasInstalados`, en `main.tsx`): el `ThemeProvider` solo
- * acepta el tema guardado si está en `THEMES`, y sin eso un tema instalado
- * arrancaría con los colores de serie hasta que contestase Rust.
+ * **The installed tweakcn themes** (`src-tauri/src/themes.rs`). Their CSS goes in a `<style>`
+ * of its own and each one is appended to the end of `THEMES`. Both are also remembered here
+ * (`CACHE_KEY`) to set them before mounting the screen (`prepareInstalledThemes`, in
+ * `main.tsx`): the `ThemeProvider` only accepts the saved theme if it is in `THEMES`, and
+ * without that an installed theme would start with the stock colours until Rust answered.
  */
 const CACHE_KEY = "proxybuilder.temasInstalados";
 const STYLE_ID = "temas-tweakcn";
-/** Lo que Rust pone en las URL de las letras en lugar de la raíz del protocolo. */
+/** What Rust puts in the font URLs instead of the protocol root. */
 const BASE = "{{PBIMG}}";
 
 export function isInstalledTheme(name: string): boolean {
@@ -50,25 +49,25 @@ function remember(themes: InstalledTheme[]) {
 		if (themes.length) localStorage.setItem(CACHE_KEY, JSON.stringify(themes));
 		else localStorage.removeItem(CACHE_KEY);
 	} catch {
-		// Sin almacenamiento: el tema llega igual en cuanto conteste Rust.
+		// Without storage: the theme arrives anyway as soon as Rust answers.
 	}
 }
 
-/** Pone los temas instalados de la última vez. Antes de montar la pantalla. */
+/** Sets the installed themes from last time. Before mounting the screen. */
 export function prepareInstalledThemes() {
 	try {
 		const raw = localStorage.getItem(CACHE_KEY);
 		if (raw) applyThemes(JSON.parse(raw) as InstalledTheme[]);
 	} catch {
-		// Recuerdo roto: se queda sin ellos hasta que conteste Rust.
+		// Broken memory: it goes without them until Rust answers.
 	}
 }
 
 type State = {
-	/** `null` hasta la primera respuesta de Rust. */
+	/** `null` until Rust's first answer. */
 	temas: InstalledTheme[] | null;
 	cargar: () => Promise<void>;
-	/** Rechaza con el error de Rust. */
+	/** Rejects with Rust's error. */
 	instalar: (id: string) => Promise<InstalledTheme>;
 	quitar: (id: string) => Promise<void>;
 };

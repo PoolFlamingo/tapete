@@ -10,11 +10,11 @@ import { useDownloadablePacks } from "./downloadable-packs";
 import { useOriginalFrames } from "./original-frames";
 
 /**
- * **Marcos que faltan.** Un deck que llega de otro equipo (o una colección)
- * puede pedir marcos que aquí no se han bajado (los «Original», Balatro):
- * sin ellos Rust pinta esas cartas con los de la casa. Este aviso lo dice y
- * los baja con un botón; al terminar, quien lista los packs los vuelve a pedir
- * (`version` de los dos stores) y las cartas se pintan con su marco.
+ * **Missing frames.** A deck coming from another device (or a collection) may ask for frames that
+ * have not been downloaded here (the “Original” ones, Balatro): without them Rust paints those
+ * cards with the house ones. This notice says so and downloads them with one button; when done,
+ * whoever lists the packs asks for them again (`version` of the two stores) and the cards are
+ * painted with their frame.
  */
 export function MissingPacksNotice({
 	deckId,

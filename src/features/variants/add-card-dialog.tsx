@@ -30,11 +30,10 @@ import { languageForRust, SearchFilters } from "./filters";
 import { useSuggestions } from "./suggestions";
 
 /**
- * «Añadir carta»: buscar en Scryfall (con su sintaxis o por nombre, con
- * autocompletado), elegir impresión y cantidad, y añadirla al final o en la
- * casilla desde la que se abrió. Con `cambiar` (el id de una carta del deck)
- * es «Cambiar carta»: la elegida sustituye a esa copia o a todas las de su
- * misma carta, y no se elige cantidad.
+ * “Add card”: search Scryfall (with its syntax or by name, with autocomplete), choose printing and
+ * quantity, and add it at the end or in the slot it was opened from. With `cambiar` (the id of a
+ * card in the deck) it is “Change card”: the chosen one replaces that copy or all those of the same
+ * card, and no quantity is chosen.
  */
 export function AddCardDialog() {
 	const dialog = useUi((s) => s.dialogo);
@@ -62,7 +61,7 @@ function Content({
 	const { tactil: isTouch } = useFormFactor();
 	const previous = change ? cardById(change) : undefined;
 	const previousScryfallId = previous ? scryfallIdOf(previous) : null;
-	// Las copias de la misma carta (con esta), para «cambiar todas».
+	// The copies of the same card (including this one), for “change all”.
 	const copies = useDeck((s) =>
 		previousScryfallId
 			? (s.deck?.cards.filter((c) => scryfallIdOf(c) === previousScryfallId).length ?? 0)
@@ -117,7 +116,7 @@ function Content({
 			const freshCards = Array.from({ length: Math.max(1, quantity) }, (_, i) =>
 				i === 0 ? base : { ...base, id: newId() },
 			);
-			// Un hueco en blanco se sustituye: la carta ocupa su posición.
+			// A blank slot is replaced: the card takes its position.
 			useDeck
 				.getState()
 				.setCartas((cs) => insertCards(hole ? removeEntries(cs, [hole]) : cs, freshCards, en));
@@ -133,9 +132,9 @@ function Content({
 	};
 
 	/**
-	 * Cambia la carta del deck por `c`: la copia (`todas`: también las demás
-	 * de su misma carta) se queda con su sitio, lo fijado, la marca y un
-	 * reverso propio; lo demás (retoques, diseño) era de la carta anterior.
+	 * Changes the deck's card to `c`: the copy (`all`: also the others of the same card) keeps its
+	 * place, pinned state, mark and own back; the rest (adjustments, design) belonged to the previous
+	 * card.
 	 */
 	const substitute = async (all: boolean, c: CardSummary | null = chosen) => {
 		if (!c || !previous) return;
@@ -283,7 +282,7 @@ function Content({
 					</>
 				) : (
 					<>
-						{/* En móvil el pie va apilado: «Copias» y su campo, en una fila. */}
+						{/* On mobile the footer is stacked: “Copies” and its field, in one row. */}
 						<div className="flex items-center justify-between gap-2 sm:contents">
 							<span className="text-xs">{t("Copies")}</span>
 							<NumberField

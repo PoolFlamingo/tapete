@@ -39,17 +39,17 @@ function makeDeck(name: string, proxies: boolean, conflict = false): ReviewedDec
 	};
 }
 
-describe("elegir qué recibir", () => {
+describe("choosing what to receive", () => {
 	const offer = [makeDeck("A", true), makeDeck("B", true, true), makeDeck("C", false)];
 
-	it("empieza con todo aceptado y los que ya existen sin resolver", () => {
+	it("starts with everything accepted and the existing ones unresolved", () => {
 		const e = initialChoices(offer);
 		expect(e.every((x) => x.eleccion === "conProxies" && x.resolucion === null)).toBe(true);
 		expect(unresolvedConflicts(offer, e)).toEqual([1]);
 		expect(canRespond(offer, e)).toBe(false);
 	});
 
-	it("se puede seguir al resolver o al decir que no a ese deck", () => {
+	it("you can go on after resolving or saying no to that deck", () => {
 		const e = initialChoices(offer);
 		e[1] = { eleccion: "conProxies", resolucion: "reemplazar" };
 		expect(canRespond(offer, e)).toBe(true);
@@ -58,7 +58,7 @@ describe("elegir qué recibir", () => {
 		expect(canRespond(offer, f)).toBe(true);
 	});
 
-	it("manda la resolución solo de los que existen y se aceptan", () => {
+	it("sends the resolution only of those that exist and are accepted", () => {
 		const e = initialChoices(offer);
 		e[0] = { eleccion: "soloOriginales", resolucion: "guardarLosDos" };
 		e[1] = { eleccion: "conProxies", resolucion: "guardarLosDos" };
@@ -72,7 +72,7 @@ describe("elegir qué recibir", () => {
 		expect(anythingLeft([{ eleccion: "no", resolucion: null }])).toBe(false);
 	});
 
-	it("dice qué decks de aquí se reemplazan", () => {
+	it("says which decks here are replaced", () => {
 		const e = initialChoices(offer);
 		expect(replacedDecks(offer, e)).toEqual([]);
 		e[1] = { eleccion: "conProxies", resolucion: "reemplazar" };
@@ -82,14 +82,14 @@ describe("elegir qué recibir", () => {
 		expect(replacedDecks(offer, e)).toEqual([]);
 	});
 
-	it("«solo originales» solo se ofrece si el deck trae proxies", () => {
+	it("“originals only” is offered only if the deck has proxies", () => {
 		expect(optionsFor(offer[0])).toEqual(["conProxies", "soloOriginales", "no"]);
 		expect(optionsFor(offer[2])).toEqual(["conProxies", "no"]);
 	});
 });
 
-describe("textos y cuentas", () => {
-	it("pesa en la unidad que toca", () => {
+describe("texts and figures", () => {
+	it("weighs in the right unit", () => {
 		expect(formatBytes(500)).toBe("500 B");
 		expect(formatBytes(340 * 1024)).toBe("340 KB");
 		expect(formatBytes(1.5 * 1024 * 1024, "en")).toBe("1.5 MB");
@@ -97,7 +97,7 @@ describe("textos y cuentas", () => {
 		expect(formatBytes(3 * 1024 * 1024 * 1024, "en")).toBe("3 GB");
 	});
 
-	it("agrupa el código de 8 cifras y la cuenta atrás no baja de cero", () => {
+	it("groups the 8-digit code and the countdown does not go below zero", () => {
 		expect(formatDigits("01234567")).toBe("0123 4567");
 		expect(formatDigits("12")).toBe("12");
 		expect(countdown(300_000, 0)).toBe("5:00");
@@ -105,7 +105,7 @@ describe("textos y cuentas", () => {
 		expect(countdown(1000, 5000)).toBe("0:00");
 	});
 
-	it("el porcentaje suma los decks hechos y lo que va del actual", () => {
+	it("the percentage adds the finished decks and the progress of the current one", () => {
 		expect(percent(null)).toBe(0);
 		const p = (doneCount: number, total: number, dh: number, dt: number) => ({
 			indice: 0,
@@ -120,7 +120,7 @@ describe("textos y cuentas", () => {
 		expect(percent(p(100, 100, 2, 2))).toBe(100);
 	});
 
-	it("sabe cuándo cerrar la pantalla cancelaría algo", () => {
+	it("knows when closing the screen would cancel something", () => {
 		const r = (phase: ReceiverState["fase"]) => ({ fase: phase }) as ReceiverState;
 		expect(isReceiverBusy(r("esperando"))).toBe(false);
 		expect(isReceiverBusy(r("oferta"))).toBe(true);
@@ -129,12 +129,12 @@ describe("textos y cuentas", () => {
 		expect(isSenderBusy(null)).toBe(false);
 	});
 
-	it("reconoce un código de deck pegado con espacios y saltos", () => {
+	it("recognizes a deck code pasted with spaces and line breaks", () => {
 		expect(looksLikeDeckCode("  PBD1-abc\n def")).toBe(true);
 		expect(looksLikeDeckCode("PB1-abc")).toBe(false);
 	});
 
-	it("un error con su motivo sale con su texto y, si no, con el general", () => {
+	it("an error with its reason shows its text and, otherwise, the general one", () => {
 		const t = (es: string) => es;
 		const general = () => "GENERAL";
 		expect(
@@ -145,9 +145,9 @@ describe("textos y cuentas", () => {
 	});
 });
 
-describe("pesoDe", () => {
+describe("packageSize", () => {
 	const info = { proxies: true, tamano: 500, tamanoOptimizado: 120, tamanoOriginales: 30 };
-	it("da lo que pesa en cada modo", () => {
+	it("gives what it weighs in each mode", () => {
 		expect(packageSize(info, "original")).toBe(500);
 		expect(packageSize(info, "optimizado")).toBe(120);
 		expect(packageSize(info, "sinProxies")).toBe(30);

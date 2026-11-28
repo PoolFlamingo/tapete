@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { isTextField, visibleHeight } from "./height";
 
 /**
- * Para la pantalla de Diseñar del móvil: el alto que se ve del contenedor
- * (`ref`, que ocupa el sitio y tiene su alto) y si se está escribiendo en un
- * campo. Con el teclado abierto el alto se recorta al viewport visual y el
- * campo enfocado se trae a la vista. Fuera del móvil no se usa (`activo`
- * falso) y no se escucha nada.
+ * For the mobile Design screen: the visible height of the container (`ref`, which takes the space
+ * and has its height) and whether a field is being typed into. With the keyboard open the height is
+ * cut down to the visual viewport and the focused field is brought into view. Not used outside
+ * mobile (`active` false) and nothing is listened to.
  */
 export function useVisibleHeight(active: boolean) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -27,14 +26,14 @@ export function useVisibleHeight(active: boolean) {
 				}),
 			);
 		};
-		// El campo enfocado se trae a la vista cuando el teclado acaba de salir.
+		// The focused field is brought into view once the keyboard has finished coming up.
 		const scrollToField = () => {
 			const a = document.activeElement;
 			if (a instanceof HTMLElement && el.contains(a) && isTextField(a)) {
 				a.scrollIntoView({ block: "center", behavior: "smooth" });
 			}
 		};
-		// Pasar de un campo a otro no debe encoger y estirar la carta.
+		// Moving from one field to another must not shrink and stretch the card.
 		let end: number | undefined;
 		const onFocusField = (e: FocusEvent) => {
 			window.clearTimeout(end);

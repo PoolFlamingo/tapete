@@ -7,8 +7,9 @@ import { call } from "@/lib/ipc";
 import { useFriends } from "@/stores/friends-store";
 
 /**
- * **Antes de nada, el consentimiento** (plan D0): la app no habla con el servidor de Tapete hasta
- * que la persona lee qué se manda y acepta. Sin aceptar, todo lo demás de la app sigue igual.
+ * **Consent before anything else** (plan D0): the app does not talk to the Tapete server until the
+ * person reads what is sent and accepts. Without accepting, everything else in the app stays the
+ * same.
  */
 export function Consent({ onError }: { onError: (e: unknown) => void }) {
 	const { t } = useLang();

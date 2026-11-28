@@ -5,19 +5,19 @@ import type { FooterReading } from "./FooterReading";
 
 export type CardIdentify = { 
 /**
- * Lo que se ha leído: los nombres del pie y luego el título (vacío sin OCR).
+ * What has been read: the footer names and then the title (empty without OCR).
  */
 lines: Array<string>, 
 /**
- * Cartas propuestas, la más probable primero.
+ * Proposed cards, the most likely first.
  */
 candidates: Array<CardSummary>, 
 /**
- * La propuesta (id de Scryfall), si alguna se parece lo bastante.
+ * The proposal (Scryfall id), if any is similar enough.
  */
 best: string | null, confidence: Confidence, 
 /**
- * La colección, el número y el idioma leídos en el pie (con OCR). El
- * idioma es el de la imagen: se guarda al vincular.
+ * The set, number and language read in the footer (with OCR). The
+ * language is the image's: it is saved on linking.
  */
 pie: FooterReading | null, };

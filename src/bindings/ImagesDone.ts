@@ -3,10 +3,10 @@ import type { AppError } from "./AppError";
 
 export type ImagesDone = { jobId: number, 
 /**
- * El deck con sus imágenes ya puestas.
+ * The deck with its images already in place.
  */
 bajadas: number, 
 /**
- * Las que no se pudieron bajar.
+ * Those that could not be downloaded.
  */
 fallidas: number, cancelado: boolean, error: AppError | null, };

@@ -10,33 +10,33 @@ import type { FooterOptions } from "./FooterOptions";
 import type { FrameOptions } from "./FrameOptions";
 
 /**
- * El diseño de una carta.
+ * The design of a card.
  */
 export type CardDesign = { version: number, status: DesignStatus, collection?: string, style: DesignStyle, 
 /**
- * Un estilo propio del pack de marcos (no uno de los de serie): su id en
- * el pack («tarot»). `style` es entonces el de serie del que hereda, al
- * que se cae si el pack no lo tiene. Sin `skip_serializing_if` cambiaría
- * la huella de todos los diseños de antes.
+ * A style of the frame pack's own (not one of the stock ones): its id in
+ * the pack ("tarot"). `style` is then the stock one it inherits from, which
+ * it falls back to if the pack does not have it. Without `skip_serializing_if` it would change
+ * the fingerprint of every earlier design.
  */
 estiloPack?: string, 
 /**
- * La variante elegida del estilo (`variantes` del pack). Como
- * `estilo_pack`, sin escribirse si no hay, por la huella.
+ * The chosen variant of the style (the pack's `variantes`). Like
+ * `pack_style`, not written if there is none, because of the fingerprint.
  */
 variantePack?: string, 
 /**
- * El marco propio de esta carta; `None` = el de la colección (y si no
- * hay, el de fábrica). Así, cambiar la colección cambia sus cartas.
+ * The own frame of this card; `None` = the collection's (and if there is
+ * none, the factory one). This way, changing the collection changes its cards.
  */
 frame?: FrameOptions, 
 /**
- * Una por cara o mitad (1 en las normales).
+ * One per face or half (1 on normal ones).
  */
 faces: Array<FaceDesign>, before: BeforeDesign, card: CardData, footer: FooterOptions, options: DesignOptions, emblem: EmblemChoice, 
 /**
- * La huella con la que se pintó la miniatura `front` de la carta. Si la
- * de ahora es otra (cambió la colección, una letra, el pack…), la
- * miniatura está desfasada y se rehace (`design_rerender`).
+ * The fingerprint the card's `front` thumbnail was painted with. If the
+ * current one is different (the collection, a font, the pack… changed), the
+ * thumbnail is stale and gets redone (`design_rerender`).
  */
 thumbKey?: string, };

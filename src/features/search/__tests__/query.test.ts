@@ -7,29 +7,29 @@ import {
 	splitSymbols,
 } from "../query";
 
-describe("hayCriterio y cuantosFiltros", () => {
-	it("sin texto ni filtros no hay nada que buscar", () => {
+describe("hasCriteria and countFilters", () => {
+	it("with no text or filters there is nothing to search for", () => {
 		expect(hasCriteria(F)).toBe(false);
 		expect(hasCriteria({ ...F, texto: "   " })).toBe(false);
 		expect(hasCriteria({ ...F, set: " " })).toBe(false);
 	});
 
-	it("vale un texto o cualquier filtro, pero no el orden", () => {
+	it("a text or any filter counts, but not the order", () => {
 		expect(hasCriteria({ ...F, texto: "bolt" })).toBe(true);
 		expect(hasCriteria({ ...F, colores: ["r"] })).toBe(true);
 		expect(hasCriteria({ ...F, coste: { comparador: "igual", valor: 0 } })).toBe(true);
 		expect(hasCriteria({ ...F, orden: "eur", descendente: true })).toBe(false);
 	});
 
-	it("cuenta cada filtro una vez", () => {
+	it("counts each filter once", () => {
 		expect(countFilters({ ...F, colores: ["r", "g"], rarezas: ["rare"], formato: "modern" })).toBe(
 			3,
 		);
 	});
 });
 
-describe("claveDeFiltros", () => {
-	it("escribir no cambia la clave; un filtro o el orden, sí", () => {
+describe("filtersKey", () => {
+	it("typing does not change the key; a filter or the order does", () => {
 		const base = filtersKey(F);
 		expect(filtersKey({ ...F, texto: "bolt", exacto: true })).toBe(base);
 		expect(filtersKey({ ...F, tipo: "land" })).not.toBe(base);
@@ -37,8 +37,8 @@ describe("claveDeFiltros", () => {
 	});
 });
 
-describe("partirSimbolos", () => {
-	it("separa las letras de los símbolos", () => {
+describe("splitSymbols", () => {
+	it("separates letters from symbols", () => {
 		expect(splitSymbols("{T}: Add {W/U}.")).toEqual([
 			{ simbolo: true, texto: "T" },
 			{ simbolo: false, texto: ": Add " },
@@ -47,7 +47,7 @@ describe("partirSimbolos", () => {
 		]);
 	});
 
-	it("un texto sin símbolos o vacío", () => {
+	it("a text without symbols, or empty", () => {
 		expect(splitSymbols("Vuela")).toEqual([{ simbolo: false, texto: "Vuela" }]);
 		expect(splitSymbols("")).toEqual([]);
 	});

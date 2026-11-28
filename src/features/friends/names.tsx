@@ -16,16 +16,16 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { call } from "@/lib/ipc";
 import { useFriends } from "@/stores/friends-store";
 
-/** Lo más largo de un nombre (Rust corta igual: `MAX_ALIAS`, `MAX_APODO`). */
+/** The longest a name can be (Rust cuts the same: `MAX_ALIAS`, `MAX_NICKNAME`). */
 const MAX_NAME = 32;
 
-/** Lo más larga que puede ser una nota (Rust corta igual: `MAX_NOTA`). */
+/** The longest a note can be (Rust cuts the same: `MAX_NOTE_LENGTH`). */
 const MAX_NOTE = 500;
 
 /**
- * **Nombre y nota de un amigo**, solo para mí (`friends_personal`): el nombre con el que lo veo y
- * una nota, como la de los amigos del LoL. Él no los ve y el servidor no los sabe. Vacío quita
- * cada uno (sin nombre vuelve a salir el suyo).
+ * **A friend's name and note**, only for me (`friends_personal`): the name I see them with and a
+ * note, like the ones for LoL friends. They do not see them and the server does not know them.
+ * Empty removes each one (without a name, theirs shows again).
  */
 export function NameAndNote({
 	amigo: friend,
@@ -105,9 +105,9 @@ export function NameAndNote({
 }
 
 /**
- * **Mi nombre**: con el que me ven mis amigos y los equipos cerca al pasar decks (el mismo,
- * `transfer_name`). Vacío vuelve al del sistema. Al cambiarlo, el servidor se lo cuenta a mis
- * amigos al momento.
+ * **My name**: what my friends and nearby devices see me as when transferring decks (the same one,
+ * `transfer_name`). Empty goes back to the system one. When it changes, the server tells my friends
+ * at once.
  */
 export function YourName({ onError }: { onError: (e: unknown) => void }) {
 	const { t } = useLang();

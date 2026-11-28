@@ -3,12 +3,11 @@ import type { View } from "@/stores/ui-store";
 import type { BaseStep } from "./logic";
 
 /**
- * Un paso del tutorial: la zona que se resalta (el elemento con ese
- * `data-tutorial`) y lo que se cuenta de ella. Sin `ancla`, o si la zona no
- * está en pantalla (Diseñar sin una carta elegida, o una zona que en móvil
- * está en otra pestaña), la tarjeta sale en el centro. Con `tactil` (ver
- * `PasoBase`) el paso cuenta lo mismo sin clic derecho, teclas ni ratón
- * encima cuando se toca con el dedo.
+ * A tutorial step: the zone that is highlighted (the element with that `data-tutorial`) and what is
+ * told about it. Without `ancla`, or if the zone is not on screen (Design without a chosen card, or
+ * a zone that on mobile is on another tab), the card comes out in the center. With `tactil` (see
+ * `BaseStep`) the step says the same without right click, keys or mouse hover when touching with a
+ * finger.
  */
 export type Step = BaseStep;
 

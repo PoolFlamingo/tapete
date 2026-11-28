@@ -5,25 +5,25 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { TableOriginal } from "@/bindings/TableOriginal";
 
 /**
- * **Originales en mi idioma** (E9) en pantalla: de qué jugadores se ven las
- * cartas con la impresión de Scryfall en el idioma de la interfaz en vez de
- * sus proxies, y las caras que Rust ya resolvió para cada carta. Es solo de
- * esta pantalla (no se manda a nadie) y se olvida al cerrar la mesa.
+ * **Originals in my language** (E9) on screen: which players' cards are shown with the
+ * Scryfall printing in the interface language instead of their proxies, and the faces Rust
+ * already resolved for each card. It is only for this screen (not sent to anyone) and is
+ * forgotten when the table closes.
  */
 type OriginalsStore = {
-	/** Los jugadores cuyas cartas se ven así. */
+	/** The players whose cards are shown this way. */
 	modos: Record<number, true>;
-	/** Las impresiones de Scryfall de las cartas sin su imagen propia (una repetición
-	 *  que la guardó sin ella): se ven con su original, sea de quien sea. */
+	/** The Scryfall printings of cards without their own image (a replay that saved it without it):
+	 *  they are shown with their original, whoever they belong to. */
 	sinImagen: Record<string, true>;
-	/** Las caras en mi idioma de cada impresión de Scryfall (vacío: no hay otra). */
+	/** The faces in my language for each Scryfall printing (empty: there is no other). */
 	caras: Record<string, ImageRef[]>;
-	/** El idioma (de cartas) de `caras`; si cambia la interfaz, se rehace. */
+	/** The (card) language of `caras`; if the interface changes, it is redone. */
 	idioma: string | null;
 	activar: (player: PlayerId, enabled: boolean) => void;
 	recibir: (o: TableOriginal) => void;
 	ponerSinImagen: (ids: string[]) => void;
-	/** Tira lo resuelto (otro idioma). */
+	/** Discards what was resolved (another language). */
 	olvidarCaras: (language: string) => void;
 	limpiar: () => void;
 };
@@ -45,7 +45,7 @@ export const useOriginals = create<OriginalsStore>((set, get) => ({
 	limpiar: () => set({ modos: {}, sinImagen: {}, caras: {}, idioma: null }),
 }));
 
-/** Si esta carta se ve con su original: por el modo de su dueño o porque no tiene su imagen. */
+/** Whether this card is shown with its original: because of its owner's mode or because it lacks its image. */
 export function wantsOriginal(
 	c: CardView,
 	o: Pick<OriginalsStore, "modos" | "sinImagen">,
@@ -55,9 +55,9 @@ export function wantsOriginal(
 }
 
 /**
- * La carta tal como se ve con el modo de su dueño (o sin su imagen propia):
- * si es de Scryfall y ya se resolvió su impresión en mi idioma, esas caras
- * (las que falten, las que ya tenía). Si no hay nada que cambiar, la misma carta.
+ * The card as shown with its owner's mode (or without its own image): if it is from Scryfall
+ * and its printing in my language has already been resolved, those faces (missing ones, the
+ * ones it already had). If there is nothing to change, the same card.
  */
 export function withOriginals(
 	c: CardView,

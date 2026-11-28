@@ -12,26 +12,25 @@ import type { Quality } from "./Quality";
 import type { RowOffsets } from "./RowOffsets";
 
 /**
- * Todo lo que decide cómo sale el papel.
+ * Everything that decides how the paper comes out.
  */
 export type PrintSettings = { paper: PaperFormat, landscape: boolean, cardSize: CardSize, minMarginMm: number, gapMm: number, bleedMm: number, bleedOnBacks: boolean, bleedMode: BleedMode, 
 /**
- * Pintar del color del borde las esquinas redondeadas (transparentes o
- * claras) de las imágenes. Apagado de fábrica (Pablo, 13/10/2026): las
- * esquinas transparentes salen del color del papel.
+ * Paint the rounded corners (transparent or light) of the images in the border color.
+ * Off by default (Pablo, 2026-10-13): transparent corners come out in the paper color.
  */
 fillCorners: boolean, cutGuides: CutGuides, edgeDarkening: EdgeDarkening, duplex: Duplex, interleaveDfc: boolean, dfcFilter: DfcFilter, quality: Quality, encoding: Encoding, rowOffsets: RowOffsets, 
 /**
- * Partir el PDF cada N hojas (`None` = un solo fichero).
+ * Split the PDF every N sheets (`None` = a single file).
  */
 splitEvery: number | null, 
 /**
- * En qué idioma salen las cartas diseñadas (inglés de fábrica, como la
- * app; los decks guardados sin este campo siguen en español).
+ * In which language designed cards come out (English by default, like the app; decks
+ * saved without this field stay in Spanish).
  */
 designLang: DesignLang, 
 /**
- * Las cartas grandes (planos, planes, Vanguard) llevan en dúplex el
- * reverso del deck; si no, el dorso va en blanco (sus reversos son otros).
+ * In duplex, large cards (planes, schemes, Vanguard) get the deck's back; if not, the
+ * back is blank (their backs are different).
  */
 bigCardsBack: boolean, };

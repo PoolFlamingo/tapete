@@ -1,8 +1,7 @@
 /**
- * La bandeja de «Identificar por foto»: una fila por foto (o por carta que
- * reconoce el escáner) con la foto enderezada, la impresión propuesta al lado
- * para compararlas, cómo se supo, un selector para corregirla y, en el modo
- * deck, las copias. La comparten el diálogo y el escáner en vivo.
+ * The “Identify by photo” tray: one row per photo (or per card the scanner recognizes) with the
+ * straightened photo, the proposed printing next to it to compare them, how it was found out, a
+ * selector to correct it and, in deck mode, the copies. Shared by the dialog and the live scanner.
  */
 import type { CardSummary } from "@/bindings/CardSummary";
 import { NumberField, SelectField, type SelectOption } from "@/components/fields";
@@ -16,7 +15,7 @@ import { useRecognize } from "@/stores/recognize-store";
 import { useSearch } from "@/stores/search-store";
 import { chosenCard, itemOptions, type RecognizedItem } from "./logic";
 
-/** Cuántas impresiones se ofrecen en el selector (las más parecidas primero). */
+/** How many printings are offered in the selector (the most similar ones first). */
 const MAX_OPTIONS = 40;
 
 function cardLabel(c: CardSummary): string {

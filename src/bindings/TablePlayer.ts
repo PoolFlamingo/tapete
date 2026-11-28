@@ -2,18 +2,18 @@
 import type { TeamId } from "./TeamId";
 
 /**
- * Un jugador de la partida que se empieza.
+ * A player of the game being started.
  */
 export type TablePlayer = { deckId: string, nombre: string, 
 /**
- * Color CSS.
+ * CSS color.
  */
 color: string, 
 /**
- * La lista para jugar del deck (su id), si se juega solo una parte.
+ * The deck's game list (its id), if only a part is played.
  */
 lista?: string, 
 /**
- * Su equipo (de los de `ConfigMesa.equipos`), si se juega por equipos.
+ * Their team (from those in `TableConfig.teams`), if playing in teams.
  */
 equipo?: TeamId, };

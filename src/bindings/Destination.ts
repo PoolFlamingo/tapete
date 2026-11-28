@@ -4,11 +4,11 @@ import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
 
 /**
- * A dónde va una carta al moverla.
+ * Where a card goes when moved.
  */
 export type Destination = { zona: DestinationZone, 
 /**
- * De quién es la zona. Solo cuenta en el campo (el nuevo
- * controlador); el resto de zonas son siempre las del dueño.
+ * Whose zone it is. It only matters on the battlefield (the new controller); the other
+ * zones are always the owner's.
  */
 jugador: PlayerId | null, sitio: Position, };

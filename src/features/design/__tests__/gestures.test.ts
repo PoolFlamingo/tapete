@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createGestures, gestureChange } from "../gestures";
 
-describe("crearGestos", () => {
-	it("con un dedo solo arrastra, sin pellizco", () => {
+describe("createGestures", () => {
+	it("with one finger it only drags, no pinch", () => {
 		const g = createGestures();
 		g.bajar(1, 100, 100);
 		g.mover(1, 110, 95);
@@ -11,7 +11,7 @@ describe("crearGestos", () => {
 		expect(g.cantidad()).toBe(1);
 	});
 
-	it("varios movimientos entre dos tomas se juntan en uno", () => {
+	it("several movements between two reads are merged into one", () => {
 		const g = createGestures();
 		g.bajar(1, 0, 0);
 		g.mover(1, 4, 0);
@@ -19,12 +19,12 @@ describe("crearGestos", () => {
 		expect(g.tomar()).toEqual({ dx: 10, dy: 3, escala: 1 });
 	});
 
-	it("con dos dedos separándose, escala > 1 y el centro no se mueve", () => {
+	it("with two fingers moving apart, scale > 1 and the center does not move", () => {
 		const g = createGestures();
 		g.bajar(1, 90, 100);
 		g.bajar(2, 110, 100);
-		// Cada dedo se aleja 10 px: de 20 a 40 de distancia. Llegan como dos
-		// movimientos, pero se cuentan juntos.
+		// Each finger moves 10 px away: from 20 to 40 apart. They arrive as two movements, but are
+		// counted together.
 		g.mover(1, 80, 100);
 		g.mover(2, 120, 100);
 		const r = g.tomar();
@@ -33,7 +33,7 @@ describe("crearGestos", () => {
 		expect(r?.dy).toBeCloseTo(0);
 	});
 
-	it("juntar los dedos da una escala menor que 1", () => {
+	it("pinching the fingers together gives a scale below 1", () => {
 		const g = createGestures();
 		g.bajar(1, 50, 50);
 		g.bajar(2, 150, 50);
@@ -41,28 +41,28 @@ describe("crearGestos", () => {
 		expect(g.tomar()?.escala).toBeCloseTo(50 / 100);
 	});
 
-	it("al bajar el segundo dedo no hay salto: se mide de nuevo", () => {
+	it("when the second finger goes down there is no jump: it measures again", () => {
 		const g = createGestures();
 		g.bajar(1, 100, 100);
 		g.mover(1, 120, 100);
 		g.tomar();
 		g.bajar(2, 220, 100);
-		// Nada se ha movido desde que bajó el segundo.
+		// Nothing has moved since the second one went down.
 		expect(g.tomar()).toEqual({ dx: 0, dy: 0, escala: 1 });
 	});
 
-	it("al levantar un dedo, el que queda sigue sin salto", () => {
+	it("when one finger is lifted, the remaining one carries on without a jump", () => {
 		const g = createGestures();
 		g.bajar(1, 100, 100);
 		g.bajar(2, 200, 100);
 		g.subir(1);
 		expect(g.cantidad()).toBe(1);
-		// El centro pasó de 150 a 200, pero eso no cuenta como arrastre.
+		// The center went from 150 to 200, but that does not count as a drag.
 		g.mover(2, 205, 100);
 		expect(g.tomar()).toEqual({ dx: 5, dy: 0, escala: 1 });
 	});
 
-	it("un dedo desconocido no hace nada", () => {
+	it("an unknown finger does nothing", () => {
 		const g = createGestures();
 		g.mover(7, 1, 1);
 		expect(g.tomar()).toBeNull();
@@ -73,7 +73,7 @@ describe("crearGestos", () => {
 		expect(g.cantidad()).toBe(0);
 	});
 
-	it("un tercer dedo no mueve nada", () => {
+	it("a third finger moves nothing", () => {
 		const g = createGestures();
 		g.bajar(1, 100, 100);
 		g.bajar(2, 200, 100);
@@ -83,20 +83,20 @@ describe("crearGestos", () => {
 	});
 });
 
-describe("cambioDeGesto", () => {
-	it("el arrastre va en fracciones de la carta", () => {
+describe("gestureChange", () => {
+	it("the drag is in fractions of the card", () => {
 		const c = gestureChange({ dx: 20, dy: -44, escala: 1 }, { w: 200, h: 440 }, 1.5);
 		expect(c).toEqual({ dx: 0.1, dy: -0.1 });
 	});
 
-	it("el pellizco suma al zoom en proporción al de ahora", () => {
+	it("the pinch adds to the zoom in proportion to the current one", () => {
 		const c = gestureChange({ dx: 0, dy: 0, escala: 1.2 }, { w: 200, h: 300 }, 2);
 		expect(c.zoom).toBeCloseTo(0.4);
 		const d = gestureChange({ dx: 0, dy: 0, escala: 0.5 }, { w: 200, h: 300 }, 2);
 		expect(d.zoom).toBeCloseTo(-1);
 	});
 
-	it("un marco de tamaño cero no divide por cero", () => {
+	it("a zero-size frame does not divide by zero", () => {
 		const c = gestureChange({ dx: 3, dy: 3, escala: 1 }, { w: 0, h: 0 }, 1);
 		expect(Number.isFinite(c.dx)).toBe(true);
 	});

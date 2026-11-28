@@ -4,9 +4,8 @@ import type { TeamMode } from "./TeamMode";
 
 export type Variants = { equipos: TeamMode, archenemy: PlayerId | null, planechase: boolean, 
 /**
- * Con equipos, cada uno ve la mano de sus compañeros salvo que esto esté
- * encendido (la mano de un compañero es tan privada como la de un
- * rival). Apagado de fábrica: al ser un campo nuevo, las partidas
- * guardadas antes siguen como eran para los equipos (que se ven).
+ * With teams, each one sees their teammates' hand unless this is on (a teammate's
+ * hand is as private as an opponent's). Off by default: being a new field, games saved
+ * before stay as they were for teams (they see each other).
  */
 manoPrivadaEnEquipo: boolean, };

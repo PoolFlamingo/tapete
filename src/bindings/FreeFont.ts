@@ -2,14 +2,14 @@
 import type { FontUse } from "./FontUse";
 
 /**
- * Una letra del catálogo y si ya está.
+ * A font of the catalog and whether it is already there.
  */
 export type FreeFont = { id: string, 
 /**
- * El nombre de familia con el que se elige en colecciones y packs.
+ * The family name it is picked by in collections and packs.
  */
 familia: string, uso: FontUse, 
 /**
- * Trae cursiva (para el texto de recordatorio y el de ambientación).
+ * It brings an italic (for reminder text and flavor text).
  */
 cursiva: boolean, descargada: boolean, bytes: number, };

@@ -5,20 +5,20 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { PlayerLink } from "@/bindings/PlayerLink";
 import type { RoomMember } from "@/bindings/RoomMember";
 
-/** Cómo va la conexión con la partida en red (para el aviso de la mesa). */
+/** How the connection to the online game is doing (for the table notice). */
 export type ConnectionState = "conectada" | "reconectando" | "buscando" | "perdida";
 
-/** Cómo va la mayoría del anfitrión de código directo (Fase K). */
+/** How the direct-code host's majority is doing (Phase K). */
 export type NetMajority = { activa: boolean; conectados: number; total: number };
 
-/** Un jugador que falta de la partida: desde hace `haceMs` cuando se supo, en `visto` (reloj de aquí). */
+/** A player missing from the game: for `haceMs` when it was learnt, at `visto` (local clock). */
 export type SeenAbsentee = AbsentPlayer & { visto: number };
 
 /**
- * **La partida en red** en pantalla: el papel de esta app, el código para
- * invitar (el anfitrión), quién hay en la sala y cómo va la conexión. Lo
- * llena `features/mesa/red/conexion-red.ts` con lo que dice Rust
- * (`net_state` y los avisos `red://aviso`).
+ * **The online game** on screen: this app's role, the code to invite (the host), who is in the
+ * room and how the connection is doing. It is filled by
+ * `features/table/net/net-connection.ts` with what Rust says (`net_state` and the `red://aviso`
+ * notices).
  */
 type NetStore = {
 	papel: NetRole | null;
@@ -26,25 +26,25 @@ type NetStore = {
 	sala: RoomMember[];
 	empezada: boolean;
 	conexion: ConnectionState;
-	/** El intento de reconexión en curso (1–5). */
+	/** The reconnection attempt in progress (1–5). */
 	intento: number;
 	/**
-	 * Lo que hay que sumar a la hora de aquí (`Date.now()`) para tener la del
-	 * anfitrión (E10): el temporizador del turno cuenta desde la suya.
+	 * What must be added to the local time (`Date.now()`) to get the host's (E10): the turn timer
+	 * counts from theirs.
 	 */
 	desfaseMs: number;
-	/** Cómo va el enlace de cada jugador con el anfitrión (RTT y camino). */
+	/** How each player's link with the host is doing (RTT and path). */
 	enlaces: PlayerLink[];
-	/** Los jugadores que no están conectados con el anfitrión (G8). */
+	/** The players not connected to the host (G8). */
 	ausentes: SeenAbsentee[];
-	/** Con quién se prueba mientras se busca otro anfitrión (Fase K). */
+	/** Who is being tried while looking for another host (Phase K). */
 	candidato: PlayerId | null;
-	/** Si esta app es el anfitrión: cuántos hay conectados y si se juega. */
+	/** If this app is the host: how many are connected and whether play is possible. */
 	mayoria: NetMajority | null;
 	/**
-	 * Hasta cuándo (`Date.now()`) cuenta como «volviendo» la app tras volver de
-	 * segundo plano: una conexión que se cortó mientras dormía se enseña como
-	 * «reconectando», no como un error (0: no se vuelve).
+	 * Until when (`Date.now()`) the app counts as «coming back» after returning from the
+	 * background: a connection that dropped while asleep is shown as «reconnecting», not as an
+	 * error (0: not coming back).
 	 */
 	volviendoHasta: number;
 	poner: (changes: Partial<Omit<NetStore, "poner" | "olvidar">>) => void;

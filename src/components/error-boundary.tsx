@@ -4,9 +4,9 @@ import { standaloneTranslation as t } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 
 /**
- * Red de seguridad de la interfaz: sin esto, un error de render deja la
- * ventana **en blanco** y nadie sabe si ha perdido su deck. Aquí se dice qué
- * ha pasado y se ofrece volver. Nunca sustituye a arreglar la causa.
+ * The interface's safety net: without this, a render error leaves the window **blank** and
+ * nobody knows whether they have lost their deck. Here it says what happened and offers to
+ * go back. It never replaces fixing the cause.
  */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
 	state: { error: Error | null } = { error: null };
@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 	}
 
 	componentDidCatch(error: Error, info: unknown) {
-		console.error("Tapete — error de interfaz:", error, info);
+		console.error("Tapete — interface error:", error, info);
 	}
 
 	render() {

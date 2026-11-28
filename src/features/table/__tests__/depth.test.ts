@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { approach, INTENSITIES_3D, PRESETS_3D, tiltFor } from "../depth";
 
-describe("efecto 3D de la carta arrastrada", () => {
-	it("quieta no se inclina", () => {
+describe("3D effect of the dragged card", () => {
+	it("standing still it does not tilt", () => {
 		expect(tiltFor(0, 0)).toEqual({ rx: 0, ry: 0 });
 	});
 
-	it("se inclina hacia donde se mueve, con el tope del preset", () => {
+	it("tilts towards where it moves, up to the preset's cap", () => {
 		const right = tiltFor(500, 0);
 		expect(right.ry).toBeGreaterThan(0);
 		expect(right.rx).toBe(0);
@@ -18,7 +18,7 @@ describe("efecto 3D de la carta arrastrada", () => {
 		}
 	});
 
-	it("cada nivel se nota más que el anterior", () => {
+	it("each level is more noticeable than the previous one", () => {
 		for (let k = 1; k < INTENSITIES_3D.length; k++) {
 			const before = PRESETS_3D[INTENSITIES_3D[k - 1] ?? "media"];
 			const now = PRESETS_3D[INTENSITIES_3D[k] ?? "media"];
@@ -31,7 +31,7 @@ describe("efecto 3D de la carta arrastrada", () => {
 		}
 	});
 
-	it("el muelle llega a su objetivo y se queda", () => {
+	it("the spring reaches its target and stays there", () => {
 		let v = 0;
 		for (let i = 0; i < 100; i++) v = approach(v, 10);
 		expect(v).toBe(10);

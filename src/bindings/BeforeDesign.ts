@@ -5,6 +5,6 @@ import type { CardSource } from "./CardSource";
 import type { FaceImage } from "./FaceImage";
 
 /**
- * Cómo se restaura la carta al quitar el diseño.
+ * How the card is restored when the design is removed.
  */
 export type BeforeDesign = { source: CardSource, front?: FaceImage, back: BackSpec, edits: CardEdits, };

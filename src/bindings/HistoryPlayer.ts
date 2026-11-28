@@ -2,27 +2,26 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Quién jugó cada asiento y cómo acabó.
+ * Who played each seat and how they ended up.
  */
 export type HistoryPlayer = { jugador: PlayerId, nombre: string, color: string, 
 /**
- * El deck de la biblioteca (vacío si no se sabe: un invitado en red).
+ * The library deck (empty if unknown: a guest online).
  */
 deckId: string, 
 /**
- * Cómo se llamaba el deck entonces.
+ * What the deck was called then.
  */
 deck: string, 
 /**
- * La lista para jugar que se llevó (su id; vacío si fue el deck entero).
+ * The game list that was used (its id; empty if it was the whole deck).
  */
 listaId: string, 
 /**
- * Cómo se llamaba la lista entonces (vacío si fue el deck entero).
+ * What the list was called then (empty if it was the whole deck).
  */
 lista: string, 
 /**
- * Cuántas cartas tenía la lista, comandantes incluidos (0 si fue el deck
- * entero).
+ * How many cards the list had, commanders included (0 if it was the whole deck).
  */
 cartasLista: number, puesto: number, };

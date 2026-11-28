@@ -2,6 +2,6 @@
 import type { FaceRules } from "./FaceRules";
 
 /**
- * El texto de reglas de una carta de la mesa («Inspeccionar»).
+ * The rules text of a card on the table ("Inspect").
  */
 export type CardRules = { nombre: string, caras: Array<FaceRules>, };

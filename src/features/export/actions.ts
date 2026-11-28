@@ -24,13 +24,12 @@ const PHASES: Record<ExportPhase, string> = {
 	write: markForTranslation("Writing the PDF…"),
 };
 
-/** Por encima de esto se avisa antes de exportar. */
+/** Above this, there is a warning before exporting. */
 export const WARNING_BYTES = 500 * 1024 * 1024;
 
 /**
- * ¿Se avisa antes de exportar? Si pesa mucho o si el equipo no tiene memoria
- * libre para componerlo (`export_estimate` la mira: en un móvil con poca RAM el
- * sistema cierra la app).
+ * Is there a warning before exporting? If it is very heavy or if the device has no free memory to
+ * compose it (`export_estimate` checks it: on a phone with little RAM the system closes the app).
  */
 export function needsWarning(e: Pick<ExportEstimate, "bytes" | "lowMemory">): boolean {
 	return e.bytes > WARNING_BYTES || e.lowMemory;
@@ -41,8 +40,8 @@ export function megabytes(b: number) {
 }
 
 /**
- * Un nombre de fichero sin caracteres que los sistemas no admiten. El de
- * fábrica («Untitled deck») sale en el idioma de ahora, como en pantalla.
+ * A file name without characters that systems do not allow. The factory one (“Untitled deck”) comes
+ * out in the current language, as on screen.
  */
 export function safeName(name: string, ext: string) {
 	const base =
@@ -53,8 +52,8 @@ export function safeName(name: string, ext: string) {
 }
 
 /**
- * ¿Saldrá el PDF en varios ficheros (se parte cada N hojas)? En Android no se
- * puede escribir un fichero junto a otro, y los trozos van en un ZIP.
+ * Will the PDF come out in several files (it is split every N sheets)? On Android a file cannot be
+ * written next to another one, and the pieces go in a ZIP.
  */
 export async function willBeSplit(deck: Deck): Promise<boolean> {
 	try {
@@ -64,7 +63,7 @@ export async function willBeSplit(deck: Deck): Promise<boolean> {
 	}
 }
 
-/** Pide dónde guardar el PDF. `null` si se cancela. */
+/** Asks where to save the PDF. `null` if cancelled. */
 export async function askDestination(t: T): Promise<string | null> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return null;
@@ -80,21 +79,20 @@ export async function askDestination(t: T): Promise<string | null> {
 	);
 }
 
-/** Qué hacer además de exportar. */
+/** What to do besides exporting. */
 export interface ExportOptions {
 	/**
-	 * Es un camino de la caché (`file_temp`) para compartir, no para
-	 * guardar: no se saca el aviso de «guardado» y se abre el selector de apps.
+	 * It is a cache path (`file_temp`) for sharing, not for saving: the “saved” notice is not shown
+	 * and the app picker opens.
 	 */
 	compartir?: boolean;
-	/** Los trozos van en un ZIP aunque el destino sea un camino. */
+	/** The pieces go in a ZIP even if the destination is a path. */
 	zip?: boolean;
 }
 
 /**
- * Exporta el deck tal como está en pantalla a `destino`. 🛑 Se manda la
- * instantánea del store, no lo que haya en la base: el autoguardado puede ir
- * por detrás.
+ * Exports the deck as it is on screen to `destination`. 🛑 The store snapshot is sent, not what is
+ * in the database: autosave may be lagging behind.
  */
 export async function exportTo(
 	destination: string,
@@ -113,7 +111,7 @@ export async function exportTo(
 			() =>
 				call(
 					"export_pdf",
-					// `lang`: el idioma de la línea del margen de cada hoja («Hecho con Tapete…»).
+					// `lang`: the language of the margin line of each sheet (“Made with Tapete…”).
 					options.zip
 						? { deck, path: destination, zip: true, lang: readLanguage() }
 						: { deck, path: destination, lang: readLanguage() },
@@ -137,7 +135,7 @@ export async function exportTo(
 	}
 }
 
-/** Escribe en la caché lo que haga `escribir` con un camino y lo comparte. */
+/** Writes to the cache whatever `write` does with a path and shares it. */
 async function shareFromCache(
 	name: string,
 	write: (path: string) => Promise<unknown>,
@@ -147,7 +145,7 @@ async function shareFromCache(
 	await call("file_share", { path: path });
 }
 
-/** «Compartir» la lista del deck como texto plano (solo móvil). */
+/** “Share” the deck list as plain text (mobile only). */
 export async function shareList(): Promise<void> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
@@ -156,7 +154,7 @@ export async function shareList(): Promise<void> {
 	);
 }
 
-/** «Compartir» el deck entero con sus imágenes, un `.pbdeck` (solo móvil). */
+/** “Share” the whole deck with its images, a `.pbdeck` (mobile only). */
 export async function sharePackage(): Promise<void> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
@@ -166,14 +164,11 @@ export async function sharePackage(): Promise<void> {
 	);
 }
 
-/**
- * «Compartir» el PDF (solo móvil): se exporta a la caché y se abre el
- * selector de apps del sistema.
- */
+/** “Share” the PDF (mobile only): it is exported to the cache and the system app picker opens. */
 export async function sharePdf(t: T): Promise<void> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;
-	// Con poca memoria, como al exportar: mejor avisar que dejar que el sistema cierre la app.
+	// With little memory, as when exporting: better to warn than to let the system close the app.
 	const estimate = await call("export_estimate", { deck });
 	if (estimate.lowMemory) {
 		toast.warning(t("Your device is low on free memory for this: the app might close."));
@@ -195,8 +190,8 @@ async function notifyDone(r: ExportResult, t: T) {
 	useUi.getState().anunciar(text);
 	const path = r.paths[0];
 	if (await isMobile()) {
-		// Sin ruta que enseñar (es un `content://`), sin carpeta a la que ir y sin
-		// «abrir» (Android abre con el visor que se elija al compartir).
+		// No path to show (it is a `content://`), no folder to go to and no “open” (Android opens with
+		// the viewer chosen when sharing).
 		toast.success(text, {
 			description: megabytes(r.bytes),
 			duration: 12000,
@@ -215,7 +210,7 @@ async function notifyDone(r: ExportResult, t: T) {
 	});
 }
 
-/** La hoja de calibración dúplex, con los ajustes actuales. */
+/** The duplex calibration sheet, with the current settings. */
 export async function exportCalibration(t: T) {
 	const deck = useDeck.getState().deck;
 	if (!deck) return;

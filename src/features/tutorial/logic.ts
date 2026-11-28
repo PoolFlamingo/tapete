@@ -1,19 +1,18 @@
 /**
- * La parte pura del tutorial: dónde va la tarjeta y qué versión de cada paso
- * se cuenta según cómo se toca la app. `tutorial.tsx` solo pinta.
+ * The pure part of the tutorial: where the card goes and which version of each step is told
+ * according to how the app is touched. `tutorial.tsx` only paints.
  */
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
-/** Ancho de la tarjeta y distancias a la zona y a los bordes (px). */
+/** Width of the card and distances to the zone and to the edges (px). */
 export const WIDTH = 320;
 export const GAP = 14;
 export const MARGIN = 16;
 
 /**
- * Dónde va la tarjeta (escritorio y tableta): a la derecha de la zona, a la
- * izquierda, debajo o encima (lo primero que quepa), y si no cabe en ningún
- * lado, en el centro.
+ * Where the card goes (desktop and tablet): to the right of the zone, to the left, below or above
+ * (whichever fits first), and if it does not fit anywhere, in the center.
  */
 export function cardPlacement(
 	r: Rect | null,
@@ -33,8 +32,8 @@ export function cardPlacement(
 }
 
 /**
- * En móvil la tarjeta ocupa todo el ancho y se pega arriba o abajo (sobre las
- * zonas seguras), del lado contrario a la zona resaltada. Sin zona, abajo.
+ * On mobile the card takes the whole width and sticks to the top or bottom (over the safe areas),
+ * on the opposite side from the highlighted zone. Without a zone, at the bottom.
  */
 export function mobileSide(r: Rect | null, vh: number): "arriba" | "abajo" {
 	if (!r) return "abajo";
@@ -42,9 +41,9 @@ export function mobileSide(r: Rect | null, vh: number): "arriba" | "abajo" {
 }
 
 /**
- * Un paso del tutorial. `tactil` es lo que cambia cuando se toca con el dedo:
- * el texto (o el título) sin clic derecho, teclas ni ratón encima, y/o otra
- * zona (`ancla: ""` = ninguna, la tarjeta sale en el centro).
+ * A tutorial step. `tactil` is what changes when touching with a finger: the text (or the title)
+ * without right click, keys or mouse hover, and/or another zone (`ancla: ""` = none, the card comes
+ * out in the center).
  */
 export interface BaseStep {
 	ancla?: string;

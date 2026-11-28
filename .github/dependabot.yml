@@ -1,8 +1,8 @@
-# 🛑 Las versiones de cargo y npm no las sube Dependabot por su cuenta
-# (`open-pull-requests-limit: 0`): solo abre PR de seguridad, que además hay que
-# activar en Settings > Code security. Un lockfile de npm hecho con otro pnpm
-# rompe el `pnpm install` de Pablo (CLAUDE.md), así que un PR de estos se revisa.
-# Las acciones van fijadas por SHA: sin esto, sus parches de seguridad no llegan.
+# 🛑 Dependabot does not bump cargo and npm versions on its own
+# (`open-pull-requests-limit: 0`): it only opens security PRs, which also have to
+# be turned on in Settings > Code security. An npm lockfile made with another pnpm
+# breaks Pablo's `pnpm install` (CLAUDE.md), so such a PR gets reviewed.
+# Actions are pinned by SHA: without this, their security patches do not arrive.
 version: 2
 updates:
   - package-ecosystem: cargo

@@ -5,10 +5,9 @@ import type { SenderState } from "@/bindings/SenderState";
 import { type Events, on } from "@/lib/ipc";
 
 /**
- * El estado que Rust tiene de pasar decks, para pintarlo: la pantalla sigue
- * los eventos desde que se monta (Rust emite el estado al abrir «Recibir» y al
- * lanzar un envío, y cerrar la pantalla lo cancela, así que no hay nada
- * anterior que leer). Nunca lo decide ella.
+ * The state Rust holds for deck transfer, to paint it: the screen follows the events from the
+ * moment it is mounted (Rust emits the state on opening “Receive” and on starting a send, and
+ * closing the screen cancels it, so there is nothing earlier to read). It never decides it.
  */
 function useRustEvent<E extends keyof Events, T extends Events[E]>(eventName: E): T | null {
 	const [value, setValue] = useState<T | null>(null);
@@ -27,17 +26,17 @@ function useRustEvent<E extends keyof Events, T extends Events[E]>(eventName: E)
 	return value;
 }
 
-/** Lo que va de «Recibir». */
+/** How “Receive” is going. */
 export function useReceiver(): ReceiverState | null {
 	return useRustEvent("pasar://receptor");
 }
 
-/** Lo que va del envío en marcha. */
+/** How the send in progress is going. */
 export function useSender(): SenderState | null {
 	return useRustEvent("pasar://emisor");
 }
 
-/** Los equipos de la red local que esperan un deck. */
+/** The devices on the local network waiting for a deck. */
 export function useNearbyDevices(): EquipoCerca[] {
 	return useRustEvent<"pasar://cerca", EquipoCerca[]>("pasar://cerca") ?? [];
 }

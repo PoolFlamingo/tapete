@@ -10,19 +10,19 @@ import type { ZoneRef } from "./ZoneRef";
 
 export type CardView = { id: CardId, zona: ZoneRef, dueno: PlayerId, controlador: PlayerId, 
 /**
- * `None`: boca abajo y no la conoce.
+ * `None`: face down and not known to them.
  */
 origen: CardOrigin | null, dorso: ImageRef, cara: number, girada: boolean, bocaAbajo: boolean, faseFuera: boolean, noEndereza: boolean, contadores: { [key in string]: number }, palabrasClave: Array<string>, etiquetas: Array<Label>, pt: Pt, adjuntaA: CardId | null, 
 /**
- * Con el control robado hasta el final del turno: a quién vuelve.
+ * With control stolen until end of turn: whom it goes back to.
  */
 devolverA: PlayerId | null, pos: Pos | null, z: number, resaltada: number | null, esFicha: boolean, copiaDe: CardId | null, cantidad: number, agrupadaBajo: CardId | null, llegoEnRonda: number, habilidad: string | null, 
 /**
- * La está mirando el que mira (escrutar, buscar): para que la
- * pantalla sepa qué enseñar en el diálogo.
+ * The viewer is looking at it (scry, search): so the screen knows what to show in the
+ * dialog.
  */
 mirada: boolean, 
 /**
- * Revelada a todos (en una zona oculta).
+ * Revealed to everyone (in a hidden zone).
  */
 revelada: boolean, };

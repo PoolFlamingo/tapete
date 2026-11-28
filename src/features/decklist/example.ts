@@ -1,4 +1,4 @@
-/** La lista de «Ejemplo»: formatos distintos para ver qué entiende el lector. */
+/** The “Example” list: different formats to show what the parser understands. */
 export const EXAMPLE = `Commander
 1 Atraxa, Praetors' Voice
 

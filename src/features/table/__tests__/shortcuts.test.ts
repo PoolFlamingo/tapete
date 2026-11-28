@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { keyOf, SHORTCUTS, shortcutFor } from "../shortcuts";
 
-describe("atajos de la mesa", () => {
-	it("ninguna tecla se repite en el mismo contexto", () => {
+describe("table shortcuts", () => {
+	it("no key is repeated in the same context", () => {
 		const seenKeys = new Set<string>();
 		for (const a of SHORTCUTS) {
 			const k = `${a.contexto}|${a.tecla}`;
@@ -11,7 +11,7 @@ describe("atajos de la mesa", () => {
 		}
 	});
 
-	it("la tecla de un evento se escribe como en la tabla", () => {
+	it("an event's key is written as in the table", () => {
 		expect(keyOf({ key: "T", ctrlKey: false, metaKey: false, shiftKey: false })).toBe("t");
 		expect(keyOf({ key: "E", ctrlKey: false, metaKey: false, shiftKey: true })).toBe("Mayús+E");
 		expect(keyOf({ key: "z", ctrlKey: true, metaKey: false, shiftKey: false })).toBe("Ctrl+z");
@@ -20,7 +20,7 @@ describe("atajos de la mesa", () => {
 		);
 	});
 
-	it("la carta gana a la biblioteca y la biblioteca a la mesa", () => {
+	it("the card beats the library and the library beats the table", () => {
 		expect(shortcutFor("t", 3, false)).not.toBeNull();
 		expect(shortcutFor("d", null, true)).not.toBeNull();
 		expect(shortcutFor("u", null, false)).not.toBeNull();

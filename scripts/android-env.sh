@@ -1,4 +1,4 @@
-# source scripts/android-env.sh — entorno de Android para compilar y probar (ver CLAUDE.md).
+# source scripts/android-env.sh — Android environment to build and test (see CLAUDE.md).
 export ANDROID_HOME="$HOME/Android/Sdk"
 export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
 export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"

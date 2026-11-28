@@ -43,7 +43,7 @@ export const RARITIES: Record<string, string> = {
 	bonus: markForTranslation("Bonus"),
 };
 
-/** Un aviso del motor, en palabras. */
+/** An engine warning, in words. */
 export function warningText(a: DesignWarning, t: T): string {
 	switch (a.kind) {
 		case "sinTextoOficial":
@@ -59,8 +59,8 @@ export function warningText(a: DesignWarning, t: T): string {
 				? t("The type line didn't fit even squeezed, so the font was made smaller.")
 				: t("The title didn't fit even squeezed, so the font was made smaller.");
 		case "reglasEditadas":
-			// El idioma, por su nombre propio y entre paréntesis: así la frase
-			// vale en cualquier idioma de la interfaz.
+			// The language, by its own name and in parentheses: that way the sentence works in any
+			// interface language.
 			return t("Rules written by hand ({idioma}).", {
 				idioma: languageInfo(a.lang).nativo,
 			});
@@ -102,12 +102,15 @@ export function warningText(a: DesignWarning, t: T): string {
 	}
 }
 
-/** Los avisos que impiden dar la carta por buena sin mirarla. */
+/** The warnings that prevent calling the card good without looking at it. */
 export function isSevere(a: DesignWarning): boolean {
 	return a.kind === "textoNoCabe" || a.kind === "faltanSimbolos" || a.kind === "faltanLetras";
 }
 
-/** Cómo de importante es un aviso: error (grave), aviso (el marco o el texto se degradan) o solo información. */
+/**
+ * How important a warning is: error (severe), warning (the frame or the text are degraded) or just
+ * information.
+ */
 export type WarningLevel = "error" | "aviso" | "info";
 
 export function warningLevel(a: DesignWarning): WarningLevel {
@@ -115,7 +118,7 @@ export function warningLevel(a: DesignWarning): WarningLevel {
 	return a.kind === "sinTextoOficial" || a.kind === "reglasEditadas" ? "info" : "aviso";
 }
 
-/** Cómo se llama cada maquetación en el editor. */
+/** What each layout is called in the editor. */
 export const CARD_LAYOUTS: Record<CardLayout, string> = {
 	normal: markForTranslation("Normal"),
 	ficha: markForTranslation("Token"),
@@ -147,7 +150,7 @@ export const CARD_LAYOUTS: Record<CardLayout, string> = {
 	vanguard: markForTranslation("Vanguard (large card)"),
 };
 
-/** La letra de rareza que pone el motor si nadie la cambia (`efectivo::letra_rareza`). */
+/** The rarity letter the engine puts if nobody changes it (`effective::rarity_letter`). */
 export function rarityLetterOf(rarity: string): string {
 	const fonts: Record<string, string> = {
 		common: "C",

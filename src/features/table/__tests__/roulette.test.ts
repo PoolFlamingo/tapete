@@ -13,8 +13,8 @@ import {
 } from "../roulette/math";
 import { angleOf, close, needsRoulette, startSpin, stop, useRoulette } from "../roulette/state";
 
-describe("la ruleta de quién empieza", () => {
-	it("acaba siempre en quien ha decidido el motor, venga de donde venga", () => {
+describe("the who-starts roulette", () => {
+	it("always ends on whoever the engine decided, wherever it comes from", () => {
 		for (const n of [2, 3, 4, 7, 10]) {
 			for (let winner = 0; winner < n; winner++) {
 				for (const angle of [0, 17, 359.5, 1234.5]) {
@@ -27,7 +27,7 @@ describe("la ruleta de quién empieza", () => {
 		}
 	});
 
-	it("da al menos una vuelta más y no se pasa de dos", () => {
+	it("gives at least one more turn and no more than two", () => {
 		for (const angle of [0, 90, 720.25]) {
 			const f = braking(angle, 1, 4, 0.5);
 			expect(f.objetivo - angle).toBeGreaterThanOrEqual(360);
@@ -35,7 +35,7 @@ describe("la ruleta de quién empieza", () => {
 		}
 	});
 
-	it("frena sin tirón: sigue a la velocidad a la que venía y no se pasa nunca", () => {
+	it("brakes without a jerk: continues at the speed it had and never overshoots", () => {
 		const f = braking(100, 0, 4, 0.5);
 		const step = 1;
 		const speed = ((brakingAngle(f, step) - f.desde) / step) * 1000;
@@ -50,7 +50,7 @@ describe("la ruleta de quién empieza", () => {
 		expect(brakingAngle(f, f.ms)).toBe(f.objetivo);
 	});
 
-	it("tarda lo que se ve bien, ni un parpadeo ni una espera larga", () => {
+	it("takes as long as looks right, neither a blink nor a long wait", () => {
 		for (let winner = 0; winner < 10; winner++) {
 			const { ms } = braking(33, winner, 10, 0.2);
 			expect(ms).toBeGreaterThan(1500);
@@ -58,16 +58,16 @@ describe("la ruleta de quién empieza", () => {
 		}
 	});
 
-	it("el trazado de un sector empieza en el centro y se cierra", () => {
+	it("a sector's path starts at the center and closes", () => {
 		expect(sectorPath(0, 2, 100)).toBe("M0 0 L0.000 -100.000 A100 100 0 0 1 0.000 100.000 Z");
 	});
 
-	it("recorta los nombres sin partir un emoji y teniendo en cuenta las letras anchas", () => {
+	it("truncates names without splitting an emoji and taking wide letters into account", () => {
 		expect(truncateName("Ana", 6)).toBe("Ana");
 		const length = truncateName("Bartolomeu de Gusmão", 6);
 		expect(length.endsWith("…")).toBe(true);
 		expect(length.length).toBeLessThan(13);
-		// Las de japonés ocupan el doble: caben menos.
+		// Japanese ones take up twice the space: fewer fit.
 		expect(truncateName("ああああああああ", 4).length).toBeLessThan(6);
 		const emoji = truncateName("😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", 3);
 		expect(emoji.endsWith("…")).toBe(true);
@@ -83,27 +83,27 @@ describe("la ruleta de quién empieza", () => {
 			},
 		}) as unknown as Pick<TableView, "jugadores" | "general">;
 
-	it("solo se sortea en una partida de varios sin empezar", () => {
+	it("it is only drawn in a multiplayer game that has not started", () => {
 		expect(isGameNotStarted(view(2, 0))).toBe(true);
 		expect(isGameNotStarted(view(1, 0))).toBe(false);
-		// Retomar o volver: ya se decidió quién empezó.
+		// Resuming or coming back: who started was already decided.
 		expect(isGameNotStarted(view(2, 3))).toBe(false);
 		expect(isGameNotStarted(view(2, 0, [1]))).toBe(false);
 	});
 });
 
-describe("el estado de la ruleta", () => {
+describe("the roulette state", () => {
 	const sectors = [
 		{ id: 0, nombre: "Ana", color: "#f00" },
 		{ id: 1, nombre: "Bea", color: "#00f" },
 	];
 
-	it("con menos de dos jugadores no hay nada que sortear", () => {
+	it("with fewer than two players there is nothing to draw", () => {
 		startSpin(sectors.slice(0, 1));
 		expect(useRoulette.getState().giro).toBeNull();
 	});
 
-	it("apagada en Ajustes no sale, ni al preparar la mesa ni con la vista", () => {
+	it("turned off in Settings it does not show, neither while preparing the table nor with the view", () => {
 		const v = {
 			jugadores: sectors,
 			general: { turno: { numero: 0 }, mulligan: { decididos: [] } },
@@ -116,25 +116,25 @@ describe("el estado de la ruleta", () => {
 		useUi.getState().setMesa({ ruletaEmpieza: true });
 	});
 
-	it("girar y parar acaban quitándose y no se queda nada esperando", async () => {
+	it("spinning and stopping end up removing it and nothing is left waiting", async () => {
 		startSpin(sectors);
 		const g = useRoulette.getState().giro;
 		expect(g?.parada).toBeNull();
-		// La vista trae los nombres de verdad: mandan esos.
+		// The view brings the real names: those rule.
 		const done = stop(1, [sectors[0], { ...sectors[1], nombre: "Beatriz" }], true);
 		const braking = useRoulette.getState().giro;
 		expect(braking?.parada?.ganador).toBe(1);
 		expect(braking?.sectores[1].nombre).toBe("Beatriz");
-		// Cerrar antes de tiempo (un fallo, salir) no deja la mesa sin abrir.
+		// Closing early (a failure, leaving) does not leave the table unopened.
 		close();
 		await done;
 		expect(useRoulette.getState().giro).toBeNull();
 	});
 
-	it("el ángulo no salta al empezar a frenar", () => {
+	it("the angle does not jump when braking starts", () => {
 		startSpin(sectors);
 		const spin = useRoulette.getState().giro;
-		if (!spin) throw new Error("no gira");
+		if (!spin) throw new Error("does not spin");
 		const now = spin.inicio + 1000;
 		expect(angleOf(spin, now)).toBeCloseTo(SPIN_SPEED);
 		const f = braking(angleOf(spin, now), 0, 2, 0.5);

@@ -22,7 +22,7 @@ describe("translate", () => {
 		expect(translate("Hello", "en", undefined, undefined, EN)).toBe("Hello");
 	});
 
-	it("elige la forma del plural ruso por n", () => {
+	it("picks the Russian plural form by n", () => {
 		const positions = (n: number) => translate("{n} cards", "ru", { n }, RU, EN);
 		expect(positions(1)).toBe("1 карта");
 		expect(positions(3)).toBe("3 карты");
@@ -30,13 +30,13 @@ describe("translate", () => {
 		expect(positions(21)).toBe("21 карта");
 	});
 
-	it("un n que no es número usa other y no rompe", () => {
+	it("an n that is not a number uses other and does not break", () => {
 		expect(translate("{n} cards", "ru", { n: "muchas" }, RU, EN)).toBe("muchas карты");
 		expect(translate("{n} cards", "en", undefined, undefined, EN)).toBe("{n} cards");
 	});
 
-	it("escribe los números con el formato del idioma", () => {
-		// El francés separa los miles con un espacio fino de no separación (U+202F).
+	it("writes numbers in the language's format", () => {
+		// French separates thousands with a narrow no-break space (U+202F).
 		expect(interpolate("{n}", { n: 1234.5 }, "fr-FR")).toBe("1\u202f234,5");
 		expect(interpolate("{n}", { n: 1234.5 }, "en-GB")).toBe("1,234.5");
 		expect(translate("{n} cards", "en", { n: 1500 }, undefined, EN)).toBe("1,500 cards");

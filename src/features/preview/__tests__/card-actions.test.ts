@@ -3,7 +3,7 @@ import type { Deck } from "@/bindings/Deck";
 
 vi.mock("@/lib/ipc", () => ({
 	call: vi.fn(async (cmd: string, args: { cards?: { id: string }[] }) => {
-		// «Auto ordenar» de mentira: al revés.
+		// Fake “Auto sort”: reversed.
 		if (cmd === "arrange_cards") return (args.cards ?? []).map((c) => c.id).reverse();
 		return null;
 	}),
@@ -39,26 +39,26 @@ function load(k: number) {
 }
 const ids = () => useDeck.getState().deck?.cards.map((c) => c.id);
 
-describe("acciones sobre cartas", () => {
+describe("actions on cards", () => {
 	beforeEach(() => load(12));
 
-	it("arrastrar la carta 1 a la 12 la pasa a la segunda página", () => {
+	it("dragging card 1 to 12 moves it to the second page", () => {
 		dropOnto(["c0"], "c11");
 		expect(ids()?.at(-1)).toBe("c0");
 		expect(ids()?.[0]).toBe("c1");
 	});
 
-	it("arrastrar hacia atrás la deja delante del destino", () => {
+	it("dragging backwards leaves it in front of the target", () => {
 		dropOnto(["c5"], "c1");
 		expect(ids()?.slice(0, 3)).toEqual(["c0", "c5", "c1"]);
 	});
 
-	it("soltar en una casilla vacía la manda al final", () => {
+	it("dropping on an empty slot sends it to the end", () => {
 		dropOnto(["c2", "c3"], null);
 		expect(ids()?.slice(-2)).toEqual(["c2", "c3"]);
 	});
 
-	it("mover antes / después y a una posición", () => {
+	it("move before / after and to a position", () => {
 		moveByOne(["c3"], -1);
 		expect(ids()?.slice(2, 4)).toEqual(["c3", "c2"]);
 		moveTo(["c0"], 5);
@@ -67,13 +67,13 @@ describe("acciones sobre cartas", () => {
 		expect(ids()?.at(-1)).toBe("c11");
 	});
 
-	it("se deshace con el historial del deck", () => {
+	it("it is undone with the deck history", () => {
 		dropOnto(["c0"], "c11");
 		useDeck.getState().deshacer();
 		expect(ids()?.[0]).toBe("c0");
 	});
 
-	it("selección con Ctrl y con Mayús; el clic derecho actúa sobre la selección", () => {
+	it("selection with Ctrl and with Shift; right click acts on the selection", () => {
 		const sin = { ctrlKey: false, metaKey: false, shiftKey: false };
 		selectWithClick("c2", sin);
 		selectWithClick("c5", { ...sin, shiftKey: true });
@@ -84,7 +84,7 @@ describe("acciones sobre cartas", () => {
 		expect(targetIds("c9")).toEqual(["c9"]);
 	});
 
-	it("auto ordenar aplica el orden que devuelve Rust", async () => {
+	it("auto sort applies the order Rust returns", async () => {
 		await autoArrange((s) => s);
 		expect(ids()?.[0]).toBe("c11");
 	});

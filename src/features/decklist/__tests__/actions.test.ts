@@ -4,7 +4,7 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import type { FaceImage } from "@/bindings/FaceImage";
 import type { ResolveResult } from "@/bindings/ResolveResult";
 
-/** Los eventos de Rust, de mentira: `on` apunta y `emitir` reparte. */
+/** Fake Rust events: `on` subscribes and `emitir` dispatches. */
 const bus = vi.hoisted(() => {
 	const listeners = new Map<string, Set<(p: unknown) => void>>();
 	return {
@@ -92,8 +92,8 @@ type JobEnd = { result: ResolveResult | null; error: unknown };
 type Responses = { [cmd: string]: ((args: Args) => unknown) | JobEnd | undefined; fin?: JobEnd };
 
 /**
- * Rust de mentira. `resolve_decklist` devuelve el id 7 y, en la siguiente
- * vuelta, manda las fases y el final con `fin`.
+ * Fake Rust. `resolve_decklist` returns id 7 and, on the next turn of the loop, sends the phases
+ * and the end with `fin`.
  */
 function rust(r: Responses) {
 	vi.mocked(call).mockImplementation((async (cmd: string, args: Args) => {
@@ -107,7 +107,7 @@ function rust(r: Responses) {
 			return 7;
 		}
 		const f = r[cmd];
-		if (typeof f !== "function") throw new Error(`comando inesperado: ${cmd}`);
+		if (typeof f !== "function") throw new Error(`unexpected command: ${cmd}`);
 		return f(args);
 	}) as never);
 }
@@ -125,8 +125,8 @@ beforeEach(() => {
 	loadCards([makeCard("x"), makeCard("y")]);
 });
 
-describe("resolver", () => {
-	it("manda las preferencias del panel y devuelve el resultado", async () => {
+describe("resolve", () => {
+	it("sends the panel preferences and returns the result", async () => {
 		useUi.setState({ lang: "es", imagePolicy: "withImage", addTokens: true });
 		const r = result([makeCard("a")]);
 		rust({ fin: { result: r, error: null } });
@@ -140,7 +140,7 @@ describe("resolver", () => {
 		});
 	});
 
-	it("las opciones pueden quitar los tokens aunque el panel los pida", async () => {
+	it("the options can remove the tokens even if the panel asks for them", async () => {
 		useUi.setState({ addTokens: true });
 		rust({ fin: { result: result([]), error: null } });
 		await resolveDecklist(list(1), t, { addTokens: false });
@@ -148,7 +148,7 @@ describe("resolver", () => {
 		expect(args.options.addTokens).toBe(false);
 	});
 
-	it("lleva el trabajo en marcha con sus fases y lo cierra al terminar", async () => {
+	it("tracks the running job with its phases and closes it when done", async () => {
 		const phases: (string | undefined)[] = [];
 		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.fase));
 		rust({ fin: { result: result([]), error: null } });
@@ -161,41 +161,41 @@ describe("resolver", () => {
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("con otro trabajo en marcha falla con Busy y no lo pisa", async () => {
+	it("with another job running it fails with Busy and does not overwrite it", async () => {
 		useJob.getState().empezar("exportar", "x");
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Busy", params: {} });
 		expect(useJob.getState().actual?.tipo).toBe("exportar");
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("cancelado devuelve null", async () => {
+	it("cancelled returns null", async () => {
 		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).resolves.toBeNull();
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("otro error se lanza y el trabajo se cierra igual", async () => {
+	it("any other error is thrown and the job is closed anyway", async () => {
 		rust({ fin: { result: null, error: { code: "Network", params: {} } } });
 		await expect(resolveDecklist(list(1), t)).rejects.toEqual({ code: "Network", params: {} });
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("si Rust no llega a lanzarlo, el trabajo se cierra", async () => {
+	it("if Rust never gets to start it, the job is closed", async () => {
 		rust({});
 		await expect(resolveDecklist(list(1), t)).rejects.toThrow();
 		expect(useJob.getState().actual).toBeNull();
 	});
 });
 
-describe("cargarLista", () => {
-	it("una lista sin cartas lo dice y no resuelve nada", async () => {
+describe("loadList", () => {
+	it("a list with no cards says so and resolves nothing", async () => {
 		rust({ parse_decklist: () => list(0) });
 		await expect(loadList("// nada", "reemplazar", t)).resolves.toBeNull();
 		expect(latest()).toBe("The list has no cards");
 		expect(vi.mocked(call).mock.calls.map((c) => c[0])).toEqual(["parse_decklist"]);
 	});
 
-	it("«Cargar lista» reemplaza las cartas y quita la selección", async () => {
+	it("“Load list” replaces the cards and clears the selection", async () => {
 		useUi.getState().seleccionar(["x"], "x");
 		rust({
 			parse_decklist: () => list(2),
@@ -205,31 +205,31 @@ describe("cargarLista", () => {
 		expect(ids()).toEqual(["a", "b"]);
 		expect(useUi.getState().seleccion).toEqual([]);
 		expect(latest()).toBe("2 cards loaded");
-		// Se deshace de una vez.
+		// It is undone in one go.
 		useDeck.getState().deshacer();
 		expect(ids()).toEqual(["x", "y"]);
 	});
 
-	it("«+ Añadir» las pone al final", async () => {
+	it("“+ Add” puts them at the end", async () => {
 		rust({ parse_decklist: () => list(1), fin: { result: result([makeCard("a")]), error: null } });
 		await loadList("Sol Ring", "anadir", t);
 		expect(ids()).toEqual(["x", "y", "a"]);
 		expect(latest()).toBe("1 cards added");
 	});
 
-	it("avisa de las no encontradas (cinco nombres y el resto contado)", async () => {
+	it("warns about the ones not found (five names and the rest counted)", async () => {
 		const names = ["A", "B", "C", "D", "E", "F", "G"];
 		rust({ parse_decklist: () => list(8), fin: { result: result([], names), error: null } });
 		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E (+2)");
 	});
 
-	it("con cinco no encontradas exactas no pone el «+»", async () => {
+	it("with exactly five not found it does not add the “+”", async () => {
 		const names = ["A", "B", "C", "D", "E"];
 		rust({ parse_decklist: () => list(5), fin: { result: result([], names), error: null } });
 		await expect(loadList("…", "anadir", t)).resolves.toBe("Not found: A, B, C, D, E");
 	});
 
-	it("cancelada no cambia nada", async () => {
+	it("cancelled changes nothing", async () => {
 		rust({
 			parse_decklist: () => list(1),
 			fin: { result: null, error: { code: "Cancelled", params: {} } },
@@ -241,8 +241,8 @@ describe("cargarLista", () => {
 	});
 });
 
-describe("reaplicarIdioma", () => {
-	it("sin cartas de Scryfall sin fijar lo dice y no llama a Rust", async () => {
+describe("reapplyLanguage", () => {
+	it("with no unpinned Scryfall cards it says so and does not call Rust", async () => {
 		loadCards([
 			makeCard("a", "A", { locked: true }),
 			makeCard("p", "P", { source: { kind: "custom" } }),
@@ -252,7 +252,7 @@ describe("reaplicarIdioma", () => {
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("vuelve a pedir las no fijadas, sin tokens, y conserva id y fijado", async () => {
+	it("requests the unpinned ones again, without tokens, and keeps id and pinned state", async () => {
 		loadCards([
 			makeCard("a", "Uno"),
 			makeCard("b", "Dos", { locked: true }),
@@ -279,29 +279,29 @@ describe("reaplicarIdioma", () => {
 		expect(latest()).toBe("Language reapplied to 2 cards");
 	});
 
-	it("cancelado no toca nada", async () => {
+	it("cancelled touches nothing", async () => {
 		rust({ fin: { result: null, error: { code: "Cancelled", params: {} } } });
 		await expect(reapplyLanguage(t)).resolves.toBeNull();
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 
-	it("sin deck no hace nada", async () => {
+	it("with no deck it does nothing", async () => {
 		useDeck.setState({ deck: null });
 		await expect(reapplyLanguage(t)).resolves.toBeNull();
 	});
 });
 
-describe("cancelarTrabajo", () => {
+describe("cancelJob", () => {
 	beforeEach(() => vi.mocked(call).mockResolvedValue(true as never));
 
-	it("sin trabajo, o sin id todavía, no hace nada", () => {
+	it("with no job, or no id yet, it does nothing", () => {
 		cancelJob();
 		useJob.getState().empezar("resolver", "x");
 		cancelJob();
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("cancela con el comando de su tipo", () => {
+	it("cancels with the command for its kind", () => {
 		useJob.getState().empezar("resolver", "x");
 		useJob.getState().setId(3);
 		cancelJob();
@@ -313,8 +313,8 @@ describe("cancelarTrabajo", () => {
 	});
 });
 
-describe("imágenes propias y reversos", () => {
-	it("elegirImagenes: cancelar o no elegir nada da null", async () => {
+describe("custom images and backs", () => {
+	it("chooseImages: cancelling or picking nothing gives null", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(null);
 		await expect(chooseImages(t)).resolves.toBeNull();
 		vi.mocked(openForImport).mockResolvedValueOnce([]);
@@ -322,7 +322,7 @@ describe("imágenes propias y reversos", () => {
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("elegirImagenes: pide imágenes (una o varias) y las mete en el almacén", async () => {
+	it("chooseImages: asks for images (one or several) and puts them in the store", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(["/a/b.png"]);
 		rust({ blob_import_files: () => [img("b")] });
 		const r = await chooseImages(t, false);
@@ -332,7 +332,7 @@ describe("imágenes propias y reversos", () => {
 		expect(options.filters?.[0].extensions).toEqual(["png", "jpg", "jpeg", "webp"]);
 	});
 
-	it("anadirPropias: recuerda la carpeta, nombra por el fichero e inserta donde se diga", async () => {
+	it("addCustomImages: remembers the folder, names by the file and inserts where told", async () => {
 		rust({ blob_import_files: (a) => (a.paths as string[]).map((_, i) => img(String(i))) });
 		await addCustomImages(["/fotos/Mi Carta.final.png", "C:\\x\\otra.jpg"], t, 1);
 		expect(remember).toHaveBeenCalledWith("importar", "/fotos/Mi Carta.final.png");
@@ -343,14 +343,14 @@ describe("imágenes propias y reversos", () => {
 		expect(latest()).toBe("2 custom images added");
 	});
 
-	it("anadirPropias sin rutas no recuerda nada", async () => {
+	it("addCustomImages with no paths remembers nothing", async () => {
 		rust({ blob_import_files: () => [] });
 		await addCustomImages([], t);
 		expect(remember).not.toHaveBeenCalled();
 		expect(ids()).toEqual(["x", "y"]);
 	});
 
-	it("subirCartasPropias las pone al final; cancelar no cambia nada", async () => {
+	it("uploadCustomCards puts them at the end; cancelling changes nothing", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(null);
 		await uploadCustomCards(t);
 		expect(useDeck.getState().pasado).toHaveLength(0);
@@ -361,7 +361,7 @@ describe("imágenes propias y reversos", () => {
 		expect(latest()).toBe("1 custom images added");
 	});
 
-	it("subirReverso: la primera imagen pasa a ser el reverso del deck", async () => {
+	it("uploadCardBack: the first image becomes the deck's back", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(["/a/dorso.png"]);
 		rust({ blob_import_files: () => [img("d")] });
 		await uploadCardBack(t);
@@ -369,7 +369,7 @@ describe("imágenes propias y reversos", () => {
 		expect(latest()).toBe("Deck back changed");
 	});
 
-	it("subirReverso: si el almacén no devuelve imagen, no cambia nada", async () => {
+	it("uploadCardBack: if the store returns no image, nothing changes", async () => {
 		vi.mocked(openForImport).mockResolvedValueOnce(["/a/roto.png"]);
 		rust({ blob_import_files: () => [] });
 		await uploadCardBack(t);
@@ -377,7 +377,7 @@ describe("imágenes propias y reversos", () => {
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 
-	it("reversoGenerico: pone el de la app y se puede deshacer", async () => {
+	it("genericCardBack: sets the app's one and it can be undone", async () => {
 		rust({ blob_generic_back: () => img("g") });
 		await genericCardBack(t);
 		expect(useDeck.getState().deck?.defaultBack).toEqual(img("g"));

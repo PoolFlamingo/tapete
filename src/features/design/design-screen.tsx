@@ -38,24 +38,22 @@ import { useDraft } from "./use-draft";
 import { useSummary } from "./use-summary";
 import { useVisibleHeight } from "./use-visible-height";
 
-/** El «ⓘ» junto a un botón, del alto del botón con el dedo. */
+/** The “ⓘ” next to a button, as tall as the button with a finger. */
 const LARGE_HELP = "[[data-tactil]_&]:size-10";
 
-/** Las asas de los paneles: más gruesas con el dedo (el borde de 1 px no se agarra). */
+/** The panel handles: thicker with a finger (the 1 px border cannot be grabbed). */
 const TOUCH_HANDLE =
 	"[[data-tactil]_&]:w-2 [[data-tactil]_&>div]:h-8 [[data-tactil]_&>div]:w-5 [[data-tactil]_&_svg]:size-4";
 
 /**
- * **Diseñar**: la tercera vista. A la izquierda las cartas del deck y su
- * estado; en el centro la carta tal como saldrá (pintada por Rust); a la
- * derecha el formulario. `Alt+←/→` pasa de carta (y, si se elige, de copia:
- * cada copia de una carta puede llevar su propio diseño).
+ * **Design**: the third view. On the left, the deck's cards and their status; in the middle, the
+ * card as it will come out (painted by Rust); on the right, the form. `Alt+←/→` moves between cards
+ * (and, if chosen, between copies: each copy of a card can have its own design).
  *
- * Una sola pantalla que cambia con el formato. En una tableta estrecha la
- * lista de cartas pasa a una hoja (no caben tres paneles). En el móvil son las
- * mismas piezas y las mismas opciones, repartidas de otra manera: de pie, la
- * carta arriba y el formulario debajo; de lado, la carta a toda la altura y el
- * formulario a su derecha; y lo de la barra de herramientas, en el «⋯».
+ * A single screen that changes with the format. On a narrow tablet the card list moves into a sheet
+ * (three panels do not fit). On mobile they are the same pieces and the same options, laid out
+ * differently: in portrait, the card on top and the form below; in landscape, the card at full
+ * height and the form to its right; and the toolbar items, in the “⋯”.
  */
 export function DesignScreen() {
 	const { t, mensaje: message } = useLang();
@@ -64,19 +62,18 @@ export function DesignScreen() {
 	const deckId = useDeck((s) => s.deck?.id);
 	const rawDeckName = useDeck((s) => s.deck?.name ?? "");
 	const displayDeckName = useDeckName();
-	// El idioma de la vista es el del deck: lo que se ve aquí es lo que sale
-	// en el PDF.
-	// Sube al acabar de cambiar de idioma: si se bajaron letras (japonés,
-	// coreano, chino), la vista previa se vuelve a pedir.
+	// The preview language is the deck's: what you see here is what comes out in the PDF. It goes up
+	// when the language change finishes: if fonts were downloaded (Japanese, Korean, Chinese), the
+	// preview is requested again with them.
 	const [fontsVersion, setFontsVersion] = useState(0);
 	const setLang = (l: DesignLang) =>
 		void setDesignLanguage(l, t, message).then(() => setFontsVersion((v) => v + 1));
 	const designing = useUi((s) => s.disenando);
 	const { tamano: sizeClass, tactil: isTouch, horizontal } = useFormFactor();
 	const mobile = sizeClass === "movil";
-	// Tres paneles solo caben en escritorio; en la tableta la lista sube en una hoja.
-	// Tableta solo con el dedo (como `app-shell`): una ventana de escritorio de
-	// 960–1023 px con ratón da «tableta» por el ancho y no debe cambiar.
+	// Three panels only fit on desktop; on a tablet the list comes up in a sheet. Tablet only with a
+	// finger (like `app-shell`): a 960–1023 px desktop window with a mouse counts as “tablet” by
+	// width and must not change.
 	const listInSheet = mobile || (sizeClass === "tableta" && isTouch);
 	const [listOpen, setListOpen] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(false);
@@ -100,14 +97,14 @@ export function DesignScreen() {
 		[collections, packs, symbols, fontsVersion],
 	);
 	const byCopies = useUi((s) => s.disenarCopias);
-	// La copia que se diseña es la carta que dice `disenando`.
+	// The copy being designed is the card that `disenando` points to.
 	const copy = Math.max(0, group?.cartas.findIndex((c) => c.id === designing) ?? 0);
 	const b = useDraft(group, face, lang, copy, resources);
 	const summary = useSummary(b.design, face, lang);
 	const dialog = useUi((s) => s.dialogo);
 
-	// Colecciones y packs (se releen al cerrar sus diálogos y al descargar los
-	// marcos originales).
+	// Collections and packs (reloaded on closing their dialogs and after downloading the original
+	// frames).
 	const originalsVersion = useOriginalFrames((s) => s.version);
 	const downloadablesVersion = useDownloadablePacks((s) => s.version);
 	useEffect(() => {
@@ -120,11 +117,11 @@ export function DesignScreen() {
 			.catch(() => {});
 	}, [dialog, originalsVersion, downloadablesVersion]);
 
-	// La primera vez, los símbolos de maná (se descargan si no están).
+	// The first time, the mana symbols (downloaded if missing).
 	useEffect(() => {
 		call("symbols_status", { refresh: false })
 			.then((s) => {
-				// Recién descargados: la vista se pinta otra vez con ellos.
+				// Just downloaded: the preview is painted again with them.
 				setSymbols(s.fecha);
 				if (s.cargados === 0)
 					toast.warning(t("No mana symbols: an internet connection is needed the first time."));
@@ -132,28 +129,27 @@ export function DesignScreen() {
 			.catch(() => {});
 	}, [t]);
 
-	// Al cambiar de carta, cara 0.
+	// When the card changes, face 0.
 	useEffect(() => {
 		setFace(0);
-		// Con las copias por separado, lo que se guarda es solo la copia de ahora.
+		// With separate copies, only the current copy is saved.
 		setOnlyThis(useUi.getState().disenarCopias);
 	}, [group?.clave]);
 
 	const eligible = useMemo(() => groups.filter((g) => g.vinculada), [groups]);
-	// Sin carta elegida (se entra por la barra), la primera que se puede diseñar.
+	// With no card chosen (entering from the bar), the first one that can be designed.
 	useEffect(() => {
 		if (!group && eligible[0]?.cartas[0]) useUi.getState().disenar(eligible[0].cartas[0].id);
 	}, [group, eligible]);
 	const go = useCallback(
 		(id: string) => {
-			// Dentro de la misma carta es otra copia: se guarda solo esa.
+			// Within the same card it is another copy: only that one is saved.
 			if (group?.cartas.some((c) => c.id === id)) setOnlyThis(true);
 			useUi.getState().disenar(id);
 		},
 		[group],
 	);
-	// Pasar a la carta de al lado sin más: solo tras guardar («Guardar y
-	// siguiente»).
+	// Moving to the next card and nothing else: only after saving (“Save and next”).
 	const advance = useCallback(
 		(dir: 1 | -1) => {
 			const id = neighbor(eligible, designing, dir, byCopies);
@@ -162,14 +158,13 @@ export function DesignScreen() {
 		[eligible, designing, byCopies, go],
 	);
 
-	// Lo que se hará, tras guardar o descartar, si se sale de una carta con
-	// cambios sin guardar.
+	// What will be done, after saving or discarding, when leaving a card with unsaved changes.
 	const [pending, setPending] = useState<(() => void) | null>(null);
 	const jumpTo = (id: string) => {
 		if (b.cambiado) return setPending(() => () => go(id));
 		go(id);
 	};
-	// Las flechas (la barra y Alt+←/→) también preguntan.
+	// The arrows (the bar and Alt+←/→) ask too.
 	const advanceWithWarning = useCallback(
 		(dir: 1 | -1) => {
 			const id = neighbor(eligible, designing, dir, byCopies);
@@ -189,7 +184,7 @@ export function DesignScreen() {
 		return () => window.removeEventListener("keydown", onKey);
 	}, [advanceWithWarning]);
 
-	// Guarda la carta (y las copias que toque); `false` si no se pudo.
+	// Saves the card (and the copies involved); `false` if it could not be saved.
 	const saveCard = async () => {
 		const ok = await b.guardar(!onlyThis);
 		if (ok) useUi.getState().anunciar(t("Design saved"));
@@ -198,8 +193,8 @@ export function DesignScreen() {
 	const save = async (next: boolean) => {
 		if ((await saveCard()) && next) advance(1);
 	};
-	// Con cambios sin guardar, las demás pantallas (cambiar de vista, cerrar la
-	// app) saben guardar esta carta por aquí.
+	// With unsaved changes, the other screens (switching view, closing the app) know how to save this
+	// card through here.
 	const saveNow = useRef<() => Promise<boolean>>(async () => false);
 	saveNow.current = saveCard;
 	const hasChanges = b.cambiado;
@@ -209,8 +204,8 @@ export function DesignScreen() {
 		return () => useEditing.getState().poner(null);
 	}, [hasChanges]);
 
-	// La segunda parte de una aventura o una flip enseña la ilustración de la
-	// primera: moverla es mover esa.
+	// The second part of an adventure or a flip card shows the art of the first one: moving it moves
+	// that one.
 	const artFace = summary?.artePropio === false ? 0 : face;
 	const framing = (framing: ArtFraming) =>
 		b.cambiar((d) => {
@@ -222,12 +217,12 @@ export function DesignScreen() {
 			};
 		});
 
-	// Otra copia de la carta con el diseño de esta, marcada como variante de
-	// diseño (se imprime, pero no cuenta para el mazo), y a diseñarla.
+	// Another copy of the card with this one's design, marked as a design variant (it prints, but
+	// does not count towards the deck), and on to designing it.
 	const createVariant = async () => {
 		const current = group?.cartas[copy];
 		if (!current) return;
-		// Lo que se lleva hecho se guarda antes, para que la variante parta de ello.
+		// What has been done so far is saved first, so that the variant starts from it.
 		if (b.cambiado && !(await b.guardar(false))) return;
 		const id = newId();
 		useDeck.getState().setCartas((cs) => withVariant(cs, current.id, id));
@@ -242,8 +237,7 @@ export function DesignScreen() {
 	const hasDesign = !!group?.cartas[copy]?.design;
 	const currentName = group ? nameOf(group, lang, t("Unnamed card")) : t("Deck cards");
 
-	// Las piezas que en escritorio van en el pie del formulario y en el móvil
-	// en la hoja «Esta carta».
+	// The pieces that on desktop go in the form footer and on mobile in the “This card” sheet.
 	const copiesRow = group && (
 		<div className="flex flex-wrap items-center gap-1.5">
 			{copies > 1 && (
@@ -400,7 +394,7 @@ export function DesignScreen() {
 		</div>
 	);
 
-	// Lo que se abre encima: la pregunta de salir con cambios y las hojas.
+	// What opens on top: the question about leaving with changes, and the sheets.
 	const overlay = (
 		<>
 			<Dialog open={listOpen} onOpenChange={setListOpen}>
@@ -426,7 +420,7 @@ export function DesignScreen() {
 					</Sheet>
 				)}
 			</Dialog>
-			{/* Móvil: lo de la barra de herramientas del escritorio y las copias de la carta. */}
+			{/* Mobile: what is in the desktop toolbar, and the copies of the card. */}
 			<MenuSheet
 				abierta={moreOpen}
 				onCerrar={() => setMoreOpen(false)}
@@ -494,13 +488,13 @@ export function DesignScreen() {
 		</>
 	);
 
-	// ── El móvil: de pie, la carta arriba; de lado, la carta a toda la altura.
+	// ── Mobile: in portrait, the card on top; in landscape, the card at full height.
 	if (mobile) {
 		const bar = (
 			<div
 				className={cn(
 					"flex shrink-0 items-center gap-0.5 border-b px-1 py-0.5",
-					// De lado y con el teclado, cada fila cuenta: el campo es lo primero.
+					// In landscape with the keyboard, every row counts: the field comes first.
 					horizontal && "col-start-2 row-start-1 [[data-teclado]_&]:hidden",
 				)}
 				data-tutorial="disenar-barra"
@@ -566,7 +560,7 @@ export function DesignScreen() {
 				)}
 			</div>
 		);
-		// Con el teclado no se guarda: se quita para que se vea lo que se escribe.
+		// With the keyboard up there is no saving: it is removed so you can see what you type.
 		const footer = b.design && (
 			<div
 				className={cn(
@@ -579,8 +573,8 @@ export function DesignScreen() {
 				{saveButtons}
 			</div>
 		);
-		// Una sola rejilla para las dos orientaciones: con dos árboles, girar el
-		// teléfono montaba el formulario de nuevo y volvía a la primera pestaña.
+		// A single grid for both orientations: with two trees, rotating the phone mounted the form
+		// again and went back to the first tab.
 		return (
 			<div ref={mobileRef} className="relative h-full">
 				<div
@@ -642,7 +636,7 @@ export function DesignScreen() {
 				>
 					<Icon icon="lucide:chevron-right" />
 				</Button>
-				{/* Las flechas del teclado no existen con el dedo. */}
+				{/* The keyboard arrows do not exist with a finger. */}
 				{!isTouch && <span className="text-[11px] text-muted-foreground">Alt+← / Alt+→</span>}
 				<div className="ml-auto flex items-center gap-1.5 [[data-tactil]_&]:flex-wrap">
 					<WithHelp

@@ -1,9 +1,9 @@
 import type { Lang } from "@/lib/languages";
 
 /**
- * Las traducciones que trae `@emoji-mart/data/i18n` (1.2.1). De los 15 de la
- * app faltan el rumano (va en inglés) y el chino tradicional (el chino de
- * emoji-mart es el simplificado: se lee igual en los dos).
+ * The translations `@emoji-mart/data/i18n` (1.2.1) ships. Of the app's 15, Romanian is
+ * missing (it falls back to English) and Traditional Chinese (emoji-mart's Chinese is the
+ * Simplified one: it reads the same in both).
  */
 export type PickerLanguage =
 	| "es"
@@ -33,8 +33,8 @@ export function pickerLanguage(lang: Lang): PickerLanguage {
 }
 
 /**
- * La traducción del selector, del paquete (cada una en su trozo). 🛑 Hay que
- * pasarla siempre, también en inglés: sin ella, emoji-mart la pide a su CDN.
+ * The picker's translation, from the package (each in its own chunk). 🛑 It must always be
+ * passed, in English too: without it, emoji-mart asks its CDN for it.
  */
 export async function pickerTranslation(language: PickerLanguage): Promise<unknown> {
 	const m = await (() => {

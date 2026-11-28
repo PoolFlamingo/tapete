@@ -1,6 +1,6 @@
 /**
- * Un plural: una forma por cada categoría de `Intl.PluralRules` del idioma
- * (`pnpm idiomas` comprueba que estén todas). Se elige con la variable `n`.
+ * A plural: one form for each `Intl.PluralRules` category of the language (`pnpm idiomas`
+ * checks that they are all there). Chosen with the variable `n`.
  */
 export type Plural = {
 	zero?: string;

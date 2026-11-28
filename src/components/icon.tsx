@@ -2,21 +2,20 @@ import type { SVGProps } from "react";
 import { BUNDLED } from "@/lib/icons/bundled";
 import { useIcons } from "@/stores/icons-store";
 
-/** Lo que mide un icono sin clase de tamaño (lo de lucide). */
+/** The size of an icon without a size class (lucide's). */
 const ICON_SIZE = 24;
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
-	/** Un id de Iconify (`lucide:crown`, `game-icons:crossed-swords`). Vacío: nada. */
+	/** An Iconify id (`lucide:crown`, `game-icons:crossed-swords`). Empty: nothing. */
 	icon: string | null | undefined;
 	size?: number | string;
 };
 
 /**
- * **Un icono de cualquier colección de Iconify.** Los que la app escribe tal
- * cual van dentro (`lib/iconos/incluidos.ts`, `pnpm iconos`) y se pintan al
- * momento; los que elige la persona (`SelectorIcono`) los trae Rust la primera
- * vez (`icons_data`) y se quedan en `app_data_dir/iconos/`. Mientras llega
- * uno, se guarda su hueco para que nada salte.
+ * **An icon from any Iconify collection.** The ones the app writes literally are bundled
+ * (`lib/icons/bundled.ts`, `pnpm iconos`) and render instantly; the ones the person picks
+ * (`IconPicker`) are fetched by Rust the first time (`icons_data`) and stay in
+ * `app_data_dir/iconos/`. While one is on its way, its slot is kept so nothing jumps.
  */
 export function Icon({ icon, size, width, height, ...rest }: IconProps) {
 	const id = icon?.trim() ?? "";
@@ -33,8 +32,8 @@ export function Icon({ icon, size, width, height, ...rest }: IconProps) {
 			viewBox={data?.vb ?? "0 0 24 24"}
 			aria-hidden="true"
 			data-icono={id}
-			// Datos de @iconify/json o de la API de Iconify pasados por Rust: nunca
-			// texto de la persona.
+			// Data from @iconify/json or from the Iconify API passed through Rust: never text from
+			// the person.
 			dangerouslySetInnerHTML={data ? { __html: data.body } : undefined}
 			{...rest}
 		/>

@@ -49,8 +49,8 @@ function makeRecognized(
 	};
 }
 
-describe("la bandeja de identificar por foto", () => {
-	it("una foto pasa de leyendo a lista con la carta propuesta", () => {
+describe("the identify-by-photo tray", () => {
+	it("a photo goes from reading to ready with the proposed card", () => {
 		let v = startItem([], "f1", "foto.jpg");
 		expect(isReading(v)).toBe(true);
 		v = resolveItem(v, "f1", makeRecognized("a", ["a", "b"]));
@@ -61,20 +61,20 @@ describe("la bandeja de identificar por foto", () => {
 		expect(total(v)).toBe(1);
 	});
 
-	it("la misma carta dos veces suma copias en vez de repetirse", () => {
+	it("the same card twice adds copies instead of repeating", () => {
 		let v = startItem([], "f1");
 		v = resolveItem(v, "f1", makeRecognized("a", ["a"]));
 		v = startItem(v, "f2");
 		v = resolveItem(v, "f2", makeRecognized("a", ["a"]));
 		expect(v).toHaveLength(1);
 		expect(v[0].cantidad).toBe(2);
-		// Lo que llega del escáner en vivo, sin haber empezado antes.
+		// What arrives from the live scanner, without having started before.
 		v = resolveItem(v, "vivo-1", makeRecognized("b", ["b"]));
 		expect(v.map((i) => i.clave)).toEqual(["f1", "vivo-1"]);
 		expect(total(v)).toBe(3);
 	});
 
-	it("sin propuesta no cuenta hasta que se elige una carta", () => {
+	it("without a proposal it does not count until a card is chosen", () => {
 		let v = resolveItem([], "f1", makeRecognized(null, [], ["x", "y"]));
 		expect(total(v)).toBe(0);
 		expect(itemOptions(v[0]).map((c) => c.id)).toEqual(["x", "y"]);
@@ -82,12 +82,12 @@ describe("la bandeja de identificar por foto", () => {
 		expect(itemsToAdd(v).map((x) => x.carta.id)).toEqual(["y"]);
 	});
 
-	it("las opciones son las impresiones y luego los otros nombres, sin repetir", () => {
+	it("the options are the printings and then the other names, without repeats", () => {
 		const v = resolveItem([], "f1", makeRecognized("a", ["a", "b"], ["b", "c"]));
 		expect(itemOptions(v[0]).map((c) => c.id)).toEqual(["a", "b", "c"]);
 	});
 
-	it("la cantidad se queda entre 1 y 99", () => {
+	it("the quantity stays between 1 and 99", () => {
 		let v = resolveItem([], "f1", makeRecognized("a", ["a"]));
 		v = changeQuantity(v, "f1", 0);
 		expect(v[0].cantidad).toBe(1);
@@ -95,7 +95,7 @@ describe("la bandeja de identificar por foto", () => {
 		expect(v[0].cantidad).toBe(99);
 	});
 
-	it("una foto que falla no cuenta y se puede quitar", () => {
+	it("a failed photo does not count and can be removed", () => {
 		let v = startItem([], "f1");
 		v = failItem(v, "f1", { code: "Image" });
 		expect(v[0].estado).toBe("fallo");

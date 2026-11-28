@@ -6,29 +6,29 @@ const die = (face: "planeswalk" | "caos" | "nada") =>
 const walk = { cambio: { tipo: "accion", accion: { que: "planeswalk" } } } as never;
 const other = { cambio: { tipo: "accion", accion: { que: "pausar", si: true } } } as never;
 
-describe("planeswalkPendiente", () => {
-	it("sin tiradas, no", () => {
+describe("pendingPlaneswalk", () => {
+	it("without rolls, no", () => {
 		expect(pendingPlaneswalk([])).toBe(false);
 		expect(pendingPlaneswalk([other])).toBe(false);
 	});
-	it("tras una tirada con Planeswalk, sí (aunque pasen otras cosas)", () => {
+	it("after a Planeswalk roll, yes (even if other things happen)", () => {
 		expect(pendingPlaneswalk([die("planeswalk"), other])).toBe(true);
 	});
-	it("tras caos o nada, no", () => {
+	it("after chaos or nothing, no", () => {
 		expect(pendingPlaneswalk([die("caos")])).toBe(false);
 		expect(pendingPlaneswalk([die("nada")])).toBe(false);
 	});
-	it("ya hecho el Planeswalk, no", () => {
+	it("once the Planeswalk is done, no", () => {
 		expect(pendingPlaneswalk([die("planeswalk"), walk])).toBe(false);
 	});
-	it("manda la última tirada", () => {
+	it("the last roll rules", () => {
 		expect(pendingPlaneswalk([die("planeswalk"), walk, die("caos")])).toBe(false);
 		expect(pendingPlaneswalk([die("caos"), die("planeswalk")])).toBe(true);
 	});
 });
 
-describe("esArchienemigo", () => {
-	it("solo el elegido", () => {
+describe("isArchenemy", () => {
+	it("only the chosen one", () => {
 		expect(isArchenemy(1, 1)).toBe(true);
 		expect(isArchenemy(1, 0)).toBe(false);
 		expect(isArchenemy(null, 0)).toBe(false);

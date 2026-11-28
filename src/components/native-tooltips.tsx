@@ -1,41 +1,36 @@
 /**
- * **Ningún `title` nativo llega a pintarse.** Red de seguridad para toda la
- * ventana: cualquier elemento que aparezca con atributo `title` —escrito a
- * mano, puesto por una librería, o que venga dentro del HTML de la
- * documentación— lo pierde en el acto y su texto se enseña con el `Tooltip`
- * de la casa, el mismo componente y el mismo retardo que el resto.
+ * **No native `title` ever gets painted.** A safety net for the whole window: any element
+ * that appears with a `title` attribute —handwritten, added by a library, or coming inside
+ * the documentation HTML— loses it on the spot and its text is shown with the house
+ * `Tooltip`, the same component and the same delay as everything else.
  *
- * 🛑 Por qué hace falta, además de no escribirlos: el tooltip nativo en la
- * ventana de Linux (WebKitGTK) lo pinta GTK con los colores del tema del
- * sistema —en el Mint de Pablo, un rectángulo morado sin bordes redondos—, así
- * que se lee como si fuera de otra aplicación. Se barrieron todos a mano el
- * 25/09/2026 y al día siguiente ya habían vuelto cuatro (26/09/2026, Pablo:
- * «haz algo para que de forma programática todos se conviertan
- * automáticamente nada más aparezcan»). Esta pieza es la mitad de ese
- * «algo»; la otra es `scripts/sin-title-nativo.mjs`, que no deja escribirlos
- * (va en `npm run check` y en el pre-commit).
+ * 🛑 Why it is needed, besides not writing them: the native tooltip in the Linux window
+ * (WebKitGTK) is painted by GTK with the system theme's colours —on Pablo's Mint, a purple
+ * rectangle without rounded corners—, so it reads as if it belonged to another application.
+ * They were all swept by hand on 2026-09-25 and by the next day four had come back
+ * (2026-09-26, Pablo: “do something so that they are all converted programmatically and
+ * automatically as soon as they appear”). This piece is half of that “something”; the other
+ * is `scripts/sin-title-nativo.mjs`, which does not let them be written (it runs in
+ * `npm run check` and in the pre-commit).
  *
- * Cómo funciona:
+ * How it works:
  *
- * - Un `MutationObserver` sobre el `body` mira atributos `title` y nodos
- *   nuevos. Al ver uno, lo mueve a `data-titulo-nativo` —el navegador ya no
- *   tiene nada que enseñar— y, si el elemento se quedaba sin nombre accesible
- *   (un botón con solo un icono), lo pasa también a `aria-label`.
- * - React no se entera ni le importa: compara contra sus props, no contra el
- *   DOM. Si el valor cambia, lo vuelve a escribir y el observador lo vuelve a
- *   mover.
- * - Un solo `Tooltip` para toda la app, abierto a mano: su disparador es un
- *   `span` invisible con posición fija encima del elemento que tiene el ratón.
- *   Así el globo es EXACTAMENTE el de `components/ui/tooltip.tsx`, con su
- *   flecha, sus colores y su animación.
+ * - A `MutationObserver` on the `body` watches `title` attributes and new nodes. When it
+ *   sees one, it moves it to `data-titulo-nativo` —the browser no longer has anything to
+ *   show— and, if the element was left without an accessible name (an icon-only button), it
+ *   copies it to `aria-label` too.
+ * - React neither notices nor cares: it compares against its props, not against the DOM. If
+ *   the value changes, it writes it again and the observer moves it again.
+ * - A single `Tooltip` for the whole app, opened by hand: its trigger is an invisible `span`
+ *   with fixed position on top of the element under the mouse. So the bubble is EXACTLY the
+ *   one from `components/ui/tooltip.tsx`, with its arrow, its colours and its animation.
  *
- * Coste: el observador corre en microtareas agrupadas y solo busca `[title]`
- * dentro de lo que acaba de entrar. Al hacer scroll en una tabla virtualizada
- * eso son unas pocas filas, sin tocar el resto del documento (ver
- * `judlex-scroll-webkitgtk` en la memoria del proyecto).
+ * Cost: the observer runs in batched microtasks and only looks for `[title]` inside what has
+ * just come in. When scrolling a virtualised table that is a few rows, without touching the
+ * rest of the document (see `judlex-scroll-webkitgtk` in the project memory).
  *
- * Excepciones: `iframe`/`frame`, donde `title` es el nombre accesible del
- * marco y no un tooltip (`visor-entregable.tsx`).
+ * Exceptions: `iframe`/`frame`, where `title` is the frame's accessible name and not a
+ * tooltip (`visor-entregable.tsx`).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -45,7 +40,7 @@ import { TOOLTIP_DELAY, Tooltip, TooltipContent, TooltipTrigger } from "@/compon
 const ATTRIBUTE = "data-titulo-nativo";
 const EXCEPTIONS = new Set(["IFRAME", "FRAME"]);
 
-/** Quita el `title` de UN elemento y lo guarda donde el navegador no lo ve. */
+/** Removes the `title` from ONE element and keeps it where the browser does not see it. */
 function disableTitle(el: Element) {
 	if (EXCEPTIONS.has(el.tagName)) return;
 	const text = el.getAttribute("title");
@@ -61,13 +56,13 @@ function disableTitle(el: Element) {
 		el.setAttribute("aria-label", text);
 	}
 	if (import.meta.env.DEV) {
-		// Para que se note programando: cada uno de estos es un `title` que
-		// alguien escribió y que debería ser un `<Tooltip>` de verdad.
-		console.warn("[tooltips-nativos] `title` convertido en Tooltip:", text, el);
+		// So that it gets noticed while programming: each of these is a `title` that someone
+		// wrote and that should be a real `<Tooltip>`.
+		console.warn("[native-tooltips] `title` converted into a Tooltip:", text, el);
 	}
 }
 
-/** Él mismo y todo lo que lleva dentro. */
+/** Itself and everything inside it. */
 function disableTitlesInTree(root: Element) {
 	disableTitle(root);
 	for (const el of root.querySelectorAll("[title]")) disableTitle(el);
@@ -84,7 +79,7 @@ export function NativeTooltips() {
 	const pending = useRef<number | null>(null);
 	const current = useRef<Element | null>(null);
 
-	// 1) Que no quede ni uno en el DOM.
+	// 1) Leave not a single one in the DOM.
 	useEffect(() => {
 		disableTitlesInTree(document.body);
 		const observer = new MutationObserver((changes) => {
@@ -107,7 +102,7 @@ export function NativeTooltips() {
 		return () => observer.disconnect();
 	}, []);
 
-	// 2) Enseñar su texto con el Tooltip de la casa.
+	// 2) Show its text with the house Tooltip.
 	useEffect(() => {
 		const cancelPending = () => {
 			if (pending.current !== null) {
@@ -134,15 +129,15 @@ export function NativeTooltips() {
 				setActive({ el, texto: text, caja: el.getBoundingClientRect() });
 			}, TOOLTIP_DELAY);
 		};
-		// Salir de la ventana: el `pointerover` del siguiente elemento no llega.
+		// Leaving the window: the next element's `pointerover` never arrives.
 		const onLeave = (e: PointerEvent) => {
 			if (e.relatedTarget === null) close();
 		};
 		document.addEventListener("pointerover", onEnter, { passive: true });
 		document.addEventListener("pointerout", onLeave, { passive: true });
-		// Como el Tooltip de Radix: se va al pulsar, al hacer scroll o al perder
-		// la ventana el foco. Con la caja fija, si no se fuera se quedaría
-		// flotando donde ya no está su elemento.
+		// Like the Radix Tooltip: it goes away on press, on scroll or when the window loses
+		// focus. With the fixed box, if it did not go away it would be left floating where its
+		// element no longer is.
 		document.addEventListener("pointerdown", close, { passive: true });
 		window.addEventListener("scroll", close, { capture: true, passive: true });
 		window.addEventListener("blur", close);

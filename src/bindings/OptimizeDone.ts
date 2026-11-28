@@ -3,6 +3,6 @@ import type { AppError } from "./AppError";
 
 export type OptimizeDone = { jobId: number, 
 /**
- * Imágenes que han pasado a JPEG.
+ * Images that have become JPEG.
  */
 imagenes: number, libera: number, cancelado: boolean, error: AppError | null, };

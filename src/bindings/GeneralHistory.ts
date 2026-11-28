@@ -2,14 +2,14 @@
 import type { GameRow } from "./GameRow";
 
 /**
- * Todas las partidas, de la más reciente a la más antigua (una página).
+ * All the games, from the most recent to the oldest (one page).
  */
 export type GeneralHistory = { 
 /**
- * Cuántas partidas hay en total (no solo en esta página).
+ * How many games there are in total (not just on this page).
  */
 total: number, 
 /**
- * En cuántas ganó alguno de tus decks.
+ * In how many one of your decks won.
  */
 victorias: number, filas: Array<GameRow>, };

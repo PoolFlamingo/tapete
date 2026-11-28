@@ -5,43 +5,42 @@ import { saveNow } from "@/stores/deck-store";
 import { useTable } from "@/stores/table-store";
 
 /**
- * **La actualización de la app**: en qué paso va. Rust hace el trabajo
- * (`src-tauri/src/actualizar.rs`); esto solo lo recuerda para Ajustes, el
- * aviso del arranque y el botón de la barra superior.
+ * **The app update**: which step it is at. Rust does the work (`src-tauri/src/updater.rs`);
+ * this only remembers it for Settings, the startup notice and the top bar button.
  */
 type Step = "inactiva" | "buscando" | "al-dia" | "disponible" | "bajando" | "lista" | "instalando";
 
 type UpdateStore = {
-	/** `null` hasta preguntarlo a Rust; `false` en desarrollo. */
+	/** `null` until Rust is asked; `false` in development. */
 	soportada: boolean | null;
 	actual: string | null;
 	/**
-	 * Android: la instala el instalador del sistema, que pide confirmar y
-	 * relanza la app (no hay «reiniciar»): cambian los textos.
+	 * Android: the system installer installs it, which asks for confirmation and relaunches the
+	 * app (there is no «restart»): the texts change.
 	 */
 	instalaElSistema: boolean;
 	paso: Step;
 	info: UpdateInfo | null;
-	/** 0–100 mientras se baja; `null` si no se sabe el tamaño. */
+	/** 0–100 while downloading; `null` if the size is unknown. */
 	progreso: number | null;
-	/** El último error (un `AppError`), hasta el siguiente intento. */
+	/** The last error (an `AppError`), until the next attempt. */
 	error: unknown;
 	/**
-	 * Se pidió instalar con la mesa abierta: se instalará al salir de ella
-	 * (`useAvisosActualizacion` lo lanza). Reiniciar a media partida la
-	 * cortaría, y en red, para todos.
+	 * Installation was requested with the table open: it will install on leaving it
+	 * (`useUpdateNotices` launches it). Restarting mid-game would cut it off, and online, for
+	 * everyone.
 	 */
 	alSalirDeLaMesa: boolean;
-	/** Pregunta a Rust si se puede actualizar en este equipo (una vez). */
+	/** Asks Rust whether this computer can update (once). */
 	iniciar: () => Promise<boolean>;
-	/** Busca una versión nueva; devuelve la encontrada. */
+	/** Looks for a new version; returns the one found. */
 	buscar: () => Promise<UpdateInfo | null>;
-	/** Baja la encontrada; `true` si queda lista para instalar. */
+	/** Downloads the one found; `true` if it is ready to install. */
 	bajar: () => Promise<boolean>;
 	/**
-	 * Guarda el deck, instala y reinicia (en Android, abre el instalador del
-	 * sistema y el paso vuelve a «lista» por si se cancela). Lanza el error si
-	 * falla. Con la mesa abierta no instala: lo deja para cuando se salga de ella.
+	 * Saves the deck, installs and restarts (on Android, opens the system installer and the step
+	 * goes back to «ready» in case it is cancelled). Throws the error if it fails. With the table
+	 * open it does not install: it leaves it for when you leave it.
 	 */
 	instalar: () => Promise<void>;
 };
@@ -78,7 +77,7 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 	buscar: async () => {
 		const { paso: step, info } = get();
 		if (BUSY_STEPS.includes(step)) return null;
-		// Ya bajada: no se vuelve a bajar hasta reiniciar.
+		// Already downloaded: it is not downloaded again until restarting.
 		if (step === "lista") return info;
 		set({ paso: "buscando", error: null });
 		try {
@@ -121,13 +120,12 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 		set({ paso: "instalando", error: null, alSalirDeLaMesa: false });
 		try {
 			await saveNow();
-			// Si va bien, la app se reinicia y esto no vuelve.
+			// If it goes well, the app restarts and this does not return.
 			await call("update_install", { version: info.version });
-			// Android: el instalador del sistema está abierto; si la persona lo
-			// cancela, se puede volver a pulsar.
+			// Android: the system installer is open; if the person cancels it, it can be pressed again.
 			if (get().instalaElSistema) set({ paso: "lista" });
 		} catch (e) {
-			// Rust también lo vigila: una partida que la pantalla no conocía.
+			// Rust watches for it too: a game the screen did not know about.
 			if (waitsForGame(e)) {
 				set({ paso: "lista", alSalirDeLaMesa: true });
 				return;

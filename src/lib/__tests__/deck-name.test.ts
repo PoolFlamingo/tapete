@@ -20,8 +20,8 @@ const LANGUAGES = [
 	"zht",
 ];
 
-describe("nombreVisible", () => {
-	it("tiene el «Deck sin título» de cada diccionario", () => {
+describe("visibleName", () => {
+	it("has the «Untitled deck» of every dictionary", () => {
 		for (const l of LANGUAGES) {
 			const dict = JSON.parse(
 				readFileSync(new URL(`../../i18n/${l}/shell.json`, import.meta.url), "utf8"),
@@ -30,7 +30,7 @@ describe("nombreVisible", () => {
 		}
 	});
 
-	it("traduce el nombre de fábrica y deja los demás", () => {
+	it("translates the factory name and leaves the others", () => {
 		expect(visibleName("Untitled deck", "Deck sin título")).toBe("Deck sin título");
 		expect(visibleName("無題のデッキ", "Untitled deck")).toBe("Untitled deck");
 		expect(visibleName("Mi deck", "Deck sin título")).toBe("Mi deck");

@@ -2,24 +2,23 @@ import type { CardEdits } from "@/bindings/CardEdits";
 import type { DeckCard } from "@/bindings/DeckCard";
 
 /**
- * **A qué cartas llega una edición** de «Editar carta»:
- * - `carta`: solo esa.
- * - `copias`: esa y sus copias, las que llevan la misma imagen delante (el
- *   mismo blob). Como la imagen es la misma, se copia todo: giro, encuadre y
- *   retoques.
- * - `todas`: esa entera y, en el resto de cartas con imagen, solo los
- *   retoques de color (el giro y el encuadre de una imagen no valen para otra).
+ * **Which cards an edit reaches** in “Edit card”:
+ * - `carta`: only that one.
+ * - `copias`: that one and its copies, those with the same image on the front (the same blob).
+ *   Since the image is the same, everything is copied: rotation, framing and adjustments.
+ * - `todas`: that one in full and, on the rest of the cards with an image, only the color
+ *   adjustments (one image's rotation and framing do not work for another).
  */
 export type Scope = "carta" | "copias" | "todas";
 
-/** Las otras cartas del deck con la misma imagen delante que `carta`. */
+/** The other cards in the deck with the same front image as `card`. */
 export function copiesOf(cards: DeckCard[], card: DeckCard): DeckCard[] {
 	const blob = card.front?.blob;
 	if (!blob) return [];
 	return cards.filter((c) => c.id !== card.id && c.front?.blob === blob);
 }
 
-/** Las cartas con la edición aplicada según el alcance. */
+/** The cards with the edit applied according to the scope. */
 export function applyEdits(
 	cards: DeckCard[],
 	card: DeckCard,

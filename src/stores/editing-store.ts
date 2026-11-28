@@ -1,13 +1,12 @@
 import { create } from "zustand";
 
 /**
- * **La carta que se está diseñando y tiene cambios sin guardar** (la vista
- * «Diseñar» la apunta y la quita). Salir de ella (cambiar de carta, de
- * pantalla o cerrar la app) pregunta, y con esto la pregunta puede ofrecer
- * «Guardar y continuar»: quien pregunta no sabe cómo se guarda, lo sabe ella.
+ * **The card being designed that has unsaved changes** (the «Design» view records and removes
+ * it). Leaving it (changing card or screen or closing the app) asks, and with this the question
+ * can offer «Save and continue»: whoever asks does not know how to save it, the view does.
  */
 export type PendingEdit = {
-	/** Guarda la carta; `false` si no se pudo (el aviso ya salió). */
+	/** Saves the card; `false` if it could not (the notice has already appeared). */
 	guardar: () => Promise<boolean>;
 };
 

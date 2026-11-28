@@ -16,51 +16,51 @@ import type { SetCount } from "./SetCount";
 
 export type DeckStats = { kind: DeckKind, 
 /**
- * Las copias que no cuentan por su marca (variantes de diseño de más,
- * opcionales y banquillo): no están en nada de lo de abajo.
+ * The copies that do not count because of their mark (extra design variants, optional
+ * and sideboard): they are in nothing below.
  */
 setAside: SetAside, 
 /**
- * La que se deduce del deck (la elegida puede ser otra).
+ * The one deduced from the deck (the chosen one may be another).
  */
 detectedKind: DeckKind, 
 /**
- * Copias con datos, sin tokens.
+ * Copies with data, without tokens.
  */
 cards: number, 
 /**
- * Todas las copias que no son token (también las que no tienen datos).
+ * All copies that are not a token (also those without data).
  */
 deckSize: number, lands: number, nonlands: number, tokens: number, 
 /**
- * Copias sin datos de Scryfall (propias sin vincular, sin caché…).
+ * Copies without Scryfall data (unlinked custom ones, no cache…).
  */
 unknown: number, unknownCards: Array<CardCount>, tokenCards: Array<CardCount>, 
 /**
- * Coste medio sin tierras.
+ * Average cost without lands.
  */
 averageCmc: number, averageCmcWithLands: number, medianCmc: number, totalManaValue: number, 
 /**
- * Curva de 0 a 7+, sin tierras.
+ * Curve from 0 to 7+, without lands.
  */
 curve: Array<CurveBucket>, 
 /**
- * W, U, B, R, G y C.
+ * W, U, B, R, G and C.
  */
 colors: Array<ManaColor>, colorIdentity: Array<string>, 
 /**
- * Cartas que no son tierra con 0, 1, … 5 colores.
+ * Nonland cards with 0, 1, … 5 colors.
  */
 colorCount: Array<number>, 
 /**
- * Cartas con `{X}` en el coste.
+ * Cards with `{X}` in the cost.
  */
 xSpells: number, types: Array<Counter>, supertypes: Array<Counter>, subtypes: Array<Counter>, keywords: Array<Counter>, creatures: Creatures, rarity: Array<Counter>, sets: Array<SetCount>, oldest: string | null, newest: string | null, roles: Array<Role>, prices: Prices, probability: Odds, 
 /**
- * Tierras que recomienda la fórmula de Frank Karsten para esta curva.
+ * Lands recommended by Frank Karsten's formula for this curve.
  */
 recommendedLands: number, 
 /**
- * Rampa y robo de coste 2 o menos (lo que la fórmula descuenta).
+ * Ramp and draw of cost 2 or less (what the formula discounts).
  */
 cheapRampDraw: number, legality: Array<Legality>, problems: Array<Problem>, bracket: Bracket | null, };

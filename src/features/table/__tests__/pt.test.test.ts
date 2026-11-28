@@ -58,13 +58,13 @@ function card(power: string | null, changes: Partial<CardView> = {}): CardView {
 	};
 }
 
-describe("contadores de fuerza y resistencia", () => {
-	it("suma cualquier +X/+Y por su cantidad y se salta los demás", () => {
+describe("power and toughness counters", () => {
+	it("adds any +X/+Y by its amount and skips the others", () => {
 		expect(counterBonus({ "+2/+2": 2, "-0/-1": 3, "+1/+0": 1, oil: 4 })).toEqual([5, 1]);
 		expect(counterBonus({ "-1/-1": 1 })).toEqual([-1, -1]);
 		expect(counterBonus({ "-0/-0": 2, stun: 1 })).toEqual([0, 0]);
 	});
-	it("ptDe los usa", () => {
+	it("ptOf uses them", () => {
 		expect(ptOf(card("1", { contadores: { "+2/+2": 1, "+0/+1": 2 } }))).toEqual({
 			f: 3,
 			r: 5,
@@ -73,12 +73,12 @@ describe("contadores de fuerza y resistencia", () => {
 	});
 });
 
-describe("fuerza y resistencia", () => {
-	it("la impresa, sin cambios", () => {
+describe("power and toughness", () => {
+	it("the printed one, unchanged", () => {
 		expect(ptOf(card("2"))).toEqual({ f: 2, r: 2, cambiada: false });
 		expect(ptOf(card(null))).toBeNull();
 	});
-	it("contadores y filas suman; la fija tapa", () => {
+	it("counters and rows add up; the fixed one overrides", () => {
 		const c = card("2", {
 			contadores: { "+1/+1": 3, "-1/-1": 1 },
 			pt: { otros: [1, 0], hastaFinDeTurno: [0, 2], fijo: null },

@@ -3,6 +3,6 @@ import type { ImageFormat } from "./ImageFormat";
 
 export type Encoding = { format: ImageFormat, 
 /**
- * 1..=100 (solo JPEG).
+ * 1..=100 (JPEG only).
  */
 jpegQuality: number, };

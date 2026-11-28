@@ -5,8 +5,8 @@ import type { LayoutSummary } from "@/bindings/LayoutSummary";
 import { call } from "@/lib/ipc";
 
 /**
- * Cómo se maqueta la cara elegida (layout y texto partido en habilidades,
- * capítulos, niveles…). Lo calcula Rust; aquí solo se pide con algo de espera.
+ * How the chosen face is laid out (layout and text split into abilities, chapters, levels…). Rust
+ * computes it; here it is only requested with some delay.
  */
 export function useSummary(
 	design: CardDesign | null,

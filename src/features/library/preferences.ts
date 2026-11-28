@@ -2,13 +2,13 @@ import { createContext, useContext } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { EMPTY_FILTERS, type Filters, type GroupBy, type SortOrder } from "./organize";
 
-/** Cómo se ve la biblioteca: se recuerda en este equipo. */
+/** How the library looks: remembered on this device. */
 export type LibraryPrefs = {
 	vista: "cuadricula" | "lista";
 	orden: SortOrder;
 	ascendente: boolean;
 	agrupar: GroupBy;
-	/** Tamaño de las tarjetas en la cuadrícula. */
+	/** Size of the tiles in the grid. */
 	tamano: "s" | "m" | "l";
 	lateral: boolean;
 	favoritosArriba: boolean;
@@ -51,22 +51,22 @@ function createPrefs(key: string) {
 			try {
 				localStorage.setItem(key, JSON.stringify(p));
 			} catch {
-				/* sin almacenamiento: solo esta sesión */
+				/* no storage: only this session */
 			}
 		},
 	}));
 }
 
 export const useLibraryPrefs = createPrefs(STORAGE_KEY);
-/** Las de la pestaña «Jugar»: aparte, para que cada pantalla se acuerde de la suya. */
+/** The ones of the “Play” tab: separate, so that each screen remembers its own. */
 export const usePlayPrefs = createPrefs(PLAY_STORAGE_KEY);
 
-/** El sentido natural de cada orden (al elegirlo). */
+/** The natural direction of each sort order (on choosing it). */
 export function ascendingByDefault(o: SortOrder): boolean {
 	return o === "nombre" || o === "colores" || o === "coste";
 }
 
-/** Los filtros de ahora (no se recuerdan entre sesiones). */
+/** The current filters (not remembered between sessions). */
 type FiltersStore = {
 	filtros: Filters;
 	ponerFiltros: (c: Partial<Filters>) => void;
@@ -85,14 +85,13 @@ export const useLibraryFilters = createFilters();
 export const usePlayFilters = createFilters();
 
 /**
- * Qué preferencias y filtros usan las piezas compartidas (barra, lateral,
- * cuadrícula, lista): las de la biblioteca salvo que una pantalla ponga las
- * suyas.
+ * Which preferences and filters the shared pieces use (toolbar, sidebar, grid, list): the library's
+ * ones unless a screen supplies its own.
  */
 export type Organizer = {
 	prefs: UseBoundStore<StoreApi<Store>>;
 	filtros: UseBoundStore<StoreApi<FiltersStore>>;
-	/** Prefijo de las anclas del tutorial (`<x>-barra`…); sin él, no hay anclas. */
+	/** Prefix of the tutorial anchors (`<x>-barra`…); without it, there are no anchors. */
 	ancla: string | null;
 };
 

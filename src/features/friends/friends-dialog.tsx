@@ -13,9 +13,8 @@ import { Conversation } from "./conversation";
 import { FriendList } from "./friend-list";
 
 /**
- * **Amigos** (plan Tapete, Fase D): sin aceptar, la pantalla del consentimiento (D0); después, la
- * lista (mi código, añadir, solicitudes, amigos) o la conversación con uno. A pantalla completa en
- * el móvil.
+ * **Friends** (Tapete plan, Phase D): without accepting, the consent screen (D0); afterwards, the
+ * list (my code, add, requests, friends) or the conversation with one. Full screen on mobile.
  */
 export function FriendsDialog() {
 	const { t, mensaje: message } = useLang();
@@ -27,7 +26,7 @@ export function FriendsDialog() {
 	const onError = useCallback((e: unknown) => toast.error(message(e)), [message]);
 	const onNotice = useCallback((text: string) => toast.success(text), []);
 
-	// Al abrir: ponerse al día (lo que llegó mientras no se miraba).
+	// On open: catch up (what arrived while not looking).
 	useEffect(() => {
 		if (isOpen && active) void call("friends_sync").catch(() => {});
 	}, [isOpen, active]);
@@ -35,15 +34,15 @@ export function FriendsDialog() {
 	return (
 		<Dialog open={isOpen} onOpenChange={(o) => !o && useFriends.getState().cerrar()}>
 			<AdaptiveDialog
-				// Sin aceptar, a la medida del texto; la lista y el chat, con alto fijo (no salta al
-				// cambiar de una a otro).
+				// Without accepting, sized to the text; the list and the chat, with a fixed height (it does
+				// not jump when switching from one to the other).
 				className={cn(
 					"flex flex-col sm:max-w-lg",
 					active ? "h-[min(42rem,88dvh)]" : "max-h-[88dvh]",
 				)}
 				cambiosSinGuardar={false}
 			>
-				{/* De lado y con el teclado solo quedan ~150 dp: lo que queda es para el chat. */}
+				{/* In landscape with the keyboard only about 150 dp are left: what is left is for the chat. */}
 				<DialogHeader className="landscape:[[data-formato=movil][data-teclado]_&]:hidden">
 					<DialogTitle className="flex items-center gap-1.5">
 						<Icon icon="lucide:users" className="size-4 text-primary" />
@@ -79,8 +78,8 @@ export function FriendsDialog() {
 }
 
 /**
- * Pasa a Rust los textos de los avisos del sistema, ya traducidos (Rust no escribe prosa), al
- * arrancar y al cambiar de idioma.
+ * Passes Rust the texts of the system notifications, already translated (Rust writes no prose), at
+ * startup and on language change.
  */
 export function FriendNoticeTexts() {
 	const { t } = useLang();

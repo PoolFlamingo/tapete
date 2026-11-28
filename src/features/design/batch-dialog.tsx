@@ -25,10 +25,9 @@ import { scryfallIdOf, usedNumbers } from "./groups";
 import { rememberCollection, rememberedCollection } from "./use-draft";
 
 /**
- * **Diseñar el deck**: un borrador para cada carta de Scryfall (o propia
- * vinculada) que aún no tiene diseño, con la colección elegida y el arte de
- * Scryfall de provisional. Rust los hace en orden y los numera; al terminar
- * entran en el deck de una vez (un solo «deshacer» los quita).
+ * **Design the deck**: a draft for each Scryfall (or linked custom) card that has no design yet,
+ * with the chosen collection and the Scryfall art as a placeholder. Rust makes them in order and
+ * numbers them; when done they enter the deck in one go (a single “undo” removes them).
  */
 export function BatchDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "disenarDeck");
@@ -93,7 +92,7 @@ function Content() {
 			jobId.current = id;
 			const final = await end;
 			jobId.current = null;
-			// Lo hecho entra de una vez, también si se canceló a medias.
+			// What was done goes in all at once, also if it was cancelled halfway.
 			if (completed.length > 0) {
 				const byId = new Map(completed.map((c) => [c.id, c]));
 				useDeck.getState().setCartas((cs) => cs.map((c) => byId.get(c.id) ?? c));
@@ -101,7 +100,7 @@ function Content() {
 			if (final.error && final.error.code !== "Cancelled") toast.error(message(final.error));
 			useUi.getState().anunciar(t("{n} drafts made", { n: completed.length }));
 			if (failed > 0) toast.warning(t("{n} cards couldn't be prepared.", { n: failed }));
-			// Solo se cierra si sigue abierto este diálogo.
+			// It only closes if this dialog is still open.
 			if (useUi.getState().dialogo?.tipo === "disenarDeck") useUi.getState().abrir(null);
 		} catch (e) {
 			toast.error(message(e));

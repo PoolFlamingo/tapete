@@ -2,6 +2,6 @@
 
 export type Legality = { format: string, legal: boolean, 
 /**
- * Las cartas que lo impiden (sin repetir).
+ * The cards that prevent it (without repeats).
  */
 offenders: Array<string>, };

@@ -14,8 +14,8 @@ import {
 const J = (id: number): LifeTarget => ({ tipo: "jugador", id });
 const F: LifeTarget = { tipo: "fantasma" };
 
-describe("la acción de cada cuenta", () => {
-	it("es la misma que mandan hoy los marcadores del tablero", () => {
+describe("the action for each count", () => {
+	it("is the same one the board counters send today", () => {
 		expect(actionFor(J(2), { que: "vida" }, -3)).toEqual({ que: "vida", jugador: 2, delta: -3 });
 		expect(actionFor(F, { que: "vida" }, 5)).toEqual({ que: "vidaFantasma", delta: 5 });
 		const other: LifeTarget = { tipo: "otroFantasma", i: 2 };
@@ -53,7 +53,7 @@ describe("la acción de cada cuenta", () => {
 		});
 	});
 
-	it("el daño de comandante nunca baja de 0 y sin cambio no manda nada", () => {
+	it("commander damage never goes below 0 and with no change sends nothing", () => {
 		const c = { que: "comandante", comandante: 7 } as const;
 		expect(actionFor(J(0), c, -10, 3)).toEqual({
 			que: "danoComandante",
@@ -65,7 +65,7 @@ describe("la acción de cada cuenta", () => {
 		expect(actionFor(J(0), { que: "vida" }, 0)).toBeNull();
 	});
 
-	it("la clave distingue objetivo y cuenta", () => {
+	it("the key distinguishes target and count", () => {
 		const keyframes = [
 			keyFor(J(1), { que: "vida" }),
 			keyFor(J(2), { que: "vida" }),
@@ -78,8 +78,8 @@ describe("la acción de cada cuenta", () => {
 	});
 });
 
-describe("varios objetivos a la vez", () => {
-	it("tocar uno lo suma o lo quita, y siempre queda al menos uno", () => {
+describe("several targets at once", () => {
+	it("tapping one adds or removes it, and at least one always remains", () => {
 		let e: LifeTarget[] = [J(0)];
 		e = toggleTarget(e, J(2));
 		expect(e).toEqual([J(0), J(2)]);
@@ -92,11 +92,11 @@ describe("varios objetivos a la vez", () => {
 	});
 });
 
-describe("mantener pulsado ±", () => {
+describe("holding ±", () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it("un toque corto es un toque y no suma de 10 en 10", () => {
+	it("a short tap is a tap and does not add 10 at a time", () => {
 		const length = vi.fn();
 		const m = createHoldRepeater(length, 500, 350);
 		m.bajar();
@@ -106,7 +106,7 @@ describe("mantener pulsado ±", () => {
 		expect(length).not.toHaveBeenCalled();
 	});
 
-	it("mantenido suma a los 500 ms y repite cada 350 mientras siga el dedo", () => {
+	it("held, it adds at 500 ms and repeats every 350 while the finger stays", () => {
 		const length = vi.fn();
 		const m = createHoldRepeater(length, 500, 350);
 		m.bajar();
@@ -116,13 +116,13 @@ describe("mantener pulsado ±", () => {
 		expect(length).toHaveBeenCalledTimes(1);
 		vi.advanceTimersByTime(700);
 		expect(length).toHaveBeenCalledTimes(3);
-		// Al soltar, no era un toque (no hay que sumar 1 además) y se para.
+		// On release it was not a tap (no need to add 1 as well) and it stops.
 		expect(m.subir()).toBe(false);
 		vi.advanceTimersByTime(2000);
 		expect(length).toHaveBeenCalledTimes(3);
 	});
 
-	it("cancelar lo deja todo parado", () => {
+	it("cancelling leaves everything stopped", () => {
 		const length = vi.fn();
 		const m = createHoldRepeater(length, 500, 350);
 		m.bajar();
@@ -132,11 +132,11 @@ describe("mantener pulsado ±", () => {
 	});
 });
 
-describe("juntar los toques", () => {
+describe("batching the taps", () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it("manda la suma de cada clave cuando dejan de llegar", () => {
+	it("sends the sum for each key when they stop arriving", () => {
 		const send = vi.fn();
 		const notify = vi.fn();
 		const a = createAccumulator(send, notify, 700);
@@ -147,7 +147,7 @@ describe("juntar los toques", () => {
 		vi.advanceTimersByTime(500);
 		a.sumar("j0:vida", -1);
 		vi.advanceTimersByTime(500);
-		// j1 ya pasó su espera; j0 se renovó con el último toque.
+		// j1's wait is over; j0 was renewed by the last tap.
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(send).toHaveBeenCalledWith("j1:vida", 10);
 		vi.advanceTimersByTime(300);
@@ -155,7 +155,7 @@ describe("juntar los toques", () => {
 		expect(a.pendiente("j0:vida")).toBe(0);
 	});
 
-	it("lo que se suma y se deshace no manda nada, y vaciar manda ya", () => {
+	it("what is added and undone sends nothing, and flushing sends right away", () => {
 		const send = vi.fn();
 		const a = createAccumulator(send, () => {}, 700);
 		a.sumar("f:vida", 1);
@@ -170,7 +170,7 @@ describe("juntar los toques", () => {
 	});
 });
 
-describe("la vida compartida (2HG)", () => {
+describe("shared life (2HG)", () => {
 	const players = {
 		0: { id: 0, vida: 20, equipo: 1 },
 		1: { id: 1, vida: 20, equipo: 1 },
@@ -186,18 +186,18 @@ describe("la vida compartida (2HG)", () => {
 		{ id: 2, vidaCompartida: null },
 	];
 
-	it("se enseña la del equipo", () => {
+	it("the team's is shown", () => {
 		expect(lifeOf(players[1], shared)).toBe(30);
 		expect(lifeOf(players[3], shared)).toBe(25);
 		expect(lifeOf(players[1], apart)).toBe(20);
 		expect(lifeOf({ id: 9, vida: 7, equipo: null }, shared)).toBe(7);
 	});
 
-	it("los dos compañeros elegidos son un solo objetivo de vida", () => {
+	it("the two chosen teammates are a single life target", () => {
 		const life = { que: "vida" } as const;
 		expect(countedTargets([J(1), J(0), J(3)], life, players, shared)).toEqual([J(0), J(2)]);
 		expect(countedTargets([J(1), J(0)], life, players, apart)).toEqual([J(1), J(0)]);
-		// El veneno es de cada uno aunque compartan la vida.
+		// Poison is individual even though they share life.
 		expect(countedTargets([J(1), J(0)], { que: "veneno" }, players, shared)).toEqual([J(1), J(0)]);
 		expect(countedTargets([F, J(1)], life, players, shared)).toEqual([F, J(0)]);
 	});

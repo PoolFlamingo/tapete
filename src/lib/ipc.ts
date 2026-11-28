@@ -106,13 +106,12 @@ import type { UpdateInfo } from "@/bindings/UpdateInfo";
 import type { UpdateStatus } from "@/bindings/UpdateStatus";
 
 /**
- * **La única puerta a Rust.** Cada comando de `src-tauri/src/commands/` tiene
- * aquí su firma: el nombre, lo que recibe y lo que devuelve. Una pantalla
- * nunca llama a `invoke` directamente; así el compilador vigila que el nombre
- * y los tipos casen con lo que Rust registra.
+ * **The only door to Rust.** Each command in `src-tauri/src/commands/` has its signature
+ * here: the name, what it receives and what it returns. A screen never calls `invoke`
+ * directly; that way the compiler checks that the name and types match what Rust registers.
  *
- * Los errores llegan tal cual (un `AppError` `{ code, params }`) y se
- * traducen con `useLang().mensaje(e)`.
+ * Errors arrive as is (an `AppError` `{ code, params }`) and are translated with
+ * `useLang().mensaje(e)`.
  */
 export interface Commands {
 	ping: { args: Record<string, never>; result: string };
@@ -461,7 +460,7 @@ export function call<C extends keyof Commands>(
 	return invoke<Commands[C]["result"]>(cmd, args);
 }
 
-/** Los eventos que emite Rust, con su carga. */
+/** The events Rust emits, with their payload. */
 export interface Events {
 	"resolve://progress": import("@/bindings/ResolveProgressEvent").ResolveProgressEvent;
 	"resolve://done": import("@/bindings/ResolveDoneEvent").ResolveDoneEvent;
@@ -493,13 +492,13 @@ export interface Events {
 	"optimizar://done": import("@/bindings/OptimizeDone").OptimizeDone;
 	"enlace://entrante": IncomingLink;
 	"amigos://estado": FriendsState;
-	/** Las claves de los amigos que escribieron algo nuevo. */
+	/** The keys of the friends who wrote something new. */
 	"amigos://mensajes": string[];
-	/** Un amigo está escribiendo (su clave), por `/events`. */
+	/** A friend is typing (their key), via `/events`. */
 	"amigos://escribiendo": string;
 }
 
-/** Escucha un evento de Rust. Devuelve la función que deja de escuchar. */
+/** Listens to a Rust event. Returns the function that stops listening. */
 export async function on<E extends keyof Events>(
 	eventName: E,
 	f: (payload: Events[E]) => void,

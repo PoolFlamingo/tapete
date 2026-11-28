@@ -3,15 +3,14 @@ import { useTransferUi } from "@/features/transfer/store";
 import { call, on } from "@/lib/ipc";
 
 /**
- * **Un `.pbdeck` que otra app abre con esta** (Android, «Abrir con…» desde
- * Archivos, Drive, un mensaje…). Rust (`abrir.rs`) guarda la `content://` y
- * avisa con `pbdeck://abierto`; si la app arrancó con ese fichero, la pantalla
- * aún no escuchaba y lo pide con `pbdeck_pending`.
+ * **A `.pbdeck` that another app opens with this one** (Android, “Open with…” from Files, Drive, a
+ * message…). Rust (`open_file.rs`) stores the `content://` and notifies with `pbdeck://abierto`; if
+ * the app started with that file, the screen was not listening yet and asks for it with
+ * `pbdeck_pending`.
  *
- * Nada se importa sin preguntar: se abre el diálogo de importar (el mismo que
- * al recibir de otro equipo: `features/pasar/importar-dialog.tsx`), que enseña
- * lo que trae, pregunta con o sin proxies y, si ya está, reemplazar o guardar
- * los dos.
+ * Nothing is imported without asking: the import dialog opens (the same as when receiving from
+ * another device: `features/transfer/import-dialog.tsx`), which shows what it brings, asks with or
+ * without proxies and, if it is already there, replace or keep both.
  */
 export function useOpenPbdeck() {
 	useEffect(() => {
@@ -19,7 +18,7 @@ export function useOpenPbdeck() {
 		let unlisten: (() => void) | undefined;
 		const receive = (uri: string) => useTransferUi.getState().abrirImportar(uri);
 		void on("pbdeck://abierto", (uri) => {
-			// El aviso ya lo recibimos: lo guardado en Rust no debe repetirse.
+			// We already got the notification: what is stored in Rust must not be repeated.
 			void call("pbdeck_pending").catch(() => {});
 			receive(uri);
 		}).then((f) => {

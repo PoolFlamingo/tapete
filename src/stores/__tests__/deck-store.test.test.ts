@@ -26,7 +26,7 @@ function testDeck(): Deck {
 	};
 }
 
-describe("store del deck", () => {
+describe("deck store", () => {
 	let stop: () => void;
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -40,7 +40,7 @@ describe("store del deck", () => {
 		vi.useRealTimers();
 	});
 
-	it("cinco cambios rápidos se guardan una sola vez", async () => {
+	it("five quick changes are saved only once", async () => {
 		for (let i = 0; i < 5; i++) useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
 		expect(useDeck.getState().guardado).toBe("dirty");
 		await vi.advanceTimersByTimeAsync(799);
@@ -51,7 +51,7 @@ describe("store del deck", () => {
 		expect(useDeck.getState().guardado).toBe("saved");
 	});
 
-	it("deshacer tres veces vuelve al estado exacto y rehacer lo repone", () => {
+	it("undoing three times returns to the exact state and redo puts it back", () => {
 		const s = useDeck.getState;
 		s().setCartas((c) => [...c, ...emptySlots(1)]);
 		const after1 = s().deck?.cards;
@@ -64,12 +64,12 @@ describe("store del deck", () => {
 		expect(s().deck?.cards).toBe(after1);
 		s().rehacer();
 		expect(s().deck?.cards).toHaveLength(2);
-		// Un cambio nuevo borra lo que se podía rehacer.
+		// A new change clears what could be redone.
 		s().setCartas((c) => c.slice(0, 1));
 		expect(s().futuro).toHaveLength(0);
 	});
 
-	it("si falla el guardado queda en error y reintenta con el siguiente cambio", async () => {
+	it("if saving fails it stays in error and retries with the next change", async () => {
 		shouldFail = true;
 		useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
 		await vi.advanceTimersByTimeAsync(800);
@@ -81,7 +81,7 @@ describe("store del deck", () => {
 		expect(calls).toHaveLength(2);
 	});
 
-	it("los cambios sin historial se guardan pero no se deshacen", async () => {
+	it("changes without history are saved but not undone", async () => {
 		useDeck.getState().setSinHistorial({ name: "Nuevo nombre" });
 		expect(useDeck.getState().pasado).toHaveLength(0);
 		await vi.advanceTimersByTimeAsync(800);

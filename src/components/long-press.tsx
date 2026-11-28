@@ -2,9 +2,9 @@ import type { ComponentProps } from "react";
 import { useLongPress } from "@/lib/long-press";
 
 /**
- * Un contenedor que, con el dedo quieto 500 ms, hace lo que haría el clic
- * derecho (`alPulsar` recibe dónde). Donde se usa un `ContextMenu` de Radix
- * basta con él (ya lo hace, a 700 ms); esto es para todo lo demás.
+ * A container that, with the finger held still for 500 ms, does what a right click would
+ * (`alPulsar` receives where). Where a Radix `ContextMenu` is used, that is enough (it
+ * already does this, at 700 ms); this is for everything else.
  */
 export function LongPress({
 	alPulsar: onPress,

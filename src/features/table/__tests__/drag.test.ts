@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { fan, layoutBoard, MAX_POS, posToPx, pxToPos } from "../board-layout";
 import { dropDestination } from "../drag";
 
-describe("geometría de la mesa", () => {
-	it("de píxeles a posición del motor y vuelta, en tableros de distinto tamaño", () => {
+describe("table geometry", () => {
+	it("from pixels to engine position and back, on boards of different sizes", () => {
 		for (const [w, h] of [
 			[1280, 720],
 			[1920, 1080],
@@ -20,12 +20,12 @@ describe("geometría de la mesa", () => {
 				expect(Math.abs(rejoin.x - p.x)).toBeLessThanOrEqual(1);
 				expect(Math.abs(rejoin.y - p.y)).toBeLessThanOrEqual(1);
 			}
-			// Fuera del campo, se recorta.
+			// Outside the battlefield, it is clamped.
 			expect(pxToPos(d.campo, -50, -50)).toEqual({ x: 0, y: 0 });
 		}
 	});
 
-	it("las zonas no se pisan y caben en el tablero", () => {
+	it("the zones do not overlap and fit on the board", () => {
 		const d = layoutBoard(1280, 720, 100, true);
 		const rs = Object.values(d.zonas);
 		for (const r of rs) {
@@ -36,15 +36,15 @@ describe("geometría de la mesa", () => {
 		for (let i = 1; i < rs.length; i++) expect(rs[i].x).toBeGreaterThan(rs[i - 1].x + rs[i - 1].w);
 	});
 
-	it("el destino depende de dónde se suelta", () => {
+	it("the destination depends on where it is dropped", () => {
 		const d = layoutBoard(1280, 720);
 		const library = d.zonas.biblioteca;
 		expect(dropDestination(d, library.x + 5, library.y + 5)?.sitio).toEqual({ tipo: "arriba" });
-		// Soltar en la mitad de abajo no esconde la carta: sigue yendo arriba.
+		// Dropping on the bottom half does not hide the card: it still goes on top.
 		expect(dropDestination(d, library.x + 5, library.y + library.h - 5)?.sitio).toEqual({
 			tipo: "arriba",
 		});
-		// Al fondo solo con Mayús.
+		// To the bottom only with Shift.
 		expect(dropDestination(d, library.x + 5, library.y + 5, true)?.sitio).toEqual({
 			tipo: "abajo",
 		});
@@ -63,7 +63,7 @@ describe("geometría de la mesa", () => {
 		expect(dropDestination(d, 5000, 5000)).toBeNull();
 	});
 
-	it("el abanico de la mano cabe y no se sale", () => {
+	it("the hand fan fits and does not stick out", () => {
 		const d = layoutBoard(1280, 720);
 		for (const n of [1, 7, 15, 30]) {
 			const a = fan(d.mano, n, d.cartaPequena);

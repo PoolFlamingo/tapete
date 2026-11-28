@@ -39,10 +39,10 @@ import { rebuildThumbnails } from "./renumber";
 import { chooseStyle, ownStylesOf, styleOptions, styleValue } from "./styles";
 import { ORIGINAL_NAMES } from "./texts";
 
-/** La plantilla del pie de fábrica (la misma que `PIE_DEFECTO` en Rust). */
+/** The factory footer template (the same as `DEFAULT_FOOTER` in Rust). */
 const DEFAULT_FOOTER = "{num}\t{rarity}\t{original}\n{set} • {lang}\t{brush} {artist}";
 
-/** Las letras de la casa (siempre están). */
+/** The house fonts (always there). */
 const HOUSE_FONTS = ["Spectral", "Montserrat"];
 
 function newCollection(name: string): Collection {
@@ -60,8 +60,8 @@ function newCollection(name: string): Collection {
 }
 
 /**
- * **Colecciones**: lo que comparten las cartas de un mazo o una serie (marco,
- * emblema, pie, letras). Cambiar una colección cambia todas sus cartas.
+ * **Collections**: what the cards of a deck or a series share (frame, emblem, footer, fonts).
+ * Changing a collection changes all its cards.
  */
 export function CollectionsDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "colecciones");
@@ -74,7 +74,7 @@ export function CollectionsDialog() {
 
 function Content() {
 	const { t, mensaje: message } = useLang();
-	// En un teléfono no caben lado a lado: la lista y, al elegir una, su editor.
+	// On a phone they do not fit side by side: the list and, on picking one, its editor.
 	const mobile = useFormFactor().tamano === "movil";
 	const [inEditor, setInEditor] = useState(false);
 	const [list, setList] = useState<Collection[] | null>(null);
@@ -111,7 +111,7 @@ function Content() {
 			.catch(() => {});
 	}, [reload]);
 
-	// Los packs, también al descargar los marcos originales.
+	// The packs, also after downloading the original frames.
 	const originalsVersion = useOriginalFrames((s) => s.version);
 	const downloadablesVersion = useDownloadablePacks((s) => s.version);
 	useEffect(() => {
@@ -122,7 +122,7 @@ function Content() {
 			.catch(() => {});
 	}, [originalsVersion, downloadablesVersion]);
 
-	// Al cerrar, si se guardó algo, se rehacen las miniaturas viejas.
+	// On close, if anything was saved, the old thumbnails are redone.
 	useEffect(() => {
 		return () => {
 			if (touched) void rebuildThumbnails();
@@ -162,7 +162,7 @@ function Content() {
 		}
 	};
 
-	/** Una copia guardada (con su emblema); se abre si no hay cambios a medias. */
+	/** A saved copy (with its emblem); it opens if there are no half-made changes. */
 	const duplicate = async (c: Collection) => {
 		try {
 			const copy = await call("collection_save", {
@@ -183,7 +183,7 @@ function Content() {
 		try {
 			await call("collection_delete", { id: c.id });
 			const cs = await reload();
-			// Si era la abierta, se abre la primera; si no, sigue la que estaba.
+			// If it was the open one, the first one opens; otherwise the one that was open stays.
 			if (c.id === chosen) {
 				const first = cs[0] ?? null;
 				setChosen(first?.id ?? null);
@@ -203,7 +203,7 @@ function Content() {
 			cambiosSinGuardar={changed}
 			onEscapeKeyDown={backOnEscape(mobile && inEditor, () => setInEditor(false))}
 		>
-			{/* En el editor del teléfono, la barra de volver hace de título: el alto es para los campos. */}
+			{/* In the phone editor, the back bar acts as the title: the height is for the fields. */}
 			<DialogHeader className={cn(mobile && inEditor && "sr-only")}>
 				<DialogTitle>{t("Collections")}</DialogTitle>
 				<DialogDescription className="text-xs">
@@ -326,7 +326,7 @@ function Content() {
 	);
 }
 
-/** Una colección de la lista, con su menú (duplicar y borrar) al pasar por encima. */
+/** A collection in the list, with its menu (duplicate and delete) on hover. */
 function CollectionRow({
 	c,
 	elegida: chosen,
@@ -388,7 +388,7 @@ function familiesOf(fonts: FontInfo[]): string[] {
 	return [...all].sort((a, b) => a.localeCompare(b));
 }
 
-/** Un texto opcional: vacío es «sin valor». */
+/** An optional text: empty means “no value”. */
 function OptionalField({
 	etiqueta: label,
 	valor: value,
@@ -436,8 +436,8 @@ function Editor({
 }) {
 	const { t, mensaje: message, lang } = useLang();
 	const settings = useDeck((s) => s.deck?.settings);
-	// La plantilla del pie de otro idioma de diseño, solo si el deck lo usa
-	// (sin ella, sale la inglesa).
+	// The footer template of another design language, only if the deck uses it (without it, the
+	// English one comes out).
 	const designLang = settings?.designLang ?? "es";
 	const put = (p: Partial<Collection>) => onChange({ ...c, ...p });
 	const fontOptions = useMemo(
@@ -571,7 +571,7 @@ function Editor({
 				onChange={(v) =>
 					put({
 						titleSqueezeMin: v / 100,
-						// El mínimo no puede ser más estrecho que el límite.
+						// The minimum cannot be narrower than the limit.
 						titleSqueezeBase: Math.max(c.titleSqueezeBase, v / 100),
 					})
 				}
@@ -667,7 +667,7 @@ function Editor({
 	);
 }
 
-/** La plantilla se escribe con «\t» visible para poder teclear columnas. */
+/** The template is written with a visible “\t” so that columns can be typed. */
 function FooterTemplateField({
 	etiqueta: label,
 	valor: value,
@@ -693,7 +693,7 @@ function FooterTemplateField({
 	);
 }
 
-/** Los grosores que se pueden pedir (la letra da el más parecido que tenga). */
+/** The weights that can be requested (the font gives the closest one it has). */
 const WEIGHTS = [
 	{ valor: 400, etiqueta: markForTranslation("Normal") },
 	{ valor: 500, etiqueta: markForTranslation("Medium##average") },

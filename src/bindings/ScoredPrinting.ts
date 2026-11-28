@@ -2,7 +2,7 @@
 import type { CardSummary } from "./CardSummary";
 
 /**
- * Una impresión candidata y lo que se aleja su ilustración de la foto
- * (0 = igual; 1 = nada que ver; `null` si no se comparó).
+ * A candidate printing and how far its art is from the photo (0 = identical; 1 = nothing alike;
+ * `null` if it was not compared).
  */
 export type ScoredPrinting = { carta: CardSummary, distancia: number | null, };

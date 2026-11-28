@@ -2,14 +2,14 @@
 import type { CardSourceKind } from "./CardSourceKind";
 
 /**
- * Una impresión, para los resultados de búsqueda y el selector de variantes.
+ * A printing, for the search results and the variant picker.
  */
 export type CardSummary = { id: string, name: string, printedName: string | null, lang: string, set: string, setName: string, collectorNumber: string, 
 /**
- * Huella para pedir la miniatura al protocolo (`pbimg://…/t/<huella>`).
+ * Fingerprint to request the thumbnail from the protocol (`pbimg://…/t/<huella>`).
  */
 thumb: string | null, highres: boolean, imageStatus: string | null, isDfc: boolean, typeLine: string | null, 
 /**
- * De qué fuente es, si no es de Scryfall (`id` es entonces el de allí).
+ * Which source it comes from, if not Scryfall (`id` is then the one there).
  */
 fuente?: CardSourceKind, };

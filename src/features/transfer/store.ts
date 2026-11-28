@@ -1,10 +1,9 @@
 import { create } from "zustand";
 
 /**
- * Qué diálogo de pasar decks está abierto. Uno solo a la vez; lo monta
- * `DialogosPasar` (en el marco de la app) y lo abren el botón «Enviar /
- * Recibir» de la biblioteca, «Compartir…» del menú de un deck y un `.pbdeck`
- * que se importa.
+ * Which deck transfer dialog is open. Only one at a time; `TransferDialogs` mounts it (in the app
+ * frame) and it is opened by the library's “Send / Receive” button, “Share…” in a deck's menu and a
+ * `.pbdeck` being imported.
  */
 export type TransferDialogKind =
 	| { tipo: "pasar"; pestana: "enviar" | "recibir"; ids: string[] }
@@ -13,11 +12,11 @@ export type TransferDialogKind =
 
 type Store = {
 	dialogo: TransferDialogKind | null;
-	/** «Enviar / Recibir», con estos decks ya elegidos (ninguno: se eligen dentro). */
+	/** “Send / Receive”, with these decks already chosen (none: they are chosen inside). */
 	abrirPasar: (options?: { pestana?: "enviar" | "recibir"; ids?: string[] }) => void;
-	/** «Compartir…» de uno o varios decks. */
+	/** “Share…” of one or several decks. */
 	abrirCompartir: (ids: string[]) => void;
-	/** Un `.pbdeck` (una ruta o un `content://`) que se va a importar. */
+	/** A `.pbdeck` (a path or a `content://`) that is going to be imported. */
 	abrirImportar: (path: string) => void;
 	cerrar: () => void;
 };

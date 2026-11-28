@@ -1,17 +1,17 @@
 /**
- * El teclado de la pantalla no tape lo que se escribe (plan del móvil, M2.3).
+ * So the screen keyboard does not cover what is being typed (mobile plan, M2.3).
  *
- * En la vista web de Android el teclado solo encoge el `visualViewport`: ni
- * `100%` ni `dvh` se enteran. Así que se mide el visor y se deja en `<html>`:
+ * In Android's webview the keyboard only shrinks the `visualViewport`: neither `100%` nor
+ * `dvh` notice. So the viewport is measured and left on `<html>`:
  *
- * - `--alto-visible`: el alto del visor en px, que el shell usa para su alto;
- * - `data-teclado`: presente mientras el teclado está abierto (la barra de
- *   pestañas de abajo se esconde para no quitar sitio).
+ * - `--alto-visible`: the viewport height in px, which the shell uses for its height;
+ * - `data-teclado`: present while the keyboard is open (the bottom tab bar hides so as not to
+ *   take up space).
  *
- * La cuenta (`crearVigilaTeclado`) es pura y se prueba sin pantalla.
+ * The calculation (`createKeyboardWatcher`) is pure and is tested without a screen.
  */
 
-/** Lo que tiene que haber encogido el visor para decir que hay un teclado, en px. */
+/** How much the viewport must have shrunk to say there is a keyboard, in px. */
 export const KEYBOARD_THRESHOLD = 120;
 
 export interface ViewportMeasurements {
@@ -23,30 +23,30 @@ export interface ViewportMeasurements {
 	altoVisual: number;
 	/** `visualViewport.offsetTop`. */
 	arriba: number;
-	/** Si hay un campo de texto con el foco (sin él no puede haber teclado).
-	 *  Sin dato, como si lo hubiera. */
+	/** Whether a text field has focus (without it there can be no keyboard).
+	 *  Without data, as if there were one. */
 	editando?: boolean;
 }
 
 export interface ViewportState {
 	abierto: boolean;
-	/** El alto que queda a la vista, en px. */
+	/** The height left in view, in px. */
 	altoVisible: number;
 }
 
 /**
- * Recuerda el mayor alto que ha tenido la ventana con este ancho (el de sin
- * teclado) y dice cuánto ha encogido el visor respecto a él. Girar la pantalla
- * (cambia el ancho) o cambiar mucho el alto de la ventana lo reinicia.
+ * Remembers the greatest height the window has had at this width (the one without keyboard)
+ * and says how much the viewport has shrunk relative to it. Rotating the screen (the width
+ * changes) or changing the window height a lot resets it.
  */
 export function createKeyboardWatcher() {
 	let width = 0;
 	let lastWindowHeight = 0;
 	let tallest = 0;
 	return (m: ViewportMeasurements): ViewportState => {
-		// Girar (cambia el ancho) vuelve a medir. Si cambia el alto de la ventana
-		// sin nada que escribir (pantalla dividida, ventana flotante), también:
-		// con un campo con el foco puede ser el propio teclado encogiéndola.
+		// Rotating (the width changes) measures again. If the window height changes with nothing to
+		// type into (split screen, floating window), too: with a field focused it may be the
+		// keyboard itself shrinking it.
 		const windowChanged = m.altoVentana !== lastWindowHeight && m.editando === false;
 		if (m.ancho !== width || windowChanged) {
 			width = m.ancho;
@@ -58,21 +58,20 @@ export function createKeyboardWatcher() {
 		const isOpen = covered > KEYBOARD_THRESHOLD && m.editando !== false;
 		return {
 			abierto: isOpen,
-			// Con el teclado, desde arriba hasta donde empieza; sin él, todo.
+			// With the keyboard, from the top down to where it starts; without it, everything.
 			altoVisible: isOpen ? Math.max(0, m.altoVisual + m.arriba) : m.altoVentana,
 		};
 	};
 }
 
 /**
- * Los campos que se traen a la vista al salir el teclado. Un `textarea` no:
- * el de la lista de cartas crece con el texto (sin scroll propio) y el
- * navegador ya lleva el cursor a la vista al escribir; forzar el campo entero
- * lo mandaría al principio.
+ * The fields brought into view when the keyboard comes up. Not a `textarea`: the card list's
+ * grows with the text (without its own scroll) and the browser already brings the cursor into
+ * view while typing; forcing the whole field would send it to the beginning.
  */
 const FIELD = "input, [contenteditable='true']";
 
-/** Engancha el visor a `<html>`. Devuelve cómo soltarlo. */
+/** Hooks the viewport to `<html>`. Returns how to unhook it. */
 export function hookKeyboard(): () => void {
 	const viewport = typeof window === "undefined" ? undefined : window.visualViewport;
 	if (!viewport) return () => {};
@@ -95,10 +94,10 @@ export function hookKeyboard(): () => void {
 		root.style.setProperty("--alto-visible", `${e.altoVisible}px`);
 		if (e.abierto) root.dataset.teclado = "";
 		else delete root.dataset.teclado;
-		// Al abrirse el teclado, el campo que se escribe se trae a la vista, y se sigue trayendo
-		// durante medio segundo: el alto de los diálogos lo pone React (`use-alto-visible.ts`) y
-		// encoge con una transición de ~200 ms; con solo la primera vez, un campo de un diálogo
-		// de lado (~150 dp a la vista) se quedaba debajo del teclado.
+		// When the keyboard opens, the field being typed into is brought into view, and keeps being
+		// brought for half a second: React sets the dialogs' height (`use-visible-height.ts`) and it
+		// shrinks with a ~200 ms transition; with only the first time, a field in a landscape dialog
+		// (~150 dp in view) stayed under the keyboard.
 		if (e.abierto && !wasOpen) {
 			const field = document.activeElement;
 			if (field instanceof HTMLElement && field.matches(FIELD)) {

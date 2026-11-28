@@ -3,29 +3,27 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { DialogExitContext } from "@/components/ui/dialog-exit";
 
 /**
- * **Un `<form>` para `action={…}` que NO deja que React lo resetee después.**
+ * **A `<form>` for `action={…}` that does NOT let React reset it afterwards.**
  *
- * React 19 hace `form.reset()` al terminar una acción de formulario, y lo hace
- * tras CADA acción, también tras una que capturó su propio error y lo enseñó
- * en un aviso. Con campos controlados no haría daño, pero el `Checkbox`, el
- * `Switch` y el `RadioGroup` de Radix escuchan el `reset` del formulario y
- * devuelven su valor de MONTAJE por `onCheckedChange`. Medido en la web el
- * 09/10/2026: un error del servidor volvió a encender en silencio un
- * interruptor que se había apagado, y el reintento mandó lo que nadie eligió.
+ * React 19 calls `form.reset()` when a form action finishes, and it does so after EVERY
+ * action, also after one that caught its own error and showed it in a toast. With controlled
+ * fields it would do no harm, but Radix's `Checkbox`, `Switch` and `RadioGroup` listen to the
+ * form's `reset` and return their MOUNT value through `onCheckedChange`. Measured on the web
+ * on 2026-10-09: a server error silently turned back on a switch that had been turned off,
+ * and the retry sent what nobody chose.
  *
- * Por eso se cancela el reset, y el estado de React queda como única fuente.
- * Un formulario que de verdad quiera vaciarse vacía su ESTADO, nunca el DOM.
+ * That is why the reset is cancelled, and React state remains the only source. A form that
+ * really wants to be emptied empties its STATE, never the DOM.
  *
- * 🛑 **Con un escuchador NATIVO en el documento, en captura; no con
- * `onResetCapture`.** React llama a `form.reset()` DURANTE el commit, con sus
- * propios eventos desactivados (`_enabled = false` en `react-dom`), así que un
- * manejador de React no se entera (medido en JUDLEX con react-dom 19.2.7). El
- * del documento en captura corre antes que cualquiera puesto en el propio
- * formulario, como el de Radix, y no depende del orden de captura y burbuja en
- * el destino, que no todos los motores resuelven igual.
+ * 🛑 **With a NATIVE listener on the document, in capture; not with `onResetCapture`.** React
+ * calls `form.reset()` DURING the commit, with its own events disabled (`_enabled = false`
+ * in `react-dom`), so a React handler does not find out (measured in JUDLEX with react-dom
+ * 19.2.7). The document one in capture runs before any put on the form itself, such as
+ * Radix's, and does not depend on the capture and bubble order at the target, which not all
+ * engines resolve the same way.
  *
- * 🛑 Todo `<form action>` es un `Formulario` (o un `DialogFormulario`, que lo
- * usa por dentro), nunca un `<form>` a secas.
+ * 🛑 Every `<form action>` is a `Form` (or a `DialogFormulario`, which uses it inside),
+ * never a plain `<form>`.
  */
 export function Form({
 	ref,
@@ -33,15 +31,14 @@ export function Form({
 	...props
 }: Omit<React.ComponentProps<"form">, "action"> & {
 	/**
-	 * La acción. Su segundo argumento es la señal de parar: se activa si,
-	 * dentro de un diálogo, la persona sale mientras trabaja y dice que sí
-	 * (`DialogContent`). Una acción de varios pasos la mira entre paso y paso
-	 * y, si está activa, no sigue ni guarda lo que quedaba.
+	 * The action. Its second argument is the stop signal: it fires if, inside a dialog, the
+	 * person leaves while it works and says yes (`DialogContent`). A multi-step action checks it
+	 * between steps and, if it is active, neither goes on nor saves what was left.
 	 */
 	action?: (data: FormData, signal: AbortSignal) => void | Promise<void>;
 }) {
-	// 🛑 Dentro de un diálogo, la acción avisa de que trabaja: así salir
-	// (Esc, el fondo, la X, «Cancelar») pregunta antes de cortarla.
+	// 🛑 Inside a dialog, the action reports that it is working: that way leaving (Esc, the
+	// backdrop, the X, “Cancel”) asks before cutting it off.
 	const dialogExit = useContext(DialogExitContext);
 	const submitAction = action
 		? async (data: FormData) => {
@@ -54,9 +51,8 @@ export function Form({
 				}
 			}
 		: undefined;
-	// En un estado y no en una ref: el formulario puede montarse dentro de un
-	// portal un instante después que este componente (lo mismo que hace
-	// `DialogContent` con `useFocoEnMarcos`).
+	// In state and not in a ref: the form may mount inside a portal an instant after this
+	// component (the same thing `DialogContent` does with `useFrameFocus`).
 	const [form, setForm] = useState<HTMLFormElement | null>(null);
 	useEffect(() => {
 		if (!form) return;
@@ -77,6 +73,6 @@ export function Form({
 		},
 		[ref],
 	);
-	// sin-formulario: este ES el `Formulario`; el `<form>` a secas solo vive aquí.
+	// sin-formulario: this IS the `Form`; the plain `<form>` only lives here.
 	return <form ref={bind} action={submitAction} {...props} />;
 }

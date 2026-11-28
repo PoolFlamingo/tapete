@@ -3,22 +3,22 @@ import type { PlayerId } from "./PlayerId";
 
 export type Turn = { 
 /**
- * 0 mientras dura el mulligan.
+ * 0 while the mulligan lasts.
  */
 numero: number, ronda: number, activo: PlayerId, 
 /**
- * El que empezó (cuando le vuelve a tocar, sube la ronda).
+ * The one who started (when it is their turn again, the round goes up).
  */
 primero: PlayerId, 
 /**
- * Hora del host al empezar el turno.
+ * The host's time at the start of the turn.
  */
 desdeMs: number, 
 /**
- * Turnos extra pendientes, en orden.
+ * Pending extra turns, in order.
  */
 extra: Array<PlayerId>, 
 /**
- * Tiradas del dado planar en este turno (la siguiente cuesta eso).
+ * Planar die rolls this turn (the next one costs that).
  */
 tiradasPlanar: number, };

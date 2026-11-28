@@ -2,7 +2,7 @@ import { ImportDialog } from "./import-dialog";
 import { ShareDialog } from "./share-dialog";
 import { TransferDialog } from "./transfer-dialog";
 
-/** Los diálogos de pasar decks, montados una vez en el marco de la app. */
+/** The deck transfer dialogs, mounted once in the app frame. */
 export function TransferDialogs() {
 	return (
 		<>

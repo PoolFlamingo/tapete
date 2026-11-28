@@ -7,35 +7,36 @@ import type { FrameOptions } from "./FrameOptions";
 import type { OriginalName } from "./OriginalName";
 
 /**
- * Una colección: lo compartido por un grupo de diseños (marco, emblema,
- * pie…). Se guarda en `presets` con `kind = collection`.
+ * A collection: what a group of designs shares (frame, emblem,
+ * footer…). Stored in `presets` with `kind = collection`.
  */
 export type Collection = { id: string, name: string, defaultStyle: DesignStyle, 
 /**
- * El estilo propio del pack para las cartas nuevas (con `default_style`
- * como su base).
+ * The pack's own style for new cards (with `default_style`
+ * as its base).
  */
 estiloPackDefecto?: string, frame: FrameOptions, 
 /**
- * El emblema del mazo o de la serie (el slime de Pablo).
+ * The emblem of the deck or the series (Pablo's slime).
  */
 emblem?: FaceImage, setCode: string, rarityLetter?: string, year?: string, artist?: string, credit?: string, universe?: string, originalName: OriginalName, 
 /**
- * Plantillas del pie con fichas: `{num} {rarity} {original}` / `{set}{sep}{lang} {brush} {artist}`…
+ * Footer templates with placeholders:
+ * `{num} {rarity} {original}` / `{set}{sep}{lang} {brush} {artist}`…
  */
 footerTemplate: ByLang<string>, fontTitle?: string, fontRules?: string, titleSqueezeMin: number, 
 /**
- * Estrechado mínimo: el título y el tipo van siempre al menos así de
- * estrechos (1 = sin estrechar). No baja del límite de arriba.
+ * Minimum squeeze: the title and the type are always at least this
+ * narrow (1 = no squeezing). It does not go below the limit above.
  */
 titleSqueezeBase: number, 
 /**
- * Grosor (100–900) del título, la línea de tipo y las reglas. `None` =
- * el del pack (negrita en el título y el tipo, normal en las reglas):
- * una letra que ya es gruesa puede ir sin negrita.
+ * Weight (100–900) of the title, the type line and the rules. `None` =
+ * the pack's (bold on the title and the type, normal on the rules):
+ * a font that is already heavy can go without bold.
  */
 weightTitle?: number, weightType?: number, weightRules?: number, 
 /**
- * Ajustes finos de sus cartas (posición de los textos, caja, radios).
+ * Fine tuning of its cards (position of the texts, box, radii).
  */
 fineTuning?: FineTuning, };

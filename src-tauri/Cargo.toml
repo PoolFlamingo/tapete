@@ -8,15 +8,15 @@ license = "GPL-3.0-or-later"
 rust-version = "1.92"
 
 [lib]
-# El sufijo `_lib` evita que el nombre de la librería choque con el del
-# binario en Windows (https://github.com/rust-lang/cargo/issues/8519).
+# The `_lib` suffix keeps the library name from clashing with the binary's
+# on Windows (https://github.com/rust-lang/cargo/issues/8519).
 name = "proxy_builder_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-# El núcleo puro (`crates/proxy-core`: parser, geometría, imagen y PDF) vive en
-# su propio crate, sin Tauri, sin red y sin base de datos, para probarlo en
-# segundos con `cargo test -p proxy-core`. Mismo patrón que `crates/ai` en
-# judlex. Los perfiles van aquí, en la raíz: en un workspace solo cuentan éstos.
+# The pure core (`crates/proxy-core`: parser, geometry, imaging and PDF) lives in
+# its own crate, without Tauri, network or database, so that it can be tested in
+# seconds with `cargo test -p proxy-core`. Same pattern as `crates/ai` in
+# judlex. The profiles go here, at the root: in a workspace only these count.
 [workspace]
 members = [".", "crates/proxy-core", "crates/mesa", "plugins/android-extra"]
 resolver = "2"
@@ -26,7 +26,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 proxy-core = { path = "crates/proxy-core" }
-# El motor de la mesa de juego (`crates/mesa`): puro como `proxy-core`.
+# The game table engine (`crates/mesa`): pure like `proxy-core`.
 mesa = { path = "crates/mesa" }
 tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2"
@@ -35,86 +35,86 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 ts-rs = "12"
-# La biblioteca local (decks, cartas, presets, ajustes, caché de Scryfall).
-# `bundled`: SQLite compilado dentro, igual en las tres plataformas.
+# The local library (decks, cards, presets, settings, Scryfall cache).
+# `bundled`: SQLite compiled in, the same on all three platforms.
 rusqlite = { version = "0.41", features = ["bundled"] }
-# Huella de cada imagen del almacén de blobs.
+# Hash of each image in the blob store.
 sha2 = "0.11"
 uuid = { version = "1", features = ["v4"] }
-# Red: Scryfall y Archidekt. 🛑 `default-features = false` y `rustls`: nada de
-# OpenSSL en el árbol (regla de judlex). Tras tocarlo, `cargo tree -i openssl`
-# tiene que salir vacío. `system-proxy`: el proxy que tenga puesto Windows o
-# macOS. Ya lo encendía otra dependencia (`tauri-plugin-updater`); se pide aquí
-# para no depender de ella.
+# Network: Scryfall and Archidekt. 🛑 `default-features = false` and `rustls`: no
+# OpenSSL in the tree (judlex rule). After touching it, `cargo tree -i openssl`
+# has to come out empty. `system-proxy`: whatever proxy Windows or macOS has set.
+# Another dependency (`tauri-plugin-updater`) already turned it on; it is asked
+# for here so as not to depend on that one.
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls", "gzip", "system-proxy"] }
-# Sin uso directo desde que se retiró el WebSocket del servidor de salas (plan Tapete, D7),
-# pero fija `ring` y `tls12` en la unificación de features de rustls que comparten reqwest e
-# iroh: quitarlo podría cambiar el proveedor de cifrado que acaban usando.
+# Not used directly since the room server WebSocket was removed (Tapete plan, D7), but it
+# pins `ring` and `tls12` in the unification of the rustls features that reqwest and iroh
+# share: removing it could change the crypto provider they end up using.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio = { version = "1", features = ["rt", "sync", "time", "macros", "io-util", "fs"] }
-# La mesa de juego en red (`red/`): conexiones QUIC entre jugadores por clave
-# pública, con camino directo y relé de respaldo. Sin `metrics`; TLS con ring
-# como reqwest. 🛑 `cargo tree -i openssl` sigue vacío con ella.
+# The networked game table (`net/`): QUIC connections between players by public
+# key, with a direct path and a fallback relay. No `metrics`; TLS with ring
+# like reqwest. 🛑 `cargo tree -i openssl` is still empty with it.
 iroh = { version = "1.4.1", default-features = false, features = ["tls-ring", "portmapper", "fast-apple-datapath", "platform-verifier"] }
-# Los datagramas de iroh llevan `Bytes` (ya estaba en el árbol).
+# iroh datagrams carry `Bytes` (it was already in the tree).
 bytes = "1"
 futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
-# Los parámetros de render viajan en la URL de la miniatura en base64url.
+# The render parameters travel in the thumbnail URL as base64url.
 base64 = "0.22"
 rayon = "1.12"
 krilla = { version = "0.8.2", default-features = false, features = ["raster-images", "simple-text"] }
-# La mesa de juego: la semilla de cada partida (entropía del sistema), el
-# texto de reglas («+N/+N» de auras y equipos) y la partida en curso
-# comprimida (`mesa/guardada.rs`, con el mismo zlib-rs que ya usa `zip`).
+# The game table: the seed of each game (system entropy), the rules text
+# («+N/+N» of auras and equipment) and the compressed ongoing game
+# (`table/saved_game.rs`, with the same zlib-rs that `zip` already uses).
 getrandom = "0.3"
 regex = "1"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
-# Registro de lo que hace la app (cada petición de red queda apuntada).
+# Log of what the app does (every network request is recorded).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
-# Paquetes `.pbdeck`. Solo deflate (en Rust puro); nada de cifrado ni de los
-# demás compresores.
+# `.pbdeck` packages. Deflate only (in pure Rust); no encryption and none of the
+# other compressors.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-# OCR opcional del nombre de las cartas propias (Rust puro; los modelos se
-# descargan la primera vez que se usa, ver `ocr.rs`).
+# Optional OCR of the name on custom cards (pure Rust; the models are downloaded
+# the first time it is used, see `ocr.rs`).
 ocrs = { version = "0.13", default-features = false, features = ["rten", "onnx"] }
 rten = { version = "0.26", default-features = false }
 image = { version = "0.25.10", default-features = false }
-# La memoria del equipo, para el tope de las búsquedas recordadas, y el espacio
-# libre del disco, para no recibir un deck que no cabe (solo eso).
+# The machine's memory, for the cap on remembered searches, and the free disk
+# space, so as not to receive a deck that does not fit (only that).
 sysinfo = { version = "0.38.4", default-features = false, features = ["system", "disk"] }
-# Fuentes de cartas aparte de Scryfall (`fuentes/`): el catálogo de fichas de
-# Cockatrice es XML, y las imágenes de fuera se miden antes de decodificarlas.
-# Las dos ya venían en el árbol (por usvg y por proxy-core).
+# Card sources other than Scryfall (`sources/`): the Cockatrice token catalog is
+# XML, and outside images are measured before decoding them. Both were already in
+# the tree (through usvg and proxy-core).
 roxmltree = "0.21"
 imagesize = "0.14"
-# Actualizaciones dentro de la app (`actualizar.rs`). Solo la usa Rust: busca
-# en el `latest.json` del último release de GitHub, comprueba la firma
-# (minisign, clave pública en `tauri.conf.json`) y lo instala. Usa el mismo
-# reqwest 0.13 con rustls que el resto (nada de OpenSSL).
+# In-app updates (`updater.rs`). Only Rust uses it: it looks at the `latest.json`
+# of the latest GitHub release, checks the signature (minisign, public key in
+# `tauri.conf.json`) and installs it. It uses the same reqwest 0.13 with rustls
+# as the rest (no OpenSSL).
 tauri-plugin-updater = "2"
-# Los enlaces `proxybuilder://` (`enlace.rs`): en escritorio y en Android.
+# The `proxybuilder://` links (`deep_link.rs`): on desktop and on Android.
 tauri-plugin-deep-link = "2"
-# Pasar decks entre equipos (`pasar/`): encontrar los equipos de la misma red
-# local por mDNS (el crate de n0; iroh no lo trae dentro) y dibujar el QR del
-# código en SVG (sin red, sin imágenes).
+# Transferring decks between devices (`transfer/`): finding the devices on the
+# same local network through mDNS (n0's crate; iroh does not include it) and
+# drawing the QR of the code as SVG (no network, no images).
 iroh-mdns-address-lookup = "0.6"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
-# Leer y escribir un `content://` de Android (`fichero.rs`): solo lo usa Rust,
-# sin permisos `fs:` en las capacidades.
+# Reading and writing an Android `content://` (`file_access.rs`): only Rust uses
+# it, with no `fs:` permissions in the capabilities.
 tauri-plugin-fs = "2"
-# Lo que solo hace Android (compartir, instalar un APK, pantalla encendida y
-# completa, MulticastLock, abrir ficheros): `plugins/android-extra`, en
-# Kotlin. Se registra solo en móvil; en escritorio no hace nada.
+# What only Android does (sharing, installing an APK, keeping the screen on and
+# fullscreen, MulticastLock, opening files): `plugins/android-extra`, in Kotlin.
+# It is only registered on mobile; on desktop it does nothing.
 tauri-plugin-android-extra = { path = "plugins/android-extra" }
 crypto_box = { version = "0.9.1", default-features = false, features = ["std", "salsa20", "getrandom"] }
 hkdf = "0.13.0"
 tauri-plugin-notification = "2"
 
 [features]
-# 🛑 Solo para probar el actualizador en un emulador (`actualizar.rs`): las
-# actualizaciones leen el `latest.json` de `PB_ACTUALIZAR_URL`. El CI y las
-# releases no la activan nunca (un test de `actualizar.rs` lo vigila).
+# 🛑 Only to test the updater in an emulator (`updater.rs`): updates read the
+# `latest.json` from `PB_ACTUALIZAR_URL`. CI and releases never enable it (a
+# test in `updater.rs` watches it).
 actualizar-local = []
 
 [dev-dependencies]
@@ -122,8 +122,8 @@ tempfile = "3"
 lopdf = "0.45"
 tokio = { version = "1", features = ["rt", "macros", "time", "test-util"] }
 
-# Los avisos con la app cerrada (`amigos/fondo.rs`): el `Worker` de Kotlin llama por JNI. La
-# misma versión que ya trae tao.
+# Notifications with the app closed (`friends/background.rs`): the Kotlin `Worker` calls
+# through JNI. The same version that tao already brings.
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 
@@ -132,35 +132,35 @@ gethostname = "1"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-# Recuerda tamaño, posición y si estaba maximizada.
+# Remembers size, position and whether it was maximized.
 tauri-plugin-window-state = "2"
 
-# «Pegar» en el editor de cartas: la imagen del portapapeles la lee Rust
-# (`diseno/portapapeles.rs`), porque WebKitGTK no deja leerla a la vista web.
-# En Linux, el GTK que ya trae Tauri; en Windows y macOS, arboard; en móvil no
-# hay imagen del portapapeles.
+# "Paste" in the card editor: Rust reads the clipboard image
+# (`design/clipboard.rs`), because WebKitGTK does not let the web view read it.
+# On Linux, the GTK that Tauri already brings; on Windows and macOS, arboard; on
+# mobile there is no clipboard image.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 
-# El TLS en móvil (`tls.rs`): los certificados raíz de Mozilla incrustados, porque
-# el verificador del sistema entra en pánico en Android sin su parte de Kotlin.
+# TLS on mobile (`tls.rs`): Mozilla's root certificates embedded, because the
+# system verifier panics on Android without its Kotlin part.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 webpki-root-certs = "1"
-# Leer el QR de pasar decks con la cámara (`src/lib/escaner.ts`): solo móvil.
+# Reading the deck transfer QR with the camera (`src/lib/scanner.ts`): mobile only.
 tauri-plugin-barcode-scanner = "2"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfiles (copiados de judlex con su motivo)
+# Profiles (copied from judlex with their reason)
 # ─────────────────────────────────────────────────────────────────────────────
 #
-# 🛑 El debuginfo del perfil dev va EMPAQUETADO. En judlex `target` llegó a
-# pesar 115,9 GB porque, con `split-debuginfo = "unpacked"` (lo de fábrica en
-# macOS), rustc deja el DWARF en objetos sueltos que Cargo nunca barre. Con
-# estas líneas se queda en unos pocos GB y además compila más rápido.
-# Al tocarlas, `cargo clean` primero.
+# 🛑 The dev profile's debuginfo is PACKED. In judlex `target` grew to
+# 115.9 GB because, with `split-debuginfo = "unpacked"` (the default on macOS),
+# rustc leaves the DWARF in loose objects that Cargo never sweeps. With these
+# lines it stays at a few GB and also builds faster.
+# When touching them, `cargo clean` first.
 [profile.dev]
 debug = "line-tables-only"
 split-debuginfo = "packed"
@@ -168,13 +168,13 @@ split-debuginfo = "packed"
 [profile.dev.package."*"]
 debug = false
 
-# Las dependencias de imagen se compilan optimizadas también en desarrollo:
-# procesar una carta a 600 PPP sin optimizar tarda segundos en vez de
-# milisegundos, y eso hace inservible la vista previa en `tauri dev`.
+# The image dependencies are built optimized in development too: processing a
+# card at 600 PPI unoptimized takes seconds instead of milliseconds, and that
+# makes the preview useless in `tauri dev`.
 opt-level = 2
 
-# El motor de la mesa también: cada acción copia y compara la partida entera
-# (`mesa::aplicar`), y sus tests de propiedad juegan miles.
+# The table engine too: every action copies and compares the whole game
+# (`mesa::apply`), and its property tests play thousands.
 [profile.dev.package.mesa]
 opt-level = 2
 

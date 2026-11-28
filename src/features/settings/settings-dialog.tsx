@@ -21,7 +21,7 @@ import { StorageSettings } from "./storage";
 import { TableSettings } from "./table";
 import { RestartToUpdate, Updates } from "./updates";
 
-/** Ajustes de la app: idioma, actualizaciones, nombres en otros idiomas y apariencia. */
+/** App settings: language, updates, names in other languages and appearance. */
 export function SettingsDialog({
 	open,
 	onOpenChange,
@@ -32,7 +32,7 @@ export function SettingsDialog({
 	const { t, lang, setLang } = useLang();
 	const version = useVersion();
 	const mobile = useFormFactor().tamano === "movil";
-	// En móvil, una lista que entra en cada sección (`null` = la lista).
+	// On mobile, a list that goes into each section (`null` = the list).
 	const [section, setSection] = useState<string | null>(null);
 	useEffect(() => {
 		if (!open) setSection(null);
@@ -104,7 +104,7 @@ export function SettingsDialog({
 					<DialogDescription className="flex flex-wrap items-center justify-between gap-2.5">
 						<span className="flex flex-col gap-0.5">
 							<span>{t("Language, appearance, game table, updates and storage.")}</span>
-							{/* La licencia del logo (CC BY 3.0) pide atribución visible. */}
+							{/* The logo license (CC BY 3.0) requires visible attribution. */}
 							<span className="text-[11px]">
 								{t("Logo and game icons: game-icons.net (CC BY 3.0)")}
 							</span>
@@ -140,7 +140,7 @@ export function SettingsDialog({
 	);
 }
 
-/** La versión de la app (la de `tauri.conf.json`), leída a Tauri una vez. */
+/** The app version (the one in `tauri.conf.json`), read from Tauri once. */
 function useVersion(): string | null {
 	const [version, setVersion] = useState<string | null>(null);
 	useEffect(() => {

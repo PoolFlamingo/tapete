@@ -8,8 +8,8 @@ const own: PackStyle[] = [
 ];
 const t = (s: string) => s;
 
-describe("estilos propios del pack", () => {
-	it("los de serie y los del pack en el mismo selector", () => {
+describe("the pack's own styles", () => {
+	it("built-in ones and the pack's in the same selector", () => {
 		const o = styleOptions(t, "en", own);
 		expect(o.map((x) => x.valor)).toEqual([
 			"borderless",
@@ -20,15 +20,15 @@ describe("estilos propios del pack", () => {
 			"pack:planeta",
 		]);
 		expect(o[4].etiqueta).toBe("Tarot card");
-		// Cada idioma el suyo; sin él, el inglés; sin inglés, el id.
+		// Each language its own; without it, English; without English, the id.
 		expect(styleOptions(t, "fr", own)[5].etiqueta).toBe("Planète");
 		expect(styleOptions(t, "de", own)[4].etiqueta).toBe("Tarot card");
 		expect(styleOptions(t, "de", own)[5].etiqueta).toBe("planeta");
-		// Uno que el pack ya no tiene sigue a la vista.
+		// One the pack no longer has stays visible.
 		expect(styleOptions(t, "es", [], "pack:vale").at(-1)?.valor).toBe("pack:vale");
 	});
 
-	it("elegir uno propio guarda su base; uno de serie lo quita", () => {
+	it("picking its own one stores its base; a built-in one removes it", () => {
 		expect(chooseStyle("pack:planeta", own, "classic")).toEqual({
 			style: "borderless",
 			estiloPack: "planeta",

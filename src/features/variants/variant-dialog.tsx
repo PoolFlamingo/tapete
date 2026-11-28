@@ -25,9 +25,8 @@ import { fetchCard } from "./fetch-card";
 import { languageForRust, SearchFilters } from "./filters";
 
 /**
- * «Cambiar variante»: todas las impresiones de la carta (filtros de idioma y
- * alta resolución), una vista grande de la elegida y reemplazar solo esta
- * copia o todas las del mismo nombre.
+ * “Change variant”: all the printings of the card (language and high resolution filters), a large
+ * view of the chosen one, and replace only this copy or all with the same name.
  */
 export function VariantDialog() {
 	const dialog = useUi((s) => s.dialogo);
@@ -40,7 +39,7 @@ export function VariantDialog() {
 	);
 }
 
-/** La carta nueva conserva lo que es de la copia: id, fijado, retoques y un reverso elegido. */
+/** The new card keeps what belongs to the copy: id, pinned state, adjustments and a chosen back. */
 function replaceCard(previous: DeckCard, created: DeckCard): DeckCard {
 	return {
 		...created,
@@ -166,7 +165,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				</div>
 			</div>
 			<DialogFooter>
-				{/* Con una sola copia, «todas» y «solo esta» son lo mismo. */}
+				{/* With a single copy, “all” and “only this one” are the same. */}
 				{copies > 1 && (
 					<Button
 						size="sm"

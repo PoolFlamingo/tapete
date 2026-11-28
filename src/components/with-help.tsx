@@ -6,14 +6,13 @@ import { cn } from "@/lib/utils";
 type TooltipProps = Omit<ComponentProps<typeof WithTooltip>, "className">;
 
 /**
- * Un `WithTooltip` cuyo texto es información de verdad (una explicación, un
- * aviso): en escritorio es el tooltip de siempre (la envoltura es
- * `display: contents`, no cambia nada de la maqueta) y en táctil, donde el
- * `Tooltip` de Radix no sale con un toque, pone al lado el «ⓘ» de
- * `AyudaTactil` con el mismo texto.
+ * A `WithTooltip` whose text is real information (an explanation, a warning): on desktop it
+ * is the usual tooltip (the wrapper is `display: contents`, it changes nothing in the layout)
+ * and on touch, where the Radix `Tooltip` does not appear on a tap, it puts next to it the
+ * `TouchHelp` “ⓘ” with the same text.
  *
- * Para los botones que solo llevan un icono NO: su nombre va en `aria-label` y
- * `etiquetas-tactiles.tsx` lo enseña al mantenerlos pulsados.
+ * NOT for icon-only buttons: their name goes in `aria-label` and `touch-labels.tsx` shows it
+ * on long press.
  */
 export function WithHelp({
 	content,
@@ -23,11 +22,11 @@ export function WithHelp({
 	claseAyuda: helpClassName,
 	...tooltip
 }: TooltipProps & {
-	/** Clases de la envoltura en táctil (en escritorio es `contents`). */
+	/** Wrapper classes on touch (on desktop it is `contents`). */
 	className?: string;
-	/** El texto del «ⓘ», si no es el mismo del tooltip. */
+	/** The “ⓘ” text, if it is not the same as the tooltip's. */
 	ayuda?: ReactNode;
-	/** Clases del «ⓘ» (p. ej. más grande junto a un botón). */
+	/** Classes of the “ⓘ” (e.g. bigger next to a button). */
 	claseAyuda?: string;
 }) {
 	const text = help ?? content;

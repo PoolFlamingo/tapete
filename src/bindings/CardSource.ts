@@ -2,14 +2,14 @@
 import type { ExternalRef } from "./ExternalRef";
 
 /**
- * Qué es una carta del deck.
+ * What a deck card is.
  */
 export type CardSource = { "kind": "scryfall", scryfallId: string, } | { "kind": "token", scryfallId: string, } | { "kind": "custom", scryfallId?: string, 
 /**
- * O vinculada a una carta de **otra fuente** (una ficha de Cockatrice
- * que Scryfall no tiene: «Kelp»). Es también lo que es una carta
- * añadida desde esa fuente: una propia con la imagen bajada de allí.
- * Un campo opcional (no una variante nueva) para que una versión
- * anterior de la app siga abriendo el deck: la ve como propia.
+ * Or linked to a card from **another source** (a Cockatrice token that Scryfall does
+ * not have: "Kelp"). It is also what a card added from that source is: a custom one
+ * with the image downloaded from there.
+ * An optional field (not a new variant) so that an earlier version of the app keeps
+ * opening the deck: it sees it as custom.
  */
 externa?: ExternalRef, } | { "kind": "blank" };

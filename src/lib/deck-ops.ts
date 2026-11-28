@@ -1,17 +1,17 @@
 import type { DeckCard } from "@/bindings/DeckCard";
 
 /**
- * Operaciones puras sobre la lista de cartas de un deck. No tocan nada fuera:
- * reciben la lista y devuelven otra. El store las usa y los tests las prueban
- * sin montar React ni Tauri.
+ * Pure operations on a deck's card list. They touch nothing outside: they receive the list
+ * and return another. The store uses them and the tests exercise them without mounting React
+ * or Tauri.
  */
 
-/** Un id nuevo para una copia (uuid v4). */
+/** A new id for a copy (uuid v4). */
 export function newId(): string {
 	return crypto.randomUUID();
 }
 
-/** Mueve la carta de `desde` a `hasta` (índices de la lista). */
+/** Moves the card from `from` to `target` (list indices). */
 export function moveCard(cards: DeckCard[], from: number, target: number): DeckCard[] {
 	if (from === target || from < 0 || from >= cards.length) return cards;
 	const destination = Math.max(0, Math.min(target, cards.length - 1));
@@ -21,7 +21,7 @@ export function moveCard(cards: DeckCard[], from: number, target: number): DeckC
 	return copy;
 }
 
-/** Mueve un grupo de cartas (por id) para que empiecen en `hasta`. */
+/** Moves a group of cards (by id) so that they start at `target`. */
 export function moveGroup(cards: DeckCard[], ids: string[], target: number): DeckCard[] {
 	const set = new Set(ids);
 	const group = cards.filter((c) => set.has(c.id));
@@ -31,7 +31,7 @@ export function moveGroup(cards: DeckCard[], ids: string[], target: number): Dec
 	return [...rest.slice(0, pos), ...group, ...rest.slice(pos)];
 }
 
-/** Duplica las cartas indicadas, cada copia justo detrás de su original. */
+/** Duplicates the given cards, each copy right after its original. */
 export function duplicateCards(
 	cards: DeckCard[],
 	ids: string[],
@@ -51,7 +51,7 @@ export function removeEntries(cards: DeckCard[], ids: string[]): DeckCard[] {
 	return cards.filter((c) => !set.has(c.id));
 }
 
-/** Inserta cartas en una posición (al final si no se dice). */
+/** Inserts cards at a position (at the end if not given). */
 export function insertCards(cards: DeckCard[], fresh: DeckCard[], en?: number): DeckCard[] {
 	const pos = en === undefined ? cards.length : Math.max(0, Math.min(en, cards.length));
 	return [...cards.slice(0, pos), ...fresh, ...cards.slice(pos)];
@@ -66,7 +66,7 @@ export function updateCards(
 	return cards.map((c) => (set.has(c.id) ? change(c) : c));
 }
 
-/** `n` huecos en blanco (lo que añade «+ Añadir página»). */
+/** `n` blank slots (what “+ Add page” adds). */
 export function emptySlots(n: number, id: () => string = newId): DeckCard[] {
 	return Array.from({ length: n }, () => ({
 		id: id(),

@@ -36,8 +36,8 @@ import {
 import { useLibrary } from "./store";
 
 /**
- * Las propiedades de un deck en la biblioteca: nombre, etiquetas, notas y la
- * carta de la portada, con un resumen de lo que lleva.
+ * A deck's properties in the library: name, tags, notes and the cover card, with a summary of what
+ * it contains.
  */
 export function PropertiesDialog({
 	id,
@@ -61,7 +61,7 @@ export function PropertiesDialog({
 	const [cards, setCards] = useState<DeckCard[] | null>(null);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 
-	// Al abrir: lo guardado y las cartas (para elegir portada).
+	// On open: what is saved and the cards (to choose a cover).
 	useEffect(() => {
 		if (!id) return;
 		const d = useLibrary.getState().decks?.find((x) => x.id === id);
@@ -74,7 +74,7 @@ export function PropertiesDialog({
 			.catch((e) => toast.error(message(e)));
 	}, [id, message, deckName]);
 
-	// Una carta por imagen (las copias tienen la misma).
+	// One card per image (copies have the same one).
 	const options = useMemo(() => {
 		const seenIds = new Set<string>();
 		return (cards ?? []).filter((c) => {

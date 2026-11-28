@@ -1,13 +1,13 @@
 import type { DeviceSize } from "@/lib/form-factor";
 
 /**
- * Cómo se reparte la biblioteca según la pantalla (plan del móvil, M3.2).
- * Todo puro: las cuentas de columnas se prueban sin pantalla.
+ * How the library is laid out according to the screen (mobile plan, M3.2). All pure: the column
+ * calculations are tested without a screen.
  */
 
 export type TileSize = "s" | "m" | "l";
 
-/** Las columnas de la cuadrícula de siempre (escritorio y tableta). */
+/** The columns of the usual grid (desktop and tablet). */
 const COLUMNS: Record<TileSize, string> = {
 	s: "grid-cols-[repeat(auto-fill,minmax(140px,1fr))]",
 	m: "grid-cols-[repeat(auto-fill,minmax(180px,1fr))]",
@@ -15,11 +15,10 @@ const COLUMNS: Record<TileSize, string> = {
 };
 
 /**
- * Las clases de la rejilla de tarjetas. En el móvil, dos columnas (una por
- * debajo de 360 px de ancho) sea cual sea el tamaño elegido: con el dedo no
- * se elige el tamaño. Con el teléfono en horizontal (600 px o más) caben
- * más: tarjetas de unos 170 px, para que no salgan dos portadas enormes que
- * no caben de alto. En el resto, lo de siempre.
+ * The classes of the tile grid. On mobile, two columns (one below 360 px wide) whatever the chosen
+ * size: the size is not chosen with a finger. With the phone in landscape (600 px or more) more
+ * fit: tiles of about 170 px, so that you do not get two huge covers that do not fit in height.
+ * Elsewhere, as always.
  */
 export function gridClasses(size: DeviceSize, card: TileSize): string {
 	return size === "movil"
@@ -27,23 +26,23 @@ export function gridClasses(size: DeviceSize, card: TileSize): string {
 		: `${COLUMNS[card]} gap-4`;
 }
 
-// ── La lista ─────────────────────────────────────────────────────────────
+// ── The list ─────────────────────────────────────────────────────────────
 
 export interface ListColumn {
 	id: string;
-	/** Ancho en px (el nombre: el mínimo; se lleva lo que sobre). */
+	/** Width in px (the name: the minimum; it takes whatever is left over). */
 	px: number;
-	/** Si no cabe todo, se quitan antes las de número más bajo. */
+	/** If not everything fits, the lowest-numbered ones are removed first. */
 	quitar?: number;
-	/** Las que se quedan en el móvil, si caben. */
+	/** The ones that stay on mobile, if they fit. */
 	movil?: boolean;
 }
 
 export interface ListOptions {
-	/** Hay una casilla para elegir. */
+	/** There is a checkbox to select. */
 	casillas: boolean;
 	movil: boolean;
-	/** Con el dedo, el botón «⋯» ocupa más. */
+	/** With a finger, the “⋯” button takes more room. */
 	tactil: boolean;
 }
 
@@ -53,13 +52,13 @@ const MENU = 32;
 const TOUCH_MENU = 56;
 const GAP = 12;
 const ROW_PADDING = 16 + 2;
-/** El nombre en el móvil se encoge hasta aquí antes de quitar columnas. */
+/** The name on mobile shrinks down to this before columns are removed. */
 const MIN_MOBILE_NAME = 120;
 
 /**
- * Las columnas que caben en `ancho`: quita las prescindibles (las de
- * `quitar` más bajo primero) hasta que entren. En el móvil, solo nombre y
- * las marcadas `movil`, y si ni así caben, solo el nombre.
+ * The columns that fit in `width`: removes the expendable ones (those with the lowest `quitar`
+ * first) until they fit. On mobile, only the name and those marked `movil`, and if even those do
+ * not fit, only the name.
  */
 export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o: ListOptions): C[] {
 	const menu = o.tactil ? TOUCH_MENU : MENU;
@@ -83,7 +82,7 @@ export function columnsThatFit<C extends ListColumn>(all: C[], width: number, o:
 	return cols;
 }
 
-/** El `grid-template-columns` de la cabecera y de cada fila. */
+/** The `grid-template-columns` of the header and of each row. */
 export function listTemplate(cols: ListColumn[], o: ListOptions): string {
 	const name = (c: ListColumn) => (o.movil ? "minmax(0,1fr)" : `minmax(${c.px}px,1fr)`);
 	return `${o.casillas ? "28px " : ""}40px ${cols

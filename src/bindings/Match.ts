@@ -3,10 +3,10 @@ import type { PlayerId } from "./PlayerId";
 
 export type Match = { 
 /**
- * 1, 3 o 5.
+ * 1, 3 or 5.
  */
 alMejorDe: number, 
 /**
- * Quién ganó cada partida ya cerrada, en orden (vacío = tablas).
+ * Who won each already closed game, in order (empty = draw).
  */
 cerradas: Array<Array<PlayerId>>, };

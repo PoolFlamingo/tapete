@@ -12,41 +12,41 @@ import type { SenderState } from "@/bindings/SenderState";
 import { markForTranslation } from "@/components/language-provider";
 
 /**
- * La lógica pura de las pantallas de pasar decks (sin React ni Rust): lo que
- * elige la persona de cada deck de la oferta y qué hace falta para poder
- * seguir. La pantalla solo pinta esto; lo decide aquí.
+ * The pure logic of the deck transfer screens (without React or Rust): what the person chooses for
+ * each deck in the offer and what is needed to be able to go on. The screen only paints this; it is
+ * decided here.
  */
 
-/** Lo que la persona ha elegido de un deck de la oferta. */
+/** What the person has chosen for a deck of the offer. */
 export type Choice = {
 	eleccion: EleccionPasar;
-	/** Solo cuenta si el deck ya existe aquí y no se ha dicho «No». */
+	/** Only counts if the deck already exists here and “No” has not been said. */
 	resolucion: ResolucionPasar | null;
 };
 
-/** Al llegar la oferta: todo «con proxies» (o el deck tal cual) y nada resuelto. */
+/** When the offer arrives: everything “with proxies” (or the deck as is) and nothing resolved. */
 export function initialChoices(offer: ReviewedDeck[]): Choice[] {
 	return offer.map(() => ({ eleccion: "conProxies", resolucion: null }));
 }
 
-/** Los decks aceptados que ya existen aquí y aún no dicen qué hacer. */
+/** The accepted decks that already exist here and do not yet say what to do. */
 export function unresolvedConflicts(offer: ReviewedDeck[], chosen: Choice[]): number[] {
 	return offer
 		.map((d, i) => (d.conflicto && chosen[i]?.eleccion !== "no" && !chosen[i]?.resolucion ? i : -1))
 		.filter((i) => i >= 0);
 }
 
-/** ¿Se acepta al menos un deck? */
+/** Is at least one deck accepted? */
 export function anythingLeft(chosen: Choice[]): boolean {
 	return chosen.some((e) => e.eleccion !== "no");
 }
 
-/** Se puede mandar la respuesta: algo aceptado y nada por resolver. */
+/** The answer can be sent: something accepted and nothing left to resolve. */
 export function canRespond(offer: ReviewedDeck[], chosen: Choice[]): boolean {
 	return chosen.length === offer.length && unresolvedConflicts(offer, chosen).length === 0;
 }
 
-/** Lo que se manda a Rust. */
+/** What is sent to Rust. */
 export function toDecisions(offer: ReviewedDeck[], chosen: Choice[]): DecisionPasar[] {
 	return offer.map((d, i) => {
 		const e = chosen[i] ?? { eleccion: "no" as const, resolucion: null };
@@ -58,7 +58,7 @@ export function toDecisions(offer: ReviewedDeck[], chosen: Choice[]): DecisionPa
 	});
 }
 
-/** Los decks de aquí que se van a reemplazar (sus ids). */
+/** The decks here that are going to be replaced (their ids). */
 export function replacedDecks(offer: ReviewedDeck[], chosen: Choice[]): string[] {
 	return offer.flatMap((d, i) => {
 		const e = chosen[i];
@@ -68,17 +68,17 @@ export function replacedDecks(offer: ReviewedDeck[], chosen: Choice[]): string[]
 	});
 }
 
-/** «Solo cartas originales» solo tiene sentido si el deck trae proxies. */
+/** “Original cards only” only makes sense if the deck has proxies. */
 export function optionsFor(d: ReviewedDeck): EleccionPasar[] {
 	return d.deck.proxies ? ["conProxies", "soloOriginales", "no"] : ["conProxies", "no"];
 }
 
-/** Cuál de las dos copias es más reciente, para el aviso de «ya lo tienes». */
+/** Which of the two copies is more recent, for the “you already have it” notice. */
 export function whichIsNewer(m: Newer): "aqui" | "llega" | "igual" | "desconocido" {
 	return m;
 }
 
-/** Lo que pesa algo, en una frase corta (`1,2 MB`, `340 KB`). */
+/** What something weighs, in a short phrase (`1,2 MB`, `340 KB`). */
 export function formatBytes(bytes: number, locale = "es"): string {
 	const n = (v: number, dec: number) =>
 		new Intl.NumberFormat(locale, { maximumFractionDigits: dec }).format(v);
@@ -89,7 +89,7 @@ export function formatBytes(bytes: number, locale = "es"): string {
 	return `${n(bytes / 1024 / 1024 / 1024, 1)} GB`;
 }
 
-/** Lo que pesa un paquete en este modo. */
+/** What a package weighs in this mode. */
 export function packageSize(i: PackageInfo | undefined, mode: ModoPaquete): number {
 	if (!i) return 0;
 	return mode === "optimizado"
@@ -99,25 +99,25 @@ export function packageSize(i: PackageInfo | undefined, mode: ModoPaquete): numb
 			: i.tamanoOriginales;
 }
 
-/** El código de 8 cifras en dos grupos de cuatro (`1234 5678`). */
+/** The 8-digit code in two groups of four (`1234 5678`). */
 export function formatDigits(c: string): string {
 	return c.length === 8 ? `${c.slice(0, 4)} ${c.slice(4)}` : c;
 }
 
-/** Lo que falta para que caduque el código, como `4:32` (nunca negativo). */
+/** What is left before the code expires, like `4:32` (never negative). */
 export function countdown(expiresMs: number, nowMs: number): string {
 	const s = Math.max(0, Math.ceil((expiresMs - nowMs) / 1000));
 	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Cuánto va (0–100) el deck que se mueve, sumando los que ya acabaron. */
+/** How far along (0–100) the deck being moved is, adding those already finished. */
 export function percent(p: ProgresoPasar | null): number {
 	if (!p || p.decksTotal === 0) return 0;
 	const deck = p.total > 0 ? p.hechos / p.total : 0;
 	return Math.min(100, Math.round(((p.decksHechos + deck) / p.decksTotal) * 100));
 }
 
-/** Hay un intercambio en curso que cerrar la pantalla cancelaría. */
+/** There is an exchange in progress that closing the screen would cancel. */
 export function isReceiverBusy(e: ReceiverState | null): boolean {
 	return !!e && ["peticion", "conectado", "oferta", "recibiendo"].includes(e.fase);
 }
@@ -130,7 +130,7 @@ export function isSenderBusy(e: SenderState | null): boolean {
 	return !!e && !["terminado", "cancelado", "error"].includes(e.fase);
 }
 
-/** Los textos de lo que puede salir mal. Los datos de Rust solo traen el `motivo`. */
+/** The texts for what can go wrong. The Rust data only carries the `motivo`. */
 const REASONS: Record<string, string> = {
 	codigo_de_partida: markForTranslation(
 		"That is the code of a game (it starts with PB1-). Here you need the one from “Receive a deck” (it starts with PBD1-).",
@@ -179,8 +179,8 @@ const REASONS: Record<string, string> = {
 };
 
 /**
- * Un error de pasar decks en una frase: el texto de su `motivo` si lo tiene
- * aquí y, si no, el general de su código (`mensaje`, el de `useLang`).
+ * A deck transfer error in one sentence: the text of its `motivo` if it is here and, otherwise, the
+ * general one for its code (`mensaje`, that of `useLang`).
  */
 export function errorText(
 	e: AppError | unknown,
@@ -192,7 +192,7 @@ export function errorText(
 	return text ? t(text) : message(e);
 }
 
-/** ¿Es este código de «Recibir» (`PBD1-…`) o un texto pegado que lo parece? */
+/** Is this a “Receive” code (`PBD1-…`) or pasted text that looks like one? */
 export function looksLikeDeckCode(text: string): boolean {
 	return text.replace(/\s+/g, "").startsWith("PBD1-");
 }

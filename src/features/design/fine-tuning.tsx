@@ -4,7 +4,7 @@ import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 
-/** Sin ajustes: todo como viene en el marco. */
+/** No tweaks: everything as it comes in the frame. */
 export const NO_FINE_TUNING: FineTuning = {
 	title: 0,
 	cost: 0,
@@ -16,7 +16,7 @@ export const NO_FINE_TUNING: FineTuning = {
 	rulesBoxOpacity: 0,
 };
 
-/** ¿Hay algo tocado? */
+/** Has anything been touched? */
 export function hasFineTuning(f: FineTuning | undefined): boolean {
 	if (!f) return false;
 	return (
@@ -31,7 +31,7 @@ export function hasFineTuning(f: FineTuning | undefined): boolean {
 	);
 }
 
-/** El tamaño de cada texto (en proporción al del marco; sin él, el del marco). */
+/** The size of each text (as a proportion of the frame's; without it, the frame's). */
 const SIZES = [
 	"titleSize",
 	"costSize",
@@ -44,7 +44,7 @@ const SIZES = [
 ] as const;
 type TextSizeKey = (typeof SIZES)[number];
 
-/** La altura de la caja de reglas: la del marco, dinámica o fija. */
+/** The height of the rules box: the frame's, dynamic or fixed. */
 type BoxHeight = "marco" | "dinamica" | "fija";
 
 const heightModeOf = (f: FineTuning): BoxHeight =>
@@ -53,10 +53,9 @@ const heightModeOf = (f: FineTuning): BoxHeight =>
 type OffsetField = "title" | "cost" | "typeLine" | "emblem" | "rules" | "pt" | "footer";
 
 /**
- * Los ajustes finos de una carta o de una colección: el tamaño y la altura
- * de cada texto, lo opaco del fondo de la caja de reglas y el radio de las
- * esquinas de la ilustración y de la carta y el difuminado de abajo de la
- * ilustración.
+ * The fine tuning of a card or a collection: the size and height of each text, the opacity of the
+ * rules box background, the radius of the corners of the art and of the card, and the fade at the
+ * bottom of the art.
  */
 export function FineTuningFields({
 	valor: value,
@@ -111,8 +110,8 @@ export function FineTuningFields({
 						max={160}
 						paso={5}
 						sufijo="%"
-						// 100 % es el del marco: no se guarda (salvo en las reglas,
-						// donde sin valor es «automático»).
+						// 100 % is the frame's: it is not stored (except for the rules, where no value means
+						// “automatic”).
 						onChange={(v) => put({ [k]: v === 100 && k !== "rulesSize" ? undefined : v / 100 })}
 					/>
 				))}

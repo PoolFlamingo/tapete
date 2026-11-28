@@ -7,9 +7,9 @@ import { currentFormFactor } from "@/lib/form-factor";
 import type { ThumbnailWidth } from "@/lib/image-url";
 
 /**
- * Estado de pantalla que no es del deck: zoom, selección, diálogos abiertos,
- * la última acción del pie y las preferencias de la lista (idioma, política
- * de imagen…), estas últimas recordadas en este equipo.
+ * Screen state that does not belong to the deck: zoom, selection, open dialogs, the footer's
+ * last action and the list preferences (language, image policy…), the latter remembered on
+ * this computer.
  */
 type Preferences = {
 	lang: string;
@@ -19,83 +19,83 @@ type Preferences = {
 	pedirConfirmacionAlCargar: boolean;
 	zoom: number;
 	infoCarta: boolean;
-	/** Buscar y bajar las versiones nuevas sola (al arrancar y cada pocas horas). */
+	/** Look for and download new versions by itself (at startup and every few hours). */
 	actualizarSola: boolean;
-	/** En Diseñar, las flechas pasan también por las copias de cada carta. */
+	/** In Design, the arrows also go through each card's copies. */
 	disenarCopias: boolean;
-	/** Las pantallas cuyo tutorial ya ha salido (solo sale solo la primera vez). */
+	/** The screens whose tutorial has already appeared (it only appears by itself the first time). */
 	tutorialesVistos: View[];
-	/** Ajustes > Mesa. */
+	/** Settings > Table. */
 	mesa: TablePreferences;
 };
 
 /**
- * Cómo se pintan los dados y las monedas: 3D (three.js y física), CSS 3D
- * (low poly, sin WebGL), 2D o lo mejor que aguante el equipo.
+ * How dice and coins are painted: 3D (three.js and physics), CSS 3D (low poly, without WebGL),
+ * 2D or the best the machine can handle.
  */
 export type DiceLevel = "auto" | "3d" | "css" | "2d";
 
-/** Los ajustes de la mesa de juego (Ajustes > Mesa). */
+/** The game table settings (Settings > Table). */
 export type TablePreferences = {
-	/** Tamaño de las cartas del campo, en % (25–200). */
+	/** Size of the battlefield cards, in % (25–200). */
 	tamanoCartas: number;
-	/** Ancho de la imagen de las cartas del campo. */
+	/** Image width of the battlefield cards. */
 	calidad: 146 | 244 | 488;
-	/** Ancho de la vista grande al pasar el ratón, en px. */
+	/** Width of the large view on hover, in px. */
 	vistaGrande: number;
-	/** El panel de estado junto a la vista grande. */
+	/** The status panel next to the large view. */
 	panelEstado: boolean;
 	reducirAnimaciones: boolean;
 	sombras: boolean;
-	/** Efecto 3D: la carta arrastrada se levanta e inclina, y la mano tiene profundidad. */
+	/** 3D effect: the dragged card lifts and tilts, and the hand has depth. */
 	efecto3d: boolean;
-	/** Cuánto se nota el efecto 3D (`PRESETS_3D` de `mesa/profundidad.ts`). */
+	/** How noticeable the 3D effect is (`PRESETS_3D` in `features/table/depth.ts`). */
 	intensidad3d: Intensity3d;
-	/** Contador de fotogramas (depuración). */
+	/** Frame counter (debugging). */
 	fps: boolean;
-	/** Cómo se pintan las tiradas. */
+	/** How rolls are painted. */
 	dados: DiceLevel;
-	/** Volumen de los sonidos de la mesa (0–100). */
+	/** Volume of the table sounds (0–100). */
 	volumen: number;
-	/** Sonido al tirar dados y lanzar monedas. */
+	/** Sound on rolling dice and flipping coins. */
 	sonidoDados: boolean;
-	/** Sonido de las cartas: barajar, robar, girar y jugar. */
+	/** Card sounds: shuffle, draw, tap and play. */
 	sonidoCartas: boolean;
-	/** Sonido al pasar el turno y cuando es el tuyo. */
+	/** Sound on passing the turn and when it is yours. */
 	sonidoTurno: boolean;
-	/** Sonido de los mensajes y avisos del chat y del fantasma del sparring. */
+	/** Sound of chat messages and notices and of the sparring ghost. */
 	sonidoChat: boolean;
-	/** En una repetición, que suenen las cartas y el turno y se vean los dados de cada paso. */
+	/** In a replay, let cards and turn make sounds and show each step's dice. */
 	efectosRepeticion: boolean;
-	/** La intensidad del sparring con la que empieza el solitario. */
+	/** The sparring intensity solo play starts with. */
 	sparring: Intensity;
-	/** Si ya se enseñó la tarjeta de «Cómo funciona» del sparring. */
+	/** Whether the sparring «How it works» card has already been shown. */
 	sparringVisto: boolean;
-	/** Mantener pulsado el botón izquierdo abre el menú de la carta. */
+	/** Holding the left button opens the card menu. */
 	clicSostenido: boolean;
-	/** Al adjuntar un aura o equipo con un «+N/+N» fijo, ofrecer sumarlo. */
+	/** When attaching an aura or equipment with a fixed «+N/+N», offer to add it. */
 	ofrecerBono: boolean;
-	/** La vida del fantasma en solitario. */
+	/** The ghost's life in solo play. */
 	fantasma: boolean;
-	/** Con cuántos rivales imaginados empieza un solitario. */
+	/** How many imagined opponents a solo game starts with. */
 	rivalesFantasma: number;
-	/** En red: mandar el cursor y la carta que se arrastra, y ver los de los demás. */
+	/** Online: send the cursor and the dragged card, and see the others'. */
 	movimientoEnVivo: boolean;
-	/** En el móvil, pasar a mirar al jugador del turno («Enfocar al jugador activo»). */
+	/** On a phone, switch to watching the player whose turn it is («Focus the active player»). */
 	seguirTurnoLocal: boolean;
-	/** En escritorio, pasar a mirar al jugador del turno (de fábrica, apagado). */
+	/** On desktop, switch to watching the player whose turn it is (off by default). */
 	seguirTurnoEscritorio: boolean;
-	/** La barra de arriba de la mesa, escondida (queda una pestaña para sacarla). */
+	/** The table's top bar, hidden (a tab remains to bring it back). */
 	barraOculta: boolean;
-	/** Con varios jugadores, la ruleta que enseña a quién le ha tocado empezar. */
+	/** With several players, the roulette that shows who got to start. */
 	ruletaEmpieza: boolean;
-	/** Los contadores de jugador que se enseñan junto a la vida. */
+	/** The player counters shown next to the life total. */
 	trackers: string[];
-	/** Cómo se reparten los tableros, recordado por número de jugadores. */
+	/** How the boards are laid out, remembered by number of players. */
 	disposicion: Record<number, BoardLayoutConfig>;
-	/** Los contadores de carta escritos a mano que no son del catálogo (el último, primero). */
+	/** Hand-written card counters that are not in the catalogue (latest first). */
 	contadoresPropios: string[];
-	/** Los contadores de carta favoritos (del catálogo o propios), arriba en «Añadir contador». */
+	/** Favourite card counters (from the catalogue or custom), at the top of «Add counter». */
 	contadoresFavoritos: string[];
 };
 
@@ -134,32 +134,31 @@ export const DEFAULT_TABLE_PREFS: TablePreferences = {
 };
 
 /**
- * Lo de fábrica de la mesa, según se juegue con el dedo o no. Con el dedo
- * (tableta y móvil) van las sombras apagadas y los dados en CSS 3D, que
- * aguantan en equipos más modestos que el 3D con física; la calidad de
- * imagen sigue en 244 (plan del móvil, M3.9). Solo son el punto de partida:
- * lo que la persona haya guardado manda.
+ * The table's factory settings, depending on whether it is played with a finger. With a finger
+ * (tablet and phone) shadows are off and dice are in CSS 3D, which hold up on more modest
+ * devices than 3D with physics; image quality stays at 244 (mobile plan, M3.9). They are only
+ * the starting point: what the person has saved rules.
  */
 export function defaultTablePrefs(touch: boolean): TablePreferences {
 	return touch ? { ...DEFAULT_TABLE_PREFS, sombras: false, dados: "css" } : DEFAULT_TABLE_PREFS;
 }
 
-/** Los diálogos que se abren desde las cartas o las barras. */
+/** The dialogs opened from the cards or the bars. */
 export type DialogName =
 	| { tipo: "editar"; id: string }
 	| { tipo: "variante"; id: string }
 	| { tipo: "vincular"; id: string }
-	/** Revisión en bloque: de las cartas `ids` o, sin ellas, de todo el deck. */
-	/** `ids`: la selección, si la hay; `soloSeleccion`: empezar limitado a ella
-	 *  (se puede cambiar a todo el deck en el diálogo). */
+	/** Batch review: of the cards `ids` or, without them, of the whole deck. */
+	/** `ids`: the selection, if there is one; `soloSeleccion`: start limited to it
+	 *  (it can be changed to the whole deck in the dialog). */
 	| { tipo: "vincularLote"; ids?: string[]; soloSeleccion?: boolean }
-	/** `en`: posición donde entra; `hueco`: casilla en blanco que la carta sustituye. */
+	/** `en`: position where it goes in; `hueco`: blank slot the card replaces. */
 	| { tipo: "anadir"; en?: number; hueco?: string; cambiar?: string }
 	| { tipo: "moverA"; ids: string[] }
 	| { tipo: "fichas" }
 	| { tipo: "sets" }
 	| { tipo: "estadisticas" }
-	/** Editor de cartas: colecciones; letras, packs y símbolos; recortar arte. */
+	/** Card editor: collections; fonts, packs and symbols; crop art. */
 	| { tipo: "colecciones" }
 	| { tipo: "recursosDiseno" }
 	| { tipo: "disenarDeck" }
@@ -169,25 +168,25 @@ export type View = "deck" | "biblioteca" | "buscar" | "disenar" | "mesa";
 
 type UiStore = Preferences & {
 	vista: View;
-	/** El tutorial abierto (el de una pantalla), si lo hay. */
+	/** The open tutorial (a screen's), if there is one. */
 	tutorial: View | null;
-	/** Abre el tutorial de una pantalla (y lo apunta como visto) o lo cierra. */
+	/** Opens a screen's tutorial (and records it as seen) or closes it. */
 	abrirTutorial: (v: View | null) => void;
 	setVista: (v: View) => void;
-	/** La carta que se está diseñando (id de una copia) en la vista «Diseñar». */
+	/** The card being designed (a copy's id) in the «Design» view. */
 	disenando: string | null;
 	disenar: (id: string | null) => void;
 	verReversos: boolean;
 	seleccion: string[];
-	/** Última carta pulsada, para seleccionar un tramo con Mayús. */
+	/** Last card clicked, to select a range with Shift. */
 	ancla: string | null;
 	dialogo: DialogName | null;
-	/** Lo último que ha pasado, para el pie («PDF guardado (6 páginas)»). */
+	/** The last thing that happened, for the footer («PDF saved (6 pages)»). */
 	ultimaAccion: string | null;
 	setZoom: (z: number) => void;
 	setVerReversos: (b: boolean) => void;
 	setInfoCarta: (b: boolean) => void;
-	/** Enciende o apaga el editor; al apagarlo se sale de «Diseñar» y de sus diálogos. */
+	/** Turns the editor on or off; turning it off leaves «Design» and its dialogs. */
 	seleccionar: (ids: string[], anchor?: string | null) => void;
 	abrir: (d: DialogName | null) => void;
 	anunciar: (text: string | null) => void;
@@ -215,9 +214,8 @@ const DEFAULTS: Preferences = {
 };
 
 /**
- * La miniatura de la vista previa de fábrica: en un móvil o una tableta, la
- * pequeña (un teléfono modesto no aguanta decenas de imágenes de 488 px); si
- * la persona ya eligió una, manda la suya.
+ * The factory preview thumbnail: on a phone or tablet, the small one (a modest phone cannot
+ * handle dozens of 488 px images); if the person has already chosen one, theirs rules.
  */
 export function defaultPreviewQuality(touch: boolean, desktop: boolean): ThumbnailWidth {
 	return touch && !desktop ? 244 : DEFAULTS.calidadVista;
@@ -261,7 +259,7 @@ function savePrefs(s: Preferences) {
 	try {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
 	} catch {
-		/* sin almacenamiento: solo esta sesión */
+		/* no storage: this session only */
 	}
 }
 

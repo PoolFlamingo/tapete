@@ -1,13 +1,12 @@
 /**
- * **El escáner en vivo** (Android), como ManaBox: la cámara a pantalla
- * completa, un marco guía y el contorno de la carta que ve Rust; cada carta
- * nueva entra en la bandeja sin pulsar nada (`reconocer::vivo`).
+ * **The live scanner** (Android), like ManaBox: the camera full screen, a guide frame and the
+ * outline of the card Rust sees; each new card goes into the tray without pressing anything
+ * (`recognize::live`).
  *
- * La cámara la pone Kotlin DETRÁS de la vista web (`EscanerCartas.kt`), así
- * que mientras está abierto `html[data-escaner]` deja transparentes `html` y
- * `body` y oculta la app (`#root`, sin desmontarla: `index.css`). Esto va en
- * un portal fuera de `#root`; los diálogos (la ficha de una carta) salen por
- * encima.
+ * Kotlin puts the camera BEHIND the web view (`EscanerCartas.kt`), so while it is open
+ * `html[data-escaner]` makes `html` and `body` transparent and hides the app (`#root`, without
+ * unmounting it: `index.css`). This goes in a portal outside `#root`; dialogs (a card's details)
+ * come out on top.
  */
 import { Channel } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
@@ -38,7 +37,10 @@ export function LiveScanner() {
 
 type ViewingState = Extract<ScannerState, { tipo: "viendo" }>;
 
-/** Sale del escáner: con algo en la bandeja, al diálogo (no se pierde); si no, cierra. */
+/**
+ * Leaves the scanner: with something in the tray, to the dialog (it is not lost); otherwise,
+ * closes.
+ */
 function closeScanner() {
 	const s = useRecognize.getState();
 	if (s.items.length > 0) s.verVivo(false);
@@ -60,7 +62,7 @@ function Content() {
 	const messageRef = useRef(message);
 	messageRef.current = message;
 
-	// La cámara: se abre al montar y se cierra al desmontar.
+	// The camera: opened on mount and closed on unmount.
 	useEffect(() => {
 		const html = document.documentElement;
 		html.dataset.escaner = "";
@@ -78,7 +80,7 @@ function Content() {
 				try {
 					navigator.vibrate?.(40);
 				} catch {
-					// Sin vibración.
+					// No vibration.
 				}
 			} else {
 				setNotice(messageRef.current(m.error));
@@ -94,7 +96,7 @@ function Content() {
 		};
 	}, []);
 
-	// «Atrás» de Android sale del escáner.
+	// Android's “back” leaves the scanner.
 	useEffect(
 		() =>
 			registerBack(() => {
@@ -110,7 +112,7 @@ function Content() {
 		return () => window.removeEventListener("resize", measure);
 	}, []);
 
-	// El aviso de la última carta se va solo.
+	// The last-card notice goes away on its own.
 	useEffect(() => {
 		if (!latest) return;
 		const id = setTimeout(() => setLatest(null), 2500);
@@ -234,7 +236,7 @@ function Content() {
 	);
 }
 
-/** El marco guía y el contorno de la carta, sobre la cámara. */
+/** The guide frame and the card outline, over the camera. */
 function Viewfinder({
 	viendo: viewing,
 	pantalla: screenSize,
@@ -244,7 +246,7 @@ function Viewfinder({
 }) {
 	const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
 	const ref = useRef<HTMLDivElement>(null);
-	// Se vuelve a medir al girar la pantalla (cambia `pantalla`).
+	// Measured again on rotating the screen (`pantalla` changes).
 	useEffect(() => {
 		const el = ref.current;
 		if (el) setBoxSize({ w: el.clientWidth, h: el.clientHeight });
@@ -297,7 +299,7 @@ function Viewfinder({
 	);
 }
 
-/** Sin cámara o sin permiso: lo dice y deja ir a los ajustes o a la galería. */
+/** No camera or no permission: it says so and lets you go to the settings or the gallery. */
 function NoCamera({ error }: { error: unknown }) {
 	const { t, mensaje: message } = useLang();
 	const noPermission =

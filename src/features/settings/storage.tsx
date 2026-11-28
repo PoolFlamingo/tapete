@@ -10,10 +10,9 @@ import { FreeSpaceDialog } from "@/features/library/free-space-dialog";
 import { call } from "@/lib/ipc";
 
 /**
- * **Almacenamiento**, en Ajustes: lo que ocupa la caché de miniaturas (se
- * vuelve a generar sola) y «Liberar espacio» (`DialogoLiberar`).
- * Son las mismas acciones del panel de la lista y de la Biblioteca, juntas
- * donde se buscan.
+ * **Storage**, in Settings: what the thumbnail cache takes up (it is regenerated on its own) and
+ * “Free up space” (`FreeSpaceDialog`). They are the same actions as in the list panel and the
+ * Library, together where people look for them.
  */
 export function StorageSettings() {
 	const { t, mensaje: message } = useLang();

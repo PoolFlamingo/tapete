@@ -1,16 +1,16 @@
 import { create } from "zustand";
 
 /**
- * El trabajo largo en marcha (uno a la vez): resolver una lista, exportar un
- * PDF o completar un idioma de diseño. Lo pintan el pie del panel izquierdo y el botón de exportar, y desde
- * aquí se cancela.
+ * The long job in progress (one at a time): resolving a list, exporting a PDF or completing a
+ * design language. It is drawn by the left panel footer and the export button, and cancelled
+ * from here.
  */
 export type JobKind = "resolver" | "exportar" | "idioma" | "mesa";
 
 export type JobState = {
 	tipo: JobKind;
 	jobId: number | null;
-	/** Texto ya traducido de la fase («Buscando cartas…»). */
+	/** Already translated phase text («Looking up cards…»). */
 	fase: string;
 	hechas: number;
 	total: number;

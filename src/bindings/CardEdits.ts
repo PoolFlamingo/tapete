@@ -4,6 +4,6 @@ import type { Crop } from "./Crop";
 import type { Rotation } from "./Rotation";
 
 /**
- * Lo que el usuario ha retocado en una carta.
+ * What the user has adjusted on a card.
  */
 export type CardEdits = { rotation: Rotation, crop: Crop, adjust: Adjustments, };

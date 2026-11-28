@@ -2,6 +2,6 @@
 
 export type IdentifyRequest = { blob: string, 
 /**
- * El nombre que ya tiene la carta (el del fichero).
+ * The name the card already has (the file's).
  */
 hint: string | null, };

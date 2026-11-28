@@ -2,18 +2,18 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Dónde acabó un jugador.
+ * Where a player ended up.
  */
 export type Placing = { jugador: PlayerId, 
 /**
- * 1 = ganó (varios pueden compartirlo: empate o un mismo equipo).
+ * 1 = won (several can share it: a draw or the same team).
  */
 puesto: number, 
 /**
- * La ronda en que cayó, si cayó.
+ * The round they fell in, if they did.
  */
 ronda: number | null, 
 /**
- * Quién lo eliminó, si se sabe.
+ * Who eliminated them, if known.
  */
 por: PlayerId | null, };

@@ -4,15 +4,15 @@ import { MAX_CUSTOM, rememberCustom, toggleFavorite, typedKind } from "../counte
 // A translating `t()`: the catalog name differs from the kind once translated.
 const t = (s: string) => (s === "Shield" ? "Escudo" : s);
 
-describe("contadores propios y favoritos", () => {
-	it("solo recuerda los que no son del catálogo", () => {
+describe("custom and favorite counters", () => {
+	it("only remembers the ones that are not in the catalog", () => {
 		expect(rememberCustom([], "+1/+1")).toEqual([]);
 		expect(rememberCustom([], "shield")).toEqual([]);
 		expect(rememberCustom([], "+2/+2")).toEqual([]);
 		expect(rememberCustom([], "Ánimo")).toEqual(["Ánimo"]);
 	});
 
-	it("los recuerda sin el prefijo de temporal y el último va primero, sin repetirse", () => {
+	it("remembers them without the temporary prefix and the latest goes first, without repeats", () => {
 		const a = rememberCustom([], "~Ánimo");
 		expect(a).toEqual(["Ánimo"]);
 		const b = rememberCustom(a, "Calma");
@@ -20,23 +20,23 @@ describe("contadores propios y favoritos", () => {
 		expect(rememberCustom(b, "ánimo")).toEqual(["ánimo", "Calma"]);
 	});
 
-	it("no pasa del tope", () => {
+	it("does not go past the cap", () => {
 		let l: string[] = [];
 		for (let i = 0; i < MAX_CUSTOM + 5; i++) l = rememberCustom(l, `c${i}`);
 		expect(l).toHaveLength(MAX_CUSTOM);
 		expect(l[0]).toBe(`c${MAX_CUSTOM + 4}`);
 	});
 
-	it("lo escrito que coincide con el catálogo es ese tipo", () => {
+	it("typed text that matches the catalog is that kind", () => {
 		expect(typedKind("  escudo ", t)).toBe("shield");
 		expect(typedKind("SHIELD", t)).toBe("shield");
 		expect(typedKind("Ánimo", t)).toBe("Ánimo");
 		expect(typedKind("   ", t)).toBe("");
-		// Las palabras clave no son contadores: «flying» escrito es uno propio.
+		// Keywords are not counters: a typed "flying" is a custom one.
 		expect(typedKind("flying", t)).toBe("flying");
 	});
 
-	it("alterna favoritos sin el prefijo de temporal", () => {
+	it("toggles favorites without the temporary prefix", () => {
 		const a = toggleFavorite([], "~+1/+1");
 		expect(a).toEqual(["+1/+1"]);
 		expect(toggleFavorite(a, "+1/+1")).toEqual([]);

@@ -37,13 +37,12 @@ const buttonVariants = cva(
 );
 
 /**
- * 🛑 **`type="button"` por defecto, y el de enviar se dice.** Un `<button>`
- * sin tipo dentro de un `<form>` ES un botón de enviar: «Cancelar», «Buscar» o
- * «Ver más» guardaban al pulsarlos sin que nadie lo hubiera pedido, y el
- * piloto de los formularios (09/10/2026) contó diez botones sin tipo en un solo
- * fichero. Así ningún botón envía sin decirlo; el que envía es `BotonEnviar`
- * (`type="submit"`). Con `asChild` no se fuerza nada: el hijo puede ser un
- * `<a>`, y un `type` ahí no significa lo mismo.
+ * 🛑 **`type="button"` by default, and submit is stated explicitly.** A `<button>` without a
+ * type inside a `<form>` IS a submit button: “Cancel”, “Search” or “See more” saved when
+ * pressed without anyone having asked for it, and the forms pilot (2026-10-09) counted ten
+ * untyped buttons in a single file. So no button submits without saying so; the one that
+ * submits is `BotonEnviar` (`type="submit"`). With `asChild` nothing is forced: the child
+ * may be an `<a>`, and a `type` there does not mean the same.
  */
 function Button({
 	className,

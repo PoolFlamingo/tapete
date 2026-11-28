@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Deck } from "@/bindings/Deck";
 import type { ExportResult } from "@/bindings/ExportResult";
 
-/** Los eventos de Rust, de mentira: `on` apunta y `emitir` reparte. */
+/** Fake Rust events: `on` subscribes and `emitir` dispatches. */
 const bus = vi.hoisted(() => {
 	const listeners = new Map<string, Set<(p: unknown) => void>>();
 	return {
@@ -66,7 +66,7 @@ function load(name = "Mi deck") {
 
 type Args = Record<string, unknown>;
 
-/** Rust de mentira: `export_pdf` devuelve el id 9 y luego manda fases y final. */
+/** Fake Rust: `export_pdf` returns id 9 and then sends phases and the end. */
 function rust(end: { result: ExportResult | null; error: unknown } | null, others: Args = {}) {
 	vi.mocked(call).mockImplementation((async (cmd: string) => {
 		if (cmd === "export_pdf") {
@@ -89,7 +89,7 @@ const outcome = (paths: string[], pages = 6): ExportResult => ({
 	bytes: 12 * 1024 * 1024,
 });
 
-/** Las opciones del último `toast.success`. */
+/** The options of the last `toast.success`. */
 function lastToast() {
 	const c = vi.mocked(toast.success).mock.calls.at(-1);
 	return { texto: c?.[0], opciones: c?.[1] as Record<string, unknown> | undefined };
@@ -102,34 +102,34 @@ beforeEach(() => {
 	load();
 });
 
-describe("megas y nombreSeguro", () => {
-	it("megas redondea a MB enteros", () => {
+describe("megabytes and safeName", () => {
+	it("megabytes rounds to whole MB", () => {
 		expect(megabytes(0)).toBe("0 MB");
 		expect(megabytes(1.4 * 1024 * 1024)).toBe("1 MB");
 		expect(megabytes(1.5 * 1024 * 1024)).toBe("2 MB");
 		expect(megabytes(WARNING_BYTES)).toBe("500 MB");
 	});
 
-	it("nombreSeguro quita lo que los sistemas no admiten", () => {
+	it("safeName removes what systems do not allow", () => {
 		expect(safeName("Mi deck", "pdf")).toBe("Mi deck.pdf");
 		expect(safeName('a/b\\c:d*e?f"g<h>i|j', "pdf")).toBe("a b c d e f g h i j.pdf");
 		expect(safeName("a//b", "pdf")).toBe("a b.pdf");
 		expect(safeName("  Atraxa  ", "png")).toBe("Atraxa.png");
 	});
 
-	it("nombreSeguro con un nombre vacío o solo de símbolos usa «deck»", () => {
+	it("safeName with an empty or symbols-only name uses “deck”", () => {
 		expect(safeName("", "pdf")).toBe("deck.pdf");
 		expect(safeName("   ", "pdf")).toBe("deck.pdf");
 		expect(safeName("///", "pdf")).toBe("deck.pdf");
 	});
 
-	it("nombreSeguro respeta los acentos y la ñ", () => {
+	it("safeName keeps the accents and the ñ", () => {
 		expect(safeName("Niño Ñandú", "pdf")).toBe("Niño Ñandú.pdf");
 	});
 });
 
-describe("pedirDestino", () => {
-	it("propone el nombre del deck limpio y devuelve la ruta elegida", async () => {
+describe("askDestination", () => {
+	it("suggests the clean deck name and returns the chosen path", async () => {
 		load("Elfos: v2");
 		vi.mocked(saveForExport).mockResolvedValueOnce("/tmp/x.pdf");
 		await expect(askDestination(t)).resolves.toBe("/tmp/x.pdf");
@@ -138,22 +138,22 @@ describe("pedirDestino", () => {
 		expect(options.filters).toEqual([{ name: "PDF", extensions: ["pdf"] }]);
 	});
 
-	it("sin deck no abre el diálogo", async () => {
+	it("with no deck it does not open the dialog", async () => {
 		useDeck.setState({ deck: null });
 		await expect(askDestination(t)).resolves.toBeNull();
 		expect(saveForExport).not.toHaveBeenCalled();
 	});
 });
 
-describe("exportarA", () => {
-	it("manda la instantánea del store, no lo guardado", async () => {
+describe("exportTo", () => {
+	it("sends the store snapshot, not what is saved", async () => {
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		const deck = useDeck.getState().deck;
 		await exportTo("/tmp/a.pdf", t);
 		expect(call).toHaveBeenCalledWith("export_pdf", { deck, path: "/tmp/a.pdf", lang: "en" });
 	});
 
-	it("al terminar lo anuncia y ofrece abrirlo o verlo en la carpeta", async () => {
+	it("when done it announces it and offers to open it or show it in the folder", async () => {
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
 		const r = await exportTo("/tmp/a.pdf", t);
 		expect(r?.pages).toBe(6);
@@ -168,14 +168,14 @@ describe("exportarA", () => {
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("partido en varios ficheros lo dice y abre el primero", async () => {
+	it("split into several files it says so and opens the first one", async () => {
 		rust({ result: outcome(["/tmp/a-1.pdf", "/tmp/a-2.pdf"], 40), error: null });
 		await exportTo("/tmp/a.pdf", t);
 		expect(useUi.getState().ultimaAccion).toBe("PDF saved in 2 files (40 pages)");
 		expect(lastToast().opciones?.description).toBe("12 MB · /tmp/a-1.pdf");
 	});
 
-	it("pasa por las tres fases", async () => {
+	it("goes through the three phases", async () => {
 		const phases: (string | undefined)[] = [];
 		const unlisten = useJob.subscribe((s) => phases.push(s.actual?.fase));
 		rust({ result: outcome(["/tmp/a.pdf"]), error: null });
@@ -186,7 +186,7 @@ describe("exportarA", () => {
 		);
 	});
 
-	it("cancelada: lo anuncia, devuelve null y no saca el aviso de hecho", async () => {
+	it("cancelled: announces it, returns null and does not show the done notice", async () => {
 		rust({ result: null, error: { code: "Cancelled", params: {} } });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
 		expect(useUi.getState().ultimaAccion).toBe("Export cancelled");
@@ -194,7 +194,7 @@ describe("exportarA", () => {
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("un error de Rust se lanza y el trabajo se cierra", async () => {
+	it("a Rust error is thrown and the job is closed", async () => {
 		rust({ result: null, error: { code: "Io", params: { ruta: "/x" } } });
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({
 			code: "Io",
@@ -203,40 +203,40 @@ describe("exportarA", () => {
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("si no llega a lanzarse, también se cierra", async () => {
+	it("if it never gets started, it is closed too", async () => {
 		rust(null);
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({ code: "Io", params: {} });
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("con otro trabajo en marcha falla con Busy", async () => {
+	it("with another job running it fails with Busy", async () => {
 		useJob.getState().empezar("resolver", "x");
 		await expect(exportTo("/tmp/a.pdf", t)).rejects.toEqual({ code: "Busy", params: {} });
 		expect(useJob.getState().actual?.tipo).toBe("resolver");
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("sin deck devuelve null sin empezar nada", async () => {
+	it("with no deck it returns null without starting anything", async () => {
 		useDeck.setState({ deck: null });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
 		expect(useJob.getState().actual).toBeNull();
 	});
 
-	it("sin resultado ni error (no debería pasar) devuelve null sin avisar", async () => {
+	it("with no result and no error (should not happen) returns null without notifying", async () => {
 		rust({ result: null, error: null });
 		await expect(exportTo("/tmp/a.pdf", t)).resolves.toBeNull();
 		expect(toast.success).not.toHaveBeenCalled();
 	});
 });
 
-describe("exportarCalibracion", () => {
-	it("si se cancela el diálogo no llama a Rust", async () => {
+describe("exportCalibration", () => {
+	it("if the dialog is cancelled it does not call Rust", async () => {
 		vi.mocked(saveForExport).mockResolvedValueOnce(null);
 		await exportCalibration(t);
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("manda los ajustes del deck y los textos ya traducidos", async () => {
+	it("sends the deck settings and the already translated texts", async () => {
 		vi.mocked(saveForExport).mockResolvedValueOnce("/tmp/cal.pdf");
 		rust(null, { export_calibration: "/tmp/cal.pdf" });
 		await exportCalibration(t);
@@ -254,14 +254,14 @@ describe("exportarCalibracion", () => {
 		expect(call).toHaveBeenLastCalledWith("export_open", { path: "/tmp/cal.pdf" });
 	});
 
-	it("sin deck no hace nada", async () => {
+	it("with no deck it does nothing", async () => {
 		useDeck.setState({ deck: null });
 		await exportCalibration(t);
 		expect(saveForExport).not.toHaveBeenCalled();
 	});
 });
 
-describe("en Android", () => {
+describe("on Android", () => {
 	beforeEach(() => {
 		mobilePlatform.movil = true;
 	});
@@ -275,7 +275,7 @@ describe("en Android", () => {
 		lowMemory: false,
 	});
 
-	it("un PDF en un solo fichero se guarda como PDF", async () => {
+	it("a PDF in a single file is saved as PDF", async () => {
 		rust(null, { export_estimate: estimate(1) });
 		vi.mocked(saveForExport).mockResolvedValueOnce("content://docs/1");
 		await askDestination(t);
@@ -284,7 +284,7 @@ describe("en Android", () => {
 		expect(options.filters).toEqual([{ name: "PDF", extensions: ["pdf"] }]);
 	});
 
-	it("un PDF partido en trozos se guarda en un ZIP", async () => {
+	it("a PDF split into pieces is saved in a ZIP", async () => {
 		rust(null, { export_estimate: estimate(3) });
 		vi.mocked(saveForExport).mockResolvedValueOnce("content://docs/1");
 		await askDestination(t);
@@ -293,7 +293,7 @@ describe("en Android", () => {
 		expect(options.filters).toEqual([{ name: "ZIP", extensions: ["zip"] }]);
 	});
 
-	it("al terminar ofrece compartir, sin ruta ni carpeta", async () => {
+	it("when done it offers to share, with no path or folder", async () => {
 		rust({ result: outcome(["content://docs/1"]), error: null });
 		await exportTo("content://docs/1", t);
 		const { opciones: options } = lastToast();
@@ -305,7 +305,7 @@ describe("en Android", () => {
 		expect(call).toHaveBeenLastCalledWith("file_share", { path: "content://docs/1" });
 	});
 
-	it("compartir el PDF exporta a la caché sin avisar de «guardado» y abre el selector", async () => {
+	it("sharing the PDF exports to the cache without saying “saved” and opens the picker", async () => {
 		rust(
 			{ result: outcome(["/cache/fichero/x/Mi deck.pdf"]), error: null },
 			{
@@ -323,7 +323,7 @@ describe("en Android", () => {
 		});
 	});
 
-	it("compartir un PDF partido lo pide en ZIP", async () => {
+	it("sharing a split PDF asks for it as a ZIP", async () => {
 		rust(
 			{ result: outcome(["/cache/fichero/x/Mi deck.zip"]), error: null },
 			{
@@ -336,7 +336,7 @@ describe("en Android", () => {
 		expect(pdf?.[1]).toMatchObject({ path: "/cache/fichero/x/Mi deck.zip", zip: true });
 	});
 
-	it("compartir la lista escribe un .txt en la caché y lo comparte", async () => {
+	it("sharing the list writes a .txt to the cache and shares it", async () => {
 		rust(null, { file_temp: "/cache/fichero/y/Mi deck.txt" });
 		await shareList();
 		const [, write, share] = vi.mocked(call).mock.calls;
@@ -345,14 +345,14 @@ describe("en Android", () => {
 		expect(share).toEqual(["file_share", { path: "/cache/fichero/y/Mi deck.txt" }]);
 	});
 
-	it("compartir el deck exporta un .pbdeck a la caché y lo comparte", async () => {
+	it("sharing the deck exports a .pbdeck to the cache and shares it", async () => {
 		rust(null, { file_temp: "/cache/fichero/z/Mi deck.pbdeck" });
 		await sharePackage();
 		const commands = vi.mocked(call).mock.calls.map((c) => c[0]);
 		expect(commands.slice(-3)).toEqual(["file_temp", "deck_export_package", "file_share"]);
 	});
 
-	it("la hoja de calibración también se comparte", async () => {
+	it("the calibration sheet is shared too", async () => {
 		vi.mocked(saveForExport).mockResolvedValueOnce("content://docs/cal");
 		rust(null, { export_calibration: "content://docs/cal" });
 		await exportCalibration(t);
@@ -362,8 +362,8 @@ describe("en Android", () => {
 	});
 });
 
-describe("pideAviso", () => {
-	it("avisa si pesa mucho o si no hay memoria libre", () => {
+describe("needsWarning", () => {
+	it("warns if it is very heavy or if there is no free memory", () => {
 		expect(needsWarning({ bytes: WARNING_BYTES, lowMemory: false })).toBe(false);
 		expect(needsWarning({ bytes: WARNING_BYTES + 1, lowMemory: false })).toBe(true);
 		expect(needsWarning({ bytes: 10, lowMemory: true })).toBe(true);

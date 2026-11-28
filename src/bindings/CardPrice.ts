@@ -2,6 +2,6 @@
 
 export type CardPrice = { name: string, count: number, 
 /**
- * Precio de una copia.
+ * Price of one copy.
  */
 eur: number | null, usd: number | null, ids: Array<string>, };

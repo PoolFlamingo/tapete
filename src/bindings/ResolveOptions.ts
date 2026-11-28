@@ -3,6 +3,6 @@ import type { ImagePolicy } from "./ImagePolicy";
 
 export type ResolveOptions = { 
 /**
- * Código de Scryfall (`en`, `es`…) o `any` para «mejor disponible».
+ * Scryfall code (`en`, `es`…) or `any` for "best available".
  */
 lang: string, imagePolicy: ImagePolicy, addTokens: boolean, };

@@ -25,8 +25,8 @@ import { CardGrid } from "./card-grid";
 import { changesCard, isLinked, link, unlink } from "./link";
 
 /**
- * «Vincular con Scryfall»: decir qué carta real es una imagen propia. Se
- * busca por nombre (de partida, el del fichero) o se lee la carta entera con OCR.
+ * “Link with Scryfall”: say which real card a custom image is. It is searched by name (by default,
+ * the file's) or the whole card is read with OCR.
  */
 export function LinkDialog() {
 	const dialog = useUi((s) => s.dialogo);
@@ -46,7 +46,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	const [q, setQ] = useState(card.meta.name);
 	const [results, setResults] = useState<CardSummary[] | null>(null);
 	const [readText, setReadText] = useState<string[]>([]);
-	// El idioma de la imagen leído en el pie con el OCR («NEO • SP» → es).
+	// The image language read from the footer with OCR (“NEO • SP” → es).
 	const [footerLanguage, setFooterLanguage] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<CardSummary | null>(null);
 	const [busy, setBusy] = useState<"buscar" | "ocr" | "vincular" | null>(null);
@@ -78,13 +78,13 @@ function Content({ carta: card }: { carta: DeckCard }) {
 		}
 	};
 
-	// Al abrir, una primera búsqueda con el nombre que tenga.
+	// On open, a first search with whatever name it has.
 	useEffect(() => {
 		if (card.meta.name.trim().length >= 3) void identify(card.meta.name, false);
-		// Solo al abrir.
+		// Only on open.
 	}, []);
 
-	/** Vincula con la elegida (o con la que se pase: el doble clic). */
+	/** Links with the chosen one (or with the one passed: the double click). */
 	const accept = async (c: CardSummary | null = chosen) => {
 		if (!c || busy !== null) return;
 		setBusy("vincular");
@@ -121,7 +121,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				</DialogDescription>
 			</DialogHeader>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
-				{/* En móvil la imagen propia y el OCR van en una fila arriba; desde tableta, en columna. */}
+				{/* On mobile the custom image and the OCR go in a row at the top; from tablet up, in a column. */}
 				<div className="flex shrink-0 gap-2.5 sm:w-52 sm:flex-col sm:gap-2">
 					<div className="aspect-[63/88] w-20 shrink-0 overflow-hidden rounded-carta bg-muted sm:w-full">
 						{image && <img src={image} alt="" className="size-full object-cover" />}
@@ -211,7 +211,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 									elegidas={new Set(chosen ? [chosen.id] : [])}
 									onElegir={(c) => setChosen(c)}
 									onDoble={(c) => {
-										// Doble clic = elegirla y vincular.
+										// Double click = choose it and link.
 										setChosen(c);
 										void accept(c);
 									}}

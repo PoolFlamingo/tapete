@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { CardList, FilterBlock } from "./parts";
 import { BRACKETS, DECK_KIND_NAMES } from "./texts";
 
-/** Legalidad por formato, reglas de construcción y bracket de Commander. */
+/** Legality per format, construction rules and Commander bracket. */
 export function LegalityTab({ s }: { s: DeckStats }) {
 	const { t } = useLang();
 	const b = s.bracket;

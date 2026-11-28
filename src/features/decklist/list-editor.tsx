@@ -14,16 +14,15 @@ const REASONS: Record<LineError, string> = {
 	emptyName: markForTranslation("The card name is missing"),
 };
 
-/** Alto de cada línea, en px (el mismo para el texto y la columna de números). */
+/** Height of each line, in px (the same for the text and the number column). */
 const LINE_HEIGHT = 20;
 
 /**
- * El cuadro de la lista, con números de línea. Rust la lee 250 ms después de
- * dejar de escribir y las líneas que no entiende salen en rojo, con el motivo
- * en el tooltip del número.
+ * The list box, with line numbers. Rust reads it 250 ms after typing stops, and the lines it does
+ * not understand show in red, with the reason in the number's tooltip.
  *
- * El cuadro crece con el texto (sin scroll propio) dentro del `ScrollArea`,
- * así números y texto se desplazan juntos y el scroll es el de la casa.
+ * The box grows with the text (no scroll of its own) inside the `ScrollArea`, so numbers and text
+ * scroll together and the scroll is the house one.
  */
 export function ListEditor({
 	valor: value,
@@ -51,7 +50,7 @@ export function ListEditor({
 					notify.current?.(l);
 				})
 				.catch(() => {
-					/* el texto se vuelve a leer en la siguiente tecla */
+					/* the text is read again on the next keystroke */
 				});
 		}, 250);
 		return () => {
@@ -98,7 +97,7 @@ export function ListEditor({
 					})}
 				</div>
 				<div className="relative min-w-0 flex-1">
-					{/* Las líneas malas, subrayadas por detrás del texto. */}
+					{/* The bad lines, underlined behind the text. */}
 					{[...errors.keys()].map((n) => (
 						<div
 							key={n}

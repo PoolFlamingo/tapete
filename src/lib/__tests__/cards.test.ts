@@ -14,8 +14,8 @@ function makeCard(id: string, name: string, extra: Partial<DeckCard> = {}): Deck
 	};
 }
 
-describe("reaplicar idioma", () => {
-	it("pide solo las cartas de Scryfall no fijadas, una línea por copia", () => {
+describe("reapply language", () => {
+	it("asks only for unpinned Scryfall cards, one line per copy", () => {
 		const cs = [
 			makeCard("a", "Sol Ring"),
 			makeCard("b", "Forest", { locked: true }),
@@ -30,14 +30,14 @@ describe("reaplicar idioma", () => {
 		]);
 	});
 
-	it("conserva id, retoques y fijado, y salta las no resueltas", () => {
+	it("keeps id, edits and pinning, and skips the unresolved ones", () => {
 		const a = makeCard("a", "Uno");
 		a.edits = { ...a.edits, rotation: "r90" };
 		const b = makeCard("b", "Dos");
 		const c = makeCard("c", "Tres");
 		const updatedA = makeCard("x", "Uno ES", { meta: { ...a.meta, lang: "es" } });
 		const updatedC = makeCard("y", "Tres ES", { meta: { ...c.meta, name: "Tres ES", lang: "es" } });
-		// La línea 2 (b) no se resolvió: llegan solo dos cartas, en orden.
+		// Line 2 (b) was not resolved: only two cards arrive, in order.
 		const r = applyReapplied([a, b, c], ["a", "b", "c"], [updatedA, updatedC], [2]);
 		expect(r.map((x) => x.id)).toEqual(["a", "b", "c"]);
 		expect(r[0].meta.lang).toBe("es");
@@ -46,7 +46,7 @@ describe("reaplicar idioma", () => {
 		expect(r[2].meta.name).toBe("Tres ES");
 	});
 
-	it("un reverso elegido a mano no se pierde", () => {
+	it("a back chosen by hand is not lost", () => {
 		const img = { blob: "f".repeat(64), width: 1, height: 1, origin: "upload" as const };
 		const a = makeCard("a", "Uno", { back: { kind: "custom", image: img } });
 		const r = applyReapplied([a], ["a"], [makeCard("x", "Uno")], []);
@@ -54,14 +54,14 @@ describe("reaplicar idioma", () => {
 	});
 });
 
-describe("marcas y nombres", () => {
-	it("insignias según el origen y el estado de la imagen", () => {
+describe("marks and names", () => {
+	it("badges according to origin and image status", () => {
 		const c = makeCard("a", "X", {
 			meta: { ...makeCard("a", "X").meta, langFallback: true, imageStatus: "lowres" },
 		});
 		expect(cardBadges(c).map((i) => i.texto)).toEqual(["↩ EN", "LOWRES"]);
 		expect(cardBadges({ ...c, source: { kind: "custom" } }).map((i) => i.texto)[0]).toBe("CUSTOM");
-		// Vinculada: a Scryfall o a una ficha que Scryfall no tiene (Cockatrice).
+		// Linked: to Scryfall or to a token Scryfall does not have (Cockatrice).
 		expect(
 			cardBadges({ ...c, source: { kind: "custom", scryfallId: "sf" } }).map((i) => i.texto)[0],
 		).toBe("CUSTOM ↔");
@@ -73,7 +73,7 @@ describe("marcas y nombres", () => {
 		).toBe("CUSTOM ↔");
 	});
 
-	it("una carta diseñada solo lleva la marca de su diseño", () => {
+	it("a designed card only carries its design badge", () => {
 		const c = makeCard("a", "X", {
 			meta: { ...makeCard("a", "X").meta, langFallback: true, imageStatus: "lowres" },
 		});
@@ -83,12 +83,12 @@ describe("marcas y nombres", () => {
 		expect(cardBadges(withDesign("ready")).map((i) => i.texto)).toEqual(["PROXY"]);
 	});
 
-	it("el nombre de un fichero sin carpeta ni extensión", () => {
+	it("a file name without folder or extension", () => {
 		expect(nameFromFile("/home/p/Mi carta.final.png")).toBe("Mi carta.final");
 		expect(nameFromFile("C:\\x\\dorso.jpg")).toBe("dorso");
 	});
 
-	it("quita la numeración de las carpetas de proxies y las marcas del final", () => {
+	it("removes the numbering of proxy folders and the trailing marks", () => {
 		expect(nameFromFile("/p/0001 - Atraxa, voz de los magistrados.png")).toBe(
 			"Atraxa, voz de los magistrados",
 		);
@@ -101,10 +101,10 @@ describe("marcas y nombres", () => {
 		expect(nameFromFile("0002 - Anillo solar ~2.png")).toBe("Anillo solar");
 	});
 
-	it("no toca los nombres que empiezan por un número de verdad", () => {
+	it("does not touch names that really start with a number", () => {
 		expect(nameFromFile("1996 World Champion.png")).toBe("1996 World Champion");
 		expect(nameFromFile("Borrowing 100,000 Arrows.png")).toBe("Borrowing 100,000 Arrows");
-		// Si solo hay número, se queda el nombre tal cual.
+		// If there is only a number, the name stays as is.
 		expect(nameFromFile("0001 - .png")).toBe("0001 -");
 		expect(nameFromFile("0042.png")).toBe("0042");
 	});

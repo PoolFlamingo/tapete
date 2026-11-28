@@ -5,15 +5,15 @@ import type { TypePrice } from "./TypePrice";
 
 export type Prices = { totalEur: number, totalUsd: number, 
 /**
- * Copias sin precio en cada moneda.
+ * Copies without a price in each currency.
  */
 withoutEur: number, withoutUsd: number, 
 /**
- * Todas las cartas con precio, de la más cara a la más barata (por el
- * total de sus copias, en euros y si no en dólares).
+ * All cards with a price, from most to least expensive (by the total of their copies, in
+ * euros and otherwise in dollars).
  */
 cards: Array<CardPrice>, byType: Array<TypePrice>, 
 /**
- * Copias por tramo de precio en euros: `<1`, `1-5`, `5-20`, `20-50`, `50+`.
+ * Copies by price bracket in euros: `<1`, `1-5`, `5-20`, `20-50`, `50+`.
  */
 buckets: Array<Counter>, };

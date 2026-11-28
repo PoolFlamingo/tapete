@@ -323,7 +323,7 @@ function AddButton({
 				if (holder.current?.subir()) last.current(sign * TAP_STEP);
 			}}
 			onPointerCancel={() => holder.current?.cancelar()}
-			// táctil: mantener el dedo no abre el menú del sistema (sumar de diez en diez va por el puntero).
+			// touch: mantener el dedo no abre el menú del sistema (sumar de diez en diez va por el puntero).
 			onContextMenu={(e) => e.preventDefault()}
 			className="flex size-24 shrink-0 touch-none items-center justify-center rounded-full border-2 bg-muted/40 text-5xl leading-none font-light select-none active:bg-primary/20"
 		>

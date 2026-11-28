@@ -2,74 +2,72 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 
 /**
- * **La ventana de escritorio**: pantalla completa con F11 desde cualquier
- * pantalla y los controles propios (minimizar, salir, cerrar) que la barra de
- * arriba enseña cuando el sistema esconde los suyos.
+ * **The desktop window**: full screen with F11 from any screen and the custom controls
+ * (minimise, exit, close) that the top bar shows when the system hides its own.
  *
- * El estado no se supone: se lee de la ventana. Sale de pantalla completa
- * también el gestor de ventanas (un atajo suyo, un doble clic) y `window-state`
- * la restaura al arrancar, así que se vuelve a leer en cada cambio de tamaño
- * (como mucho una vez por fotograma) y los controles aparecen cuando la
- * ventana ya es la grande, no antes.
+ * The state is not assumed: it is read from the window. The window manager also leaves full
+ * screen (a shortcut of its own, a double click) and `window-state` restores it on startup,
+ * so it is read again on every resize (at most once per frame) and the controls appear once
+ * the window is already the big one, not before.
  *
- * 🛑 Cerrar pasa por `close()`, no por `destroy()`: así lo atiende
- * `ConfirmarCierre` como al pulsar la X del sistema (guardar, preguntar).
+ * 🛑 Closing goes through `close()`, not `destroy()`: that way `ConfirmClose` handles it as
+ * when pressing the system's X (save, ask).
  */
 type State = {
-	/** La ventana está a pantalla completa ahora mismo. */
+	/** The window is full screen right now. */
 	completa: boolean;
 };
 
 export const useAppWindow = create<State>(() => ({ completa: false }));
 
-/** Pregunta a la ventana si está a pantalla completa y lo apunta. */
+/** Asks the window whether it is full screen and records it. */
 async function readStored(): Promise<void> {
 	try {
 		const isFullscreen = await getCurrentWindow().isFullscreen();
 		if (isFullscreen !== useAppWindow.getState().completa)
 			useAppWindow.setState({ completa: isFullscreen });
 	} catch {
-		/* fuera de Tauri o sin permiso: se queda como estaba */
+		/* outside Tauri or without permission: stays as it was */
 	}
 }
 
-// Los cambios de pantalla completa van uno detrás de otro: con F11 pulsado dos
-// veces seguidas, el segundo parte de lo que dejó el primero.
+// Full-screen changes go one after another: with F11 pressed twice in a row, the second
+// starts from what the first left.
 let queue: Promise<void> = Promise.resolve();
 
-/** Entra o sale de pantalla completa (F11, los botones de la mesa y de la barra). */
+/** Enters or leaves full screen (F11, the table's and the bar's buttons). */
 export function toggleFullscreen(): Promise<void> {
 	queue = queue.then(async () => {
 		try {
 			const v = getCurrentWindow();
 			await v.setFullscreen(!(await v.isFullscreen()));
 		} catch {
-			/* sin permiso o fuera de Tauri */
+			/* without permission or outside Tauri */
 		}
 		await readStored();
 	});
 	return queue;
 }
 
-/** Minimiza la ventana. */
+/** Minimises the window. */
 export async function minimizeWindow(): Promise<void> {
 	try {
 		await getCurrentWindow().minimize();
 	} catch {
-		/* fuera de Tauri */
+		/* outside Tauri */
 	}
 }
 
-/** Pide cerrar la ventana, como la X del sistema (`ConfirmarCierre` decide). */
+/** Asks to close the window, like the system's X (`ConfirmClose` decides). */
 export async function closeWindow(): Promise<void> {
 	try {
 		await getCurrentWindow().close();
 	} catch {
-		/* fuera de Tauri */
+		/* outside Tauri */
 	}
 }
 
-/** ¿Es F11 solo, sin modificadores? (Con Ctrl o Alt es de otra cosa.) */
+/** Is it F11 alone, without modifiers? (With Ctrl or Alt it is something else.) */
 export function isFullscreenKey(
 	e: Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">,
 ): boolean {
@@ -77,8 +75,8 @@ export function isFullscreenKey(
 }
 
 /**
- * macOS tiene su propia pantalla completa, con los botones del sistema que
- * bajan al acercar el ratón al borde: ahí no se pintan los de la app.
+ * macOS has its own full screen, with the system buttons that come down when the mouse nears
+ * the edge: the app's are not drawn there.
  */
 export function isMac(): boolean {
 	return typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
@@ -87,11 +85,11 @@ export function isMac(): boolean {
 let started = false;
 
 /**
- * Lo que va una sola vez, al arrancar en escritorio (`main.tsx`): leer cómo
- * quedó la ventana, seguir sus cambios de tamaño y enganchar F11.
+ * What runs only once, at desktop startup (`main.tsx`): read how the window was left, follow
+ * its size changes and hook F11.
  *
- * El `keydown` va en captura y en `window` desde antes de montar nada: ningún
- * diálogo, campo ni capa de la mesa lo frena, y funciona con el foco donde sea.
+ * The `keydown` goes in capture and on `window` since before mounting anything: no dialog,
+ * field or table layer stops it, and it works with focus anywhere.
  */
 export function initWindow(): void {
 	if (started) return;
@@ -112,8 +110,8 @@ export function initWindow(): void {
 		"keydown",
 		(e) => {
 			if (e.key !== "F11") return;
-			// Siempre se anula: ni la vista web ni el sistema hacen su propia pantalla
-			// completa por encima. Pulsada sin soltar no repite (parpadearía).
+			// Always cancelled: neither the webview nor the system does its own full screen on top.
+			// Held down it does not repeat (it would flicker).
 			e.preventDefault();
 			if (e.repeat || !isFullscreenKey(e)) return;
 			void toggleFullscreen();

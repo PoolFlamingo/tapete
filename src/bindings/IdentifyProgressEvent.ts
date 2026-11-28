@@ -3,6 +3,6 @@ import type { CardIdentify } from "./CardIdentify";
 
 export type IdentifyProgressEvent = { jobId: number, done: number, total: number, blob: string, 
 /**
- * `None` si esa carta falló (la imagen no se pudo leer…): se sigue con las demás.
+ * `None` if that card failed (the image could not be read…): continue with the others.
  */
 result: CardIdentify | null, };

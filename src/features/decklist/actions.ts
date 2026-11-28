@@ -13,9 +13,8 @@ import { useJob } from "@/stores/job-store";
 import { useUi } from "@/stores/ui-store";
 
 /**
- * Lo que hacen los botones del panel de la lista. Viven fuera de los
- * componentes para que el menú de las cartas y el arrastre de ficheros usen
- * las mismas.
+ * What the list panel buttons do. They live outside the components so that the card menu and file
+ * drag and drop use the same ones.
  */
 export type T = (es: string, vars?: Record<string, string | number>) => string;
 
@@ -28,7 +27,7 @@ const PHASES: Record<ResolvePhase, string> = {
 
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp"];
 
-/** Resuelve una lista con las preferencias del panel. `null` si se canceló. */
+/** Resolves a list with the panel preferences. `null` if cancelled. */
 export async function resolveDecklist(
 	list: ParsedDecklist,
 	t: T,
@@ -83,8 +82,8 @@ function warnUnresolved(r: ResolveResult, t: T): string | null {
 }
 
 /**
- * «Cargar lista» (reemplaza las cartas) o «+ Añadir» (al final). Devuelve el
- * aviso de las que no se encontraron, si hay.
+ * “Load list” (replaces the cards) or “+ Add” (at the end). Returns the notice about the ones that
+ * were not found, if any.
  */
 export async function loadList(
 	text: string,
@@ -118,7 +117,7 @@ export async function loadList(
 	return warnUnresolved(r, t);
 }
 
-/** «Reaplicar idioma»: vuelve a pedir las cartas no fijadas en el idioma elegido. */
+/** “Reapply language”: requests the unpinned cards again in the chosen language. */
 export async function reapplyLanguage(t: T): Promise<string | null> {
 	const deck = useDeck.getState().deck;
 	if (!deck) return null;
@@ -141,7 +140,7 @@ export async function reapplyLanguage(t: T): Promise<string | null> {
 	return warnUnresolved(r, t);
 }
 
-/** Pide imágenes con el diálogo del sistema y las mete en el almacén. */
+/** Asks for images with the system dialog and puts them in the store. */
 export async function chooseImages(t: T, multiple = true) {
 	const paths = await openForImport({
 		multiple: multiple,
@@ -154,7 +153,7 @@ export async function chooseImages(t: T, multiple = true) {
 	return { rutas: paths, imagenes: images };
 }
 
-/** Crea cartas propias a partir de rutas del disco (diálogo o arrastre). */
+/** Creates custom cards from disk paths (dialog or drag and drop). */
 export async function addCustomImages(paths: string[], t: T, en?: number) {
 	if (paths[0]) remember("importar", paths[0]);
 	const images = await call("blob_import_files", { paths: paths });
@@ -171,7 +170,7 @@ export async function uploadCustomCards(t: T) {
 	useUi.getState().anunciar(t("{n} custom images added", { n: fresh.length }));
 }
 
-/** «Subir reversos»: el primero pasa a ser el reverso por defecto del deck. */
+/** “Upload backs”: the first one becomes the deck's default back. */
 export async function uploadCardBack(t: T) {
 	const r = await chooseImages(t, false);
 	const img = r?.imagenes[0];

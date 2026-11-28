@@ -3,21 +3,21 @@ import type { Format } from "./Format";
 import type { RolEnSala } from "./RolEnSala";
 
 /**
- * Se une a la partida de un código: prepara el deck (si juega) y conecta.
- * Es un trabajo (`mesa://progress`, `mesa://done`); un rechazo del
- * anfitrión llega como error `Rejected` con su `motivo`.
- * Con qué se une la pantalla a una partida.
+ * Joins the game of a code: prepares the deck (if playing) and connects.
+ * It is a job (`mesa://progress`, `mesa://done`); a rejection from the
+ * host arrives as a `Rejected` error with its `motivo`.
+ * What the screen joins a game with.
  */
 export type JoinRequest = { 
 /**
- * El código del anfitrión (`PB1-…`).
+ * The host's code (`PB1-…`).
  */
 codigo: string, apodo: string, rol: RolEnSala, 
 /**
- * El deck con el que juega (los espectadores no traen).
+ * The deck it plays with (spectators bring none).
  */
 deckId: string | null, lista: string | null, 
 /**
- * El formato con el que se comprueba la lista.
+ * The format the list is checked with.
  */
 formato: Format, };

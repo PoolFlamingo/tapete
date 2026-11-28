@@ -3,20 +3,20 @@ import type { NetRole } from "./NetRole";
 import type { RoomMember } from "./RoomMember";
 
 /**
- * La partida en red de esta app, para la pantalla.
+ * This app's networked game, for the screen.
  */
 export type NetState = { papel: NetRole | null, 
 /**
- * El código para invitar (solo el anfitrión).
+ * The code to invite (host only).
  */
 codigo: string | null, 
 /**
- * Quién hay en la sala (solo el anfitrión; el invitado lo recibe por
+ * Who is in the room (host only; the guest receives it through
  * `red://aviso`).
  */
 sala: Array<RoomMember>, empezada: boolean, 
 /**
- * Solo el anfitrión: si al salir la partida sigue con otro jugador (si
- * no, se cierra para todos).
+ * Host only: whether on leaving the game goes on with another player (if
+ * not, it closes for everyone).
  */
 puedeCeder: boolean, };

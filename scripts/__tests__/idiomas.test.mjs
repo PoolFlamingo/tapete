@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { comprobar } from "../idiomas.mjs";
+import { checkLanguage } from "../idiomas.mjs";
 
-const pedidas = new Map([
+const requested = new Map([
 	["Hola", "a.tsx"],
 	["{n} cartas", "a.tsx"],
 	["Deck de {nombre}", "a.tsx"],
 ]);
-const base = { areasEn: ["comun"], pedidas, en: {} };
+const base = { areasEn: ["comun"], requested, en: {} };
 
-describe("comprobar", () => {
-	it("un diccionario completo pasa", () => {
-		const r = comprobar({
+describe("checkLanguage", () => {
+	it("a complete dictionary passes", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "pl",
+			code: "pl",
 			locale: "pl-PL",
 			areas: {
 				comun: {
@@ -27,13 +27,13 @@ describe("comprobar", () => {
 				},
 			},
 		});
-		expect(r.errores).toEqual([]);
+		expect(r.errors).toEqual([]);
 	});
 
-	it("dice lo que falta, el marcador cambiado y la forma de plural que falta", () => {
-		const r = comprobar({
+	it("reports what is missing, the changed placeholder and the missing plural form", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "pl",
+			code: "pl",
 			locale: "pl-PL",
 			areas: {
 				comun: {
@@ -42,18 +42,18 @@ describe("comprobar", () => {
 				},
 			},
 		});
-		expect(r.errores).toHaveLength(3);
-		expect(r.errores.some((e) => e.startsWith('falta "Hola"'))).toBe(true);
-		expect(r.errores.some((e) => e.includes("marcadores distintos") && e.includes("{m}"))).toBe(
+		expect(r.errors).toHaveLength(3);
+		expect(r.errors.some((e) => e.startsWith('missing "Hola"'))).toBe(true);
+		expect(r.errors.some((e) => e.includes("different placeholders") && e.includes("{m}"))).toBe(
 			true,
 		);
-		expect(r.errores.some((e) => e.includes("le falta «few»"))).toBe(true);
+		expect(r.errors.some((e) => e.includes("is missing «few»"))).toBe(true);
 	});
 
-	it("no acepta plural sin {n} ni categorías que el idioma no tiene", () => {
-		const r = comprobar({
+	it("rejects a plural without {n} and categories the language does not have", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "ja",
+			code: "ja",
 			locale: "ja-JP",
 			areas: {
 				comun: {
@@ -63,13 +63,13 @@ describe("comprobar", () => {
 				},
 			},
 		});
-		expect(r.errores).toHaveLength(2);
+		expect(r.errors).toHaveLength(2);
 	});
 
-	it("avisa de lo que sobra y de lo idéntico al inglés, sin fallar", () => {
-		const r = comprobar({
+	it("warns about unused entries and entries identical to English, without failing", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "fr",
+			code: "fr",
 			locale: "fr-FR",
 			en: { Hola: "Hello" },
 			areas: {
@@ -81,27 +81,27 @@ describe("comprobar", () => {
 				},
 			},
 		});
-		expect(r.errores).toEqual([]);
-		expect(r.avisos).toHaveLength(2);
+		expect(r.errors).toEqual([]);
+		expect(r.warnings).toHaveLength(2);
 	});
 
-	it("falta un área que el inglés tiene", () => {
-		const r = comprobar({
+	it("reports an area that English has and the language does not", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "fr",
+			code: "fr",
 			locale: "fr-FR",
-			pedidas: new Map(),
+			requested: new Map(),
 			areas: { otra: {} },
 		});
-		expect(r.errores).toEqual(["falta el área comun.json"]);
+		expect(r.errors).toEqual(["missing area comun.json"]);
 	});
 
-	it("lleva las cadenas repetidas dentro de un mismo fichero como fallo", () => {
-		const r = comprobar({
+	it("counts strings duplicated within one file as errors", () => {
+		const r = checkLanguage({
 			...base,
-			codigo: "fr",
+			code: "fr",
 			locale: "fr-FR",
-			repetidas: ['repetida en comun: "Hola"'],
+			duplicates: ['duplicated in comun: "Hola"'],
 			areas: {
 				comun: {
 					Hola: "Salut",
@@ -110,62 +110,62 @@ describe("comprobar", () => {
 				},
 			},
 		});
-		expect(r.errores).toEqual(['repetida en comun: "Hola"']);
+		expect(r.errors).toEqual(['duplicated in comun: "Hola"']);
 	});
 });
 
-describe("comprobar (English, the source)", () => {
+describe("checkLanguage (English, the source)", () => {
 	const source = {
 		...base,
-		codigo: "en",
+		code: "en",
 		locale: "en-GB",
-		pedidas: new Map([
+		requested: new Map([
 			["Hello", "a.tsx"],
 			["{n} cards", "a.tsx"],
 		]),
 	};
 
 	it("passes when each value is the source string, or a plural whose `other` is", () => {
-		const r = comprobar({
+		const r = checkLanguage({
 			...source,
 			areas: {
 				comun: { Hello: "Hello", "{n} cards": { one: "{n} card", other: "{n} cards" } },
 			},
 		});
-		expect(r.errores).toEqual([]);
+		expect(r.errors).toEqual([]);
 	});
 
 	it("fails on a different value, a missing string and a missing area", () => {
-		const r = comprobar({
+		const r = checkLanguage({
 			...source,
 			areas: { otra: { Hello: "Hi" } },
-			pedidas: new Map([["Bye", "a.tsx"]]),
+			requested: new Map([["Bye", "a.tsx"]]),
 		});
-		expect(r.errores).toHaveLength(3);
-		expect(r.errores).toContain('in en the value must be the source: "Hello"');
-		expect(r.errores.some((e) => e.includes('"Bye"'))).toBe(true);
-		expect(r.errores.some((e) => e.includes("comun.json"))).toBe(true);
+		expect(r.errors).toHaveLength(3);
+		expect(r.errors).toContain('in en the value must be the source: "Hello"');
+		expect(r.errors.some((e) => e.includes('"Bye"'))).toBe(true);
+		expect(r.errors.some((e) => e.includes("comun.json"))).toBe(true);
 	});
 
 	it("fails on a plural whose `other` is not the source", () => {
-		const r = comprobar({
+		const r = checkLanguage({
 			...source,
 			areas: {
 				comun: { Hello: "Hello", "{n} cards": { one: "{n} card", other: "{n} items" } },
 			},
 		});
-		expect(r.errores).toEqual(['in en the value must be the source: "{n} cards"']);
+		expect(r.errors).toEqual(['in en the value must be the source: "{n} cards"']);
 	});
 
 	it("does not ask other languages to repeat the source", () => {
-		const r = comprobar({
+		const r = checkLanguage({
 			...source,
-			codigo: "de",
+			code: "de",
 			locale: "de-DE",
 			areas: {
 				comun: { Hello: "Hallo", "{n} cards": { one: "{n} Karte", other: "{n} Karten" } },
 			},
 		});
-		expect(r.errores).toEqual([]);
+		expect(r.errors).toEqual([]);
 	});
 });

@@ -29,10 +29,9 @@ import { useUi } from "@/stores/ui-store";
 import { completeLanguage, rebuildThumbnails } from "./renumber";
 
 /**
- * **Exportar imágenes**: las cartas diseñadas como PNG, a la medida exacta
- * del corte y a 300, 600 o 900 PPP, cada idioma elegido en su carpeta
- * (`es/`, `fr/`…) de la carpeta elegida. Las copias de una carta salen una
- * vez. A un idioma que les falte a las cartas, antes se completa.
+ * **Export images**: the designed cards as PNG, at the exact cut size and at 300, 600 or 900 DPI,
+ * each chosen language in its own folder (`es/`, `fr/`…) inside the chosen folder. Copies of a card
+ * come out once. A language the cards are missing is completed first.
  */
 export function PngDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "exportarPng");
@@ -45,7 +44,7 @@ export function PngDialog() {
 
 function Content() {
 	const { t, mensaje: message } = useLang();
-	// En Android no hay carpetas que elegir: sale un ZIP.
+	// On Android there are no folders to choose: a ZIP comes out.
 	const mobile = useIsMobile();
 	const cards = useDeck((s) => s.deck?.cards ?? []);
 	const deckLang = useDeck((s) => s.deck?.settings.designLang ?? "es");
@@ -64,18 +63,18 @@ function Content() {
 	}, [cards, selection, scope]);
 
 	const runExport = async () => {
-		// En Android no hay selector de carpetas: sale un ZIP con las mismas
-		// carpetas por idioma, que se guarda o se comparte.
+		// Android has no folder picker: a ZIP comes out with the same per-language folders, which is
+		// saved or shared.
 		const folder = await chooseImagesDestination({
 			titulo: t("Export images"),
 			nombre: safeName(useDeck.getState().deck?.name ?? "deck", "zip"),
 		});
 		if (!folder) return;
-		// En el orden de la tabla, no en el de los clics.
+		// In the order of the table, not of the clicks.
 		const langs = LANGUAGES.map((i) => i.codigo).filter((l) => languages.includes(l));
 		setProgress({ hechas: 0, total: 0 });
 		try {
-			// Los idiomas que no son el español ni el inglés, antes completos.
+			// The languages other than Spanish and English, completed first.
 			const ids = new Set(chosenCards.map((c) => c.id));
 			const others = langs.filter((l) => l !== "es" && l !== "en");
 			for (const l of others) await completeLanguage(l, t, message, ids);

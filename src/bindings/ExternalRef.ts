@@ -2,6 +2,6 @@
 import type { CardSourceKind } from "./CardSourceKind";
 
 /**
- * Una carta de otra fuente: la fuente y su id allí.
+ * A card from another source: the source and its id there.
  */
 export type ExternalRef = { fuente: CardSourceKind, id: string, };

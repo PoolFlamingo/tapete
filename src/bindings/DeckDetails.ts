@@ -2,59 +2,58 @@
 import type { DeckKind } from "./DeckKind";
 
 /**
- * Lo que se cuenta de un deck para la vista de lista, los filtros y los
- * grupos.
+ * What is counted of a deck for the list view, the filters and the groups.
  */
 export type DeckDetails = { id: string, 
 /**
- * Commander, construido o limitado (deducido de las cartas).
+ * Commander, constructed or limited (deduced from the cards).
  */
 kind: DeckKind, 
 /**
- * Identidad de color, en orden WUBRG (vacía: incoloro).
+ * Color identity, in WUBRG order (empty: colorless).
  */
 colorIdentity: Array<string>, 
 /**
- * Copias que no son ficha.
+ * Copies that are not tokens.
  */
 deckSize: number, lands: number, tokens: number, 
 /**
- * Copias sin datos de Scryfall (propias sin vincular, sin caché…).
+ * Copies without Scryfall data (unlinked custom ones, no cache…).
  */
 unknown: number, 
 /**
- * Coste medio sin tierras.
+ * Average cost without lands.
  */
 averageCmc: number, 
 /**
- * Valor estimado con los precios de la caché (`None`: ninguna con precio).
+ * Estimated value with the prices of the cache (`None`: none with a price).
  */
 priceEur: number | null, priceUsd: number | null, 
 /**
- * Copias con diseño del editor y, de ellas, las listas para imprimir.
+ * Copies with an editor design and, of those, the ones ready to print.
  */
 designed: number, designedReady: number, 
 /**
- * Copias con imagen propia y, de ellas, las vinculadas a Scryfall.
+ * Copies with a custom image and, of those, the ones linked to Scryfall.
  */
 custom: number, customLinked: number, 
 /**
- * Copias de doble cara.
+ * Double-faced copies.
  */
 dfc: number, 
 /**
- * Idiomas de las cartas (`es`, `en`…), del más usado al menos.
+ * Languages of the cards (`es`, `en`…), from the most used to the least.
  */
 langs: Array<string>, 
 /**
- * Formatos en los que todas las cartas son legales.
+ * Formats in which all the cards are legal.
  */
 legalFormats: Array<string>, 
 /**
- * Bracket mínimo de Commander que permiten las cartas.
+ * Minimum Commander bracket the cards allow.
  */
 bracket: number | null, 
 /**
- * Los nombres de sus cartas, sin repetir (para buscar «decks con…»).
+ * The names of its cards, without repeats (for searching "decks with…").
  */
 cardNames: Array<string>, };

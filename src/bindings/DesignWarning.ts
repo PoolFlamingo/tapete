@@ -2,7 +2,7 @@
 import type { DesignLang } from "./DesignLang";
 
 /**
- * Un aviso sobre un diseño. Rust nunca escribe prosa: la pantalla lo
- * traduce por su `kind`.
+ * A warning about a design. Rust never writes prose: the screen
+ * translates it by its `kind`.
  */
 export type DesignWarning = { "kind": "sinTextoOficial" } | { "kind": "textoNoCabe", hueco: string, sobra: number, } | { "kind": "tituloReducido", hueco: string, } | { "kind": "reglasEditadas", cara: number, lang: DesignLang, } | { "kind": "faltaNombre", cara: number, lang: DesignLang, } | { "kind": "letraNoEncontrada", familia: string, } | { "kind": "faltanSimbolos", simbolos: Array<string>, } | { "kind": "packSinLayout", layout: string, } | { "kind": "estiloNoEnElPack", estilo: string, } | { "kind": "layoutDesconocido", layout: string, } | { "kind": "coleccionPerdida" } | { "kind": "sinCinta" } | { "kind": "faltanLetras", lang: DesignLang, };

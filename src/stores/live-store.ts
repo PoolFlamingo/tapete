@@ -3,30 +3,30 @@ import type { CardId } from "@/bindings/CardId";
 import type { PlayerId } from "@/bindings/PlayerId";
 
 /**
- * **Lo que los demás hacen ahora mismo** (E7): el cursor de cada jugador,
- * la carta que arrastra y los avisos con aro. Llega por datagramas, sin
- * garantías, y no se guarda ni toca la partida: si falta uno no pasa nada.
- * Cada dato lleva la hora local de cuando llegó, para que caduque.
+ * **What the others are doing right now** (E7): each player's cursor, the card they drag and
+ * the ringed pings. It arrives by datagrams, without guarantees, and is neither saved nor
+ * touches the game: if one is missing nothing happens. Each piece of data carries the local
+ * time of arrival, so that it expires.
  */
 export type LiveGhost = {
 	tablero: PlayerId;
-	/** La carta que arrastra (`null`: solo el cursor). */
+	/** The card being dragged (`null`: just the cursor). */
 	carta: CardId | null;
-	/** Las demás cartas que arrastra con ella (en pila). */
+	/** The other cards dragged along with it (in a pile). */
 	mas: CardId[];
-	/** Posición del motor, 0–10.000. */
+	/** Engine position, 0–10,000. */
 	x: number;
 	y: number;
-	/** `performance.now()` de cuando llegó. */
+	/** `performance.now()` of when it arrived. */
 	visto: number;
-	/** Dónde estaba cada carta arrastrada cuando se empezó a ver el arrastre. */
+	/** Where each dragged card was when the drag was first seen. */
 	origenes: Record<number, Origin>;
 };
 
-/** Dónde está una carta en la mesa (zona y posición), para saber si ya se movió. */
+/** Where a card is on the table (zone and position), to know whether it has already moved. */
 export type Origin = { zona: string; x: number | null; y: number | null };
 
-/** El sitio de una carta de la vista. */
+/** The spot of a card in the view. */
 export function originOf(c: { zona: unknown; pos: { x: number; y: number } | null }): Origin {
 	return { zona: JSON.stringify(c.zona), x: c.pos?.x ?? null, y: c.pos?.y ?? null };
 }
@@ -36,17 +36,17 @@ function sameOrigin(a: Origin, b: Origin): boolean {
 }
 
 /**
- * Cuánto se sigue ocultando, como mucho, una carta recién soltada que aún no
- * se ha movido: hasta que llega su evento (en red, con un anfitrión lento,
- * puede tardar) o un rechazo (`olvidarSoltadas`). Con menos, la carta volvía
- * un momento a su sitio de antes y luego saltaba al nuevo.
+ * How long, at most, a just-dropped card that has not moved yet keeps being hidden: until its
+ * event arrives (online, with a slow host, it may take a while) or a rejection
+ * (`olvidarSoltadas`). With less, the card went back to its old spot for a moment and then
+ * jumped to the new one.
  */
 export const DROP_MS = 5000;
 
 /**
- * Una carta que acaba de dejar de arrastrarse y aún se ve en su sitio de antes.
- * Si la soltó otro, también dónde: se sigue pintando ahí hasta que llega el
- * movimiento (`tablero` y `x`, `y` como un fantasma).
+ * A card that has just stopped being dragged and is still seen in its old spot. If someone else
+ * dropped it, also where: it keeps being painted there until the move arrives (`tablero` and
+ * `x`, `y` like a ghost).
  */
 export type DroppedCard = {
 	hasta: number;
@@ -54,7 +54,7 @@ export type DroppedCard = {
 	donde?: { tablero: PlayerId; x: number; y: number };
 };
 
-/** Si una carta soltada sigue en el sitio de antes (aún no ha llegado su movimiento). */
+/** Whether a dropped card is still in its old spot (its move has not arrived yet). */
 export function dropStillHolds(
 	s: DroppedCard,
 	c: { zona: unknown; pos: { x: number; y: number } | null },
@@ -67,15 +67,15 @@ export type LivePing = {
 	jugador: PlayerId;
 	carta: CardId | null;
 	a: PlayerId | null;
-	/** `performance.now()` hasta el que se ve el aro. */
+	/** `performance.now()` until which the ring is shown. */
 	hasta: number;
 };
 
-/** Cuánto se ve el aro de un aviso. */
+/** How long a ping's ring is shown. */
 export const PING_MS = 2000;
-/** Cuánto se queda una carta arrastrada sin noticias suyas. */
+/** How long a dragged card stays without news of it. */
 export const CARD_MS = 1000;
-/** Y un cursor quieto. */
+/** And a still cursor. */
 export const CURSOR_MS = 5000;
 
 type LiveStore = {
@@ -83,8 +83,8 @@ type LiveStore = {
 	soltadas: Record<number, DroppedCard>;
 	senales: LivePing[];
 	/**
-	 * Lo que hace `jugador`. `origenes` dice dónde está ahora cada carta que
-	 * arrastra (solo se usa la primera vez que se la ve arrastrar).
+	 * What `jugador` does. `origins` says where each card they drag is now (only used the first
+	 * time it is seen being dragged).
 	 */
 	fantasma: (
 		player: PlayerId,
@@ -92,30 +92,30 @@ type LiveStore = {
 		now: number,
 		origins?: Record<number, Origin>,
 	) => void;
-	/** Mis propias cartas que acabo de soltar: se ocultan en su sitio de antes hasta que se muevan. */
+	/** My own cards that I have just dropped: they are hidden in their old spot until they move. */
 	soltar: (origins: Record<number, Origin>, now: number) => void;
 	senal: (player: PlayerId, card: CardId | null, a: PlayerId | null, now: number) => void;
-	/** Quita lo que ya caducó (y no cambia nada si no hay nada). */
+	/** Removes what has already expired (and changes nothing if there is nothing). */
 	purgar: (now: number) => void;
-	/** El movimiento no se hizo (rechazado): lo soltado vuelve a verse ya. */
+	/** The move was not made (rejected): what was dropped is shown again right away. */
 	olvidarSoltadas: () => void;
 	limpiar: () => void;
 };
 
-/** Si un fantasma ya no vale a la hora `ahora`. */
+/** Whether a ghost is no longer valid at time `now`. */
 export function isExpired(f: LiveGhost, now: number): boolean {
 	return now - f.visto > (f.carta === null ? CURSOR_MS : CARD_MS);
 }
 
-/** Las cartas que arrastra un fantasma. */
+/** The cards a ghost drags. */
 export function ghostCards(f: Pick<LiveGhost, "carta" | "mas">): CardId[] {
 	return f.carta === null ? [] : [f.carta, ...f.mas];
 }
 
 /**
- * Si una carta se está arrastrando (por otro) o se acaba de soltar y sigue
- * en su sitio de antes: no se pinta ahí, que se ve el arrastre y no su
- * posición vieja. `actual` es el sitio de la carta ahora.
+ * Whether a card is being dragged (by someone else) or has just been dropped and is still in
+ * its old spot: it is not painted there, since what shows is the drag and not its old
+ * position. `current` is the card's spot now.
  */
 export function isInFlight(
 	s: Pick<LiveStore, "fantasmas" | "soltadas">,
@@ -144,8 +144,8 @@ export const useLive = create<LiveStore>((set, get) => ({
 			const o = previous?.origenes[id] ?? origins[id];
 			if (o) placements[id] = o;
 		}
-		// Lo que dejó de arrastrar (soltó, y el movimiento llega enseguida) sigue
-		// oculto en su sitio de antes un momento.
+		// What they stopped dragging (dropped, and the move arrives right away) stays hidden in its
+		// old spot for a moment.
 		const drops = { ...get().soltadas };
 		for (const id of previous ? ghostCards(previous) : []) {
 			const o = previous?.origenes[id];

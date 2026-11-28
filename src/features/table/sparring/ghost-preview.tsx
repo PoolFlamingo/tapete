@@ -106,7 +106,7 @@ export function useGhostCardHover(name: string) {
 		[name],
 	);
 	return {
-		// táctil: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
+		// touch: un toque (`onPointerUp` con el dedo); entrar y salir son del ratón.
 		onPointerEnter: (e: PointerEvent) => applyEnlarge(name, "entra", e.pointerType),
 		onPointerLeave: (e: PointerEvent) => applyEnlarge(name, "sale", e.pointerType),
 		onPointerUp: (e: PointerEvent) => applyEnlarge(name, "toque", e.pointerType),

@@ -30,9 +30,9 @@ function withRow(list: Offset[], i: number, o: Offset, rows: number): Offset[] {
 }
 
 /**
- * «Alinear filas»: cuánto se mueve cada fila al imprimir, en el frente y en
- * el reverso. 🛑 Los del reverso se dan en el marco del FRENTE (lo que se ve
- * mirando la hoja al trasluz desde delante); Rust los aplica antes del espejo.
+ * “Align rows”: how much each row moves when printing, on the front and on the back. 🛑 The back
+ * ones are given in the FRONT's frame of reference (what you see looking at the sheet against the
+ * light from the front); Rust applies them before mirroring.
  */
 export function AlignRows({ filas: rows }: { filas: number }) {
 	const { t } = useLang();
@@ -111,9 +111,8 @@ export function AlignRows({ filas: rows }: { filas: number }) {
 }
 
 /**
- * Se teclea lo leído en la hoja de calibración (cuánto se desvía la cruz
- * del reverso, hacia la derecha y hacia abajo en positivo) y se suma su
- * opuesto al desplazamiento del reverso de cada fila.
+ * You type what you read on the calibration sheet (how far the back cross deviates, rightwards and
+ * downwards being positive) and its opposite is added to the back offset of each row.
  */
 function CorrectFromMeasurements({
 	abierto: isOpen,

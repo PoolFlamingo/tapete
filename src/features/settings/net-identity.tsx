@@ -8,10 +8,9 @@ import { errorMessage, isAppError } from "@/lib/errors";
 import { call } from "@/lib/ipc";
 
 /**
- * **Ajustes > Mesa > Identidad en red**: exportar la identidad de la
- * instalación a un fichero (para jugar con ella desde otro equipo o para
- * tener copia) e importar la de otro. Todo lo hace Rust (`red_identidad_*`).
- * Importar pregunta antes y no deja con una partida o una sala abiertas.
+ * **Settings > Table > Network identity**: export the installation's identity to a file (to play
+ * with it from another device or to have a backup) and import another one. Rust does it all
+ * (`net_identity_*`). Importing asks first and is not allowed with a game or a room open.
  */
 export function NetIdentity() {
 	const { t } = useLang();

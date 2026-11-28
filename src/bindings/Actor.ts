@@ -2,7 +2,7 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Quién genera un evento: un jugador o la propia mesa (la reacción del
- * sparring, las ayudas del turno).
+ * Who generates an event: a player or the table itself (the sparring reaction, the
+ * turn helpers).
  */
 export type Actor = { "tipo": "jugador", "id": PlayerId } | { "tipo": "mesa" };

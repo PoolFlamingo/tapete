@@ -3,6 +3,6 @@ import type { AppError } from "./AppError";
 
 export type DesignPngDoneEvent = { jobId: number, 
 /**
- * Ficheros escritos.
+ * Files written.
  */
 files: number, error: AppError | null, };

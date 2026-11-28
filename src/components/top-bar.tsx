@@ -2,11 +2,11 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * **La barra de arriba de una pantalla del móvil**, igual en todas: 3 rem de
- * alto, el título a la izquierda (se recorta si no cabe) y las acciones a la
- * derecha como botones de icono (`size="icon-sm"`, con `aria-label`), la
- * principal con texto y lo secundario en un «⋯» (`BotonMenu`). Nunca se sale
- * por el lado: el título encoge y las acciones no.
+ * **The top bar of a phone screen**, the same on all of them: 3 rem tall, the title on the
+ * left (truncated if it does not fit) and the actions on the right as icon buttons
+ * (`size="icon-sm"`, with `aria-label`), the main one with text and the secondary ones in a
+ * “⋯” (`MenuButton`). It never spills over the side: the title shrinks and the actions do
+ * not.
  */
 export function TopBar({
 	titulo: title,
@@ -16,9 +16,9 @@ export function TopBar({
 	...props
 }: {
 	titulo?: ReactNode;
-	/** Lo que va antes del título (un icono, un botón). */
+	/** What goes before the title (an icon, a button). */
 	inicio?: ReactNode;
-	/** Las acciones, a la derecha. */
+	/** The actions, on the right. */
 	children?: ReactNode;
 } & ComponentProps<"div">) {
 	return (

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { DesignWarning } from "@/bindings/DesignWarning";
 import { CARD_LAYOUTS, isSevere, warningLevel, warningText } from "../texts";
 
-/** Un `t()` de mentira: sin traducir, solo rellena las variables (y marca las que falten). */
+/** A fake `t()`: no translation, it only fills in the variables (and marks the missing ones). */
 const t = (es: string, p?: Record<string, string | number>) =>
 	es.replace(/\{(\w+)\}/g, (_, k) => (p?.[k] != null ? String(p[k]) : `FALTA:${k}`));
 
-/** Uno de cada tipo: si Rust añade otro, el `switch` deja de compilar. */
+/** One of each kind: if Rust adds another, the `switch` stops compiling. */
 const ALL: DesignWarning[] = [
 	{ kind: "sinTextoOficial" },
 	{ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 },
@@ -22,8 +22,8 @@ const ALL: DesignWarning[] = [
 	{ kind: "faltanLetras", lang: "ja" },
 ];
 
-describe("textoAviso", () => {
-	it("cada tipo de aviso tiene su texto, sin variables sin rellenar", () => {
+describe("warningText", () => {
+	it("every kind of issue has its text, with no unfilled variables", () => {
 		for (const a of ALL) {
 			const s = warningText(a, t);
 			expect(s, a.kind).toBeTruthy();
@@ -31,7 +31,7 @@ describe("textoAviso", () => {
 		}
 	});
 
-	it("textoNoCabe: los milímetros que sobran, redondeados a un decimal", () => {
+	it("textoNoCabe: the millimeters over, rounded to one decimal", () => {
 		expect(warningText({ kind: "textoNoCabe", hueco: "reglas", sobra: 2.345 }, t)).toContain(
 			"2.3 mm too long",
 		);
@@ -40,14 +40,14 @@ describe("textoAviso", () => {
 		);
 	});
 
-	it("tituloReducido: distingue la línea de tipo del título", () => {
+	it("tituloReducido: tells the type line apart from the title", () => {
 		expect(warningText({ kind: "tituloReducido", hueco: "tipo" }, t)).toMatch(/^The type line/);
 		expect(warningText({ kind: "tituloReducido", hueco: "titulo" }, t)).toMatch(/^The title/);
-		// Cualquier otro hueco cuenta como título.
+		// Any other slot counts as a title.
 		expect(warningText({ kind: "tituloReducido", hueco: "otro" }, t)).toMatch(/^The title/);
 	});
 
-	it("reglasEditadas, faltaNombre y faltanLetras: el idioma por su nombre propio", () => {
+	it("reglasEditadas, faltaNombre and faltanLetras: the language by its own name", () => {
 		expect(warningText({ kind: "reglasEditadas", cara: 0, lang: "es" }, t)).toBe(
 			"Rules written by hand (Español).",
 		);
@@ -58,7 +58,7 @@ describe("textoAviso", () => {
 		expect(isSevere({ kind: "faltanLetras", lang: "ko" })).toBe(true);
 	});
 
-	it("letraNoEncontrada, packSinLayout y layoutDesconocido nombran lo que falta", () => {
+	it("letraNoEncontrada, packSinLayout and layoutDesconocido name what is missing", () => {
 		expect(warningText({ kind: "letraNoEncontrada", familia: "Beleren" }, t)).toContain(
 			"“Beleren”",
 		);
@@ -66,14 +66,14 @@ describe("textoAviso", () => {
 		expect(warningText({ kind: "layoutDesconocido", layout: "raro" }, t)).toContain("(raro)");
 	});
 
-	it("faltanSimbolos: la lista separada por comas", () => {
+	it("faltanSimbolos: the comma-separated list", () => {
 		expect(warningText({ kind: "faltanSimbolos", simbolos: ["{W/P}", "{H}"] }, t)).toContain(
 			"({W/P}, {H})",
 		);
 		expect(warningText({ kind: "faltanSimbolos", simbolos: ["{C}"] }, t)).toContain("({C})");
 	});
 
-	it("los textos fijos salen tal cual", () => {
+	it("fixed texts come out as they are", () => {
 		expect(warningText({ kind: "sinTextoOficial" }, t)).toMatch(
 			/^This card has no printing in the design language/,
 		);
@@ -83,15 +83,15 @@ describe("textoAviso", () => {
 	});
 });
 
-describe("esGrave", () => {
-	it("solo el texto que no cabe y los símbolos o letras que faltan son graves", () => {
+describe("isSevere", () => {
+	it("only text that does not fit and missing symbols or fonts are severe", () => {
 		const severe = ALL.filter(isSevere).map((a) => a.kind);
 		expect(severe).toEqual(["textoNoCabe", "faltanSimbolos", "faltanLetras"]);
 	});
 });
 
-describe("nivelAviso", () => {
-	it("los graves son errores, lo que se degrada es aviso y lo demás es información", () => {
+describe("warningLevel", () => {
+	it("severe ones are errors, degraded output is a warning and the rest is information", () => {
 		const level = (n: string) => ALL.filter((a) => warningLevel(a) === n).map((a) => a.kind);
 		expect(level("error")).toEqual(["textoNoCabe", "faltanSimbolos", "faltanLetras"]);
 		expect(level("info")).toEqual(["sinTextoOficial", "reglasEditadas"]);
@@ -99,8 +99,8 @@ describe("nivelAviso", () => {
 	});
 });
 
-describe("MAQUETACIONES", () => {
-	it("todas tienen nombre y no se repite ninguno", () => {
+describe("CARD_LAYOUTS", () => {
+	it("all have a name and none is repeated", () => {
 		const names = Object.values(CARD_LAYOUTS);
 		expect(names.every((n) => n.length > 0)).toBe(true);
 		expect(new Set(names).size).toBe(names.length);

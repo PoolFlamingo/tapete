@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useFormFactor } from "@/lib/form-factor";
 
-/** El selector va en su propio trozo: se baja la primera vez que se abre. */
+/** The picker lives in its own chunk: it is downloaded the first time it is opened. */
 const EmojiPicker = lazy(() => import("./emoji-picker"));
 
 function Loading() {
@@ -19,14 +19,14 @@ function Loading() {
 }
 
 /**
- * **El botón de emojis de los chats** (EmojiMart): en el escritorio y la
- * tableta abre un `Popover` junto al botón; en el móvil, una `HojaMenu` que
- * sube con el selector a todo el ancho (un `Popover` de 352 px no cabe de lado
- * con el teclado, y los menús del móvil suben como hoja).
+ * **The chats' emoji button** (EmojiMart): on desktop and tablet it opens a `Popover` next
+ * to the button; on a phone, a `MenuSheet` that slides up with the picker at full width (a
+ * 352 px `Popover` does not fit in landscape with the keyboard, and phone menus slide up as
+ * sheets).
  *
- * El emoji elegido se lo da a `alElegir` (que lo mete donde está el cursor,
- * `insertarEnCursor`); el selector se queda abierto en el escritorio para
- * poner varios seguidos, y la hoja del móvil se cierra (tapa el campo).
+ * The chosen emoji is handed to `alElegir` (which inserts it where the cursor is,
+ * `insertAtCursor`); the picker stays open on desktop so several can be added in a row, and
+ * the phone sheet closes (it covers the field).
  */
 export function EmojiButton({
 	alElegir: onPick,
@@ -89,11 +89,11 @@ export function EmojiButton({
 			<PopoverContent
 				side="top"
 				align="end"
-				// Sin robar el foco al campo: así el cursor sigue donde estaba.
+				// Without stealing focus from the field: that way the cursor stays where it was.
 				onOpenAutoFocus={(e) => e.preventDefault()}
 				onCloseAutoFocus={(e) => e.preventDefault()}
-				// El chat devuelve el foco al campo tras cada emoji: eso no cierra el
-				// selector (un clic fuera, sí), para poner varios seguidos.
+				// The chat gives focus back to the field after each emoji: that does not close the
+				// picker (a click outside does), so several can be added in a row.
 				onFocusOutside={(e) => e.preventDefault()}
 				className="w-auto overflow-hidden p-0"
 			>

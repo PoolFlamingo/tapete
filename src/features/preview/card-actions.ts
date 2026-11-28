@@ -18,20 +18,19 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 
 /**
- * Lo que se puede hacer con las cartas seleccionadas (menú contextual,
- * teclado y arrastre). Todo pasa por el store del deck: se autoguarda y se
- * deshace con Ctrl+Z.
+ * What can be done with the selected cards (context menu, keyboard and drag and drop). Everything
+ * goes through the deck store: it autosaves and is undone with Ctrl+Z.
  */
 
 const cards = () => useDeck.getState().deck?.cards ?? [];
 
-/** Las cartas sobre las que actúa un clic derecho en `id`: la selección si la incluye. */
+/** The cards a right click on `id` acts on: the selection if it includes it. */
 export function targetIds(id: string): string[] {
 	const sel = useUi.getState().seleccion;
 	return sel.includes(id) ? sel : [id];
 }
 
-/** Abre «Añadir carta» para llenar un hueco en blanco: la carta entra en su sitio. */
+/** Opens “Add card” to fill a blank slot: the card goes into its place. */
 export function addAtBlank(id: string) {
 	const en = cards().findIndex((c) => c.id === id);
 	useUi.getState().abrir({ tipo: "anadir", en: en < 0 ? undefined : en, hueco: id });
@@ -48,7 +47,7 @@ export function removeCards(ids: string[]) {
 	withUndo(markForTranslation("Cards removed"));
 }
 
-/** Un aviso de algo que cambia mucho el deck, con su «Deshacer» a mano. */
+/** A notice of something that changes the deck a lot, with its “Undo” at hand. */
 function withUndo(text: string) {
 	toast(standaloneTranslation(text), {
 		action: {
@@ -59,9 +58,8 @@ function withUndo(text: string) {
 }
 
 /**
- * El idioma de la imagen de las cartas propias (y de sus copias con la misma
- * imagen); `null` lo quita. Es el que cuenta en la Biblioteca, no el de la
- * carta vinculada.
+ * The language of the image of custom cards (and of their copies with the same image); `null`
+ * removes it. It is the one that counts in the Library, not that of the linked card.
  */
 export function setImageLanguage(ids: string[], lang: string | null) {
 	const cs = cards();
@@ -80,7 +78,7 @@ export function setImageLanguage(ids: string[], lang: string | null) {
 		);
 }
 
-/** Pone (o quita, con `null`) una marca fija a las cartas elegidas. */
+/** Sets (or removes, with `null`) a fixed mark on the chosen cards. */
 export function markCards(ids: string[], mark: CardMarker | null) {
 	useDeck
 		.getState()
@@ -91,7 +89,7 @@ export function pinCards(ids: string[], pin: boolean) {
 	useDeck.getState().setCartas((c) => updateCards(c, ids, (x) => ({ ...x, locked: pin })));
 }
 
-/** Mueve el grupo una posición antes (-1) o después (+1). */
+/** Moves the group one position earlier (-1) or later (+1). */
 export function moveByOne(ids: string[], dir: -1 | 1) {
 	const cs = cards();
 	const set = new Set(ids);
@@ -102,14 +100,14 @@ export function moveByOne(ids: string[], dir: -1 | 1) {
 	useDeck.getState().setCartas((c) => moveGroup(c, ids, Math.max(0, Math.min(rest, start))));
 }
 
-/** Mueve el grupo para que empiece en la posición `n` (1 = la primera). */
+/** Moves the group so that it starts at position `n` (1 = the first one). */
 export function moveTo(ids: string[], n: number) {
 	useDeck.getState().setCartas((c) => moveGroup(c, ids, n - 1));
 }
 
 /**
- * Soltar `ids` sobre la carta `destino`: si se arrastra hacia delante, quedan
- * detrás de ella; hacia atrás, delante. `null` = al final.
+ * Dropping `ids` on the card `destination`: if dragged forwards, they end up behind it; backwards,
+ * in front. `null` = at the end.
  */
 export function dropOnto(ids: string[], destination: string | null) {
 	const cs = cards();
@@ -127,7 +125,7 @@ export function dropOnto(ids: string[], destination: string | null) {
 	useDeck.getState().setCartas((c) => moveGroup(c, ids, pos));
 }
 
-/** Pone una imagen como frente: la carta pasa a ser propia. */
+/** Sets an image as the front: the card becomes a custom one. */
 export function setFront(id: string, img: FaceImage, name?: string) {
 	useDeck.getState().setCartas((c) =>
 		updateCards(c, [id], (x) => ({
@@ -151,7 +149,7 @@ export async function replaceImage(id: string, t: T) {
 	if (r && img) setFront(id, img, nameFromFile(r.rutas[0]));
 }
 
-/** Reemplaza el frente con un fichero arrastrado desde el sistema. */
+/** Replaces the front with a file dragged from the system. */
 export async function replaceWithFile(id: string, path: string) {
 	const [img] = await call("blob_import_files", { paths: [path] });
 	if (img) setFront(id, img, nameFromFile(path));
@@ -176,7 +174,7 @@ export function resetToDeckBack(ids: string[]) {
 		);
 }
 
-/** «Auto ordenar» (en Rust): agrupa copias, quita huecos y respeta las fijadas. */
+/** “Auto sort” (in Rust): groups copies, removes empty slots and respects pinned ones. */
 export async function autoArrange(t: T) {
 	const cs = cards();
 	const order = await call("arrange_cards", { cards: cs });
@@ -190,12 +188,12 @@ export async function autoArrange(t: T) {
 	withUndo(markForTranslation("Cards arranged"));
 }
 
-/** «+ Añadir página»: una página de huecos. */
+/** “+ Add page”: a page of empty slots. */
 export function addPage(perPage: number) {
 	useDeck.getState().setCartas((c) => [...c, ...emptySlots(perPage)]);
 }
 
-/** Selección con Ctrl (añadir/quitar) y Mayús (tramo desde el ancla). */
+/** Selection with Ctrl (add/remove) and Shift (range from the anchor). */
 export function selectWithClick(
 	id: string,
 	e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean },
@@ -228,7 +226,7 @@ export function cardById(id: string): DeckCard | undefined {
 	return cards().find((c) => c.id === id);
 }
 
-/** Los formatos en que se guarda una carta; manda la extensión del nombre. */
+/** The formats a card can be saved in; the file name extension decides. */
 const IMAGE_FORMATS = [
 	{ name: "PNG", extensions: ["png"] },
 	{ name: "JPEG", extensions: ["jpg", "jpeg"] },
@@ -238,9 +236,8 @@ const IMAGE_FORMATS = [
 ];
 
 /**
- * «Exportar imagen…»: guarda una cara de la carta tal como saldría en el PDF
- * (a los PPP de la calidad del PDF y sin sangrado), en el formato de la
- * extensión que se elija.
+ * “Export image…”: saves one face of the card as it would come out in the PDF (at the PDF quality's
+ * DPI and without bleed), in the format of the chosen extension.
  */
 export async function exportImage(id: string, back: boolean, t: T) {
 	const deck = useDeck.getState().deck;
@@ -263,7 +260,7 @@ export async function exportImage(id: string, back: boolean, t: T) {
 	useUi.getState().anunciar(t("Image saved: {nombre}", { nombre: nameFromFile(path) }));
 }
 
-/** ¿Tiene reverso que guardar? (el propio, el de la otra cara o el del deck). */
+/** Is there a back to save? (its own, the other face's or the deck's). */
 export function hasBack(card: DeckCard): boolean {
 	const deck = useDeck.getState().deck;
 	return !!deck && backImage(card, deck) !== null;

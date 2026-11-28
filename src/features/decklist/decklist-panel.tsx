@@ -38,7 +38,7 @@ import {
 import { EXAMPLE } from "./example";
 import { ListEditor } from "./list-editor";
 
-/** Idiomas de Scryfall, con su nombre propio (no se traducen). */
+/** Scryfall languages, with their own names (not translated). */
 const LANGUAGES: SelectOption<string>[] = SCRYFALL_LANGUAGES.map((i) => ({
 	valor: i.codigo,
 	etiqueta: i.nativo,
@@ -49,8 +49,8 @@ function formatMegabytes(b: number) {
 }
 
 /**
- * **Panel izquierdo**: la lista de cartas y todo lo que mete cartas en el
- * deck (cargar, añadir, importar, subir imágenes propias).
+ * **Left panel**: the card list and everything that puts cards into the deck (load, add, import,
+ * upload custom images).
  */
 export function DecklistPanel() {
 	const { t, mensaje: message } = useLang();
@@ -325,9 +325,8 @@ export function DecklistPanel() {
 							variant="outline"
 							onClick={() => {
 								const sel = useUi.getState().seleccion;
-								// Una sola carta seleccionada suele ser de un clic
-								// anterior (duplicar, el menú…): de partida, todo el
-								// deck; el diálogo deja elegir.
+								// A single selected card is usually left over from an earlier click (duplicate, the
+								// menu…): by default, the whole deck; the dialog lets you choose.
 								useUi.getState().abrir({
 									tipo: "vincularLote",
 									ids: sel.length > 0 ? sel : undefined,
@@ -413,8 +412,8 @@ export function DecklistPanel() {
 	if (mobile)
 		return (
 			<section className="flex h-full min-h-0 flex-col [&_[data-slot=button]]:text-xs [&_button[data-slot=tooltip-trigger]]:text-xs">
-				{/* Móvil: la barra de arriba de siempre y debajo todo en una sola
-				    columna que se desplaza (sin el asa: con el dedo no se reparte el alto). */}
+				{/* Mobile: the usual top bar and, below it, everything in a single scrolling column
+				    (without the handle: with a finger the height is not split). */}
 				<TopBar
 					titulo={t("Decklist")}
 					className="landscape:[[data-formato=movil][data-teclado]_&]:hidden"
@@ -468,8 +467,8 @@ export function DecklistPanel() {
 				{listButtons}
 			</div>
 
-			{/* El cuadro de la lista y lo de debajo, con un asa entre medias para
-			    darle al cuadro el alto que se quiera (se recuerda). */}
+			{/* The list box and what is below it, with a handle in between to give the box whatever
+			    height you want (it is remembered). */}
 			<ResizablePanelGroup
 				orientation="vertical"
 				className="min-h-0 flex-1"
@@ -499,7 +498,7 @@ export function DecklistPanel() {
 	);
 }
 
-/** El pie: el trabajo en marcha (con «Cancelar») o el resumen y la última acción. */
+/** The footer: the running job (with “Cancel”) or the summary and the last action. */
 function PanelFooter() {
 	const { t } = useLang();
 	const job = useJob((s) => s.actual);

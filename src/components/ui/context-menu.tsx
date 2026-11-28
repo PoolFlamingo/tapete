@@ -47,9 +47,9 @@ function ContextMenuSubTrigger({
 			data-slot="context-menu-sub-trigger"
 			data-inset={inset}
 			className={cn(
-				// `data-[disabled]`: igual que en `DropdownMenuSubTrigger`, y por el
-				// mismo motivo — sin esto un submenú deshabilitado se pinta idéntico
-				// a uno activo y parece roto en vez de apagado (21/09/2026).
+				// `data-[disabled]`: same as in `DropdownMenuSubTrigger`, and for the same reason —without
+				// this a disabled submenu is painted identically to an active one and looks broken instead
+				// of switched off (2026-09-21).
 				"flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 data-[state=open]:bg-accent data-[state=open]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
 				className,
 			)}

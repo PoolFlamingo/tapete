@@ -46,8 +46,8 @@ function table(): Pick<Table, "jugadores" | "zonas" | "cartas" | "general"> {
 	} as unknown as Pick<Table, "jugadores" | "zonas" | "cartas" | "general">;
 }
 
-describe("datosMini", () => {
-	it("saca el campo, los números, el turno y el equipo del jugador", () => {
+describe("miniData", () => {
+	it("extracts the player's battlefield, numbers, turn and team", () => {
 		const d = miniData(table(), 1);
 		expect(d.j?.nombre).toBe("J1");
 		expect(d.campo.map((c) => c.id)).toEqual([10, 11]);
@@ -57,7 +57,7 @@ describe("datosMini", () => {
 		expect(d.equipo?.vidaCompartida).toBe(30);
 	});
 
-	it("un jugador sin nada tiene todo a cero", () => {
+	it("a player with nothing has everything at zero", () => {
 		const d = miniData(table(), 0);
 		expect(d.campo).toEqual([]);
 		expect(d.mano).toBe(0);
@@ -65,7 +65,7 @@ describe("datosMini", () => {
 		expect(d.equipo).toBeUndefined();
 	});
 
-	it("de cementerio, exilio y mando, la de arriba (la última) y cuántas hay", () => {
+	it("for graveyard, exile and command, the top card (the last one) and how many there are", () => {
 		const m = table();
 		m.cartas[20] = card(20);
 		m.cartas[21] = card(21);
@@ -85,20 +85,20 @@ describe("datosMini", () => {
 		expect(d.exilio).toEqual({ carta: null, n: 0 });
 	});
 
-	it("ignora las cartas del campo que no están en la mesa", () => {
+	it("ignores battlefield cards that are not on the table", () => {
 		const m = table();
 		delete m.cartas[11];
 		expect(miniData(m, 1).campo.map((c) => c.id)).toEqual([10]);
 	});
 });
 
-describe("igualMini", () => {
-	it("lo mismo leído dos veces no repinta", () => {
+describe("sameMiniData", () => {
+	it("the same thing read twice does not repaint", () => {
 		const m = table();
 		expect(sameMiniData(miniData(m, 1), miniData(m, 1))).toBe(true);
 	});
 
-	it("repinta si cambia una carta del campo, la vida o un contador de zona", () => {
+	it("repaints if a battlefield card, the life or a zone count changes", () => {
 		const m = table();
 		const before = miniData(m, 1);
 		const withCard = { ...m, cartas: { ...m.cartas, 10: card(10, { girada: true }) } };
@@ -112,7 +112,7 @@ describe("igualMini", () => {
 		expect(sameMiniData(before, miniData(withHand, 1))).toBe(false);
 	});
 
-	it("no repinta por lo que cambia en otra parte de la mesa", () => {
+	it("does not repaint for what changes elsewhere on the table", () => {
 		const m = table();
 		const before = miniData(m, 1);
 		const other = { ...m, cartas: { ...m.cartas, 99: card(99) } };
@@ -120,8 +120,8 @@ describe("igualMini", () => {
 	});
 });
 
-describe("igualesLista", () => {
-	it("compara por identidad elemento a elemento", () => {
+describe("sameList", () => {
+	it("compares by identity element by element", () => {
 		const a = {};
 		expect(sameList([a], [a])).toBe(true);
 		expect(sameList([a], [{}])).toBe(false);
@@ -129,8 +129,8 @@ describe("igualesLista", () => {
 	});
 });
 
-describe("la mano en la miniatura", () => {
-	it("cuenta las cartas que se ven (la mano de un compañero) aparte del total", () => {
+describe("the hand in the miniature", () => {
+	it("counts the visible cards (a teammate's hand) apart from the total", () => {
 		const m = table();
 		m.zonas["1:mano"] = {
 			zona: { tipo: "de", jugador: 1, zona: "mano" },
@@ -142,13 +142,13 @@ describe("la mano en la miniatura", () => {
 		expect(d.manoVista.map((c) => c.id)).toEqual([10]);
 	});
 
-	it("de la mano de un rival solo sabe cuántas: todo reversos", () => {
+	it("of an opponent's hand it only knows how many: all card backs", () => {
 		const d = miniData(table(), 1);
 		expect(d.mano).toBe(5);
 		expect(d.manoVista).toEqual([]);
 	});
 
-	it("dos lecturas con otras cartas visibles no son iguales", () => {
+	it("two reads with different visible cards are not equal", () => {
 		const a = miniData(table(), 1);
 		const m = table();
 		m.zonas["1:mano"] = {

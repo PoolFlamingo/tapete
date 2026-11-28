@@ -8,8 +8,8 @@ const card = (id: number, owner: number, name: string, commander: boolean) =>
 		origen: { nombre: name, info: { esComandante: commander } },
 	}) as never;
 
-describe("comandantesDe", () => {
-	it("solo los comandantes, por dueño y luego por carta", () => {
+describe("commandersOf", () => {
+	it("only the commanders, by owner and then by card", () => {
 		const cs = commandersOf({
 			5: card(5, 1, "B", true),
 			2: card(2, 1, "Socio", true),
@@ -21,19 +21,19 @@ describe("comandantesDe", () => {
 	});
 });
 
-describe("deltaSeguro", () => {
-	it("no deja quitar más de lo que hay", () => {
+describe("safeDelta", () => {
+	it("does not let you remove more than there is", () => {
 		expect(safeDelta(3, -5)).toBe(-3);
 		expect(safeDelta(3, -1)).toBe(-1);
 		expect(safeDelta(0, -1)).toBe(0);
 	});
-	it("sumar no tiene tope", () => {
+	it("adding has no cap", () => {
 		expect(safeDelta(20, 5)).toBe(5);
 	});
 });
 
-describe("daño letal", () => {
-	it("cuenta el mayor de un solo comandante, no la suma", () => {
+describe("lethal damage", () => {
+	it("counts the highest from a single commander, not the sum", () => {
 		const j = { danoComandante: { 1: 12, 2: 12 } };
 		expect(maxDamage(j)).toBe(12);
 		expect(isLethal(j, 21)).toBe(false);
@@ -42,15 +42,15 @@ describe("daño letal", () => {
 	});
 });
 
-describe("impuestoDe", () => {
-	it("2 por cada lanzamiento", () => {
+describe("taxOf", () => {
+	it("2 for each cast", () => {
 		expect(taxOf({ lanzamientos: { 9: 3 }, sinCosteExtra: [] }, 9)).toBe(6);
 		expect(taxOf({ lanzamientos: {}, sinCosteExtra: [] }, 9)).toBe(0);
 	});
-	it("sin impuesto si el comandante no lo lleva", () => {
+	it("no tax if the commander does not carry it", () => {
 		expect(taxOf({ lanzamientos: { 9: 3 }, sinCosteExtra: [9] }, 9)).toBe(0);
 	});
-	it("sin dueño, nada", () => {
+	it("with no owner, nothing", () => {
 		expect(taxOf(undefined, 9)).toBe(0);
 	});
 });

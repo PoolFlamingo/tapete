@@ -3,6 +3,6 @@ import type { Decision } from "./Decision";
 import type { SparringReaction } from "./SparringReaction";
 
 /**
- * Una reacción de esta partida y lo que decidió el jugador.
+ * A reaction in this game and what the player decided.
  */
 export type LoggedReaction = { ronda: number, reaccion: SparringReaction, decision: Decision | null, };

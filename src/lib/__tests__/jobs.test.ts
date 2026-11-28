@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Oyentes de eventos de mentira: `emitir` reparte a los que siguen escuchando. */
+/** Fake event listeners: `emit` dispatches to those still listening. */
 const listeners = new Map<string, Set<(c: unknown) => void>>();
 const removed: string[] = [];
 vi.mock("@/lib/ipc", () => ({
@@ -23,13 +23,13 @@ function emit(eventName: string, payload: unknown) {
 
 const listenerCount = (eventName: string) => listeners.get(eventName)?.size ?? 0;
 
-describe("lanzarTrabajo", () => {
+describe("runJob", () => {
 	beforeEach(() => {
 		listeners.clear();
 		removed.length = 0;
 	});
 
-	it("escucha antes de lanzar y reparte el avance de su trabajo", async () => {
+	it("listens before launching and dispatches its job's progress", async () => {
 		const progressUpdates: unknown[] = [];
 		const t = await runJob(
 			"export://progress",
@@ -48,18 +48,18 @@ describe("lanzarTrabajo", () => {
 		emit("export://done", { jobId: 8, error: null });
 		emit("export://done", { jobId: 7, error: null, pages: 3 });
 		await expect(t.fin).resolves.toEqual({ jobId: 7, error: null, pages: 3 });
-		// Al terminar deja de escuchar los dos eventos.
+		// On finishing it stops listening to both events.
 		expect(listenerCount("export://progress")).toBe(0);
 		expect(listenerCount("export://done")).toBe(0);
 	});
 
-	it("lo que llega antes de saber el id se guarda y se reparte después", async () => {
+	it("what arrives before the id is known is stored and dispatched later", async () => {
 		const progressUpdates: unknown[] = [];
 		const t = await runJob(
 			"resolve://progress",
 			"resolve://done",
 			async () => {
-				// Un trabajo tan corto que acaba antes de que el invoke devuelva.
+				// A job so short that it ends before the invoke returns.
 				emit("resolve://progress", { jobId: 3, done: 1 });
 				emit("resolve://progress", { jobId: 4, done: 1 });
 				emit("resolve://progress", { jobId: 3, done: 2 });
@@ -77,7 +77,7 @@ describe("lanzarTrabajo", () => {
 		expect(listenerCount("resolve://done")).toBe(0);
 	});
 
-	it("si lanzar falla, deja de escuchar y propaga el error", async () => {
+	it("if launching fails, it stops listening and propagates the error", async () => {
 		await expect(
 			runJob(
 				"design://progress",
@@ -93,7 +93,7 @@ describe("lanzarTrabajo", () => {
 		expect(removed.sort()).toEqual(["design://done", "design://progress"]);
 	});
 
-	it("el final con error también cumple la promesa (no la rechaza)", async () => {
+	it("ending with an error also resolves the promise (does not reject it)", async () => {
 		const t = await runJob(
 			"designpng://progress",
 			"designpng://done",
@@ -105,7 +105,7 @@ describe("lanzarTrabajo", () => {
 		await expect(t.fin).resolves.toEqual(final);
 	});
 
-	it("tras el final no reparte más avance", async () => {
+	it("after the end no more progress is dispatched", async () => {
 		const progressUpdates: unknown[] = [];
 		const t = await runJob(
 			"identify://progress",

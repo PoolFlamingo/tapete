@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const STORAGE_KEY = "proxybuilder.preferencias";
 
-/** Un localStorage de mentira (en node no hay). */
+/** A fake localStorage (there is none in node). */
 function fakeStorage(initial: Record<string, string> = {}, breaks = false) {
 	const data = new Map(Object.entries(initial));
 	return {
@@ -24,10 +24,10 @@ async function store(ls?: ReturnType<typeof fakeStorage>) {
 	return await import("@/stores/ui-store");
 }
 
-describe("store de pantalla", () => {
+describe("screen store", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	it("sin almacenamiento arranca con las preferencias de fábrica", async () => {
+	it("without storage it starts with the factory preferences", async () => {
 		const { useUi } = await store();
 		const s = useUi.getState();
 		expect(s.lang).toBe("en");
@@ -38,7 +38,7 @@ describe("store de pantalla", () => {
 		expect(s.seleccion).toEqual([]);
 	});
 
-	it("lee lo guardado y completa lo que falte con lo de fábrica", async () => {
+	it("reads what is saved and fills in what is missing with the factory values", async () => {
 		const ls = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ lang: "es", zoom: 1.2 }) });
 		const { useUi } = await store(ls);
 		expect(useUi.getState().lang).toBe("es");
@@ -46,18 +46,18 @@ describe("store de pantalla", () => {
 		expect(useUi.getState().imagePolicy).toBe("withImage");
 	});
 
-	it("un JSON roto no impide arrancar", async () => {
+	it("a broken JSON does not prevent startup", async () => {
 		const { useUi } = await store(fakeStorage({ [STORAGE_KEY]: "{roto" }));
 		expect(useUi.getState().lang).toBe("en");
 	});
 
-	it("un almacenamiento bloqueado no rompe ni leer ni guardar", async () => {
+	it("a blocked storage breaks neither reading nor saving", async () => {
 		const { useUi } = await store(fakeStorage({}, true));
 		expect(() => useUi.getState().setZoom(1)).not.toThrow();
 		expect(useUi.getState().zoom).toBe(1);
 	});
 
-	it("el zoom se limita y se redondea a centésimas, y se recuerda", async () => {
+	it("the zoom is clamped and rounded to hundredths, and is remembered", async () => {
 		const ls = fakeStorage();
 		const { useUi, ZOOM_MAX, ZOOM_MIN } = await store(ls);
 		const s = useUi.getState;
@@ -70,7 +70,7 @@ describe("store de pantalla", () => {
 		expect(JSON.parse(ls.datos.get(STORAGE_KEY) ?? "{}").zoom).toBe(1.23);
 	});
 
-	it("solo se guardan las preferencias, no la selección ni los diálogos", async () => {
+	it("only preferences are saved, not the selection or the dialogs", async () => {
 		const ls = fakeStorage();
 		const { useUi } = await store(ls);
 		useUi.getState().seleccionar(["a"]);
@@ -95,7 +95,7 @@ describe("store de pantalla", () => {
 		);
 	});
 
-	it("abrir un tutorial lo apunta como visto (una vez) y se recuerda; el abierto no", async () => {
+	it("opening a tutorial records it as seen (once) and is remembered; the open one is not", async () => {
 		const ls = fakeStorage();
 		const { useUi } = await store(ls);
 		const s = useUi.getState;
@@ -111,7 +111,7 @@ describe("store de pantalla", () => {
 		expect(saved.tutorial).toBeUndefined();
 	});
 
-	it("los ajustes de la mesa se recuerdan y se completan con los de fábrica", async () => {
+	it("the table settings are remembered and completed with the factory ones", async () => {
 		const ls = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ mesa: { tamanoCartas: 150 } }) });
 		const { useUi, DEFAULT_TABLE_PREFS } = await store(ls);
 		expect(useUi.getState().mesa).toEqual({ ...DEFAULT_TABLE_PREFS, tamanoCartas: 150 });
@@ -121,7 +121,7 @@ describe("store de pantalla", () => {
 		expect(saved.mesa.tamanoCartas).toBe(150);
 	});
 
-	it("con el dedo, de fábrica las sombras van apagadas y los dados en CSS 3D, salvo lo que la persona eligió", async () => {
+	it("with a finger, shadows are off and dice in CSS 3D by default, except what the person chose", async () => {
 		const { defaultTablePrefs, DEFAULT_TABLE_PREFS } = await store();
 		expect(defaultTablePrefs(false)).toBe(DEFAULT_TABLE_PREFS);
 		const touchPrefs = defaultTablePrefs(true);
@@ -129,19 +129,19 @@ describe("store de pantalla", () => {
 		expect(touchPrefs.dados).toBe("css");
 		expect(touchPrefs.calidad).toBe(244);
 		expect({ ...touchPrefs, sombras: true, dados: "auto" }).toEqual(DEFAULT_TABLE_PREFS);
-		// En el equipo de las pruebas (sin pantalla) no se toca con el dedo.
+		// On the test machine (no screen) nothing is touched with a finger.
 		const { useUi } = await store(fakeStorage());
 		expect(useUi.getState().mesa.sombras).toBe(true);
 	});
 
-	it("la info de carta se recuerda", async () => {
+	it("the card info is remembered", async () => {
 		const ls = fakeStorage();
 		const { useUi } = await store(ls);
 		useUi.getState().setInfoCarta(true);
 		expect(JSON.parse(ls.datos.get(STORAGE_KEY) ?? "{}").infoCarta).toBe(true);
 	});
 
-	it("seleccionar sin ancla conserva la anterior; con null la quita", async () => {
+	it("selecting without an anchor keeps the previous one; with null it removes it", async () => {
 		const { useUi } = await store();
 		const s = useUi.getState;
 		s().seleccionar(["a"], "a");
@@ -152,7 +152,7 @@ describe("store de pantalla", () => {
 		expect(s().ancla).toBeNull();
 	});
 
-	it("diseñar una carta cambia a la vista «Diseñar»; soltarla no cambia la vista", async () => {
+	it("designing a card switches to the «Design» view; dropping it does not change the view", async () => {
 		const { useUi } = await store();
 		const s = useUi.getState;
 		s().disenar("c1");
@@ -164,7 +164,7 @@ describe("store de pantalla", () => {
 		expect(s().disenando).toBeNull();
 	});
 
-	it("abrir y anunciar guardan el diálogo y la última acción", async () => {
+	it("opening and announcing store the dialog and the last action", async () => {
 		const { useUi } = await store();
 		useUi.getState().abrir({ tipo: "editar", id: "x" });
 		expect(useUi.getState().dialogo).toEqual({ tipo: "editar", id: "x" });

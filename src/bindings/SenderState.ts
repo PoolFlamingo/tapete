@@ -7,6 +7,6 @@ import type { ResultadoPasar } from "./ResultadoPasar";
 import type { SenderPhase } from "./SenderPhase";
 
 /**
- * Lo que la pantalla de «Enviar» sabe del envío en marcha.
+ * What the "Send" screen knows about the send in progress.
  */
 export type SenderState = { fase: SenderPhase, remoto: RemotoPasar | null, cifras: string | null, decks: Array<OfferedDeck>, progreso: ProgresoPasar | null, resultados: Array<ResultadoPasar>, error: AppError | null, };

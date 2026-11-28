@@ -39,18 +39,16 @@ import { useTableFullscreen } from "./table-fullscreen";
 import { WindowControls } from "./window-controls";
 
 /**
- * El marco de la app, como fabricard: barra superior y, debajo, tres paneles
- * redimensionables — la lista de cartas a la izquierda, las páginas en el
- * centro y los ajustes de exportación a la derecha. Los anchos se recuerdan.
+ * The app frame, like fabricard: top bar and, below it, three resizable panels — the card list on
+ * the left, the pages in the middle and the export settings on the right. The widths are
+ * remembered.
  *
- * Una sola interfaz que cambia de disposición según el formato
- * (`lib/formato.ts`): en **escritorio** es la de siempre; en **tableta**
- * (menos de 1024 px) el mismo encabezado más compacto, Deck con dos paneles y
- * Exportar en una hoja lateral; en **móvil**, una barra de arriba con el
- * nombre del deck, una de pestañas abajo (Deck, Diseñar, Biblioteca, Buscar,
- * Jugar y Más) y Deck partido en tres pestañas (Lista, Hojas, Exportar). Con una
- * partida abierta en el móvil las dos barras se esconden y la mesa ocupa la
- * pantalla (`mesa-completa.ts`).
+ * A single interface that changes layout according to the form factor (`lib/form-factor.ts`): on
+ * **desktop** it is the usual one; on **tablet** (under 1024 px) the same header, more compact,
+ * Deck with two panels and Export in a side sheet; on **mobile**, a top bar with the deck name, a
+ * tab bar at the bottom (Deck, Design, Library, Search, Play and More) and Deck split into three
+ * tabs (List, Sheets, Export). With a game open on mobile both bars hide and the table takes the
+ * screen (`table-fullscreen.ts`).
  */
 export function AppShell({
 	izquierda: leftPanel,
@@ -73,9 +71,8 @@ export function AppShell({
 	const { t } = lang;
 	const { tamano: size, tactil: touch, horizontal } = useFormFactor();
 	const mobile = size === "movil";
-	// La disposición de tableta (encabezado compacto, dos paneles y Exportar en
-	// una hoja) es para el dedo: una ventana de escritorio estrecha, con ratón,
-	// sigue con los tres paneles de siempre.
+	// The tablet layout (compact header, two panels and Export in a sheet) is for the finger: a
+	// narrow desktop window, with a mouse, keeps the usual three panels.
 	const tablet = size === "tableta" && touch;
 	const view = useUi((s) => s.vista);
 	const setView = useUi((s) => s.setVista);
@@ -94,9 +91,9 @@ export function AppShell({
 	useEffect(() => startFriends(), []);
 	const mainRef = useRef<HTMLElement>(null);
 	useScrollPerView(mobile && view === "deck" ? `deck:${subtab}` : view, mainRef);
-	// Salir de «Diseñar» con la carta sin guardar pregunta, y se puede guardar
-	// ahí mismo (como al cambiar de carta). En el móvil no se pregunta: se
-	// guarda sola, como al irse a segundo plano (`lib/ciclo-de-vida.ts`).
+	// Leaving “Design” with the card unsaved asks, and it can be saved right there (as on changing
+	// card). On mobile there is no question: it saves itself, as when going to the background
+	// (`lib/lifecycle.ts`).
 	const [leaveDesign, setLeaveDesign] = useState<(() => void) | null>(null);
 	const changeView = (v: View) => {
 		if (v === view) return;
@@ -115,16 +112,15 @@ export function AppShell({
 	};
 
 	useIncomingLinks(() => changeView("mesa"));
-	// Un .pbdeck que otra app abre con esta (Android).
+	// A .pbdeck that another app opens with this one (Android).
 	useOpenPbdeck();
 
-	// El teclado de la pantalla no tapa lo que se escribe (`--alto-visible`).
+	// The on-screen keyboard does not cover what is being typed (`--alto-visible`).
 	useEffect(() => (touch ? hookKeyboard() : undefined), [touch]);
 
-	// El botón «atrás» de Android (`lib/atras.ts`). Antes de esto ya se ha
-	// cerrado la capa de arriba (diálogo, hoja, menú) y lo que atiendan las
-	// pantallas con sus paneles (la mesa). Aquí: desde Diseñar se vuelve a
-	// Deck y, en cualquier otra, «pulsa otra vez para salir».
+	// Android's “back” button (`lib/back.ts`). Before this, the top layer (dialog, sheet, menu) and
+	// whatever the screens handle with their panels (the table) have already been closed. Here: from
+	// Design it goes back to Deck and, anywhere else, “press again to exit”.
 	const change = useRef(changeView);
 	change.current = changeView;
 	const texts = useRef(t);
@@ -182,9 +178,9 @@ export function AppShell({
 		</>
 	);
 
-	// Alto: en escritorio `svh`, como siempre. En táctil, el del `#root` (que ya
-	// descuenta las zonas seguras) y, con el teclado abierto, hasta donde llega
-	// lo que se ve (`--alto-visible`, `lib/teclado.ts`).
+	// Height: on desktop `svh`, as always. On touch, that of `#root` (which already subtracts the
+	// safe areas) and, with the keyboard open, as far as what is visible reaches (`--alto-visible`,
+	// `lib/keyboard.ts`).
 	const rootClasses = cn(
 		"flex h-svh flex-col bg-background text-foreground",
 		"[[data-tactil]_&]:h-[min(100%,calc(var(--alto-visible,100dvh)-env(safe-area-inset-top)))]",
@@ -192,15 +188,14 @@ export function AppShell({
 
 	if (mobile) {
 		return (
-			// `overflow-clip`: nada de lo de dentro (una barra que no cabe, una
-			// rejilla) puede ensanchar el documento y crear scroll horizontal de
-			// toda la pantalla. Es `clip` y no `hidden` para que no sea un
-			// contenedor de scroll al que el navegador pueda mover al enfocar algo.
+			// `overflow-clip`: nothing inside (a bar that does not fit, a grid) can widen the document
+			// and create horizontal scrolling of the whole screen. It is `clip` and not `hidden` so that
+			// it is not a scroll container the browser can move when focusing something.
 			<div className={cn(rootClasses, "w-full overflow-clip", horizontal && "flex-row")}>
 				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-					{/* Diseñar no la lleva: su propia barra dice el deck y si está guardado. */}
+					{/* Design does not have it: its own bar says the deck and whether it is saved. */}
 					{!tableFullscreen && view === "deck" && (
-						// La barra de arriba del móvil (`BarraSuperior`): 3 rem, como las demás.
+						// The mobile top bar (`TopBar`): 3 rem, like the others.
 						<header className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b px-2">
 							<Icon icon="lucide:layers" className="mx-1 size-5 shrink-0 text-primary" />
 							<DeckName className="ml-0 h-10 w-auto min-w-0 flex-1 px-1.5 text-sm font-semibold dark:bg-transparent" />
@@ -350,7 +345,7 @@ export function AppShell({
 							<Icon icon="lucide:circle-help" className="size-4" />
 						</Button>
 					</WithTooltip>
-					{/* Estrecha la ventana, solo el icono: el tooltip dice qué es. */}
+					{/* With the window narrow, only the icon: the tooltip says what it is. */}
 					<WithTooltip content={settingsNotice ?? t("Settings")}>
 						<Button
 							size="sm"
@@ -365,7 +360,7 @@ export function AppShell({
 							<UpdateDot />
 						</Button>
 					</WithTooltip>
-					{/* Solo a pantalla completa: el sistema esconde sus botones. */}
+					{/* Only in full screen: the system hides its buttons. */}
 					<WindowControls />
 				</div>
 			</header>
@@ -416,7 +411,7 @@ export function AppShell({
 				)}
 			</main>
 
-			{/* Tableta: Exportar sale de un lado, con su botón de la barra. */}
+			{/* Tablet: Export slides out from one side, with its button on the bar. */}
 			{tablet && (
 				<Dialog open={exportDeck && view === "deck"} onOpenChange={setExportOpen}>
 					<Sheet
@@ -435,12 +430,12 @@ export function AppShell({
 	);
 }
 
-/** El nombre del deck abierto, editable en la barra (se guarda con el deck). */
+/** The open deck's name, editable in the bar (saved with the deck). */
 function DeckName({ className }: { className?: string }) {
 	const { t } = useLang();
 	const saved = useDeck((s) => s.deck?.name ?? "");
-	// El de fábrica, en el idioma de ahora (`lib/nombre-deck.ts`): si no se
-	// toca, lo guardado no cambia.
+	// The factory one, in the current language (`lib/deck-name.ts`): if left untouched, what is
+	// stored does not change.
 	const name = useDeckName()(saved);
 	const [text, setText] = useState(name);
 	useEffect(() => setText(name), [name]);
@@ -449,9 +444,9 @@ function DeckName({ className }: { className?: string }) {
 		if (!clean) return setText(name);
 		if (clean !== name) useDeck.getState().setSinHistorial({ name: clean });
 	};
-	// Al irse a segundo plano (Android) el campo no pierde el foco y su texto se
-	// perdería: se confirma antes de que `lib/ciclo-de-vida.ts` guarde el deck
-	// (con `capture`, el primero en oír el `visibilitychange`).
+	// When going to the background (Android) the field does not lose focus and its text would be
+	// lost: it is committed before `lib/lifecycle.ts` saves the deck (with `capture`, the first to
+	// hear the `visibilitychange`).
 	const onLeave = useRef(confirm);
 	onLeave.current = confirm;
 	useEffect(() => {

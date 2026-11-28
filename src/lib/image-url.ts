@@ -4,10 +4,10 @@ import type { PreviewParams } from "@/bindings/PreviewParams";
 import type { PrintSettings } from "@/bindings/PrintSettings";
 
 /**
- * Las URL del protocolo de imágenes de Rust (`pbimg://`, `src-tauri/src/protocol.rs`).
- * `convertFileSrc("", esquema)` da la base correcta en cada plataforma
- * (`pbimg://localhost/` en Linux y macOS, `http://pbimg.localhost/` en Windows),
- * el mismo truco que `media-url.ts` de judlex.
+ * The URLs of Rust's image protocol (`pbimg://`, `src-tauri/src/protocol.rs`).
+ * `convertFileSrc("", scheme)` gives the right base on each platform (`pbimg://localhost/` on
+ * Linux and macOS, `http://pbimg.localhost/` on Windows), the same trick as judlex's
+ * `media-url.ts`.
  */
 const SCHEME = "pbimg";
 
@@ -24,12 +24,12 @@ function protocolRoot(): string {
 	return base;
 }
 
-/** La raíz del protocolo (para las `@font-face` de los temas instalados). */
+/** The protocol root (for the installed themes' `@font-face`). */
 export function protocolRootUrl(): string {
 	return protocolRoot();
 }
 
-/** base64url sin relleno de un texto ASCII (el JSON de los parámetros). */
+/** Unpadded base64url of an ASCII string (the parameters' JSON). */
 function b64url(text: string): string {
 	const bytes = new TextEncoder().encode(text);
 	let bin = "";
@@ -37,7 +37,7 @@ function b64url(text: string): string {
 	return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** Anchos que acepta el protocolo (el del trim, sin sangrado). */
+/** Widths the protocol accepts (of the trim, without bleed). */
 export const WIDTHS = [146, 244, 488, 672, 745, 1000] as const;
 export type ThumbnailWidth = (typeof WIDTHS)[number];
 
@@ -59,7 +59,7 @@ export const NEUTRAL_EDITS: CardEdits = {
 	},
 };
 
-/** Parámetros de una miniatura a partir de los ajustes del deck. */
+/** A thumbnail's parameters from the deck settings. */
 export function encodeParams(
 	settings: PrintSettings,
 	edits: CardEdits | null,
@@ -77,46 +77,46 @@ export function encodeParams(
 	};
 }
 
-/** URL de la miniatura procesada de un blob. */
+/** URL of a blob's processed thumbnail. */
 export function thumbnailUrl(blob: string, p: PreviewParams, width: ThumbnailWidth): string {
 	return `${protocolRoot()}r/${blob}/${b64url(JSON.stringify(p))}/${width}`;
 }
 
-/** URL de la miniatura de un resultado de búsqueda (la descarga Rust). */
+/** URL of a search result's thumbnail (Rust downloads it). */
 export function searchUrl(fingerprint: string): string {
 	return `${protocolRoot()}t/${fingerprint}`;
 }
 
-/** La vista previa de un diseño registrado en Rust (`design_register`). */
+/** The preview of a design registered in Rust (`design_register`). */
 export function designUrl(fingerprint: string, width: ThumbnailWidth): string {
 	return `${protocolRoot()}d/${fingerprint}/${width}`;
 }
 
-/** Ese diseño sin la ilustración (`design_overlay`). */
+/** That design without the art (`design_overlay`). */
 export function layerUrl(fingerprint: string, width: ThumbnailWidth): string {
 	return `${protocolRoot()}c/${fingerprint}/${width}`;
 }
 
-/** Lados de la ilustración reducida que acepta el protocolo. */
+/** Sides of the reduced art the protocol accepts. */
 export type ArtSide = 1000 | 2000;
 
-/** Una ilustración del almacén reducida a `lado` px (el lado más largo). */
+/** Art from the store reduced to `lado` px (the longest side). */
 export function artUrl(blob: string, side: ArtSide): string {
 	return `${protocolRoot()}b/${blob}/${side}`;
 }
 
-/** Una imagen extra de un pack de marcos descargable (reverso, carta hecha…). */
+/** An extra image from a downloadable frame pack (back, finished card…). */
 export function extraUrl(pack: string, index: number): string {
 	return `${protocolRoot()}x/${encodeURIComponent(pack)}/${index}`;
 }
 
-/** Anchos de las imágenes de la mesa (los de siempre y el del tapete). */
+/** Widths of the table images (the usual ones and the playmat's). */
 export type TableWidth = ThumbnailWidth | 1920;
 
 /**
- * Una imagen de la mesa de juego (`src-tauri/src/mesa/imagenes.rs`): la de
- * una cara preparada (`propia`) o la de Scryfall sin retoques. La genérica
- * (el reverso de la app) no tiene URL: la pinta la pantalla.
+ * An image of the game table (`src-tauri/src/table/images.rs`): that of a prepared face
+ * (`propia`) or the unedited Scryfall one. The generic one (the app's back) has no URL: the
+ * screen draws it.
  */
 export function tableUrl(
 	ref: import("@/bindings/ImageRef").ImageRef,

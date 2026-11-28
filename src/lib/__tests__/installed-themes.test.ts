@@ -22,7 +22,7 @@ function makeTheme(id: string): InstalledTheme {
 	};
 }
 
-// Lo justo del navegador: un `<head>` con `<style>` y el almacenamiento.
+// Just enough of the browser: a `<head>` with `<style>` and storage.
 const styles = new Map<string, { id: string; textContent: string }>();
 const saved = new Map<string, string>();
 vi.stubGlobal("document", {
@@ -45,14 +45,14 @@ async function loadModules() {
 
 const css = () => styles.get("temas-tweakcn")?.textContent ?? "";
 
-describe("temas de tweakcn instalados", () => {
+describe("installed tweakcn themes", () => {
 	beforeEach(() => {
 		installed = [];
 		styles.clear();
 		saved.clear();
 	});
 
-	it("entran en la lista de temas y su CSS lleva la raíz del protocolo", async () => {
+	it("they join the theme list and their CSS carries the protocol root", async () => {
 		installed = [makeTheme("uno")];
 		const { useInstalledThemes, THEMES } = await loadModules();
 		const builtInCount = THEMES.length;
@@ -63,7 +63,7 @@ describe("temas de tweakcn instalados", () => {
 		expect(css()).not.toContain("{{PBIMG}}");
 	});
 
-	it("instalar y quitar no duplican ni dejan restos", async () => {
+	it("installing and removing neither duplicate nor leave leftovers", async () => {
 		const { useInstalledThemes, THEMES } = await loadModules();
 		const builtInCount = THEMES.length;
 		const s = useInstalledThemes.getState();
@@ -77,7 +77,7 @@ describe("temas de tweakcn instalados", () => {
 		expect(saved.size).toBe(0);
 	});
 
-	it("se recuerdan para ponerlos antes de montar la pantalla", async () => {
+	it("they are remembered to set them before mounting the screen", async () => {
 		installed = [makeTheme("tres")];
 		const first = await loadModules();
 		await first.useInstalledThemes.getState().cargar();
@@ -89,7 +89,7 @@ describe("temas de tweakcn instalados", () => {
 		expect(css()).toContain('[data-theme="tw-tres"]');
 	});
 
-	it("un recuerdo roto no rompe el arranque", async () => {
+	it("a broken memory does not break startup", async () => {
 		saved.set("proxybuilder.temasInstalados", "{no es json");
 		const { prepareInstalledThemes, THEMES } = await loadModules();
 		const before = THEMES.length;

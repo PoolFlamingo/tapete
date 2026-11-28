@@ -2,26 +2,26 @@
 import type { ByLang } from "./ByLang";
 
 /**
- * Lo mecánico de una cara (o mitad), tal como vino de Scryfall.
+ * The mechanical part of a face (or half), as it came from Scryfall.
  */
 export type FaceData = { 
 /**
- * Nombre en inglés (el original).
+ * English name (the original).
  */
 name: string, manaCost: string, 
 /**
- * Línea de tipo y reglas por idioma: `en` del Oracle; los demás, de la
- * impresión en ese idioma (o el Oracle si no hay, con aviso). Un idioma
- * que aún no se ha bajado cae al inglés (`ByLang::get`).
+ * Type line and rules per language: `en` from the Oracle; the others, from the
+ * printing in that language (or the Oracle if there is none, with a warning). A language
+ * not downloaded yet falls back to English (`ByLang::get`).
  */
 typeLine: ByLang<string>, rules: ByLang<string>, 
 /**
- * Nombre impreso en español (para sustituirlo en las reglas).
+ * Name printed in Spanish (to substitute it in the rules).
  */
 printedNameEs: string | null, 
 /**
- * Nombre impreso en los demás idiomas, por su código (ni `es`, que va
- * arriba y así lo sigue leyendo la 2.5.x, ni `en`, que es `name`).
- * Mejor leerlo con `printed_name`.
+ * Printed name in the other languages, by their code (neither `es`, which goes
+ * above and is still read that way by 2.5.x, nor `en`, which is `name`).
+ * Better read it with `printed_name`.
  */
 printedNames?: { [key in string]: string }, colors: Array<string>, power: string | null, toughness: string | null, loyalty: string | null, defense: string | null, };

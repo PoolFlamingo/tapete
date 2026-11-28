@@ -18,7 +18,7 @@ const settings = {
 	cardSize: { widthMm: 63, heightMm: 88 },
 } as unknown as PrintSettings;
 
-/** Deshace el base64url sin relleno de la URL. */
+/** Decodes the URL's unpadded base64url. */
 function decode(b64: string): unknown {
 	const normal = b64.replace(/-/g, "+").replace(/_/g, "/");
 	const padding = normal + "=".repeat((4 - (normal.length % 4)) % 4);
@@ -27,13 +27,13 @@ function decode(b64: string): unknown {
 	);
 }
 
-describe("URLs del protocolo de imágenes", () => {
+describe("image protocol URLs", () => {
 	beforeEach(() => {
 		convertFileSrc.mockReset();
 		convertFileSrc.mockImplementation((_r, e) => `${e}://localhost`);
 	});
 
-	it("añade la barra final a la base y la calcula una sola vez", async () => {
+	it("appends the trailing slash to the base and computes it only once", async () => {
 		const m = await loadModule();
 		expect(m.searchUrl("abc")).toBe("pbimg://localhost/t/abc");
 		expect(m.designUrl("h1", 488)).toBe("pbimg://localhost/d/h1/488");
@@ -43,13 +43,13 @@ describe("URLs del protocolo de imágenes", () => {
 		expect(convertFileSrc).toHaveBeenCalledWith("", "pbimg");
 	});
 
-	it("respeta la base de Windows tal cual si ya acaba en barra", async () => {
+	it("keeps the Windows base as is if it already ends in a slash", async () => {
 		convertFileSrc.mockImplementation(() => "http://pbimg.localhost/");
 		const m = await loadModule();
 		expect(m.searchUrl("x")).toBe("http://pbimg.localhost/t/x");
 	});
 
-	it("sin Tauri (convertFileSrc falla) usa pbimg://localhost/", async () => {
+	it("without Tauri (convertFileSrc fails) it uses pbimg://localhost/", async () => {
 		convertFileSrc.mockImplementation(() => {
 			throw new Error("sin ventana");
 		});
@@ -57,7 +57,7 @@ describe("URLs del protocolo de imágenes", () => {
 		expect(m.designUrl("h", 146)).toBe("pbimg://localhost/d/h/146");
 	});
 
-	it("la miniatura lleva los parámetros en base64url sin relleno y se pueden leer", async () => {
+	it("the thumbnail carries the parameters in unpadded base64url and they can be read", async () => {
 		const m = await loadModule();
 		const p = m.encodeParams(settings, null, true, 3);
 		const url = m.thumbnailUrl("blob123", p, 745);
@@ -69,7 +69,7 @@ describe("URLs del protocolo de imágenes", () => {
 		expect(decode(parts[2])).toEqual(p);
 	});
 
-	it("los mismos parámetros dan la misma URL (la caché depende de ello)", async () => {
+	it("the same parameters give the same URL (the cache depends on it)", async () => {
 		const m = await loadModule();
 		const a = m.thumbnailUrl("b", m.encodeParams(settings, null, false, 0), 488);
 		const b = m.thumbnailUrl("b", m.encodeParams(settings, null, false, 0), 488);
@@ -78,7 +78,7 @@ describe("URLs del protocolo de imágenes", () => {
 		expect(c).not.toBe(a);
 	});
 
-	it("parametros: sin edición usa la neutra y copia los ajustes del deck", async () => {
+	it("parameters: without edits it uses the neutral one and copies the deck's settings", async () => {
 		const m = await loadModule();
 		const p = m.encodeParams(settings, null, false, 1.5);
 		expect(p).toEqual({
@@ -94,7 +94,7 @@ describe("URLs del protocolo de imágenes", () => {
 		expect(m.encodeParams(settings, edits, false, 0).edits).toBe(edits);
 	});
 
-	it("la edición neutra no cambia nada y los anchos van de menor a mayor", async () => {
+	it("the neutral edit changes nothing and the widths go from smallest to largest", async () => {
 		const m = await loadModule();
 		expect(m.NEUTRAL_EDITS.rotation).toBe("r0");
 		expect(m.NEUTRAL_EDITS.crop).toEqual({ zoom: 1, offsetX: 0, offsetY: 0 });

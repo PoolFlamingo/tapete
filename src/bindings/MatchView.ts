@@ -4,18 +4,18 @@ import type { PlayerId } from "./PlayerId";
 import type { Starter } from "./Starter";
 
 /**
- * Lo que la pantalla necesita saber de cómo empieza y va la partida.
+ * What the screen needs to know about how the game starts and goes.
  */
 export type MatchView = { 
 /**
- * El marcador; `None` si se juega una partida suelta.
+ * The score; `None` if a single game is being played.
  */
 estado?: MatchState, 
 /**
- * Quién empieza la siguiente (el que perdió), si se sabe.
+ * Who starts the next one (the one who lost), if known.
  */
 primero?: PlayerId, 
 /**
- * Quién empieza la partida de ahora y por qué (`None`: se sorteó).
+ * Who starts the current game and why (`None`: it was drawn).
  */
 empieza?: Starter, };

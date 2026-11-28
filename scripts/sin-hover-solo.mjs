@@ -1,90 +1,86 @@
 #!/usr/bin/env node
 /**
- * Falla si algún `.ts`/`.tsx` de `src/` escucha algo que solo existe con el
- * ratón (entrar, salir, pasar por encima, clic derecho) sin decir cómo se hace
- * con el dedo.
+ * Fails if any `.ts`/`.tsx` in `src/` listens to something that only exists with
+ * the mouse (enter, leave, hover, right click) without saying how it is done
+ * with a finger.
  *
- * Lo vigilado: los props `onMouseEnter`, `onPointerEnter`, `onMouseLeave`,
- * `onPointerLeave`, `onMouseOver`, `onPointerOver` y `onContextMenu`, y los
- * `addEventListener` de `mouseenter`, `pointerenter`, `mouseover`,
- * `pointerover` y `contextmenu`.
+ * What is watched: the props `onMouseEnter`, `onPointerEnter`, `onMouseLeave`,
+ * `onPointerLeave`, `onMouseOver`, `onPointerOver` and `onContextMenu`, and the
+ * `addEventListener` of `mouseenter`, `pointerenter`, `mouseover`,
+ * `pointerover` and `contextmenu`.
  *
- * 🛑 Por qué: en una pantalla táctil no hay «ratón encima» ni clic derecho, y
- * lo que solo salía así se quedaba inalcanzable (plan del móvil, 02/11/2026).
- * Cada uso lleva, en su línea o en las tres anteriores, un comentario
- * `// táctil: …` (o `{/* táctil: … *​/}`) que dice cómo se llega con el dedo
- * (pulsación larga, un toque, un botón «⋯»…). Mientras no esté hecho, el
- * comentario dice «pendiente de M3.x».
+ * 🛑 Why: on a touch screen there is no "mouse over" and no right click, and
+ * what only appeared that way became unreachable (mobile plan, 2026-11-02).
+ * Each use carries, on its line or in the three before it, a
+ * `// touch: …` comment (or `{/* touch: … *​/}`) saying how you get there with
+ * a finger (long press, a tap, a "⋯" button…). While it is not done, the
+ * comment says "pendiente de M3.x".
  *
- * No se miran `components/ui/` ni `components/native-tooltips.tsx`, que son de
- * solo lectura (heredados de judlex). Este último escucha `pointerover` en todo
- * el documento para los `title`: con el dedo no hay tooltip, y el nombre de un
- * botón de icono sale al mantenerlo pulsado (`components/touch-labels.tsx`).
+ * `components/ui/` and `components/native-tooltips.tsx` are not checked: they are
+ * read only (inherited from judlex). The latter listens to `pointerover` on the
+ * whole document for the `title`s: with a finger there is no tooltip, and the
+ * name of an icon button shows up on long press (`components/touch-labels.tsx`).
  *
- * Uso: `node scripts/sin-hover-solo.mjs` (va en `pnpm check`).
+ * Usage: `node scripts/sin-hover-solo.mjs` (part of `pnpm check`).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROP =
 	/\b(onMouseEnter|onPointerEnter|onMouseLeave|onPointerLeave|onMouseOver|onPointerOver|onContextMenu)\b\s*[=:]/;
-const ESCUCHA =
+const LISTENER =
 	/addEventListener\(\s*["'`](mouseenter|pointerenter|mouseover|pointerover|contextmenu)["'`]/;
-const MARCA = /táctil:/;
+const MARKER = /touch:/;
 
-const SOLO_LECTURA = new Set([join("components", "native-tooltips.tsx")]);
+const READ_ONLY = new Set([join("components", "native-tooltips.tsx")]);
 
-function* ficheros(dir) {
-	for (const nombre of readdirSync(dir)) {
-		const ruta = join(dir, nombre);
-		if (statSync(ruta).isDirectory()) {
-			if (
-				nombre === "__tests__" ||
-				nombre === "bindings" ||
-				ruta.endsWith(join("components", "ui"))
-			)
+function* sourceFiles(dir) {
+	for (const name of readdirSync(dir)) {
+		const path = join(dir, name);
+		if (statSync(path).isDirectory()) {
+			if (name === "__tests__" || name === "bindings" || path.endsWith(join("components", "ui")))
 				continue;
-			yield* ficheros(ruta);
+			yield* sourceFiles(path);
 		} else if (
-			/\.tsx?$/.test(ruta) &&
-			!/\.test\.tsx?$/.test(ruta) &&
-			![...SOLO_LECTURA].some((x) => ruta.endsWith(x))
+			/\.tsx?$/.test(path) &&
+			!/\.test\.tsx?$/.test(path) &&
+			![...READ_ONLY].some((x) => path.endsWith(x))
 		) {
-			yield ruta;
+			yield path;
 		}
 	}
 }
 
-/** Las líneas (1-based) que escuchan algo solo de ratón y no dicen cómo se hace con el dedo. */
-export function sinMarca(texto) {
-	const lineas = texto.split("\n");
-	const mal = [];
-	lineas.forEach((l, i) => {
+/** The (1-based) lines that listen to something mouse-only and do not say how it is done with a finger. */
+export function unmarkedLines(text) {
+	const lines = text.split("\n");
+	const bad = [];
+	lines.forEach((l, i) => {
 		const t = l.trim();
 		if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")) return;
-		if (!PROP.test(l) && !ESCUCHA.test(l)) return;
-		const desde = Math.max(0, i - 3);
-		if (lineas.slice(desde, i + 1).some((x) => MARCA.test(x))) return;
-		mal.push(i + 1);
+		if (!PROP.test(l) && !LISTENER.test(l)) return;
+		const from = Math.max(0, i - 3);
+		if (lines.slice(from, i + 1).some((x) => MARKER.test(x))) return;
+		bad.push(i + 1);
 	});
-	return mal;
+	return bad;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-	let fallos = 0;
-	for (const f of ficheros(join(RAIZ, "src"))) {
-		for (const n of sinMarca(readFileSync(f, "utf8"))) {
+	let failures = 0;
+	for (const f of sourceFiles(join(ROOT, "src"))) {
+		for (const n of unmarkedLines(readFileSync(f, "utf8"))) {
 			console.error(
-				`${relative(RAIZ, f)}:${n}  solo de ratón: falta «// táctil: …» (cómo se hace con el dedo)`,
+				`${relative(ROOT, f)}:${n}  mouse only: missing «// touch: …» (how it is done with a finger)`,
 			);
-			fallos++;
+			failures++;
 		}
 	}
-	if (fallos) {
+	if (failures) {
 		console.error(
-			`\n${fallos} sitio(s) que solo funcionan con el ratón. Ver scripts/sin-hover-solo.mjs.`,
+			`\n${failures} place(s) that only work with the mouse. See scripts/sin-hover-solo.mjs.`,
 		);
 		process.exit(1);
 	}

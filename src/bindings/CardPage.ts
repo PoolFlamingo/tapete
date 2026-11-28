@@ -2,10 +2,10 @@
 import type { CardSummary } from "./CardSummary";
 
 /**
- * Una página de resultados.
+ * A page of results.
  */
 export type CardPage = { cartas: Array<CardSummary>, 
 /**
- * Cuántas hay en total, no solo en esta página.
+ * How many there are in total, not just on this page.
  */
 total: number, hayMas: boolean, };

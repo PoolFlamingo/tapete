@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useUi, type View } from "@/stores/ui-store";
 import { UpdateButton, UpdateDot, useSettingsNotice } from "./auto-update";
 
-/** Las pantallas que tienen pestaña propia abajo, en este orden. */
+/** The screens that have their own tab at the bottom, in this order. */
 export const MOBILE_TABS: { vista: View; icono: string; texto: string }[] = [
 	{ vista: "deck", icono: "lucide:layers", texto: markForTranslation("Deck") },
 	{ vista: "disenar", icono: "lucide:brush", texto: markForTranslation("Design") },
@@ -16,14 +16,13 @@ export const MOBILE_TABS: { vista: View; icono: string; texto: string }[] = [
 ];
 
 /**
- * **La barra de pestañas de abajo (móvil).** Deck, Diseñar, Biblioteca, Buscar, Jugar y
- * «Más». Respeta la zona segura de abajo con `env(safe-area-inset-bottom)`
- * (el `#root` ya la lleva como relleno en táctil; por eso aquí no se repite)
- * y se esconde mientras el teclado está abierto (`data-teclado` en `<html>`,
- * `lib/teclado.ts`): quita sitio justo cuando más falta hace.
+ * **The bottom tab bar (mobile).** Deck, Design, Library, Search, Play and “More”. It respects the
+ * bottom safe area with `env(safe-area-inset-bottom)` (`#root` already has it as padding on touch;
+ * that is why it is not repeated here) and hides while the keyboard is open (`data-teclado` on
+ * `<html>`, `lib/keyboard.ts`): it takes up room just when it is most needed.
  *
- * `lado` (el teléfono en horizontal): un carril a la izquierda en vez de una
- * barra abajo. De lado solo hay unos 360 dp de alto y cada fila apilada se nota.
+ * `lado` (the phone in landscape): a rail on the left instead of a bottom bar. In landscape there
+ * are only about 360 dp of height and every stacked row counts.
  */
 export function MobileBottomBar({
 	vista: view,
@@ -93,8 +92,8 @@ export function MobileBottomBar({
 }
 
 /**
- * **El «Más» del móvil**: una hoja con Ajustes, el tutorial de la pantalla en
- * que se está y la actualización (si hay una bajada, su botón de reiniciar).
+ * **The mobile “More”**: a sheet with Settings, the tutorial of the current screen and the update
+ * (if one is downloaded, its restart button).
  */
 export function MoreSheet({
 	abierta: isOpen,
@@ -131,7 +130,7 @@ export function MoreSheet({
 	);
 }
 
-/** Las tres pestañas dentro de Deck en el móvil. */
+/** The three tabs inside Deck on mobile. */
 export type DeckSubtab = "lista" | "hojas" | "exportar";
 
 const SUBTABS: { id: DeckSubtab; texto: string; icono: string }[] = [
@@ -140,7 +139,7 @@ const SUBTABS: { id: DeckSubtab; texto: string; icono: string }[] = [
 	{ id: "exportar", texto: markForTranslation("Export"), icono: "lucide:printer" },
 ];
 
-/** Lista, Hojas y Exportar, bajo la barra de arriba, en la pantalla Deck del móvil. */
+/** List, Sheets and Export, under the top bar, on the mobile Deck screen. */
 export function DeckTabs({
 	valor: value,
 	onCambiar: onSelect,
@@ -148,7 +147,7 @@ export function DeckTabs({
 }: {
 	valor: DeckSubtab;
 	onCambiar: (v: DeckSubtab) => void;
-	/** De lado: dentro de la cabecera, en vez de en una fila más. */
+	/** In landscape: inside the header, instead of in one more row. */
 	enCabecera?: boolean;
 }) {
 	const { t } = useLang();

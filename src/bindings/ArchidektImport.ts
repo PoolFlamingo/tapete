@@ -3,6 +3,6 @@ import type { ParsedDecklist } from "./ParsedDecklist";
 
 export type ArchidektImport = { 
 /**
- * El texto equivalente, para el cuadro de la lista.
+ * The equivalent text, for the list box.
  */
 text: string, list: ParsedDecklist, };

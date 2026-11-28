@@ -4,13 +4,12 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { useFormFactor } from "@/lib/form-factor";
 
 /**
- * Lo que hace `WithTooltip` con el ratón (una ayuda al pasar por encima) y, con
- * el dedo, un `Popover` al tocar el mismo elemento, porque el `Tooltip` de
- * Radix no sale con un toque. Para marcas e iconos sin acción propia que
- * llevan información de verdad (de quién es el daño de comandante, quién mira
- * la partida…); un botón con su propia acción lleva el nombre en `aria-label`
- * (`etiquetas-tactiles.tsx` lo enseña al mantenerlo pulsado), y la ayuda larga
- * de un ajuste, `AyudaTactil`.
+ * What `WithTooltip` does with a mouse (a hint on hover) and, with a finger, a `Popover` on
+ * tapping the same element, because the Radix `Tooltip` does not appear on a tap. For marks
+ * and icons without an action of their own that carry real information (whose commander
+ * damage it is, who is watching the game…); a button with its own action carries the name
+ * in `aria-label` (`touch-labels.tsx` shows it on long press), and a setting's long help,
+ * `TouchHelp`.
  */
 export function TapHelp({
 	ayuda: help,

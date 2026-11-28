@@ -16,12 +16,12 @@ export const DEFAULT_FILTERS: CardFilters = {
 	unicas: "cartas",
 };
 
-/** ¿Se ha pedido algo? (Sin texto ni filtros no hay nada que buscar.) */
+/** Has anything been asked for? (With no text or filters there is nothing to search for.) */
 export function hasCriteria(f: CardFilters): boolean {
 	return f.texto.trim().length > 0 || countFilters(f) > 0;
 }
 
-/** Cuántos filtros hay puestos (el número del botón «Filtros»), sin contar el orden. */
+/** How many filters are set (the number on the “Filters” button), not counting the order. */
 export function countFilters(f: CardFilters): number {
 	return [
 		f.colores.length > 0,
@@ -34,15 +34,17 @@ export function countFilters(f: CardFilters): number {
 	].filter(Boolean).length;
 }
 
-/** Los filtros sin el texto: cambiarlos busca solo; el texto, al pulsar «Buscar». */
+/**
+ * The filters without the text: changing them searches on its own; the text, on pressing “Search”.
+ */
 export function filtersKey({ texto: _, exacto: __, ...rest }: CardFilters): string {
 	return JSON.stringify(rest);
 }
 
-/** Un trozo de texto de reglas: letras o un símbolo (`{T}`, `{2/W}`…), sin las llaves. */
+/** A chunk of rules text: letters or a symbol (`{T}`, `{2/W}`…), without the braces. */
 type Chunk = { simbolo: false; texto: string } | { simbolo: true; texto: string };
 
-/** Parte un texto de Scryfall en letras y símbolos. */
+/** Splits a Scryfall text into letters and symbols. */
 export function splitSymbols(text: string): Chunk[] {
 	const chunks: Chunk[] = [];
 	let from = 0;

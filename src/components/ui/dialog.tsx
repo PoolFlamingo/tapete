@@ -24,8 +24,8 @@ function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.
 }
 
 /**
- * Un botón que cierra el diálogo. Pasa por la misma pregunta que la X y el
- * fondo: si hay algo en marcha o algo escrito, se pregunta antes (ver
+ * A button that closes the dialog. It goes through the same question as the X and the
+ * backdrop: if something is in progress or something has been typed, it asks first (see
  * `DialogContent`).
  */
 function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
@@ -45,31 +45,28 @@ function DialogClose({ onClick, ...props }: React.ComponentProps<typeof DialogPr
 	);
 }
 
-// ─── Salir de un diálogo ─────────────────────────────────────────────────────
+// ─── Leaving a dialog ────────────────────────────────────────────────────────
 //
-// 🛑 **Un diálogo con algo en marcha, o con algo escrito, no se cierra de
-// golpe** (Pablo, 12/10/2026: «no puede cerrarse con un backdrop así de
-// primeras ni con la "x" ni con un cancelar, porque puede interrumpir y fallar
-// el proceso. Debe de salir un aviso-diálogo e interrumpirlo adecuadamente si
-// el usuario le da a aceptar»; y «si tiene algún tipo de dato relleno, lo
-// mismo […] en todos los modales de la app»).
+// 🛑 **A dialog with something in progress, or something typed, does not close abruptly**
+// (Pablo, 2026-10-12: “it cannot be closed with a backdrop just like that, nor with the "x",
+// nor with a cancel, because it can interrupt and break the process. A warning dialog must
+// appear and interrupt it properly if the user accepts”; and “if it has any kind of data
+// filled in, the same […] in all the app's modals”).
 //
-// Las salidas son cuatro y pasan todas por aquí: `Esc`, un clic en el fondo, la
-// X y los botones de salir (`DialogCancelar`, `DialogClose`). Si la acción del
-// formulario trabaja (cualquier `Formulario` de dentro), o hay un trabajo
-// declarado (`ocupado`, `useTrabajoEnElDialogo`), se
-// pregunta si se interrumpe; si se ha escrito algo, si se sale sin guardar.
-// Con un «sí», la acción recibe la señal de parar (`AbortSignal`, su segundo
-// argumento) y el diálogo se cierra por donde se iba a cerrar.
+// There are four ways out and they all go through here: `Esc`, a click on the backdrop, the
+// X and the exit buttons (`DialogCancelar`, `DialogClose`). If the form's action is working
+// (any `Form` inside), or there is a declared job (`ocupado`, `useDialogJob`), it asks
+// whether to interrupt it; if something has been typed, whether to leave without saving.
+// On “yes”, the action receives the stop signal (`AbortSignal`, its second argument) and
+// the dialog closes the way it was going to close.
 //
-// Lo que se cierra porque TERMINÓ —la acción llama a `onCerrar` al guardar— no
-// pasa por aquí: es el estado del padre, no una salida de la persona.
+// What closes because it FINISHED —the action calls `onCerrar` on save— does not go through
+// here: it is the parent's state, not the person leaving.
 
 /**
- * **El botón de salir de un diálogo** («Cancelar», «Cerrar», «Volver»). Es un
- * `Button` que, antes de hacer lo suyo, pregunta si hay algo en marcha o algo
- * escrito. No se apaga mientras la acción trabaja: es justo la forma de
- * interrumpirla.
+ * **A dialog's exit button** (“Cancel”, “Close”, “Back”). It is a `Button` that, before doing
+ * its thing, asks whether something is in progress or something has been typed. It is not
+ * disabled while the action works: it is precisely the way to interrupt it.
  */
 function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>) {
 	const dialogExit = React.useContext(DialogExitContext);
@@ -90,7 +87,7 @@ function DialogCancel({ onClick, ...props }: React.ComponentProps<typeof Button>
 	);
 }
 
-/** La pregunta antes de salir. */
+/** The question before leaving. */
 function ConfirmExit({
 	abierta: isOpen,
 	enCurso: inProgress,
@@ -146,19 +143,17 @@ function DialogOverlay({
 		<DialogPrimitive.Overlay
 			data-slot="dialog-overlay"
 			className={cn(
-				// Velo con un desenfoque SUAVE detrás (Claudio, 31/08/2026): lo que
-				// queda debajo se reconoce, pero deja de competir con el diálogo.
+				// Overlay with a SOFT blur behind (Claudio, 2026-08-31): what is underneath stays
+				// recognisable, but stops competing with the dialog.
 				//
-				// 🛑 Va aquí, en el overlay compartido, y no en un diálogo suelto: que
-				// el login difumine y el de renombrar no es la clase de incoherencia
-				// que nadie sabe explicar pero todo el mundo nota.
+				// 🛑 It goes here, in the shared overlay, and not in a single dialog: the login blurring and
+				// the rename one not is the kind of inconsistency nobody can explain but everybody notices.
 				//
-				// 3px, no más. Por encima de ~6px el fondo se vuelve una mancha, y
-				// entonces el velo negro sobra; y como `backdrop-filter` lo pinta la
-				// GPU en cada fotograma de la ventana, subirlo se paga en una app de
-				// escritorio que puede tener una tabla de mil filas detrás. Por eso
-				// también baja el negro del 50 % al 40 %: con desenfoque, el mismo
-				// velo de antes oscurecía de más.
+				// 3px, no more. Above ~6px the background turns into a smudge, and then the black veil is
+				// superfluous; and since `backdrop-filter` is painted by the GPU on every frame of the
+				// window, raising it is paid for in a desktop app that may have a table of a thousand rows
+				// behind. That is also why the black drops from 50 % to 40 %: with blur, the previous veil
+				// darkened too much.
 				"fixed inset-0 z-50 bg-black/40 backdrop-blur-[3px] data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
 				className,
 			)}
@@ -181,31 +176,30 @@ function DialogContent({
 	...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
 	showCloseButton?: boolean;
-	/** Hay un trabajo en marcha que NO va por la acción del formulario (una
-	 *  búsqueda, una espera). Con él, salir pregunta antes. */
+	/** There is a job in progress that does NOT go through the form's action (a search, a
+	 *  wait). With it, leaving asks first. */
 	ocupado?: boolean;
-	/** Cómo se para ese trabajo si la persona dice que sí. */
+	/** How that job is stopped if the person says yes. */
 	alInterrumpir?: () => void;
-	/** Si hay algo sin guardar. Sin decirlo, lo averigua el diálogo: cuenta
-	 *  como escrito lo que se teclea en sus campos y las casillas que se
-	 *  marcan, salvo dentro de algo con `data-filtro` (un buscador). Un diálogo que se queda abierto tras guardar lo dice con
-	 *  `false`. */
+	/** Whether there is something unsaved. If not stated, the dialog works it out: what is
+	 *  typed into its fields and the boxes that are checked count as typed, except inside
+	 *  something with `data-filtro` (a search box). A dialog that stays open after saving says
+	 *  so with `false`. */
 	cambiosSinGuardar?: boolean;
 }) {
-	// 🛑 Un visor dentro (PDF) se queda con el foco y con él, con `Esc`. Ver
-	// `useFocoEnMarcos`: vale para TODOS los diálogos, no solo el del visor.
-	// El nodo va en un estado, no en una ref: el portal de Radix monta el
-	// contenido un instante DESPUÉS que este componente.
+	// 🛑 A viewer inside (PDF) keeps the focus, and with it, `Esc`. See `useFrameFocus`: it
+	// applies to ALL dialogs, not just the viewer's.
+	// The node goes in state, not in a ref: the Radix portal mounts the content an instant
+	// AFTER this component.
 	const [node, setNode] = React.useState<HTMLDivElement | null>(null);
 	useFrameFocus(node);
 
-	// Lo que decide si salir pregunta. En refs, porque lo leen manejadores
-	// que Radix guarda.
+	// What decides whether leaving asks. In refs, because they are read by handlers that Radix
+	// keeps.
 	const processes = React.useRef(new Set<() => void>());
-	/** Dónde se ha escrito: el formulario del campo (o el campo, si no va en
-	 *  uno). Cuenta mientras siga en pantalla: un formulario que se va —el
-	 *  alta de una cuenta que ya se guardó y vuelve a la lista— se lleva lo
-	 *  suyo. */
+	/** Where something has been typed: the field's form (or the field, if it is not in one).
+	 *  It counts while it is still on screen: a form that goes away —the creation of an account
+	 *  that has already been saved and goes back to the list— takes its own with it. */
 	const touchedElements = React.useRef(new Set<Element>());
 	const [exitPrompt, setExitPrompt] = React.useState<{
 		salir: () => void;
@@ -218,11 +212,10 @@ function DialogContent({
 	const isInProgress = () => state.current.ocupado || processes.current.size > 0;
 	const closeRef = React.useRef<HTMLButtonElement>(null);
 
-	// Lo escrito: lo que se teclea en los campos de ESTE diálogo (no de uno
-	// anidado) y las casillas que se pulsan. Solo lo que hace la persona
-	// (`isTrusted`): un valor que pone el código no es «algo escrito». Y no
-	// cuenta lo que busca o mueve en vez de guardar: lo que va en
-	// `data-filtro` (`CampoBuscar` ya lo lleva) y los deslizadores.
+	// What has been typed: what is typed into the fields of THIS dialog (not of a nested one)
+	// and the boxes that are clicked. Only what the person does (`isTrusted`): a value set by
+	// code is not “something typed”. And what searches or moves instead of saving does not
+	// count: what is inside `data-filtro` (`CampoBuscar` already has it) and the sliders.
 	React.useEffect(() => {
 		if (!node) return;
 		const isOwn = (t: EventTarget | null) => {
@@ -298,74 +291,61 @@ function DialogContent({
 				}}
 				onFocusOutside={(e) => {
 					onFocusOutside?.(e);
-					// Que el foco se vaya (un aviso, otra ventana) no es salir.
+					// Focus going away (a toast, another window) is not leaving.
 					if (!e.defaultPrevented && dialogExit.hayQuePreguntar()) e.preventDefault();
 				}}
 				className={cn(
-					// 🛑 **El ancho por defecto va SIN variante (`max-w-lg`, no `sm:max-w-lg`),
-					// y no es cosmética.** `cn()` es `tailwind-merge`, y `tailwind-merge` NO
-					// deduplica entre variantes distintas: con un `sm:max-w-lg` aquí, el
-					// `max-w-5xl` del que llama se queda en la lista pero PIERDE, porque
-					// Tailwind emite las utilidades con variante DESPUÉS de las planas. El
-					// resultado es el diálogo clavado en 32 rem con su contenido desbordado
-					// por los lados — lo que le pasaba a «Correo por colocar» (15/09/2026).
-					// Sin variante, el `max-w-*` de quien llama gana siempre, lo escriba como
-					// `max-w-5xl` o como `sm:max-w-5xl`.
+					// 🛑 **The default width goes WITHOUT a variant (`max-w-lg`, not `sm:max-w-lg`), and it is
+					// not cosmetic.** `cn()` is `tailwind-merge`, and `tailwind-merge` does NOT deduplicate
+					// across different variants: with an `sm:max-w-lg` here, the caller's `max-w-5xl` stays in
+					// the list but LOSES, because Tailwind emits variant utilities AFTER the plain ones. The
+					// result is the dialog stuck at 32 rem with its content overflowing at the sides —which is
+					// what happened to “Correo por colocar” (2026-09-15). Without a variant, the caller's
+					// `max-w-*` always wins, whether written as `max-w-5xl` or as `sm:max-w-5xl`.
 					//
-					// 🛑 Y el tope de pantalla pasa a `w-` en vez de a otro `max-w-`: son
-					// propiedades distintas, así que el ancho real es
-					// `min(pantalla − 2rem, max-w)` y el diálogo no se sale de la ventana por
-					// ancho que lo pida quien llama.
-					// 🛑 **`min-w-0` en los hijos, o el diálogo se rompe con un texto
-					// largo** (Claudio, 17/09/2026: «arregla estos modales que
-					// siempre se rompen»).
+					// 🛑 And the screen cap becomes `w-` instead of another `max-w-`: they are different
+					// properties, so the real width is `min(screen − 2rem, max-w)` and the dialog does not
+					// leave the window however wide the caller asks for it.
+					// 🛑 **`min-w-0` on the children, or the dialog breaks with long text** (Claudio,
+					// 2026-09-17: “fix these modals that always break”).
 					//
-					// Un hijo tiene `min-width: auto`, así que una línea larga que
-					// no se puede partir —el asunto de un correo de la Comisión,
-					// una ruta, un identificador— ESTIRA la caja y el contenido se
-					// sale por los lados. Y no se arregla desde dentro: el
-					// `truncate` del hijo no puede hacer nada si su columna ya ha
-					// crecido para él. Con `[&>*]:min-w-0` el ancho lo manda el
-					// diálogo y el texto se recorta donde tiene que recortarse. Va
-					// AQUÍ, en el compartido, porque el fallo se repetía en un
-					// diálogo detrás de otro.
+					// A child has `min-width: auto`, so a long line that cannot be broken —the subject of an
+					// email from the Commission, a path, an identifier— STRETCHES the box and the content spills
+					// out at the sides. And it cannot be fixed from inside: the child's `truncate` can do
+					// nothing if its column has already grown for it. With `[&>*]:min-w-0` the dialog sets the
+					// width and the text is cut where it has to be cut. It goes HERE, in the shared component,
+					// because the bug repeated in one dialog after another.
 					//
-					// 🛑 **Y el contenedor es una COLUMNA FLEX, no una rejilla**
-					// (19/09/2026). Era `grid grid-cols-[minmax(0,1fr)]`, y con el
-					// tope de alto de abajo eso se rompe de una forma muy fea: en
-					// una rejilla con el alto agotado, el contenido desborda su
-					// fila y la fila siguiente ya está colocada, así que **los
-					// botones se pintan encima del formulario**. En columna flex el
-					// cuerpo se encoge y lo que no cabe se desplaza.
+					// 🛑 **And the container is a FLEX COLUMN, not a grid** (2026-09-19). It was
+					// `grid grid-cols-[minmax(0,1fr)]`, and with the height cap below that breaks in a very ugly
+					// way: in a grid with its height used up, the content overflows its row and the next row is
+					// already placed, so **the buttons are painted on top of the form**. In a flex column the
+					// body shrinks and what does not fit scrolls.
 					//
-					// 🛑 **Y el ALTO tiene tope, por el mismo motivo que el ancho**
-					// (Claudio, 19/09/2026: «que se vean en ventanas pequeñas»).
+					// 🛑 **And the HEIGHT is capped, for the same reason as the width** (Claudio, 2026-09-19:
+					// “let them be visible in small windows”).
 					//
-					// La ventana de JUDLEX baja hasta 960×640 (`minWidth`/`minHeight`
-					// en `tauri.conf.json`), y un diálogo sin tope crece con su
-					// contenido: en 640 px de alto, un formulario de cliente se sale
-					// por arriba y por abajo. Y no es que se vea mal — es que el
-					// diálogo está CENTRADO con `translate-y-[-50%]`, así que lo que
-					// sobra queda en coordenadas negativas, no hay barra que llegue
-					// hasta ahí y el botón de Guardar deja de existir para el abogado.
+					// The JUDLEX window goes down to 960×640 (`minWidth`/`minHeight` in `tauri.conf.json`), and
+					// an uncapped dialog grows with its content: at 640 px tall, a client form spills out at the
+					// top and bottom. And it is not just that it looks bad —the dialog is CENTRED with
+					// `translate-y-[-50%]`, so the excess ends up in negative coordinates, no scrollbar reaches
+					// there and the Save button ceases to exist for the lawyer.
 					//
-					// 85vh y no `calc(100%-2rem)`: es el tope que ya usaban los
-					// diálogos grandes —una fórmula, no dos— y deja ver un poco de lo
-					// que hay detrás, que es lo que hace entender que es un diálogo.
+					// 85vh and not `calc(100%-2rem)`: it is the cap the big dialogs already used —one formula,
+					// not two— and it lets you see a bit of what is behind, which is what makes it clear that it
+					// is a dialog.
 					//
-					// 🛑 El tope solo RECORTA. Para que el contenido siga siendo
-					// alcanzable, el diálogo que pueda crecer mete su cuerpo en
-					// [`DialogCuerpo`] y deja cabecera y botones fijos. Un diálogo
-					// corto —una confirmación de tres líneas— no necesita nada: con
-					// el tope ya no puede salirse.
+					// 🛑 The cap only CLIPS. For the content to remain reachable, a dialog that may grow puts its
+					// body in [`DialogCuerpo`] and leaves header and buttons fixed. A short dialog —a three-line
+					// confirmation— needs nothing: with the cap it can no longer overflow.
 					"fixed top-[50%] left-[50%] z-50 flex flex-col w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none [&>*]:min-w-0 data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
 					className,
 				)}
 				{...props}
 			>
 				<DialogExitContext.Provider value={dialogExit}>{children}</DialogExitContext.Provider>
-				{/* La salida «de verdad», sin pregunta: la pulsa el código cuando la
-				    persona ya ha dicho que sí. */}
+				{/* The “real” exit, with no question: the code clicks it when the
+				    person has already said yes. */}
 				<DialogPrimitive.Close ref={closeRef} hidden tabIndex={-1} aria-hidden />
 				<ConfirmExit
 					abierta={exitPrompt !== null}
@@ -402,26 +382,24 @@ function DialogContent({
 }
 
 /**
- * El cuerpo desplazable de un diálogo: lo que queda entre la cabecera y los
- * botones, y lo único que se mueve cuando no cabe.
+ * A dialog's scrollable body: what is left between the header and the buttons, and the only
+ * thing that moves when it does not fit.
  *
- * 🛑 **`grid` y `overflow-hidden` en la raíz del `ScrollArea` no son adorno:
- * sin ellos NO HAY SCROLL y los botones acaban encima del formulario.**
+ * 🛑 **`grid` and `overflow-hidden` on the `ScrollArea` root are not decoration: without them
+ * THERE IS NO SCROLL and the buttons end up on top of the form.**
  *
- * Medido en Chromium, no deducido. El diálogo es una columna flex con
- * `max-height` y **sin `height`**, así que sus hijos no tienen altura definida:
- * el `flex-1` sí le da su alto al `ScrollArea`, pero el viewport de Radix —que
- * es quien recorta— pide `height: 100%`, y un porcentaje contra un padre de
- * alto «auto» vale «auto». Resultado medido: raíz 233 px, viewport 330 px, el
- * contenido cruzando por encima del pie. En cuanto la raíz es una REJILLA, su
- * hijo se estira en el eje de bloque (que en flex-column es el eje principal, y
- * ahí no hay estiramiento), el 100 % se resuelve y vuelve a haber barra.
- * `overflow-hidden` es lo que además permite que la raíz encoja por debajo de
- * su contenido. Es la hermana de la regla de `ScrollArea`: el tope de alto vive
- * en el viewport, no en la raíz.
+ * Measured in Chromium, not deduced. The dialog is a flex column with `max-height` and **no
+ * `height`**, so its children have no definite height: `flex-1` does give the `ScrollArea`
+ * its height, but the Radix viewport —which is what clips— asks for `height: 100%`, and a
+ * percentage against a parent with “auto” height is “auto”. Measured result: root 233 px,
+ * viewport 330 px, the content running over the footer. As soon as the root is a GRID, its
+ * child stretches along the block axis (which in flex-column is the main axis, and there is
+ * no stretching there), the 100 % resolves and there is a scrollbar again.
+ * `overflow-hidden` is also what lets the root shrink below its content. It is the sister of
+ * the `ScrollArea` rule: the height cap lives on the viewport, not on the root.
  *
- * 🛑 Su `DialogContent` sigue teniendo que ser una columna flex — lo es por
- * defecto; si alguien le pone `grid`, el contenido se solapa con los botones.
+ * 🛑 Its `DialogContent` still has to be a flex column —it is by default; if someone gives it
+ * `grid`, the content overlaps the buttons.
  *
  * ```tsx
  * <DialogContent className="flex max-w-2xl flex-col">
@@ -431,12 +409,12 @@ function DialogContent({
  * </DialogContent>
  * ```
  *
- * 🛑 `ScrollArea` y nunca `overflow-y-auto`: la barra nativa no se tiñe con el
- * tema ni frena el desplazamiento, y en una app de escritorio con tres skins
- * eso se ve (regla del proyecto, y paso 8.5 del 26/08/2026).
+ * 🛑 `ScrollArea` and never `overflow-y-auto`: the native scrollbar is not tinted with the
+ * theme and does not damp scrolling, and in a desktop app with three skins that shows
+ * (project rule, and step 8.5 of 2026-08-26).
  *
- * El `-mr-1` / `pr-1` es para que la barra caiga en el borde del diálogo y no
- * se coma un milímetro del texto.
+ * The `-mr-1` / `pr-1` is so that the scrollbar lands on the dialog's edge and does not eat
+ * a millimetre of the text.
  */
 function DialogBody({
 	className,
@@ -451,37 +429,36 @@ function DialogBody({
 			viewportClassName={cn("pr-1", viewportClassName)}
 			{...props}
 		>
-			{/* Un respiro al pie (12/10/2026): sin él, el borde del último bloque
-			    —un aviso, una tarjeta— quedaba pegado al corte del scroll y se
-			    veía cortado al llegar abajo. */}
+			{/* A bit of breathing room at the foot (2026-10-12): without it, the edge of the last block
+			    —a notice, a card— stayed stuck to the scroll cut and looked
+			    cut off when reaching the bottom. */}
 			<div className="pb-1.5">{children}</div>
 		</ScrollArea>
 	);
 }
 
 /**
- * **El formulario de un diálogo**: envuelve el cuerpo Y el pie, para que el
- * botón de enviar quede dentro del `<form>` (si no, `useFormStatus` no se
- * entera de nada, y Enter no envía). Es un `Formulario`: React no lo resetea.
+ * **A dialog's form**: it wraps the body AND the footer, so that the submit button stays
+ * inside the `<form>` (otherwise `useFormStatus` finds out nothing, and Enter does not
+ * submit). It is a `Form`: React does not reset it.
  *
  * ```tsx
  * <DialogContent>
  *   <DialogHeader>…</DialogHeader>
- *   <DialogFormulario action={guardar}>
+ *   <DialogFormulario action={save}>
  *     <DialogCuerpo>…</DialogCuerpo>
  *     <DialogFooter>
- *       <DialogCancelar onClick={cerrar}>Cancelar</DialogCancelar>
- *       <BotonEnviar>Guardar</BotonEnviar>
+ *       <DialogCancelar onClick={close}>Cancel</DialogCancelar>
+ *       <BotonEnviar>Save</BotonEnviar>
  *     </DialogFooter>
  *   </DialogFormulario>
  * </DialogContent>
  * ```
  *
- * 🛑 **Es una columna flex con `min-h-0 flex-1`, y no es adorno.** Se mete
- * entre `DialogContent` y `DialogCuerpo`, y si fuera un bloque a secas el
- * cuerpo perdería el alto que le da el diálogo: dejaría de desplazarse y los
- * botones volverían a salirse de la ventana (las reglas de `DialogCuerpo`,
- * más arriba). El `gap-4` y el `min-w-0` repiten los del propio diálogo.
+ * 🛑 **It is a flex column with `min-h-0 flex-1`, and it is not decoration.** It sits between
+ * `DialogContent` and `DialogCuerpo`, and if it were a plain block the body would lose the
+ * height the dialog gives it: it would stop scrolling and the buttons would leave the window
+ * again (the `DialogCuerpo` rules, above). The `gap-4` and `min-w-0` repeat the dialog's own.
  */
 function DialogForm({ className, ...props }: React.ComponentProps<typeof Form>) {
 	return (

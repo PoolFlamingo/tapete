@@ -3,6 +3,6 @@ import type { Action } from "./Action";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Lo que pide un jugador.
+ * What a player asks for.
  */
 export type Intent = { actor: PlayerId, accion: Action, };

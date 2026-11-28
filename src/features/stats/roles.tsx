@@ -3,7 +3,7 @@ import { useLang } from "@/components/language-provider";
 import { CardList, FilterBlock, FriendList } from "./parts";
 import { ROLES } from "./texts";
 
-/** Qué hace cada carta: rampa, robo, eliminación… */
+/** What each card does: ramp, draw, removal… */
 export function RolesTab({ s }: { s: DeckStats }) {
 	const { t } = useLang();
 	const used = s.roles.filter((r) => r.count > 0);

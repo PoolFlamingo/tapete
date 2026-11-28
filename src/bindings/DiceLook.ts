@@ -4,14 +4,14 @@ import type { Metal } from "./Metal";
 
 export type DiceLook = { 
 /**
- * `#rrggbb`; sin él, el color del jugador.
+ * `#rrggbb`; without it, the player's color.
  */
 color: string | null, 
 /**
- * `#rrggbb` de los números y símbolos.
+ * `#rrggbb` of the numbers and symbols.
  */
 numeros: string, acabado: DiceFinish, 
 /**
- * La huella de la imagen propia ya preparada; tapa el color y el acabado.
+ * The fingerprint of the already prepared own image; it covers the color and the finish.
  */
 imagen: string | null, moneda: Metal, };

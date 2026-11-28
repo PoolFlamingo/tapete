@@ -1,8 +1,7 @@
 /**
- * Abre el menú de una casilla con un toque. El `ContextMenu` de Radix solo se
- * abre con el clic derecho o con 700 ms de pulsación larga; para «un toque en la
- * casilla ya seleccionada» se le manda lo mismo que le llegaría con el clic
- * derecho, en el punto tocado.
+ * Opens a slot's menu with a tap. Radix's `ContextMenu` only opens with a right click or with a 700
+ * ms long press; for “a tap on the already selected slot” it is sent the same thing it would
+ * receive from a right click, at the touched point.
  */
 export function openContextMenu(el: Element, x: number, y: number) {
 	el.dispatchEvent(
@@ -17,10 +16,9 @@ export function openContextMenu(el: Element, x: number, y: number) {
 }
 
 /**
- * ¿Un clic de táctil debe abrir el menú? Solo si la casilla ya estaba
- * seleccionada, no es un hueco, ningún modificador (no es una selección
- * múltiple de teclado) y no es el segundo toque de un doble toque (que abre el
- * editor de la carta).
+ * Should a touch click open the menu? Only if the slot was already selected, it is not an empty
+ * slot, there is no modifier (it is not a keyboard multiple selection) and it is not the second tap
+ * of a double tap (which opens the card editor).
  */
 export function tapOpensMenu(o: {
 	tactil: boolean;

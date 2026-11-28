@@ -33,29 +33,28 @@ import { DeckOffer } from "./offer";
 import { ImagesProgressBar, Results } from "./parts";
 import { useReceiver } from "./state";
 
-/** Un SVG de Rust, como imagen (nada de pintar HTML ajeno). */
+/** An SVG from Rust, as an image (no painting of foreign HTML). */
 export function svgUrl(svg: string): string {
 	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 /**
- * **«Recibir»**: abre el modo de espera (Rust: `transfer_receive_open`), enseña
- * el QR y el código, deja aceptar a quien llega por la red local, enseña la
- * oferta para elegir y sigue lo que se recibe. Al irse de aquí, el modo se
- * cierra (y corta lo que hubiera en curso).
+ * **“Receive”**: opens the waiting mode (Rust: `transfer_receive_open`), shows the QR and the code,
+ * lets you accept whoever arrives over the local network, shows the offer to choose from and
+ * follows what is received. On leaving, the mode is closed (cutting off whatever was in progress).
  */
 export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 	const { t, mensaje: message } = useLang();
 	const [failure, setFailure] = useState<string | null>(null);
-	// Lo que contesta `transfer_receive_open` vale hasta que llega el primer
-	// evento (que puede perderse si se emite antes de empezar a escuchar).
+	// What `transfer_receive_open` answers is valid until the first event arrives (which can be lost
+	// if it is emitted before listening starts).
 	const [first, setFirst] = useState<ReceiverState | null>(null);
 	const eventName = useReceiver();
-	// «Recibir otro» aparta el último evento (el de «terminado»): si no, seguiría
-	// mandando sobre lo que contesta `transfer_receive_open`.
+	// “Receive another” sets aside the last event (the “finished” one): otherwise it would keep
+	// overriding what `transfer_receive_open` answers.
 	const [dismissed, setDismissed] = useState<ReceiverState | null>(null);
 	const state = (eventName !== dismissed ? eventName : null) ?? first;
-	// El deck abierto que se va a reemplazar, prestado a Rust hasta que acabe.
+	// The open deck that is going to be replaced, lent to Rust until it finishes.
 	const loans = useRef<ReturnDeck[]>([]);
 	const giveBack = useCallback(() => {
 		for (const d of loans.current.splice(0)) void d();
@@ -73,18 +72,18 @@ export function ReceivePanel({ onCerrar: onClose }: { onCerrar: () => void }) {
 		call("transfer_receive_open")
 			.then(setFirst)
 			.catch((e) => {
-				// Se ha cerrado antes de que terminara de abrirse: no es un fallo.
+				// It was closed before it finished opening: it is not a failure.
 				if ((e as AppError | undefined)?.code !== "Cancelled") setFailure(errorText(e, t, message));
 			});
 	}, [t, message, eventName]);
 
-	// Al entrar, se abre; al salir, se cierra (y se corta lo que hubiera).
+	// On entering, it opens; on leaving, it closes (and whatever there was is cut off).
 	useEffect(() => {
 		open();
 		return () => {
 			void call("transfer_receive_close").catch(() => {});
 		};
-		// Solo al montar y desmontar.
+		// Only on mount and unmount.
 	}, []);
 
 	if (failure) {
@@ -179,12 +178,12 @@ function Footer({ onCancelar: onCancel }: { onCancelar: () => void }) {
 	);
 }
 
-/** Lo más largo que puede ser (`MAX_APODO` en Rust). */
+/** The longest it can be (`MAX_NICKNAME` in Rust). */
 const MAX_NAME = 32;
 
 /**
- * Con qué nombre te ven los demás equipos. Se guarda al salir del campo o con
- * Intro, y también si se cierra con algo escrito. Vacío vuelve al del sistema.
+ * The name other devices see you with. Saved on leaving the field or with Enter, and also if it is
+ * closed with something typed. Empty goes back to the system one.
  */
 function DeviceName() {
 	const { t, mensaje: message } = useLang();
@@ -198,7 +197,7 @@ function DeviceName() {
 		try {
 			const remaining = await call("transfer_name_set", { name: requested });
 			saved.current = remaining;
-			// Si sigue escrito lo mismo, se enseña lo que ha quedado.
+			// If the same thing is still typed, what ended up saved is shown.
 			if (current.current === requested) {
 				current.current = remaining;
 				setName(remaining);
@@ -242,7 +241,7 @@ function DeviceName() {
 	);
 }
 
-/** Nada ha llegado aún: el nombre, el QR, el código, el equipo en la red local. */
+/** Nothing has arrived yet: the name, the QR, the code, the device on the local network. */
 function WaitingForSender({
 	estado: state,
 	onCerrar: onClose,
@@ -346,7 +345,7 @@ function WaitingForSender({
 	);
 }
 
-/** Alguien de la red local quiere enviar: el mismo código en los dos equipos. */
+/** Someone on the local network wants to send: the same code on both devices. */
 function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 	const { t } = useLang();
 	return (
@@ -383,7 +382,7 @@ function IncomingRequest({ estado: state }: { estado: ReceiverState }) {
 	);
 }
 
-/** La oferta: elegir qué se quiere de cada deck. */
+/** The offer: choose what you want of each deck. */
 function OfferStep({
 	estado: state,
 	prestados: loans,
@@ -398,8 +397,8 @@ function OfferStep({
 	const ready = canRespond(state.oferta, chosen);
 	const respond = async () => {
 		setSending(true);
-		// Si se reemplaza el deck abierto, lo pendiente se guarda antes y la
-		// pantalla no lo vuelve a guardar hasta que Rust termine.
+		// If the open deck is replaced, pending changes are saved first and the screen does not save it
+		// again until Rust finishes.
 		for (const id of replacedDecks(state.oferta, chosen)) {
 			const d = await lendDeck(id, { conservar: false }).catch(() => null);
 			if (d) loans.current.push(d);
@@ -466,7 +465,7 @@ function TransferProgress({ estado: state }: { estado: ReceiverState }) {
 	);
 }
 
-/** Terminó (bien, cancelado o con un fallo): el resultado y, si falta, las imágenes. */
+/** Finished (well, cancelled or with a failure): the result and, if missing, the images. */
 function ReceiveResult({
 	estado: state,
 	onCerrar: onClose,
@@ -479,7 +478,7 @@ function ReceiveResult({
 	const { t, mensaje: message } = useLang();
 	const { avance: progressValue, fallidas: failedCount, pedir: fetchNow } = useImageDownload();
 	const requested = useRef(false);
-	// Los decks que llegaron «solo originales» piden sus imágenes una vez.
+	// The decks that arrived as “originals only” request their images once.
 	useEffect(() => {
 		if (requested.current || state.fase !== "terminado") return;
 		requested.current = true;

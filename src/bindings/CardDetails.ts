@@ -4,10 +4,10 @@ import type { CardDetailsLegality } from "./CardDetailsLegality";
 import type { CardDetailsPrices } from "./CardDetailsPrices";
 
 /**
- * Todo lo que se enseña de una carta.
+ * Everything shown about a card.
  */
 export type CardDetails = { id: string, nombre: string, nombreImpreso: string | null, idioma: string, set: string, setNombre: string, numero: string, rareza: string | null, fecha: string | null, 
 /**
- * Hay una imagen por cara y se le puede dar la vuelta.
+ * There is one image per face and it can be flipped.
  */
 dobleCara: boolean, caras: Array<CardDetailsFace>, legalidades: Array<CardDetailsLegality>, precios: CardDetailsPrices, };

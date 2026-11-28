@@ -2,10 +2,10 @@
 import type { Counter } from "./Counter";
 
 /**
- * Un coste de la curva (0 a 7; el 7 es «7 o más»).
+ * A curve cost (0 to 7; 7 is "7 or more").
  */
 export type CurveBucket = { cmc: number, total: number, 
 /**
- * Por tipo principal, en el orden de `TIPOS_CURVA` (con ceros).
+ * By main type, in the order of `CURVE_TYPES` (with zeros).
  */
 byType: Array<Counter>, permanents: number, spells: number, };

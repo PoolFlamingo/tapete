@@ -2,6 +2,6 @@
 
 export type UpdateProgressEvent = { hecho: number, 
 /**
- * 0 si el servidor no dice cuánto ocupa.
+ * 0 if the server does not say how big it is.
  */
 total: number, };

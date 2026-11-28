@@ -3,10 +3,10 @@ import type { EleccionPasar } from "./EleccionPasar";
 import type { ResolucionPasar } from "./ResolucionPasar";
 
 /**
- * La decisión de quien recibe sobre un deck de la oferta.
+ * The receiver's decision on a deck of the offer.
  */
 export type DecisionPasar = { indice: number, eleccion: EleccionPasar, 
 /**
- * Obligatoria si el deck tiene `conflicto` y no es `No`.
+ * Mandatory if the deck has a `conflict` and it is not `No`.
  */
 resolucion: ResolucionPasar | null, };

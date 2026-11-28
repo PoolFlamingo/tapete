@@ -6,31 +6,31 @@ import type { Point } from "./Point";
 import type { ScoredPrinting } from "./ScoredPrinting";
 
 /**
- * Lo que se ha sacado de una foto.
+ * What has been taken out of a photo.
  */
 export type RecognizedCard = { 
 /**
- * Dónde estaba la carta en la foto, en fracciones de su ancho y alto
- * (`null`: no se vio y se usó la foto entera).
+ * Where the card was in the photo, in fractions of its width and height (`null`: it was not
+ * seen and the whole photo was used).
  */
 esquinas: [Point, Point, Point, Point] | null, 
 /**
- * La carta enderezada, en pequeño (`data:image/jpeg;base64,…`).
+ * The rectified card, small (`data:image/jpeg;base64,…`).
  */
 miniatura: string, 
 /**
- * Lo leído: los nombres del pie y luego el título.
+ * What was read: the footer names and then the title.
  */
 lectura: Array<string>, 
 /**
- * Cartas (nombres) propuestas, la más probable primero.
+ * Proposed cards (names), the most likely first.
  */
 candidatas: Array<CardSummary>, 
 /**
- * La impresión propuesta (id de Scryfall).
+ * The proposed printing (Scryfall id).
  */
 mejor: string | null, confianza: Confidence, 
 /**
- * Las impresiones del nombre propuesto, la más probable primero.
+ * The printings of the proposed name, the most likely first.
  */
 impresiones: Array<ScoredPrinting>, por: MatchedBy, };

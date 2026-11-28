@@ -1,26 +1,26 @@
 /**
- * La lógica pura de «Identificar por foto»: la bandeja de cartas reconocidas
- * (la del diálogo y la del escáner en vivo). Sin React ni Tauri, con tests.
+ * The pure logic of “Identify by photo”: the tray of recognized cards (that of the dialog and of
+ * the live scanner). Without React or Tauri, with tests.
  */
 import type { CardSummary } from "@/bindings/CardSummary";
 import type { RecognizedCard } from "@/bindings/RecognizedCard";
 
-/** Una foto en la bandeja. */
+/** A photo in the tray. */
 export interface RecognizedItem {
 	clave: string;
-	/** `leyendo`: aún en Rust; `fallo`: no se pudo leer la imagen. */
+	/** `leyendo`: still in Rust; `fallo`: the image could not be read. */
 	estado: "leyendo" | "listo" | "fallo";
-	/** El nombre del fichero (galería y escritorio). */
+	/** The file name (gallery and desktop). */
 	nombre?: string;
 	reconocida?: RecognizedCard;
-	/** La carta (id de Scryfall) que se usará: la propuesta o la que se elija. */
+	/** The card (Scryfall id) that will be used: the proposed one or the one chosen. */
 	elegida?: string;
 	cantidad: number;
-	/** El error de Rust, si falló (`{ code, params }`). */
+	/** The Rust error, if it failed (`{ code, params }`). */
 	error?: unknown;
 }
 
-/** Las cartas que se pueden elegir para un item: sus impresiones y luego los demás nombres propuestos. */
+/** The cards that can be chosen for an item: its printings and then the other proposed names. */
 export function itemOptions(item: RecognizedItem): CardSummary[] {
 	const r = item.reconocida;
 	if (!r) return [];
@@ -34,20 +34,20 @@ export function itemOptions(item: RecognizedItem): CardSummary[] {
 	return v;
 }
 
-/** La carta elegida de un item, si hay alguna. */
+/** The chosen card of an item, if there is one. */
 export function chosenCard(item: RecognizedItem): CardSummary | undefined {
 	if (!item.elegida) return undefined;
 	return itemOptions(item).find((c) => c.id === item.elegida);
 }
 
-/** Pone en la bandeja una foto que se empieza a leer. */
+/** Puts into the tray a photo that is starting to be read. */
 export function startItem(items: RecognizedItem[], key: string, name?: string): RecognizedItem[] {
 	return [...items, { clave: key, estado: "leyendo", nombre: name, cantidad: 1 }];
 }
 
 /**
- * Llega lo reconocido de una foto. Si ya hay otra con la misma carta elegida,
- * se suma a esa (la misma carta escaneada dos veces son dos copias) y esta se quita.
+ * What was recognized in a photo arrives. If there is already another with the same chosen card, it
+ * adds to that one (the same card scanned twice is two copies) and this one is removed.
  */
 export function resolveItem(
 	items: RecognizedItem[],
@@ -75,7 +75,7 @@ export function resolveItem(
 		: [...items, next];
 }
 
-/** La foto no se pudo leer. */
+/** The photo could not be read. */
 export function failItem(items: RecognizedItem[], key: string, error: unknown): RecognizedItem[] {
 	return items.map((i) => (i.clave === key ? { ...i, estado: "fallo", error } : i));
 }
@@ -97,7 +97,7 @@ export function removeEntries(items: RecognizedItem[], key: string): RecognizedI
 	return items.filter((i) => i.clave !== key);
 }
 
-/** Lo que se puede añadir: cada carta elegida con su cantidad, en orden. */
+/** What can be added: each chosen card with its quantity, in order. */
 export function itemsToAdd(items: RecognizedItem[]): { carta: CardSummary; cantidad: number }[] {
 	return items.flatMap((i) => {
 		if (i.estado !== "listo") return [];
@@ -106,12 +106,12 @@ export function itemsToAdd(items: RecognizedItem[]): { carta: CardSummary; canti
 	});
 }
 
-/** Cuántas copias hay listas para añadir. */
+/** How many copies are ready to add. */
 export function total(items: RecognizedItem[]): number {
 	return itemsToAdd(items).reduce((n, x) => n + x.cantidad, 0);
 }
 
-/** ¿Queda alguna foto leyéndose? */
+/** Is any photo still being read? */
 export function isReading(items: RecognizedItem[]): boolean {
 	return items.some((i) => i.estado === "leyendo");
 }

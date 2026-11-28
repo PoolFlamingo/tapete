@@ -6,6 +6,6 @@ import type { PlayerView } from "./PlayerView";
 import type { ZoneView } from "./ZoneView";
 
 /**
- * Solo lo que cambió.
+ * Only what changed.
  */
 export type ViewPatch = { version: number, cartas: Array<CardView>, quitadas: Array<CardId>, zonas: Array<ZoneView>, jugadores: Array<PlayerView>, general: GeneralView | null, };

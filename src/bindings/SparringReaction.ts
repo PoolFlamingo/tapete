@@ -5,14 +5,14 @@ import type { PhantomCard } from "./PhantomCard";
 import type { ReactionKind } from "./ReactionKind";
 
 /**
- * Lo que hace el fantasma: con qué carta y a qué.
+ * What the ghost does: with which card and to what.
  */
 export type SparringReaction = { 
 /**
- * El `seq` del evento que la trajo.
+ * The `seq` of the event that brought it.
  */
 id: number, tipo: ReactionKind, objetivo: Array<CardId>, carta: PhantomCard, 
 /**
- * Lo eliminado va al exilio y no al cementerio («Farewell»).
+ * What is removed goes to exile and not to the graveyard ("Farewell").
  */
 exilia: boolean, porQue: Explanation, base: Array<Explanation>, };

@@ -15,16 +15,16 @@ import type { ZoneView } from "@/bindings/ZoneView";
 import { useOriginals, withOriginals } from "./originals-store";
 
 /**
- * **La mesa en pantalla.** Guarda la vista que manda Rust (`mesa::vista`)
- * normalizada —cartas, zonas y jugadores por clave— y le aplica los parches
- * tal cual llegan, sin recalcular nada: lo que se ve lo decide Rust. Si un
- * parche no sigue al anterior (`version`), se pide la vista entera.
+ * **The table on screen.** It keeps the view Rust sends (`mesa::view`) normalised —cards, zones
+ * and players by key— and applies the patches as they arrive, without recalculating anything:
+ * Rust decides what is seen. If a patch does not follow the previous one (`version`), the whole
+ * view is requested.
  *
- * Aparte, lo que es solo de la pantalla (selección, carta bajo el ratón,
- * registro de lo que va pasando), que nunca viaja a Rust.
+ * Separately, what belongs only to the screen (selection, card under the mouse, log of what is
+ * happening), which never travels to Rust.
  */
 
-/** La clave de una zona en el store. */
+/** A zone's key in the store. */
 export function zoneKey(z: ZoneRef): string {
 	return z.tipo === "de" ? `${z.jugador}:${z.zona}` : `c:${z.zona}`;
 }
@@ -38,7 +38,7 @@ export type Table = {
 	cartas: Record<number, CardView>;
 	zonas: Record<string, ZoneView>;
 	jugadores: Record<number, PlayerView>;
-	/** El orden de los asientos. */
+	/** The seat order. */
 	asientos: PlayerId[];
 	general: GeneralView | null;
 };
@@ -56,7 +56,7 @@ export const EMPTY_TABLE: Table = {
 	general: null,
 };
 
-/** La mesa entera desde una vista. */
+/** The whole table from a view. */
 export function fromView(v: TableView): Table {
 	const cards: Record<number, CardView> = {};
 	const originals = useOriginals.getState();
@@ -80,9 +80,9 @@ export function fromView(v: TableView): Table {
 }
 
 /**
- * Aplica un parche. Solo se copia lo que cambia (así una carta que no se
- * tocó sigue siendo el mismo objeto y su componente no se repinta). Si el
- * parche no sigue a la versión que hay, `null`: hay que pedir la vista.
+ * Applies a patch. Only what changes is copied (so an untouched card is still the same object
+ * and its component does not re-render). If the patch does not follow the current version,
+ * `null`: the view has to be requested.
  */
 export function withPatch(m: Table, p: ViewPatch): Table | null {
 	if (p.version !== m.version + 1) return null;
@@ -113,31 +113,31 @@ export function withPatch(m: Table, p: ViewPatch): Table | null {
 	};
 }
 
-/** Lo que se apunta de cada evento para el registro (los últimos). */
+/** What is recorded of each event for the log (the latest ones). */
 export const MAX_LOG = 500;
 
 type TableStore = Table & {
-	/** Hay una partida abierta y la pantalla está suscrita. */
+	/** There is an open game and the screen is subscribed. */
 	activa: boolean;
-	/** Los últimos eventos, para el registro. */
+	/** The latest events, for the log. */
 	registro: Event[];
-	/** Selección de cartas en la pantalla. */
+	/** Card selection on screen. */
 	seleccion: CardId[];
-	/** La carta bajo el ratón (vista grande). */
+	/** The card under the mouse (large view). */
 	sobre: CardId | null;
-	/** La carta que se inspecciona (detalle con su texto). */
+	/** The card being inspected (detail with its text). */
 	inspeccion: CardId | null;
 	/**
-	 * De quién es el tablero que se ve (`null`: el propio). En red, para mirar
-	 * el de un rival; los tableros a la vez llegan con la Fase G.
+	 * Whose board is shown (`null`: one's own). Online, to look at an opponent's; simultaneous
+	 * boards come with Phase G.
 	 */
 	mirando: PlayerId | null;
 	/**
-	 * La vista entera. Con `registro` (al suscribirse, deshacer o reiniciar)
-	 * también cambia el registro: lo deshecho y lo de antes ya no sale.
+	 * The whole view. With `registro` (on subscribing, undoing or restarting) the log changes too:
+	 * what was undone and what came before no longer shows.
 	 */
 	recibirVista: (v: TableView, log?: Event[]) => void;
-	/** Aplica un parche; devuelve `false` si hay que pedir la vista. */
+	/** Applies a patch; returns `false` if the view has to be requested. */
 	recibirParche: (p: ViewPatch, ev: Event) => boolean;
 	cerrar: () => void;
 	seleccionar: (ids: CardId[]) => void;
@@ -145,7 +145,7 @@ type TableStore = Table & {
 	setSobre: (id: CardId | null) => void;
 	inspeccionar: (id: CardId | null) => void;
 	mirar: (j: PlayerId | null) => void;
-	/** Pone al día las caras de las cartas con el modo «originales» (E9). */
+	/** Updates the card faces with the «originals» mode (E9). */
 	reaplicarOriginales: () => void;
 };
 
@@ -164,7 +164,7 @@ export const useTable = create<TableStore>((set, get) => ({
 			...m,
 			activa: true,
 			seleccion: get().seleccion.filter((id) => id in m.cartas),
-			// Otra partida (o deshacer) reutiliza ids: lo de debajo del ratón no vale.
+			// Another game (or undo) reuses ids: whatever is under the mouse is no longer valid.
 			sobre: !log && m.cartas[get().sobre ?? -1] ? get().sobre : null,
 		});
 	},
@@ -217,20 +217,20 @@ export const useTable = create<TableStore>((set, get) => ({
 	},
 }));
 
-/** De quién es el tablero que se ve: el que se mira o el propio. */
+/** Whose board is shown: the one being looked at or one's own. */
 export function boardOf(m: Pick<TableStore, "mirando" | "yo">): PlayerId {
 	return m.mirando ?? m.yo ?? 0;
 }
 
-/** Un array vacío que es siempre el mismo (los selectores no deben crear uno nuevo). */
+/** An empty array that is always the same one (selectors must not create a new one). */
 export const NONE: never[] = [];
 
-/** Las cartas de una zona, en orden (las que se ven). */
+/** A zone's cards, in order (those that are visible). */
 export function cardsIn(m: Pick<Table, "zonas">, z: ZoneRef): CardId[] {
 	return m.zonas[zoneKey(z)]?.cartas ?? NONE;
 }
 
-/** Cuántas cartas hay en una zona (se vean o no). */
+/** How many cards there are in a zone (visible or not). */
 export function countIn(m: Pick<Table, "zonas">, z: ZoneRef): number {
 	return m.zonas[zoneKey(z)]?.cuantas ?? 0;
 }

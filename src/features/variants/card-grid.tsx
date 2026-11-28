@@ -8,18 +8,17 @@ import { searchUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
 /**
- * Rejilla de resultados de Scryfall (añadir carta, variantes, sets). Las
- * miniaturas las descarga Rust (`pbimg://…/t/…`) y, como en la vista previa,
- * solo existen mientras la tarjeta está cerca de la vista (el `ScrollArea`
- * que la envuelve tiene que dar su viewport por `RaizScroll`).
+ * Grid of Scryfall results (add card, variants, sets). Rust downloads the thumbnails
+ * (`pbimg://…/t/…`) and, as in the preview, they only exist while the card is near the view (the
+ * `ScrollArea` wrapping it has to provide its viewport through `ScrollRootContext`).
  */
 export function CardGrid({
 	cartas: cards,
 	elegidas: chosenCards,
 	onElegir: onPick,
 	onDoble: onDouble,
-	// `minmax(0, 1fr)`: con `1fr` a secas la columna no baja del texto más largo
-	// (un nombre de carta doble) y la rejilla se sale del diálogo en un móvil.
+	// `minmax(0, 1fr)`: with plain `1fr` the column does not go below the longest text (a double card
+	// name) and the grid overflows the dialog on a phone.
 	columnas:
 		columns = "grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(120px,1fr))]",
 }: {

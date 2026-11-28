@@ -11,8 +11,8 @@ import { useUi } from "@/stores/ui-store";
 import { useUpdate } from "@/stores/update-store";
 
 /**
- * **Actualizaciones**: buscar a mano, bajar, ver las notas e instalar, y el
- * interruptor de hacerlo solo (`useActualizacionAutomatica`).
+ * **Updates**: check by hand, download, see the notes and install, and the switch to do it
+ * automatically (`useAutoUpdate`).
  */
 export function Updates() {
 	const { t, mensaje: message } = useLang();
@@ -35,7 +35,7 @@ export function Updates() {
 	const searchRef = async () => {
 		const a = useUpdate.getState();
 		const next = await a.buscar();
-		// Con «solo» encendido se baja ya, como al arrancar.
+		// With “automatic” on it downloads right away, as at startup.
 		if (next && useUi.getState().actualizarSola) await a.bajar();
 	};
 	const install = () => {
@@ -152,13 +152,13 @@ export function Updates() {
 	);
 }
 
-/** Android ha mandado a la persona a su ajuste de «instalar apps desconocidas»: no es un fallo. */
+/** Android has sent the person to its “install unknown apps” setting: it is not a failure. */
 function isInstallPermission(e: unknown): boolean {
 	const x = e as { code?: string; params?: { motivo?: string } } | null;
 	return x?.code === "Unsupported" && x.params?.motivo === "instalar_permiso";
 }
 
-/** Una línea con lo que está pasando. */
+/** A line with what is going on. */
 function UpdateStatus() {
 	const { t } = useLang();
 	const step = useUpdate((s) => s.paso);
@@ -187,8 +187,7 @@ function UpdateStatus() {
 }
 
 /**
- * En la cabecera de Ajustes, a mano, mientras haya una versión bajada:
- * reiniciar la app con ella.
+ * In the Settings header, at hand, while there is a downloaded version: restart the app with it.
  */
 export function RestartToUpdate() {
 	const { t, mensaje: message } = useLang();

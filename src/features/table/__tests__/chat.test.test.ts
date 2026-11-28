@@ -21,7 +21,7 @@ const ev = (seq: number, id: number, change: Event["cambio"]): Event => ({
 const chat = (seq: number, id: number, text: string) =>
 	ev(seq, id, { tipo: "accion", accion: { que: "chat", texto: text } });
 
-describe("mensajes del chat", () => {
+describe("chat messages", () => {
 	const log: Event[] = [
 		chat(1, 0, "hola"),
 		ev(2, 1, { tipo: "accion", accion: { que: "aviso", tipo: "espera" } }),
@@ -29,18 +29,18 @@ describe("mensajes del chat", () => {
 		chat(4, 2, "ruido"),
 		{ ...chat(5, 0, "de la mesa"), actor: { tipo: "mesa" } },
 	];
-	it("solo salen el chat y los avisos de jugadores", () => {
+	it("only chat and player quick messages show up", () => {
 		expect(chatMessages(log, []).map((m) => m.seq)).toEqual([1, 2, 4]);
 		expect(eventMessage(log[2] as Event)).toBeNull();
 		expect(eventMessage(log[1] as Event)?.aviso).toBe("espera");
 	});
-	it("silenciar a alguien oculta sus mensajes y avisos", () => {
+	it("muting someone hides their messages and quick messages", () => {
 		expect(chatMessages(log, [1]).map((m) => m.seq)).toEqual([1, 4]);
 		expect(chatMessages(log, [0, 1, 2])).toEqual([]);
 	});
 });
 
-describe("teclas de avisos y señales", () => {
+describe("quick message and ping keys", () => {
 	const e = (code: string, o: Partial<KeyboardEvent> = {}) => ({
 		code,
 		ctrlKey: false,
@@ -49,17 +49,17 @@ describe("teclas de avisos y señales", () => {
 		altKey: false,
 		...o,
 	});
-	it("Alt+dígito y Ctrl+Mayús+dígito, por el código físico", () => {
+	it("Alt+digit and Ctrl+Shift+digit, by physical code", () => {
 		expect(communicationKey(e("Digit1", { altKey: true }))).toBe("Alt+1");
 		expect(communicationKey(e("Digit3", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Mayús+3");
 		expect(communicationKey(e("Digit3", { metaKey: true, shiftKey: true }))).toBe("Ctrl+Mayús+3");
 	});
-	it("otras combinaciones no son de comunicación", () => {
+	it("other combinations are not communication ones", () => {
 		expect(communicationKey(e("Digit1"))).toBeNull();
 		expect(communicationKey(e("Digit1", { ctrlKey: true }))).toBeNull();
 		expect(communicationKey(e("KeyA", { altKey: true }))).toBeNull();
 	});
-	it("cada aviso y cada señal tiene su atajo en la tabla, sin repetir", () => {
+	it("each quick message and each ping has its shortcut in the table, without repeats", () => {
 		const keys = SHORTCUTS.filter((a) => a.contexto === "mesa").map((a) => a.tecla);
 		for (const a of QUICK_MESSAGES) expect(keys).toContain(a.tecla);
 		for (const s of PINGS) expect(keys).toContain(s.tecla);
@@ -67,8 +67,8 @@ describe("teclas de avisos y señales", () => {
 	});
 });
 
-describe("frases amigables", () => {
-	it("cada una es un aviso distinto, con texto, y se lee igual que los de siempre", () => {
+describe("friendly phrases", () => {
+	it("each one is a different quick message, with text, and reads like the usual ones", () => {
 		const kinds = FRIENDLY_MESSAGES.map((a) => a.tipo);
 		expect(new Set(kinds).size).toBe(kinds.length);
 		for (const a of FRIENDLY_MESSAGES) {
@@ -79,8 +79,8 @@ describe("frases amigables", () => {
 	});
 });
 
-describe("señales", () => {
-	it("la misma otra vez la quita", () => {
+describe("pings", () => {
+	it("the same one again removes it", () => {
 		expect(pingAfterChoosing(null, "espera")).toBe("espera");
 		expect(pingAfterChoosing("espera", "espera")).toBeNull();
 		expect(pingAfterChoosing("espera", "pensando")).toBe("pensando");

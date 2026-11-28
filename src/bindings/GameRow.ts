@@ -6,14 +6,14 @@ import type { PlayerId } from "./PlayerId";
 import type { WinMethod } from "./WinMethod";
 
 /**
- * Una fila de la lista de un deck.
+ * A row of the list of a deck.
  */
 export type GameRow = { id: string, terminada: number, formato: Format, modo: GameMode, jugadores: Array<HistoryPlayer>, ganadores: Array<PlayerId>, como: WinMethod, nota: string, rondas: number, duracionMs: number, 
 /**
- * El mejor puesto de este deck en la partida.
+ * The best placing of this deck in the game.
  */
 puesto: number, gano: boolean, 
 /**
- * Se puede repetir (se guardó entera y esta versión la entiende).
+ * It can be replayed (it was saved whole and this version understands it).
  */
 repetible: boolean, };

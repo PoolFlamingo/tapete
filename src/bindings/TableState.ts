@@ -2,10 +2,10 @@
 import type { SavedGameSummary } from "./SavedGameSummary";
 
 /**
- * Si hay una partida abierta y, si no, si hay una guardada para seguir.
+ * Whether there is an open game and, if not, whether there is a saved one to resume.
  */
 export type TableState = { abierta: boolean, 
 /**
- * Los decks de la partida abierta (para «Editar este deck»).
+ * The decks of the open game (for "Edit this deck").
  */
 deckIds: Array<string>, guardada: SavedGameSummary | null, };

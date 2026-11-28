@@ -6,20 +6,19 @@ import { call } from "@/lib/ipc";
 import { useDeck } from "@/stores/deck-store";
 
 /**
- * **Vincular una carta propia con la carta real de Scryfall.** La imagen
- * sigue siendo la propia; lo que cambia es que la carta «sabe» qué es (nombre,
- * set, tipo…) y cuenta en las estadísticas. Se aplica a todas las copias con
- * la misma imagen.
+ * **Link a custom card with the real Scryfall card.** The image stays the custom one; what changes
+ * is that the card “knows” what it is (name, set, type…) and counts in the statistics. It applies
+ * to all copies with the same image.
  */
 
 const isCustom = (c: DeckCard) => c.source.kind === "custom";
 
-/** La carta con la que se vincula: un id de Scryfall o una de otra fuente. */
+/** The card to link with: a Scryfall id or one from another source. */
 export type LinkTarget = string | { id: string; fuente?: CardSourceKind | null };
 
 /**
- * ¿Vincular `c` con `destino` la cambia de carta? Entonces su diseño (hecho
- * con los datos de la anterior) ya no vale.
+ * Does linking `c` with `destination` change its card? Then its design (made with the previous
+ * one's data) is no longer valid.
  */
 export function changesCard(c: DeckCard, destination: LinkTarget): boolean {
 	const d = typeof destination === "string" ? { id: destination, fuente: null } : destination;
@@ -27,13 +26,11 @@ export function changesCard(c: DeckCard, destination: LinkTarget): boolean {
 }
 
 /**
- * Vincula la carta `id` (y las copias con su misma imagen) con `destino`: un
- * id de Scryfall o una carta de otra fuente (una ficha de Cockatrice).
- * `idiomaImagen`: el idioma de la imagen si se sabe (el pie leído por el
- * OCR); si no, se queda el que tuviera. Una carta con diseño de otra carta
- * lo pierde (vuelve a como era antes de diseñarla, con el vínculo nuevo): si
- * no, el editor seguiría mostrando el diseño de la carta anterior, y «Quitar
- * diseño» le devolvería el vínculo viejo.
+ * Links card `id` (and the copies with the same image) with `destination`: a Scryfall id or a card
+ * from another source (a Cockatrice token). `imageLanguage`: the image language if known (the
+ * footer read by OCR); otherwise it keeps the one it had. A card with another card's design loses
+ * it (goes back to how it was before being designed, with the new link): otherwise the editor would
+ * keep showing the previous card's design, and “Remove design” would give it back the old link.
  */
 export async function link(
 	id: string,
@@ -56,7 +53,7 @@ export async function link(
 							? removeDesign([c], new Set([c.id]))[0]
 							: c),
 						source,
-						// La imagen es propia: su estado y su idioma no son los de Scryfall.
+						// The image is custom: its status and language are not Scryfall's.
 						meta: {
 							...meta,
 							imageStatus: null,
@@ -71,7 +68,7 @@ export async function link(
 	return meta.name;
 }
 
-/** Quita el vínculo (de esta carta y de sus copias con la misma imagen). */
+/** Removes the link (from this card and its copies with the same image). */
 export function unlink(id: string) {
 	const blob = useDeck.getState().deck?.cards.find((c) => c.id === id)?.front?.blob;
 	useDeck
@@ -85,7 +82,7 @@ export function unlink(id: string) {
 		);
 }
 
-/** Una carta propia por imagen (las copias van juntas), de entre `ids` o de todo el deck. */
+/** One custom card per image (copies go together), from among `ids` or from the whole deck. */
 export function customCardsByImage(ids?: string[]): DeckCard[] {
 	const filter = ids ? new Set(ids) : null;
 	const byImage = new Map<string, DeckCard>();

@@ -8,36 +8,36 @@ import { type BoardLayout, posToPx } from "./board-layout";
 import { GHOST_ATTRIBUTE } from "./ghost-life";
 import { useScreen } from "./screen";
 
-/** Un color de reserva para una flecha de alguien que ya no está. */
+/** A fallback color for an arrow of someone who is no longer there. */
 const ARROW_COLOR = "#e11d48";
 
 /**
- * Dónde está la mesa de cada jugador (su centro) visto desde el tablero
- * grande, en sus coordenadas. Lo pone `mesas.tsx` con varios tableros; sin
- * él (un solo tablero), lo de fuera entra por arriba en el centro.
+ * Where each player's table is (its center) as seen from the big board, in its
+ * coordinates. `boards.tsx` sets it with several boards; without it (a single
+ * board), things from outside come in at the top center.
  */
 export const SurroundingBoards = createContext<Partial<Record<PlayerId, { x: number; y: number }>>>(
 	{},
 );
 
 /**
- * El jugador cuyo marcador de vida está en pantalla: yo y, si no hay «yo» (la
- * repetición con todo a la vista), el del tablero que se mira.
+ * The player whose life counter is on screen: me and, if there is no "me" (the
+ * replay with everything visible), the one of the board being viewed.
  */
 export function controlsOwner(m: Pick<Table, "yo"> & { mirando: PlayerId | null }): PlayerId {
 	return m.yo ?? boardOf(m);
 }
 
-/** Atributo del marcador de vida del que juega (`vida-jugador.tsx`): ahí apuntan las flechas que le llegan. */
+/** Attribute of the playing player's life counter (`player-life.tsx`): the arrows aimed at them point there. */
 const LIFE_ATTRIBUTE = "data-vida-de";
 
 /**
- * **Las flechas de ataque y objetivo** entre cartas (y hacia los jugadores),
- * en un SVG sobre el campo. Cada una va del color de quien la puso, con la
- * **punta del mismo color** (un marcador por color: `context-stroke` no lo
- * entiende todo WebKit y salía negra) y, en una partida de varios, una
- * etiqueta con **a quién va**, del color de ese jugador: así se ve claro a
- * quién ataca cada criatura aunque el objetivo esté en otra mesa.
+ * **The attack and target arrows** between cards (and towards players), in an
+ * SVG over the battlefield. Each one takes the color of whoever placed it, with
+ * the **head in the same color** (one marker per color: not every WebKit
+ * understands `context-stroke` and it came out black) and, in a multiplayer
+ * game, a label with **who it goes to**, in that player's color: this way it is
+ * clear who each creature is attacking even if the target is on another table.
  */
 export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 	const { t } = useLang();
@@ -45,21 +45,21 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 	const cards = useTable((s) => s.cartas);
 	const players = useTable((s) => s.jugadores);
 	const viewing = useTable(boardOf);
-	// Quién soy para las flechas (`Controles`): yo o, en una repetición con todo
-	// a la vista (sin «yo»), el del tablero que se mira.
+	// Who I am for the arrows (`controlsOwner`): me or, in a replay with everything
+	// visible (without a "me"), the one of the board being viewed.
 	const me = useTable(controlsOwner);
 	const several = useTable((s) => s.asientos.length > 1);
-	// La que se señala en «Mis flechas»: más gruesa, y las demás se apagan.
+	// The one pointed at in "My arrows": thicker, and the others dim.
 	const highlighted = useScreen((s) => s.flechaResaltada);
 	const surrounding = useContext(SurroundingBoards);
 	const svg = useRef<SVGSVGElement>(null);
-	// Dónde está mi marcador de vida (abajo a la derecha del tablero grande): se
-	// mide, porque crece con los contadores y el botón de pasar turno.
+	// Where my life counter is (bottom right of the big board): it is measured,
+	// because it grows with the counters and the pass turn button.
 	const [life, setLife] = useState<{ x: number; y: number } | null>(null);
-	// O el del jugador del tablero, si es otro (`Controles` pone el suyo y no el mío).
+	// Or that of the board's player, if it is someone else (`BoardControls` shows theirs, not mine).
 	const [viewedLife, setViewedLife] = useState<{ x: number; y: number } | null>(null);
-	// Y el del fantasma (arriba a la derecha): ahí llegan las flechas que le apuntan.
-	// Por el valor de su atributo: uno por fantasma.
+	// And the ghost's (top right): the arrows aimed at it arrive there.
+	// By the value of its attribute: one per ghost.
 	const [ghosts, setGhosts] = useState<Record<string, { x: number; y: number }>>({});
 	useLayoutEffect(() => {
 		const stage = svg.current?.getBoundingClientRect();
@@ -67,7 +67,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		if (stage) {
 			for (const ghostNode of document.querySelectorAll(`[${GHOST_ATTRIBUTE}]`)) {
 				const r = ghostNode.getBoundingClientRect();
-				// Al borde de abajo, en el centro.
+				// At the bottom edge, in the center.
 				measured[ghostNode.getAttribute(GHOST_ATTRIBUTE) ?? ""] = {
 					x: r.left + r.width / 2 - stage.left,
 					y: r.bottom - stage.top + 4,
@@ -75,7 +75,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 			}
 		}
 		setGhosts(measured);
-		// Al borde de arriba, en el centro: la punta no tapa el número.
+		// At the top edge, in the center: the head does not cover the number.
 		const top = (j: PlayerId) => {
 			const el = document.querySelector(`[${LIFE_ATTRIBUTE}="${j}"]`);
 			if (!stage || !el) return null;
@@ -90,33 +90,33 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		[arrows, players],
 	);
 	if (arrows.length === 0) return null;
-	// Lo que entra de fuera, por el borde del campo que se ve (con zoom, `campo`
-	// es el ampliado y sus bordes quedan fuera de la pantalla). Sin zoom es `campo`.
+	// What comes from outside, through the edge of the visible battlefield (with zoom,
+	// `campo` is the enlarged one and its edges are off screen). Without zoom it is `campo`.
 	const frame = layout.visible ?? layout.campo;
 	const start = (j: PlayerId) => {
 		const p = entryFrom(frame.w, frame.h, surrounding[j]);
 		return { x: frame.x + p.x, y: frame.y + p.y };
 	};
-	/** El punto de un extremo y si está en este tablero (o es mi vida) o fuera. */
+	/** The point of an end and whether it is on this board (or is my life) or outside. */
 	const point = (
 		e: (typeof arrows)[number]["de"],
 	): { x: number; y: number; aqui: boolean } | null => {
 		if (e.tipo === "carta") {
 			const c = cards[e.id];
 			if (!c?.pos) return null;
-			// Una carta de la mesa de otro: la flecha entra por el lado de esa mesa.
+			// A card on someone else's table: the arrow comes in from that table's side.
 			if (c.controlador === viewing) return { ...posToPx(layout.campo, c.pos), aqui: true };
 			return { ...start(c.controlador), aqui: false };
 		}
-		// El fantasma: su marcador (o arriba, donde se pone, si está oculto).
+		// The ghost: its counter (or at the top, where it is placed, if it is hidden).
 		if (e.tipo === "fantasma" || e.tipo === "otroFantasma") {
 			const f = ghosts[e.tipo === "fantasma" ? "" : String(e.id)];
 			return f
 				? { ...f, aqui: true }
 				: { x: frame.x + frame.w - 80, y: frame.y + Math.min(30, frame.h / 2), aqui: true };
 		}
-		// Yo: mi marcador de vida. El de este tablero (si miro el de otro): su
-		// marcador o, sin él, arriba en el centro. Otro: por el lado de su mesa.
+		// Me: my life counter. The one of this board (if I am viewing someone else's): its
+		// counter or, without one, top center. Someone else: from their table's side.
 		if (e.id === me && life) return { ...life, aqui: true };
 		if (e.id === viewing && viewedLife) return { ...viewedLife, aqui: true };
 		if (e.id === viewing)
@@ -127,8 +127,8 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 		const a = point(f.de);
 		const b = point(f.a);
 		if (!a || !b) return [];
-		// Entre dos mesas que no son esta: se ve en sus miniaturas, no aquí (y sería
-		// una flecha de un borde a sí mismo).
+		// Between two tables that are not this one: it shows in their miniatures, not here
+		// (and it would be an arrow from an edge to itself).
 		if (!a.aqui && !b.aqui) return [];
 		if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return [];
 		const color = players[f.deJugador]?.color ?? ARROW_COLOR;
@@ -178,7 +178,7 @@ export function Arrows({ disp: layout }: { disp: BoardLayout }) {
 					const target = owner === null ? undefined : players[owner];
 					if (!target) return null;
 					const card = f.a.tipo === "carta" ? cards[f.a.id]?.origen?.nombre : undefined;
-					// Cerca de la punta, no de la mitad: ahí es donde se mira a qué llega.
+					// Near the head, not the middle: that is where you look to see what it reaches.
 					const x = a.x + (b.x - a.x) * 0.72;
 					const y = a.y + (b.y - a.y) * 0.72;
 					const icon = f.tipo === "ataque" ? "game-icons:crossed-swords" : "game-icons:on-target";

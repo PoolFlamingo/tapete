@@ -5,14 +5,14 @@ import type { Slot } from "./Slot";
 
 export type Page = { 
 /**
- * Índice de la página en el PDF (0, 1, 2…).
+ * Index of the page in the PDF (0, 1, 2…).
  */
 index: number, 
 /**
- * Hoja física a la que pertenece (0, 1, 2…).
+ * Physical sheet it belongs to (0, 1, 2…).
  */
 sheet: number, side: SheetSide, widthMm: number, heightMm: number, slots: Array<Slot>, guides: Array<LineMm>, 
 /**
- * Hoja de cartas grandes (planos, planes, Vanguard): su propia rejilla.
+ * Sheet of large cards (planes, schemes, Vanguard): its own grid.
  */
 big: boolean, };

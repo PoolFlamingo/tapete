@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useFormFactor } from "@/lib/form-factor";
 import { useTransferUi } from "./store";
 
-/** «Enviar / Recibir» en la barra de la biblioteca (en móvil, solo el icono). */
+/** “Send / Receive” in the library bar (on mobile, only the icon). */
 export function TransferButton() {
 	const { t } = useLang();
 	const mobile = useFormFactor().tamano === "movil";

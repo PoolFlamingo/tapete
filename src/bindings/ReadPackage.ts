@@ -3,6 +3,6 @@ import type { ConflictoPasar } from "./ConflictoPasar";
 import type { OfferedDeck } from "./OfferedDeck";
 
 /**
- * Un paquete leído de un fichero, antes de importarlo.
+ * A package read from a file, before importing it.
  */
 export type ReadPackage = { deck: OfferedDeck, conflicto: ConflictoPasar | null, };

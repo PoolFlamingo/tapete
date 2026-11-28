@@ -1,12 +1,12 @@
-# Lo que `cargo audit` deja pasar, con su porqué. Se revisa al subir de versión
-# `tauri-plugin-updater`: en cuanto traiga un `zip` nuevo, estas líneas sobran.
+# What `cargo audit` lets through, and why. Review it when bumping
+# `tauri-plugin-updater`: as soon as it brings a new `zip`, these lines are not needed.
 [advisories]
 ignore = [
-    # `zip` 4 solo lo trae `tauri-plugin-updater`, que aún pide esa versión. Los
-    # cuatro fallos son de `extract()` con enlaces y permisos de Unix, y el plugin
-    # solo abre los paquetes de actualización una vez comprobada su firma minisign:
-    # sin la clave privada nadie puede hacerle abrir uno a medida. La app usa `zip`
-    # 9 y no llama a `extract()` en ningún sitio.
+    # `zip` 4 is only brought by `tauri-plugin-updater`, which still asks for that
+    # version. The four flaws are in `extract()` with Unix links and permissions,
+    # and the plugin only opens update packages once their minisign signature has
+    # been checked: without the private key nobody can make it open a crafted one.
+    # The app uses `zip` 9 and does not call `extract()` anywhere.
     "RUSTSEC-2026-0367",
     "RUSTSEC-2026-0368",
     "RUSTSEC-2026-0369",

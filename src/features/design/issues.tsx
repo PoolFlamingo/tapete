@@ -9,7 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { type WarningLevel, warningLevel, warningText } from "./texts";
 
-/** Lo que cambia de un nivel a otro: icono, color y textos. */
+/** What changes from one level to another: icon, color and texts. */
 const LEVELS: {
 	nivel: WarningLevel;
 	icono: string;
@@ -40,21 +40,20 @@ const LEVELS: {
 	},
 ];
 
-/** Lo que tarda en cerrarse al salir el ratón (para poder pasar al globo). */
+/** How long it takes to close when the mouse leaves (so you can move into the balloon). */
 const CLOSE_MS = 150;
 
-/** Con el dedo o el lápiz no hay «encima»: el globo se abre y se cierra con un toque. */
+/** With a finger or a pen there is no “hover”: the balloon opens and closes with a tap. */
 const withMouse = (e: { pointerType?: string }) => e.pointerType === "mouse";
 
 /**
- * La franja de incidencias de la carta, siempre en su sitio: un contador por
- * nivel (errores, avisos, información), aunque sea 0, para que la vista
- * previa no salte cuando aparece o desaparece uno. Al pasar el ratón sobre un
- * contador sale el globo con lo que hay (o que no hay nada); con el dedo, un
- * toque lo abre y otro (o tocar fuera) lo cierra.
+ * The card's issue strip, always in its place: one counter per level (errors, warnings,
+ * information), even if it is 0, so that the preview does not jump when one appears or disappears.
+ * Hovering over a counter brings up the balloon with what there is (or that there is nothing); with
+ * a finger, one tap opens it and another (or tapping outside) closes it.
  *
- * `compacta` (junto a la carta, en el móvil): en columna y solo los niveles con
- * algo, sin franja, para que la carta se quede con ese alto.
+ * `compacta` (next to the card, on mobile): in a column and only the levels that have something,
+ * with no strip, so that the card gets that height.
  */
 export function Issues({
 	avisos: notices,
@@ -111,8 +110,8 @@ function CountBadge({
 	const [isOpen, setIsOpen] = useState(false);
 	const closeTimer = useRef<number | undefined>(undefined);
 	const button = useRef<HTMLButtonElement>(null);
-	// Cómo se toca de verdad (no lo que diga la plataforma): un portátil con
-	// pantalla táctil tiene las dos cosas.
+	// How it is really being touched (not what the platform says): a laptop with a touchscreen has
+	// both things.
 	const byTouch = useRef(false);
 	const show = () => {
 		window.clearTimeout(closeTimer.current);
@@ -141,15 +140,15 @@ function CountBadge({
 					onKeyDown={() => {
 						byTouch.current = false;
 					}}
-					// táctil: con el dedo no hay «encima»: un toque (`onClick`) abre y cierra el
-					// globo, y tocar fuera lo cierra; el entrar y salir solo valen con el ratón.
+					// touch: with a finger there is no “hover”: a tap (`onClick`) opens and closes the
+					// balloon, and tapping outside closes it; entering and leaving only work with the mouse.
 					onPointerEnter={(e) => withMouse(e) && show()}
 					onPointerLeave={(e) => withMouse(e) && close()}
 					onClick={() => {
 						if (byTouch.current) setIsOpen((a) => !a);
 					}}
 					onFocus={(e) => {
-						// El foco que deja un toque no abre nada: solo el del teclado.
+						// The focus a tap leaves behind opens nothing: only keyboard focus does.
 						if (!byTouch.current && e.currentTarget.matches(":focus-visible")) show();
 					}}
 					onBlur={() => {
@@ -164,8 +163,8 @@ function CountBadge({
 				side={side}
 				align={side === "top" ? "start" : "end"}
 				className="w-[min(20rem,calc(100vw-1rem))] p-0"
-				// táctil: lo mismo que el botón: el globo se queda abierto mientras se lee y
-				// se cierra tocando fuera (salvo en el propio botón, que ya lo alterna).
+				// touch: same as the button: the balloon stays open while being read and closes on tapping
+				// outside (except on the button itself, which already toggles it).
 				onPointerEnter={(e) => withMouse(e) && show()}
 				onPointerLeave={(e) => withMouse(e) && close()}
 				onInteractOutside={(e) => {

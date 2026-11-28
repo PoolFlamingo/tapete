@@ -56,15 +56,15 @@ const GROUP_OPTIONS: [GroupBy, string][] = [
 	["idioma", markForTranslation("By language")],
 ];
 
-/** La búsqueda, los filtros, el orden, los grupos y la vista. */
+/** Search, filters, sorting, groups and view. */
 export const Toolbar = forwardRef<
 	HTMLInputElement,
 	{
 		acciones: ReactNode;
 		titulo: string;
-		/** Móvil: las filas (`FilaMenu`) del «⋯», tras «Enviar / Recibir». */
+		/** Mobile: the rows (`MenuRow`) of the “⋯”, after “Send / Receive”. */
 		menu?: ReactNode;
-		/** Móvil: sin la fila del título también de pie (de lado, siempre). */
+		/** Mobile: without the title row in portrait too (in landscape, always). */
 		enUnaFila?: boolean;
 	}
 >(function Toolbar(
@@ -79,9 +79,8 @@ export const Toolbar = forwardRef<
 	const { tamano: size, horizontal } = useFormFactor();
 	const [sheet, setSheet] = useState(false);
 	if (size === "movil") {
-		// Móvil: la barra de arriba de siempre (título, la acción principal y el
-		// «⋯» con lo secundario) y debajo el buscador con Etiquetas y «Filtros y
-		// orden», que abren hojas.
+		// Mobile: the usual top bar (title, the main action and the “⋯” with the secondary ones) and
+		// below it the search box with Tags and “Filters and order”, which open sheets.
 		const n = panelFilterCount(f);
 		const hasTagFilters = f.etiquetas.length > 0 || f.favoritos || f.sinEtiqueta;
 		const oneRow = inOneRow || horizontal;
@@ -311,7 +310,7 @@ export const Toolbar = forwardRef<
 	);
 });
 
-/** El desplegable de filtros: colores, clase, formato, idioma… */
+/** The filters dropdown: colors, kind, format, language… */
 function FilterPanel() {
 	const { t } = useLang();
 	const { filtros: f } = useFilters();
@@ -336,13 +335,16 @@ function FilterPanel() {
 	);
 }
 
-/** Lo que filtra el panel: colores, clase, formato, idioma… (en el desplegable y en la hoja del móvil). */
+/**
+ * What the panel filters: colors, kind, format, language… (in the dropdown and in the mobile
+ * sheet).
+ */
 function FiltersContent() {
 	const { t } = useLang();
 	const { filtros: f, ponerFiltros: updateFilters } = useFilters();
 	const details = useLibrary((s) => s.detalles);
 	const n = panelFilterCount(f);
-	// Los idiomas que hay en la biblioteca.
+	// The languages present in the library.
 	const decks = useLibrary((s) => s.decks);
 	const languages = [
 		...new Set((decks ?? []).flatMap((d) => deckLanguages(d, details[d.id]))),
@@ -474,9 +476,8 @@ function FiltersContent() {
 }
 
 /**
- * **«Filtros y orden» del móvil**: una hoja con todo lo que en escritorio
- * está repartido en desplegables — ordenar, agrupar, la vista y los filtros —
- * con las mismas preferencias y los mismos filtros.
+ * **Mobile “Filters and order”**: a sheet with everything that on desktop is spread across
+ * dropdowns — sort, group, view and filters — with the same preferences and the same filters.
  */
 function FiltersAndSortSheet({
 	abierta: isOpen,
@@ -578,7 +579,7 @@ function FilterBlock({ titulo: title, children }: { titulo: string; children: Re
 	);
 }
 
-/** Los filtros puestos, como fichas que se quitan con la ×. */
+/** The active filters, as chips removed with the ×. */
 export function ActiveFilters() {
 	const { t } = useLang();
 	const { filtros: f, ponerFiltros: updateFilters, limpiar: clear } = useFilters();

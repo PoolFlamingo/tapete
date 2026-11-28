@@ -10,10 +10,10 @@ import { useUi, type View } from "@/stores/ui-store";
 import { applyFormFactor, cardPlacement, mobileSide, type Rect, WIDTH } from "./logic";
 import { STEPS } from "./steps";
 
-/** Lo que el foco sobresale de la zona (px). */
+/** How far the spotlight extends beyond the zone (px). */
 const PADDING = 6;
 
-/** El rectángulo de la zona en pantalla, si está y se ve. */
+/** The zone's rectangle on screen, if it is there and visible. */
 function anchorRect(anchor: string | undefined): Rect | null {
 	if (!anchor) return null;
 	const el = document.querySelector(`[data-tutorial="${anchor}"]`);
@@ -26,11 +26,10 @@ function anchorRect(anchor: string | undefined): Rect | null {
 const close = () => useUi.getState().abrirTutorial(null);
 
 /**
- * **El tutorial de una pantalla**: oscurece todo menos la zona de cada paso
- * y, al lado, una tarjeta que cuenta qué se puede hacer en ella. Sale solo la
- * primera vez que se entra en cada pantalla (`useTutorialInicial`) y el botón
- * de ayuda de la barra lo vuelve a abrir. Flechas o Intro para avanzar, Esc
- * para cerrar.
+ * **A screen's tutorial**: darkens everything except each step's zone and, next to it, a card that
+ * says what can be done there. It comes up on its own the first time each screen is entered
+ * (`useInitialTutorial`) and the help button on the bar opens it again. Arrows or Enter to advance,
+ * Esc to close.
  */
 export function Tutorial() {
 	const view = useUi((s) => s.tutorial);
@@ -51,13 +50,13 @@ function Tour({ vista: view }: { vista: View }) {
 	const step = steps[i];
 	const last = i === steps.length - 1;
 
-	// La zona se vuelve a medir al cambiar de paso, de tamaño o al moverse
-	// algo (los paneles se pueden redimensionar).
+	// The zone is measured again on changing step, size or when something moves (the panels can be
+	// resized).
 	useLayoutEffect(() => {
 		const measure = () => setRect(anchorRect(step?.ancla));
 		const el = step?.ancla ? document.querySelector(`[data-tutorial="${step.ancla}"]`) : null;
-		// En tableta y móvil la zona puede estar fuera de la pantalla (dentro de
-		// un panel que se desplaza): se trae a la vista antes de medirla.
+		// On tablet and mobile the zone may be off screen (inside a scrolling panel): it is brought
+		// into view before measuring it.
 		if (touch) el?.scrollIntoView({ block: "center", inline: "nearest" });
 		measure();
 		const ro = new ResizeObserver(measure);
@@ -78,8 +77,8 @@ function Tour({ vista: view }: { vista: View }) {
 	}, [i]);
 
 	useEffect(() => {
-		// En captura y sin dejar pasar: con el tutorial abierto, las teclas
-		// no llegan a la pantalla de debajo.
+		// In capture and without letting through: with the tutorial open, keys do not reach the screen
+		// underneath.
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") close();
 			else if (e.key === "ArrowRight") {
@@ -129,8 +128,8 @@ function Tour({ vista: view }: { vista: View }) {
 				style={
 					mobile
 						? {
-								// En móvil: todo el ancho, pegada al lado contrario de la zona y
-								// por encima de las zonas seguras.
+								// On mobile: full width, stuck to the opposite side from the zone and above the
+								// safe areas.
 								left: 16,
 								right: 16,
 								...(side === "abajo"
@@ -182,9 +181,8 @@ function Tour({ vista: view }: { vista: View }) {
 }
 
 /**
- * Abre solo el tutorial de cada pantalla la primera vez que se entra en
- * ella, con un momento de espera para que esté pintada y si no hay un
- * diálogo abierto encima.
+ * Opens each screen's tutorial on its own the first time it is entered, with a short wait so that
+ * it is painted, and if there is no dialog open on top.
  */
 export function useInitialTutorial() {
 	const view = useUi((s) => s.vista);

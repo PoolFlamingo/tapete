@@ -11,7 +11,7 @@ const base = {
 	faces: [{ texts: { es: {}, en: {}, otros: {} } }, { texts: { es: {}, en: {}, otros: {} } }],
 } as unknown as CardDesign;
 
-/** Aplica `f` como lo haría el store: sobre el diseño actual. */
+/** Applies `f` the way the store would: on the current design. */
 const apply = (d: CardDesign, face: number, f: (d: CardDesign) => CardDesign) => {
 	let r = d;
 	updateOnFace((g) => {
@@ -20,21 +20,21 @@ const apply = (d: CardDesign, face: number, f: (d: CardDesign) => CardDesign) =>
 	return r;
 };
 
-describe("estilo y ajustes por cara", () => {
-	it("una cara sin ajustes propios se edita como la carta", () => {
+describe("style and tweaks per face", () => {
+	it("a face without its own tweaks is edited like the card", () => {
 		const r = apply(base, 1, (d) => ({ ...d, style: "classic" }));
 		expect(r.style).toBe("classic");
 		expect(hasSettings(r, 1)).toBe(false);
 	});
 
-	it("dar ajustes propios parte de los de la carta y quitarlos los borra", () => {
+	it("giving it its own tweaks starts from the card's, and removing them deletes them", () => {
 		const d = withOwnSettings({ ...base, style: "extended" }, 1, true);
 		expect(d.faces[1]?.ajustes?.style).toBe("extended");
 		expect(d.faces[0]?.ajustes).toBeUndefined();
 		expect(hasSettings(withOwnSettings(d, 1, false), 1)).toBe(false);
 	});
 
-	it("lo que cambia la cara con ajustes propios no toca el estilo de la carta", () => {
+	it("changes to a face with its own tweaks do not touch the card's style", () => {
 		const d = withOwnSettings(base, 1, true);
 		const r = apply(d, 1, (x) => ({
 			...x,
@@ -51,7 +51,7 @@ describe("estilo y ajustes por cara", () => {
 		expect(project(r, 0).style).toBe("borderless");
 	});
 
-	it("lo que no es de la cara (la colección, el estado) va a la carta", () => {
+	it("whatever does not belong to the face (collection, status) goes to the card", () => {
 		const d = withOwnSettings(base, 1, true);
 		const r = apply(d, 1, (x) => ({ ...x, collection: "c2", status: "ready" }));
 		expect(r.collection).toBe("c2");

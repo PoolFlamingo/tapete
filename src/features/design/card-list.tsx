@@ -20,15 +20,15 @@ const STATES: Record<DesignState, { clase: string }> = {
 	listo: { clase: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
 };
 
-/** El nombre con que se enseña una carta: el del diseño en el idioma del deck
- *  y, sin él, el español o el original. */
+/** The name a card is shown with: the design's one in the deck language and, without it, the
+ *  Spanish or the original one. */
 export function nameOf(g: CardGroup, lang: DesignLang, unnamed: string): string {
 	const c = g.cartas[0];
 	const texts = c?.design?.faces[0]?.texts;
 	return (texts && textsFor(texts, lang).name) || texts?.es.name || c?.meta.name || unnamed;
 }
 
-/** Las cartas del deck, una fila por carta (con sus copias), y su estado. */
+/** The deck's cards, one row per card (with its copies), and their status. */
 export function CardList({
 	grupos: groups,
 	elegido: picked,
@@ -55,7 +55,7 @@ export function CardList({
 		return groups.filter((g) => {
 			const c = g.cartas[0];
 			const texts = c?.design?.faces[0]?.texts;
-			// El nombre en cualquier idioma del diseño.
+			// The name in any of the design's languages.
 			const names = [c?.meta.name, ...Object.values(texts ?? {}).map((x) => x?.name)];
 			return names.some((n) => n?.toLowerCase().includes(f));
 		});
@@ -148,7 +148,7 @@ export function CardList({
 										<WithTooltip content={unlinked}>
 											<span className="block min-w-0 flex-1">{row}</span>
 										</WithTooltip>
-										{/* Con el dedo no hay tooltip: el «ⓘ» de al lado dice lo mismo. */}
+										{/* There is no tooltip with a finger: the “ⓘ” next to it says the same. */}
 										<TouchHelp>{unlinked}</TouchHelp>
 									</div>
 								) : (

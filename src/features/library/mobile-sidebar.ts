@@ -1,10 +1,9 @@
 import { create } from "zustand";
 
 /**
- * En el móvil la barra lateral de etiquetas no ocupa un lado: sale de abajo en
- * una hoja que abre el botón «Etiquetas» de la barra de herramientas. Este
- * estado los une sin que las dos piezas se conozcan (la de la mesa, «Jugar»,
- * también las usa).
+ * On mobile the tag sidebar does not take up a side: it slides up from the bottom in a sheet opened
+ * by the “Tags” button in the toolbar. This state joins them without the two pieces knowing each
+ * other (the table one, “Play”, uses them too).
  */
 export const useMobileSidebar = create<{
 	abierto: boolean;

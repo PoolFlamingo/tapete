@@ -5,29 +5,29 @@ import { useTable } from "@/stores/table-store";
 import { useUpdate } from "@/stores/update-store";
 
 /**
- * **Qué impide cerrar la app sin preguntar.** Cada campo es una razón; el
- * diálogo de cierre cuenta solo las que se cumplen.
+ * **What prevents closing the app without asking.** Each field is a reason; the close dialog
+ * only lists the ones that apply.
  */
 export type PendingWork = {
-	/** La fase del trabajo largo en marcha («Preparando imágenes…»), si lo hay. */
+	/** The phase of the long job in progress (“Preparing images…”), if there is one. */
 	trabajo: string | null;
-	/** Se está bajando o instalando una actualización. */
+	/** An update is downloading or installing. */
 	actualizando: boolean;
-	/** Un diálogo abierto tiene un proceso en curso. */
+	/** An open dialog has a process in progress. */
 	dialogoEnCurso: boolean;
-	/** Un diálogo abierto tiene algo escrito sin guardar. */
+	/** An open dialog has something typed and unsaved. */
 	dialogoSinGuardar: boolean;
-	/** La carta que se diseña tiene cambios sin guardar. */
+	/** The card being designed has unsaved changes. */
 	edicion: boolean;
-	/** El deck no se ha podido guardar (se perderían sus últimos cambios). */
+	/** The deck could not be saved (its latest changes would be lost). */
 	deck: boolean;
-	/** Hay una partida abierta en la mesa (se guarda y se puede seguir). */
+	/** There is a game open on the table (it is saved and can be resumed). */
 	partida: boolean;
 };
 
 /**
- * Lo que hay pendiente ahora. `deckSinGuardar` lo dice quien intentó guardar
- * el deck antes de cerrar (`guardarAhora`): si no pudo, es una razón más.
+ * What is pending now. `unsavedDeck` is said by whoever tried to save the deck before
+ * closing (`saveNow`): if it could not, that is one more reason.
  */
 export function pendingItems(unsavedDeck = false): PendingWork {
 	const dialogs = dialogsState();
@@ -43,7 +43,7 @@ export function pendingItems(unsavedDeck = false): PendingWork {
 	};
 }
 
-/** ¿Hay alguna razón para preguntar? */
+/** Is there any reason to ask? */
 export function hasPendingWork(p: PendingWork): boolean {
 	return (
 		p.trabajo !== null ||

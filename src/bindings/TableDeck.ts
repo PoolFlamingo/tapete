@@ -3,6 +3,6 @@ import type { ImageRef } from "./ImageRef";
 import type { TableCard } from "./TableCard";
 
 /**
- * Un deck listo para la mesa (con sus imágenes ya preparadas por la app).
+ * A deck ready for the table (with its images already prepared by the app).
  */
 export type TableDeck = { nombre: string, cartas: Array<TableCard>, tapete: ImageRef | null, dorso: ImageRef, };

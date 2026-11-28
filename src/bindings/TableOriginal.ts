@@ -2,20 +2,20 @@
 import type { ImageRef } from "./ImageRef";
 
 /**
- * Lo que la pantalla recibe (`mesa://originales`) cuando una carta ya tiene
- * su impresión en el idioma pedido.
+ * What the screen receives (`mesa://originales`) when a card already has
+ * its printing in the requested language.
  */
 export type TableOriginal = { 
 /**
- * La carta de la mesa (su impresión de Scryfall).
+ * The table card (its Scryfall printing).
  */
 scryfallId: string, 
 /**
- * El idioma pedido (código de Scryfall).
+ * The requested language (Scryfall code).
  */
 idioma: string, 
 /**
- * Sus caras en el idioma pedido o, si no existe, en inglés. Vacío: no
- * hay otra impresión y la carta se queda como está.
+ * Its faces in the requested language or, if it does not exist, in English. Empty: there is
+ * no other printing and the card stays as it is.
  */
 caras: Array<ImageRef>, };

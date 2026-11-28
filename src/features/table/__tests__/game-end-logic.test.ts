@@ -8,31 +8,31 @@ const states =
 const alive = (team: number | null = null): PlayerStatus => ({ eliminado: false, equipo: team });
 const out = (team: number | null = null): PlayerStatus => ({ eliminado: true, equipo: team });
 
-describe("ganadoresEnPie", () => {
-	it("el único que sigue en pie", () => {
+describe("standingWinners", () => {
+	it("the only one still standing", () => {
 		const e = states({ 0: out(), 1: alive(), 2: out() });
 		expect(standingWinners([0, 1, 2], e)).toEqual([1]);
 	});
-	it("con dos o más en pie, nadie", () => {
+	it("with two or more standing, nobody", () => {
 		const e = states({ 0: alive(), 1: alive(), 2: out() });
 		expect(standingWinners([0, 1, 2], e)).toEqual([]);
 	});
-	it("con equipos, todo el equipo que queda", () => {
+	it("with teams, the whole remaining team", () => {
 		const e = states({ 0: alive(0), 1: alive(0), 2: out(1), 3: out(1) });
 		expect(standingWinners([0, 1, 2, 3], e)).toEqual([0, 1]);
 	});
-	it("con equipos distintos en pie, nadie", () => {
+	it("with different teams standing, nobody", () => {
 		const e = states({ 0: alive(0), 1: out(0), 2: alive(1), 3: out(1) });
 		expect(standingWinners([0, 1, 2, 3], e)).toEqual([]);
 	});
-	it("en solitario o sin nadie, nadie", () => {
+	it("in solitaire or with nobody, nobody", () => {
 		expect(standingWinners([0], states({ 0: alive() }))).toEqual([]);
 		expect(standingWinners([0, 1], states({ 0: out(), 1: out() }))).toEqual([]);
 	});
 });
 
-describe("formatoDuracion", () => {
-	it("minutos y segundos, y horas si hacen falta", () => {
+describe("formatDuration", () => {
+	it("minutes and seconds, and hours if needed", () => {
 		expect(formatDuration(0)).toBe("0:00");
 		expect(formatDuration(65_000)).toBe("1:05");
 		expect(formatDuration(3_723_000)).toBe("1:02:03");

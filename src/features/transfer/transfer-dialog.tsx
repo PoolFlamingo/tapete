@@ -7,9 +7,9 @@ import { SendPanel } from "./send";
 import { useTransferUi } from "./store";
 
 /**
- * **Enviar / Recibir**: pasar decks a otro equipo (el móvil, el ordenador de un
- * amigo) sin cuenta y sin servidor. La pantalla solo pinta lo que Rust cuenta
- * (`pasar/`); cerrarla cancela lo que estuviera en marcha.
+ * **Send / Receive**: pass decks to another device (the phone, a friend's computer) without an
+ * account and without a server. The screen only paints what Rust reports (`transfer/`); closing it
+ * cancels whatever was in progress.
  */
 export function TransferDialog() {
 	const { t } = useLang();

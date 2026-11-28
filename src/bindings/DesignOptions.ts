@@ -4,18 +4,18 @@ import type { OriginalName } from "./OriginalName";
 
 export type DesignOptions = { originalName: OriginalName, 
 /**
- * Tamaño manual de las reglas en puntos (`None` = automático).
+ * Manual rules size in points (`None` = automatic).
  */
 rulesSizePt?: number, showFlavor: boolean, 
 /**
- * Límite de estrechado del título (`None` = el de la colección).
+ * Title squeeze limit (`None` = the collection's).
  */
 titleSqueezeMin?: number, 
 /**
- * Estrechado mínimo del título y el tipo (`None` = el de la colección).
+ * Minimum squeeze of the title and the type (`None` = the collection's).
  */
 titleSqueezeBase?: number, 
 /**
- * Ajustes finos propios de esta carta (`None` = los de la colección).
+ * Fine tuning of this card (`None` = the collection's).
  */
 fineTuning?: FineTuning, };

@@ -38,8 +38,8 @@ const cards = [
 	card(4, "Sol Ring", "Artifact", []),
 ];
 
-describe("buscador de la biblioteca", () => {
-	it("por nombre o tipo, sin mayúsculas", () => {
+describe("library search", () => {
+	it("by name or type, ignoring case", () => {
 		expect(filterCards(cards, { texto: "bolt", tipo: "todo", color: "" }).map((c) => c.id)).toEqual(
 			[3],
 		);
@@ -47,7 +47,7 @@ describe("buscador de la biblioteca", () => {
 			2,
 		]);
 	});
-	it("por tipo y color", () => {
+	it("by type and color", () => {
 		expect(filterCards(cards, { texto: "", tipo: "tierra", color: "" }).map((c) => c.id)).toEqual([
 			1,
 		]);
@@ -61,24 +61,24 @@ describe("buscador de la biblioteca", () => {
 			1, 4,
 		]);
 	});
-	it("las boca abajo que no se conocen no salen", () => {
+	it("unknown face-down cards do not show up", () => {
 		const hidden = { ...cards[0], origen: null } as unknown as CardView;
 		expect(filterCards([hidden], { texto: "", tipo: "todo", color: "" })).toEqual([]);
 	});
 });
 
-describe("arribaTrasSacar", () => {
-	it("lo que se pone arriba se apunta en orden y la última queda arriba del todo", () => {
+describe("topAfterTaking", () => {
+	it("what is put on top is noted in order and the last one ends up on the very top", () => {
 		let a = topAfterTaking([], 4, "biblioteca");
 		a = topAfterTaking(a, 9, "biblioteca");
 		expect(a).toEqual([4, 9]);
 	});
 
-	it("ponerla otra vez arriba la deja la última, sin repetirla", () => {
+	it("putting it on top again leaves it last, without repeating it", () => {
 		expect(topAfterTaking([4, 9], 4, "biblioteca")).toEqual([9, 4]);
 	});
 
-	it("lo que se manda a otra zona ya no se vuelve a poner arriba", () => {
+	it("what is sent to another zone is no longer put back on top", () => {
 		expect(topAfterTaking([4, 9], 4, "mano")).toEqual([9]);
 		expect(topAfterTaking([4, 9], 7, "cementerio")).toEqual([4, 9]);
 	});

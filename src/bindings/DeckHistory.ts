@@ -2,6 +2,6 @@
 import type { GameRow } from "./GameRow";
 
 /**
- * Las partidas de un deck y cómo le ha ido.
+ * The games of a deck and how it has done.
  */
 export type DeckHistory = { partidas: number, victorias: number, filas: Array<GameRow>, };

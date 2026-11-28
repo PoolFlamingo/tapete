@@ -21,18 +21,18 @@ const base = () =>
 		})(),
 	);
 
-describe("operaciones sobre las cartas", () => {
-	it("mover lleva la carta a su sitio", () => {
+describe("operations on cards", () => {
+	it("moving puts the card in its place", () => {
 		expect(ids(moveCard(base(), 0, 3))).toEqual(["c1", "c2", "c3", "c0", "c4"]);
 		expect(ids(moveCard(base(), 4, 0))).toEqual(["c4", "c0", "c1", "c2", "c3"]);
 		expect(ids(moveCard(base(), 1, 99))).toEqual(["c0", "c2", "c3", "c4", "c1"]);
 	});
 
-	it("mover un grupo conserva su orden", () => {
+	it("moving a group keeps its order", () => {
 		expect(ids(moveGroup(base(), ["c3", "c1"], 0))).toEqual(["c1", "c3", "c0", "c2", "c4"]);
 	});
 
-	it("duplicar pone la copia detrás y desfijada", () => {
+	it("duplicating puts the copy behind and unpinned", () => {
 		const c = base();
 		c[1] = { ...c[1], locked: true };
 		const r = duplicateCards(c, ["c1"], id);
@@ -41,7 +41,7 @@ describe("operaciones sobre las cartas", () => {
 		expect(r[2].locked).toBe(false);
 	});
 
-	it("quitar e insertar", () => {
+	it("remove and insert", () => {
 		expect(ids(removeEntries(base(), ["c0", "c4"]))).toEqual(["c1", "c2", "c3"]);
 		const fresh = emptySlots(2, id);
 		expect(ids(insertCards(base(), fresh, 1)).slice(0, 3)).toEqual([

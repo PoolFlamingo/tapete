@@ -3,8 +3,8 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Los hijos del `ScrollArea`, entregados por contexto al interior del
- * viewport. Ver `ScrollArea`, más abajo, para el porqué.
+ * The `ScrollArea` children, handed through context to the inside of the viewport. See
+ * `ScrollArea`, below, for why.
  */
 const ViewportChildrenContext = React.createContext<React.ReactNode>(null);
 
@@ -12,7 +12,7 @@ function ViewportContent() {
 	return <>{React.useContext(ViewportChildrenContext)}</>;
 }
 
-/** Dos `style` con las mismas propiedades y los mismos valores. */
+/** Two `style` objects with the same properties and the same values. */
 function sameStyle(a: React.CSSProperties | undefined, b: React.CSSProperties | undefined) {
 	if (a === b) return true;
 	if (!a || !b) return false;
@@ -31,22 +31,20 @@ function ScrollArea({
 	...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
 	/**
-	 * Clases para el VIEWPORT, que es el elemento que recorta y desplaza.
+	 * Classes for the VIEWPORT, which is the element that clips and scrolls.
 	 *
-	 * 🛑 Un `max-height` puesto en la raíz NO limita nada: la raíz no recorta y
-	 * el viewport es `h-full`, que contra un padre de alto automático vale
-	 * «auto». El contenido crecía y se pintaba fuera de la tarjeta, sin barra.
-	 * Pasó tres veces con la tabla de Rendimiento (13-14/08/2026). Todo tope de
-	 * alto va aquí.
+	 * 🛑 A `max-height` on the root limits NOTHING: the root does not clip and the viewport is
+	 * `h-full`, which against a parent with automatic height is “auto”. The content grew and was
+	 * painted outside the card, with no scrollbar. It happened three times with the Performance
+	 * table (2026-08-13/14). Every height cap goes here.
 	 */
 	viewportClassName?: string;
-	/** Igual que `viewportClassName`, para valores que no son clase (24rem, %…). */
+	/** Same as `viewportClassName`, for values that are not a class (24rem, %…). */
 	viewportStyle?: React.CSSProperties;
 	/**
-	 * Entrega el nodo DOM real del viewport (el que hace scroll) a quien lo
-	 * pida desde fuera — hoy lo usa `Table` para las tablas virtualizadas
-	 * (`useTablaVirtualizada` necesita el elemento de scroll real, no uno
-	 * inventado). Ver plan `20260819 - virtualizacion-filas-tablas`.
+	 * Hands the viewport's real DOM node (the one that scrolls) to whoever asks for it from
+	 * outside —today `Table` uses it for virtualised tables (`useTablaVirtualizada` needs the
+	 * real scroll element, not a made-up one). See plan `20260819 - virtualizacion-filas-tablas`.
 	 */
 	onViewportChange?: (el: HTMLDivElement | null) => void;
 }) {
@@ -57,36 +55,34 @@ function ScrollArea({
 		[onViewportChange],
 	);
 
-	// 🛑 **El viewport de Radix NO se vuelve a pintar cuando cambian los hijos.**
+	// 🛑 **The Radix viewport does NOT re-render when the children change.**
 	//
-	// `ScrollAreaPrimitive.Viewport` pinta a su lado un `<style>` con
-	// `dangerouslySetInnerHTML={{ __html: "…" }}`, y ese objeto es nuevo en cada
-	// render. React 19 compara el objeto, no el texto, así que en CADA render
-	// del viewport vuelve a escribir el `innerHTML` de esa hoja de estilos. En
-	// Chrome da igual; en WebKitGTK (la ventana de JUDLEX en Linux) cambiar una
-	// hoja de estilos obliga a recalcular el estilo del documento ENTERO:
-	// ~50 ms cada vez. Y el viewport se repintaba siempre que se repintaba lo
-	// que lleva dentro —en una tabla virtualizada, cada fila que entra al hacer
-	// scroll—. Eso eran los tirones con la rueda en Clasificados y el del
-	// primer golpe tras una pausa en el resto de la app (Claudio, 26/09/2026;
-	// medido en WebKitGTK 2.52 con un `MutationObserver` sobre ese `<style>`).
+	// `ScrollAreaPrimitive.Viewport` renders next to itself a `<style>` with
+	// `dangerouslySetInnerHTML={{ __html: "…" }}`, and that object is new on every render.
+	// React 19 compares the object, not the text, so on EVERY render of the viewport it writes
+	// that style sheet's `innerHTML` again. In Chrome it does not matter; in WebKitGTK (the
+	// JUDLEX window on Linux) changing a style sheet forces a style recalculation of the WHOLE
+	// document: ~50 ms every time. And the viewport re-rendered whenever what is inside it
+	// re-rendered —in a virtualised table, every row that comes in while scrolling. That was the
+	// wheel stutter in Clasificados and the one on the first notch after a pause in the rest of
+	// the app (Claudio, 2026-09-26; measured in WebKitGTK 2.52 with a `MutationObserver` on that
+	// `<style>`).
 	//
-	// Por eso el viewport se crea una sola vez (`useMemo`) con un hijo fijo,
-	// `ContenidoDelViewport`, que lee los hijos de verdad por contexto: cuando
-	// cambian, se repinta ese hijo y no el viewport ni su `<style>`. Para que
-	// el `useMemo` aguante, el `style` se compara por valor —`Table` pasa un
-	// objeto nuevo en cada render— y la clase es una cadena.
+	// That is why the viewport is created only once (`useMemo`) with a fixed child,
+	// `ViewportContent`, which reads the real children through context: when they change, that
+	// child re-renders and not the viewport or its `<style>`. For the `useMemo` to hold, `style`
+	// is compared by value —`Table` passes a new object on every render— and the class is a
+	// string.
 	const styleRef = React.useRef(viewportStyle);
 	if (!sameStyle(styleRef.current, viewportStyle)) styleRef.current = viewportStyle;
 	const stableViewportStyle = styleRef.current;
-	// 🛑 `relative` en el viewport, y no es adorno (12/10/2026). Lo que va
-	// posicionado en absoluto dentro —los `<input>` ocultos que Radix pone junto
-	// a cada `Checkbox` de un formulario, por ejemplo— tomaba como referencia la
-	// RAÍZ, que no recorta: no se desplazaba con la lista y alargaba el scroll
-	// de lo que hubiera fuera. En «Añadir un proveedor», con los 80 modelos de
-	// NVIDIA, el cuerpo del diálogo medía 1.188 px de contenido y 2.500 de
-	// scroll: un hueco vacío enorme debajo. Con el viewport como referencia, lo
-	// absoluto vive dentro de lo que se desplaza.
+	// 🛑 `relative` on the viewport, and it is not decoration (2026-10-12). What is absolutely
+	// positioned inside —the hidden `<input>`s Radix puts next to each `Checkbox` in a form, for
+	// instance— took the ROOT as its reference, which does not clip: they did not scroll with
+	// the list and lengthened the scroll of whatever was outside. In “Add a provider”, with
+	// NVIDIA's 80 models, the dialog body measured 1,188 px of content and 2,500 of scroll: a
+	// huge empty gap below. With the viewport as reference, absolute elements live inside what
+	// scrolls.
 	const viewportClasses = cn(
 		"relative size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1",
 		viewportClassName,
@@ -115,11 +111,11 @@ function ScrollArea({
 			<ViewportChildrenContext.Provider value={children}>
 				{viewport}
 			</ViewportChildrenContext.Provider>
-			{/* Las dos barras van AQUÍ, hermanas del viewport. Radix las esconde
-          sola cuando no hay nada que desplazar en ese eje. Antes la
-          horizontal la pasaba `Table` como hijo, y un hijo de `ScrollArea`
-          acaba DENTRO del viewport — es decir, dentro de lo que se desplaza:
-          una barra de scroll viajando con el contenido que debía gobernar. */}
+			{/* Both scrollbars go HERE, siblings of the viewport. Radix hides them
+			          by itself when there is nothing to scroll on that axis. Before, `Table`
+			          passed the horizontal one as a child, and a `ScrollArea` child
+			          ends up INSIDE the viewport —that is, inside what scrolls:
+			          a scrollbar travelling with the content it was supposed to govern. */}
 			<ScrollBar />
 			<ScrollBar orientation="horizontal" />
 			<ScrollAreaPrimitive.Corner />
@@ -133,16 +129,14 @@ function ScrollBar({
 	...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>) {
 	return (
-		// 🛑 `forceMount`: la barra se queda montada y se esconde con CSS.
-		// Con `type="scroll"` Radix la DESMONTABA a los 600 ms de parar y la
-		// volvía a montar con el primer movimiento. Montarla o desmontarla
-		// cambia un estado de la raíz de Radix (qué barra hay), eso cambia el
-		// contexto, el viewport se vuelve a pintar y reescribe su `<style>` (ver
-		// `ScrollArea`, arriba): en WebKitGTK, un recálculo de estilo del
-		// documento entero en el primer golpe de rueda tras cada pausa. Medido
-		// en WebKitGTK 2.52: ~120 ms de fotograma en ese golpe sin esto, ~35 ms
-		// con esto (Claudio, 26/09/2026). Oculta no recibe el ratón, igual que
-		// cuando no estaba montada.
+		// 🛑 `forceMount`: the scrollbar stays mounted and is hidden with CSS. With `type="scroll"`
+		// Radix UNMOUNTED it 600 ms after stopping and mounted it again on the first movement.
+		// Mounting or unmounting it changes a state of the Radix root (which scrollbar there is),
+		// that changes the context, the viewport re-renders and rewrites its `<style>` (see
+		// `ScrollArea`, above): in WebKitGTK, a style recalculation of the whole document on the
+		// first wheel notch after each pause. Measured in WebKitGTK 2.52: ~120 ms of frame on that
+		// notch without this, ~35 ms with it (Claudio, 2026-09-26). Hidden, it does not receive the
+		// mouse, just as when it was not mounted.
 		<ScrollAreaPrimitive.ScrollAreaScrollbar
 			data-slot="scroll-area-scrollbar"
 			orientation={orientation}

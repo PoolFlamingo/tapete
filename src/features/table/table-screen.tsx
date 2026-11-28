@@ -180,7 +180,7 @@ function TableContent({ deckIds }: { deckIds: string[] }) {
 			e.stopPropagation();
 			e.preventDefault();
 		};
-		// táctil: solo se oye cuándo sale un menú (clic derecho o pulsación larga) para descartar el clic de al soltar.
+		// touch: solo se oye cuándo sale un menú (clic derecho o pulsación larga) para descartar el clic de al soltar.
 		window.addEventListener("contextmenu", handleMenu, true);
 		window.addEventListener("pointerdown", onDown, true);
 		window.addEventListener("click", handleClick, true);

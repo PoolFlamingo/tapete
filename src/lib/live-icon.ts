@@ -2,15 +2,14 @@ import type { IconColorsHex } from "@/bindings/IconColorsHex";
 import { call } from "@/lib/ipc";
 
 /**
- * **El icono de la app en el color del tema** (solo escritorio). Cada vez que
- * cambia el tema (`data-theme`, la clase `dark`, el modo del sistema) se leen
- * los colores del `<Logo>` (`components/logo.tsx`: el primario oscurecido al
- * 80, 55 y 35 % y la carta casi blanca) y se mandan a Rust (`app_icon`), que
- * pinta el icono de la ventana, lo deja en el tema de iconos en Linux y lo
- * guarda para el próximo arranque (`src-tauri/src/icono.rs`).
+ * **The app icon in the theme's colour** (desktop only). Every time the theme changes
+ * (`data-theme`, the `dark` class, the system mode) the `<Logo>` colours are read
+ * (`components/logo.tsx`: the primary darkened to 80, 55 and 35 % and the nearly white card)
+ * and sent to Rust (`app_icon`), which paints the window icon, puts it in the icon theme on
+ * Linux and saves it for the next startup (`src-tauri/src/app_icon.rs`).
  */
 
-/** Las mismas mezclas que el degradado y la carta del `<Logo>`. */
+/** The same mixes as the gradient and the card of the `<Logo>`. */
 const MIXES: Record<keyof IconColorsHex, string> = {
 	claro: "color-mix(in oklab, var(--primary) 80%, black)",
 	medio: "color-mix(in oklab, var(--primary) 55%, black)",
@@ -19,12 +18,13 @@ const MIXES: Record<keyof IconColorsHex, string> = {
 };
 
 /**
- * Un color CSS cualquiera (`oklch(…)`, `rgb(…)`…) a `#rrggbb`, a través de un
- * lienzo: así vale lo que devuelva `getComputedStyle` en cada motor.
+ * Any CSS colour (`oklch(…)`, `rgb(…)`…) to `#rrggbb`, through a canvas: that way whatever
+ * `getComputedStyle` returns on each engine works.
  */
 function toHex(css: string, ctx: CanvasRenderingContext2D): string | null {
 	ctx.clearRect(0, 0, 1, 1);
-	// Un color que el lienzo no entienda deja el de antes: entonces, nada (y no un icono negro).
+	// A colour the canvas does not understand leaves the previous one: then nothing (and not a
+	// black icon).
 	ctx.fillStyle = "#010203";
 	ctx.fillStyle = css;
 	if (ctx.fillStyle === "#010203") return null;
@@ -34,7 +34,7 @@ function toHex(css: string, ctx: CanvasRenderingContext2D): string | null {
 	return `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Los colores del logo con el tema de ahora, o `null` si no se pueden leer. */
+/** The logo colours with the current theme, or `null` if they cannot be read. */
 export function themeColors(): IconColorsHex | null {
 	const canvas = document.createElement("canvas");
 	canvas.width = 1;
@@ -61,7 +61,7 @@ export function themeColors(): IconColorsHex | null {
 
 let started = false;
 
-/** Empieza a seguir el tema (una vez; lo llama `main.tsx` en el escritorio). */
+/** Starts following the theme (once; `main.tsx` calls it on desktop). */
 export function startLiveIcon(): void {
 	if (started) return;
 	started = true;
@@ -74,11 +74,11 @@ export function startLiveIcon(): void {
 		if (key === last) return;
 		last = key;
 		void call("app_icon", { colors: c }).catch(() => {
-			// Sin icono nuevo no pasa nada; se reintenta en el próximo cambio.
+			// Without a new icon nothing happens; it retries on the next change.
 			last = "";
 		});
 	};
-	// Un cambio de tema toca varios atributos seguidos: se espera a que acabe.
+	// A theme change touches several attributes in a row: wait for it to finish.
 	const soon = () => {
 		window.clearTimeout(wait);
 		wait = window.setTimeout(send, 250);

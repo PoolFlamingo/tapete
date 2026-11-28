@@ -13,8 +13,8 @@ function card(id: number, i: Partial<Info>) {
 	return { id, origen: { info } as never };
 }
 
-describe("la mano por tipo", () => {
-	it("reparte por tipo, en el orden de siempre, y sin grupos vacíos", () => {
+describe("the hand by type", () => {
+	it("groups by type, in the usual order, and without empty groups", () => {
 		const hand = [
 			card(1, { tipo: "Instant", cmcDecimas: 20 }),
 			card(2, { tipo: "Basic Land — Forest", esTierra: true }),
@@ -31,7 +31,7 @@ describe("la mano por tipo", () => {
 		]);
 	});
 
-	it("una criatura artefacto es criatura; una de dos caras cuenta por la de delante", () => {
+	it("an artifact creature is a creature; a double-faced one counts by its front face", () => {
 		expect(handCardType(card(1, { tipo: "Artifact Creature — Golem", esCriatura: true }))).toBe(
 			"criatura",
 		);
@@ -45,8 +45,8 @@ describe("la mano por tipo", () => {
 	});
 });
 
-describe("la mano por coste", () => {
-	it("las tierras primero y luego por coste, con tope", () => {
+describe("the hand by cost", () => {
+	it("lands first and then by cost, with a cap", () => {
 		const hand = [
 			card(1, { tipo: "Instant", cmcDecimas: 20 }),
 			card(2, { tipo: "Land", esTierra: true }),
@@ -64,30 +64,30 @@ describe("la mano por coste", () => {
 		]);
 	});
 
-	it("el coste redondea y las tierras no tienen", () => {
+	it("the cost is rounded and lands have none", () => {
 		expect(handCost(card(1, { cmcDecimas: 25 }))).toBe(3);
 		expect(handCost(card(1, { esTierra: true }))).toBeNull();
 		expect(handCost(card(1, { cmcDecimas: null }))).toBe(0);
 	});
 
-	it("una mano vacía no tiene grupos", () => {
+	it("an empty hand has no groups", () => {
 		expect(groupHand([], "tipo")).toEqual([]);
 		expect(groupHand([], "coste")).toEqual([]);
 	});
 });
 
-describe("la mano inicial en una fila", () => {
-	it("siete caben a lo ancho de un teléfono de lado", () => {
+describe("the opening hand in one row", () => {
+	it("seven fit across a phone held sideways", () => {
 		const { w, h } = cardInRow(857, 250, 7);
 		expect(7 * w + 6 * 6).toBeLessThanOrEqual(857);
 		expect(h).toBeLessThanOrEqual(250);
 	});
-	it("si el alto es lo que falta, manda el alto", () => {
+	it("if height is what is lacking, the height rules", () => {
 		const { w, h } = cardInRow(2000, 140, 7);
 		expect(h).toBeLessThanOrEqual(140);
 		expect(w).toBe(Math.floor((140 * 63) / 88));
 	});
-	it("nunca pasa del máximo ni baja de 24", () => {
+	it("never goes above the maximum or below 24", () => {
 		expect(cardInRow(5000, 5000, 1).w).toBe(172);
 		expect(cardInRow(10, 10, 7).w).toBe(24);
 	});

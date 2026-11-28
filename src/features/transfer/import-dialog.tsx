@@ -32,10 +32,10 @@ import { ImagesProgressBar } from "./parts";
 import { useTransferUi } from "./store";
 
 /**
- * **Importar un `.pbdeck`** (el selector o «Abrir con…» desde otra app): enseña lo que trae y pregunta lo mismo que al
- * recibir de otro equipo —con proxies o solo las cartas originales, y si ya
- * tienes ese deck, reemplazarlo o guardar los dos—. Rust lo lee sin importar
- * (`package_read`) y lo importa con lo elegido (`package_import`).
+ * **Import a `.pbdeck`** (the picker or “Open with…” from another app): shows what it brings and
+ * asks the same as when receiving from another device —with proxies or only the original cards, and
+ * if you already have that deck, replace it or keep both—. Rust reads it without importing
+ * (`package_read`) and imports it with what was chosen (`package_import`).
  */
 export function ImportDialog() {
 	const d = useTransferUi((s) => (s.dialogo?.tipo === "importar" ? s.dialogo : null));
@@ -80,8 +80,8 @@ function Content({ ruta: path, onCerrar: onClose }: { ruta: string; onCerrar: ()
 		const [dec] = toDecisions(offer, chosen);
 		if (!dec || dec.eleccion === "no") return;
 		setImporting(true);
-		// Si reemplaza el deck abierto: lo pendiente se guarda antes y, al
-		// acabar, la pantalla lo vuelve a leer de Rust (sin pisarlo).
+		// If it replaces the open deck: pending changes are saved first and, at the end, the screen
+		// reads it again from Rust (without overwriting it).
 		const [replacedId] = replacedDecks(offer, chosen);
 		let giveBack: ReturnDeck | null = null;
 		try {

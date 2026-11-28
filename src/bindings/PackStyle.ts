@@ -3,19 +3,19 @@ import type { DesignStyle } from "./DesignStyle";
 import type { PackVariant } from "./PackVariant";
 
 /**
- * Un estilo propio de un pack de marcos.
+ * An own style of a frame pack.
  */
 export type PackStyle = { id: string, 
 /**
- * El nombre por código de idioma, tal como lo trae el pack (la pantalla
- * elige el de la interfaz o, si no está, el inglés; si no, el id).
+ * The name by language code, as the pack brings it (the frontend picks that of the interface
+ * or, if it is not there, English; otherwise, the id).
  */
 nombres: { [key in string]: string }, 
 /**
- * El de serie del que hereda (y al que se cae sin el pack).
+ * The built-in one it inherits from (and the one it falls back to without the pack).
  */
 base: DesignStyle, 
 /**
- * Las variantes que se pueden elegir.
+ * The variants that can be picked.
  */
 variantes: Array<PackVariant>, };

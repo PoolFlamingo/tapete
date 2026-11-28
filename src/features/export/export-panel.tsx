@@ -51,14 +51,14 @@ const SIZES = {
 };
 
 /**
- * **Panel derecho**: todo lo que decide cómo sale el papel. Cada cambio va
- * al deck (se guarda con él y se deshace con Ctrl+Z) y la vista se recalcula.
+ * **Right panel**: everything that decides how the paper comes out. Each change goes to the deck
+ * (saved with it and undone with Ctrl+Z) and the preview is recomputed.
  */
 export function ExportPanel() {
 	const { t, mensaje: message } = useLang();
 	const mobile = useFormFactor().tamano === "movil";
 	const s = useDeck((st) => st.deck?.settings);
-	// Sin cartas no hay nada que imprimir (los huecos no cuentan).
+	// With no cards there is nothing to print (empty slots do not count).
 	const empty = useDeck((st) => !st.deck?.cards.some((c) => c.source.kind !== "blank"));
 	const setSettings = useDeck((st) => st.setAjustes);
 	const rows = usePlan((st) => st.plan?.grid.rows ?? 3);
@@ -122,7 +122,7 @@ export function ExportPanel() {
 	return (
 		<section className="flex h-full min-h-0 flex-col [&_[data-slot=button]]:text-xs [&_button[data-slot=tooltip-trigger]]:text-xs">
 			<div className="flex flex-col gap-2 border-b p-2.5" data-tutorial="exportar-boton">
-				{/* Móvil: el título ya es la pestaña «Exportar» de arriba. */}
+				{/* Mobile: the title is already the “Export” tab above. */}
 				{!mobile && (
 					<h2 className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
 						{t("Export")}
@@ -146,7 +146,7 @@ export function ExportPanel() {
 						</Button>
 					</div>
 				) : (
-					// El botón partido: el PDF y, en los tres puntos, las demás formas.
+					// The split button: the PDF and, in the three dots, the other ways.
 					<div className="flex">
 						<WithHelp
 							content={empty ? t("The deck is empty.") : null}

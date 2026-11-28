@@ -35,8 +35,8 @@ const table = (
 	} as unknown as Pick<Table, "general" | "jugadores" | "asientos" | "yo">;
 };
 
-describe("quién juega", () => {
-	it("en una partida empezada, quien tiene el turno", () => {
+describe("who plays", () => {
+	it("in a started game, whoever has the turn", () => {
 		expect(whoPlays(table(), null)).toEqual({
 			id: 1,
 			nombre: "Bea",
@@ -46,13 +46,13 @@ describe("quién juega", () => {
 		});
 	});
 
-	it("durante el mulligan, quien va a empezar", () => {
+	it("during the mulligan, whoever is going to start", () => {
 		const q = whoPlays(table({ numero: 0, mulligan: true, activo: 1, primero: 0 }), null);
 		expect(q?.id).toBe(0);
 		expect(q?.empezando).toBe(true);
 	});
 
-	it("«mío» solo en red: en local el «yo» es a quien se mira", () => {
+	it("«mine» only over the network: in a local game «me» is whoever is being viewed", () => {
 		const m = table({ activo: 0, yo: 0 });
 		expect(whoPlays(m, null)?.mio).toBe(false);
 		expect(whoPlays(m, "anfitrion")?.mio).toBe(true);
@@ -60,12 +60,12 @@ describe("quién juega", () => {
 		expect(whoPlays(m, "espectador")?.mio).toBe(false);
 	});
 
-	it("no señala nada en solitario ni con la partida terminada", () => {
+	it("points at nothing in solitaire or once the game is over", () => {
 		expect(whoPlays(table({ n: 1 }), null)).toBeNull();
 		expect(whoPlays(table({ fin: true }), null)).toBeNull();
 	});
 
-	it("con equipos, el color del equipo", () => {
+	it("with teams, the team color", () => {
 		const m = table();
 		(m.jugadores[1] as { equipo?: number }).equipo = 7;
 		(m.general as unknown as { equipos: unknown[] }).equipos = [{ id: 7, color: "#0f0" }];

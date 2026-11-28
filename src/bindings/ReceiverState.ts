@@ -7,33 +7,33 @@ import type { ResultadoPasar } from "./ResultadoPasar";
 import type { ReviewedDeck } from "./ReviewedDeck";
 
 /**
- * Todo lo que la pantalla de «Recibir» necesita saber.
+ * Everything the "Receive" screen needs to know.
  */
 export type ReceiverState = { fase: ReceiverPhase, 
 /**
- * El código del QR (`PBD1-…`): con las IP, para quien está delante.
+ * The QR code (`PBD1-…`): with the IPs, for whoever is in front.
  */
 codigo: string, qr: string, 
 /**
- * El mismo código sin las IP, solo con el relé: el que se enseña, se copia y
- * se manda por mensaje.
+ * The same code without the IPs, with the relay only: the one shown, copied and
+ * sent by message.
  */
 codigoMensaje: string, 
 /**
- * Cuándo caduca el código (ms desde 1970).
+ * When the code expires (ms since 1970).
  */
 caduca: number, 
 /**
- * Se anuncia en la red local (los que están cerca lo ven).
+ * It is announced on the local network (those nearby see it).
  */
 cerca: boolean, 
 /**
- * El código lleva un relé: vale desde cualquier sitio con internet. Mientras
- * es `false`, este equipo aún no ha llegado a internet; cuando llegue, el
- * código y el QR se ponen al día solos.
+ * The code carries a relay: it works from anywhere with internet. While
+ * it is `false`, this device has not reached the internet yet; when it does, the
+ * code and the QR update on their own.
  */
 distancia: boolean, remoto: RemotoPasar | null, 
 /**
- * El código de 8 cifras de este encuentro (los dos lo ven igual).
+ * The 8-digit code of this meeting (both see it the same).
  */
 cifras: string | null, oferta: Array<ReviewedDeck>, progreso: ProgresoPasar | null, resultados: Array<ResultadoPasar>, error: AppError | null, };

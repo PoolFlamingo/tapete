@@ -9,9 +9,9 @@ import { WithHelp } from "@/components/with-help";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui-store";
 
-/** Piezas comunes de las pestañas de estadísticas. */
+/** Common pieces of the statistics tabs. */
 
-/** Selecciona esas copias en la vista previa y cierra las estadísticas. */
+/** Selects those copies in the preview and closes the statistics. */
 export function selectInDeck(ids: string[], text: string) {
 	if (ids.length === 0) return;
 	const ui = useUi.getState();
@@ -41,7 +41,7 @@ export function StatFigure({
 		<div
 			className={cn("rounded-lg border bg-card p-2.5", help && "relative cursor-help", className)}
 		>
-			{/* En táctil el tooltip no sale: el «ⓘ» en la esquina abre la misma explicación. */}
+			{/* On touch the tooltip does not show: the “ⓘ” in the corner opens the same explanation. */}
 			{help && <TouchHelp className="absolute top-0 right-0">{help}</TouchHelp>}
 			<div className="truncate text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
 				{title}
@@ -79,7 +79,7 @@ export function FilterBlock({
 
 export type ListRow = { k: string; n: number; txt: string; clase?: string; detalle?: string };
 
-/** Barras horizontales: una fila por clave, proporcionales a la mayor. */
+/** Horizontal bars: one row per key, proportional to the largest. */
 export function FriendList({
 	filas: rows,
 	ancho: width = "7rem",
@@ -129,7 +129,7 @@ export function FriendList({
 	);
 }
 
-/** Lista de cartas con sus copias, plegable, y un botón para seleccionarlas. */
+/** List of cards with their copies, collapsible, and a button to select them. */
 export function CardList({
 	titulo: title,
 	cartas: cards,

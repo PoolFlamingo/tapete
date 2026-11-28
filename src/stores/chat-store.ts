@@ -3,13 +3,12 @@ import type { PlayerId } from "@/bindings/PlayerId";
 import type { QuickMessage } from "@/bindings/QuickMessage";
 
 /**
- * **Lo que la pantalla recuerda del chat** (H5): el bocadillo de cada
- * jugador, a quién he silenciado y cuántos mensajes no he leído. Los
- * mensajes en sí salen del registro de la partida; esto es solo de pantalla
- * y nunca viaja (silenciar a alguien lo oculta solo para mí).
+ * **What the screen remembers of the chat** (H5): each player's speech bubble, whom I have
+ * muted and how many messages I have not read. The messages themselves come from the game log;
+ * this is screen-only and never travels (muting someone hides them only for me).
  */
 export type SpeechBubble = {
-	/** `seq` del evento: distingue un mensaje nuevo del anterior. */
+	/** The event's `seq`: tells a new message apart from the previous one. */
 	seq: number;
 	texto: string | null;
 	aviso: QuickMessage | null;
@@ -20,7 +19,7 @@ type ChatStore = {
 	silenciados: PlayerId[];
 	sinLeer: number;
 	poner: (player: PlayerId, b: SpeechBubble) => void;
-	/** Quita el bocadillo si sigue siendo ese mensaje (no uno más nuevo). */
+	/** Removes the bubble if it is still that message (not a newer one). */
 	quitar: (player: PlayerId, seq: number) => void;
 	alternarSilencio: (player: PlayerId) => void;
 	sumarSinLeer: () => void;

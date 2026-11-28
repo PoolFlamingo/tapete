@@ -1,13 +1,12 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { type Mode, THEMES, type ThemeName } from "@/lib/themes";
 
-// Tema por defecto al abrir por primera vez (hasta que el usuario lo cambie en
-// Ajustes): "Amber Minimal" en oscuro, lo más cercano al dorado sobre negro de
-// fabricard.net, que es la referencia visual de la app. Si no existiera, cae a
-// otro disponible.
+// Default theme on first launch (until the user changes it in Settings): "Amber Minimal"
+// in dark, the closest to the gold-on-black of fabricard.net, which is the app's visual
+// reference. If it did not exist, it falls back to another available one.
 //
-// Base sigue siendo el tema «limpio» de comparación (`limpio = theme ===
-// "base"`, más abajo apaga skin/fondo/material/sombra).
+// Base is still the «clean» theme for comparison (`limpio = theme === "base"`, further down
+// it turns off skin/background/material/shadow).
 const DEFAULT_THEME: ThemeName = THEMES.some((t) => t.name === "amber-minimal")
 	? "amber-minimal"
 	: (THEMES[0]?.name ?? ("twitter" as ThemeName));
@@ -20,7 +19,7 @@ export type Material = "solid" | "glass" | "matte";
 
 const DEFAULT_BLUR = 25; // px
 const DEFAULT_NOISE = 0.25; // 0..1
-const DEFAULT_SHADOW = 3; // 0..4 (Fuerte)
+const DEFAULT_SHADOW = 3; // 0..4 (Strong)
 
 type ThemeState = {
 	theme: ThemeName;
@@ -66,11 +65,11 @@ const FILIGREE_KEY = "proxybuilder.heraFiligree";
 const SMOOTH_KEY = "proxybuilder.smoothScroll";
 
 /**
- * Un número guardado, o el de fábrica si no hay nada guardado o no vale.
+ * A saved number, or the factory one if nothing is saved or it is not valid.
  *
- * 🛑 `Number(localStorage.getItem(k))` NO sirve para esto: sin nada guardado
- * da `Number(null) === 0`, que es un número válido, y el valor de fábrica no
- * se aplicaba nunca (en judlex lo tapaba una migración de una sola vez).
+ * 🛑 `Number(localStorage.getItem(k))` does NOT work for this: with nothing saved it gives
+ * `Number(null) === 0`, which is a valid number, and the factory value was never applied (in
+ * judlex a one-off migration covered it up).
  */
 function storedNumber(key: string, fallback: number, isValid: (n: number) => boolean): number {
 	const raw = localStorage.getItem(key);
@@ -118,7 +117,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 	const [heraFiligree, setHeraFiligreeState] = useState<boolean>(
 		() => localStorage.getItem(FILIGREE_KEY) === "1",
 	);
-	// Scroll suave (SmoothScroll de base/web, no Lenis): activado por defecto.
+	// Smooth scroll (SmoothScroll from base/web, not Lenis): on by default.
 	const [smoothScroll, setSmoothScrollState] = useState<boolean>(
 		() => localStorage.getItem(SMOOTH_KEY) !== "0",
 	);
@@ -141,14 +140,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		root.classList.toggle("dark", resolvedMode === "dark");
 	}, [theme, resolvedMode]);
 
-	// Escala global de la interfaz.
+	// Global interface scale.
 	//
-	// NUNCA con `zoom`: en WKWebView rompe `position: fixed` y descoloca el
-	// cálculo de posición de Radix (que mide con getBoundingClientRect). El
-	// resultado eran modales descentrados, el velo sin cubrir la pantalla y los
-	// desplegables cayendo lejos de su campo. Con el tamaño de fuente de la raíz
-	// escala todo igual (Tailwind trabaja en rem) y la geometría sigue siendo
-	// correcta. MacUp no lo detectó porque no usa diálogos.
+	// NEVER with `zoom`: in WKWebView it breaks `position: fixed` and throws off Radix's
+	// position calculation (which measures with getBoundingClientRect). The result was
+	// off-centre modals, the overlay not covering the screen and dropdowns landing far from
+	// their field. With the root font size everything scales the same (Tailwind works in rem)
+	// and the geometry stays correct. MacUp did not catch it because it does not use dialogs.
 	useEffect(() => {
 		const root = document.documentElement;
 		(root.style as CSSStyleDeclaration & { zoom?: string }).removeProperty("zoom");
@@ -156,18 +154,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 	}, [scale]);
 
 	/**
-	 * 🛑 El tema **Base** se pinta LIMPIO: sin skin, sin fondo, sin material y
-	 * sin efectos.
+	 * 🛑 The **Base** theme is painted CLEAN: no skin, no background, no material and no
+	 * effects.
 	 *
-	 * No es un capricho de estilo, es lo que hace que sirva de referencia. Base
-	 * es el tema por defecto de shadcn tal cual sale de la caja, y está en la
-	 * lista precisamente para poder comparar: cuando algo se ve raro en un tema
-	 * de color, se cambia a Base y se sabe si el problema es del tema o del
-	 * componente. Con el cristal de Hera encima, o con una aurora de fondo, esa
-	 * comparación no vale para nada.
+	 * It is not a style whim, it is what makes it useful as a reference. Base is shadcn's
+	 * default theme straight out of the box, and it is on the list precisely so you can compare:
+	 * when something looks odd in a colour theme, you switch to Base and know whether the
+	 * problem is the theme or the component. With Hera's glass on top, or an aurora background,
+	 * that comparison is worthless.
 	 *
-	 * Lo que el usuario tenga elegido NO se borra: se guarda igual y vuelve en
-	 * cuanto elige otro tema. Aquí solo se deja de aplicar.
+	 * What the user had chosen is NOT erased: it is saved all the same and comes back as soon as
+	 * they pick another theme. Here it just stops being applied.
 	 */
 	const clean = theme === "base";
 
@@ -220,7 +217,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		else root.removeAttribute("data-fx-sidebar");
 	}, [fxSidebar, clean]);
 
-	// Filigrana (hairlines finas) sobre el skin Hera cuando se activa.
+	// Filigree (fine hairlines) over the Hera skin when enabled.
 	useEffect(() => {
 		const root = document.documentElement;
 		if (heraFiligree && !clean) root.setAttribute("data-hera-filigree", "1");

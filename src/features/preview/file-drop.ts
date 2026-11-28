@@ -7,7 +7,7 @@ import { isMobile } from "@/lib/platform";
 import { useRecognize } from "@/stores/recognize-store";
 import { replaceWithFile } from "./card-actions";
 
-/** De lo que se arrastra, solo las imágenes que la app sabe leer. */
+/** Of what is dragged, only the images the app can read. */
 export function imagesOnly(filePaths: string[]): string[] {
 	return filePaths.filter((p) =>
 		IMAGE_EXTENSIONS.includes(p.split(".").pop()?.toLowerCase() ?? ""),
@@ -15,10 +15,9 @@ export function imagesOnly(filePaths: string[]): string[] {
 }
 
 /**
- * Suelta ficheros en `posicion` (píxeles físicos, como los da Tauri): sobre
- * una carta (`cartaEn`, en píxeles CSS) la reemplaza con la primera imagen;
- * fuera de las cartas, las añade todas como propias. `null` si no hay
- * ninguna imagen.
+ * Drops files at `position` (physical pixels, as Tauri gives them): on a card (`cardAt`, in CSS
+ * pixels) it replaces it with the first image; outside the cards, adds them all as custom cards.
+ * `null` if there is no image.
  */
 export function dropFiles(
 	filePaths: string[],
@@ -33,18 +32,16 @@ export function dropFiles(
 	return id ? replaceWithFile(id, images[0]) : addCustomImages(images, t);
 }
 
-/** El id de la carta que hay en (x, y) de la ventana, si hay alguna. */
+/** The id of the card at (x, y) of the window, if there is one. */
 function cardAtScreenPoint(x: number, y: number): string | undefined {
 	return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-carta]")?.dataset.carta;
 }
 
 /**
- * Arrastrar imágenes desde el gestor de ficheros: sobre una carta, la
- * reemplaza (la primera imagen); fuera de las cartas, se añaden todas como
- * cartas propias. Tauri da la posición en píxeles físicos. Solo en
- * escritorio: en móvil no se sueltan ficheros sobre la app («Añadir
- * imágenes» abre el selector del sistema). Con «Identificar por foto»
- * abierto no hace nada: las fotos que se sueltan son para ese diálogo.
+ * Dragging images from the file manager: on a card, it replaces it (the first image); outside the
+ * cards, all of them are added as custom cards. Tauri gives the position in physical pixels. Only
+ * on desktop: on mobile files are not dropped onto the app (“Add images” opens the system picker).
+ * With “Identify by photo” open it does nothing: the photos dropped are for that dialog.
  */
 export function useFileDrop() {
 	const { t, mensaje: message } = useLang();
@@ -56,7 +53,7 @@ export function useFileDrop() {
 			getCurrentWebview()
 				.onDragDropEvent((ev) => {
 					if (ev.payload.type !== "drop") return;
-					// Con «Identificar por foto» abierto, las fotos son para él.
+					// With “Identify by photo” open, the photos are for it.
 					if (useRecognize.getState().abierto) return;
 					const outcome = dropFiles(
 						ev.payload.paths,
@@ -72,7 +69,7 @@ export function useFileDrop() {
 					else f();
 				})
 				.catch(() => {
-					/* fuera de Tauri (tests): no hay arrastre de ficheros */
+					/* outside Tauri (tests): there is no file drag and drop */
 				});
 		});
 		return () => {

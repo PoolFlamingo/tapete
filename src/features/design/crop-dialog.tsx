@@ -20,10 +20,10 @@ import { cn } from "@/lib/utils";
 import { useDeck } from "@/stores/deck-store";
 import { dragRect, type Grip, gripAt, type Rect } from "./rectangle";
 
-/** Hasta dónde se agarra una esquina de la zona con el dedo, en px. */
+/** How far from a corner of the zone a finger can grab it, in px. */
 const TOUCH_RADIUS = 30;
 
-/** Dónde va cada tirador: centrado en su esquina de la zona. */
+/** Where each handle goes: centered on its corner of the zone. */
 const CORNERS = [
 	"top-0 left-0 -translate-x-1/2 -translate-y-1/2",
 	"top-0 right-0 translate-x-1/2 -translate-y-1/2",
@@ -31,15 +31,13 @@ const CORNERS = [
 	"right-0 bottom-0 translate-x-1/2 translate-y-1/2",
 ];
 
-/** La zona de la ilustración en una carta normal (más o menos): para empezar. */
+/** The art zone on a normal card (roughly): to start with. */
 const INITIAL_ZONE: Rect = { x: 0.08, y: 0.11, w: 0.84, h: 0.45 };
 
 /**
- * «Recortar de una carta ya hecha»: se elige una carta del deck (sin diseño,
- * con su imagen) y se marca la zona de la ilustración arrastrando. Con el
- * ratón, cada arrastre marca otra. Con el dedo se agarra una esquina para
- * cambiarla de tamaño, el interior para moverla, o se arrastra por fuera para
- * marcar otra (`rectangulo.ts`).
+ * “Crop from a finished card”: pick a card of the deck (without a design, with its image) and mark
+ * the art zone by dragging. With the mouse, each drag marks another one. With a finger you grab a
+ * corner to resize it, the inside to move it, or drag outside to mark another (`rectangle.ts`).
  */
 export function CropDialog({
 	abierto: isOpen,
@@ -57,7 +55,7 @@ export function CropDialog({
 	const [zone, setZone] = useState<Rect>(INITIAL_ZONE);
 	const [busy, setBusy] = useState(false);
 	const frame = useRef<HTMLDivElement>(null);
-	// Lo que se agarró al tocar: qué, desde dónde y cómo estaba la zona.
+	// What was grabbed on touch: what, from where and how the zone was.
 	const tap = useRef<{
 		agarre: Grip;
 		desde: { x: number; y: number };
@@ -65,7 +63,7 @@ export function CropDialog({
 		id: number;
 	} | null>(null);
 
-	// Una por imagen: sin repetir copias ni cartas sin imagen.
+	// One per image: no repeated copies and no cards without an image.
 	const withImage = useMemo(() => {
 		const seen = new Set<string>();
 		return (cards ?? []).filter((c) => {
@@ -85,17 +83,17 @@ export function CropDialog({
 	};
 	const onDown = (e: React.PointerEvent) => {
 		const mouse = e.pointerType === "mouse";
-		// Un solo dedo a la vez: el segundo no cambia lo que ya se agarró.
+		// One finger at a time: the second one does not change what was already grabbed.
 		if (tap.current && !mouse) return;
 		const r = frame.current?.getBoundingClientRect();
 		if (!r) return;
 		e.currentTarget.setPointerCapture(e.pointerId);
 		const from = point(e);
-		// Con el ratón, como siempre: pulsar en cualquier sitio marca otra zona. Las
-		// asas y mover por dentro son del dedo (marcarla de nuevo es difícil a ojo).
+		// With the mouse, as always: pressing anywhere marks another zone. The handles and moving from
+		// the inside are for the finger (marking it again is hard to do by eye).
 		const grip = mouse ? "nuevo" : gripAt(zone, from, { w: r.width, h: r.height }, TOUCH_RADIUS);
 		tap.current = { agarre: grip, desde: from, base: zone, id: e.pointerId };
-		// Marcar otra desde cero: empieza vacía en el punto tocado.
+		// Marking another from scratch: it starts empty at the touched point.
 		if (grip === "nuevo") setZone({ ...from, w: 0, h: 0 });
 	};
 	const onMove = (e: React.PointerEvent) => {
@@ -162,7 +160,7 @@ export function CropDialog({
 										height: `${zone.h * 100}%`,
 									}}
 								>
-									{/* Las esquinas que se agarran con el dedo para cambiar el tamaño. */}
+									{/* The corners that are grabbed with a finger to resize. */}
 									{CORNERS.map((pos) => (
 										<span
 											key={pos}

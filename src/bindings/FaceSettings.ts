@@ -5,9 +5,9 @@ import type { EmblemChoice } from "./EmblemChoice";
 import type { FrameOptions } from "./FrameOptions";
 
 /**
- * Lo que una cara lleva por su cuenta en vez de lo de la carta: el estilo
- * (de serie o del pack, con su variante), el marco, el emblema y las
- * opciones (reglas, sabor, estrechado, ajustes finos). Cada campo vale como
- * en la carta: un `None` sigue a la colección y a la fábrica.
+ * What a face has on its own instead of the card's: the style
+ * (stock or pack, with its variant), the frame, the emblem and the
+ * options (rules, flavor, squeeze, fine tuning). Each field works as
+ * on the card: a `None` follows the collection and the factory.
  */
 export type FaceSettings = { style: DesignStyle, estiloPack?: string, variantePack?: string, frame?: FrameOptions, emblem: EmblemChoice, options: DesignOptions, };

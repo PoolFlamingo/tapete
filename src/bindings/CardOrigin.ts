@@ -3,14 +3,14 @@ import type { CardInfo } from "./CardInfo";
 import type { ImageRef } from "./ImageRef";
 
 /**
- * De dónde sale una carta: lo que la app sabe de ella al empezar.
+ * Where a card comes from: what the app knows about it at the start.
  */
 export type CardOrigin = { 
 /**
- * El id de la `DeckCard` del deck (vacío en las fichas libres).
+ * The id of the deck's `DeckCard` (empty for free tokens).
  */
 cartaDeck: string, nombre: string, 
 /**
- * Una imagen por cara.
+ * One image per face.
  */
 caras: Array<ImageRef>, dorso: ImageRef, scryfallId: string | null, info: CardInfo, };

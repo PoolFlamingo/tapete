@@ -20,13 +20,13 @@ import { normalize } from "./organize";
 import { TAG_COLOR_IDS, TAG_COLORS, TagChip } from "./parts";
 import { useLibrary } from "./store";
 
-/** Qué etiqueta se crea o se edita (y a qué decks se pone al crearla). */
+/** Which tag is being created or edited (and which decks get it on creation). */
 export type TagEditing = { tipo: "nueva"; para: string[] } | { tipo: "editar"; tag: Tag };
 
-/** En qué orden se reparten los colores a las etiquetas nuevas (que se distingan). */
+/** The order in which colors are handed out to new tags (so they can be told apart). */
 const COLOR_ROTATION = ["blue", "green", "red", "violet", "amber", "pink", "teal", "orange", "sky"];
 
-/** El siguiente color sin usar (para que las nuevas no salgan todas iguales). */
+/** The next unused color (so that new ones do not all come out the same). */
 function freeColor(tags: Tag[]): string {
 	const usedColors = new Set(tags.map((t) => t.color));
 	return (
@@ -65,7 +65,8 @@ export function TagDialog({
 			normalize(x.name) === normalize(clean) &&
 			(editing?.tipo !== "editar" || x.id !== editing.tag.id),
 	);
-	// Crear una que ya existe es ponérsela a los decks: vale. Renombrar a otra, no.
+	// Creating one that already exists means giving it to the decks: that is fine. Renaming to
+	// another one is not.
 	const blocked = !clean || (editing?.tipo === "editar" && !!duplicate);
 	const done = async () => {
 		if (!editing || blocked) return;

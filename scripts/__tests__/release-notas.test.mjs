@@ -13,7 +13,7 @@ import {
 } from "../release-notas.mjs";
 
 describe("leerArgs", () => {
-	it("lee el tipo y las opciones sin valor", () => {
+	it("reads the bump type and the options without a value", () => {
 		expect(leerArgs(["patch", "--dry", "--publicar"])).toMatchObject({
 			tipo: "patch",
 			dry: true,
@@ -22,14 +22,14 @@ describe("leerArgs", () => {
 		});
 	});
 
-	it("el valor de --notas no se toma por el tipo", () => {
-		const r = leerArgs(["--notas", "Arreglos", "minor"]);
+	it("the value of --notas is not taken for the bump type", () => {
+		const r = leerArgs(["--notas", "Fixes", "minor"]);
 		expect(r.tipo).toBe("minor");
-		expect(r.notas).toBe("Arreglos");
-		expect(leerArgs(["1.4.0", "--notas-fichero", "notas.md"]).notasFichero).toBe("notas.md");
+		expect(r.notas).toBe("Fixes");
+		expect(leerArgs(["1.4.0", "--notas-fichero", "notes.md"]).notasFichero).toBe("notes.md");
 	});
 
-	it("falla con opciones que no conoce, sin valor o incompatibles", () => {
+	it("fails on unknown, valueless or incompatible options", () => {
 		expect(() => leerArgs(["patch", "--nota", "x"])).toThrow(ErrorDeUso);
 		expect(() => leerArgs(["patch", "--notas"])).toThrow(ErrorDeUso);
 		expect(() => leerArgs(["patch", "--notas", "--dry"])).toThrow(ErrorDeUso);
@@ -38,17 +38,17 @@ describe("leerArgs", () => {
 	});
 });
 
-describe("notas", () => {
-	it("la plantilla entera es un comentario: limpia queda vacía", () => {
-		const p = plantilla("2.3.0", ["abc123 Arreglo", "def456 Otra cosa"]);
-		expect(p).toContain("abc123 Arreglo");
+describe("notes", () => {
+	it("the whole template is a comment: once cleaned it is empty", () => {
+		const p = plantilla("2.3.0", ["abc123 A fix", "def456 Something else"]);
+		expect(p).toContain("abc123 A fix");
 		expect(limpiarNotas(p)).toBe("");
-		expect(limpiarNotas(`${p}## Novedades\n\n- OCR mejor\n`)).toBe("## Novedades\n\n- OCR mejor");
+		expect(limpiarNotas(`${p}## News\n\n- Better OCR\n`)).toBe("## News\n\n- Better OCR");
 	});
 
-	it("el texto fijo va debajo de las notas", () => {
-		expect(componer("Hola")).toBe(`Hola\n\n${TEXTO_FIJO}\n`);
-		expect(componer("<!-- nada -->")).toBe(`${TEXTO_FIJO}\n`);
+	it("the fixed text goes below the notes", () => {
+		expect(componer("Hello")).toBe(`Hello\n\n${TEXTO_FIJO}\n`);
+		expect(componer("<!-- nothing -->")).toBe(`${TEXTO_FIJO}\n`);
 	});
 });
 
@@ -60,33 +60,33 @@ describe("latest.json", () => {
 		platforms: { "linux-x86_64-deb": { signature: "x", url: "u" } },
 	});
 
-	it("cambia solo las notas", () => {
-		const r = JSON.parse(notasDelActualizador(json, "2.4.0", "<!-- c -->\n- OCR mejor\n"));
-		expect(r.notes).toBe("- OCR mejor");
+	it("changes only the notes", () => {
+		const r = JSON.parse(notasDelActualizador(json, "2.4.0", "<!-- c -->\n- Better OCR\n"));
+		expect(r.notes).toBe("- Better OCR");
 		expect(r.platforms["linux-x86_64-deb"]).toEqual({ signature: "x", url: "u" });
 		expect(r.pub_date).toBe("2026-10-20T10:00:00Z");
 	});
 
-	it("sin notas las deja vacías", () => {
+	it("without notes leaves them empty", () => {
 		expect(JSON.parse(notasDelActualizador(json, "2.4.0", null)).notes).toBe("");
 	});
 
-	it("no toca el de otra versión", () => {
+	it("does not touch the one of another version", () => {
 		expect(() => notasDelActualizador(json, "2.5.0", "x")).toThrow();
 	});
 });
 
-describe("entrada de Android en latest.json", () => {
+describe("Android entry in latest.json", () => {
 	const json = JSON.stringify({
 		version: "2.4.0",
 		notes: "x",
 		pub_date: "2026-10-20T10:00:00Z",
 		platforms: { "linux-x86_64-deb": { signature: "x", url: "u" } },
 	});
-	const firma = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZQ==\n";
+	const signature = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZQ==\n";
 
-	it("añade android-aarch64 con la URL del APK y la firma, sin tocar lo demás", () => {
-		const r = JSON.parse(conAndroid(json, "2.4.0", "PoolFlamingo/proxy-builder", firma));
+	it("adds android-aarch64 with the APK URL and the signature, leaving the rest alone", () => {
+		const r = JSON.parse(conAndroid(json, "2.4.0", "PoolFlamingo/proxy-builder", signature));
 		expect(r.platforms["android-aarch64"]).toEqual({
 			signature: "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZQ==",
 			url: "https://github.com/PoolFlamingo/proxy-builder/releases/download/v2.4.0/Tapete_2.4.0_android-arm64.apk",
@@ -96,26 +96,26 @@ describe("entrada de Android en latest.json", () => {
 		expect(r.pub_date).toBe("2026-10-20T10:00:00Z");
 	});
 
-	it("repetirlo no duplica nada", () => {
-		const una = conAndroid(json, "2.4.0", "a/b", firma);
-		expect(conAndroid(una, "2.4.0", "a/b", firma)).toBe(una);
+	it("doing it again duplicates nothing", () => {
+		const once = conAndroid(json, "2.4.0", "a/b", signature);
+		expect(conAndroid(once, "2.4.0", "a/b", signature)).toBe(once);
 	});
 
-	it("falla con otra versión o sin firma", () => {
-		expect(() => conAndroid(json, "2.5.0", "a/b", firma)).toThrow();
+	it("fails with another version or without a signature", () => {
+		expect(() => conAndroid(json, "2.5.0", "a/b", signature)).toThrow();
 		expect(() => conAndroid(json, "2.4.0", "a/b", "")).toThrow();
-		expect(() => conAndroid(json, "2.4.0", "a/b", "no es base64!")).toThrow();
+		expect(() => conAndroid(json, "2.4.0", "a/b", "this is not base64!")).toThrow();
 	});
 
-	it("el nombre del APK lleva la versión y arm64", () => {
+	it("the APK name carries the version and arm64", () => {
 		expect(nombreApk("3.2.4")).toBe("Tapete_3.2.4_android-arm64.apk");
 	});
 });
 
-describe("qué ha fallado en release.yml", () => {
+describe("what has failed in release.yml", () => {
 	const build = (n, conclusion) => ({ name: `build (${n})`, conclusion });
 
-	it("solo Android: el escritorio sigue", () => {
+	it("only Android: the desktop goes on", () => {
 		expect(
 			fallosDeRelease([
 				build("ubuntu-22.04, ", "success"),
@@ -125,7 +125,7 @@ describe("qué ha fallado en release.yml", () => {
 		).toEqual({ escritorio: [], android: true });
 	});
 
-	it("un trabajo de escritorio: se dice cuál, y el Android saltado no cuenta", () => {
+	it("a desktop job: it says which one, and the skipped Android does not count", () => {
 		expect(
 			fallosDeRelease([
 				build("ubuntu-22.04, ", "success"),
@@ -142,7 +142,7 @@ describe("qué ha fallado en release.yml", () => {
 		});
 	});
 
-	it("todo bien o sin datos: nada", () => {
+	it("all fine or no data: nothing", () => {
 		expect(
 			fallosDeRelease([build("a", "success"), { name: "android", conclusion: "success" }]),
 		).toEqual({ escritorio: [], android: false });

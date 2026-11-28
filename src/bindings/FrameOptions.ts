@@ -5,6 +5,6 @@ import type { RulesBox } from "./RulesBox";
 
 export type FrameOptions = { 
 /**
- * `builtin` o el id de un pack importado.
+ * `builtin` or the id of an imported pack.
  */
 pack: string, color: FrameColor, crown: OnOffAuto, rulesBox: RulesBox, };

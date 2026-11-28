@@ -11,7 +11,7 @@ import { saveNow } from "@/stores/deck-store";
 import { useEditing } from "@/stores/editing-store";
 import { useNet } from "@/stores/net-store";
 
-/** Guarda lo que quede del deck (el autoguardado espera 800 ms); `false` si no pudo. */
+/** Saves whatever is left of the deck (autosave waits 800 ms); `false` if it could not. */
 async function saveOpenDeck(): Promise<boolean> {
 	try {
 		await saveNow();
@@ -22,21 +22,20 @@ async function saveOpenDeck(): Promise<boolean> {
 }
 
 /**
- * **Cerrar la ventana**: si hay un trabajo largo en marcha, una actualización
- * bajando, algo sin guardar en un diálogo o en la carta que se diseña, se
- * frena el cierre y se pregunta; sin nada de eso, se guarda el deck (por si el
- * último cambio no llegó al autoguardado) y se cierra.
+ * **Closing the window**: if there is a long job running, an update downloading, something unsaved
+ * in a dialog or in the card being designed, the close is held and a question is asked; with none
+ * of that, the deck is saved (in case the last change did not reach autosave) and it closes.
  *
- * Con la carta sin guardar hay una salida más: «Guardar y cerrar».
+ * With the card unsaved there is one more way out: “Save and close”.
  *
- * 🛑 Con un escuchante de `onCloseRequested`, Tauri ya no cierra por su
- * cuenta: lo hace `destroy()` (permiso `core:window:allow-destroy` en
- * `capabilities/default.json`; sin él la ventana no se podría cerrar).
+ * 🛑 With a listener for `onCloseRequested`, Tauri no longer closes on its own: `destroy()` does it
+ * (permission `core:window:allow-destroy` in `capabilities/default.json`; without it the window
+ * could not be closed).
  */
 export function ConfirmClose() {
 	const { t } = useLang();
 	const [pending, setPending] = useState<PendingWork | null>(null);
-	// El diálogo está abierto: otro intento de cerrar no hace nada más.
+	// The dialog is open: another attempt to close does nothing more.
 	const isOpen = useRef(false);
 
 	useEffect(() => {
@@ -63,7 +62,7 @@ export function ConfirmClose() {
 				})
 				.catch(() => {});
 		} catch {
-			// Fuera de Tauri (la vista en un navegador): no hay ventana que cerrar.
+			// Outside Tauri (the view in a browser): there is no window to close.
 		}
 		return () => {
 			alive = false;
@@ -80,8 +79,8 @@ export function ConfirmClose() {
 		if (pending?.trabajo != null) cancelJob();
 		await saveOpenDeck();
 		await guardarPartida();
-		// En red, salir con el aviso: el anfitrión cede la partida a otro jugador
-		// en vez de desaparecer (y que los demás esperen a notarlo).
+		// Over the network, leaving with the notice: the host hands the game over to another player
+		// instead of disappearing (and the others having to wait to notice).
 		if (useNet.getState().papel) await leaveNet();
 		try {
 			await getCurrentWindow().destroy();

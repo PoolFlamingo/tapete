@@ -15,16 +15,15 @@ import { call } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { useDateFormat } from "./parts";
 
-/** El porcentaje de victorias, redondeado (0 si no hay partidas). */
+/** The win percentage, rounded (0 if there are no games). */
 export function winRate(games: number, wins: number): number {
 	return games === 0 ? 0 : Math.round((wins / games) * 100);
 }
 
 /**
- * **Las partidas de un deck** (pestaña «Partidas» de sus propiedades): cuántas
- * se han jugado, cuántas ganó y la lista, de la más reciente a la más
- * antigua. Las pide a Rust aparte de los detalles del deck: jugar no cambia
- * la fecha del deck, y la caché de detalles no se enteraría.
+ * **A deck's games** (“Games” tab of its properties): how many have been played, how many it won
+ * and the list, from newest to oldest. They are requested from Rust apart from the deck details:
+ * playing does not change the deck's date, and the details cache would not find out.
  */
 export function DeckGames({
 	deckId,
@@ -46,8 +45,8 @@ export function DeckGames({
 		call("deck_games", { deck: deckId })
 			.then(setH)
 			.catch((e) => {
-				// Sin nada cargado, el error va en su sitio (con «Reintentar»); si ya había
-				// lista, se queda y se avisa.
+				// With nothing loaded, the error goes in its place (with “Retry”); if there was already a
+				// list, it stays and a notice is shown.
 				setError(e);
 				if (hasList.current) toast.error(message(e));
 			});
@@ -123,8 +122,8 @@ function GameEntry({
 	onVerRepeticion?: (id: string) => void;
 }) {
 	const { t } = useLang();
-	// Quien se cuenta es el primer asiento con este deck: en una partida local
-	// con el mismo deck en varios asientos, los demás son rivales.
+	// The one counted is the first seat with this deck: in a local game with the same deck in several
+	// seats, the others are opponents.
 	const mine = row.jugadores.findIndex((j) => j.deckId === deckId);
 	const opponents = row.jugadores.filter((_, i) => i !== mine).map((j) => j.nombre);
 	const winMethod = WIN_METHODS.find((c) => c.valor === row.como)?.nombre;

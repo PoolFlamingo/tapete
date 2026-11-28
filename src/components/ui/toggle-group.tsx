@@ -69,9 +69,9 @@ function ToggleGroupItem({
 				className,
 			)}
 			{...props}
-			// Después de `props` a propósito: dentro de un `<TooltipTrigger asChild>`
-			// llega `data-slot="tooltip-trigger"` y, antes de esto, pisaba el nuestro
-			// — y con él todo el CSS de los segmentados (`[data-slot="toggle-group-item"]`).
+			// After `props` on purpose: inside a `<TooltipTrigger asChild>`,
+			// `data-slot="tooltip-trigger"` arrives and, before this, overrode ours —and with it all the
+			// segmented control CSS (`[data-slot="toggle-group-item"]`).
 			data-slot="toggle-group-item"
 		>
 			{children}

@@ -2,10 +2,10 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Un jugador de la partida que no está conectado con el anfitrión (G8).
+ * A player of the game who is not connected with the host (G8).
  */
 export type AbsentPlayer = { jugador: PlayerId, 
 /**
- * Desde hace cuánto, en milisegundos (en el reloj del anfitrión).
+ * For how long, in milliseconds (on the host's clock).
  */
 haceMs: number, };

@@ -1,16 +1,16 @@
 /* ────────────────────────────────────────────────────────────────────────
-   Opciones de material, fondo y sombra para el estilo base (Plano / shadcn).
-   Atributos en <html>:
-     data-bg="gradient" | "aurora"      → fondo del área de contenido
-     data-material="glass" | "matte"    → cristal / cristal mate (cards+rail+header)
-     data-shadow="0..4"                 → intensidad de sombra de las tarjetas
+   Material, background and shadow options for the base style (Flat / shadcn).
+   Attributes on <html>:
+     data-bg="gradient" | "aurora"      → content area background
+     data-material="glass" | "matte"    → glass / matte glass (cards+rail+header)
+     data-shadow="0..4"                 → card shadow intensity
    Variables (sliders):
-     --macup-blur  (px)   desenfoque del cristal
-     --macup-noise (0..1) opacidad del grano del cristal mate
-   El skin Hera, si está activo, define lo suyo y manda sobre esto.
+     --macup-blur  (px)   glass blur
+     --macup-noise (0..1) opacity of the matte glass grain
+   The Hera skin, if active, defines its own and overrides this.
    ──────────────────────────────────────────────────────────────────────── */
 
-/* ── Fondos ────────────────────────────────────────────────────────────── */
+/* ── Backgrounds ───────────────────────────────────────────────────────── */
 [data-bg="gradient"] [data-slot="sidebar-inset"] {
   background:
     radial-gradient(
@@ -79,8 +79,8 @@
   }
 }
 
-/* Si se elige cristal pero no hay fondo, damos un velo tenue para que el
-   desenfoque tenga algo que difuminar (si no, no se notaría). */
+/* If glass is chosen but there is no background, we give a faint veil so the
+   blur has something to blur (otherwise it would not be noticeable). */
 [data-material="glass"]:not([data-bg]) [data-slot="sidebar-inset"],
 [data-material="matte"]:not([data-bg]) [data-slot="sidebar-inset"] {
   background:
@@ -98,14 +98,14 @@
   background-attachment: fixed;
 }
 
-/* ── Sombra de las tarjetas (controlada por el slider vía --macup-shadow) ─
-   Va DELANTE de las reglas de material: son más específicas y no tocan la
-   sombra, así que el orden no cambia nada y biome no avisa. */
+/* ── Card shadow (controlled by the slider via --macup-shadow) ───────────
+   It goes BEFORE the material rules: they are more specific and do not touch the
+   shadow, so the order changes nothing and biome does not warn. */
 [data-slot="card"] {
   box-shadow: var(--macup-shadow, 0 4px 10px -2px rgba(0, 0, 0, 0.16));
 }
 
-/* ── Cristal en las TARJETAS (siempre que se elija material) ────────────── */
+/* ── Glass on CARDS (whenever a material is chosen) ─────────────────────── */
 [data-material="glass"] [data-slot="card"],
 [data-material="matte"] [data-slot="card"] {
   -webkit-backdrop-filter: blur(var(--macup-blur, 16px));
@@ -122,7 +122,7 @@
   border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
 }
 
-/* ── Cristal en el SIDEBAR + HEADER (solo con "Incluye Sidebar") ────────── */
+/* ── Glass on SIDEBAR + HEADER (only with "Include Sidebar") ────────────── */
 [data-fx-sidebar][data-material="glass"] [data-slot="sidebar-inner"],
 [data-fx-sidebar][data-material="matte"] [data-slot="sidebar-inner"],
 [data-fx-sidebar][data-material="glass"] [data-slot="topbar"],
@@ -147,7 +147,7 @@
   background: color-mix(in oklch, var(--background) 60%, transparent);
 }
 
-/* Grano (mate) DETRÁS del contenido: tarjetas siempre; rail/header con flag. */
+/* Grain (matte) BEHIND the content: cards always; rail/header with the flag. */
 [data-material="matte"] [data-slot="card"]::before,
 [data-fx-sidebar][data-material="matte"] [data-slot="sidebar-inner"]::before,
 [data-fx-sidebar][data-material="matte"] [data-slot="topbar"]::before {
@@ -164,14 +164,14 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   AÑADIDO DE JUDLEX: los diálogos son una superficie más.
-   MacUp no usa Dialog, así que el fichero original solo viste tarjetas. Sin
-   esto, con el material por defecto (mate) las tarjetas salen con cristal y
-   grano y el modal sale plano: parece pegado de otra app.
+   JUDLEX ADDITION: dialogs are one more surface.
+   MacUp does not use Dialog, so the original file only dresses cards. Without
+   this, with the default material (matte) the cards come out with glass and
+   grain and the modal comes out flat: it looks pasted from another app.
    ════════════════════════════════════════════════════════════════════════ */
-/* Sin skin, el diálogo toma la superficie de tarjeta (no el fondo de la app)
-   y el velo se tiñe con el tema en vez de ser un negro plano. Va DELANTE de
-   las de material: esas son más específicas y su `background` gana igual. */
+/* Without a skin, the dialog takes the card surface (not the app background)
+   and the veil is tinted with the theme instead of a flat black. It goes BEFORE
+   the material ones: those are more specific and their `background` wins anyway. */
 [data-slot="dialog-content"] {
   background-color: var(--card);
   box-shadow: var(--macup-shadow, 0 4px 10px -2px rgba(0, 0, 0, 0.16));
@@ -185,10 +185,10 @@
 [data-material="glass"] [data-slot="dialog-content"] {
   background: color-mix(in oklch, var(--card) 88%, transparent);
 }
-/* OJO: aquí NO se toca `position`. La regla equivalente de las tarjetas lleva
-   `position: relative` (lo necesita para el grano), pero el diálogo es
-   `position: fixed` y cambiarlo lo saca del centrado: se va abajo y a la
-   derecha. `isolation` basta para que el grano quede detrás del contenido. */
+/* NOTE: `position` is NOT touched here. The equivalent card rule has
+   `position: relative` (it needs it for the grain), but the dialog is
+   `position: fixed` and changing it takes it out of centre: it goes down and to
+   the right. `isolation` is enough to keep the grain behind the content. */
 [data-material="matte"] [data-slot="dialog-content"] {
   isolation: isolate;
   background: color-mix(in oklch, var(--card) 92%, transparent);

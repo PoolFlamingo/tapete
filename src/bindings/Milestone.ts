@@ -2,10 +2,10 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Dónde empieza un turno en la línea de tiempo.
+ * Where a turn starts on the timeline.
  */
 export type Milestone = { 
 /**
- * Posición (eventos aplicados) justo después de empezar el turno.
+ * Position (events applied) right after the turn starts.
  */
 pos: number, turno: number, ronda: number, activo: PlayerId, tMs: number, };

@@ -9,15 +9,15 @@ import { call } from "@/lib/ipc";
 import { isMobile } from "@/lib/platform";
 
 /**
- * **Diálogos de ficheros que recuerdan la carpeta.** La app guarda (en Rust)
- * la última carpeta desde la que se importó algo y aquella en la que se
- * exportó, por separado, y cada diálogo empieza en la que le toca.
+ * **File dialogs that remember the folder.** The app keeps (in Rust) the last folder
+ * something was imported from and the one something was exported to, separately, and each
+ * dialog starts in its own.
  *
- * En **Android** los selectores del sistema devuelven un `content://` (sin
- * carpeta ni extensión): no se recuerda nada, `defaultPath` es solo el nombre
- * propuesto, los filtros pasan a tipos MIME (Android no conoce `.pbdeck` ni
- * `.ttf`) y no hay selector de carpetas (`elegirCarpetaParaExportar` falla;
- * los PNG salen en un ZIP). Rust (`fichero.rs`) sabe leer y escribir esas URI.
+ * On **Android** the system pickers return a `content://` (without folder or extension):
+ * nothing is remembered, `defaultPath` is only the proposed name, filters become MIME types
+ * (Android does not know `.pbdeck` or `.ttf`) and there is no folder picker
+ * (`chooseExportFolder` fails; PNGs come out in a ZIP). Rust (`file_access.rs`) knows how to
+ * read and write those URIs.
  */
 
 async function initialPath(kind: "importar" | "exportar", name?: string) {
@@ -28,14 +28,14 @@ async function initialPath(kind: "importar" | "exportar", name?: string) {
 	}
 }
 
-/** Recuerda la carpeta de `ruta` (también al arrastrar ficheros a la app). */
+/** Remembers the folder of `ruta` (also when dragging files into the app). */
 export function remember(kind: "importar" | "exportar", path: string) {
 	void call("folder_remember", { kind: kind, path: path }).catch(() => {});
 }
 
-// ── Filtros en Android ───────────────────────────────────────────────────
+// ── Filters on Android ───────────────────────────────────────────────────
 
-/** Los tipos MIME que Android da a estas extensiones (varios si hay variantes). */
+/** The MIME types Android gives these extensions (several if there are variants). */
 const MIME: Record<string, string[]> = {
 	png: ["image/png"],
 	jpg: ["image/jpeg"],
@@ -49,14 +49,13 @@ const MIME: Record<string, string[]> = {
 	txt: ["text/plain"],
 };
 
-/** Lo que Android pone a un fichero que no conoce (`.pbdeck`, `.ttf`…). */
+/** What Android assigns to a file it does not know (`.pbdeck`, `.ttf`…). */
 const UNKNOWN_MIME = "application/octet-stream";
 
 /**
- * Los filtros de un selector para abrir, en Android. Si todas las extensiones
- * tienen tipo conocido se filtra por tipo; si alguna no (`.pbdeck`, `.ttf`,
- * `.otf`), el fichero puede venir de cualquier proveedor con cualquier tipo y
- * filtrar lo escondería: se deja elegir entre todos.
+ * The filters of a picker for opening, on Android. If all extensions have a known type,
+ * filter by type; if any does not (`.pbdeck`, `.ttf`, `.otf`), the file may come from any
+ * provider with any type and filtering would hide it: everything is selectable.
  */
 export function mobileOpenFilters(filters: DialogFilter[] | undefined): DialogFilter[] {
 	const all = (filters ?? []).flatMap((f) => f.extensions.map((e) => e.toLowerCase()));
@@ -68,9 +67,9 @@ export function mobileOpenFilters(filters: DialogFilter[] | undefined): DialogFi
 }
 
 /**
- * El filtro de un selector para guardar, en Android: un solo tipo (el del
- * primer formato) y, si no lo conoce, el binario genérico, con el que Android
- * respeta el nombre tal cual (sin pegarle una extensión).
+ * The filter of a picker for saving, on Android: a single type (the first format's) and, if
+ * it does not know it, the generic binary, with which Android keeps the name as is (without
+ * appending an extension).
  */
 export function mobileSaveFilters(filters: DialogFilter[] | undefined): DialogFilter[] {
 	const f = filters?.[0];
@@ -79,9 +78,9 @@ export function mobileSaveFilters(filters: DialogFilter[] | undefined): DialogFi
 	return [{ name: f?.name ?? "", extensions: [mime] }];
 }
 
-// ── Los diálogos ─────────────────────────────────────────────────────────
+// ── The dialogs ──────────────────────────────────────────────────────────
 
-/** Abrir uno o varios ficheros (o una carpeta) para importar. */
+/** Open one or several files (or a folder) to import. */
 export async function openForImport(
 	options: Omit<OpenDialogOptions, "defaultPath">,
 ): Promise<string[] | null> {
@@ -97,7 +96,7 @@ export async function openForImport(
 	return paths;
 }
 
-/** Elegir dónde exportar; `nombre` es el fichero propuesto. */
+/** Choose where to export; `nombre` is the proposed file. */
 export async function saveForExport(
 	options: Omit<SaveDialogOptions, "defaultPath">,
 	name: string,
@@ -115,9 +114,8 @@ export async function saveForExport(
 }
 
 /**
- * Elegir la carpeta donde exportar (imágenes sueltas); recuerda la carpeta.
- * No existe en Android (`FolderPickerNotImplemented`): ahí se exporta un ZIP
- * con `guardarParaExportar`.
+ * Choose the folder to export to (loose images); remembers the folder. It does not exist on
+ * Android (`FolderPickerNotImplemented`): there a ZIP is exported with `saveForExport`.
  */
 export async function chooseExportFolder(): Promise<string | null> {
 	if (await isMobile()) throw { code: "Unsupported", params: { detalle: "carpeta" } };
@@ -133,10 +131,9 @@ export async function chooseExportFolder(): Promise<string | null> {
 }
 
 /**
- * Dónde exportar un montón de imágenes con sus carpetas por idioma
- * (`es/`, `en/`…): en escritorio, una carpeta; en Android, que no tiene
- * selector de carpetas, un ZIP con esas mismas carpetas. Lo que devuelve va
- * tal cual a `design_export_png`.
+ * Where to export a batch of images with their per-language folders (`es/`, `en/`…): on
+ * desktop, a folder; on Android, which has no folder picker, a ZIP with those same folders.
+ * What it returns goes as is to `design_export_png`.
  */
 export async function chooseImagesDestination(zip: {
 	titulo: string;

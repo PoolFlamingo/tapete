@@ -3,11 +3,10 @@ import { DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
- * Un panel que sube desde abajo (o entra por la derecha, en tableta) para
- * menús y paneles en móvil. Es un `DialogContent` con otra colocación, así que
- * se usa dentro de un `Dialog` y hereda todo: foco, `Esc`, el botón «atrás» de
- * Android (cierra la capa de arriba, `lib/atras.ts`) y la pregunta de salir
- * si hay algo escrito.
+ * A panel that slides up from the bottom (or comes in from the right, on tablet) for menus
+ * and panels on a phone. It is a `DialogContent` with a different placement, so it is used
+ * inside a `Dialog` and inherits everything: focus, `Esc`, Android's “back” button (closes
+ * the top layer, `lib/back.ts`) and the question on leaving if something has been typed.
  */
 export function Sheet({
 	lado: side = "abajo",

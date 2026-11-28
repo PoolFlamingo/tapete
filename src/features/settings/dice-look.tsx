@@ -15,7 +15,7 @@ import { LiveRoll } from "@/features/table/dice/en-vivo";
 import type { DiceRoll } from "@/features/table/dice/queue";
 import { openForImport } from "@/lib/dialogs";
 
-/** Una tirada de muestra: un d20 en 20, un d6 en 6 y una moneda de cara. */
+/** A sample roll: a d20 on 20, a d6 on 6 and a coin on heads. */
 function sampleRoll(seed: number): DiceRoll {
 	return {
 		id: seed,
@@ -31,10 +31,10 @@ function sampleRoll(seed: number): DiceRoll {
 }
 
 /**
- * **Ajustes > Mesa > Dados y monedas**: el aspecto de tus dados y tu moneda
- * (`mesa/dados.rs`) con una muestra que se tira con «Probar» como en la mesa
- * (`TiradaEnVivo`: 3D con física y sombras, o el nivel de Ajustes), y el
- * sonido. Los colores se guardan al soltar (un momento después de cambiar).
+ * **Settings > Table > Dice and coins**: the look of your dice and your coin (`table/dice.rs`) with
+ * a sample that is rolled with “Try” as at the table (`LiveRoll`: 3D with physics and shadows, or
+ * the level from Settings), and the sound. The colors are saved on release (a moment after
+ * changing).
  */
 export function DiceSettings() {
 	const { t, mensaje: message } = useLang();
@@ -44,7 +44,7 @@ export function DiceSettings() {
 	const [playSound, setPlaySound] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const wait = useRef<number | undefined>(undefined);
-	// «Del color del jugador» es el color de la app: el mismo que llevan tus dados en la mesa.
+	// “The player's color” is the app color: the same one your dice have at the table.
 	const appColor = useAppColor();
 
 	useEffect(() => {
@@ -104,7 +104,7 @@ export function DiceSettings() {
 				{t("Dice and coins")}
 			</h4>
 			<div className="relative h-52 overflow-hidden rounded-xl border bg-muted/30">
-				{/* Como en la mesa: 3D con física y sombras (o el nivel de Ajustes). */}
+				{/* As at the table: 3D with physics and shadows (or the level from Settings). */}
 				<LiveRoll tirada={roll} estilo={style} sonido={playSound} className="absolute inset-0" />
 				<Button
 					size="sm"

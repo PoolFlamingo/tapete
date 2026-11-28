@@ -40,9 +40,8 @@ import { TypesTab } from "./types";
 type Tab = "resumen" | "mana" | "tipos" | "funciones" | "probabilidades" | "precios" | "legalidad";
 
 /**
- * Estadísticas del deck: las calcula Rust con los datos de Scryfall (de la
- * caché; pide los que falten y refresca precios de más de un día). Aquí solo
- * se pintan, repartidas en pestañas.
+ * Deck statistics: Rust computes them with the Scryfall data (from the cache; it requests what is
+ * missing and refreshes prices older than a day). Here they are only painted, split into tabs.
  */
 export function StatsDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "estadisticas");
@@ -57,7 +56,7 @@ function Content() {
 	const { t, mensaje: message } = useLang();
 	const cards = useDeck((s) => s.deck?.cards);
 	const deckId = useDeck((s) => s.deck?.id ?? null);
-	// El formato elegido a mano se guarda con el deck (como en la biblioteca).
+	// The format chosen by hand is saved with the deck (as in the library).
 	const [kind, setKindState] = useState<DeckKind | null>(null);
 	useEffect(() => {
 		if (!deckId) return;
@@ -76,12 +75,12 @@ function Content() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<unknown>(null);
 	const [tab, setTab] = useState<Tab>("resumen");
-	// En móvil las pestañas son una lista que entra en cada sección (`null` = la lista).
+	// On mobile the tabs are a list that goes into each section (`null` = the list).
 	const { tamano: size, horizontal } = useFormFactor();
 	const mobile = size === "movil";
 	const [entered, setEntered] = useState<Tab | null>(null);
 	const inSection = mobile && entered !== null;
-	// De lado, la barra de la sección comparte fila con el selector: cada fila cuenta.
+	// In landscape, the section bar shares a row with the selector: every row counts.
 	const inlineSection = inSection && horizontal;
 	const [currency, setCurrency] = useState<Currency>("eur");
 	const [attempt, setAttempt] = useState(0);

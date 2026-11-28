@@ -30,7 +30,7 @@ function makeDeck(id = "d1"): Deck {
 
 const plan = (n: number) => ({ pages: n }) as never;
 
-describe("plan de páginas", () => {
+describe("page plan", () => {
 	let stop: () => void;
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -43,7 +43,7 @@ describe("plan de páginas", () => {
 		vi.useRealTimers();
 	});
 
-	it("al arrancar pide el plan enseguida", async () => {
+	it("on start it requests the plan right away", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -54,7 +54,7 @@ describe("plan de páginas", () => {
 		expect(usePlan.getState().deDeck).toBe(pending[0].deck);
 	});
 
-	it("sin deck, deja el plan vacío y no pide nada", async () => {
+	it("without a deck, leaves the plan empty and requests nothing", async () => {
 		usePlan.setState({ plan: plan(9) });
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -62,7 +62,7 @@ describe("plan de páginas", () => {
 		expect(usePlan.getState().plan).toBeNull();
 	});
 
-	it("muchos cambios seguidos piden una sola vez, 100 ms después del último", async () => {
+	it("many changes in a row request only once, 100 ms after the last", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -77,7 +77,7 @@ describe("plan de páginas", () => {
 		expect(pending[0].deck.cards).toHaveLength(5);
 	});
 
-	it("un deck distinto se pide sin esperar", async () => {
+	it("a different deck is requested without waiting", async () => {
 		useDeck.getState().cargar(makeDeck("a"));
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -88,7 +88,7 @@ describe("plan de páginas", () => {
 		expect(pending[0].deck.id).toBe("b");
 	});
 
-	it("cambiar solo el nombre no recalcula", async () => {
+	it("changing only the name does not recalculate", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -98,7 +98,7 @@ describe("plan de páginas", () => {
 		expect(pending).toHaveLength(0);
 	});
 
-	it("si las respuestas llegan desordenadas gana la última petición", async () => {
+	it("if responses arrive out of order the last request wins", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -110,7 +110,7 @@ describe("plan de páginas", () => {
 		pending[0].resolver(plan(1));
 		await vi.advanceTimersByTimeAsync(0);
 		expect(usePlan.getState().plan).toEqual(plan(2));
-		// Un error viejo tampoco pisa el plan bueno.
+		// An old error does not overwrite the good plan either.
 		useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
 		await vi.advanceTimersByTimeAsync(100);
 		useDeck.getState().setCartas((c) => [...c, ...emptySlots(1)]);
@@ -122,7 +122,7 @@ describe("plan de páginas", () => {
 		expect(usePlan.getState().error).toBeNull();
 	});
 
-	it("un error deja el último plan bueno y guarda el error", async () => {
+	it("an error keeps the last good plan and stores the error", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);
@@ -136,7 +136,7 @@ describe("plan de páginas", () => {
 		expect(usePlan.getState().error).toEqual({ code: "Internal", params: {} });
 	});
 
-	it("parar cancela lo programado y deja de escuchar", async () => {
+	it("stopping cancels what is scheduled and stops listening", async () => {
 		useDeck.getState().cargar(makeDeck());
 		stop = startPlan(100);
 		await vi.advanceTimersByTimeAsync(0);

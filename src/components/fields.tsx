@@ -16,12 +16,11 @@ import { WithHelp } from "@/components/with-help";
 import { cn } from "@/lib/utils";
 
 /**
- * Los controles pequeños de los paneles (ajustes de exportación, opciones de
- * la lista): una fila con su etiqueta a la izquierda y el control a la
- * derecha, en la densidad de la casa (`text-xs`, `gap-2.5`).
+ * The small controls of the panels (export settings, list options): a row with its label on
+ * the left and the control on the right, in the house density (`text-xs`, `gap-2.5`).
  */
 
-/** Una sección plegable; recuerda si estaba abierta. */
+/** A collapsible section; it remembers whether it was open. */
 export function FieldSection({
 	id,
 	titulo: title,
@@ -37,8 +36,8 @@ export function FieldSection({
 	children: ReactNode;
 	abiertaAlPrincipio?: boolean;
 	extra?: ReactNode;
-	/** Siempre abierta y sin botón de plegar (ya está dentro de su propia
-	 *  pantalla: la sección de Ajustes en móvil). */
+	/** Always open and without a collapse button (it is already inside its own screen: the
+	 *  Settings section on a phone). */
 	fija?: boolean;
 }) {
 	const key = `proxybuilder.seccion.${id}`;
@@ -55,7 +54,7 @@ export function FieldSection({
 		try {
 			localStorage.setItem(key, isOpen ? "0" : "1");
 		} catch {
-			/* sin almacenamiento */
+			/* no storage */
 		}
 	};
 	return (
@@ -89,11 +88,10 @@ export function FieldSection({
 }
 
 /**
- * Una etiqueta con su control a la derecha. `ayuda` va en un tooltip (en
- * táctil, en el «ⓘ» de al lado: `ConAyuda`). `apilarEnMovil`: en el móvil la
- * etiqueta va encima del control (en 411 px no caben los dos en una línea).
- * Con el dedo, en todas, la etiqueta larga baja de línea en vez de cortarse
- * con «…». En escritorio no cambia nada.
+ * A label with its control on the right. `ayuda` goes in a tooltip (on touch, in the “ⓘ”
+ * next to it: `WithHelp`). `apilarEnMovil`: on a phone the label goes above the control (at
+ * 411 px the two do not fit on one line). With a finger, in all of them, a long label wraps
+ * instead of being cut off with “…”. Nothing changes on desktop.
  */
 export function Row({
 	etiqueta: label,
@@ -142,8 +140,8 @@ export function Row({
 }
 
 /**
- * Un número con sufijo («mm», «%»). Se escribe libre y se confirma al salir
- * o con Enter; lo que no es número o se sale del rango vuelve a lo que había.
+ * A number with a suffix (“mm”, “%”). It is typed freely and committed on blur or with
+ * Enter; anything that is not a number or is out of range reverts to what was there.
  */
 export function NumberField({
 	valor: value,
@@ -166,7 +164,7 @@ export function NumberField({
 	sufijo?: string;
 	ancho?: string;
 	id?: string;
-	/** Dejarlo vacío vale `null` (p. ej. «Partir cada N hojas»). */
+	/** Leaving it empty means `null` (e.g. “Split every N sheets”). */
 	vacioEsNulo?: boolean;
 	placeholder?: string;
 	ariaLabel?: string;
@@ -210,7 +208,7 @@ export function NumberField({
 					}
 				}}
 				className={cn("h-7 px-2 text-right font-mono text-xs", width)}
-				// Hueco para el sufijo, a la medida de su texto.
+				// Room for the suffix, sized to its text.
 				style={suffix ? { paddingRight: `${1 + suffix.length * 0.45}rem` } : undefined}
 			/>
 			{suffix && (
@@ -284,7 +282,7 @@ export function SelectField<V extends string>({
 	);
 }
 
-/** Un deslizador con su número al lado. */
+/** A slider with its number beside it. */
 export function SliderRow({
 	etiqueta: label,
 	valor: value,
@@ -298,7 +296,7 @@ export function SliderRow({
 	etiqueta: string;
 	valor: number;
 	onChange: (v: number) => void;
-	/** Al soltar el deslizador (para lo caro: pedir un render). */
+	/** When the slider is released (for the expensive stuff: requesting a render). */
 	onSoltar?: (v: number) => void;
 	min: number;
 	max: number;

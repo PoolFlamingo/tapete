@@ -3,11 +3,9 @@ import { useTable } from "@/stores/table-store";
 import { useUi, type View } from "@/stores/ui-store";
 
 /**
- * **La mesa a pantalla completa en el móvil.** Con una partida abierta en la
- * pestaña «Jugar», el shell esconde la barra de arriba y la de pestañas de
- * abajo: la mesa ocupa toda la pantalla (en horizontal). `MesaScreen` y la
- * barra de la mesa leen esto para saber que tienen que enseñar su propio
- * botón de salir.
+ * **The table in full screen on mobile.** With a game open on the “Play” tab, the shell hides the
+ * top bar and the bottom tab bar: the table takes the whole screen (in landscape). `TableScreen`
+ * and the table bar read this to know they have to show their own exit button.
  */
 export function useTableFullscreen(): boolean {
 	const { tamano: size } = useFormFactor();
@@ -19,7 +17,7 @@ export function useTableFullscreen(): boolean {
 let previous: View = "deck";
 let isBound = false;
 
-/** Apunta la pantalla en la que se estaba antes de entrar en «Jugar». */
+/** Notes down the screen you were on before entering “Play”. */
 function rememberPrevious() {
 	if (isBound) return;
 	isBound = true;
@@ -30,9 +28,8 @@ function rememberPrevious() {
 rememberPrevious();
 
 /**
- * Sale de la pestaña «Jugar» a la pantalla de la que se vino (Deck si no
- * se sabe). La partida **sigue abierta y guardada**: es como cambiar de
- * pestaña; para cerrarla está el botón de la barra de la mesa.
+ * Leaves the “Play” tab for the screen you came from (Deck if unknown). The game **stays open and
+ * saved**: it is like switching tabs; to close it there is the button on the table bar.
  */
 export function leaveTable() {
 	useUi.getState().setVista(previous === "mesa" ? "deck" : previous);

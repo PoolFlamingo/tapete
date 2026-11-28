@@ -9,10 +9,10 @@ import { Progress } from "@/components/ui/progress";
 import { call, on } from "@/lib/ipc";
 
 /**
- * **Nombres en otros idiomas** (descarga opcional): el índice de MTGJSON con
- * el nombre impreso de cada carta en cada idioma, para encontrar sin red las
- * cartas escritas en español (u otro idioma) que Scryfall no tiene impresas
- * así. Sin él se pregunta en línea a magicthegathering.io, que es lento.
+ * **Names in other languages** (optional download): the MTGJSON index with the printed name of each
+ * card in each language, to find offline the cards written in Spanish (or another language) that
+ * Scryfall does not have printed that way. Without it, magicthegathering.io is queried online,
+ * which is slow.
  */
 export function LanguageNames() {
 	const { t, mensaje: message } = useLang();

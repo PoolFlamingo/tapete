@@ -10,7 +10,7 @@ import { type DiceLevel, useUi } from "@/stores/ui-store";
 import { DiceSettings } from "./dice-look";
 import { NetIdentity } from "./net-identity";
 
-/** El nombre de cada nivel del efecto 3D (cadenas fuente para `t()`). */
+/** The name of each level of the 3D effect (source strings for `t()`). */
 const NAMES_3D: Record<Intensity3d, string> = {
 	suave: markForTranslation("Soft"),
 	media: markForTranslation("Medium##average"),
@@ -19,17 +19,16 @@ const NAMES_3D: Record<Intensity3d, string> = {
 };
 
 /**
- * **Ajustes > Mesa** (`capturas/pablo/19.jpg`): jugar, tablero, dados y
- * monedas (aspecto, `aspecto-dados.tsx`), sonidos (cada tipo con su interruptor
- * y un volumen) y rendimiento.
+ * **Settings > Table** (`capturas/pablo/19.jpg`): playing, board, dice and coins (look,
+ * `dice-look.tsx`), sounds (each kind with its switch, plus a volume) and performance.
  */
 export function TableSettings({
 	fija: fixed = false,
 	enPartida: inGame = false,
 }: {
 	fija?: boolean;
-	/** Dentro de la partida (`mesa/dialogos/ajustes.tsx`): sin la identidad de
-	 *  red, que no se puede cambiar con una partida abierta. */
+	/** Inside the game (`table/dialogs/settings.tsx`): without the network identity, which cannot
+	 *  be changed with a game open. */
 	enPartida?: boolean;
 }) {
 	const { t } = useLang();
@@ -61,7 +60,7 @@ export function TableSettings({
 				valor={m.movimientoEnVivo}
 				onChange={(v) => set({ movimientoEnVivo: v })}
 			/>
-			{/* Un ajuste por formato: en el móvil, de fábrica encendido; en escritorio, apagado. */}
+			{/* One setting per form factor: on mobile, on by default; on desktop, off. */}
 			<SwitchRow
 				etiqueta={mobile ? t("Follow the active player") : t("Follow the player whose turn it is")}
 				valor={mobile ? m.seguirTurnoLocal : m.seguirTurnoEscritorio}

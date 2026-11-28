@@ -2,26 +2,26 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Cómo va un encuentro.
+ * How a match is going.
  */
 export type MatchState = { alMejorDe: number, 
 /**
- * Partidas ganadas por cada jugador, por asiento.
+ * Games won by each player, by seat.
  */
 marcador: Array<number>, 
 /**
- * Partidas terminadas, con la de ahora si ya acabó.
+ * Games finished, with the current one if it is already over.
  */
 jugadas: number, 
 /**
- * Cuántas hacen falta para ganarlo.
+ * How many are needed to win it.
  */
 necesarias: number, 
 /**
- * El encuentro está decidido (o no quedan partidas).
+ * The match is decided (or there are no games left).
  */
 terminado: boolean, 
 /**
- * Quién lo ha ganado (varios en equipos; vacío = sin ganador).
+ * Who has won it (several in teams; empty = no winner).
  */
 ganadores: Array<PlayerId>, };

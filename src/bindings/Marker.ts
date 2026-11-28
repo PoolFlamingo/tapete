@@ -4,10 +4,10 @@ import type { Pos } from "./Pos";
 import type { Size } from "./Size";
 
 /**
- * Un «Place marker»: una bolita de color en un punto del campo.
+ * A "Place marker": a colored marker at a point on the battlefield.
  */
 export type Marker = { id: number, campoDe: PlayerId, pos: Pos, 
 /**
- * Uno de 16 colores.
+ * One of 16 colors.
  */
 color: number, tamano: Size, };

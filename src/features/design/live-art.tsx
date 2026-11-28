@@ -5,13 +5,12 @@ import { cn } from "@/lib/utils";
 import { artGeometry, CARD_MM, coversHole, isSideways, unrotatedHole } from "./framing";
 
 /**
- * La carta montada en la pantalla mientras se mueve la ilustración: fondo
- * negro, la ilustración en su hueco (movida con CSS, al instante) y encima
- * la carta sin ilustración que pinta Rust una sola vez (`design_overlay`).
- * Siempre montada cuando hay capa, para que las dos imágenes estén cargadas
- * antes de hacer falta; `visible` decide si se ve. En las piezas giradas
- * (la mitad de abajo de una Secuela, las partidas) la ilustración va en una
- * caja sin girar, del tamaño del hueco tumbado, que se gira entera.
+ * The card assembled on screen while the art is being moved: black background, the art in its slot
+ * (moved with CSS, instantly) and on top the card without art, which Rust paints only once
+ * (`design_overlay`). Always mounted when there is a layer, so that both images are loaded before
+ * they are needed; `visible` decides whether it shows. On rotated pieces (the bottom half of an
+ * Aftermath card, split cards) the art goes in an unrotated box, the size of the sideways slot,
+ * which is rotated as a whole.
  */
 export function LiveArt({
 	capa: layer,
@@ -26,10 +25,10 @@ export function LiveArt({
 	urlArte: string;
 	framing: ArtFraming;
 	visible: boolean;
-	/** Las dos imágenes cargadas (o ya no). */
+	/** Both images loaded (or no longer). */
 	onLista: (list: boolean) => void;
 }) {
-	// Medida natural de la ilustración y qué URL está cargada de cada una.
+	// Natural size of the art and which URL is loaded for each one.
 	const [art, setArt] = useState<{ url: string; w: number; h: number } | null>(null);
 	const [loadedLayer, setLoadedLayer] = useState<string | null>(null);
 	const list = art?.url === artUrl && loadedLayer === layerUrl;
@@ -37,13 +36,12 @@ export function LiveArt({
 
 	const [x, y, w, h] = layer.arte;
 	const angle = layer.giro ?? 0;
-	// Girada, la extensión del difuminado no va hacia abajo (Rust no la da).
+	// Rotated, the fade extension does not go downwards (Rust does not give it).
 	const extension = angle ? 0 : layer.extension;
-	// El hueco en milímetros de la carta de 63 × 88 (la proporción es lo que
-	// cuenta), tal como lo ve la ilustración.
+	// The slot in millimeters of the 63 × 88 card (the ratio is what counts), as the art sees it.
 	const sin = unrotatedHole(layer.arte, angle);
 	const g = art ? artGeometry(framing, art.w, art.h, sin.w, sin.h) : null;
-	// La caja sin girar, en % del hueco, centrada en él.
+	// The unrotated box, in % of the slot, centered on it.
 	const bounds = isSideways(angle)
 		? {
 				w: ((h * CARD_MM.h) / (w * CARD_MM.w)) * 100,
@@ -59,8 +57,8 @@ export function LiveArt({
 			)}
 			style={{ borderRadius: `${layer.radio[0] * 100}% / ${layer.radio[1] * 100}%` }}
 		>
-			{/* El recorte llega hasta el final de la extensión del difuminado;
-			    dentro, el hueco de siempre (la cuenta del encuadre es la suya). */}
+			{/* The crop reaches the end of the fade extension; inside, the usual slot (the framing
+			    calculation is its own). */}
 			<div
 				className="absolute overflow-hidden"
 				style={{
@@ -70,9 +68,9 @@ export function LiveArt({
 					height: `${(h + extension) * 100}%`,
 				}}
 			>
-				{/* Si la imagen no cubre el hueco (zoom por debajo de 1), lo que
-				    falta, del color de su borde (Rust alarga los bordes y los
-				    desenfoca; mientras se mueve, basta con su color). */}
+				{/* If the image does not cover the slot (zoom below 1), what is missing gets the color
+				    of its edge (Rust stretches and blurs the edges; while it moves, their color is
+				    enough). */}
 				{!coversHole(framing) && (
 					<div
 						className="absolute inset-0"

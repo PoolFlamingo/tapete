@@ -40,7 +40,7 @@ const player = (id: number, name: string) => ({
 	equipo: null,
 });
 
-describe("la barra de asientos del móvil", () => {
+describe("the mobile seat bar", () => {
 	let root: Root;
 	let stage: HTMLDivElement;
 
@@ -48,7 +48,7 @@ describe("la barra de asientos del móvil", () => {
 	const buttons = () => [...stage.querySelectorAll("button")];
 	const row = (name: string) => {
 		const b = buttons().find((x) => x.textContent?.includes(name));
-		if (!b) throw new Error(`no está ${name}`);
+		if (!b) throw new Error(`${name} is missing`);
 		return b;
 	};
 	const press = (b: Element) =>
@@ -57,7 +57,7 @@ describe("la barra de asientos del móvil", () => {
 		});
 
 	beforeEach(() => {
-		// Sin animaciones, plegar quita la barra al momento (la salida animada tiene su test).
+		// Without animations, folding removes the bar at once (the animated exit has its own test).
 		useUi.getState().setMesa({ reducirAnimaciones: true });
 		perform.mockClear();
 		viewPlayer.mockClear();
@@ -80,14 +80,14 @@ describe("la barra de asientos del móvil", () => {
 		stage.remove();
 	});
 
-	it("sin flecha en marcha, tocar a un jugador enseña su tablero", () => {
+	it("with no arrow in progress, tapping a player shows their board", () => {
 		paint();
 		press(row("Bea"));
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
 	});
 
-	it("con una flecha en marcha, tocar a un jugador lo marca como objetivo", () => {
+	it("with an arrow in progress, tapping a player marks them as the target", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
 		press(row("Bea"));
@@ -101,20 +101,20 @@ describe("la barra de asientos del móvil", () => {
 		expect(useScreen.getState().modo).toBeNull();
 	});
 
-	it("el ojo enseña su tablero sin terminar la flecha, para apuntar a una de sus cartas", () => {
+	it("the eye shows their board without finishing the arrow, to aim at one of their cards", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
 		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
-		if (!eye) throw new Error("no está el ojo");
+		if (!eye) throw new Error("the eye is missing");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
 		expect(useScreen.getState().modo).not.toBeNull();
-		// El tablero que ya se ve no lo necesita.
+		// The board already being shown does not need it.
 		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
-	it("adjuntar solo admite cartas: tocar sigue cambiando de tablero", () => {
+	it("attaching only accepts cards: tapping still switches boards", () => {
 		useScreen.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
 		paint();
 		press(row("Bea"));
@@ -122,15 +122,15 @@ describe("la barra de asientos del móvil", () => {
 		expect(useScreen.getState().modo).not.toBeNull();
 	});
 
-	it("al plegarla, la barra sale animada y después queda solo el botón", () => {
+	it("when folded, the bar leaves with an animation and afterwards only the button remains", () => {
 		vi.useFakeTimers();
 		try {
 			useUi.getState().setMesa({ reducirAnimaciones: false });
 			paint();
 			const collapse = stage.querySelector('[aria-label="Fold the player bar"]');
-			if (!collapse) throw new Error("no está el botón de plegar");
+			if (!collapse) throw new Error("the fold button is missing");
 			press(collapse);
-			// Mientras sale siguen los dos: la barra encogiéndose y el botón creciendo.
+			// While it leaves both are there: the bar shrinking and the button growing.
 			expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(true);
 			expect(stage.querySelector('[aria-label="Show the players"]')).not.toBeNull();
 			act(() => vi.advanceTimersByTime(200));
@@ -143,21 +143,21 @@ describe("la barra de asientos del móvil", () => {
 		}
 	});
 
-	it("plegada, se abre sola al empezar una flecha", () => {
+	it("folded, it opens by itself when an arrow starts", () => {
 		paint();
 		const collapse = stage.querySelector('[aria-label="Fold the player bar"]');
-		if (!collapse) throw new Error("no está el botón de plegar");
+		if (!collapse) throw new Error("the fold button is missing");
 		press(collapse);
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
 		act(() => useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" }));
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(true);
-		// Al terminar vuelve a como estaba.
+		// When it ends it goes back to how it was.
 		act(() => useScreen.getState().setModo(null));
 		expect(buttons().some((b) => b.textContent?.includes("Bea"))).toBe(false);
 		press(stage.querySelector('[aria-label="Show the players"]') as Element);
 	});
 
-	it("enseña cuántos ataques tiene cada jugador", () => {
+	it("shows how many attacks each player has", () => {
 		useTable.setState({
 			general: {
 				flechas: [

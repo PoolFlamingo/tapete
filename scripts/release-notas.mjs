@@ -1,17 +1,17 @@
-// Lo que no necesita ni git ni gh de `release.mjs`: leer las opciones y
-// preparar el texto del release. Aparte para poder probarlo (vitest).
+// What `release.mjs` does without git or gh: reading the options and preparing the release text.
+// Kept apart so that it can be tested (vitest).
 
-/** El texto que el workflow `release.yml` pone siempre; va al final de las notas. */
+/** The text the `release.yml` workflow always puts; it goes at the end of the notes. */
 export const TEXTO_FIJO =
 	"Instaladores de Tapete (https://tapete.zodhub.app). Sin firma de código: ver el README.";
 
 export const USO =
-	"Uso: pnpm release <patch|minor|major|X.Y.Z> [--dry] [--publicar]\n" +
-	'                  [--notas "texto" | --notas-fichero RUTA | --sin-notas]';
+	"Usage: pnpm release <patch|minor|major|X.Y.Z> [--dry] [--publicar]\n" +
+	'                    [--notas "text" | --notas-fichero PATH | --sin-notas]';
 
 export class ErrorDeUso extends Error {}
 
-/** Las opciones de la línea de órdenes. Las que llevan valor lo toman del siguiente argumento. */
+/** The command line options. Those that carry a value take it from the next argument. */
 export function leerArgs(argv) {
 	const r = {
 		tipo: undefined,
@@ -22,128 +22,120 @@ export function leerArgs(argv) {
 		sinNotas: false,
 	};
 	for (let i = 0; i < argv.length; i++) {
-		const a = argv[i];
-		const valor = () => {
+		const arg = argv[i];
+		const value = () => {
 			const v = argv[++i];
-			if (v === undefined || v.startsWith("--")) throw new ErrorDeUso(`Falta el valor de ${a}.`);
+			if (v === undefined || v.startsWith("--")) throw new ErrorDeUso(`Missing value for ${arg}.`);
 			return v;
 		};
-		if (a === "--dry") r.dry = true;
-		else if (a === "--publicar") r.publicarYa = true;
-		else if (a === "--sin-notas") r.sinNotas = true;
-		else if (a === "--notas") r.notas = valor();
-		else if (a === "--notas-fichero") r.notasFichero = valor();
-		else if (a.startsWith("--")) throw new ErrorDeUso(`No conozco la opción ${a}.`);
-		else if (r.tipo === undefined) r.tipo = a;
-		else throw new ErrorDeUso(`Sobra «${a}».`);
+		if (arg === "--dry") r.dry = true;
+		else if (arg === "--publicar") r.publicarYa = true;
+		else if (arg === "--sin-notas") r.sinNotas = true;
+		else if (arg === "--notas") r.notas = value();
+		else if (arg === "--notas-fichero") r.notasFichero = value();
+		else if (arg.startsWith("--")) throw new ErrorDeUso(`Unknown option ${arg}.`);
+		else if (r.tipo === undefined) r.tipo = arg;
+		else throw new ErrorDeUso(`Unexpected "${arg}".`);
 	}
-	const fuentes = [r.notas !== undefined, r.notasFichero !== undefined, r.sinNotas];
-	if (fuentes.filter(Boolean).length > 1) {
-		throw new ErrorDeUso("Elige solo una: --notas, --notas-fichero o --sin-notas.");
+	const sources = [r.notas !== undefined, r.notasFichero !== undefined, r.sinNotas];
+	if (sources.filter(Boolean).length > 1) {
+		throw new ErrorDeUso("Choose only one: --notas, --notas-fichero or --sin-notas.");
 	}
 	return r;
 }
 
-/** Quita los comentarios `<!-- … -->` (los de la plantilla) y los espacios de los extremos. */
-export function limpiarNotas(texto) {
-	return texto
+/** Removes the `<!-- … -->` comments (the template ones) and the surrounding whitespace. */
+export function limpiarNotas(text) {
+	return text
 		.replace(/<!--[\s\S]*?-->/g, "")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
 }
 
-/** Lo que se abre en el editor cuando no se pasan las notas. */
+/** What is opened in the editor when the notes are not passed. */
 export function plantilla(version, commits) {
-	const lista = commits.length
+	const list = commits.length
 		? commits.map((c) => `  ${c}`).join("\n")
-		: "  (ninguno desde la última etiqueta)";
+		: "  (none since the last tag)";
 	return [
-		`<!-- Notas del release v${version}. Escribe debajo, en Markdown.`,
-		"     Las líneas entre estos comentarios no salen. Guarda y cierra para seguir;",
-		"     si lo dejas vacío, se corta sin tocar nada.",
+		`<!-- Release notes for v${version}. Write below, in Markdown.`,
+		"     The lines between these comments are left out. Save and close to continue;",
+		"     if you leave it empty, it stops without touching anything.",
 		"",
-		"     Commits desde la última versión:",
-		lista,
+		"     Commits since the last version:",
+		list,
 		"-->",
 		"",
 		"",
 	].join("\n");
 }
 
-/** Las notas que se ponen en el release: las escritas y, debajo, el texto fijo. */
-export function componer(notas) {
-	const limpias = limpiarNotas(notas);
-	return limpias ? `${limpias}\n\n${TEXTO_FIJO}\n` : `${TEXTO_FIJO}\n`;
+/** The notes that go in the release: the written ones and, below, the fixed text. */
+export function componer(notes) {
+	const clean = limpiarNotas(notes);
+	return clean ? `${clean}\n\n${TEXTO_FIJO}\n` : `${TEXTO_FIJO}\n`;
 }
 
 /**
- * El `latest.json` del actualizador con las notas de verdad: el workflow le
- * pone el texto fijo, que en la app no dice nada. Sin notas, vacío. Falla si
- * no es el `latest.json` de la versión esperada.
+ * The updater's `latest.json` with the real notes: the workflow puts the fixed text in it, which
+ * says nothing inside the app. Without notes, empty. Fails if it is not the `latest.json` of the
+ * expected version.
  */
-export function notasDelActualizador(json, version, notas) {
-	const datos = JSON.parse(json);
-	if (datos.version !== version || typeof datos.platforms !== "object" || !datos.platforms) {
-		throw new Error(`latest.json no es el de la ${version}.`);
+export function notasDelActualizador(json, version, notes) {
+	const data = JSON.parse(json);
+	if (data.version !== version || typeof data.platforms !== "object" || !data.platforms) {
+		throw new Error(`latest.json is not the one for ${version}.`);
 	}
-	datos.notes = notas === null ? "" : limpiarNotas(notas);
-	return `${JSON.stringify(datos, null, 2)}\n`;
+	data.notes = notes === null ? "" : limpiarNotas(notes);
+	return `${JSON.stringify(data, null, 2)}\n`;
 }
 
-/** El APK de Android que sube el trabajo `android` de `release.yml` (solo arm64). */
+/** The Android APK that the `android` job of `release.yml` uploads (arm64 only). */
 export function nombreApk(version) {
 	return `Tapete_${version}_android-arm64.apk`;
 }
 
-/** La clave de `latest.json` para el APK: `android-<arquitectura>` (`.target(…)` de `actualizar.rs`). */
+/** The `latest.json` key for the APK: `android-<architecture>` (`.target(…)` in `updater.rs`). */
 export const OBJETIVO_ANDROID = "android-aarch64";
 
 /**
- * Añade al `latest.json` del actualizador la entrada del APK de Android
- * (`android-aarch64`) con su URL y la firma del actualizador (el contenido de
- * su `.sig`). El trabajo `android` del workflow no toca `latest.json` (los de
- * escritorio lo reescriben en paralelo): lo hace este script al final. Lo que
- * ya hay (escritorio, notas, fecha) no se toca. Falla si no es el
- * `latest.json` de la versión esperada o si la firma está vacía.
+ * Adds the Android APK entry (`android-aarch64`) to the updater's `latest.json`, with its URL and
+ * the updater signature (the content of its `.sig`). The workflow's `android` job does not touch
+ * `latest.json` (the desktop ones rewrite it in parallel): this script does it at the end. What is
+ * already there (desktop, notes, date) is left alone. Fails if it is not the `latest.json` of the
+ * expected version or if the signature is empty.
  */
-export function conAndroid(json, version, repo, firma) {
-	const datos = JSON.parse(json);
-	if (datos.version !== version || typeof datos.platforms !== "object" || !datos.platforms) {
-		throw new Error(`latest.json no es el de la ${version}.`);
+export function conAndroid(json, version, repo, signatureText) {
+	const data = JSON.parse(json);
+	if (data.version !== version || typeof data.platforms !== "object" || !data.platforms) {
+		throw new Error(`latest.json is not the one for ${version}.`);
 	}
-	const signature = String(firma ?? "").trim();
+	const signature = String(signatureText ?? "").trim();
 	if (!/^[A-Za-z0-9+/=]{16,}$/.test(signature)) {
-		throw new Error(`La firma del APK (${nombreApk(version)}.sig) está vacía o no es base64.`);
+		throw new Error(`The APK signature (${nombreApk(version)}.sig) is empty or is not base64.`);
 	}
-	datos.platforms[OBJETIVO_ANDROID] = {
+	data.platforms[OBJETIVO_ANDROID] = {
 		signature,
 		url: `https://github.com/${repo}/releases/download/v${version}/${nombreApk(version)}`,
 	};
-	return `${JSON.stringify(datos, null, 2)}\n`;
+	return `${JSON.stringify(data, null, 2)}\n`;
 }
 
-/** Cómo acaba un trabajo que cuenta como fallo en `gh run view --json jobs`. */
-const FALLIDOS = new Set([
-	"failure",
-	"cancelled",
-	"timed_out",
-	"startup_failure",
-	"action_required",
-]);
+/** How a job ends when it counts as failed in `gh run view --json jobs`. */
+const FAILED = new Set(["failure", "cancelled", "timed_out", "startup_failure", "action_required"]);
 
 /**
- * Qué trabajos de una ejecución de `release.yml` han fallado (los `jobs` de
- * `gh run view <id> --json jobs`): los de escritorio (`build (…)`) por nombre
- * y si falló el de Android (`android`). Uno saltado (`skipped`, p. ej.
- * `android` porque falló un `build`) no cuenta como fallo.
+ * Which jobs of a `release.yml` run have failed (the `jobs` of `gh run view <id> --json jobs`):
+ * the desktop ones (`build (…)`) by name, and whether the Android one (`android`) failed. A skipped
+ * one (`skipped`, e.g. `android` because a `build` failed) does not count as a failure.
  */
 export function fallosDeRelease(jobs) {
-	const fallidos = (Array.isArray(jobs) ? jobs : []).filter((j) =>
-		FALLIDOS.has(String(j?.conclusion ?? "").toLowerCase()),
+	const failed = (Array.isArray(jobs) ? jobs : []).filter((j) =>
+		FAILED.has(String(j?.conclusion ?? "").toLowerCase()),
 	);
-	const esAndroid = (j) => String(j?.name ?? "").trim() === "android";
+	const isAndroid = (j) => String(j?.name ?? "").trim() === "android";
 	return {
-		escritorio: fallidos.filter((j) => !esAndroid(j)).map((j) => String(j?.name ?? "?")),
-		android: fallidos.some(esAndroid),
+		escritorio: failed.filter((j) => !isAndroid(j)).map((j) => String(j?.name ?? "?")),
+		android: failed.some(isAndroid),
 	};
 }

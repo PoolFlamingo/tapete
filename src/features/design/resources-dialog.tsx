@@ -32,8 +32,8 @@ import { rebuildThumbnails } from "./renumber";
 import { STYLES } from "./texts";
 
 /**
- * **Letras, marcos y símbolos**: las letras y los packs de marcos importados
- * (las de la casa siempre están) y el estado de los símbolos de maná.
+ * **Fonts, frames and symbols**: the imported fonts and frame packs (the house ones are always
+ * there) and the state of the mana symbols.
  */
 export function ResourcesDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "recursosDiseno");
@@ -71,13 +71,13 @@ function Content() {
 		call("symbols_status", { refresh: false })
 			.then(setSymbols)
 			.catch(() => {});
-		// Al cerrar, si algo cambió, se rehacen las miniaturas viejas.
+		// On close, if anything changed, the old thumbnails are redone.
 		return () => {
 			if (touched.current) void rebuildThumbnails();
 		};
 	}, [reload]);
 
-	/** Corre una acción marcando qué botón está ocupado. */
+	/** Runs an action, marking which button is busy. */
 	const runBusy = async (key: string, f: () => Promise<void>) => {
 		setBusy(key);
 		try {
@@ -104,7 +104,7 @@ function Content() {
 
 	const importPack = (folder: boolean) =>
 		runBusy("pack", async () => {
-			// Android no tiene selector de carpetas: el pack se importa en ZIP.
+			// Android has no folder picker: the pack is imported as a ZIP.
 			const asksFolder = folder && !(await isMobile());
 			const filePaths = await openForImport(
 				asksFolder
@@ -141,7 +141,7 @@ function Content() {
 		<AdaptiveDialog className="flex h-[min(80vh,620px)] flex-col sm:max-w-2xl">
 			<DialogHeader>
 				<DialogTitle>{t("Fonts, frames and symbols")}</DialogTitle>
-				{/* De lado, el alto es para las listas. */}
+				{/* In landscape, the height is for the lists. */}
 				<DialogDescription className="text-xs landscape:[[data-formato=movil]_&]:sr-only">
 					{t(
 						"What the editor uses to draw cards. The built-in ones are always there; add your own here.",
@@ -225,7 +225,7 @@ function Content() {
 											<Icon icon="lucide:trash-2" />
 										</Button>
 									</WithTooltip>
-									{/* Con el dedo no hay tooltip: el «ⓘ» dice lo mismo. */}
+									{/* There is no tooltip with a finger: the “ⓘ” says the same. */}
 									<TouchHelp>{t("Cards using it will switch to the pack's font.")}</TouchHelp>
 								</li>
 							))}
@@ -238,7 +238,7 @@ function Content() {
 						<p className="min-w-48 flex-1 text-xs text-muted-foreground">
 							{t("A pack is a folder (or a .zip) with its pack.json and its SVG layers.")}
 						</p>
-						{/* En Android no hay selector de carpetas: se importa el ZIP. */}
+						{/* Android has no folder picker: the ZIP is imported. */}
 						{!mobile && (
 							<Button
 								size="sm"
@@ -303,7 +303,7 @@ function Content() {
 												onClick={() =>
 													runBusy(p.id, async () => {
 														await call("pack_remove", { id: p.id });
-														// Uno descargable (Balatro) vuelve a ofrecerse para bajarlo.
+														// A downloadable one (Balatro) is offered for download again.
 														await useDownloadablePacks.getState().cargar();
 													})
 												}
@@ -362,7 +362,7 @@ function Content() {
 	);
 }
 
-/** Los marcos «Original» sin descargar: qué son y el botón para bajarlos. */
+/** The “Original” frames not downloaded: what they are and the button to download them. */
 export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => void }) {
 	const { t, mensaje: message } = useLang();
 	const { info, progreso: progress, cargar: load, descargar: download } = useOriginalFrames();
@@ -403,7 +403,7 @@ export function OriginalsRow({ alTerminar: onFinished }: { alTerminar: () => voi
 	);
 }
 
-/** Los packs descargables (Balatro): bajarlos y, ya bajados, su contenido extra. */
+/** The downloadable packs (Balatro): download them and, once downloaded, their extra content. */
 export function DownloadableRows({ alTerminar: onFinished }: { alTerminar: () => void }) {
 	const { t, mensaje: message } = useLang();
 	const {
@@ -479,7 +479,7 @@ const EXTRA_TYPES: { valor: ExtraKind; etiqueta: string }[] = [
 	{ valor: "carta", etiqueta: markForTranslation("Finished cards") },
 ];
 
-/** Las imágenes extra de un pack, para ponerlas de reverso o añadirlas al deck. */
+/** A pack's extra images, to use them as a card back or add them to the deck. */
 function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 	const { t, mensaje: message } = useLang();
 	const [typeValue, setTypeValue] = useState<ExtraKind>("reverso");
@@ -543,8 +543,8 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 					</WithTooltip>
 				))}
 			</div>
-			{/* El nombre de la imagen va en un tooltip, que con el dedo no sale: la
-			    elegida lo dice aquí. */}
+			{/* The image name goes in a tooltip, which does not show with a finger: the chosen one
+			    says it here. */}
 			{current && (
 				<p className="hidden truncate text-[11px] text-muted-foreground [[data-tactil]_&]:block">
 					{current.nombre}
@@ -574,7 +574,7 @@ function PackContent({ pack }: { pack: DownloadablePackInfo }) {
 	);
 }
 
-/** Las muestras de cada letra libre (su nombre escrito con ella). */
+/** The samples of each free font (its name written with it). */
 const SAMPLES = import.meta.glob<string>("@/assets/fonts/*.png", {
 	eager: true,
 	query: "?url",
@@ -584,9 +584,9 @@ const sample = (id: string) =>
 	Object.entries(SAMPLES).find(([path]) => path.endsWith(`/${id}.png`))?.[1];
 
 /**
- * El catálogo de **letras libres** (OFL, de Google Fonts): de título, de
- * aire clásico, medieval o de fantasía, y de reglas, legibles y sin trazos
- * finos. Rust las descarga de una versión fija y las importa como las tuyas.
+ * The catalog of **free fonts** (OFL, from Google Fonts): title fonts with a classic, medieval or
+ * fantasy air, and rules fonts, legible and without thin strokes. Rust downloads them from a pinned
+ * version and imports them like your own.
  */
 function FreeFonts({
 	ocupado: busy,
@@ -595,7 +595,7 @@ function FreeFonts({
 }: {
 	ocupado: string | null;
 	descargar: (id: string) => void;
-	/** Cambia cuando cambian las letras importadas: se relee el catálogo. */
+	/** Changes when the imported fonts change: the catalog is read again. */
 	version: unknown;
 }) {
 	const { t } = useLang();

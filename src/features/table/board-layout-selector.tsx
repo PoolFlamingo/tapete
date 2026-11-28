@@ -34,7 +34,7 @@ const ICONS: Record<BoardLayoutMode, string> = {
 	movil: "lucide:smartphone",
 };
 
-/** La disposición que vale ahora y cómo cambiarla (se recuerda por número de jugadores). */
+/** The board layout that applies now and how to change it (remembered per number of players). */
 export function useBoardLayout(): {
 	n: number;
 	conEquipos: boolean;
@@ -46,7 +46,7 @@ export function useBoardLayout(): {
 	const saved = useUi((s) => s.mesa.disposicion);
 	const withTeams = useTable((s) => (s.general?.equipos.length ?? 0) > 0);
 	const spectator = useNet((s) => s.papel === "espectador");
-	// En el móvil, un tablero a la vez siempre; lo recordado es de escritorio y tableta.
+	// On mobile, always one board at a time; what is remembered is for desktop and tablet.
 	const config = mobile ? MOBILE_BOARD_LAYOUT : boardLayoutFor(saved, n, withTeams, spectator);
 	const change = (c: Partial<BoardLayoutConfig>) =>
 		useUi.getState().setMesa({
@@ -59,9 +59,9 @@ export function useBoardLayout(): {
 }
 
 /**
- * **Cómo se reparten los tableros** de la mesa (un menú en la barra): un
- * tablero, dos lado a lado, uno grande con miniaturas, todos iguales o por
- * equipos. Con un solo jugador no aparece.
+ * **How the table's boards are arranged** (a menu in the bar): a single board,
+ * two side by side, one big with miniatures, all the same size or by teams.
+ * With a single player it does not appear.
  */
 export function BoardLayoutSelector({ className }: { className?: string }) {
 	const { t } = useLang();

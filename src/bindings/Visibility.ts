@@ -2,6 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Quién conoce la cara de una carta además de lo que diga su zona.
+ * Who knows a card's face besides what its zone says.
  */
 export type Visibility = { "tipo": "nadie" } | { "tipo": "dueno" } | { "tipo": "todos" } | { "tipo": "jugadores", "jugadores": Array<PlayerId> };

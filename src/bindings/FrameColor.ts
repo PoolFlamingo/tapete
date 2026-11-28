@@ -2,6 +2,6 @@
 import type { Palette } from "./Palette";
 
 /**
- * El color del marco.
+ * The frame color.
  */
 export type FrameColor = { "kind": "auto" } | { "kind": "palette", palette: Palette, } | { "kind": "gradient", a: Palette, b: Palette, } | { "kind": "custom", hex: string, };

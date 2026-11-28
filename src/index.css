@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   Sistema de temas de Tapete (portado de judlex)
+   Tapete theme system (ported from judlex)
    - Base (default) theme below in :root / .dark
    - Additional selectable themes live in src/themes.css and are
      applied via [data-theme="<name>"] on <html>.
@@ -127,9 +127,9 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Las esquinas de una carta: 3,175 mm (1/8") sobre 63 × 88 mm. Un `rounded-[5%]` a secas es
-   el 5 % del ancho en horizontal pero el 5 % del alto en vertical (4,4 mm) y se come el borde
-   de la carta; aquí cada eje lleva el suyo. Va en todo lo que tenga forma de carta. */
+/* The corners of a card: 3.175 mm (1/8") over 63 × 88 mm. A plain `rounded-[5%]` is 5 % of the
+   width horizontally but 5 % of the height vertically (4.4 mm) and eats the card's border;
+   here each axis has its own. It goes on everything shaped like a card. */
 @utility rounded-carta {
   border-radius: 5.04% / 3.61%;
 }
@@ -139,43 +139,43 @@
 @import "./styles/skin-zeus.css";
 @import "./styles/skin-hera.css";
 
-/* ── Radio uniforme = esquinas de la ventana de macOS ────────────────────────
-   Igualamos el redondeo de TODOS los elementos (tarjetas, botones, campos…) al
-   de la ventana de la app, en todos los temas. Un solo valor para tunear.
-   (~12px es el redondeo suave típico de las ventanas de macOS.) */
-/* !important para ganar a la variante oscura de cada tema
-   ([data-theme="x"].dark { --radius }), que si no tiene más especificidad. */
+/* ── Uniform radius = macOS window corners ───────────────────────────────────
+   We match the rounding of ALL elements (cards, buttons, fields…) to that of the
+   app window, in every theme. A single value to tune.
+   (~12px is the soft rounding typical of macOS windows.) */
+/* !important to beat each theme's dark variant
+   ([data-theme="x"].dark { --radius }), which would otherwise have more specificity. */
 :root,
 [data-theme],
 [data-theme].dark {
   --radius: 0.875rem !important; /* = 14px */
 }
 
-/* ── Un solo color de borde en toda la app ───────────────────────────────────
-   Varias paletas de tweakcn traen `--input` bastante más claro que `--border`
-   (en Cosmic Night, 0.48 contra 0.31). Eso hace que el borde de un segmentado
-   o de un campo no case con el de la tarjeta que lo contiene y el conjunto se
-   ve sucio. Regla de la casa: **el borde es siempre el mismo**, así que
-   `--input` se iguala a `--border` en todos los temas. Si algún día se quiere
-   distinguir un campo, se hace con el fondo, no con el borde. */
+/* ── A single border colour across the app ───────────────────────────────────
+   Several tweakcn palettes bring an `--input` much lighter than `--border`
+   (in Cosmic Night, 0.48 versus 0.31). That makes the border of a segmented control
+   or a field not match that of the card containing it, and the whole looks dirty.
+   House rule: **the border is always the same**, so `--input` is set equal to
+   `--border` in every theme. If some day a field should be distinguished, it is done
+   with the background, not with the border. */
 :root,
 [data-theme],
 [data-theme].dark {
   --input: var(--border) !important;
 }
 
-/* ── Excepción: el tema «Base» va tal cual sale de shadcn ────────────────────
-   Base está en la lista para poder COMPARAR: cuando algo se ve raro en un tema
-   de color, se cambia a Base y se sabe si el problema es del tema o del
-   componente. Para eso tiene que ser el de la demo, sin nada de la casa
-   encima — ni el radio de 14 px, ni el borde igualado.
+/* ── Exception: the «Base» theme goes exactly as it comes out of shadcn ───────
+   Base is on the list so you can COMPARE: when something looks odd in a colour
+   theme, you switch to Base and know whether the problem is the theme or the
+   component. For that it has to be the demo one, with nothing of the house on top —
+   neither the 14 px radius nor the matched border.
 
-   Los efectos (skin, fondo, material, sombras) los apaga `ThemeProvider`
-   mientras Base está activo; lo elegido por el usuario no se borra y vuelve
-   con cualquier otro tema.
+   The effects (skin, background, material, shadows) are turned off by
+   `ThemeProvider` while Base is active; what the user chose is not erased and comes
+   back with any other theme.
 
-   Va DESPUÉS de las dos reglas de arriba y con la misma especificidad: a
-   igualdad, gana la última. */
+   It goes AFTER the two rules above and with the same specificity: all else being
+   equal, the last one wins. */
 [data-theme="base"] {
   --radius: 0.625rem !important;
   --input: oklch(0.922 0 0) !important;
@@ -200,10 +200,10 @@
   #root {
     height: 100%;
   }
-  /* Texto inseleccionable, como en una app de escritorio (Pablo, 20/10/2026).
-     Solo se seleccionan y copian los campos y los cuadros de copiar (estos
-     llevan `select-text`). WebKit no deja seleccionar dentro de un campo si
-     un antecesor lleva `user-select: none`, por eso se devuelve a mano. */
+  /* Unselectable text, as in a desktop app (Pablo, 2026-10-20).
+     Only fields and copy boxes can be selected and copied (the latter carry
+     `select-text`). WebKit does not allow selecting inside a field if an ancestor has
+     `user-select: none`, which is why it is given back by hand. */
   body {
     -webkit-user-select: none;
     user-select: none;
@@ -214,9 +214,9 @@
     -webkit-user-select: text;
     user-select: text;
   }
-  /* Cursor de mano en TODO lo interactivo. Tailwind Preflight pone `cursor:
-     default` en los <button>, por eso el ratón no cambiaba. Esto lo devuelve
-     a la manita en botones, enlaces, selects y cualquier role="button". */
+  /* Hand cursor on EVERYTHING interactive. Tailwind Preflight sets `cursor:
+     default` on <button>s, which is why the mouse did not change. This brings back
+     the pointing hand on buttons, links, selects and any role="button". */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   a[href],
@@ -227,10 +227,10 @@
   }
 }
 
-/* ── Scrollbars temáticas (sin capa, para que ganen siempre) ─────────────
-   Acento del tema mezclado con la superficie de tarjeta: oscuro en modo
-   oscuro, claro en modo claro, y cambia de tono con cada paleta. Nunca blanco.
-   Fallback a --primary por si el motor no soporta color-mix. */
+/* ── Themed scrollbars (unlayered, so they always win) ───────────────────
+   The theme accent mixed with the card surface: dark in dark mode, light in
+   light mode, and its hue changes with each palette. Never white.
+   Fallback to --primary in case the engine does not support color-mix. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--primary) transparent;
@@ -255,15 +255,15 @@
   background: color-mix(in oklch, var(--primary) 65%, var(--card));
   background-clip: padding-box;
 }
-/* Scrollbar del componente ScrollArea (Radix): mismo color del tema, nunca
-   el gris/blanco de `border`. !important para ganar a la utilidad bg-border. */
+/* Scrollbar of the ScrollArea component (Radix): same theme colour, never
+   the grey/white of `border`. !important to beat the bg-border utility. */
 [data-slot="scroll-area-thumb"] {
   background: var(--primary) !important;
   background: color-mix(in oklch, var(--primary) 45%, var(--card)) !important;
 }
 
-/* La barra lateral no muestra scrollbar nativo (era el blanco que salía). El
-   contenido sigue desplazable con el trackpad si hiciera falta. */
+/* The sidebar shows no native scrollbar (it was the white one that appeared). The
+   content can still be scrolled with the trackpad if needed. */
 [data-slot="sidebar-inner"],
 [data-slot="sidebar-content"] {
   scrollbar-width: none;
@@ -273,7 +273,7 @@
   display: none;
 }
 
-/* ── Hover suave (acento tenue), como el menú del sidebar ───────────────── */
+/* ── Soft hover (faint accent), like the sidebar menu ───────────────────── */
 .soft-hover:hover {
   background-color: color-mix(in oklch, var(--primary) 12%, transparent);
 }
@@ -282,39 +282,39 @@
   color: var(--foreground);
 }
 
-/* Tabs/toggles un pelín más bajos (−2px arriba/abajo) para reducir altura. */
+/* Tabs/toggles a tad shorter (−2px top/bottom) to reduce height. */
 [data-slot="toggle-group-item"] {
   height: 1.75rem;
-  /* Las que no están seleccionadas se apagan: con el mismo color de texto que
-     la activa, lo único que las diferenciaba era un fondo apenas más claro.
-     `relative` es para la marca de la activa (más abajo). */
+  /* The unselected ones are dimmed: with the same text colour as the active one,
+     the only difference between them was a barely lighter background.
+     `relative` is for the active one's mark (below). */
   color: var(--muted-foreground);
   position: relative;
 }
 
-/* ── LA PESTAÑA ACTIVA SE VE, EN TODOS LOS SEGMENTADOS DE LA APP ─────────────
-   🛑 **La activa se reconoce por `aria-checked` / `aria-pressed`, NO por
-   `data-state="on"`.** Casi todas las pestañas van envueltas en
-   `<TooltipTrigger asChild>`, y el trigger del tooltip PISA el `data-state` del
-   item con el suyo (`closed`, `delayed-open`…): `[data-state="on"]` no casaba
-   nunca y la pestaña seleccionada no se distinguía (1/10/2026). El atributo
-   ARIA lo pone Radix según el valor y nadie más lo toca. Single → `aria-checked`,
-   múltiple → `aria-pressed`.
-   🛑 Esto vale para CUALQUIER `ToggleGroupItem`, lleve o no `data-pestanas`
-   (pestañas de ficha, Personal/Profesional, selector de tema, vistas de
-   Rendimiento, filtros…). Antes solo lo tenían las que llevaban el atributo, y
-   el resto dependía de `data-[state=on]:bg-accent`, que en el tema oscuro queda
-   a un paso del fondo: no se sabía cuál estaba seleccionada.
-   🛑 La activa es **`--primary` con `--primary-foreground`** en TODOS los skins
-   (09/10/2026, Pablo): el par que ya garantiza contraste en cada paleta. Antes
-   Hera usaba un degradado con texto blanco, Zeus el acento mezclado con la
-   superficie, y las dos llevaban una barra al pie («esa línea fea»). Ya no hay
-   marca aparte: el fondo de color es la marca.
-   El fondo va por `--pestana-activa` para que un skin pueda añadirle relieve
-   (sombra) sin pelearse por especificidad. El
-   selector lleva el grupo delante a propósito: tiene que ganar a la regla
-   `[data-pestanas] [data-slot="toggle-group-item"]` (más abajo), que pone el
-   tinte del 6 % a las inactivas y va después. */
+/* ── THE ACTIVE TAB IS VISIBLE, IN EVERY SEGMENTED CONTROL OF THE APP ────────
+   🛑 **The active one is recognised by `aria-checked` / `aria-pressed`, NOT by
+   `data-state="on"`.** Almost all tabs are wrapped in `<TooltipTrigger asChild>`,
+   and the tooltip trigger OVERRIDES the item's `data-state` with its own
+   (`closed`, `delayed-open`…): `[data-state="on"]` never matched and the selected
+   tab was indistinguishable (2026-10-01). The ARIA attribute is set by Radix
+   according to the value and nobody else touches it. Single → `aria-checked`,
+   multiple → `aria-pressed`.
+   🛑 This applies to ANY `ToggleGroupItem`, with or without `data-pestanas`
+   (record tabs, Personal/Professional, theme picker, Performance views,
+   filters…). Before, only those with the attribute had it, and the rest relied on
+   `data-[state=on]:bg-accent`, which in the dark theme is a step away from the
+   background: you could not tell which one was selected.
+   🛑 The active one is **`--primary` with `--primary-foreground`** in ALL skins
+   (2026-10-09, Pablo): the pair that already guarantees contrast in every palette.
+   Before, Hera used a gradient with white text, Zeus the accent mixed with the
+   surface, and both had a bar at the bottom («that ugly line»). There is no
+   separate mark any more: the coloured background is the mark.
+   The background goes through `--pestana-activa` so that a skin can add relief
+   (shadow) to it without fighting over specificity. The selector carries the group
+   in front on purpose: it has to beat the rule
+   `[data-pestanas] [data-slot="toggle-group-item"]` (below), which puts the 6 %
+   tint on inactive ones and comes later. */
 [data-slot="toggle-group"] [data-slot="toggle-group-item"]:is([aria-checked="true"], [aria-pressed="true"]),
 [data-slot="toggle-group"] [data-slot="toggle-group-item"]:is([aria-checked="true"], [aria-pressed="true"]):hover {
   color: var(--pestana-activa-texto, var(--primary-foreground));
@@ -322,60 +322,59 @@
   box-shadow: var(--pestana-activa-sombra, none);
   font-weight: 500;
 }
-/* ── Ancho del contenido ─────────────────────────────────────────────────
-   Todo el contenido de la app se detiene en 1400 px y se centra. En una
-   pantalla de 27" a pantalla completa, una tabla estirada a 2500 px obliga a
-   barrer la cabeza de un lado a otro para seguir una fila, y las tarjetas
-   quedan como cintas. El rail lateral no entra aquí: es cromo, no contenido.
+/* ── Content width ───────────────────────────────────────────────────────
+   All of the app's content stops at 1400 px and is centred. On a 27" screen at
+   full screen, a table stretched to 2500 px forces you to sweep your head from side
+   to side to follow a row, and cards look like ribbons. The side rail is not
+   included: it is chrome, not content.
 
-   Va como clase y no repetido en cada pantalla para que el día que este
-   número cambie, cambie en un sitio. */
+   It is a class and not repeated on every screen so that the day this number
+   changes, it changes in one place. */
 .contenido {
   width: 100%;
   max-width: 1400px;
   margin-inline: auto;
 }
 
-/* ── Marco de la aplicación ──────────────────────────────────────────────
-   El hueco que rodea al contenido de cada pantalla: lo que separa el rail
-   lateral del contenido, el contenido del panel de consulta, y todo ello de
-   la barra superior. Es el aire del marco, NO la separación entre bloques
-   —esa sigue siendo la densidad de 10px (`gap-2.5`) del sistema—.
+/* ── Application frame ───────────────────────────────────────────────────
+   The gap surrounding each screen's content: what separates the side rail from
+   the content, the content from the lookup panel, and all of it from the top bar.
+   It is the frame's air, NOT the separation between blocks —that is still the
+   system's 10px density (`gap-2.5`)—.
 
-   🛑 Va como variable y no repetido en cada pantalla a propósito. Es un
-   número que se ajusta a ojo y hay que poder probarlo entero de una vez: si
-   estuviera escrito en las nueve pantallas, cada prueba serían nueve
-   ediciones y una acabaría desparejada. Se usa con la sintaxis de variable
-   de Tailwind v4: `p-(--pb-marco)`, `px-(--pb-marco)`…
+   🛑 It is a variable and not repeated on every screen on purpose. It is a number
+   adjusted by eye and you have to be able to try it whole at once: if it were
+   written in the nine screens, each try would be nine edits and one would end up
+   mismatched. It is used with Tailwind v4's variable syntax:
+   `p-(--pb-marco)`, `px-(--pb-marco)`…
 
-   Prueba del 11/08/2026 (Claudio): 10px → 20px, el doble. La densidad de
-   partida le pareció apelmazada. Para volver atrás, este número a `0.625rem`
-   y no hay que tocar nada más. */
+   Test of 2026-08-11 (Claudio): 10px → 20px, double. The starting density looked
+   cramped to him. To go back, set this number to `0.625rem` and nothing else needs
+   touching. */
 :root {
   --pb-marco: 1.25rem;
 }
 
-/* ── Alto de la cabecera de tabla ─────────────────────────────────────────
-   La usa `TableHead` en `src/components/ui/table.tsx` (`h-[var(--pb-row-h)]`)
-   — SOLO la cabecera, nunca las filas de datos (`TableCell` no la lee, se
-   queda con su `p-2` de siempre). Un solo número para las nueve tablas de la
-   app, en vez de repetirlo pantalla a pantalla: si un día se quiere más o
-   menos compacta, cambia aquí.
+/* ── Table header height ─────────────────────────────────────────────────
+   Used by `TableHead` in `src/components/ui/table.tsx` (`h-[var(--pb-row-h)]`)
+   — ONLY the header, never the data rows (`TableCell` does not read it, it keeps
+   its usual `p-2`). A single number for the app's nine tables, instead of
+   repeating it screen by screen: if one day it should be more or less compact, it
+   changes here.
 
-   Ajuste del 19/08/2026 (Claudio): "un poco más pequeño de altura, lo que
-   es solo el header, para darle un toque más elegante". 2rem (32px) queda
-   por debajo del alto natural de una fila de datos (~36px con `p-2` y texto
-   `text-sm`), que es justo lo que separa visualmente la cabecera del
-   cuerpo — con `align-middle` ya puesto en `TableHead`, el texto queda
-   centrado dentro de esos 32px sin tocar nada más. */
+   Adjustment of 2026-08-19 (Claudio): "a bit less tall, just the header, to give
+   it a more elegant touch". 2rem (32px) is below the natural height of a data row
+   (~36px with `p-2` and `text-sm` text), which is exactly what visually separates
+   the header from the body — with `align-middle` already on `TableHead`, the text
+   is centred within those 32px without touching anything else. */
 :root {
   --pb-row-h: 2rem;
 }
 
-/* ── Pilotos de estado ───────────────────────────────────────────────────
-   Colores de LED, fuera de la paleta del tema a propósito: verde y rojo
-   significan lo mismo en cualquier tema y con cualquier acento. `--led-duda`
-   es el ámbar de «no lo sé», que no es lo mismo que «está mal». */
+/* ── Status lights ───────────────────────────────────────────────────────
+   LED colours, outside the theme palette on purpose: green and red mean the same
+   in any theme and with any accent. `--led-duda` is the amber of «I don't know»,
+   which is not the same as «it is wrong». */
 :root {
   --led-ok: oklch(0.72 0.17 152);
   --led-duda: oklch(0.76 0.15 78);
@@ -383,48 +382,47 @@
   --led-off: oklch(0.6 0.02 260 / 45%);
 }
 
-/* ── Pestañas (segmentado a todo el ancho) ───────────────────────────────
-   Mismo segmentado del sistema, con dos matices propios:
-   · El activo es `--primary` con `--primary-foreground` (09/10/2026, Pablo): el
-     par que cada paleta define para que el texto se lea sobre el primario.
-     Antes el texto iba fijo en blanco; si una paleta se ve mal, se arregla en
-     la paleta, no con un color suelto aquí.
-   · Un poco más altas que un segmentado normal: son navegación, no un
-     control dentro de una tarjeta. */
-/* UN solo marco: el del grupo. Antes el recuadro lo formaban los bordes de
-   cada pestaña (variante `outline`) sumados unos a otros, y con el fondo del
-   propio grupo encima se veían dos cajas, una dentro de otra. */
+/* ── Tabs (full-width segmented control) ─────────────────────────────────
+   The same segmented control as the system, with two nuances of its own:
+   · The active one is `--primary` with `--primary-foreground` (2026-10-09, Pablo):
+     the pair each palette defines so that text reads on the primary. Before, the
+     text was fixed white; if a palette looks bad, fix it in the palette, not with
+     a loose colour here.
+   · A bit taller than a normal segmented control: they are navigation, not a
+     control inside a card. */
+/* ONE single frame: the group's. Before, the box was formed by the borders of each
+   tab (`outline` variant) added together, and with the group's own background on
+   top you saw two boxes, one inside the other. */
 [data-pestanas] {
   border: 1px solid var(--border);
-  /* Sin relleno propio: con un fondo aquí y otro en cada pestaña se veían dos
-     capas superpuestas. El único relleno del segmentado es el de la pestaña
-     activa. */
+  /* No fill of its own: with one background here and another on each tab you saw two
+     overlapping layers. The segmented control's only fill is that of the active
+     tab. */
   background-color: transparent;
-  /* Sin relleno, y la pestaña 2px más baja que el marco: así el segmentado
-     mide EXACTAMENTE lo que un botón de 2rem (`size="sm"`) y los dos quedan
-     a la misma altura cuando comparten fila. */
+  /* No fill, and the tab 2px shorter than the frame: that way the segmented control
+     measures EXACTLY the same as a 2rem button (`size="sm"`) and both stay at the
+     same height when they share a row. */
   padding: 0;
   box-shadow: none;
 }
 [data-pestanas] [data-slot="toggle-group-item"] {
   height: calc(2rem - 2px);
-  /* El marco lo pone el GRUPO, no cada pestaña. La variante `outline` da a
-     cada item su propio borde y su sombra, y encima del recuadro del grupo se
-     veía una caja dentro de otra. */
+  /* The frame is set by the GROUP, not by each tab. The `outline` variant gives each
+     item its own border and shadow, and on top of the group's box you saw a box
+     inside another. */
   border-color: transparent;
-  /* Un toque, no un fondo: sin él, una pestaña sin seleccionar es texto
-     flotando sobre el negro del tema oscuro — no se distingue que ahí hay un
-     botón hasta que se pasa el ratón por encima (Claudio, 19/08/2026). Con
-     `--foreground` al 6% se ve una superficie apenas más clara que el fondo
-     en oscuro, y apenas más oscura que el fondo en claro — se adapta sola al
-     tema, a diferencia de un blanco fijo. */
+  /* A touch, not a background: without it, an unselected tab is text floating on the
+     black of the dark theme —you cannot tell there is a button there until you hover
+     over it (Claudio, 2026-08-19). With `--foreground` at 6% you see a surface barely
+     lighter than the background in dark, and barely darker than the background in
+     light —it adapts to the theme by itself, unlike a fixed white. */
   background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
   box-shadow: none;
 }
-/* ── Texto que respira mientras algo está en marcha ──────────────────────
-   El brillo que recorre la línea del paso que se está haciendo. Es el
-   `shimmer` de shadcn, escrito aquí para no traerse el paquete. Dice «esto
-   sigue vivo» mejor que una ruedecita, porque señala QUÉ está vivo. */
+/* ── Text that breathes while something is in progress ───────────────────
+   The shine that sweeps across the line of the step being done. It is shadcn's
+   `shimmer`, written here so as not to bring in the package. It says «this is
+   still alive» better than a spinner, because it points out WHAT is alive. */
 @keyframes brillo-texto {
   to {
     background-position: -200% 0;
@@ -445,8 +443,8 @@
   color: transparent;
   animation: brillo-texto 1.8s linear infinite;
 }
-/* Quien pide menos movimiento no debería tener que aguantar un texto que
-   late para siempre. */
+/* Whoever asks for less motion should not have to put up with text that pulses
+   forever. */
 @media (prefers-reduced-motion: reduce) {
   .brillo-texto {
     background: none;
@@ -455,15 +453,15 @@
   }
 }
 
-/* ── Barra de redimensionar ───────────────────────────────────────────────
-   Del mismo color que el borde de una tarjeta, pero a media opacidad: es una
-   línea de separación más, no un control que deba llamar la atención. */
+/* ── Resize bar ───────────────────────────────────────────────────────────
+   The same colour as a card's border, but at half opacity: it is just one more
+   dividing line, not a control that should draw attention. */
 [data-slot="resizable-handle"] {
   background-color: color-mix(in oklch, var(--border) 50%, transparent);
 }
-/* La línea mide 1 px, pero la ZONA DE AGARRE no puede medir eso: el `after`
-   de la primitiva son 4 px y había que acertar el ratón casi al píxel. Se
-   ensancha a 12 px, invisibles, centrados en la línea. */
+/* The line is 1 px, but the GRAB ZONE cannot be that: the primitive's `after`
+   is 4 px and you had to hit it with the mouse almost to the pixel. It is widened
+   to 12 px, invisible, centred on the line. */
 [data-slot="resizable-handle"]::after {
   width: 0.75rem;
 }
@@ -471,9 +469,9 @@
   width: 100%;
   height: 0.75rem;
 }
-/* El asidero de los seis puntos, SIEMPRE a la vista. Estaba oculto hasta
-   pasar por encima, y un control que no se ve no existe: nadie descubre que
-   la columna se puede ensanchar. */
+/* The six-dot handle, ALWAYS visible. It was hidden until hover, and a control
+   you cannot see does not exist: nobody discovers that the column can be
+   widened. */
 [data-slot="resizable-handle"] > div {
   border-color: var(--border);
   background-color: var(--card);
@@ -488,7 +486,7 @@
   color: var(--foreground);
   border-color: color-mix(in oklch, var(--foreground) 35%, transparent);
 }
-/* Con los skins de cristal, el borde de las tarjetas es el suyo. */
+/* With the glass skins, the cards' border is their own. */
 [data-skin="hera"] [data-slot="resizable-handle"] {
   background-color: color-mix(in oklch, var(--hera-border) 50%, transparent);
 }
@@ -496,38 +494,37 @@
   border-color: var(--hera-border);
 }
 
-/* ── Arreglo: `position: sticky` dentro de <ScrollArea> (Radix) ─────────────
-   Radix envuelve el contenido del viewport en un <div style="display:table">
-   (lo usa para medir overflow horizontal). Ese "display: table" rompe el
-   sticky de los descendientes: dejan de fijarse y se desplazan con el resto
-   del scroll. Como aquí el scroll siempre es vertical, forzamos ese div a
-   "block" para que el sticky (p. ej. cabeceras fijas dentro de una lista)
-   funcione de verdad. */
+/* ── Fix: `position: sticky` inside <ScrollArea> (Radix) ───────────────────
+   Radix wraps the viewport content in a <div style="display:table"> (it uses it
+   to measure horizontal overflow). That "display: table" breaks the sticky of
+   descendants: they stop sticking and scroll with the rest. Since scrolling here is
+   always vertical, we force that div to "block" so that sticky (e.g. fixed headers
+   inside a list) really works. */
 [data-radix-scroll-area-viewport] > div {
   display: block !important;
 }
 
-/* ── El movimiento de la app: una regla, tres clases ───────────────────────
+/* ── The app's motion: one rule, three classes ─────────────────────────────
  *
- * 🛑 REGLA DURA (Pablo, 03/10/2026): todo lo que aparece en pantalla porque
- * alguien lo pidió o porque llegó un dato —un aviso, un panel, un resultado, un
- * bloque que se despliega— ENTRA con una de estas tres clases en vez de
- * saltar. No es una discoteca: son detalles de un cuarto de segundo, sin rebote
- * ni giros, que se sienten sin verse. `scripts/movimiento.mjs` (dentro de
- * `verificar.sh`) cuenta los sitios que aparecen de golpe y no deja que
- * crezcan.
+ * 🛑 HARD RULE (Pablo, 2026-10-03): everything that appears on screen because
+ * someone asked for it or because data arrived —a notice, a panel, a result, a
+ * block that unfolds— COMES IN with one of these three classes instead of
+ * popping in. It is not a disco: they are quarter-second details, without bounce
+ * or spins, felt without being seen. `scripts/movimiento.mjs` (inside
+ * `verificar.sh`) counts the places that appear abruptly and does not let them
+ * grow.
  *
- * - `.entra`          un bloque que sale: se funde y sube 4 px. Lo normal.
- * - `.entra-fundido`  solo se funde. Para superficies grandes, lo que va
- *                     dentro de un visor y todo lo que no admite desplazarse.
- * - `.entra-lado`     un panel que llega desde la derecha: se funde y entra 12
- *                     px. Para paneles laterales de detalles.
+ * - `.entra`          a block that appears: it fades in and rises 4 px. The usual.
+ * - `.entra-fundido`  only fades in. For large surfaces, what goes inside a
+ *                     viewer and everything that cannot be moved.
+ * - `.entra-lado`     a panel arriving from the right: it fades in and slides 12
+ *                     px. For side detail panels.
  *
- * Solo animan `opacity` y `translate`, que no recolocan nada de lo de al lado.
- * Con `translate` y no `transform`: Tailwind y las filas virtualizadas ya
- * usan `transform` en línea y animarlo lo pisaría (ver `CuerpoDeslizante`).
- * Quien pida menos movimiento al sistema no ve nada: la regla global de abajo
- * las apaga todas a la vez. */
+ * They only animate `opacity` and `translate`, which do not reflow anything
+ * nearby. With `translate` and not `transform`: Tailwind and virtualised rows
+ * already use inline `transform` and animating it would override it (see
+ * `CuerpoDeslizante`). Whoever asks the system for less motion sees nothing: the
+ * global rule below turns them all off at once. */
 @keyframes entra {
   from {
     opacity: 0;
@@ -545,7 +542,7 @@
     translate: 12px 0;
   }
 }
-/* El aviso de «turno de…» de la mesa (`features/mesa/turno.tsx`): entra, se lee y se va. */
+/* The table's «…'s turn» notice (`features/table/turn.tsx`): it comes in, is read and leaves. */
 @keyframes aviso-turno {
   0% {
     opacity: 0;
@@ -570,12 +567,12 @@
   animation: entra-lado 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* Quien pide menos movimiento al sistema no ve ninguna de las tres, ni
-   ninguna otra animación o transición de la app. Una sola regla para todo:
-   lo que se escriba mañana ya nace respetándola. */
+/* Whoever asks the system for less motion sees none of the three, nor any other
+   animation or transition in the app. A single rule for everything: whatever is
+   written tomorrow is born respecting it. */
 @media (prefers-reduced-motion: reduce) {
-  /* Los indicadores de «cargando» se quedan: un giro quieto parece una app
-     colgada, y no marean. */
+  /* The «loading» indicators stay: a still spinner looks like a hung app, and they
+     do not make anyone dizzy. */
   *:not(.animate-spin):not(.animate-pulse),
   *:not(.animate-spin):not(.animate-pulse)::before,
   *:not(.animate-spin):not(.animate-pulse)::after {
@@ -588,15 +585,15 @@
   }
 }
 
-/* Hendidura elegante: fondo negro muy transparente + sombra interior. Para
-   las zonas de gráficos y el fondo del globo. */
+/* Elegant recess: very transparent black background + inner shadow. For the
+   chart areas and the globe background. */
 .chart-well {
   background-color: rgba(0, 0, 0, 0.05);
   border-radius: 0.6rem;
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
-/* Rejilla de líneas (vertical + horizontal) como fondo, p. ej. tras el globo. */
+/* Line grid (vertical + horizontal) as background, e.g. behind the globe. */
 .grid-bg {
   background-image:
     repeating-linear-gradient(
@@ -611,7 +608,7 @@
     );
 }
 
-/* Filas de datos tipo tabla: zebra + hover. Aplica a hijos directos. */
+/* Table-like data rows: zebra + hover. Applies to direct children. */
 .data-rows > * {
   transition: background-color 0.12s ease;
 }
@@ -622,7 +619,7 @@
   background-color: color-mix(in oklch, var(--primary) 12%, transparent);
 }
 
-/* ── Sliders: pista en muted, thumb con el color del tema ───────────────── */
+/* ── Sliders: muted track, thumb in the theme colour ────────────────────── */
 input[type="range"].macup-range {
   -webkit-appearance: none;
   appearance: none;
@@ -653,36 +650,36 @@ input[type="range"].macup-range:disabled {
   opacity: 0.4;
 }
 
-/* ── Toasts: el FONDO es neutro, el color va en el TEXTO ─────────────────
-   Claudio, 21/09/2026: «los toast… tienen el fondo ligeramente rojo, quítalo
-   y déjalo del color normal de los toast. Solo deja el color rojo cuando sea
-   un error, y el texto sea rojo también».
+/* ── Toasts: the BACKGROUND is neutral, the colour goes on the TEXT ───────
+   Claudio, 2026-09-21: «the toasts… have a slightly red background, remove it
+   and leave it the normal toast colour. Only keep the red when it is an error,
+   and make the text red too».
 
-   O sea: el fondo tintado se va de TODOS —un éxito con la caja teñida se
-   confunde con un error de un vistazo—, y lo que dice de qué va el aviso es
-   el color del TEXTO (y el del icono, que hereda de él): verde el éxito,
-   ámbar el aviso, azul la información, rojo el error.
+   That is: the tinted background goes from ALL of them —a success with a tinted
+   box is mistaken for an error at a glance—, and what says what the toast is about
+   is the colour of the TEXT (and of the icon, which inherits from it): green for
+   success, amber for warning, blue for information, red for error.
 
-   🛑 El texto SÍ lleva color: dejarlo en blanco fue el error de la primera
-   vuelta. Sin él no queda NADA que distinga un éxito de un fallo salvo el
-   dibujo del icono, y el color es justo lo que se ve antes de leer.
+   🛑 The text DOES carry colour: leaving it white was the mistake of the first
+   round. Without it there is NOTHING left to tell a success from a failure except
+   the icon drawing, and colour is precisely what you see before reading.
 
-   🛑 Y el BORDE se queda en el normal (`var(--border)`), sin teñir. No es
-   solo estética: teñirlo al 32 % con `color-mix(in oklch, …)` salía NARANJA
-   en un toast de ÉXITO (Claudio, 21/09/2026: «¿por qué los toasts tienen un
-   border naranja?»). `oklch` interpola el MATIZ, y `--card` en oscuro es
-   `oklch(0.205 0 0)`: un gris, sí, pero con matiz 0 —la zona roja— escrito
-   de forma explícita. Mezclar 68 % de matiz 0 con 32 % de matiz 162,5 (el
-   verde) deja el resultado a mitad de camino, en 52°, que es ámbar:
+   🛑 And the BORDER stays the normal one (`var(--border)`), untinted. It is not
+   just aesthetics: tinting it at 32 % with `color-mix(in oklch, …)` came out
+   ORANGE on a SUCCESS toast (Claudio, 2026-09-21: «why do the toasts have an
+   orange border?»). `oklch` interpolates the HUE, and `--card` in dark is
+   `oklch(0.205 0 0)`: a grey, yes, but with hue 0 —the red zone— written
+   explicitly. Mixing 68 % of hue 0 with 32 % of hue 162.5 (the green) leaves the
+   result halfway, at 52°, which is amber:
 
-     #10b981            → oklch(0.696 0.149 162.5)  verde
-     68 % card + 32 %   → oklch(0.362 0.048  52.0)  naranja  ← el fallo
+     #10b981            → oklch(0.696 0.149 162.5)  green
+     68 % card + 32 %   → oklch(0.362 0.048  52.0)  orange  ← the bug
 
-   El gris no tiene color visible, pero su matiz PESA igual en la mezcla. Por
-   eso el texto sí sale del color correcto: lleva un 78 % del color puro y el
-   matiz de destino manda. Si alguna vez hay que teñir algo con poca
-   proporción de color, hágase `in oklab` —coordenadas rectangulares, sin
-   matiz que interpolar— o contra un color que ya tenga el matiz bueno. */
+   The grey has no visible colour, but its hue WEIGHS just the same in the mix.
+   That is why the text does come out the right colour: it has 78 % of the pure
+   colour and the target hue dominates. If something ever has to be tinted with a
+   low proportion of colour, do it `in oklab` —rectangular coordinates, with no hue
+   to interpolate— or against a colour that already has the right hue. */
 [data-sonner-toast] {
   border-radius: var(--radius);
 }
@@ -695,31 +692,32 @@ input[type="range"].macup-range:disabled {
 [data-sonner-toast][data-type="info"] {
   --normal-text: color-mix(in oklch, var(--card-foreground) 25%, var(--primary) 75%);
 }
-/* El error es el único que además tiñe el fondo Y el borde: es lo que hay que
-   ver sin buscarlo, y es el que Claudio dejó dicho que siguiera en rojo.
+/* The error is the only one that also tints the background AND the border: it is
+   what has to be seen without looking for it, and it is the one Claudio said should
+   stay red.
 
-   Se queda en `oklch` y no pasa nada porque `--destructive` ya tiene el matiz
-   a 22°, pegado al 0 del gris: la mezcla cae en 2°-7°, que sigue siendo rojo
-   (sale un pelín rosado, nada más). En `oklab` conservaría los 22° exactos.
-   🛑 Si algún skin de `themes.css` le da a `--card` un matiz propio —uno
-   cálido, por ejemplo— esta mezcla se irá de color igual que se fue la del
-   borde verde, y entonces hay que pasar las tres a `in oklab`. */
+   It stays in `oklch` and nothing happens because `--destructive` already has the
+   hue at 22°, close to the grey's 0: the mix lands at 2°-7°, which is still red
+   (it comes out a tad pinkish, that is all). In `oklab` it would keep the exact
+   22°. 🛑 If some skin in `themes.css` gives `--card` a hue of its own —a warm one,
+   for instance— this mix will drift in colour just as the green border did, and then
+   all three must move to `in oklab`. */
 [data-sonner-toast][data-type="error"] {
   --normal-bg: color-mix(in oklch, var(--card) 90%, var(--destructive) 10%);
   --normal-border: color-mix(in oklch, var(--card) 68%, var(--destructive) 32%);
   --normal-text: color-mix(in oklch, var(--card-foreground) 18%, var(--destructive) 82%);
 }
-/* La descripción, algo más apagada para que se lea bien sobre el tinte. */
+/* The description, a bit dimmer so it reads well over the tint. */
 [data-sonner-toast] [data-description] {
   opacity: 0.82;
 }
 
 
-/* ── Modales 100 % opacos (Pablo, 13/10/2026) ────────────────────────────
-   Con material mate o cristal, y con el skin Hera, el diálogo dejaba ver lo
-   de detrás y se leía mal. Va al final y con !important para ganar a las
-   reglas de material y de skin; el grano y la filigrana (imágenes encima) se
-   quedan, el color de fondo ya no deja pasar nada. */
+/* ── 100 % opaque modals (Pablo, 2026-10-13) ─────────────────────────────
+   With matte or glass material, and with the Hera skin, the dialog let what was
+   behind show through and was hard to read. It goes at the end and with !important
+   to beat the material and skin rules; the grain and filigree (images on top)
+   stay, the background colour no longer lets anything through. */
 [data-slot="dialog-content"],
 [data-slot="tutorial-tarjeta"] {
   background-color: var(--card) !important;
@@ -728,36 +726,36 @@ input[type="range"].macup-range:disabled {
 }
 
 
-/* ── Móvil y tableta (Pablo, 02/11/2026; plan del móvil, M2) ───────────────
-   `lib/formato.ts` pone en <html> `data-formato` (escritorio | tableta | movil)
-   y, si se toca con el dedo, `data-tactil`. Lo de escritorio no cambia. */
+/* ── Phone and tablet (Pablo, 2026-11-02; mobile plan, M2) ────────────────
+   `lib/form-factor.ts` puts on <html> `data-formato` (escritorio | tableta | movil)
+   and, if touched with a finger, `data-tactil`. Desktop does not change. */
 html[data-tactil] {
-  /* Un poco más de texto (`text-xs` pasa de 12 a ~13 px) y todo lo que va en
-     rem crece con él. Con más (116 %) la pantalla de un teléfono se llenaba de
-     botones enormes y la biblioteca se salía por el lado. */
+  /* A bit more text (`text-xs` goes from 12 to ~13 px) and everything in rem grows
+     with it. With more (116 %) a phone screen filled up with huge buttons and the
+     library spilled over the side. */
   font-size: 108%;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-/* Objetivos táctiles de unos 43 px (2,5 rem a 108 %). Un botón dentro de un
-   `WithTooltip` pierde su `data-slot="button"` (el disparador del tooltip pone
-   el suyo): sin la segunda regla quedaba de 24 px. */
+/* Touch targets of about 43 px (2.5 rem at 108 %). A button inside a
+   `WithTooltip` loses its `data-slot="button"` (the tooltip trigger sets its
+   own): without the second rule it stayed at 24 px. */
 html[data-tactil] [data-slot="button"],
 html[data-tactil] button[data-slot="tooltip-trigger"] {
   min-height: 2.5rem;
   min-width: 2.5rem;
 }
-/* Un botón con tooltip que dice `min-w-0` es una pieza que tiene que encoger
-   (las barras de los gráficos de Estadísticas, `ui/grafico-*.tsx`, son
-   `TooltipTrigger` en fila): con el mínimo, diez barras de 43 px se salían del
-   diálogo. Solo el ancho: el alto sigue siendo el de un dedo. */
+/* A button with a tooltip that says `min-w-0` is a piece that has to shrink (the
+   bars of the Statistics charts, `ui/*-chart.tsx`, are `TooltipTrigger`s in a
+   row): with the minimum, ten 43 px bars spilled out of the dialog. Width only: the
+   height is still a finger's. */
 html[data-tactil] button[data-slot="tooltip-trigger"].min-w-0 {
   min-width: 0;
 }
-/* Teléfono de lado: el alto es lo escaso. La descripción de un diálogo se
-   queda para el lector de pantalla y el pie pasa a una fila (los botones
-   apilados se comían un tercio de los ~360 dp). */
+/* Phone sideways: height is what is scarce. A dialog's description is left for the
+   screen reader and the footer becomes a row (stacked buttons ate a third of the
+   ~360 dp). */
 @media (orientation: landscape) {
   html[data-formato="movil"] [data-slot="dialog-content"] [data-slot="dialog-description"] {
     position: absolute;
@@ -780,9 +778,9 @@ html[data-tactil] button[data-slot="tooltip-trigger"].min-w-0 {
     min-width: 0;
   }
 }
-/* Las zonas seguras. En Android la app va siempre a pantalla completa y la
-   muesca la deja fuera la propia actividad (`MainActivity.kt`), así que aquí
-   valen 0; quedan para otras plataformas. */
+/* The safe areas. On Android the app is always full screen and the notch is left
+   out by the activity itself (`MainActivity.kt`), so here they are 0; they remain
+   for other platforms. */
 html[data-tactil] #root {
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
@@ -790,15 +788,15 @@ html[data-tactil] #root {
   padding-left: env(safe-area-inset-left);
 }
 
-/* Hojas y diálogos con el dedo: lo que no cabe se desplaza, siempre.
-   - Un `ScrollArea` dentro de un diálogo no se desplaza si su raíz no es una
-     rejilla (el viewport pide `height: 100%` contra un alto «auto»; ver
-     `DialogCuerpo`). Aquí se le pone a todos, con la columna a `minmax(0,1fr)`
-     para que uno horizontal no ensanche el diálogo.
-   - Y si aun así el contenido no cabe (un diálogo sin `DialogCuerpo`, el
-     teléfono en horizontal), el propio diálogo se desplaza: con el dedo el
-     scroll nativo es el bueno (la barra es flotante y no se tiñe; la regla de
-     `ScrollArea` es por la barra de escritorio de WebKitGTK). */
+/* Sheets and dialogs with a finger: what does not fit scrolls, always.
+   - A `ScrollArea` inside a dialog does not scroll if its root is not a grid (the
+     viewport asks for `height: 100%` against an «auto» height; see
+     `DialogCuerpo`). Here all of them get it, with the column at `minmax(0,1fr)`
+     so that a horizontal one does not widen the dialog.
+   - And if the content still does not fit (a dialog without `DialogCuerpo`, the
+     phone in landscape), the dialog itself scrolls: with a finger the native
+     scroll is the good one (the scrollbar is floating and not tinted; the
+     `ScrollArea` rule is because of WebKitGTK's desktop scrollbar). */
 html[data-tactil] [data-slot="dialog-content"] [data-slot="scroll-area"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -809,34 +807,33 @@ html[data-tactil] [data-slot="dialog-content"] {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* El `ScrollArea` de Radix mete el contenido en un `div` con `display: table`
-   y `min-width: 100%`: una tabla toma el ancho de lo que lleva dentro, así
-   que un grid de `minmax(0, 1fr)` o un nombre con `truncate` no encogen y el
-   contenido se sale del diálogo (los resultados de «Añadir carta», las barras
-   de Estadísticas). En un diálogo de móvil el contenido va a lo ancho del
-   diálogo: el scroll horizontal, si lo hubiera, es de quien lo pide con su
-   propio `overflow-x`. */
+/* Radix's `ScrollArea` puts the content in a `div` with `display: table` and
+   `min-width: 100%`: a table takes the width of what it holds, so a
+   `minmax(0, 1fr)` grid or a name with `truncate` do not shrink and the content
+   spills out of the dialog (the «Add card» results, the Statistics bars). In a
+   phone dialog the content goes across the dialog's width: horizontal scrolling,
+   if any, belongs to whoever asks for it with their own `overflow-x`. */
 html[data-tactil] [data-slot="dialog-content"] [data-slot="scroll-area-viewport"] > div {
   display: block !important;
 }
 
-/* Móvil: los avisos (sonner) quedan encima de la barra de pestañas de abajo
-   (`features/shell/barra-movil.tsx`, 3,5 rem) y de la zona segura. Sonner pone
-   sus márgenes en línea, de ahí el `!important`. */
+/* Phone: toasts (sonner) sit above the bottom tab bar
+   (`features/shell/mobile-bar.tsx`, 3.5 rem) and the safe area. Sonner sets its
+   margins inline, hence the `!important`. */
 html[data-formato="movil"] [data-sonner-toaster] {
   --offset-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
   --mobile-offset-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
 }
 
-/* Atajos de teclado: con el dedo no hay teclado, así que no se enseñan en los
-   menús (`ContextMenuShortcut`, `DropdownMenuShortcut`). */
+/* Keyboard shortcuts: with a finger there is no keyboard, so they are not shown in
+   menus (`ContextMenuShortcut`, `DropdownMenuShortcut`). */
 html[data-tactil] [data-slot="context-menu-shortcut"],
 html[data-tactil] [data-slot="dropdown-menu-shortcut"] {
   display: none;
 }
 
-/* Campos, listas desplegables y filas de menú de ~43 px con el dedo (la mesa y las
-   salas: plan del móvil, M3.9 y M3.11). */
+/* Fields, dropdown lists and menu rows of ~43 px with a finger (the table and the
+   lobbies: mobile plan, M3.9 and M3.11). */
 html[data-tactil] [data-slot="input"],
 html[data-tactil] [data-slot="select-trigger"],
 html[data-tactil] [data-slot="select-item"],
@@ -851,13 +848,14 @@ html[data-tactil] [data-slot="dropdown-menu-radio-item"] {
   min-height: 2.5rem;
 }
 
-/* Móvil: los menús contextuales (y sus submenús) suben como una hoja desde abajo, a todo el
-   ancho, en vez de salir pegados al dedo. Radix los coloca junto al punto pulsado y solo sabe
-   desplazarlos en vertical: con un menú de 18 rem en una pantalla de 411 dp, si el dedo está
-   entre el 25 % y el 65 % del ancho no cabe ni a la derecha ni a la izquierda y se sale de la
-   pantalla (los textos quedaban cortados). `components/ui/` es de solo lectura y Radix pone la
-   posición en línea (y un `will-change: transform` que haría el fondo relativo al contenedor,
-   no a la pantalla), de ahí los `!important` sobre su contenedor. */
+/* Phone: context menus (and their submenus) slide up as a sheet from the bottom, at
+   full width, instead of appearing next to the finger. Radix places them by the
+   pressed point and only knows how to shift them vertically: with an 18 rem menu on
+   a 411 dp screen, if the finger is between 25 % and 65 % of the width it fits
+   neither to the right nor to the left and leaves the screen (texts were cut off).
+   `components/ui/` is read-only and Radix sets the position inline (and a
+   `will-change: transform` that would make the backdrop relative to the container,
+   not the screen), hence the `!important`s on its container. */
 html[data-formato="movil"]
   [data-radix-popper-content-wrapper]:has(> [data-slot="context-menu-content"], > [data-slot="context-menu-sub-content"]) {
   transform: none !important;
@@ -871,7 +869,7 @@ html[data-formato="movil"]
   justify-content: center;
   padding: 0 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
 }
-/* El fondo atenúa lo de detrás, como una hoja: va detrás del menú, dentro del mismo contenedor. */
+/* The backdrop dims what is behind, like a sheet: it goes behind the menu, inside the same container. */
 html[data-formato="movil"]
   [data-radix-popper-content-wrapper]:has(> [data-slot="context-menu-content"], > [data-slot="context-menu-sub-content"])::before {
   content: "";
@@ -889,9 +887,9 @@ html[data-formato="movil"] [data-slot="context-menu-sub-content"] {
   overflow-y: auto;
 }
 
-/* «Identificar por foto»: el escáner en vivo (Android). La cámara va DETRÁS de la vista web
-   (`EscanerCartas.kt`): mientras está abierto, `html` y `body` son transparentes y la app se
-   oculta sin desmontarse; el escáner va en un portal fuera de `#root` (`escaner-vivo.tsx`). */
+/* «Identify by photo»: the live scanner (Android). The camera goes BEHIND the webview
+   (`EscanerCartas.kt`): while open, `html` and `body` are transparent and the app is hidden
+   without unmounting; the scanner goes in a portal outside `#root` (`live-scanner.tsx`). */
 html[data-escaner],
 html[data-escaner] body {
   background: transparent !important;

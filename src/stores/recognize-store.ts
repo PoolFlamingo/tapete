@@ -1,7 +1,7 @@
 /**
- * **Identificar por foto**: qué se está identificando y para qué. Lo comparten
- * el diálogo (escritorio y galería) y el escáner en vivo de Android: la
- * bandeja es la misma, así que se puede pasar de uno a otro sin perderla.
+ * **Identify by photo**: what is being identified and what for. Shared by the dialog (desktop
+ * and gallery) and the Android live scanner: the tray is the same one, so you can switch from
+ * one to the other without losing it.
  */
 import { create } from "zustand";
 import type { RecognizedCard } from "@/bindings/RecognizedCard";
@@ -16,27 +16,27 @@ import {
 } from "@/features/recognize/logic";
 import { call } from "@/lib/ipc";
 
-/** Para qué se identifica: consultar la carta (Buscar) o meterla en el deck. */
+/** What the identification is for: looking up the card (Search) or putting it in the deck. */
 export type RecognizeMode =
 	| { tipo: "buscar" }
-	/** Como «Añadir carta»: `en` es la posición y `hueco` la casilla en blanco que se rellena. */
+	/** Like «Add card»: `en` is the position and `hueco` the blank slot being filled. */
 	| { tipo: "deck"; en?: number; hueco?: string };
 
 interface RecognizeState {
-	/** El diálogo de fotos está abierto. */
+	/** The photo dialog is open. */
 	abierto: boolean;
-	/** El escáner en vivo está abierto (solo Android). */
+	/** The live scanner is open (Android only). */
 	vivo: boolean;
 	modo: RecognizeMode;
 	items: RecognizedItem[];
 	abrir: (mode: RecognizeMode, alive: boolean) => void;
-	/** Cierra el diálogo y el escáner y vacía la bandeja. */
+	/** Closes the dialog and the scanner and empties the tray. */
 	cerrar: () => void;
-	/** Pasa del escáner al diálogo (o al revés) sin perder la bandeja. */
+	/** Switches from the scanner to the dialog (or back) without losing the tray. */
 	verVivo: (alive: boolean) => void;
-	/** Lee unas fotos (rutas o URIs de Android), una detrás de otra. */
+	/** Reads some photos (paths or Android URIs), one after another. */
 	leer: (photos: { ruta: string; nombre?: string }[]) => Promise<void>;
-	/** Lo que reconoce el escáner en vivo. */
+	/** What the live scanner recognises. */
 	recibir: (r: RecognizedCard) => void;
 	elegir: (key: string, id: string) => void;
 	cantidad: (key: string, n: number) => void;
@@ -47,7 +47,7 @@ interface RecognizeState {
 let nextNumber = 0;
 const newKey = (prefix: string) => `${prefix}-${Date.now()}-${nextNumber++}`;
 
-/** Las fotos van de una en una: Rust ya reparte el trabajo y así la bandeja se llena en orden. */
+/** Photos go one at a time: Rust already spreads the work and this way the tray fills in order. */
 let queue: Promise<void> = Promise.resolve();
 
 export const useRecognize = create<RecognizeState>((set, get) => ({
@@ -63,7 +63,7 @@ export const useRecognize = create<RecognizeState>((set, get) => ({
 		set((s) => ({ items: keys.reduce((v, f) => startItem(v, f.clave, f.nombre), s.items) }));
 		const job = queue.then(async () => {
 			for (const f of keys) {
-				// Si se cerró mientras tanto, no se sigue leyendo.
+				// If it was closed meanwhile, reading does not go on.
 				if (!get().items.some((i) => i.clave === f.clave)) continue;
 				try {
 					const r = await call("recognize_photo", { path: f.ruta });

@@ -11,15 +11,14 @@ import {
 } from "@/lib/app-window";
 
 /**
- * **Minimizar, salir de pantalla completa y cerrar**, al final de la barra de
- * arriba. A pantalla completa el sistema esconde los suyos y sin esto no habría
- * cómo cerrar ni minimizar con el ratón (como la barra de VS Code).
+ * **Minimize, leave full screen and close**, at the end of the top bar. In full screen the system
+ * hides its own and without this there would be no way to close or minimize with the mouse (like
+ * the VS Code bar).
  *
- * Solo existe mientras dura la pantalla completa: no ocupa sitio en la barra el
- * resto del tiempo y entra con un fundido corto (nada de saltos al pulsar F11).
- * En macOS no se pintan: su pantalla completa ya baja los botones del sistema.
- * «Cerrar» pide cerrar y `ConfirmarCierre` decide (guarda y, si hay algo en
- * curso, pregunta), igual que la X del sistema.
+ * It only exists while full screen lasts: it takes no room on the bar the rest of the time and
+ * comes in with a short fade (no jumps on pressing F11). On macOS they are not painted: its full
+ * screen already brings down the system buttons. “Close” asks to close and `ConfirmClose` decides
+ * (saves and, if something is in progress, asks), like the system's X.
  */
 export function WindowControls() {
 	const { t } = useLang();

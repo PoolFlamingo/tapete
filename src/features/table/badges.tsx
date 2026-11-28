@@ -10,16 +10,16 @@ import { LABEL_COLORS } from "./colors";
 import { counterName, isTemporary, MANA_COLORS, manaOf, withoutTemporary } from "./counters";
 import { ptOf } from "./pt";
 
-/** Abreviatura de un contador para la insignia (los de fuerza y resistencia, enteros). */
+/** Abbreviation of a counter for the badge (the power and toughness ones, whole). */
 function shortLabel(kind: string): string {
 	if (kind.includes("/")) return kind;
 	return kind.slice(0, 5).toUpperCase();
 }
 
 /**
- * Lo que se pinta encima de una carta del campo: contadores, fuerza y
- * resistencia cambiadas, etiquetas, palabras clave, cantidad del montón e
- * insignias «Robada» y «Copia» (ficha que copia otra carta).
+ * What is painted on top of a battlefield card: counters, changed power and
+ * toughness, labels, keywords, stack count and the "Stolen" and "Copy" badges
+ * (a token that copies another card).
  */
 export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 	const { t } = useLang();
@@ -86,13 +86,13 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 				c.noEndereza ||
 				c.faseFuera ||
 				notes.length > 0) && (
-				// Las dos esquinas de arriba, en una capa que mide lo que la carta: `@max-…`
-				// quita el texto de una carta pequeña y `cqw` reparte el ancho para que las
-				// de un lado nunca pisen las del otro.
+				// The two top corners, in a layer that measures the same as the card: `@max-…`
+				// removes the text on a small card and `cqw` splits the width so that those on
+				// one side never overlap those on the other.
 				<div className="pointer-events-none absolute inset-0 @container">
 					{(stolen || isCopy) && (
-						// A la izquierda y apiladas, sin pisarse entre ellas. Abajo taparían la
-						// fuerza y resistencia y el texto de una carta pequeña.
+						// On the left and stacked, without overlapping each other. At the bottom they would
+						// cover the power and toughness and the text of a small card.
 						<div className="absolute top-0.5 left-0.5 flex max-w-[50cqw] flex-col items-start gap-0.5">
 							{stolen && (
 								<StatusLabel
@@ -111,8 +111,8 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 						</div>
 					)}
 					{(c.devolverA !== null || c.noEndereza || c.faseFuera || notes.length > 0) && (
-						// A la derecha, lo que dura sobre la carta: el control prestado, que no se
-						// endereza, que está fuera de fase y sus notas.
+						// On the right, what lasts on the card: borrowed control, that it does not
+						// untap, that it is phased out, and its notes.
 						<div className="absolute top-0.5 right-0.5 flex max-w-[45cqw] flex-col items-end gap-0.5">
 							{c.devolverA !== null && (
 								<StatusLabel
@@ -192,7 +192,7 @@ export function Badges({ c, yo: me }: { c: CardView; yo: number | null }) {
 	);
 }
 
-/** Una etiqueta de símbolo y texto; con la carta pequeña, solo el símbolo. */
+/** A label with symbol and text; with a small card, only the symbol. */
 function StatusLabel({
 	icono: icon,
 	texto: text,
@@ -217,7 +217,7 @@ function StatusLabel({
 	);
 }
 
-/** Un estado de la carta que dura (no se endereza, fuera de fase), con su explicación. */
+/** A lasting state of the card (does not untap, phased out), with its explanation. */
 function StatusBadge({ icono: icon, ayuda: help }: { icono: string; ayuda: string }) {
 	return (
 		<WithTooltip content={help}>

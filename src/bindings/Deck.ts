@@ -5,11 +5,10 @@ import type { PrintSettings } from "./PrintSettings";
 
 export type Deck = { id: string, name: string, 
 /**
- * El texto de la lista tal como lo dejó el usuario (es una entrada; el
- * deck son las cartas).
+ * The list text as the user left it (it is an input; the deck is the cards).
  */
 decklistText: string, cards: Array<DeckCard>, settings: PrintSettings, 
 /**
- * Reverso por defecto (el genérico de la app si no se ha subido otro).
+ * Default back (the app's generic one if no other has been uploaded).
  */
 defaultBack: FaceImage | null, schemaVersion: number, };

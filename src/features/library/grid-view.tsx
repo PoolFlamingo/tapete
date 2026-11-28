@@ -17,7 +17,7 @@ import { ColorIdentityPips, DECK_KINDS, TagChips, useTimeAgo } from "./parts";
 import { usePrefsSel } from "./preferences";
 import { useLibrary } from "./store";
 
-/** Parámetros neutros para la miniatura de la portada de un deck. */
+/** Neutral parameters for a deck's cover thumbnail. */
 export const COVER_WIDTH = {
 	edits: NEUTRAL_EDITS,
 	edge: {
@@ -37,26 +37,26 @@ export const COVER_WIDTH = {
 	card: { widthMm: 63, heightMm: 88 },
 };
 
-/** La selección y qué hacer al pulsar un deck: lo pone la pantalla. */
+/** The selection and what to do on pressing a deck: the screen provides it. */
 export type DeckSelection = {
 	seleccion: string[];
-	/** El deck abierto ahora mismo en la vista Deck. */
+	/** The deck open right now in the Deck view. */
 	abierto: string | null;
-	/** Pulsar: con Ctrl o Mayús selecciona; si no, abre. */
+	/** Pressing: with Ctrl or Shift it selects; otherwise, it opens. */
 	pulsar: (id: string, e: React.MouseEvent) => void;
-	/** La casilla: quita o pone (con Mayús, el tramo desde la última). */
+	/** The checkbox: removes or adds (with Shift, the range from the last one). */
 	alternar: (id: string, e?: React.MouseEvent) => void;
-	/** Marca (o desmarca) varios a la vez. */
+	/** Checks (or unchecks) several at once. */
 	marcar: (ids: string[], enabled: boolean) => void;
 	abrir: (id: string) => void;
 	/**
-	 * Con el dedo, mantener pulsado un deck entra en el modo selección con él
-	 * elegido (los toques siguientes suman o quitan). Sin esto, no hay.
+	 * With a finger, long-pressing a deck enters selection mode with it selected (subsequent taps add
+	 * or remove). Without this, there is none.
 	 */
 	entrarSeleccion?: (id: string) => void;
-	/** Con casillas se pueden elegir varios; sin ellas (Jugar) solo se elige uno. */
+	/** With checkboxes several can be selected; without them (Play) only one is selected. */
 	casillas: boolean;
-	/** El doble clic, si hace algo distinto de `abrir` (en la lista, `abrir`). */
+	/** The double click, if it does something other than `abrir` (in the list, `abrir`). */
 	alDobleClic?: (id: string) => void;
 };
 
@@ -64,7 +64,7 @@ export const DeckSelectionContext = createContext<DeckSelection | null>(null);
 
 export function useDeckSelection(): DeckSelection {
 	const s = useContext(DeckSelectionContext);
-	if (!s) throw new Error("SeleccionDecks sin proveedor");
+	if (!s) throw new Error("DeckSelectionContext without a provider");
 	return s;
 }
 
@@ -93,8 +93,8 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 	const selected = sel.seleccion.includes(d.id);
 	const hasSelection = sel.seleccion.length > 0;
 	const { tactil: touch } = useFormFactor();
-	// Con el dedo y casillas: mantener pulsado elige (un gesto por elemento; el
-	// menú es el «⋯»). Sin casillas (Jugar) sigue el menú del clic derecho.
+	// With a finger and checkboxes: long-pressing selects (one gesture per element; the menu is the
+	// “⋯”). Without checkboxes (Play) the right-click menu stays.
 	const selectsOnHold = touch && sel.casillas && !!sel.entrarSeleccion;
 	const longPress = useLongPress(() => sel.entrarSeleccion?.(d.id));
 	return (
@@ -129,7 +129,7 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 						</div>
 					)}
 				</button>
-				{/* Encima de la portada: casilla y favorito. */}
+				{/* On top of the cover: checkbox and favorite. */}
 				{sel.casillas && (
 					<div
 						className={cn(
@@ -160,8 +160,8 @@ function DeckTile({ deck: d }: { deck: DeckSummary }) {
 						)}
 						aria-label={d.pinned ? t("Remove from favourites") : t("Add to favourites")}
 					>
-						{/* La zona de toque es el botón (≥ 2,5 rem con el dedo); el círculo que se
-								ve es solo este span, para que no crezca con ella. */}
+						{/* The touch area is the button (≥ 2.5 rem with a finger); the visible circle is
+								just this span, so that it does not grow with it. */}
 						<span className="flex size-6 items-center justify-center rounded-full bg-background/80 shadow">
 							<Icon
 								icon="lucide:star"

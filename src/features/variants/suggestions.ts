@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { call } from "@/lib/ipc";
 
-/** Las sugerencias de nombres mientras se escribe (a los 200 ms de parar). */
+/** Name suggestions while typing (200 ms after stopping). */
 export function useSuggestions(q: string) {
 	const [suggestions, setSuggestions] = useState<string[]>([]);
 	useEffect(() => {

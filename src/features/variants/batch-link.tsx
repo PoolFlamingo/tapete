@@ -32,16 +32,13 @@ import { EnlargeCards } from "./enlarge-cards";
 import { customCardsByImage, isLinked, link } from "./link";
 
 /**
- * **Vincular con Scryfall en bloque.** Rust lee (nombre del fichero y, si se
- * pide, OCR de la carta) y busca cada imagen propia; aquí se revisa lo que ha
- * propuesto y se vinculan de una vez las marcadas. Las exactas y probables
- * vienen marcadas; el resto se corrige en la lista o se deja sin vincular.
+ * **Batch link with Scryfall.** Rust reads (file name and, if asked, OCR of the card) and searches
+ * each custom image; here what it proposed is reviewed and the checked ones are linked all at once.
+ * The exact and probable ones come checked; the rest are corrected in the list or left unlinked.
  *
- * Con cartas seleccionadas deja elegir entre ellas y todo el deck (de
- * partida, lo que diga quien lo abre: el menú de varias cartas, la
- * selección; el botón del panel, todo el deck salvo que haya varias
- * seleccionadas). Las copias con la misma imagen van juntas (una fila por
- * imagen).
+ * With cards selected it lets you choose between them and the whole deck (by default, whatever the
+ * opener says: the multi-card menu, the selection; the panel button, the whole deck unless several
+ * are selected). Copies with the same image go together (one row per image).
  */
 export function BatchLinkDialog() {
 	const dialog = useUi((s) => s.dialogo);
@@ -72,7 +69,7 @@ const CONFIDENCE: Record<Confidence, { texto: string; clase: string }> = {
 	none: { texto: markForTranslation("No match"), clase: "bg-muted text-muted-foreground" },
 };
 
-/** «~45 s», «~3 min». */
+/** “~45 s”, “~3 min”. */
 function remainingTime(
 	seconds: number,
 	t: (es: string, v?: Record<string, string | number>) => string,
@@ -92,13 +89,13 @@ function Content({
 	const { t, mensaje: message } = useLang();
 	const fromDeck = useMemo(() => customCardsByImage(), []);
 	const fromSelection = useMemo(() => (ids ? customCardsByImage(ids) : []), [ids]);
-	// Solo cuenta la selección si tiene alguna carta propia.
+	// The selection only counts if it has some custom card.
 	const hasSelection = fromSelection.length > 0;
 	const [inSelection, setInSelection] = useState(hasSelection && selectionOnly);
 	const customCards = inSelection ? fromSelection : fromDeck;
 	const missing = useMemo(() => customCards.filter((c) => !isLinked(c)), [customCards]);
 	const [choice, setScope] = useState<"faltan" | "todas">("faltan");
-	// «Solo las que faltan» sin ninguna que falte no tiene sentido.
+	// “Only the missing ones” with none missing makes no sense.
 	const scope = choice === "faltan" && missing.length === 0 ? "todas" : choice;
 	const [ocr, setOcr] = useState(true);
 	const [phase, setPhase] = useState<Phase>("elegir");

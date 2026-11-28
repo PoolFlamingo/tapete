@@ -2,14 +2,14 @@
 import type { SuggestedSentence } from "./SuggestedSentence";
 
 /**
- * La propuesta para una cara.
+ * The proposal for a face.
  */
 export type Suggestion = { 
 /**
- * La línea de tipo en el idioma pedido, si alguna carta la tiene igual.
+ * The type line in the requested language, if some card has it identical.
  */
 tipo: string | null, 
 /**
- * Las reglas con lo encontrado en ese idioma y lo demás en inglés.
+ * The rules with what was found in that language and the rest in English.
  */
 reglas: string, frases: Array<SuggestedSentence>, traducidas: number, total: number, };

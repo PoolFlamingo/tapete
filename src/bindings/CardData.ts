@@ -3,46 +3,46 @@ import type { ExternalRef } from "./ExternalRef";
 import type { FaceData } from "./FaceData";
 
 /**
- * La instantánea mecánica de la carta.
+ * The mechanical snapshot of the card.
  */
 export type CardData = { scryfallId: string, oracleId: string | null, 
 /**
- * El `layout` de Scryfall.
+ * Scryfall's `layout`.
  */
 layout: string, keywords: Array<string>, 
 /**
- * Rareza de Scryfall (`common`, `uncommon`, `rare`, `mythic`, `special`…).
+ * Scryfall rarity (`common`, `uncommon`, `rare`, `mythic`, `special`…).
  */
 rarity: string, frameEffects: Array<string>, colors: Array<string>, colorIdentity: Array<string>, cmc: number, set: string, collectorNumber: string, artist: string | null, faces: Array<FaceData>, 
 /**
- * No hay impresión en español: el texto `es` es el Oracle en inglés.
+ * There is no Spanish printing: the `es` text is the English Oracle.
  */
 sinTextoEs: boolean, 
 /**
- * Los códigos de los demás idiomas sin impresión (su texto es el
- * Oracle en inglés). Mejor leerlo con `sin_texto_en`.
+ * The codes of the other languages without a printing (their text is the
+ * English Oracle). Better read it with `is_textless_in`.
  */
 sinTexto?: Array<string>, 
 /**
- * Impresa en tamaño grande (planos, planes, Vanguard).
+ * Printed in large size (planes, schemes, Vanguard).
  */
 oversized: boolean, 
 /**
- * Modificadores de mano y vida de una Vanguard (`+1`, `-3`).
+ * Hand and life modifiers of a Vanguard (`+1`, `-3`).
  */
 handModifier?: string, lifeModifier?: string, 
 /**
- * Meld: la carta fundida va como segunda cara y aquí qué mitad de ella
- * lleva esta carta en el dorso (`true`, la de arriba).
+ * Meld: the melded card goes as the second face and here which half of it
+ * this card has on its back (`true`, the top one).
  */
 meldArriba?: boolean, 
 /**
- * Una carta que Scryfall no tiene (una ficha de Cockatrice): de dónde
- * salen los datos. Entonces `scryfall_id` va vacío. Sin ella no se
- * escribe, así los diseños de siempre no cambian de huella.
+ * A card Scryfall does not have (a Cockatrice token): where the data
+ * comes from. Then `scryfall_id` is empty. Without it, it is not
+ * written, so the usual designs do not change fingerprint.
  */
 externa?: ExternalRef, 
 /**
- * Cuándo se tomó la instantánea (ms desde 1970).
+ * When the snapshot was taken (ms since 1970).
  */
 fetchedAt: number, };

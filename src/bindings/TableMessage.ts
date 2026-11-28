@@ -4,11 +4,11 @@ import type { TableView } from "./TableView";
 import type { ViewPatch } from "./ViewPatch";
 
 /**
- * Lo que llega a la pantalla por el canal de la mesa.
+ * What reaches the screen through the table channel.
  */
 export type TableMessage = { "tipo": "vista", vista: TableView, registro: Array<Event>, 
 /**
- * Viene de empezar otra partida («Otra partida», la siguiente de un
- * encuentro) y no de deshacer: la pantalla enseña quién empieza.
+ * It comes from starting another game ("Another game", the next one of a
+ * match) and not from undoing: the screen shows who starts.
  */
 nueva: boolean, } | { "tipo": "parche", parche: ViewPatch, evento: Event, } | { "tipo": "cerrada" } | { "tipo": "rechazo", motivo: string, };

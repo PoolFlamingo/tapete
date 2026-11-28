@@ -3,10 +3,10 @@ import type { Placing } from "./Placing";
 
 export type GameSummary = { 
 /**
- * Del primero al último; a igualdad, por asiento.
+ * From first to last; on a tie, by seat.
  */
 puestos: Array<Placing>, rondas: number, turnos: number, 
 /**
- * Del primer al último evento que sigue contando.
+ * From the first to the last event that still counts.
  */
 duracionMs: number, empezadaMs: number, terminadaMs: number, };

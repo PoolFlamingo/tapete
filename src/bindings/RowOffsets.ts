@@ -2,9 +2,9 @@
 import type { Offset } from "./Offset";
 
 /**
- * Desplazamientos por fila. 🛑 Los del reverso se expresan **en el marco de
- * la cara frontal** e indexados por la fila FRONTAL (lo que se ve mirando la
- * hoja al trasluz desde delante); `layout::plan` los aplica antes del espejo.
- * Las filas que falten valen 0.
+ * Per-row offsets. 🛑 The back ones are expressed **in the front face's frame** and
+ * indexed by the FRONT row (what you see looking at the sheet against the light from
+ * the front); `layout::plan` applies them before the mirror.
+ * Missing rows are 0.
  */
 export type RowOffsets = { front: Array<Offset>, back: Array<Offset>, };

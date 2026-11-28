@@ -2,7 +2,7 @@
 import type { Comparison } from "./Comparison";
 
 /**
- * Un filtro de cartas (buscar, excavar, al azar del cementerio).
+ * A card filter (search, dig, at random from the graveyard).
  */
 export type Filter = { noTierra: boolean, 
 /**
@@ -10,14 +10,14 @@ export type Filter = { noTierra: boolean,
  */
 supertipo: string | null, 
 /**
- * Tipo o subtipo (`Creature`, `Forest`, `Equipment`…).
+ * Type or subtype (`Creature`, `Forest`, `Equipment`…).
  */
 tipo: string | null, cmc: [Comparison, number] | null, 
 /**
- * Alguno de estos colores (`W`, `U`, `B`, `R`, `G`; `C` = incoloro).
+ * Any of these colors (`W`, `U`, `B`, `R`, `G`; `C` = colorless).
  */
 colores: Array<string>, 
 /**
- * Que el nombre contenga esto.
+ * That the name contains this.
  */
 nombre: string | null, };

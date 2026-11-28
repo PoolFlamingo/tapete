@@ -5,17 +5,16 @@ import { call } from "@/lib/ipc";
 import { useDeck } from "./deck-store";
 
 /**
- * **El plan de páginas del deck abierto**, calculado en Rust
- * (`compute_page_plan`). La vista previa y el pie lo leen de aquí; nadie
- * recalcula posiciones en TypeScript.
+ * **The open deck's page plan**, calculated in Rust (`compute_page_plan`). The preview and the
+ * footer read it from here; nobody recalculates positions in TypeScript.
  *
- * Se pide 100 ms después del último cambio de cartas o ajustes. Si llegan
- * respuestas desordenadas, gana la de la última petición.
+ * It is requested 100 ms after the last change to cards or settings. If responses arrive out of
+ * order, the one for the last request wins.
  */
 type PlanStore = {
 	plan: PagePlan | null;
 	error: unknown;
-	/** El deck con el que se calculó (para saber de qué carta es cada casilla). */
+	/** The deck it was calculated with (to know which card each slot belongs to). */
 	deDeck: Deck | null;
 };
 
@@ -55,7 +54,7 @@ export function startPlan(delayMs = 100): () => void {
 		const d = s.deck;
 		const a = before.deck;
 		if (d === a) return;
-		// Un deck distinto se pinta sin esperar.
+		// A different deck is painted without waiting.
 		if (!d || !a || d.id !== a.id) return schedule(true);
 		if (d.cards !== a.cards || d.settings !== a.settings || d.defaultBack !== a.defaultBack)
 			schedule(false);

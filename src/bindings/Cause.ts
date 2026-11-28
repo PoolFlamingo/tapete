@@ -3,6 +3,6 @@ import type { CardId } from "./CardId";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Por qué se ha quedado fuera.
+ * Why they are out.
  */
 export type Cause = { "tipo": "vida" } | { "tipo": "veneno" } | { "tipo": "comandante", de: PlayerId, carta: CardId, };

@@ -12,15 +12,14 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * Una confirmación corta («¿Reemplazar las cartas?»). Quien la abre guarda el
- * estado; `onConfirmar` se llama al pulsar el botón principal y el diálogo se
- * cierra solo.
+ * A short confirmation (“Replace the cards?”). Whoever opens it keeps the state;
+ * `onConfirmar` is called when the main button is pressed and the dialog closes by itself.
  *
- * Con `accionAlternativa` hay una tercera salida, la buena («Guardar y
- * continuar»): se pone a la derecha y es la que tiene el foco, y la acción
- * `accion` (la que tira lo hecho) se queda en medio. `onClick` devuelve si
- * salió bien: con `false` el diálogo sigue abierto (quien falló ya avisó) y
- * mientras trabaja no se puede pulsar nada ni cerrar.
+ * With `accionAlternativa` there is a third way out, the good one (“Save and continue”): it
+ * goes on the right and has the focus, and the `accion` action (the one that throws away
+ * what was done) stays in the middle. `onClick` returns whether it went well: with `false`
+ * the dialog stays open (whoever failed has already reported it), and while it is working
+ * nothing can be pressed or closed.
  */
 export function ConfirmDialog({
 	abierto: isOpen,

@@ -2,6 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Quién se ha quedado ya con su mano.
+ * Who has already kept their hand.
  */
 export type MulliganState = { decididos: Array<PlayerId>, };

@@ -3,16 +3,16 @@ import type { CardLayout } from "./CardLayout";
 import type { LayoutPart } from "./LayoutPart";
 
 /**
- * Cómo se va a maquetar una cara, para el editor.
+ * How a face is going to be laid out, for the editor.
  */
 export type LayoutSummary = { maquetacion: CardLayout, carasImpresas: number, 
 /**
- * El texto partido en habilidades, capítulos, niveles… (vacío si es
- * texto normal o no sigue el patrón).
+ * The text split into abilities, chapters, levels… (empty if it is
+ * normal text or does not follow the pattern).
  */
 partes: Array<LayoutPart>, 
 /**
- * Si esta cara (o parte) lleva su propia ilustración; si no, enseña la
- * de la primera (la segunda parte de una aventura o una flip).
+ * Whether this face (or part) has its own art; if not, it shows that of
+ * the first one (the second part of an adventure or a flip).
  */
 artePropio: boolean, };

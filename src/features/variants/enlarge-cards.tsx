@@ -6,16 +6,15 @@ import { encodeParams, NEUTRAL_EDITS, searchUrl, thumbnailUrl } from "@/lib/imag
 import { useDeck } from "@/stores/deck-store";
 
 /**
- * **Las dos cartas en grande**, una al lado de la otra: la imagen propia y la
- * de Scryfall propuesta, para comparar antes de vincular. Se abre al pulsar
- * cualquiera de las dos miniaturas de una fila.
+ * **The two cards enlarged**, side by side: the custom image and the proposed Scryfall one, to
+ * compare before linking. Opened by pressing either of the two thumbnails of a row.
  */
 export function EnlargeCards({
 	blob,
 	original,
 	onCerrar: onClose,
 }: {
-	/** La imagen propia (`null` = cerrado). */
+	/** The custom image (`null` = closed). */
 	blob: string | null;
 	original: CardSummary | null;
 	onCerrar: () => void;

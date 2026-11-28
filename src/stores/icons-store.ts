@@ -2,15 +2,15 @@ import { create } from "zustand";
 import type { IconData } from "@/bindings/IconData";
 import { call } from "@/lib/ipc";
 
-/** Lo que se espera a juntar las peticiones de un mismo pintado, en ms. */
+/** How long to wait to batch the requests of a single render, in ms. */
 const BATCH_MS = 16;
 
 type IconsStore = {
-	/** Los iconos que no van dentro de la app y ya trajo Rust (`icons_data`). */
+	/** The icons that are not bundled in the app and Rust already brought (`icons_data`). */
 	datos: Record<string, IconData>;
-	/** Pide uno que falta. Se puede llamar al pintar: no cambia el estado al momento. */
+	/** Requests a missing one. It can be called while rendering: it does not change state right away. */
 	pedir: (id: string) => void;
-	/** Mete los que llegaron por otro camino (el selector ya los tiene). */
+	/** Puts in the ones that arrived by another route (the picker already has them). */
 	recibir: (data: Record<string, IconData>) => void;
 };
 
@@ -31,7 +31,7 @@ export const useIcons = create<IconsStore>((set, get) => ({
 			timer = null;
 			call("icons_data", { ids })
 				.then((d) => get().recibir(d))
-				// Sin red ni copia guardada: se queda el hueco y se puede volver a pedir.
+				// No network or saved copy: the slot stays and it can be requested again.
 				.catch(() => {
 					for (const i of ids) requestedIds.delete(i);
 				});

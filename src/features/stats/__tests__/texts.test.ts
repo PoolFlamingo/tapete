@@ -11,41 +11,41 @@ import {
 	TYPES,
 } from "../texts";
 
-/** Con espacios normales (Intl pone espacios duros). */
+/** With normal spaces (Intl puts non-breaking spaces). */
 const flat = (s: string) => s.replace(/\s/g, " ");
 
-describe("formatoMoneda", () => {
-	it("en español: coma decimal, punto de miles y el símbolo detrás", () => {
+describe("currencyFormat", () => {
+	it("in Spanish: decimal comma, thousands dot and the symbol after", () => {
 		const eur = currencyFormat("es", "eur");
 		expect(flat(eur.format(12345.5))).toBe("12.345,50 €");
 		expect(flat(eur.format(0))).toBe("0,00 €");
 		expect(flat(currencyFormat("es", "usd").format(3))).toBe("3,00 US$");
 	});
 
-	it("en inglés: el símbolo delante", () => {
+	it("in English: the symbol before", () => {
 		expect(currencyFormat("en", "eur").format(1234.5)).toBe("€1,234.50");
 		expect(currencyFormat("en", "usd").format(1234.5)).toBe("US$1,234.50");
 	});
 
-	it("cada idioma con su formato; uno desconocido, el inglés", () => {
+	it("each language with its format; an unknown one, English", () => {
 		expect(flat(currencyFormat("fr", "eur").format(1.5))).toBe("1,50 €");
 		expect(flat(currencyFormat("ru", "eur").format(1234.5))).toBe("1 234,50 €");
 		expect(currencyFormat("ja", "usd").format(3)).toBe("$3.00");
 		expect(currencyFormat("xx", "eur").format(1234.5)).toBe("€1,234.50");
 	});
 
-	it("redondea a dos decimales", () => {
+	it("rounds to two decimals", () => {
 		expect(currencyFormat("en", "eur").format(0.005)).toBe("€0.01");
 		expect(currencyFormat("en", "eur").format(2.344)).toBe("€2.34");
 	});
 });
 
 /**
- * Las claves las pone Rust (`proxy-core::stats`); si una no está aquí, la
- * pantalla enseña la clave en inglés. Estas listas copian las de Rust.
+ * The keys are set by Rust (`proxy-core::stats`); if one is not here, the screen shows the key in
+ * English. These lists copy Rust's.
  */
-describe("las tablas cubren lo que manda Rust", () => {
-	it("funciones (stats/funciones.rs)", () => {
+describe("the tables cover what Rust sends", () => {
+	it("roles (stats/roles.rs)", () => {
 		expect(Object.keys(ROLES).sort()).toEqual(
 			[
 				"ramp",
@@ -70,7 +70,7 @@ describe("las tablas cubren lo que manda Rust", () => {
 		}
 	});
 
-	it("tipos (los de la curva, las tierras y «Other»)", () => {
+	it("types (those of the curve, lands and “Other”)", () => {
 		for (const k of [
 			"Creature",
 			"Planeswalker",
@@ -83,18 +83,18 @@ describe("las tablas cubren lo que manda Rust", () => {
 			"Other",
 		])
 			expect(TYPES[k]?.nombre, k).toBeTruthy();
-		// Cada tipo con su color propio en la curva.
+		// Each type with its own color in the curve.
 		const classNames = Object.values(TYPES).map((x) => x.clase);
 		expect(new Set(classNames).size).toBe(classNames.length);
 	});
 
-	it("supertipos", () => {
+	it("supertypes", () => {
 		expect(Object.keys(SUPERTYPES).sort()).toEqual(
 			["Legendary", "Basic", "Snow", "World", "Ongoing"].sort(),
 		);
 	});
 
-	it("colores de maná (WUBRG e incoloro)", () => {
+	it("mana colors (WUBRG and colorless)", () => {
 		expect(Object.keys(COLORS)).toEqual(["W", "U", "B", "R", "G", "C"]);
 		for (const [k, c] of Object.entries(COLORS)) {
 			expect(c.nombre, k).toBeTruthy();
@@ -103,17 +103,17 @@ describe("las tablas cubren lo que manda Rust", () => {
 		}
 	});
 
-	it("rarezas de Scryfall", () => {
+	it("Scryfall rarities", () => {
 		for (const r of ["common", "uncommon", "rare", "mythic", "special", "bonus"])
 			expect(RARITIES[r], r).toBeTruthy();
 	});
 
-	it("clases de mazo: todas las de DeckKind", () => {
+	it("deck kinds: all of DeckKind", () => {
 		const all: DeckKind[] = ["commander", "constructed", "limited"];
 		expect(Object.keys(DECK_KIND_NAMES).sort()).toEqual([...all].sort());
 	});
 
-	it("brackets: los que puede deducir Rust (2, 3 y 4)", () => {
+	it("brackets: the ones Rust can deduce (2, 3 and 4)", () => {
 		expect(Object.keys(BRACKETS).map(Number)).toEqual([2, 3, 4]);
 		for (const b of Object.values(BRACKETS)) {
 			expect(b.nombre).toBeTruthy();

@@ -23,9 +23,8 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 
 /**
- * Guardar y cargar presets con nombre (Fase 7): los desplazamientos de fila
- * de cada impresora (frente y reverso) o los ajustes de impresión enteros.
- * Viven en la biblioteca local, no en el deck: sirven para todos.
+ * Save and load named presets (Phase 7): each printer's row offsets (front and back) or the whole
+ * print settings. They live in the local library, not in the deck: they apply to all of them.
  */
 function Presets({
 	kind,
@@ -182,7 +181,7 @@ export function PrintPresets() {
 			aplicar={(json) => {
 				const s = JSON.parse(json) as PrintSettings;
 				if (typeof s !== "object" || !s || !("paper" in s)) throw new Error("preset");
-				// El idioma de las cartas diseñadas es del deck, no de la impresión.
+				// The language of the designed cards belongs to the deck, not to the printer.
 				const { designLang: _, ...rest } = s;
 				useDeck.getState().setAjustes((current) => ({ ...current, ...rest }));
 			}}

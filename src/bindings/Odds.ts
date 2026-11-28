@@ -4,10 +4,10 @@ import type { LandDrop } from "./LandDrop";
 
 export type Odds = { deckSize: number, lands: number, 
 /**
- * P(exactamente k tierras en la mano inicial), k = 0..=7.
+ * P(exactly k lands in the opening hand), k = 0..=7.
  */
 openingLands: Array<number>, 
 /**
- * Tierras que se esperan en la mano inicial.
+ * Lands expected in the opening hand.
  */
 expectedLands: number, landDrops: Array<LandDrop>, cards: Array<CardOdds>, roles: Array<CardOdds>, };

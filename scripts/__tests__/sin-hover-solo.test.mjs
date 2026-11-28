@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { sinMarca } from "../sin-hover-solo.mjs";
+import { unmarkedLines } from "../sin-hover-solo.mjs";
 
-describe("sinMarca", () => {
-	it("pilla un onPointerEnter sin comentario", () => {
-		expect(sinMarca("<div\n  onPointerEnter={f}\n/>")).toEqual([2]);
+describe("unmarkedLines", () => {
+	it("catches an onPointerEnter without a comment", () => {
+		expect(unmarkedLines("<div\n  onPointerEnter={f}\n/>")).toEqual([2]);
 	});
-	it("lo deja pasar con el comentario en las líneas de antes", () => {
+	it("lets it through with the comment on the lines before", () => {
 		expect(
-			sinMarca("<div\n  // táctil: un toque\n  onPointerEnter={f}\n  onPointerLeave={g}\n/>"),
+			unmarkedLines("<div\n  // touch: one tap\n  onPointerEnter={f}\n  onPointerLeave={g}\n/>"),
 		).toEqual([]);
 	});
-	it("pilla un addEventListener de contextmenu", () => {
-		expect(sinMarca('window.addEventListener("contextmenu", f);')).toEqual([1]);
+	it("catches a contextmenu addEventListener", () => {
+		expect(unmarkedLines('window.addEventListener("contextmenu", f);')).toEqual([1]);
 		expect(
-			sinMarca('// táctil: no hace falta\nwindow.addEventListener("contextmenu", f);'),
+			unmarkedLines('// touch: not needed\nwindow.addEventListener("contextmenu", f);'),
 		).toEqual([]);
 	});
-	it("no mira comentarios ni onPointerDown", () => {
-		expect(sinMarca("// onPointerEnter = cosa\n<div onPointerDown={f} />")).toEqual([]);
+	it("ignores comments and onPointerDown", () => {
+		expect(unmarkedLines("// onPointerEnter = thing\n<div onPointerDown={f} />")).toEqual([]);
 	});
 });

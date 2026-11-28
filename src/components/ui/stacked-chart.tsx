@@ -5,20 +5,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 
 /**
- * Barras apiladas con el mismo lenguaje que `GraficoBarras` (rejilla tenue,
- * escala desde cero con techo legible, barras finas con tope de ancho), para
- * cuando cada tramo se reparte en partes: la curva de maná por tipo.
+ * Stacked bars with the same language as `BarChart` (faint grid, scale from zero with a
+ * readable ceiling, thin bars with a width cap), for when each bucket is split into parts:
+ * the mana curve by type.
  *
- * Los colores de las partes los pone quien llama (clases de Tailwind), porque
- * tienen significado (un tipo de carta, un color de maná) y no dependen del
- * tema. La leyenda va aparte (`LeyendaApilado`) para poder colocarla donde
- * convenga.
+ * The caller sets the part colours (Tailwind classes), because they have meaning (a card
+ * type, a mana colour) and do not depend on the theme. The legend goes separately
+ * (`StackedLegend`) so it can be placed wherever suits.
  */
 
 export interface StackedPart {
 	clave: string;
 	valor: number;
-	/** Clase del fondo de la parte (`bg-emerald-500`). */
+	/** Background class of the part (`bg-emerald-500`). */
 	clase: string;
 }
 
@@ -26,7 +25,7 @@ export interface StackedColumn {
 	clave: string;
 	etiqueta: string;
 	partes: StackedPart[];
-	/** Lo que sale al pasar el ratón por el tramo entero. */
+	/** What shows on mouse hover over the whole bucket. */
 	detalle?: ReactNode;
 }
 
@@ -45,7 +44,7 @@ export function StackedChart({
 		() => niceCeiling(Math.max(0, ...data.map((d) => d.partes.reduce((s, p) => s + p.valor, 0)))),
 		[data],
 	);
-	// Son recuentos: divisiones enteras.
+	// These are counts: whole divisions.
 	const divisions = wholeDivisions(ceiling);
 	if (data.length === 0) return null;
 
@@ -90,8 +89,8 @@ export function StackedChart({
 												className="relative w-full max-w-10"
 												style={{ height: ceiling > 0 ? `${(total / ceiling) * 100}%` : 0 }}
 											>
-												{/* El total, encima de la barra (fuera de su alto, para que
-												    la barra mida lo que vale). */}
+												{/* The total, above the bar (outside its height, so that
+												    the bar measures what it is worth). */}
 												{total > 0 && (
 													<span className="absolute inset-x-0 bottom-full mb-0.5 text-center text-[9px] leading-none tabular-nums text-muted-foreground">
 														{formatValue(total)}

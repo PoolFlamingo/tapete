@@ -24,10 +24,9 @@ import { ModePicker } from "./parts";
 import { useTransferUi } from "./store";
 
 /**
- * **Compartir un deck**: el `.pbdeck` optimizado, en calidad original o sin proxies. En el móvil se
- * ofrece a otra app («Compartir…»: Archivos, un mensaje…); en el ordenador se
- * guarda («Guardar como…»). Con varios decks elegidos solo se puede enviar a
- * otro equipo.
+ * **Share a deck**: the `.pbdeck` optimized, in original quality or without proxies. On mobile it
+ * is offered to another app (“Share…”: Files, a message…); on the computer it is saved (“Save
+ * as…”). With several decks chosen it can only be sent to another device.
  */
 export function ShareDialog() {
 	const d = useTransferUi((s) => (s.dialogo?.tipo === "compartir" ? s.dialogo : null));
@@ -59,7 +58,7 @@ function Content({ ids, onCerrar: onClose }: { ids: string[]; onCerrar: () => vo
 		};
 	}, [only]);
 
-	// Un deck sin proxies no tiene nada que elegir ni que comprimir.
+	// A deck without proxies has nothing to choose or compress.
 	const chosen: ModoPaquete = info?.proxies ? mode : "original";
 
 	const save = async () => {

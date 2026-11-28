@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 
 /**
- * Para los botones que lanzan algo que tarda (pedir amistad, aceptar,
- * invitar…): `ocupado` mientras dura, y `envolver(f)` no deja empezarlo otra
- * vez hasta que acaba (un doble clic no lo hace dos veces).
+ * For buttons that start something that takes a while (requesting friendship, accepting,
+ * inviting…): `ocupado` while it lasts, and `envolver(f)` does not let it start again until
+ * it finishes (a double click does not do it twice).
  */
 export function useBusy(): [boolean, <T>(f: () => Promise<T>) => Promise<T | undefined>] {
 	const [busy, setBusy] = useState(false);

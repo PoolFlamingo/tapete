@@ -2,15 +2,15 @@
 import type { RolEnSala } from "./RolEnSala";
 
 /**
- * Quien está en la sala de espera.
+ * Whoever is in the waiting room.
  */
 export type RoomMember = { 
 /**
- * Para señalarlo al elegir asientos y equipos: el de su conexión (el
- * anfitrión, 0). Solo vale mientras dure la sala.
+ * To point at them when choosing seats and teams: that of their connection (the
+ * host, 0). Only valid while the room lasts.
  */
 id: number, apodo: string, rol: RolEnSala, 
 /**
- * El deck que trae (su nombre), si ya lo mandó.
+ * The deck they bring (its name), if already sent.
  */
 deck: string | null, };

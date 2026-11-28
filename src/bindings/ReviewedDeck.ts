@@ -3,6 +3,6 @@ import type { ConflictoPasar } from "./ConflictoPasar";
 import type { OfferedDeck } from "./OfferedDeck";
 
 /**
- * Un deck de la oferta con lo que ya hay aquí del mismo linaje.
+ * A deck of the offer with what is already here of the same lineage.
  */
 export type ReviewedDeck = { deck: OfferedDeck, conflicto: ConflictoPasar | null, };

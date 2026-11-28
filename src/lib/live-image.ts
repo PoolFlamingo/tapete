@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * **Vistas previas en tiempo real.** Lo que pinta Rust (una carta diseñada,
- * una carta retocada) se pide al ritmo al que cambia, no al soltar:
+ * **Real-time previews.** What Rust paints (a designed card, an edited card) is requested at
+ * the rate it changes, not on release:
  *
- * - `CargaUltima` carga imágenes de una en una y, si mientras tanto se piden
- *   varias, solo la última: nunca se acumulan peticiones viejas.
- * - `useImagenViva` deja en pantalla la última imagen ya cargada hasta que
- *   llega la nueva, así no parpadea ni se queda en blanco al arrastrar.
- * - `useRafaga` dice si un valor está cambiando seguido (arrastrando), para
- *   pedir entretanto una imagen más pequeña y rápida.
- * - `useAlRitmo` deja pasar un valor como mucho cada `ms`, con el último
- *   siempre al final (no espera a que se deje de mover).
+ * - `LatestLoad` loads images one at a time and, if several are requested meanwhile, only the
+ *   last: old requests never pile up.
+ * - `useLiveImage` keeps the last loaded image on screen until the new one arrives, so it
+ *   neither flickers nor goes blank while dragging.
+ * - `useBurst` says whether a value is changing continuously (dragging), to request a smaller,
+ *   faster image in the meantime.
+ * - `useThrottled` lets a value through at most every `ms`, always with the last one at the
+ *   end (it does not wait for movement to stop).
  */
 
 export type Loader = (url: string, ready: (ok: boolean) => void) => void;
 
-/** Carga en el navegador: el `Image` deja la imagen en la caché para el `<img>`. */
+/** Loading in the browser: the `Image` leaves the picture in the cache for the `<img>`. */
 export const loadInBrowser: Loader = (url, ready) => {
 	const img = new Image();
 	img.onload = () => ready(true);
@@ -30,14 +30,14 @@ export class LatestLoad {
 
 	constructor(
 		private readonly load: Loader,
-		/** Se llama con cada imagen que termina bien, en orden de petición. */
+		/** Called with each image that finishes well, in request order. */
 		private readonly onLoad: (url: string) => void,
 		private readonly onBusyChange: (busy: boolean) => void = () => {},
 	) {}
 
 	pedir(url: string) {
 		if (this.enCurso !== null) {
-			// La que está en marcha termina; después va solo la última pedida.
+			// The one in progress finishes; then only the last one requested goes.
 			this.siguiente = url === this.enCurso ? null : url;
 			return;
 		}
@@ -62,7 +62,7 @@ export class LatestLoad {
 	}
 }
 
-/** La imagen que se ve: la última cargada de las pedidas (o ninguna). */
+/** The image on screen: the last loaded of those requested (or none). */
 export function useLiveImage(
 	url: string | null,
 	load: Loader = loadInBrowser,
@@ -94,7 +94,7 @@ export function useLiveImage(
 	return { mostrada: url === null ? null : shown, cargando: loading };
 }
 
-/** `true` mientras `valor` cambie más a menudo que cada `ms`; vuelve a `false` al parar. */
+/** `true` while `valor` changes more often than every `ms`; back to `false` when it stops. */
 export function useBurst(value: unknown, ms = 250): boolean {
 	const [burst, setBurst] = useState(false);
 	const last = useRef(Number.NEGATIVE_INFINITY);
@@ -113,7 +113,7 @@ export function useBurst(value: unknown, ms = 250): boolean {
 	return burst;
 }
 
-/** `valor`, pero cambiando como mucho cada `ms` (el último llega siempre). */
+/** `valor`, but changing at most every `ms` (the last one always arrives). */
 export function useThrottled<T>(value: T, ms = 60): T {
 	const [output, setOutput] = useState(value);
 	const last = useRef(value);

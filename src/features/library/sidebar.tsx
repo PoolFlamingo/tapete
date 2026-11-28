@@ -32,11 +32,11 @@ type Actions = {
 };
 
 /**
- * La columna de la izquierda: todos, favoritos y cada etiqueta con cuántos
- * decks tiene. Pulsar filtra; con Ctrl se eligen varias etiquetas.
+ * The left column: all, favorites and each tag with how many decks it has. Pressing filters; with
+ * Ctrl several tags are selected.
  *
- * En el móvil no ocupa un lado: es una hoja que sale de abajo con el botón
- * «Etiquetas» de la barra de herramientas (`lateral-movil.ts`).
+ * On mobile it does not take up a side: it is a sheet that slides up from the bottom with the
+ * “Tags” button in the toolbar (`mobile-sidebar.ts`).
  */
 export function Sidebar(actions: Actions) {
 	const { tamano: size } = useFormFactor();
@@ -63,7 +63,10 @@ function SidebarSheet(actions: Actions) {
 	);
 }
 
-/** Lo que va dentro de la columna (o de la hoja). `alElegir`: cierra la hoja al pulsar una entrada suelta. */
+/**
+ * What goes inside the column (or the sheet). `alElegir`: closes the sheet on pressing a standalone
+ * entry.
+ */
 function SidebarContent({
 	onNuevaEtiqueta: onNewTag,
 	onEditarEtiqueta: onEditTag,
@@ -78,7 +81,7 @@ function SidebarContent({
 	const n = countDecks(decks);
 	const none = !f.favoritos && !f.sinEtiqueta && f.etiquetas.length === 0;
 	const pickTag = (id: string, e: React.MouseEvent) => {
-		// Con el dedo no hay Ctrl: tocar suma o quita, y la hoja sigue abierta.
+		// With a finger there is no Ctrl: tapping adds or removes, and the sheet stays open.
 		const multiple = e.ctrlKey || e.metaKey || touch;
 		const already = f.etiquetas.includes(id);
 		updateFilters({
@@ -190,7 +193,7 @@ function SidebarContent({
 			)}
 		</div>
 	);
-	// En la hoja del móvil el scroll ya es el de la hoja (`HojaMenu`).
+	// In the mobile sheet the scrolling is already the sheet's (`MenuSheet`).
 	return onPick ? body : <ScrollArea className="min-h-0 flex-1">{body}</ScrollArea>;
 }
 

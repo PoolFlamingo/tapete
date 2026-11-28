@@ -25,8 +25,8 @@ const enlargeEvent = (action: Action): Event => ({
 	cambio: { tipo: "accion", accion: action },
 });
 
-describe("repartirNotas", () => {
-	it("separa las mías de las de los demás, por asiento y por orden de creación", () => {
+describe("splitNotes", () => {
+	it("separates mine from the others', by seat and by creation order", () => {
 		const notes = [note(4, 2), note(1, 0), note(3, 1), note(2, 0), note(5, 1)];
 		const r = splitNotes(notes, 0, [0, 1, 2]);
 		expect(r.mias.map((n) => n.id)).toEqual([1, 2]);
@@ -36,15 +36,15 @@ describe("repartirNotas", () => {
 		]);
 	});
 
-	it("un espectador no tiene notas propias y los asientos sin notas no salen", () => {
+	it("a spectator has no notes of their own and seats without notes do not show up", () => {
 		const r = splitNotes([note(1, 1)], null, [0, 1, 2]);
 		expect(r.mias).toEqual([]);
 		expect(r.ajenas.map((a) => a.autor)).toEqual([1]);
 	});
 });
 
-describe("notas en el registro", () => {
-	it("una privada no sale, ni se nombra al borrar", () => {
+describe("notes in the log", () => {
+	it("a private one does not show up, nor is it named when deleted", () => {
 		const isPrivate = {
 			que: "ponerNota",
 			texto: "secreto",
@@ -60,7 +60,7 @@ describe("notas en el registro", () => {
 		expect(visibleInLog(enlargeEvent({ que: "quitarNota", id: 1 }))).toBe(false);
 	});
 
-	it("una pública sale con su texto", () => {
+	it("a public one shows up with its text", () => {
 		const e = enlargeEvent({
 			que: "ponerNota",
 			texto: "3 de maná",
@@ -71,7 +71,7 @@ describe("notas en el registro", () => {
 		expect(eventText(e, { cartas: {}, jugadores: {} }, t)).toBe("? adds a note: “3 de maná”");
 	});
 
-	it("lo que no es una nota sigue saliendo", () => {
+	it("what is not a note still shows up", () => {
 		expect(visibleInLog(enlargeEvent({ que: "barajar" }))).toBe(true);
 	});
 });

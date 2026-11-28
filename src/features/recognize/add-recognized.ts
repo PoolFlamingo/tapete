@@ -1,4 +1,4 @@
-/** Meter en el deck lo reconocido (desde el diálogo o desde el escáner en vivo). */
+/** Putting into the deck what was recognized (from the dialog or from the live scanner). */
 import type { DeckCard } from "@/bindings/DeckCard";
 import type { T } from "@/features/decklist/actions";
 import { fetchCard } from "@/features/variants/fetch-card";
@@ -9,9 +9,8 @@ import { useUi } from "@/stores/ui-store";
 import { itemsToAdd, type RecognizedItem } from "./logic";
 
 /**
- * Añade cada carta elegida con sus copias, como «Añadir carta»: en la posición
- * de la que se abrió y, si se abrió desde una casilla en blanco, en su lugar.
- * Devuelve cuántas copias entraron.
+ * Adds each chosen card with its copies, like “Add card”: at the position it was opened from and,
+ * if opened from a blank slot, in its place. Returns how many copies went in.
  */
 export async function addToDeck(
 	items: RecognizedItem[],

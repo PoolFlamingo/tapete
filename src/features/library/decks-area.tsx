@@ -35,11 +35,11 @@ export type Organized = {
 	grupos: Group[];
 	plegados: Set<string>;
 	plegar: (id: string) => void;
-	/** Los ids en el orden de la pantalla (sin repetir ni los de grupos plegados). */
+	/** The ids in on-screen order (without repeats or those in collapsed groups). */
 	enPantalla: string[];
 };
 
-/** Los decks de la biblioteca filtrados, ordenados y repartidos en grupos con lo que dice la pantalla. */
+/** The library decks filtered, sorted and split into groups according to what the screen says. */
 export function useOrganized(): Organized {
 	const decks = useLibrary((s) => s.decks);
 	const details = useLibrary((s) => s.detalles);
@@ -88,9 +88,8 @@ export function useOrganized(): Organized {
 }
 
 /**
- * Lo que hay bajo la barra: las fichas de los filtros, los decks (en grupos,
- * en cuadrícula o en lista) y el pie. `flotante` va encima, en el borde de
- * abajo (la barra de la selección de la biblioteca).
+ * What is below the bar: the filter chips, the decks (in groups, as a grid or a list) and the
+ * footer. `flotante` goes on top, at the bottom edge (the library's selection bar).
  */
 export function DecksArea({
 	org: organized,
@@ -194,7 +193,7 @@ export function DecksArea({
 	);
 }
 
-/** El título de un grupo según de qué es. */
+/** A group's title according to what it is of. */
 function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contando: boolean }) {
 	const { t } = useLang();
 	switch (c.tipo) {
@@ -226,7 +225,7 @@ function GroupTitle({ clave: c, contando: counting }: { clave: GroupKey; contand
 	}
 }
 
-/** Abajo: cuántos se ven, cuántas cartas suman y lo que costarían. */
+/** At the bottom: how many are shown, how many cards they add up to and what they would cost. */
 function Footer({ visibles: visibleList, total }: { visibles: DeckSummary[]; total: number }) {
 	const { t } = useLang();
 	const details = useLibrary((s) => s.detalles);

@@ -16,13 +16,12 @@ import { useUi } from "@/stores/ui-store";
 import { SlotView } from "./slot-view";
 import { useVisible } from "./visibility";
 
-/** Grosor de las guías en mm (1 px CSS = 0,2646 mm). */
+/** Thickness of the guides in mm (1 CSS px = 0.2646 mm). */
 const PX_TO_MM = 25.4 / 96;
 
 /**
- * Una hoja de la vista previa, del tamaño del papel a la escala del zoom.
- * Las casillas siempre están (son destinos del arrastre); las imágenes solo
- * mientras la hoja está cerca de la vista.
+ * A preview sheet, the size of the paper at the zoom scale. The slots are always there (they are
+ * drag targets); the images only while the sheet is near the view.
  */
 export const PageView = memo(function PageView({
 	pagina: page,
@@ -46,7 +45,7 @@ export const PageView = memo(function PageView({
 	ajustes: PrintSettings;
 	dorsoDeck: FaceImage | null;
 	ancho: ThumbnailWidth;
-	/** Casillas vacías de esta hoja (solo la última tiene). */
+	/** Empty slots on this sheet (only the last one has any). */
 	celdas: RectMm[];
 	huecosLibres: boolean;
 	tactil: boolean;
@@ -123,7 +122,7 @@ export const PageView = memo(function PageView({
 	);
 });
 
-/** Una casilla sin carta; un clic abre «Añadir carta». La primera lo rotula. */
+/** A slot without a card; a click opens “Add card”. The first one labels it. */
 function EmptyCell({
 	celda: cell,
 	escala: scale,

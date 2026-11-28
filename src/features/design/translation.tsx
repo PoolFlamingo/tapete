@@ -12,11 +12,10 @@ import { cn } from "@/lib/utils";
 import { useDeck } from "@/stores/deck-store";
 
 /**
- * **Traducción sugerida** (experimental) para las cartas sin impresión en el
- * idioma de diseño, o con la línea de tipo sin traducir: frases idénticas de
- * otras cartas, con su texto oficial. Lo que no se encuentra sale en inglés
- * y marcado. Nunca se aplica sola. Solo en los idiomas con cartas impresas
- * (en rumano, polaco, neerlandés y ucraniano no hay dónde buscar).
+ * **Suggested translation** (experimental) for cards with no printing in the design language, or
+ * with an untranslated type line: identical sentences from other cards, with their official text.
+ * What is not found comes out in English and flagged. It is never applied on its own. Only in
+ * languages with printed cards (in Romanian, Polish, Dutch and Ukrainian there is nowhere to look).
  */
 export function SuggestedTranslation({
 	design,
@@ -33,7 +32,7 @@ export function SuggestedTranslation({
 	const [searching, setSearching] = useState(false);
 	const key = `${design.card.scryfallId || design.card.externa?.id}:${face}:${lang}`;
 	const currentKey = useRef(key);
-	// Al cambiar de carta o de cara, la sugerencia de antes ya no vale.
+	// When the card or face changes, the previous suggestion is no longer valid.
 	useEffect(() => {
 		currentKey.current = key;
 		setS(null);
@@ -51,7 +50,7 @@ export function SuggestedTranslation({
 		const requested = key;
 		try {
 			const r = await call("design_suggest_translation", { design, face: face, lang });
-			// Una respuesta de otra carta o de otra cara no vale.
+			// An answer for another card or another face is not valid.
 			if (currentKey.current === requested) setS(r);
 		} catch (e) {
 			toast.error(message(e));

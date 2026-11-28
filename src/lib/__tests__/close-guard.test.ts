@@ -14,8 +14,8 @@ afterEach(() => {
 	useUpdate.setState({ paso: "inactiva" });
 });
 
-describe("pendientes al cerrar la app", () => {
-	it("sin nada en marcha ni sin guardar, se cierra sin preguntar", () => {
+describe("pending work when closing the app", () => {
+	it("with nothing running or unsaved, it closes without asking", () => {
 		const p = pendingItems();
 		expect(p).toEqual({
 			trabajo: null,
@@ -29,7 +29,7 @@ describe("pendientes al cerrar la app", () => {
 		expect(hasPendingWork(p)).toBe(false);
 	});
 
-	it("un trabajo largo en marcha pregunta, con su fase (también sin texto)", () => {
+	it("a long job in progress asks, with its phase (also without text)", () => {
 		useJob.getState().empezar("exportar", "Preparando imágenes…");
 		expect(pendingItems().trabajo).toBe("Preparando imágenes…");
 		expect(hasPendingWork(pendingItems())).toBe(true);
@@ -38,7 +38,7 @@ describe("pendientes al cerrar la app", () => {
 		expect(hasPendingWork(pendingItems())).toBe(true);
 	});
 
-	it("la carta que se diseña sin guardar pregunta, y guardar la deja de contar", () => {
+	it("the unsaved card being designed asks, and saving stops counting it", () => {
 		useEditing.getState().poner({ guardar: async () => true });
 		expect(pendingItems().edicion).toBe(true);
 		expect(hasPendingWork(pendingItems())).toBe(true);
@@ -46,7 +46,7 @@ describe("pendientes al cerrar la app", () => {
 		expect(pendingItems().edicion).toBe(false);
 	});
 
-	it("una actualización bajando o instalando pregunta; buscar o tenerla lista, no", () => {
+	it("an update downloading or installing asks; checking or having it ready, does not", () => {
 		for (const step of ["bajando", "instalando"] as const) {
 			useUpdate.setState({ paso: step });
 			expect(pendingItems().actualizando).toBe(true);
@@ -57,7 +57,7 @@ describe("pendientes al cerrar la app", () => {
 		}
 	});
 
-	it("los diálogos abiertos dicen si tienen un proceso o algo sin guardar", () => {
+	it("open dialogs say whether they have a process or something unsaved", () => {
 		let state = { enCurso: false, sinGuardar: false };
 		const remove = registerDialog(() => state);
 		expect(hasPendingWork(pendingItems())).toBe(false);
@@ -65,12 +65,12 @@ describe("pendientes al cerrar la app", () => {
 		expect(pendingItems()).toMatchObject({ dialogoEnCurso: true, dialogoSinGuardar: false });
 		state = { enCurso: false, sinGuardar: true };
 		expect(pendingItems()).toMatchObject({ dialogoEnCurso: false, dialogoSinGuardar: true });
-		// Un diálogo que se cierra ya no cuenta.
+		// A dialog that closes no longer counts.
 		remove();
 		expect(hasPendingWork(pendingItems())).toBe(false);
 	});
 
-	it("varios diálogos se juntan: basta con que uno lo diga", () => {
+	it("several dialogs add up: it is enough for one to say so", () => {
 		const removeA = registerDialog(() => ({ enCurso: false, sinGuardar: false }));
 		const removeB = registerDialog(() => ({ enCurso: true, sinGuardar: false }));
 		expect(pendingItems().dialogoEnCurso).toBe(true);
@@ -79,7 +79,7 @@ describe("pendientes al cerrar la app", () => {
 		removeA();
 	});
 
-	it("un deck que no se pudo guardar pregunta", () => {
+	it("a deck that could not be saved asks", () => {
 		expect(pendingItems(true).deck).toBe(true);
 		expect(hasPendingWork(pendingItems(true))).toBe(true);
 		expect(hasPendingWork(pendingItems(false))).toBe(false);

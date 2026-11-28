@@ -18,18 +18,18 @@ function makeCard(owner: number, scryfallId: string | null, faces: ImageRef[]): 
 	} as unknown as CardView;
 }
 
-describe("conOriginales", () => {
+describe("withOriginals", () => {
 	const faces = { "id-en": [scry("id-es")] };
 
-	it("cambia las caras si el dueño está en el modo y la impresión ya está resuelta", () => {
+	it("swaps the faces if the owner is in the mode and the printing is already resolved", () => {
 		const c = makeCard(1, "id-en", [scry("id-en")]);
 		const r = withOriginals(c, { modos: { 1: true }, sinImagen: {}, caras: faces });
 		expect(r.origen?.caras).toEqual([scry("id-es")]);
-		// No toca la original.
+		// Does not touch the original.
 		expect(c.origen?.caras).toEqual([scry("id-en")]);
 	});
 
-	it("deja la misma carta si el dueño no está en el modo, no hay vínculo o falta la resolución", () => {
+	it("leaves the same card if the owner is not in the mode, there is no link or the resolution is missing", () => {
 		const c = makeCard(1, "id-en", [scry("id-en")]);
 		expect(withOriginals(c, { modos: { 2: true }, sinImagen: {}, caras: faces })).toBe(c);
 		const without = makeCard(1, null, [scry("x")]);
@@ -37,21 +37,21 @@ describe("conOriginales", () => {
 			without,
 		);
 		expect(withOriginals(c, { modos: { 1: true }, sinImagen: {}, caras: {} })).toBe(c);
-		// «Vacío»: no hay otra impresión.
+		// «Empty»: there is no other printing.
 		expect(withOriginals(c, { modos: { 1: true }, sinImagen: {}, caras: { "id-en": [] } })).toBe(c);
 	});
 
-	it("de una carta de dos caras con solo una resuelta, la otra se queda", () => {
+	it("of a two-faced card with only one resolved, the other stays", () => {
 		const c = makeCard(1, "id-en", [scry("id-en", 0), scry("id-en", 1)]);
 		const r = withOriginals(c, { modos: { 1: true }, sinImagen: {}, caras: faces });
 		expect(r.origen?.caras).toEqual([scry("id-es"), scry("id-en", 1)]);
 	});
 
-	it("una carta sin su imagen propia (en una repetición) va con su original aunque su dueño no esté en el modo", () => {
+	it("a card without its own image (in a replay) goes with its original even if its owner is not in the mode", () => {
 		const c = makeCard(2, "id-en", [scry("id-en")]);
 		const r = withOriginals(c, { modos: {}, sinImagen: { "id-en": true }, caras: faces });
 		expect(r.origen?.caras).toEqual([scry("id-es")]);
-		// Las demás de ese jugador, como estaban.
+		// That player's other cards, as they were.
 		const other = makeCard(2, "otra", [scry("otra")]);
 		expect(withOriginals(other, { modos: {}, sinImagen: { "id-en": true }, caras: faces })).toBe(
 			other,

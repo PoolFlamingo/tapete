@@ -1,18 +1,18 @@
 /**
- * **Geometría de la mesa en pantalla.** Dado el tamaño del tablero, dónde
- * va cada zona (campo, mano, biblioteca, cementerio…). Es solo de pantalla:
- * dónde está cada carta en el campo lo guarda el motor (`Pos`, 0–10.000) y
- * aquí solo se convierte a píxeles.
+ * **Geometry of the table on screen.** Given the size of the board, where each
+ * zone goes (battlefield, hand, library, graveyard…). It is screen-only: where
+ * each card is on the battlefield is stored by the engine (`Pos`, 0–10,000) and
+ * here it is only converted to pixels.
  *
- * `repartir` (Fase G) reparte varios tableros en la pantalla; `disponer`
- * reparte las zonas dentro de uno.
+ * `distribute` (Phase G) arranges several boards on the screen; `layoutBoard`
+ * arranges the zones inside one.
  */
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
-/** Proporción de una carta (63 × 88 mm). */
+/** Aspect ratio of a card (63 × 88 mm). */
 export const ASPECT_RATIO = 63 / 88;
-/** Lo más lejos que llega una posición del motor en cada eje. */
+/** The furthest an engine position reaches on each axis. */
 export const MAX_POS = 10_000;
 
 export type ScreenZone = "biblioteca" | "cementerio" | "exilio" | "mando" | "banquillo";
@@ -20,23 +20,25 @@ export type ScreenZone = "biblioteca" | "cementerio" | "exilio" | "mando" | "ban
 export type BoardLayout = {
 	tablero: Rect;
 	/**
-	 * Donde se convierten las posiciones del motor en píxeles. Sin zoom es el
-	 * hueco del campo; con él (`gestos.ts::conVista`) es el campo ampliado.
+	 * Where engine positions are converted to pixels. Without zoom it is the
+	 * battlefield area; with it (`gestures.ts::withView`) it is the enlarged
+	 * battlefield.
 	 */
 	campo: Rect;
-	/** Con zoom, el hueco del campo que se ve de verdad. */
+	/** With zoom, the area of the battlefield that is actually visible. */
 	visible?: Rect;
 	mano: Rect;
 	zonas: Record<ScreenZone, Rect>;
-	/** Medida de una carta del campo (sin girar). */
+	/** Size of a battlefield card (untapped). */
 	carta: { w: number; h: number };
-	/** Medida de una carta de la mano y de las zonas. */
+	/** Size of a card in the hand and in the zones. */
 	cartaPequena: { w: number; h: number };
 };
 
 /**
- * Reparte el tablero: el campo arriba; abajo, la mano a la izquierda y las
- * zonas a la derecha. `tamano` es el de Ajustes > Mesa (25–200 %).
+ * Lays out the board: the battlefield on top; at the bottom, the hand on the
+ * left and the zones on the right. `size` is the one from Settings > Table
+ * (25–200 %).
  */
 export function layoutBoard(
 	w: number,
@@ -46,19 +48,19 @@ export function layoutBoard(
 	mobile = false,
 ): BoardLayout {
 	const scale = Math.max(0.25, Math.min(2, sizePercent / 100));
-	// La franja de abajo: un 22 % del alto, entre 90 y 220 px.
+	// The bottom strip: 22 % of the height, between 90 and 220 px.
 	let band = Math.round(Math.max(90, Math.min(220, h * 0.22)));
 	const zoneCount = withSideboard ? 5 : 4;
 	const gap = 8;
 	let ch = band - 26;
 	let cw = Math.round(ch * ASPECT_RATIO);
-	// En un móvil de pie (~390 de ancho) las zonas a la altura de la franja ocupaban más
-	// que la pantalla y la mano se quedaba sin sitio: ahí las zonas (y las cartas
-	// pequeñas) se encogen hasta dejar a la mano la mitad del ancho.
+	// On a phone in portrait (~390 wide) the zones at the strip's height took up more
+	// than the screen and the hand was left without room: there the zones (and the
+	// small cards) shrink until they leave the hand half the width.
 	if (mobile && zoneCount * (cw + gap) + gap > w * 0.5) {
 		cw = Math.max(20, Math.floor((w * 0.5 - gap) / zoneCount - gap));
 		ch = Math.round(cw / ASPECT_RATIO);
-		// Y la franja baja con ellas: lo que sobra es para el campo.
+		// And the strip gets lower with them: what is left over is for the battlefield.
 		band = Math.max(90, ch + 26);
 	}
 	const battlefield: Rect = { x: 0, y: 0, w, h: Math.max(0, h - band) };
@@ -73,7 +75,7 @@ export function layoutBoard(
 	});
 	if (!withSideboard) zones.banquillo = { x: -1000, y: -1000, w: 0, h: 0 };
 	const hand: Rect = { x: 8, y: h - band, w: Math.max(0, w - zonesWidth - 16), h: band };
-	// En el campo, la carta se ve algo más grande que en la franja.
+	// On the battlefield, the card looks somewhat bigger than in the strip.
 	const fh = Math.round(Math.min(battlefield.h * 0.24, 240) * scale);
 	return {
 		tablero: { x: 0, y: 0, w, h },
@@ -85,7 +87,7 @@ export function layoutBoard(
 	};
 }
 
-/** El centro en píxeles de una posición del motor dentro del campo. */
+/** The center in pixels of an engine position within the battlefield. */
 export function posToPx(battlefield: Rect, p: { x: number; y: number }): { x: number; y: number } {
 	return {
 		x: battlefield.x + (p.x / MAX_POS) * battlefield.w,
@@ -93,7 +95,7 @@ export function posToPx(battlefield: Rect, p: { x: number; y: number }): { x: nu
 	};
 }
 
-/** La posición del motor de un punto del campo (recortada al campo). */
+/** The engine position of a point of the battlefield (clamped to the battlefield). */
 export function pxToPos(battlefield: Rect, x: number, y: number): { x: number; y: number } {
 	const rx = battlefield.w > 0 ? (x - battlefield.x) / battlefield.w : 0;
 	const ry = battlefield.h > 0 ? (y - battlefield.y) / battlefield.h : 0;
@@ -101,14 +103,14 @@ export function pxToPos(battlefield: Rect, x: number, y: number): { x: number; y
 	return { x: clamp(rx), y: clamp(ry) };
 }
 
-/** ¿Está el punto dentro del rectángulo? */
+/** Is the point inside the rectangle? */
 export function isInside(r: Rect, x: number, y: number): boolean {
 	return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 
 /**
- * Las posiciones de las cartas de la mano en abanico: el centro de cada una
- * y su giro. Si no caben, se solapan.
+ * The positions of the hand cards in a fan: each one's center and its rotation.
+ * If they do not fit, they overlap.
  */
 export function fan(
 	hand: Rect,
@@ -130,18 +132,18 @@ export function fan(
 	});
 }
 
-// ── Varios tableros (Fase G) ──────────────────────────────────────────────
+// ── Several boards (Phase G) ──────────────────────────────────────────────
 
 /**
- * Cómo se reparten los tableros:
- * - `unico`: se ve uno y los chips de jugador cambian de tablero.
- * - `dividido`: dos tableros, uno al lado del otro o uno encima del otro.
- * - `foco`: uno grande y los demás en miniatura en una tira.
- * - `rejilla`: todos iguales.
- * - `equipos`: rejilla con los compañeros juntos.
- * - `movil`: un tablero a la vez, el del asiento que se mira, y los demás no
- *   se pintan (ni miniaturas); se cambia desde la barra de asientos. No se
- *   elige ni se recuerda: en un móvil se fuerza (`useDisposicion`).
+ * How the boards are arranged:
+ * - `unico`: one is visible and the player chips switch boards.
+ * - `dividido`: two boards, side by side or one above the other.
+ * - `foco`: one big and the others as miniatures in a strip.
+ * - `rejilla`: all the same size.
+ * - `equipos`: a grid with teammates together.
+ * - `movil`: one board at a time, that of the seat being viewed, and the others
+ *   are not painted (not even miniatures); you switch from the seat bar. It is
+ *   neither chosen nor remembered: on a phone it is forced (`useBoardLayout`).
  */
 export type BoardLayoutMode = "unico" | "dividido" | "foco" | "rejilla" | "equipos" | "movil";
 
@@ -149,15 +151,15 @@ export type StripSide = "arriba" | "derecha" | "abajo";
 
 export type BoardLayoutConfig = {
 	modo: BoardLayoutMode;
-	/** Dónde va la tira de miniaturas en «foco». */
+	/** Where the miniature strip goes in `foco`. */
 	tira: StripSide;
-	/** En «dividido», la parte que se lleva el primero (0,2–0,8). */
+	/** In `dividido`, the share the first one gets (0.2–0.8). */
 	proporcion: number;
-	/** En «dividido», uno al lado del otro (vertical) o uno encima del otro. */
+	/** In `dividido`, side by side (vertical) or one above the other. */
 	vertical: boolean;
 };
 
-/** La disposición que se fuerza en el móvil: no depende de los ajustes ni de cuántos juegan. */
+/** The layout forced on mobile: it does not depend on the settings or on how many play. */
 export const MOBILE_BOARD_LAYOUT: BoardLayoutConfig = {
 	modo: "movil",
 	tira: "abajo",
@@ -172,16 +174,16 @@ export const FACTORY_BOARD_LAYOUT: BoardLayoutConfig = {
 	vertical: true,
 };
 
-/** Los modos que tienen sentido con `n` tableros (y, el de equipos, solo si los hay). */
+/** The modes that make sense with `n` boards (and the teams one, only if there are teams). */
 export function modesFor(n: number, withTeams = false): BoardLayoutMode[] {
 	if (n <= 1) return ["unico"];
 	if (n === 2) return ["unico", "dividido", "foco", "rejilla"];
 	return withTeams ? ["unico", "foco", "rejilla", "equipos"] : ["unico", "foco", "rejilla"];
 }
 
-/** Hueco entre tableros, en píxeles. */
+/** Gap between boards, in pixels. */
 export const GAP = 4;
-/** La parte más pequeña que se le deja a un lado del «dividido». */
+/** The smallest share left to one side of `dividido`. */
 export const MIN_RATIO = 0.2;
 export const MAX_RATIO = 0.8;
 
@@ -189,14 +191,14 @@ export function clampRatio(p: number): number {
 	return Math.max(MIN_RATIO, Math.min(MAX_RATIO, p));
 }
 
-/** Parte `total` píxeles en `n` trozos separados por `HUECO`, sin pasarse ni solapar. */
+/** Splits `total` pixels into `n` pieces separated by `GAP`, without overshooting or overlapping. */
 function slices(total: number, n: number): { inicio: number; largo: number }[] {
 	const free = Math.max(0, total - GAP * (n - 1));
 	const base = Math.floor(free / n);
 	return Array.from({ length: n }, (_, i) => ({ inicio: i * (base + GAP), largo: base }));
 }
 
-/** La rejilla de `n` celdas dentro de `r`: la que deja las celdas más grandes. */
+/** The grid of `n` cells inside `r`: the one that leaves the cells biggest. */
 function gridRects(n: number, r: Rect): Rect[] {
 	let best = { cols: 1, area: -1 };
 	for (let cols = 1; cols <= n; cols++) {
@@ -214,7 +216,7 @@ function gridRects(n: number, r: Rect): Rect[] {
 	for (let i = 0; i < n; i++) {
 		const row = Math.floor(i / cols);
 		const inRow = row === rows - 1 ? n - row * cols : cols;
-		// La última fila, si no está llena, se centra.
+		// The last row, if not full, is centered.
 		const shift = Math.floor(((cols - inRow) * (xs[0].largo + GAP)) / 2);
 		const x = xs[i % cols];
 		const y = ys[row];
@@ -229,12 +231,12 @@ function gridRects(n: number, r: Rect): Rect[] {
 }
 
 /**
- * Reparte `n` tableros en `r`. El resultado tiene un rectángulo por tablero,
- * en el mismo orden (el 0 es el propio). `grande` es el tablero que se ve
- * grande en «foco» (por defecto, el propio); `equipos`, el equipo de cada
- * tablero (`null`: sin equipo) para el modo «equipos».
+ * Arranges `n` boards in `r`. The result has one rectangle per board, in the
+ * same order (0 is your own). `large` is the board shown big in `foco` (by
+ * default, your own); `teams`, the team of each board (`null`: no team) for the
+ * `equipos` mode.
  *
- * Es solo geometría de pantalla: nunca se solapan ni se salen de `r`.
+ * It is only screen geometry: they never overlap or leave `r`.
  */
 export function distribute(
 	n: number,
@@ -271,7 +273,7 @@ export function distribute(
 			const output: Rect[] = new Array(n);
 			const horizontal = c.tira === "arriba" || c.tira === "abajo";
 			const side = horizontal ? r.h : r.w;
-			// La tira nunca se come más del 40 % de la pantalla.
+			// The strip never takes more than 40 % of the screen.
 			const thickness = Math.floor(
 				Math.min(
 					side * 0.4,
@@ -302,11 +304,11 @@ export function distribute(
 			return output;
 		}
 		case "equipos": {
-			// Los compañeros juntos: primero el equipo del propio y luego los demás
-			// por equipo; los que no tienen equipo, al final, cada uno por su orden.
+			// Teammates together: first your own team and then the others by team; those
+			// without a team go at the end, each in its own order.
 			const mine = teams[0] ?? null;
-			// El propio primero; luego sus compañeros; luego los demás equipos por
-			// número; al final, los que no tienen equipo, cada uno por su orden.
+			// Your own first; then your teammates; then the other teams by number; at the
+			// end, those without a team, each in its own order.
 			const key = (i: number): number => {
 				if (i === 0) return -1e9;
 				const e = teams[i] ?? null;
@@ -327,31 +329,32 @@ export function distribute(
 }
 
 /**
- * El modo del móvil: el tablero `grande` (el que se mira) ocupa toda la
- * pantalla y los demás no tienen área, así que no se pintan. Nunca se sale de `r`.
+ * The mobile mode: the `large` board (the one being viewed) takes the whole
+ * screen and the others have no area, so they are not painted. It never leaves
+ * `r`.
  */
 export function distributeMobile(n: number, r: Rect, large: number): Rect[] {
 	const g = Math.max(0, Math.min(n - 1, large));
 	return Array.from({ length: n }, (_, i) => (i === g ? r : EMPTY));
 }
 
-/** Un rectángulo sin área, para los tableros que no se ven. */
+/** A rectangle without area, for the boards that are not visible. */
 export const EMPTY: Rect = { x: 0, y: 0, w: 0, h: 0 };
 
-/** La disposición con que empieza una partida de `n` jugadores. */
+/** The layout a game of `n` players starts with. */
 export function defaultBoardLayout(n: number, spectator = false): BoardLayoutConfig {
-	// Quien solo mira no tiene tablero propio: de entrada, todos iguales.
+	// Whoever is only watching has no board of their own: to begin with, all the same size.
 	if (spectator && n >= 2) return { ...FACTORY_BOARD_LAYOUT, modo: "rejilla" };
 	return { ...FACTORY_BOARD_LAYOUT, modo: n <= 1 ? "unico" : n === 2 ? "dividido" : "foco" };
 }
 
 /**
- * Dónde se recuerda la disposición de `n` jugadores: la de quien mira va
- * aparte (negativa) de la de quien juega.
+ * Where the layout for `n` players is remembered: the spectator's is kept apart
+ * (negative) from the player's.
  */
 export const boardLayoutKey = (n: number, spectator: boolean) => (spectator ? -n : n);
 
-/** La que vale para `n` jugadores: la guardada si sirve, y si no, la de fábrica. */
+/** The one that applies for `n` players: the saved one if usable, otherwise the factory one. */
 export function boardLayoutFor(
 	saved: Record<number, BoardLayoutConfig> | undefined,
 	n: number,
@@ -364,9 +367,9 @@ export function boardLayoutFor(
 }
 
 /**
- * El orden en que se reparten los tableros. En red, el propio primero y los
- * demás por asiento a partir de él; en una partida local de varios, el de los
- * asientos tal cual, para que al cambiar de jugador los tableros no salten.
+ * The order in which boards are arranged. Over the network, your own first and
+ * the others by seat starting from it; in a local multiplayer game, the seats
+ * as they are, so that the boards do not jump when switching players.
  */
 export function boardOrder(seats: number[], me: number | null, local: boolean): number[] {
 	const i = me === null ? -1 : seats.indexOf(me);
@@ -374,7 +377,7 @@ export function boardOrder(seats: number[], me: number | null, local: boolean): 
 	return [...seats.slice(i), ...seats.slice(0, i)];
 }
 
-/** La proporción que corresponde a un puntero en `(x, y)` al arrastrar el separador de «dividido». */
+/** The ratio corresponding to a pointer at `(x, y)` when dragging the `dividido` separator. */
 export function ratioFromPointer(r: Rect, x: number, y: number, vertical: boolean): number {
 	const length = (vertical ? r.w : r.h) - GAP;
 	if (length <= 0) return FACTORY_BOARD_LAYOUT.proporcion;

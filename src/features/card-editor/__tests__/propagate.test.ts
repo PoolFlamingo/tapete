@@ -17,7 +17,7 @@ const edits: CardEdits = {
 	adjust: { ...NEUTRAL_EDITS.adjust, brightness: 20, contrast: -10 },
 };
 
-describe("propagar la edición de una carta", () => {
+describe("propagating the edit of a card", () => {
 	const deck = [
 		card("a1", "bolt"),
 		card("b", "elfo"),
@@ -27,23 +27,23 @@ describe("propagar la edición de una carta", () => {
 	];
 	const a1 = deck[0];
 
-	it("las copias son las otras con la misma imagen", () => {
+	it("copies are the others with the same image", () => {
 		expect(copiesOf(deck, a1).map((c) => c.id)).toEqual(["a2", "a3"]);
 		expect(copiesOf(deck, deck[1])).toEqual([]);
 	});
 
-	it("una carta sin imagen no tiene copias (aunque haya otros huecos)", () => {
+	it("a card with no image has no copies (even if there are other empty slots)", () => {
 		const withBlanks = [...deck, card("hueco2", null)];
 		expect(copiesOf(withBlanks, deck[3])).toEqual([]);
 	});
 
-	it("solo esta carta: el resto queda intacto (mismo objeto)", () => {
+	it("this card only: the rest stays untouched (same object)", () => {
 		const r = applyEdits(deck, a1, edits, "carta");
 		expect(r[0].edits).toBe(edits);
 		for (const i of [1, 2, 3, 4]) expect(r[i]).toBe(deck[i]);
 	});
 
-	it("a sus copias: giro, encuadre y retoques, y nada a las demás", () => {
+	it("to its copies: rotation, framing and adjustments, and nothing to the others", () => {
 		const r = applyEdits(deck, a1, edits, "copias");
 		expect(r[0].edits).toEqual(edits);
 		expect(r[2].edits).toEqual(edits);
@@ -52,7 +52,7 @@ describe("propagar la edición de una carta", () => {
 		expect(r[3]).toBe(deck[3]);
 	});
 
-	it("a todas: la carta entera y en las demás solo el color", () => {
+	it("to all: the whole card, and only the color on the others", () => {
 		const another = { ...deck[1], edits: { ...NEUTRAL_EDITS, rotation: "r180" as const } };
 		const d = [a1, another, deck[2], deck[3]];
 		const r = applyEdits(d, a1, edits, "todas");
@@ -60,14 +60,14 @@ describe("propagar la edición de una carta", () => {
 		expect(r[1].edits.rotation).toBe("r180");
 		expect(r[1].edits.crop).toEqual(NEUTRAL_EDITS.crop);
 		expect(r[1].edits.adjust).toEqual(edits.adjust);
-		// Las copias también reciben solo el color con «todas».
+		// Copies also get only the color with “todas”.
 		expect(r[2].edits.rotation).toBe("r0");
 		expect(r[2].edits.adjust).toEqual(edits.adjust);
-		// Sin imagen no se toca.
+		// Without an image it is not touched.
 		expect(r[3]).toBe(deck[3]);
 	});
 
-	it("no cambia el orden ni el número de cartas", () => {
+	it("does not change the order or the number of cards", () => {
 		for (const scope of ["carta", "copias", "todas"] as const) {
 			const r = applyEdits(deck, a1, edits, scope);
 			expect(r.map((c) => c.id)).toEqual(deck.map((c) => c.id));

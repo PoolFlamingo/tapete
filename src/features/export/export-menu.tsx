@@ -18,7 +18,7 @@ import { useIsMobile } from "@/lib/platform";
 import { saveNow, useDeck } from "@/stores/deck-store";
 import { megabytes, safeName, shareList, sharePackage, sharePdf } from "./actions";
 
-/** Los formatos para copiar, como en «Export» de Moxfield. */
+/** The formats to copy, as in Moxfield's “Export”. */
 const COPY_FORMATS: [ListFormat, string][] = [
 	["moxfield", markForTranslation("For Moxfield")],
 	["arena", markForTranslation("For Arena")],
@@ -27,21 +27,20 @@ const COPY_FORMATS: [ListFormat, string][] = [
 ];
 
 /**
- * **Otras formas de exportar** (los tres puntos junto a «Exportar PDF»): la
- * lista del deck copiada o en un `.txt` para otras webs y clientes, y el deck
- * entero con sus imágenes (`.pbdeck`). Rust escribe la lista
- * (`proxy_core::decklist::exportar`).
+ * **Other ways to export** (the three dots next to “Export PDF”): the deck list copied or in a
+ * `.txt` for other sites and clients, and the whole deck with its images (`.pbdeck`). Rust writes
+ * the list (`proxy_core::decklist::export_list`).
  */
 export function ExportMenu({ deshabilitado: isDisabled }: { deshabilitado: boolean }) {
 	const { t, mensaje: message } = useLang();
-	// Compartir existe solo en móvil; «Mostrar en carpeta», solo fuera de él.
+	// Sharing exists only on mobile; “Show in folder”, only outside it.
 	const mobile = useIsMobile();
 
 	const share = (f: () => Promise<void>) => {
 		f().catch((e) => toast.error(message(e)));
 	};
 
-	/** El botón del aviso de «guardado»: enseñar el fichero (escritorio) o compartirlo (móvil). */
+	/** The button of the “saved” notice: show the file (desktop) or share it (mobile). */
 	const fileAction = (destination: string) =>
 		mobile
 			? {

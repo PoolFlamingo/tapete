@@ -1,4 +1,4 @@
-// Traducir una cadena: funciones puras, sin React, para poder probarlas solas.
+// Translating a string: pure functions, without React, so they can be tested on their own.
 
 import { type Lang, localeOf } from "@/lib/languages";
 import type { Dictionary, Plural, Translation } from "./types";
@@ -26,13 +26,13 @@ function numberFormatFor(locale: string) {
 	return f;
 }
 
-/** La forma de un plural para `n`; sin la suya, `other`. */
+/** The plural form for `n`; without its own, `other`. */
 function pluralForm(p: Plural, n: unknown, locale: string): string {
 	if (typeof n !== "number" || !Number.isFinite(n)) return p.other;
 	return p[pluralRulesFor(locale).select(n)] ?? p.other;
 }
 
-/** Cambia cada `{x}` por su valor; los números, con el formato del idioma. */
+/** Replaces each `{x}` with its value; numbers, in the language's format. */
 export function interpolate(s: string, vars: Vars | undefined, locale: string): string {
 	if (!vars) return s;
 	return s.replace(/\{(\w+)\}/g, (_, k) => {

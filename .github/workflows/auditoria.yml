@@ -1,6 +1,6 @@
-# Fallos conocidos en las dependencias, una vez por semana y aparte del CI: un
-# aviso nuevo de una dependencia no pone en rojo un push que no ha tocado nada ni
-# frena una release. Las excepciones, con su porqué, en `src-tauri/.cargo/audit.toml`.
+# Known flaws in the dependencies, once a week and apart from CI: a new advisory
+# on a dependency does not turn red a push that touched nothing, nor does it hold
+# back a release. The exceptions, with their reason, in `src-tauri/.cargo/audit.toml`.
 name: auditoria
 
 on:

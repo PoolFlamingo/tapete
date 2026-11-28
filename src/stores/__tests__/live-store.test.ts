@@ -14,10 +14,10 @@ import {
 
 const base = { tablero: 0, x: 10, y: 20 };
 
-describe("vivo-store", () => {
+describe("live-store", () => {
 	beforeEach(() => useLive.getState().limpiar());
 
-	it("cada jugador tiene un solo fantasma, el último", () => {
+	it("each player has a single ghost, the latest", () => {
 		const v = useLive.getState();
 		v.fantasma(1, { ...base, carta: 5 }, 100);
 		v.fantasma(1, { ...base, carta: 5, x: 99 }, 120);
@@ -25,7 +25,7 @@ describe("vivo-store", () => {
 		expect(useLive.getState().fantasmas[1]?.x).toBe(99);
 	});
 
-	it("una carta arrastrada caduca antes que un cursor quieto", () => {
+	it("a dragged card expires before a still cursor", () => {
 		const v = useLive.getState();
 		v.fantasma(1, { ...base, carta: 5 }, 0);
 		v.fantasma(2, { ...base, carta: null }, 0);
@@ -35,7 +35,7 @@ describe("vivo-store", () => {
 		expect(useLive.getState().fantasmas).toEqual({});
 	});
 
-	it("el aro de un aviso dura dos segundos", () => {
+	it("a ping's ring lasts two seconds", () => {
 		const v = useLive.getState();
 		v.senal(1, 7, null, 1000);
 		expect(useLive.getState().senales).toHaveLength(1);
@@ -45,7 +45,7 @@ describe("vivo-store", () => {
 		expect(useLive.getState().senales).toHaveLength(0);
 	});
 
-	it("purgar sin nada que quitar no cambia el estado (no repinta)", () => {
+	it("purging with nothing to remove does not change the state (no re-render)", () => {
 		const v = useLive.getState();
 		v.fantasma(1, { ...base, carta: null }, 0);
 		const before = useLive.getState().fantasmas;
@@ -53,10 +53,10 @@ describe("vivo-store", () => {
 		expect(useLive.getState().fantasmas).toBe(before);
 	});
 
-	describe("lo que está en vuelo", () => {
+	describe("what is in flight", () => {
 		const placement = (x: number): Origin => ({ zona: "campo", x, y: 0 });
 
-		it("una carta que otro arrastra (la primera o las de más) está en vuelo", () => {
+		it("a card someone else is dragging (the first or the extra ones) is in flight", () => {
 			useLive.getState().fantasma(1, { ...base, carta: 5, mas: [6, 7] }, 0);
 			const s = useLive.getState();
 			expect(ghostCards(s.fantasmas[1])).toEqual([5, 6, 7]);
@@ -64,19 +64,19 @@ describe("vivo-store", () => {
 			expect(isInFlight(s, 8, () => placement(0))).toBe(false);
 		});
 
-		it("al soltar se sigue ocultando en su sitio de antes, y deja de estarlo al moverse", () => {
+		it("on drop it stays hidden in its old spot, and stops being so when it moves", () => {
 			const v = useLive.getState();
 			v.fantasma(1, { ...base, carta: 5, mas: [6] }, 0, { 5: placement(1), 6: placement(2) });
-			// Suelta: solo queda el cursor.
+			// Dropped: only the cursor remains.
 			v.fantasma(1, { ...base, carta: null }, 50);
 			const s = useLive.getState();
 			expect(isInFlight(s, 5, () => placement(1))).toBe(true);
 			expect(isInFlight(s, 6, () => placement(2))).toBe(true);
-			// Llegó el movimiento: ya está en otro sitio.
+			// The move arrived: it is already somewhere else.
 			expect(isInFlight(s, 5, () => placement(900))).toBe(false);
 		});
 
-		it("lo soltado caduca si el movimiento no llega", () => {
+		it("what was dropped expires if the move does not arrive", () => {
 			const v = useLive.getState();
 			v.fantasma(1, { ...base, carta: 5 }, 0, { 5: placement(1) });
 			v.fantasma(1, { ...base, carta: null }, 10);
@@ -86,21 +86,21 @@ describe("vivo-store", () => {
 			expect(isInFlight(useLive.getState(), 5, () => placement(1))).toBe(false);
 		});
 
-		it("mis cartas recién soltadas también se ocultan hasta que se muevan", () => {
+		it("my just-dropped cards are also hidden until they move", () => {
 			const v = useLive.getState();
 			v.soltar({ 3: placement(4) }, 0);
 			expect(isInFlight(useLive.getState(), 3, () => placement(4))).toBe(true);
 			expect(isInFlight(useLive.getState(), 3, () => placement(5))).toBe(false);
 		});
 
-		it("el sitio de antes es el de la primera vez que se la ve arrastrar", () => {
+		it("the old spot is the one from the first time it is seen being dragged", () => {
 			const v = useLive.getState();
 			v.fantasma(1, { ...base, carta: 5 }, 0, { 5: placement(1) });
 			v.fantasma(1, { ...base, carta: 5, x: 50 }, 20, { 5: placement(50) });
 			expect(useLive.getState().fantasmas[1].origenes[5]).toEqual(placement(1));
 		});
 
-		it("lo que suelta otro recuerda dónde lo soltó para pintarlo ahí hasta que llegue", () => {
+		it("what someone else drops remembers where they dropped it, to paint it there until it arrives", () => {
 			const v = useLive.getState();
 			const c = { zona: "campo", pos: { x: 1, y: 0 } };
 			v.fantasma(1, { tablero: 2, carta: 5, x: 700, y: 300 }, 0, { 5: originOf(c) });

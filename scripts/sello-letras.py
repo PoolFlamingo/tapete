@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Las letras recortadas del sello en japonés, coreano y chino (plan Tapete, Fase B).
+"""The subset fonts of the seal in Japanese, Korean and Chinese (Tapete plan, Phase B).
 
-El sello («Tapete · 非売品») va en el idioma de la carta, y Montserrat no tiene ideogramas
-ni hangul. Las Noto Sans JP/KR/SC/TC enteras pesan de 10 a 18 MB (la app las baja aparte,
-`letras_cjk.rs`); aquí se recortan a los caracteres de los textos del sello de cada idioma
-(`proxy-core/assets/sello/textos.json`) y se dejan a peso 600: unos pocos KB cada una, que
-van incrustadas en la app para que el sello salga siempre, haya bajado las letras CJK o no.
+The seal («Tapete · 非売品») goes in the card's language, and Montserrat has no ideograms
+and no hangul. The whole Noto Sans JP/KR/SC/TC weigh 10 to 18 MB (the app downloads them
+separately, `cjk_fonts.rs`); here they are subset to the characters of each language's seal
+texts (`proxy-core/assets/sello/textos.json`) and pinned to weight 600: a few KB each,
+embedded in the app so that the seal always comes out, whether or not it has downloaded the
+CJK fonts.
 
-Las de origen son las mismas que `src-tauri/assets/letras-cjk.json` (commit fijo de
-google/fonts y SHA-256 de cada fichero): el resultado es reproducible.
+The source ones are the same as `src-tauri/assets/letras-cjk.json` (fixed commit of
+google/fonts and SHA-256 of each file): the result is reproducible.
 
-Uso (necesita fontTools; por ejemplo en un entorno aparte):
+Usage (needs fontTools; for example in a separate environment):
     python3 -m venv /tmp/ft && /tmp/ft/bin/pip install fonttools==4.55.3
-    /tmp/ft/bin/python -I scripts/sello-letras.py <carpeta para las descargas>
+    /tmp/ft/bin/python -I scripts/sello-letras.py <folder for the downloads>
 
-Si se cambia un texto en ja, ko, zhs o zht de `textos.json`, hay que volver a pasarlo.
+If a ja, ko, zhs or zht text of `textos.json` changes, it has to be run again.
 """
 
 import hashlib
@@ -27,57 +28,57 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CATALOGO = RAIZ / "src-tauri" / "assets" / "letras-cjk.json"
-TEXTOS = RAIZ / "src-tauri" / "crates" / "proxy-core" / "assets" / "sello" / "textos.json"
-SALIDA = TEXTOS.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CATALOG = ROOT / "src-tauri" / "assets" / "letras-cjk.json"
+TEXTS = ROOT / "src-tauri" / "crates" / "proxy-core" / "assets" / "sello" / "textos.json"
+OUTPUT = TEXTS.parent
 REPO = "https://raw.githubusercontent.com/google/fonts"
-PESO = 600
+WEIGHT = 600
 
 
-def bajar(url: str, sha: str, destino: pathlib.Path) -> bytes:
-    if destino.exists() and hashlib.sha256(destino.read_bytes()).hexdigest() == sha:
-        return destino.read_bytes()
+def download(url: str, sha: str, target: pathlib.Path) -> bytes:
+    if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() == sha:
+        return target.read_bytes()
     with urllib.request.urlopen(url, timeout=120) as r:
-        datos = r.read()
-    real = hashlib.sha256(datos).hexdigest()
-    if real != sha:
-        sys.exit(f"{url}: SHA-256 {real}, se esperaba {sha}")
-    destino.write_bytes(datos)
-    return datos
+        data = r.read()
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != sha:
+        sys.exit(f"{url}: SHA-256 {actual}, expected {sha}")
+    target.write_bytes(data)
+    return data
 
 
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    descargas = pathlib.Path(sys.argv[1])
-    descargas.mkdir(parents=True, exist_ok=True)
-    catalogo = json.loads(CATALOGO.read_text())
-    textos = json.loads(TEXTOS.read_text())
-    base = f"{REPO}/{catalogo['commit']}/{catalogo['base']}"
+    downloads = pathlib.Path(sys.argv[1])
+    downloads.mkdir(parents=True, exist_ok=True)
+    catalog = json.loads(CATALOG.read_text())
+    texts = json.loads(TEXTS.read_text())
+    base = f"{REPO}/{catalog['commit']}/{catalog['base']}"
 
-    for letra in catalogo["letras"]:
-        lang = letra["lang"]
-        origen = descargas / pathlib.Path(letra["ruta"]).name
-        bajar(base + letra["ruta"], letra["sha256"], origen)
-        fuente = TTFont(origen)
-        fuente = instancer.instantiateVariableFont(fuente, {"wght": PESO})
-        caracteres = set(textos["carta"][lang]) | set(textos["hoja"][lang])
-        opciones = subset.Options()
-        opciones.layout_features = ["*"]
-        opciones.name_IDs = ["*"]
-        opciones.notdef_outline = True
-        opciones.hinting = False
-        recorte = subset.Subsetter(opciones)
-        recorte.populate(unicodes=sorted(ord(c) for c in caracteres))
-        recorte.subset(fuente)
-        destino = SALIDA / f"sello-{lang}.ttf"
-        fuente.save(destino)
-        print(f"{destino.name}: {destino.stat().st_size} bytes, {len(caracteres)} caracteres")
+    for font in catalog["letras"]:
+        lang = font["lang"]
+        source = downloads / pathlib.Path(font["ruta"]).name
+        download(base + font["ruta"], font["sha256"], source)
+        ttf = TTFont(source)
+        ttf = instancer.instantiateVariableFont(ttf, {"wght": WEIGHT})
+        characters = set(texts["carta"][lang]) | set(texts["hoja"][lang])
+        options = subset.Options()
+        options.layout_features = ["*"]
+        options.name_IDs = ["*"]
+        options.notdef_outline = True
+        options.hinting = False
+        subsetter = subset.Subsetter(options)
+        subsetter.populate(unicodes=sorted(ord(c) for c in characters))
+        subsetter.subset(ttf)
+        target = OUTPUT / f"sello-{lang}.ttf"
+        ttf.save(target)
+        print(f"{target.name}: {target.stat().st_size} bytes, {len(characters)} characters")
 
-    lic = catalogo["licencia"]
-    datos = bajar(base + lic["ruta"], lic["sha256"], descargas / "OFL.txt")
-    (SALIDA / "Noto-CJK-LICENSE.txt").write_bytes(datos)
+    license_entry = catalog["licencia"]
+    data = download(base + license_entry["ruta"], license_entry["sha256"], downloads / "OFL.txt")
+    (OUTPUT / "Noto-CJK-LICENSE.txt").write_bytes(data)
 
 
 if __name__ == "__main__":

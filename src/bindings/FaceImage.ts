@@ -2,10 +2,10 @@
 import type { ImageOrigin } from "./ImageOrigin";
 
 /**
- * Una imagen guardada en el almacén de blobs.
+ * An image saved in the blob store.
  */
 export type FaceImage = { 
 /**
- * SHA-256 del fichero, en hexadecimal (64 caracteres).
+ * SHA-256 of the file, in hexadecimal (64 characters).
  */
 blob: string, width: number, height: number, origin: ImageOrigin, };

@@ -7,11 +7,11 @@ import { DownloadableRows, OriginalsRow } from "@/features/design/resources-dial
 import { call } from "@/lib/ipc";
 
 /**
- * **Packs de marcos**, en Ajustes: los que se descargan (los «Original» y los
- * del repositorio de packs, como Balatro) con su botón, y el contenido extra de
- * los ya bajados. Es la parte de «Letras, marcos y símbolos» de Diseñar que el
- * móvil no tiene (ese diálogo es de tableta y ordenador): así hay un sitio fijo
- * donde bajarlos en cualquier formato.
+ * **Frame packs**, in Settings: the ones that are downloaded (the “Original” ones and those from
+ * the packs repository, such as Balatro) with their button, and the extra content of those already
+ * downloaded. It is the part of “Fonts, frames and symbols” from Design that mobile does not have
+ * (that dialog is for tablet and computer): this way there is a fixed place to download them in any
+ * form factor.
  */
 export function FramePackSettings() {
 	const { t } = useLang();

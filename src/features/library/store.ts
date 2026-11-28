@@ -7,18 +7,17 @@ import { saveNow } from "@/stores/deck-store";
 import type { DetailsById } from "./organize";
 
 /**
- * Los datos de la biblioteca: los decks (lo barato, al momento), sus
- * detalles (colores, precio… llegan después, de Rust) y las etiquetas. Cada
- * acción llama a Rust y vuelve a leer lo que cambia.
+ * The library data: the decks (the cheap part, at once), their details (colors, price… arrive
+ * later, from Rust) and the tags. Each action calls Rust and reads back what changes.
  */
 type Store = {
 	decks: DeckSummary[] | null;
 	detalles: DetailsById;
 	etiquetas: Tag[];
-	/** Calculando los detalles. */
+	/** Computing the details. */
 	contando: boolean;
 	cargar: () => Promise<void>;
-	/** Solo la lista y las etiquetas (tras etiquetar, marcar favorito…). */
+	/** Only the list and the tags (after tagging, marking a favorite…). */
 	refrescar: () => Promise<void>;
 	etiquetar: (decks: string[], add: string[], remove: string[]) => Promise<void>;
 	crearEtiqueta: (name: string, color: string, icon?: string | null) => Promise<Tag>;
@@ -26,14 +25,14 @@ type Store = {
 		id: string,
 		name: string,
 		color: string,
-		/** Sin pasar: el icono no cambia. */
+		/** If not passed: the icon does not change. */
 		icon?: string | null,
 	) => Promise<void>;
 	borrarEtiqueta: (id: string) => Promise<void>;
 	favorito: (decks: string[], enabled: boolean) => Promise<void>;
-	/** El idioma elegido a mano (`null`: el que se calcula). */
+	/** The language chosen by hand (`null`: the computed one). */
 	idioma: (decks: string[], lang: string | null) => Promise<void>;
-	/** El formato elegido a mano (`null`: el que se deduce de las cartas). */
+	/** The format chosen by hand (`null`: the one deduced from the cards). */
 	clase: (decks: string[], kind: DeckKind | null) => Promise<void>;
 	notas: (id: string, text: string) => Promise<void>;
 	portada: (id: string, card: string | null) => Promise<void>;
@@ -65,7 +64,7 @@ export const useLibrary = create<Store>((set, get) => ({
 	},
 	crearEtiqueta: async (name, color, icon) => {
 		const t = await call("tag_create", { name, color });
-		// Una que ya existía guarda su icono si no se eligió otro.
+		// One that already existed keeps its icon if no other was chosen.
 		if (icon && icon !== t.icon) await call("tag_icon_set", { id: t.id, icon });
 		await get().refrescar();
 		return t;

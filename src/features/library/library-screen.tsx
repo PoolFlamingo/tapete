@@ -32,11 +32,9 @@ import { useTagsUi } from "./tags-ui";
 import { Toolbar } from "./toolbar";
 
 /**
- * **Biblioteca**: los decks guardados en este equipo, con etiquetas,
- * favoritos, búsqueda, filtros, orden, grupos y dos vistas (cuadrícula y
- * lista). Abrir, renombrar, duplicar, borrar (uno o varios), llevarse un deck
- * con sus imágenes (`.pbdeck`) y liberar el espacio de las imágenes que ya no
- * usa nadie.
+ * **Library**: the decks saved on this device, with tags, favorites, search, filters, sorting,
+ * groups and two views (grid and list). Open, rename, duplicate, delete (one or several), take a
+ * deck away with its images (`.pbdeck`) and free the space of the images nobody uses any more.
  */
 export function LibraryScreen() {
 	const { t, mensaje: message } = useLang();
@@ -73,7 +71,7 @@ export function LibraryScreen() {
 			.catch((e) => toast.error(message(e)));
 	}, [message]);
 
-	// Fuera de la selección lo que ya no existe.
+	// Whatever no longer exists is removed from the selection.
 	useEffect(() => {
 		if (!decks) return;
 		const existingIds = new Set(decks.map((d) => d.id));
@@ -93,7 +91,7 @@ export function LibraryScreen() {
 	const next = guarded(async () => {
 		await saveNow();
 		const d = await call("deck_create", { name: t("Untitled deck") });
-		// Si se está mirando una etiqueta, el deck nuevo nace con ella.
+		// If a tag is being viewed, the new deck is born with it.
 		if (filters.etiquetas.length === 1)
 			await call("deck_tags_set", { decks: [d.id], add: filters.etiquetas, remove: [] });
 		await openDeck(d.id);
@@ -118,7 +116,7 @@ export function LibraryScreen() {
 		if (!destination) return;
 		const bytes = await call("deck_export_package", { id: d.id, path: destination });
 		toast.success(t("Deck exported ({mb})", { mb: megabytes(bytes) }), {
-			// En móvil no hay carpeta que enseñar (es un `content://`): se comparte.
+			// On mobile there is no folder to show (it is a `content://`): it is shared.
 			action: (await isMobile())
 				? {
 						label: t("Share"),
@@ -141,8 +139,8 @@ export function LibraryScreen() {
 			})
 		)?.[0];
 		if (!path) return;
-		// Enseña lo que trae y pregunta (con proxies o solo originales, y si ya
-		// lo tienes): el mismo diálogo que al recibir de otro equipo.
+		// Shows what it brings and asks (with proxies or originals only, and whether you already have
+		// it): the same dialog as when receiving from another device.
 		useTransferUi.getState().abrirImportar(path);
 	});
 
@@ -168,7 +166,7 @@ export function LibraryScreen() {
 			if (what === "tramo") {
 				setSelection((s) => updateSelection(s, onScreen, id, anchor.current, "tramo"));
 			} else if (what === "alternar") {
-				// Con algo elegido, pulsar sigue eligiendo (abrir: doble clic o el menú).
+				// With something selected, pressing keeps selecting (open: double click or the menu).
 				setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
 				anchor.current = id;
 			} else {
@@ -183,8 +181,8 @@ export function LibraryScreen() {
 			setSelection((s) => updateSelection(s, onScreen, id, null, "alternar"));
 			anchor.current = id;
 		},
-		// Con el dedo: mantener pulsado un deck entra en el modo selección con él
-		// elegido; después los toques suman o quitan (`pulsar`, con algo elegido).
+		// With a finger: long-pressing a deck enters selection mode with it selected; afterwards taps
+		// add or remove (`pulsar`, with something selected).
 		entrarSeleccion: (id) => {
 			setSelection((s) => enterSelection(s, id));
 			anchor.current = id;
@@ -196,10 +194,10 @@ export function LibraryScreen() {
 		abrir: open,
 	};
 
-	// Teclado: Ctrl+F busca, Ctrl+A elige todo lo visible, Esc suelta, Supr borra.
+	// Keyboard: Ctrl+F searches, Ctrl+A selects everything visible, Esc releases, Del deletes.
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			// El «atrás» de Android manda un Escape al `document` (`lib/atras.ts`): no es un elemento.
+			// Android's “back” sends an Escape to the `document` (`lib/back.ts`): it is not an element.
 			const el = e.target instanceof Element ? e.target : null;
 			if (el?.closest('[role="dialog"],[role="menu"],[role="alertdialog"]')) return;
 			const typing = !!el?.closest("input,textarea,[contenteditable=true]");
@@ -271,7 +269,7 @@ export function LibraryScreen() {
 						}
 					/>
 					<div className="flex min-h-0 flex-1">
-						{/* Móvil: la barra lateral es una hoja (se abre con «Etiquetas»). */}
+						{/* Mobile: the sidebar is a sheet (opened with “Tags”). */}
 						{(prefs.lateral || mobile) && (
 							<Sidebar
 								onNuevaEtiqueta={() => tagsUi.editar({ tipo: "nueva", para: selection })}
@@ -333,7 +331,7 @@ export function LibraryScreen() {
 	);
 }
 
-/** La franja de arriba cuando hay decks elegidos. */
+/** The strip at the top when there are selected decks. */
 function SelectionBar({
 	seleccion: selection,
 	visibles: visibleList,

@@ -2,10 +2,10 @@
 import type { Newer } from "./Newer";
 
 /**
- * El deck de aquí que ya es el mismo que el que llega (mismo linaje).
+ * The local deck that is already the same as the incoming one (same lineage).
  */
 export type ConflictoPasar = { deckId: string, nombre: string, 
 /**
- * La hora (ms) de la versión de aquí.
+ * The time (ms) of the local version.
  */
 actualizado: number, masReciente: Newer, };

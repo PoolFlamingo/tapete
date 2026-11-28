@@ -10,7 +10,7 @@ import { THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { TweakcnThemes } from "./tweakcn-themes";
 
-/** Tamaño de la interfaz, en %: de 5 en 5 entre estos topes. */
+/** Interface size, in %: in steps of 5 between these limits. */
 const MIN_SCALE = 70;
 const MAX_SCALE = 150;
 
@@ -220,9 +220,9 @@ export function Appearance() {
 					title={t("Surface style")}
 					desc={t("Zeus: 3D relief. Hera: floating glass design.")}
 				>
-					{/* Con el tema Base los efectos están apagados a propósito (ver
-              `ThemeProvider`). Si no se dijera aquí, quien pulsara Hera
-              vería que no pasa nada y pensaría que está roto. */}
+					{/* With the Base theme the effects are off on purpose (see `ThemeProvider`). If it
+              were not said here, whoever pressed Hera would see that nothing happens and think
+              it is broken. */}
 					{theme === "base" && (
 						<p className="entra mb-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-snug text-muted-foreground">
 							{t("With the")} <strong className="text-foreground">Base</strong>{" "}
@@ -353,9 +353,8 @@ export function Appearance() {
 					}
 				>
 					<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-						{/* `tema` y no `t`: `t` es ya la función de traducción de esta
-                pantalla, y volver a llamar así al tema la tapaba dentro del
-                bucle. */}
+						{/* `themeEntry` and not `t`: `t` is already this screen's translation function, and
+                calling the theme that again shadowed it inside the loop. */}
 						{THEMES.map((themeEntry) => (
 							<button
 								key={themeEntry.name}

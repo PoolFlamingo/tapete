@@ -18,7 +18,7 @@ const img = (c: string): FaceImage => ({
 	origin: "upload",
 });
 
-/** Una propia con la imagen `c` (o sin imagen con `null`). */
+/** A custom card with the image `c` (or without an image with `null`). */
 function customCard(id: string, c: string | null, extra: Partial<DeckCard> = {}): DeckCard {
 	const [b] = emptySlots(1);
 	return {
@@ -65,19 +65,19 @@ const META: CardMeta = {
 	typeLine: "Artifact",
 };
 
-describe("vincular", () => {
+describe("link", () => {
 	beforeEach(() => {
 		vi.mocked(call).mockResolvedValue(META as never);
 		load([
 			customCard("a", "a"),
 			customCard("b", "a"),
 			customCard("c", "c"),
-			// Una de Scryfall con la misma imagen (no debería pasar, pero no se toca).
+			// A Scryfall one with the same image (should not happen, but it is not touched).
 			{ ...customCard("s", "a"), source: { kind: "scryfall", scryfallId: "otra" } },
 		]);
 	});
 
-	it("vincula la carta y sus copias con la misma imagen, y devuelve el nombre", async () => {
+	it("links the card and its copies with the same image, and returns the name", async () => {
 		await expect(link("a", "sf-1")).resolves.toBe("Sol Ring");
 		expect(call).toHaveBeenCalledWith("card_link", { scryfallId: "sf-1" });
 		expect(byId("a")?.source).toEqual({ kind: "custom", scryfallId: "sf-1" });
@@ -86,7 +86,7 @@ describe("vincular", () => {
 		expect(byId("s")?.source).toEqual({ kind: "scryfall", scryfallId: "otra" });
 	});
 
-	it("toma la info de Scryfall pero no el estado de su imagen", async () => {
+	it("takes the Scryfall info but not the state of its image", async () => {
 		await link("a", "sf-1");
 		const m = byId("a")?.meta;
 		expect(m?.name).toBe("Sol Ring");
@@ -96,40 +96,40 @@ describe("vincular", () => {
 		expect(m?.langFallback).toBe(false);
 	});
 
-	it("la imagen y los retoques de la carta no cambian", async () => {
+	it("the card's image and adjustments do not change", async () => {
 		const before = byId("a");
 		await link("a", "sf-1");
 		expect(byId("a")?.front).toBe(before?.front);
 		expect(byId("a")?.edits).toBe(before?.edits);
 	});
 
-	it("una propia sin imagen solo se vincula a sí misma", async () => {
+	it("a custom card without an image only links itself", async () => {
 		load([customCard("x", null), customCard("y", null)]);
 		await link("x", "sf-2");
 		expect(byId("x")?.source).toEqual({ kind: "custom", scryfallId: "sf-2" });
 		expect(byId("y")?.source).toEqual({ kind: "custom" });
 	});
 
-	it("se deshace de una vez", async () => {
+	it("it is undone in one go", async () => {
 		await link("a", "sf-1");
 		useDeck.getState().deshacer();
 		expect(cards().every((c) => c.source.kind !== "custom" || !c.source.scryfallId)).toBe(true);
 	});
 
-	it("si Rust falla, el deck no cambia", async () => {
+	it("if Rust fails, the deck does not change", async () => {
 		vi.mocked(call).mockRejectedValueOnce({ code: "Network", params: {} });
 		await expect(link("a", "sf-1")).rejects.toEqual({ code: "Network", params: {} });
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 
-	it("revincular cambia el vínculo anterior", async () => {
+	it("relinking changes the previous link", async () => {
 		await link("a", "sf-1");
 		await link("b", "sf-9");
 		expect(byId("a")?.source).toEqual({ kind: "custom", scryfallId: "sf-9" });
 	});
 });
 
-describe("vincular una carta con diseño", () => {
+describe("linking a designed card", () => {
 	const design = (id: string, sf: string) =>
 		customCard(id, "a", {
 			source: { kind: "custom", scryfallId: sf },
@@ -146,7 +146,7 @@ describe("vincular una carta con diseño", () => {
 
 	beforeEach(() => vi.mocked(call).mockResolvedValue(META as never));
 
-	it("a otra carta: pierde el diseño de la anterior y se queda con el vínculo nuevo", async () => {
+	it("to another card: it loses the previous one's design and keeps the new link", async () => {
 		load([design("a", "viejo")]);
 		await link("a", "nuevo");
 		expect(byId("a")?.design).toBeUndefined();
@@ -154,7 +154,7 @@ describe("vincular una carta con diseño", () => {
 		expect(byId("a")?.front).toEqual(img("a"));
 	});
 
-	it("a la misma carta: el diseño se conserva", async () => {
+	it("to the same card: the design is kept", async () => {
 		load([design("a", "mismo")]);
 		await link("a", "mismo");
 		expect(byId("a")?.design).toBeDefined();
@@ -162,8 +162,8 @@ describe("vincular una carta con diseño", () => {
 	});
 });
 
-describe("desvincular", () => {
-	it("quita el vínculo a la carta y a sus copias con la misma imagen", () => {
+describe("unlink", () => {
+	it("removes the link from the card and its copies with the same image", () => {
 		load([
 			customCard("a", "a", { source: { kind: "custom", scryfallId: "s" } }),
 			customCard("b", "a", { source: { kind: "custom", scryfallId: "s" } }),
@@ -175,14 +175,14 @@ describe("desvincular", () => {
 		expect(byId("c")?.source).toEqual({ kind: "custom", scryfallId: "s" });
 	});
 
-	it("una carta que no existe no cambia nada", () => {
+	it("a card that does not exist changes nothing", () => {
 		load([customCard("a", "a", { source: { kind: "custom", scryfallId: "s" } })]);
 		unlink("nada");
 		expect(byId("a")?.source).toEqual({ kind: "custom", scryfallId: "s" });
 	});
 });
 
-describe("propiasPorImagen", () => {
+describe("customCardsByImage", () => {
 	beforeEach(() =>
 		load([
 			customCard("a", "a"),
@@ -193,23 +193,23 @@ describe("propiasPorImagen", () => {
 		]),
 	);
 
-	it("una por imagen (la primera copia), sin las de Scryfall ni las que no tienen imagen", () => {
+	it("one per image (the first copy), without the Scryfall ones or those without an image", () => {
 		expect(customCardsByImage().map((c) => c.id)).toEqual(["a", "c"]);
 	});
 
-	it("con ids, solo de entre esas", () => {
+	it("with ids, only from among those", () => {
 		expect(customCardsByImage(["b", "s", "sin"]).map((c) => c.id)).toEqual(["b"]);
 		expect(customCardsByImage([]).map((c) => c.id)).toEqual([]);
 	});
 
-	it("sin deck, ninguna", () => {
+	it("without a deck, none", () => {
 		useDeck.setState({ deck: null });
 		expect(customCardsByImage()).toEqual([]);
 	});
 });
 
-describe("estaVinculada", () => {
-	it("solo las propias con id de Scryfall", () => {
+describe("isLinked", () => {
+	it("only custom cards with a Scryfall id", () => {
 		expect(isLinked(customCard("a", "a"))).toBe(false);
 		expect(isLinked(customCard("a", "a", { source: { kind: "custom", scryfallId: "s" } }))).toBe(
 			true,

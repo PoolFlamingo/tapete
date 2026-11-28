@@ -55,8 +55,8 @@ function makeDesign(
 	} as unknown as CardDesign;
 }
 
-describe("scryfallDe", () => {
-	it("da el id de Scryfall de cartas, tokens y propias vinculadas", () => {
+describe("scryfallIdOf", () => {
+	it("gives the Scryfall id of cards, tokens and linked custom cards", () => {
 		expect(scryfallIdOf(makeCard("a", "s1"))).toBe("s1");
 		expect(scryfallIdOf(makeCard("t", null, { source: { kind: "token", scryfallId: "tk" } }))).toBe(
 			"tk",
@@ -66,21 +66,21 @@ describe("scryfallDe", () => {
 		).toBe("s9");
 	});
 
-	it("las propias sin vincular y los huecos no tienen", () => {
+	it("unlinked custom cards and empty slots have none", () => {
 		expect(scryfallIdOf(makeCard("p", null))).toBeNull();
 		expect(scryfallIdOf(emptySlots(1)[0])).toBeNull();
 	});
 });
 
-describe("agrupar", () => {
-	it("junta las copias de la misma carta y respeta el orden de aparición", () => {
+describe("groupCards", () => {
+	it("merges copies of the same card and keeps the order of appearance", () => {
 		const gs = groupCards([makeCard("a", "s1"), makeCard("b", "s2"), makeCard("c", "s1")]);
 		expect(gs.map((g) => g.clave)).toEqual(["s:s1", "s:s2"]);
 		expect(gs[0].cartas.map((c) => c.id)).toEqual(["a", "c"]);
 		expect(gs[0].scryfallId).toBe("s1");
 	});
 
-	it("una propia vinculada va con las copias de Scryfall de esa carta", () => {
+	it("a linked custom card goes with the Scryfall copies of that card", () => {
 		const gs = groupCards([
 			makeCard("a", "s1"),
 			makeCard("p", null, { source: { kind: "custom", scryfallId: "s1" } }),
@@ -89,7 +89,7 @@ describe("agrupar", () => {
 		expect(gs[0].cartas.map((c) => c.id)).toEqual(["a", "p"]);
 	});
 
-	it("las propias sin vincular van sueltas, una por carta", () => {
+	it("unlinked custom cards stay on their own, one per card", () => {
 		const gs = groupCards([makeCard("p1", null), makeCard("p2", null)]);
 		expect(gs.map((g) => [g.clave, g.scryfallId])).toEqual([
 			["c:p1", null],
@@ -97,12 +97,12 @@ describe("agrupar", () => {
 		]);
 	});
 
-	it("los huecos en blanco no salen; un deck vacío no da grupos", () => {
+	it("blank slots do not show up; an empty deck gives no groups", () => {
 		expect(groupCards(emptySlots(3))).toEqual([]);
 		expect(groupCards([])).toEqual([]);
 	});
 
-	it("las fichas de Cockatrice vinculadas se juntan por ficha y se pueden diseñar", () => {
+	it("linked Cockatrice tokens are grouped by token and can be designed", () => {
 		const kelp = { kind: "custom", externa: { fuente: "cockatrice", id: "k1" } } as const;
 		const gs = groupCards([
 			makeCard("a", null, { source: kelp }),
@@ -118,7 +118,7 @@ describe("agrupar", () => {
 		expect(stateOf(gs[0])).toBe("sinDiseno");
 	});
 
-	it("un token y una carta con el mismo id de Scryfall van juntos", () => {
+	it("a token and a card with the same Scryfall id go together", () => {
 		const gs = groupCards([
 			makeCard("a", "s1"),
 			makeCard("t", null, { source: { kind: "token", scryfallId: "s1" } }),
@@ -127,8 +127,8 @@ describe("agrupar", () => {
 	});
 });
 
-describe("estadoDe", () => {
-	it("sin vincular, sin diseño, borrador y listo", () => {
+describe("stateOf", () => {
+	it("unlinked, no design, draft and ready", () => {
 		const [loose] = groupCards([makeCard("p", null)]);
 		expect(stateOf(loose)).toBe("sinVincular");
 		const [sin] = groupCards([makeCard("a", "s1")]);
@@ -139,7 +139,7 @@ describe("estadoDe", () => {
 		expect(stateOf(ready)).toBe("listo");
 	});
 
-	it("manda la primera copia del grupo", () => {
+	it("the first copy of the group wins", () => {
 		const [g] = groupCards([
 			makeCard("a", "s1"),
 			makeCard("b", "s1", { design: makeDesign("0001", "ready") }),
@@ -147,15 +147,15 @@ describe("estadoDe", () => {
 		expect(stateOf(g)).toBe("sinDiseno");
 	});
 
-	it("un grupo sin cartas (no debería pasar) no revienta", () => {
+	it("a group with no cards (should not happen) does not crash", () => {
 		expect(stateOf({ clave: "s:x", scryfallId: "x", vinculada: true, cartas: [] })).toBe(
 			"sinDiseno",
 		);
 	});
 });
 
-describe("antesDe", () => {
-	it("una carta sin diseño se describe a sí misma", () => {
+describe("beforeDesignOf", () => {
+	it("a card with no design describes itself", () => {
 		const c = makeCard("a", "s1");
 		expect(beforeDesignOf(c)).toEqual({
 			source: c.source,
@@ -165,12 +165,12 @@ describe("antesDe", () => {
 		});
 	});
 
-	it("sin imagen, `front` queda sin poner (no `null`)", () => {
+	it("without an image, `front` is left unset (not `null`)", () => {
 		const c = makeCard("a", "s1", { front: null });
 		expect(beforeDesignOf(c).front).toBeUndefined();
 	});
 
-	it("una carta ya diseñada guarda el «antes» original, no el diseño", () => {
+	it("an already designed card keeps the original “before”, not the design", () => {
 		const original = beforeDesignOf(makeCard("a", "s1", { front: img("b") }));
 		const c = makeCard("a", "s1", {
 			front: img("d"),
@@ -180,8 +180,8 @@ describe("antesDe", () => {
 	});
 });
 
-describe("numerosUsados", () => {
-	it("recoge los números de las cartas diseñadas, en orden y con repetidos", () => {
+describe("usedNumbers", () => {
+	it("collects the numbers of the designed cards, in order and with repeats", () => {
 		const cs = [
 			makeCard("a", "s1", { design: makeDesign("0002") }),
 			makeCard("b", "s2"),
@@ -191,12 +191,12 @@ describe("numerosUsados", () => {
 		expect(usedNumbers(cs)).toEqual(["0002", "T001", "0002"]);
 	});
 
-	it("salta los números vacíos", () => {
+	it("skips empty numbers", () => {
 		expect(usedNumbers([makeCard("a", "s1", { design: makeDesign("") })])).toEqual([]);
 	});
 });
 
-describe("aplicarAlDeck", () => {
+describe("applyToDeck", () => {
 	const makeFresh = (id: string) =>
 		makeCard(id, "s1", {
 			front: img("e"),
@@ -204,7 +204,7 @@ describe("aplicarAlDeck", () => {
 			design: makeDesign("0007", "ready", beforeDesignOf(makeCard(id, "s1"))),
 		});
 
-	it("«todas las copias»: cambia las del grupo y deja las demás tal cual", () => {
+	it("“all copies”: changes the group's ones and leaves the rest as they are", () => {
 		const a = makeCard("a", "s1");
 		const b = makeCard("b", "s1", { locked: true, front: img("b") });
 		const another = makeCard("o", "s2");
@@ -215,7 +215,7 @@ describe("aplicarAlDeck", () => {
 		expect(r.map((c) => c.id)).toEqual(["a", "o", "b"]);
 		expect(r[0]).toBe(created);
 		expect(r[1]).toBe(another);
-		// La otra copia: el diseño nuevo con su id, su fijado y su propio «antes».
+		// The other copy: the new design with its own id, its pinned state and its own “before”.
 		expect(r[2].front).toEqual(created.front);
 		expect(r[2].locked).toBe(true);
 		expect(r[2].design?.footer.number).toBe("0007");
@@ -223,7 +223,7 @@ describe("aplicarAlDeck", () => {
 		expect(r[2].design?.before).not.toBe(created.design?.before);
 	});
 
-	it("«solo esta copia»: las demás del grupo no se tocan", () => {
+	it("“only this copy”: the other ones in the group are not touched", () => {
 		const a = makeCard("a", "s1");
 		const b = makeCard("b", "s1");
 		const [g] = groupCards([a, b]);
@@ -233,7 +233,7 @@ describe("aplicarAlDeck", () => {
 		expect(r[1]).toBe(created);
 	});
 
-	it("una copia ya diseñada conserva el «antes» de antes de su primer diseño", () => {
+	it("an already designed copy keeps the “before” from before its first design", () => {
 		const original = beforeDesignOf(makeCard("b", "s1", { front: img("c") }));
 		const a = makeCard("a", "s1");
 		const b = makeCard("b", "s1", {
@@ -245,7 +245,7 @@ describe("aplicarAlDeck", () => {
 		expect(r[1].design?.before).toBe(original);
 	});
 
-	it("si Rust devuelve la carta sin diseño, las copias quedan sin diseño", () => {
+	it("if Rust returns the card without a design, the copies are left without one", () => {
 		const a = makeCard("a", "s1");
 		const b = makeCard("b", "s1");
 		const [g] = groupCards([a, b]);
@@ -256,8 +256,8 @@ describe("aplicarAlDeck", () => {
 	});
 });
 
-describe("conVariante", () => {
-	it("pone la copia justo detrás, con el mismo diseño y marcada como variante", () => {
+describe("withVariant", () => {
+	it("puts the copy right after, with the same design and marked as a variant", () => {
 		const d = makeDesign("0001", "ready");
 		const cs = [
 			makeCard("a", "s1"),
@@ -270,23 +270,23 @@ describe("conVariante", () => {
 		expect(out[2].design).toEqual(d);
 		expect(out[2].source).toEqual(cs[1].source);
 		expect(out[2].locked).toBe(false);
-		// La original no cambia.
+		// The original does not change.
 		expect(out[1]).toBe(cs[1]);
 	});
 
-	it("la variante es del mismo grupo (sigue siendo la misma carta de Scryfall)", () => {
+	it("the variant is in the same group (it is still the same Scryfall card)", () => {
 		const out = withVariant([makeCard("a", "s1")], "a", "v");
 		expect(groupCards(out).map((g) => g.cartas.length)).toEqual([2]);
 	});
 
-	it("con un id que no está, no cambia nada", () => {
+	it("with an id that is not there, nothing changes", () => {
 		const cs = [makeCard("a", "s1")];
 		expect(withVariant(cs, "no", "v")).toEqual(cs);
 	});
 });
 
-describe("quitarDiseno", () => {
-	it("devuelve las cartas indicadas a como estaban", () => {
+describe("removeDesign", () => {
+	it("returns the given cards to how they were", () => {
 		const before = makeCard("a", "s1", { front: img("b") });
 		const original = beforeDesignOf(before);
 		const designed = {
@@ -305,13 +305,13 @@ describe("quitarDiseno", () => {
 		expect(r.id).toBe("a");
 	});
 
-	it("una carta que no tenía imagen vuelve a `front: null`", () => {
+	it("a card that had no image goes back to `front: null`", () => {
 		const original = beforeDesignOf(makeCard("a", "s1", { front: null }));
 		const c = makeCard("a", "s1", { design: makeDesign("0001", "ready", original) });
 		expect(removeDesign([c], new Set(["a"]))[0].front).toBeNull();
 	});
 
-	it("no toca las que no están en la lista ni las que no tienen diseño", () => {
+	it("does not touch the ones not in the list or those without a design", () => {
 		const a = makeCard("a", "s1", { design: makeDesign("0001") });
 		const b = makeCard("b", "s1");
 		const r = removeDesign([a, b], new Set(["b"]));
@@ -320,7 +320,7 @@ describe("quitarDiseno", () => {
 	});
 });
 
-describe("vecina", () => {
+describe("neighbor", () => {
 	const gs = groupCards([
 		makeCard("a1", "A"),
 		makeCard("a2", "A"),
@@ -328,21 +328,21 @@ describe("vecina", () => {
 		makeCard("c1", "C"),
 	]);
 
-	it("sin copias salta de carta en carta, desde cualquier copia, y da la vuelta", () => {
+	it("without copies it jumps card by card, from any copy, and wraps around", () => {
 		expect(neighbor(gs, "a1", 1, false)).toBe("b1");
 		expect(neighbor(gs, "a2", 1, false)).toBe("b1");
 		expect(neighbor(gs, "c1", 1, false)).toBe("a1");
 		expect(neighbor(gs, "a2", -1, false)).toBe("c1");
 	});
 
-	it("con copias pasa por cada copia en el orden del deck", () => {
+	it("with copies it goes through each copy in deck order", () => {
 		expect(neighbor(gs, "a1", 1, true)).toBe("a2");
 		expect(neighbor(gs, "a2", 1, true)).toBe("b1");
 		expect(neighbor(gs, "b1", -1, true)).toBe("a2");
 		expect(neighbor(gs, "a1", -1, true)).toBe("c1");
 	});
 
-	it("sin carta de partida, la primera o la última; sin cartas, nada", () => {
+	it("with no starting card, the first or the last; with no cards, nothing", () => {
 		expect(neighbor(gs, null, 1, true)).toBe("a1");
 		expect(neighbor(gs, null, -1, true)).toBe("c1");
 		expect(neighbor([], "a1", 1, true)).toBeNull();

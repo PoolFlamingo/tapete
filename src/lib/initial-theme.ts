@@ -1,18 +1,16 @@
 import { THEMES, type ThemeName } from "@/lib/themes";
 
 /**
- * **El tema puesto antes de montar la pantalla.** El `ThemeProvider` pone el
- * tema, el modo oscuro y la superficie en `<html>` desde un efecto, que va
- * después del primer pintado: hasta entonces la página sale con los colores
- * por defecto (claros) y, con la ventana ya enseñada, se ve un destello
- * blanco. Esto hace lo mismo de una vez, al arrancar.
+ * **The theme set before mounting the screen.** The `ThemeProvider` puts the theme, dark mode
+ * and surface on `<html>` from an effect, which runs after the first paint: until then the
+ * page shows the default (light) colours and, with the window already shown, you see a white
+ * flash. This does the same thing all at once, at startup.
  *
- * 🛑 Las claves y los valores de fábrica son los de
- * `components/theme-provider.tsx` (de solo lectura, heredado de judlex): si
- * cambian allí, aquí también. Salvo el tema: el de fábrica de Tapete es verde,
- * como el paño del logo (Pablo, 10/11/2026), y el provider (que trae
- * `amber-minimal`) no se puede tocar; así que, sin tema elegido, se deja
- * guardado este antes de montar y el provider lo lee como uno elegido.
+ * 🛑 The keys and factory values are those of `components/theme-provider.tsx` (read-only,
+ * inherited from judlex): if they change there, they change here too. Except the theme:
+ * Tapete's factory one is green, like the logo's felt (Pablo, 2026-11-10), and the provider
+ * (which ships `amber-minimal`) cannot be touched; so, with no theme chosen, this one is
+ * saved before mounting and the provider reads it as a chosen one.
  */
 export const DEFAULT_THEME: ThemeName = "nature";
 
@@ -20,7 +18,7 @@ function savePrefs(key: string, value: string) {
 	try {
 		localStorage.setItem(key, value);
 	} catch {
-		// Sin almacenamiento, el provider pondrá el suyo.
+		// Without storage, the provider will set its own.
 	}
 }
 
@@ -35,8 +33,8 @@ function readStored(key: string): string | null {
 export function applyThemeBeforeMount() {
 	const root = document.documentElement;
 	const saved = readStored("proxybuilder.theme");
-	// Como el provider: solo un tema que esté en `THEMES` (los instalados ya
-	// entraron con `prepararTemasInstalados`).
+	// Like the provider: only a theme that is in `THEMES` (the installed ones already got in
+	// with `prepareInstalledThemes`).
 	const isValid = saved !== null && THEMES.some((t) => t.name === saved);
 	const themeEntry = isValid
 		? saved
@@ -51,7 +49,7 @@ export function applyThemeBeforeMount() {
 			: mode === "dark";
 	root.setAttribute("data-theme", themeEntry);
 	root.classList.toggle("dark", isDark);
-	// La superficie: el tema «base» va limpio, sin skin, fondo ni material.
+	// The surface: the “base” theme goes clean, with no skin, background or material.
 	if (themeEntry === "base") return;
 	const skin = readStored("proxybuilder.skin") || "none";
 	const background = readStored("proxybuilder.bg") || "none";

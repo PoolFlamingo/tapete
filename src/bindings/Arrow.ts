@@ -5,6 +5,6 @@ import type { PlayerId } from "./PlayerId";
 
 export type Arrow = { de: Endpoint, a: Endpoint, tipo: ArrowKind, 
 /**
- * Del color del que la puso.
+ * In the color of whoever placed it.
  */
 deJugador: PlayerId, };

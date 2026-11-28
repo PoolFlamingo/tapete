@@ -1,6 +1,6 @@
 /**
- * El botón «Identificar por foto» (Buscar y «Añadir carta»): en el móvil abre
- * el escáner en vivo; en el escritorio, el diálogo para soltar o elegir fotos.
+ * The “Identify by photo” button (Search and “Add card”): on mobile it opens the live scanner; on
+ * desktop, the dialog to drop or choose photos.
  */
 import { Icon } from "@/components/icon";
 import { useLang } from "@/components/language-provider";
@@ -15,9 +15,9 @@ export function RecognizeButton({
 	conTexto: withText = false,
 }: {
 	modo: RecognizeMode;
-	/** Lo que hay que hacer antes de abrir (cerrar «Añadir carta»). */
+	/** What has to be done before opening (closing “Add card”). */
 	antes?: () => void;
-	/** Con el texto al lado (si no, solo el icono con su ayuda). */
+	/** With the text next to it (otherwise, only the icon with its help). */
 	conTexto?: boolean;
 }) {
 	const { t } = useLang();

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 
-/** Lo que se espera a que el contenido de la vista sea lo bastante alto, en ms. */
+/** How long to wait for the view content to be tall enough, in ms. */
 const RESTORE_WINDOW_MS = 2000;
 
 const VIEWPORT = '[data-slot="scroll-area-viewport"]';
@@ -10,16 +10,14 @@ function viewports(root: HTMLElement) {
 }
 
 /**
- * Recuerda el scroll de cada vista (Deck, Diseñar, Biblioteca) y lo devuelve al
- * volver a ella.
+ * Remembers the scroll of each view (Deck, Design, Library) and restores it on coming back.
  *
- * Cambiar de vista desmonta la anterior, así que su scroll se perdía. No se
- * mantienen montadas y ocultas: `display: none` también reinicia el scroll, y
- * la vista previa y el diseñador seguirían trabajando por debajo. En su lugar
- * se apunta cada `ScrollArea` de la vista (por su orden dentro de ella) al
- * moverse, y al volver se repone en cuanto el contenido da de sí (las listas y
- * la vista previa llegan después del primer pintado). Si el usuario toca la
- * rueda, el teclado o el ratón antes, se deja de reponer.
+ * Switching view unmounts the previous one, so its scroll was lost. They are not kept mounted and
+ * hidden: `display: none` also resets the scroll, and the preview and the designer would keep
+ * working underneath. Instead, each `ScrollArea` of the view is noted (by its order within it) as
+ * it moves, and on coming back it is restored as soon as the content is tall enough (lists and the
+ * preview arrive after the first paint). If the user touches the wheel, the keyboard or the mouse
+ * before that, restoring stops.
  */
 export function useScrollPerView(view: string, root: RefObject<HTMLElement | null>) {
 	const saved = useRef(new Map<string, Map<number, number>>());
@@ -39,7 +37,7 @@ export function useScrollPerView(view: string, root: RefObject<HTMLElement | nul
 			}
 			positions.set(i, el.scrollTop);
 		};
-		// `scroll` no sube por el DOM: se escucha en la fase de captura.
+		// `scroll` does not bubble up the DOM: it is listened to in the capture phase.
 		main.addEventListener("scroll", onScroll, true);
 
 		const pending = new Map(saved.current.get(view));

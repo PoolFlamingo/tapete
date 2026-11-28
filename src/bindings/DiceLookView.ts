@@ -2,10 +2,10 @@
 import type { DiceLook } from "./DiceLook";
 
 /**
- * El aspecto y su imagen lista para pintar.
+ * The look and its image ready to paint.
  */
 export type DiceLookView = { aspecto: DiceLook, 
 /**
- * `data:image/jpeg;base64,…`, si hay imagen propia y sigue en el almacén.
+ * `data:image/jpeg;base64,…`, if there is an own image and it is still in the store.
  */
 imagen: string | null, };

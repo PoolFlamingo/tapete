@@ -5,26 +5,26 @@ import type { NoticeView } from "./NoticeView";
 import type { RequestView } from "./RequestView";
 
 /**
- * Todo lo de amigos que enseña la pantalla. Llega entero con el evento `amigos://estado`.
+ * Everything about friends that the screen shows. It arrives whole with the `amigos://estado` event.
  */
 export type FriendsState = { 
 /**
- * La persona aceptó usar el servidor (D0).
+ * The person accepted using the server (D0).
  */
 activo: boolean, 
 /**
- * Mi código de amigo (`TAP-XXXX-XXXX`), si ya se dio de alta.
+ * My friend code (`TAP-XXXX-XXXX`), if already registered.
  */
 codigo: string | null, 
 /**
- * Mi identidad (para el QR y el número de seguridad).
+ * My identity (for the QR and the safety number).
  */
 clave: string, amigos: Array<FriendView>, recibidas: Array<RequestView>, enviadas: Array<RequestView>, bloqueados: Array<string>, avisos: Array<NoticeView>, 
 /**
- * El último fallo al hablar con el servidor (se limpia con la siguiente que vaya bien).
+ * The last failure talking to the server (cleared by the next one that goes well).
  */
 error: AppError | null, 
 /**
- * Cuándo fue la última sincronización buena (ms).
+ * When the last good sync was (ms).
  */
 sincronizado: number | null, };

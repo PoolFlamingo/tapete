@@ -2,6 +2,6 @@
 import type { CardCount } from "./CardCount";
 
 /**
- * Una función (rampa, robo…) con las cartas que la cumplen.
+ * A role (ramp, draw…) with the cards that fulfil it.
  */
 export type Role = { key: string, count: number, cards: Array<CardCount>, };

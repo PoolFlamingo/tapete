@@ -53,11 +53,10 @@ function SelectContent({
 	...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
 	/**
-	 * Lo que va FIJO al pie del desplegable, fuera de la lista que se
-	 * desplaza: se ve siempre, haya las opciones que haya. Lo usa el nivel de
-	 * razonamiento bajo la lista de modelos (`deslizador-esfuerzo.tsx`):
-	 * dentro de la lista, con la ventana baja, se quedaba escondido debajo de
-	 * la flecha de «hay más» y nadie sabía que existía (Claudio, 26/09/2026).
+	 * What stays PINNED at the bottom of the dropdown, outside the scrolling list: it is always
+	 * visible, however many options there are. The reasoning level uses it below the model list
+	 * (`deslizador-esfuerzo.tsx`): inside the list, with a short window, it was left hidden
+	 * under the “there is more” arrow and nobody knew it existed (Claudio, 2026-09-26).
 	 */
 	pie?: React.ReactNode;
 }) {

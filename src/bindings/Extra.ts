@@ -2,6 +2,6 @@
 import type { ExtraKind } from "./ExtraKind";
 
 /**
- * Una imagen extra de un pack (reverso, ficha, tierra, carta hecha).
+ * An extra image of a pack (back, token, land, ready-made card).
  */
 export type Extra = { ruta: string, tipo: ExtraKind, nombre: string, };

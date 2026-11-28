@@ -6,16 +6,16 @@ import type { DesignLang } from "./DesignLang";
 import type { EdgeDarkening } from "./EdgeDarkening";
 
 /**
- * Lo que la pantalla manda en la URL de una miniatura (base64url de este JSON).
+ * What the frontend sends in the URL of a thumbnail (base64url of this JSON).
  */
 export type PreviewParams = { edits: CardEdits, 
 /**
- * Los ajustes de oscurecido del deck; Rust decide si aplican a esta
- * imagen (por su origen y por ser dorso), igual que al exportar.
+ * The edge darkening settings of the deck; Rust decides whether they apply to this image (by
+ * its origin and by being a back), the same as when exporting.
  */
 edge: EdgeDarkening, back: boolean, bleedMm: number, bleedMode: BleedMode, fillCorners: boolean, card: CardSize, 
 /**
- * Pintar el sello de Tapete en este idioma: solo lo pide la vista previa de las hojas
- * (con el idioma de la casilla, `Slot.sello`); el editor, las listas y la mesa no.
+ * Paint the Tapete seal in this language: only the sheet preview asks for it (with the slot
+ * language, `Slot.seal`); not the editor, the lists or the table.
  */
 sello?: DesignLang, };

@@ -1,36 +1,33 @@
 import * as React from "react";
 
 /**
- * Lo que un diálogo sabe de cómo se sale de él (ver `DialogContent` en
- * `dialog.tsx`). Vive aparte para que `Formulario` lo pueda usar sin importar
- * el diálogo, que ya importa a `Formulario`.
+ * What a dialog knows about how it is exited (see `DialogContent` in `dialog.tsx`). It lives
+ * apart so that `Form` can use it without importing the dialog, which already imports `Form`.
  */
 export interface DialogExit {
-	/** Un formulario o un componente de dentro avisa de que empieza un
-	 *  trabajo, con cómo pararlo; lo que devuelve se llama al terminar.
+	/** A form or a component inside reports that it is starting a job, with how to stop it;
+	 *  what it returns is called when it finishes.
 	 *
-	 *  🛑 En una ref y no con `useFormStatus`: medido en Chromium, el `pending`
-	 *  solo vale `true` en los renders de la transición de la acción; en
-	 *  cualquier otro (el progreso que pinta la propia acción tras su primer
-	 *  `await`) vuelve a `false`, y el diálogo creía que no había nada en
-	 *  marcha. */
+	 *  🛑 In a ref and not with `useFormStatus`: measured in Chromium, `pending` is only `true`
+	 *  in the renders of the action's transition; in any other one (the progress the action
+	 *  itself paints after its first `await`) it goes back to `false`, and the dialog thought
+	 *  nothing was in progress. */
 	empezarProceso: (interrupt: () => void) => () => void;
-	/** ¿Hay algo en marcha o algo escrito? */
+	/** Is anything in progress or anything typed? */
 	hayQuePreguntar: () => boolean;
-	/** Pregunta si hace falta, y después `salir`. */
+	/** Asks if needed, and then `leave`. */
 	pedirSalida: (leave: () => void) => void;
-	/** Cierra el diálogo como lo cerraría la X. */
+	/** Closes the dialog as the X would. */
 	cerrar: () => void;
 }
 
 export const DialogExitContext = React.createContext<DialogExit | null>(null);
 
 /**
- * Un trabajo en marcha DENTRO de un diálogo que no va por la acción de un
- * formulario (una búsqueda, una espera): mientras `activo`, salir del diálogo
- * pregunta antes, y si la persona dice que sí se llama a `interrumpir`.
- * Fuera de un diálogo no hace nada. Si el trabajo está en el mismo componente
- * que pinta el `DialogContent`, se dice con su prop `ocupado`.
+ * A job in progress INSIDE a dialog that does not go through a form's action (a search, a
+ * wait): while `active`, leaving the dialog asks first, and if the person says yes,
+ * `interrupt` is called. Outside a dialog it does nothing. If the job is in the same
+ * component that renders the `DialogContent`, it is declared with its `ocupado` prop.
  */
 export function useDialogJob(active: boolean, interrupt?: () => void) {
 	const dialogExit = React.useContext(DialogExitContext);

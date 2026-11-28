@@ -4,19 +4,19 @@ import { call } from "@/lib/ipc";
 import { runJob } from "@/lib/jobs";
 import { lendDeck, type ReturnDeck } from "@/stores/deck-store";
 
-/** Cómo va la bajada de las imágenes que faltan tras recibir «solo originales». */
+/** How the download of the missing images is going after receiving “originals only”. */
 export type ImageDownloadProgress = {
 	deckId: string;
 	hechas: number;
 	total: number;
-	/** Los decks que quedan por hacer, este incluido. */
+	/** The decks left to do, this one included. */
 	quedan: number;
 };
 
 /**
- * **Bajar las imágenes que le faltan a los decks recibidos** como «solo cartas
- * originales» (Rust: `transfer_complete`, un trabajo con progreso). Un deck
- * detrás de otro; el que ya se ha pedido no se vuelve a pedir.
+ * **Download the missing images of the decks received** as “original cards only” (Rust:
+ * `transfer_complete`, a job with progress). One deck after another; one already requested is not
+ * requested again.
  */
 export function useImageDownload() {
 	const [progressValue, setProgressValue] = useState<ImageDownloadProgress | null>(null);
@@ -31,8 +31,8 @@ export function useImageDownload() {
 			requestedIds.current.add(deckId);
 			pending.current += 1;
 			queue.current = queue.current.then(async () => {
-				// Si es el deck abierto, Rust lo va guardando: la pantalla no lo
-				// pisa y al acabar mezcla lo bajado con lo que se cambió entretanto.
+				// If it is the open deck, Rust keeps saving it: the screen does not overwrite it, and at
+				// the end it merges what was downloaded with what changed in the meantime.
 				let giveBack: ReturnDeck | null = null;
 				try {
 					giveBack = await lendDeck(deckId, { conservar: true });

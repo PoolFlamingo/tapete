@@ -30,9 +30,9 @@ import { ModePicker, Results } from "./parts";
 import { useNearbyDevices, useSender } from "./state";
 
 /**
- * **«Enviar»**: qué decks, en qué modo y a quién: uno de los equipos de
- * la red local o el código de «Recibir» (pegado o leído del QR). Después, lo
- * que va pasando. Al irse de aquí, lo que estuviera en marcha se cancela.
+ * **“Send”**: which decks, in which mode and to whom: one of the devices on the local network or
+ * the “Receive” code (pasted or read from the QR). Then, what is happening. On leaving, whatever
+ * was in progress is cancelled.
  */
 export function SendPanel({
 	idsIniciales: initialIds,
@@ -54,8 +54,8 @@ export function SendPanel({
 	const [hasScanner, setHasScanner] = useState(false);
 	const [searchError, setSearchError] = useState<string | null>(null);
 	const eventName = useSender();
-	// El último evento se queda en el hook: «Enviar más» lo aparta para volver
-	// a elegir, y el siguiente envío trae uno nuevo.
+	// The last event stays in the hook: “Send more” sets it aside to choose again, and the next send
+	// brings a new one.
 	const [dismissed, setDismissed] = useState<SenderState | null>(null);
 	const sender = (eventName !== dismissed ? eventName : null) ?? first;
 	const nearby = useNearbyDevices();
@@ -72,7 +72,7 @@ export function SendPanel({
 		void isScannerAvailable().then(setHasScanner);
 	}, []);
 
-	// La lista de equipos de la red local, mientras se está aquí.
+	// The list of local network devices, while you are here.
 	useEffect(() => {
 		call("transfer_sender_forget").catch(() => {});
 		call("transfer_nearby_search").catch((e) => setSearchError(errorText(e, t, message)));
@@ -81,10 +81,10 @@ export function SendPanel({
 			void call("transfer_send_cancel").catch(() => {});
 			void cancelScan();
 		};
-		// Solo al abrir y cerrar la pantalla.
+		// Only on opening and closing the screen.
 	}, []);
 
-	// Cuánto pesa cada deck elegido y si lleva proxies.
+	// How much each chosen deck weighs and whether it has proxies.
 	useEffect(() => {
 		let alive = true;
 		for (const id of ids) {
@@ -319,7 +319,7 @@ function FilterBlock({ titulo: title, children }: { titulo: string; children: Re
 	);
 }
 
-/** El envío en marcha, desde que conecta hasta que termina. */
+/** The send in progress, from connecting until it ends. */
 function SenderView({
 	estado: state,
 	onCerrar: onClose,

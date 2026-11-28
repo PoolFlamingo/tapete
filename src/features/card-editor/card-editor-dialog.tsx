@@ -23,7 +23,7 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 import { applyEdits, copiesOf, type Scope } from "./propagate";
 
-/** Los once retoques, en el orden de fabricard. */
+/** The eleven adjustments, in fabricard's order. */
 const ADJUSTMENTS: { k: keyof Adjustments; nombre: string; min: number }[] = [
 	{ k: "brightness", nombre: markForTranslation("Brightness"), min: -100 },
 	{ k: "exposure", nombre: markForTranslation("Exposure"), min: -100 },
@@ -41,10 +41,9 @@ const ADJUSTMENTS: { k: keyof Adjustments; nombre: string; min: number }[] = [
 const ROTATIONS: Rotation[] = ["r0", "r90", "r180", "r270"];
 
 /**
- * «Editar carta»: giro, encuadre y los once retoques. Mientras se arrastra un
- * deslizador se aproxima con un filtro CSS; al soltar (o tras 150 ms quieto)
- * se pide a Rust la imagen de verdad, que es lo que acaba viéndose: el mismo
- * render que irá al PDF.
+ * “Edit card”: rotation, framing and the eleven adjustments. While a slider is being dragged it is
+ * approximated with a CSS filter; on release (or after 150 ms of stillness) the real image is
+ * requested from Rust, which is what ends up on screen: the same render that will go into the PDF.
  */
 export function CardEditorDialog() {
 	const dialog = useUi((s) => s.dialogo);
@@ -57,7 +56,7 @@ export function CardEditorDialog() {
 	);
 }
 
-/** Filtro CSS provisional: la diferencia entre el borrador y lo ya pintado por Rust. */
+/** Temporary CSS filter: the difference between the draft and what Rust has already painted. */
 function approximateFilter(draft: Adjustments, painted: Adjustments): string {
 	const d = (k: keyof Adjustments) => (draft[k] - painted[k]) / 100;
 	const brightness = 1 + d("brightness") * 0.6 + d("exposure") * 0.8;
@@ -72,8 +71,8 @@ function Content({ carta: card }: { carta: DeckCard }) {
 	const dragStart = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 	const frame = useRef<HTMLDivElement>(null);
 
-	// Lo pintado sigue al borrador en tiempo real: como mucho cada 60 ms
-	// mientras se arrastra o se mueve un deslizador, y más pequeño entretanto.
+	// What is painted follows the draft in real time: at most every 60 ms while dragging or moving a
+	// slider, and smaller in the meantime.
 	const painted = useThrottled(draft, 60);
 	const burst = useBurst(painted);
 
@@ -86,8 +85,8 @@ function Content({ carta: card }: { carta: DeckCard }) {
 		[front, settings, painted, burst],
 	);
 	const { mostrada: shown, cargando: loading } = useLiveImage(url);
-	// Los retoques que aún no se ven se aproximan con CSS sobre la imagen que
-	// hay: para eso se recuerda con qué retoques se pidió cada URL.
+	// Adjustments not yet visible are approximated with CSS over the current image: for that, we
+	// remember which adjustments each URL was requested with.
 	const byUrl = useRef(new Map<string, CardEdits>());
 	if (url && !byUrl.current.has(url)) {
 		if (byUrl.current.size > 64) byUrl.current.clear();
@@ -121,7 +120,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 		useUi.getState().abrir(null);
 	};
 
-	// Arrastrar la imagen mueve el encuadre (si hay zoom).
+	// Dragging the image moves the framing (if zoomed).
 	const onDown = (e: React.PointerEvent) => {
 		if (draft.crop.zoom <= 1) return;
 		(e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -159,7 +158,7 @@ function Content({ carta: card }: { carta: DeckCard }) {
 				<DialogTitle>{t("Edit {carta}", { carta: card.meta.name || t("card") })}</DialogTitle>
 			</DialogHeader>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row">
-				{/* En móvil la carta queda arriba, pequeña, y los deslizadores se desplazan debajo. */}
+				{/* On mobile the card sits at the top, small, and the sliders scroll below it. */}
 				<div className="flex shrink-0 flex-col items-center gap-2 sm:w-[46%]">
 					<div
 						ref={frame}

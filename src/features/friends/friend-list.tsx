@@ -22,7 +22,7 @@ import { friendName, useFriends, useTyping } from "@/stores/friends-store";
 import { seenAgo } from "./last-seen";
 import { YourName } from "./names";
 
-/** La lista: mi código, añadir, solicitudes, amigos y salir. */
+/** The list: my code, add, requests, friends and leave. */
 export function FriendList({
 	estado: state,
 	onError,
@@ -33,10 +33,10 @@ export function FriendList({
 	onAviso: (text: string) => void;
 }) {
 	const { t, lang } = useLang();
-	// Con un enlace de amigo, su código ya puesto (pedir lo pulsa la persona).
+	// With a friend link, its code is already filled in (the person presses to request).
 	const [code, setCode] = useState("");
 	const addCards = useFriends((s) => s.anadir);
-	// También si el enlace llega con la lista ya abierta.
+	// Also if the link arrives with the list already open.
 	useEffect(() => {
 		if (!addCards) return;
 		setCode(addCards);
@@ -48,7 +48,7 @@ export function FriendList({
 	useEffect(() => {
 		void isScannerAvailable().then(setHasScanner);
 	}, []);
-	// El QR se pide al enseñarlo, y otra vez si el código cambia.
+	// The QR is requested when it is shown, and again if the code changes.
 	const showingQr = qr !== null;
 	useEffect(() => {
 		if (showingQr && state.codigo)
@@ -59,7 +59,7 @@ export function FriendList({
 	const [busy, wrap] = useBusy();
 	const [exit, setExit] = useState(false);
 
-	// Un doble clic no lo manda dos veces.
+	// A double click does not send it twice.
 	const run = (f: () => Promise<unknown>) => wrap(f).catch(onError);
 	const fetchNow = (text = code) =>
 		run(async () => {
@@ -74,7 +74,7 @@ export function FriendList({
 	const copyCode = async () => {
 		if (state.codigo && (await copyText(state.codigo))) onNotice(t("Code copied"));
 	};
-	// El enlace de la web: abre la app con el código puesto o lleva a descargarla.
+	// The web link: it opens the app with the code filled in or leads to downloading it.
 	const link = async () =>
 		state.codigo ? await call("deep_link_friend", { code: state.codigo }).catch(() => null) : null;
 	const shareLink = async () => {
@@ -84,7 +84,7 @@ export function FriendList({
 		else if (await copyText(e)) onNotice(t("Link copied"));
 	};
 
-	// El QR de otro: su enlace de amigo (o el código suelto); Rust saca el código.
+	// Someone else's QR: their friend link (or the bare code); Rust extracts the code.
 	const scan = async () => {
 		const r = await scanQr();
 		if (r.tipo === "leido") {
@@ -117,7 +117,7 @@ export function FriendList({
 
 				<section className="flex flex-col gap-1.5 rounded-lg border p-2.5">
 					<span className="font-medium">{t("Your friend code")}</span>
-					{/* El código entero en una línea; los botones bajan si no caben (móvil). */}
+					{/* The whole code on one line; the buttons drop down if they do not fit (mobile). */}
 					<div className="flex flex-wrap items-center gap-1.5">
 						<span className="flex-1 font-mono text-base tracking-wider whitespace-nowrap select-text">
 							{state.codigo ?? "…"}
@@ -304,7 +304,8 @@ function FriendRow({ a }: { a: FriendView }) {
 	const { t, lang } = useLang();
 	const seen = a.enLinea ? null : seenAgo(a.visto, localeOf(lang));
 	const isTyping = useTyping(a.clave);
-	// Debajo del nombre: «escribiendo…»; si no, su nombre (si le puse otro) y cuándo se le vio.
+	// Under the name: “typing…”; otherwise, their name (if I gave them another) and when they were
+	// seen.
 	const below = [a.alias ? a.apodo : null, seen ? t("Seen {cuando}", { cuando: seen }) : null]
 		.filter(Boolean)
 		.join(" · ");
@@ -361,7 +362,7 @@ function FriendRow({ a }: { a: FriendView }) {
 	);
 }
 
-/** Dejar de usar el servidor; si se quiere, que borre esta clave y lo de aquí. */
+/** Stop using the server; optionally, have it delete this key and what is here. */
 function LeaveDialog({
 	abierto: isOpen,
 	onCerrar: onClose,

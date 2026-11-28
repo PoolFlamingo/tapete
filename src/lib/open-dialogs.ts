@@ -1,20 +1,20 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Los diálogos que hay abiertos y lo que cada uno sabe de sí mismo: si tiene
- * un proceso en curso o algo escrito sin guardar (lo mismo que le dice a
- * `DialogContent` con `ocupado` y `cambiosSinGuardar`). Cerrar la app pregunta
- * por todos ellos (`lib/cierre.ts`).
+ * The open dialogs and what each knows about itself: whether it has a process in progress or
+ * something typed and unsaved (the same it tells `DialogContent` with `ocupado` and
+ * `cambiosSinGuardar`). Closing the app asks on behalf of all of them
+ * (`lib/close-guard.ts`).
  *
- * Lo declara cada diálogo que lo necesita —con `useEstadoParaCerrar`, en el
- * componente que pinta su `DialogContent`— y no el propio `DialogContent`:
- * `components/ui/` es de solo lectura (heredado de judlex).
+ * Each dialog that needs it declares it —with `useCloseGuardState`, in the component that
+ * renders its `DialogContent`— and not `DialogContent` itself: `components/ui/` is read-only
+ * (inherited from judlex).
  */
 export type DialogState = { enCurso: boolean; sinGuardar: boolean };
 
 const openRegistry = new Set<() => DialogState>();
 
-/** Apunta un diálogo abierto; devuelve cómo quitarlo al cerrarse. */
+/** Records an open dialog; returns how to remove it when it closes. */
 export function registerDialog(state: () => DialogState): () => void {
 	openRegistry.add(state);
 	return () => {
@@ -22,7 +22,7 @@ export function registerDialog(state: () => DialogState): () => void {
 	};
 }
 
-/** Lo que dicen los diálogos abiertos, juntado. */
+/** What the open dialogs say, combined. */
 export function dialogsState(): DialogState {
 	let running = false;
 	let unsaved = false;
@@ -35,8 +35,8 @@ export function dialogsState(): DialogState {
 }
 
 /**
- * Declara el estado de un diálogo mientras está montado (su `Contenido` solo
- * existe abierto). Llámalo con lo mismo que pasas a `DialogContent`.
+ * Declares a dialog's state while mounted (its `Contenido` only exists while open). Call it
+ * with the same thing you pass to `DialogContent`.
  */
 export function useCloseGuardState(state: DialogState) {
 	const current = useRef(state);

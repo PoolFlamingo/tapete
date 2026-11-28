@@ -1,21 +1,21 @@
-; Hooks del instalador de Windows (NSIS), `bundle.windows.nsis.installerHooks`.
+; Windows installer (NSIS) hooks, `bundle.windows.nsis.installerHooks`.
 ;
-; Con la 4.0.0 la app pasa de «Proxy Builder» a «Tapete». La carpeta de
-; instalación y la entrada de «Desinstalar» salen del `productName`, así que sin
-; esto quedarían las dos apps instaladas. Antes de copiar nada, se desinstala en
-; silencio la vieja si está:
+; With 4.0.0 the app goes from "Proxy Builder" to "Tapete". The install folder
+; and the "Uninstall" entry come from `productName`, so without this both apps
+; would stay installed. Before copying anything, the old one is silently
+; uninstalled if present:
 ;
-; - En PREINSTALL y no después: su desinstalador borra las entradas de registro de
-;   los enlaces (`proxybuilder://`, `tapete://`), y la nueva las escribe después.
-; - `/S` (silencioso): no sale la casilla de «Borrar los datos», que se queda sin
-;   marcar; los datos (`%APPDATA%\com.estigio.proxybuilder`) son de las dos, porque
-;   salen del `identifier`, que no cambia. Sin `/UPDATE`, para que quite también
-;   sus accesos directos con el nombre viejo.
-; - `_?=` lo ejecuta en su sitio para poder esperarlo; por eso después se borra
-;   `uninstall.exe` y la carpeta a mano.
-; - Las claves son las de la plantilla de Tauri en modo `currentUser` (el de
-;   fábrica): `Software\<fabricante>\<productName>` guarda la carpeta, y el
-;   fabricante sale del `identifier` (`estigio`).
+; - In PREINSTALL and not later: its uninstaller deletes the registry entries of
+;   the links (`proxybuilder://`, `tapete://`), and the new one writes them after.
+; - `/S` (silent): the "Delete the data" checkbox does not show up and stays
+;   unchecked; the data (`%APPDATA%\com.estigio.proxybuilder`) belongs to both,
+;   because it comes from the `identifier`, which does not change. Without
+;   `/UPDATE`, so that it also removes its shortcuts with the old name.
+; - `_?=` runs it in place so that it can be waited for; that is why
+;   `uninstall.exe` and the folder are deleted by hand afterwards.
+; - The keys are those of the Tauri template in `currentUser` mode (the default):
+;   `Software\<manufacturer>\<productName>` holds the folder, and the
+;   manufacturer comes from the `identifier` (`estigio`).
 
 !macro NSIS_HOOK_PREINSTALL
   ReadRegStr $R9 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Proxy Builder" "UninstallString"

@@ -40,9 +40,8 @@ import {
 } from "./card-actions";
 
 /**
- * El menú del clic derecho de una carta (captura 2 de fabricard). Actúa sobre
- * la selección si la carta está en ella; si no, solo sobre esa carta (y la
- * selecciona).
+ * A card's right-click menu (fabricard screenshot 2). Acts on the selection if the card is in it;
+ * otherwise, only on that card (and selects it).
  */
 export function SlotMenu({ id, children }: { id: string; children: ReactNode }) {
 	const { t, mensaje: message } = useLang();

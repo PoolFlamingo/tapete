@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Emoji de **Noto** (SVG o, si pesaban mucho, PNG) en vez de la letra de emoji
- * del sistema: así salen iguales en Linux, Windows (Segoe UI Emoji no tiene
- * banderas) y macOS. Solo están los que usa la app: los copia
- * `scripts/emoji-noto.mjs` a `src/assets/emoji/`.
+ * **Noto** emoji (SVG or, if they weighed a lot, PNG) instead of the system emoji font: that
+ * way they look the same on Linux, Windows (Segoe UI Emoji has no flags) and macOS. Only
+ * the ones the app uses are here: `scripts/emoji-noto.mjs` copies them to
+ * `src/assets/emoji/`.
  */
 const IMAGES = import.meta.glob<string>("@/assets/emoji/*.{svg,png}", {
 	eager: true,
@@ -19,7 +19,7 @@ const BY_NAME = new Map(
 	]),
 );
 
-/** Los puntos de código de Noto (`emoji_u1f1ea_1f1f8`), sin el selector de variante. */
+/** The Noto code points (`emoji_u1f1ea_1f1f8`), without the variation selector. */
 export function notoName(emoji: string): string {
 	return `emoji_u${[...emoji]
 		.map((c) => c.codePointAt(0) ?? 0)
@@ -28,19 +28,19 @@ export function notoName(emoji: string): string {
 		.join("_")}`;
 }
 
-/** La URL de la imagen de un emoji, si la app la trae. */
+/** The URL of an emoji's image, if the app ships it. */
 export function emojiUrl(emoji: string): string | undefined {
 	return BY_NAME.get(notoName(emoji));
 }
 
-/** Dos letras de país (ISO 3166) → su bandera, como texto. */
+/** Two country letters (ISO 3166) → its flag, as text. */
 export function flagOf(country: string): string {
 	return [...country.toUpperCase()]
 		.map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
 		.join("");
 }
 
-/** Un emoji del tamaño del texto. Si no hay imagen para él, el carácter tal cual. */
+/** A text-sized emoji. If there is no image for it, the character as is. */
 export function Emoji({
 	children,
 	alt,
@@ -62,7 +62,7 @@ export function Emoji({
 	);
 }
 
-/** La bandera de un país (`pais="ES"`). */
+/** A country's flag (`pais="ES"`). */
 export function Flag({
 	pais: country,
 	alt,

@@ -3,10 +3,10 @@ import type { Actor } from "./Actor";
 import type { Change } from "./Change";
 
 /**
- * Un cambio ya resuelto, con su número de orden.
+ * An already resolved change, with its sequence number.
  */
 export type Event = { seq: number, actor: Actor, 
 /**
- * La hora del host.
+ * The host's time.
  */
 tMs: number, cambio: Change, };

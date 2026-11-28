@@ -10,8 +10,8 @@ import { LANGUAGES, type Lang, type Language } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 
 /**
- * Un desplegable de idiomas con su bandera y su nombre propio. Lo usan el
- * idioma de la interfaz (Ajustes) y el de las cartas diseñadas.
+ * A language dropdown with each flag and native name. Used by the interface language
+ * (Settings) and by the designed cards' language.
  */
 export function LanguagePicker({
 	valor: value,
@@ -26,7 +26,7 @@ export function LanguagePicker({
 	idiomas?: readonly Language[];
 	ancho?: string;
 	ariaLabel?: string;
-	/** Cerrado, solo la bandera (donde no cabe el nombre: junto a la carta en el móvil). */
+	/** Closed, only the flag (where the name does not fit: next to the card on a phone). */
 	soloBandera?: boolean;
 }) {
 	const picked = languages.find((i) => i.codigo === value);

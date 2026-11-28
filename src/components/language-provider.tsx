@@ -14,35 +14,34 @@ import { errorMessage } from "@/lib/errors";
 import { isLang, type Lang, localeOf } from "@/lib/languages";
 
 /**
- * Idioma de la interfaz (patrón de judlex).
+ * Interface language (judlex pattern).
  *
- * El diccionario se indexa por la **cadena fuente en español**: el código se
- * escribe en español y cada idioma es una traducción de esa cadena. Si a un
- * idioma le falta una entrada, sale la inglesa, y si tampoco está, el
- * español tal cual; nunca queda un hueco vacío ni una clave técnica a la
- * vista. `pnpm idiomas` comprueba que no falte ninguna.
+ * The dictionary is indexed by the **English source string**: the code is written in English
+ * and each language is a translation of that string. If a language lacks an entry, the
+ * English one shows, and if that is missing too, the source string as is; there is never an
+ * empty gap or a technical key on screen. `pnpm idiomas` checks that none is missing.
  *
- * Un valor puede ser un plural (`{ one, few, many, other }`): la forma la
- * elige la variable `n`, que debe ser un número.
+ * A value can be a plural (`{ one, few, many, other }`): the form is chosen by the variable
+ * `n`, which must be a number.
  *
- * Si la misma palabra española significa dos cosas en sitios distintos, se
- * desambigua ALARGANDO la cadena fuente del caso menos genérico, nunca con un
- * segundo diccionario.
+ * If the same English word means two things in different places, they are told apart with a
+ * context suffix on the source string (`Storage##counter`), which is never shown; never with
+ * a second dictionary.
  */
 export type { Lang };
 
 const LANG_KEY = "proxybuilder.lang";
 
 /**
- * Marca una cadena que se traduce MÁS TARDE, en otro sitio, con `t()`. En
- * ejecución no hace nada; existe para que `scripts/idiomas.mjs` la vea cuando
- * el texto vive en una tabla de datos y se traduce lejos de donde se escribe.
+ * Marks a string that is translated LATER, somewhere else, with `t()`. At runtime it does
+ * nothing; it exists so that `scripts/idiomas.mjs` sees it when the text lives in a data
+ * table and is translated far from where it is written.
  */
 export function markForTranslation<T extends string>(source: T): T {
 	return source;
 }
 
-/** El idioma elegido; sin elegir (o uno que ya no existe), inglés. */
+/** The chosen language; with none chosen (or one that no longer exists), English. */
 export function readLanguage(): Lang {
 	try {
 		const l = localStorage.getItem(LANG_KEY);
@@ -53,9 +52,9 @@ export function readLanguage(): Lang {
 }
 
 /**
- * `t()` para lo poquísimo que se pinta FUERA del proveedor: hoy solo
- * `LimiteError`, que tiene que envolverlo para que un fallo dentro del propio
- * proveedor no deje la ventana en blanco.
+ * `t()` for the very little that is rendered OUTSIDE the provider: today only
+ * `ErrorBoundary`, which has to wrap it so that a failure inside the provider itself does
+ * not leave the window blank.
  */
 export function standaloneTranslation(es: string, vars?: Vars): string {
 	const lang = readLanguage();
@@ -66,7 +65,7 @@ type Ctx = {
 	lang: Lang;
 	setLang: (l: Lang) => void;
 	t: (es: string, vars?: Vars) => string;
-	/** Un error de Rust (o cualquiera) en el idioma de la interfaz. */
+	/** A Rust error (or any error) in the interface language. */
 	mensaje: (e: unknown) => string;
 };
 
@@ -74,13 +73,13 @@ const LanguageContext = createContext<Ctx | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
 	const [lang, setLangState] = useState<Lang>(readLanguage);
-	// El último idioma pedido: si se piden dos seguidos, gana el último aunque
-	// su diccionario llegue antes.
+	// The last language requested: if two are requested in a row, the last one wins even if
+	// its dictionary arrives first.
 	const requested = useRef(lang);
 
 	useEffect(() => {
-		// El locale entero y no el código: así WebKit elige bien las letras
-		// japonesas o chinas para los ideogramas que comparten.
+		// The whole locale and not the code: that way WebKit picks the right Japanese or Chinese
+		// glyphs for the ideographs they share.
 		document.documentElement.setAttribute("lang", localeOf(lang));
 	}, [lang]);
 
@@ -94,10 +93,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 				try {
 					localStorage.setItem(LANG_KEY, l);
 				} catch {
-					/* sin almacenamiento: el idioma vive solo en esta sesión */
+					/* no storage: the language lives only in this session */
 				}
-				// Primero el diccionario y luego el cambio: mientras carga se
-				// queda el idioma de antes, sin parpadeo de textos a medias.
+				// The dictionary first and then the switch: while it loads the previous language stays,
+				// with no flicker of half-finished texts.
 				void loadDictionary(l).then(() => {
 					if (requested.current === l) setLangState(l);
 				});
@@ -112,6 +111,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
 export function useLang(): Ctx {
 	const ctx = useContext(LanguageContext);
-	if (!ctx) throw new Error("useLang debe usarse dentro de <LanguageProvider>");
+	if (!ctx) throw new Error("useLang must be used inside <LanguageProvider>");
 	return ctx;
 }

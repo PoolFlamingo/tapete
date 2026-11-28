@@ -6,16 +6,15 @@ import { Button } from "@/components/ui/button";
 export interface SectionEntry {
 	id: string;
 	titulo: string;
-	/** Un id de Iconify. */
+	/** An Iconify id. */
 	icono: string;
 	detalle?: ReactNode;
 }
 
 /**
- * La lista que sustituye a las pestañas (o a las secciones apiladas) de un
- * diálogo en móvil: una fila grande por sección, que entra en ella. Para salir
- * de la sección, `BarraSeccion`; el «atrás» de Android lo gestiona el diálogo
- * con `volverConEscape` (`lib/seccion-movil.ts`).
+ * The list that replaces a dialog's tabs (or stacked sections) on a phone: one big row per
+ * section, which enters it. To leave the section, `SectionBar`; Android's “back” is handled
+ * by the dialog with `backOnEscape` (`lib/mobile-section.ts`).
  */
 export function SectionList({
 	secciones: sections,
@@ -48,7 +47,7 @@ export function SectionList({
 	);
 }
 
-/** La fila de arriba de una sección abierta: volver a la lista y su título. */
+/** The top row of an open section: back to the list and its title. */
 export function SectionBar({
 	titulo: title,
 	onVolver: onBack,

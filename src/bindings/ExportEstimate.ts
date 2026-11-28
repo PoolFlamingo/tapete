@@ -2,16 +2,16 @@
 
 export type ExportEstimate = { bytes: number, images: number, pages: number, 
 /**
- * Cuántos PDF saldrán (más de uno si el deck se parte cada N hojas). En
- * Android, con más de uno la pantalla pide un ZIP.
+ * How many PDFs will come out (more than one if the deck is split every N sheets). On
+ * Android, with more than one the screen asks for a ZIP.
  */
 files: number, 
 /**
- * Más o menos la memoria que hará falta mientras se compone.
+ * Roughly the memory that will be needed while composing.
  */
 memory: number, 
 /**
- * La memoria libre del equipo no da para ello con holgura: se avisa antes
- * (en un móvil con poca memoria, el sistema cierra la app).
+ * The device's free memory cannot comfortably handle it: warn beforehand
+ * (on a phone with little memory, the system closes the app).
  */
 lowMemory: boolean, };

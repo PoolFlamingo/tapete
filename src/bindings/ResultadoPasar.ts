@@ -3,18 +3,18 @@ import type { AppError } from "./AppError";
 import type { OpStatus } from "./OpStatus";
 
 /**
- * Qué pasó con cada deck.
+ * What happened with each deck.
  */
 export type ResultadoPasar = { nombre: string, 
 /**
- * El deck recién guardado (quien recibe).
+ * The just saved deck (receiver).
  */
 deckId: string | null, estado: OpStatus, error: AppError | null, 
 /**
- * Cartas a las que aún les falta bajar la imagen (solo originales).
+ * Cards still missing their image download (originals only).
  */
 faltanImagenes: number, 
 /**
- * Se reemplazó uno que ya estaba.
+ * One that already existed was replaced.
  */
 reemplazado: boolean, };

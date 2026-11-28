@@ -43,11 +43,11 @@ import { LANGUAGES, TagDot } from "./parts";
 import { useLibrary } from "./store";
 
 /**
- * Lo que se puede hacer con los decks: lo pone la pantalla. Las acciones que
- * faltan no salen en el menú (la pestaña «Jugar» no renombra ni borra).
+ * What can be done with decks: the screen provides it. Missing actions do not appear in the menu
+ * (the “Play” tab neither renames nor deletes).
  */
 
-/** Los formatos que se pueden elegir a mano. */
+/** The formats that can be chosen by hand. */
 const DECK_KINDS: DeckKind[] = ["commander", "constructed", "limited"];
 
 export type Actions = {
@@ -57,9 +57,9 @@ export type Actions = {
 	duplicar?: (d: DeckSummary) => void;
 	exportar?: (d: DeckSummary) => void;
 	borrar?: (ids: string[]) => void;
-	/** Crear una etiqueta y ponérsela a estos decks. */
+	/** Create a tag and give it to these decks. */
 	nuevaEtiqueta: (ids: string[]) => void;
-	/** Los decks seleccionados (si el pulsado está entre ellos, la acción va a todos). */
+	/** The selected decks (if the pressed one is among them, the action applies to all). */
 	seleccion: string[];
 };
 
@@ -67,7 +67,7 @@ export const DeckActionsContext = createContext<Actions | null>(null);
 
 function useDeckActions(): Actions {
 	const a = useContext(DeckActionsContext);
-	if (!a) throw new Error("AccionesDeck sin proveedor");
+	if (!a) throw new Error("DeckActionsContext without a provider");
 	return a;
 }
 
@@ -107,7 +107,7 @@ const CONTEXTUAL: MenuPrimitives = {
 	CheckboxItem: ContextMenuCheckboxItem,
 };
 
-/** En el móvil el menú es una hoja de abajo (`HojaMenu`), como todos. */
+/** On mobile the menu is a bottom sheet (`MenuSheet`), like all of them. */
 const SHEET: MenuPrimitives = {
 	Item: SheetItem,
 	Separator: SheetSeparator,
@@ -117,7 +117,7 @@ const SHEET: MenuPrimitives = {
 	CheckboxItem: SheetCheckbox,
 };
 
-/** Lo que hay en el menú de un deck (o de la selección, si es parte de ella). */
+/** What is in a deck's menu (or the selection's, if it is part of it). */
 function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 	const { t } = useLang();
 	const a = useDeckActions();
@@ -158,7 +158,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 								key={tag.id}
 								checked={m}
 								onSelect={(e) => {
-									// El menú sigue abierto para poner varias.
+									// The menu stays open to set several.
 									e.preventDefault();
 									void lib.etiquetar(ids, m === true ? [] : [tag.id], m === true ? [tag.id] : []);
 								}}
@@ -278,7 +278,7 @@ function Items({ deck, M }: { deck: DeckSummary; M: MenuPrimitives }) {
 	);
 }
 
-/** El contenido del desplegable «⋯» de un deck. */
+/** The contents of a deck's “⋯” dropdown. */
 function DeckMenu({ deck }: { deck: DeckSummary }) {
 	return (
 		<DropdownMenuContent align="end" className="text-xs">
@@ -288,8 +288,8 @@ function DeckMenu({ deck }: { deck: DeckSummary }) {
 }
 
 /**
- * El botón «⋯» de un deck con su menú: un desplegable con ratón y, en el
- * móvil, una hoja de abajo con el nombre del deck de título.
+ * A deck's “⋯” button with its menu: a dropdown with a mouse and, on mobile, a bottom sheet titled
+ * with the deck name.
  */
 export function DeckMenuButton({
 	deck,
@@ -297,7 +297,7 @@ export function DeckMenuButton({
 	titulo: title,
 }: {
 	deck: DeckSummary;
-	/** El botón (un `Button`); con `asChild` se usa tal cual de disparador. */
+	/** The button (a `Button`); with `asChild` it is used as is as the trigger. */
 	children: ReactNode;
 	titulo?: string;
 }) {
@@ -329,9 +329,9 @@ export function DeckMenuButton({
 }
 
 /**
- * El menú del botón derecho alrededor de un deck. `deshabilitado`: sin él
- * (en la biblioteca con el dedo, mantener pulsado elige el deck —`vista-cuadricula.tsx`—
- * y el menú es el «⋯» de cada deck y el de la barra de la selección).
+ * The right-click menu around a deck. `deshabilitado`: without it (in the library with a finger,
+ * long-pressing selects the deck —`grid-view.tsx`— and the menu is each deck's “⋯” and the one in
+ * the selection bar).
  */
 export function DeckContextMenu({
 	deck,

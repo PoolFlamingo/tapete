@@ -1,10 +1,10 @@
-# Gate previo al commit de Tapete (el de judlex, adaptado a pnpm).
+# Tapete's pre-commit gate (judlex's, adapted to pnpm).
 #
-# Es la red barata: si un commit tarda más de ~20 s aquí, algo se ha metido en
-# el sitio equivocado.
+# It is the cheap net: if a commit takes more than ~20 s here, something has been
+# put in the wrong place.
 
-# `cargo`/`rustfmt` viven en ~/.cargo/bin y las GUI de git no heredan el PATH
-# del shell interactivo.
+# `cargo`/`rustfmt` live in ~/.cargo/bin and git GUIs do not inherit the PATH
+# of the interactive shell.
 export PATH="$HOME/.cargo/bin:$PATH"
 
 pnpm exec lint-staged
@@ -19,10 +19,10 @@ fi
 
 if echo "$STAGED" | grep -qE '\.rs$'; then
   if command -v cargo >/dev/null 2>&1; then
-    # 🛑 Con `-D warnings`: un aviso nuevo se arregla o se permite en su sitio
-    # con `#[allow(clippy::…)]` y el porqué, nunca con `--no-verify`.
+    # 🛑 With `-D warnings`: a new warning is fixed or allowed where it is
+    # with `#[allow(clippy::…)]` and the reason, never with `--no-verify`.
     pnpm run --silent check:clippy
   else
-    echo "pre-commit: no hay 'cargo' en el PATH; clippy no se ha ejecutado."
+    echo "pre-commit: there is no 'cargo' in the PATH; clippy has not been run."
   fi
 fi

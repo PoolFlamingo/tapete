@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDetector } from "@/lib/long-press";
 
-describe("crearDetector", () => {
+describe("createDetector", () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it("salta a los 500 ms quieto, con donde empezó", () => {
+	it("fires after 500 ms still, with where it started", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.empezar(10, 20);
@@ -17,7 +17,7 @@ describe("crearDetector", () => {
 		expect(d.consumir()).toBe(false);
 	});
 
-	it("no salta si el dedo se mueve más de 8 px", () => {
+	it("does not fire if the finger moves more than 8 px", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.empezar(0, 0);
@@ -27,7 +27,7 @@ describe("crearDetector", () => {
 		expect(d.consumir()).toBe(false);
 	});
 
-	it("aguanta un temblor de 8 px o menos", () => {
+	it("tolerates a tremor of 8 px or less", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.empezar(0, 0);
@@ -36,7 +36,7 @@ describe("crearDetector", () => {
 		expect(f).toHaveBeenCalledTimes(1);
 	});
 
-	it("no salta si se suelta antes", () => {
+	it("does not fire if released earlier", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.empezar(0, 0);
@@ -46,7 +46,7 @@ describe("crearDetector", () => {
 		expect(f).not.toHaveBeenCalled();
 	});
 
-	it("empezar de nuevo reinicia la cuenta", () => {
+	it("starting again resets the count", () => {
 		const f = vi.fn();
 		const d = createDetector(f);
 		d.empezar(0, 0);

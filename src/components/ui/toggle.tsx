@@ -11,12 +11,10 @@ const toggleVariants = cva(
 	{
 		variants: {
 			variant: {
-				// Un toque de `--foreground` al 6%, no transparente del todo: sin él,
-				// un toggle sin seleccionar es texto flotando sobre el fondo — no se
-				// ve que ahí hay un botón hasta pasar el ratón por encima (Claudio,
-				// 19/08/2026, "que sí se pueda distinguir"). Se adapta sola al tema
-				// (más clara que el fondo en oscuro, más oscura en claro), a
-				// diferencia de un blanco fijo.
+				// A 6% touch of `--foreground`, not fully transparent: without it, an unselected toggle is
+				// text floating on the background —you cannot see there is a button until you hover over it
+				// (Claudio, 2026-08-19, "it should be distinguishable"). It adapts to the theme by itself
+				// (lighter than the background in dark, darker in light), unlike a fixed white.
 				default: "bg-foreground/[0.06]",
 				outline:
 					"border border-input bg-foreground/[0.06] shadow-xs hover:bg-accent hover:text-accent-foreground",

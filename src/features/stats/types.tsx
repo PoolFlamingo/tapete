@@ -5,7 +5,7 @@ import { localeOf } from "@/lib/languages";
 import { FilterBlock, FriendList, StatFigure } from "./parts";
 import { RARITIES, SUPERTYPES, TYPES } from "./texts";
 
-/** Tipos, subtipos, habilidades, criaturas, rareza y sets. */
+/** Types, subtypes, abilities, creatures, rarity and sets. */
 export function TypesTab({ s }: { s: DeckStats }) {
 	const { t, lang } = useLang();
 	const formatDate = (f: string | null) =>

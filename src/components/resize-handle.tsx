@@ -3,9 +3,9 @@ import { ResizableHandle } from "@/components/ui/resizable";
 import { cn } from "@/lib/utils";
 
 /**
- * El separador entre paneles (`ResizableHandle`), más grueso con el dedo: en
- * táctil mide 8 px a la vista, con 32 de zona que se agarra, y el pomo
- * crece. Con ratón es el de siempre. `components/ui/` no se toca.
+ * The separator between panels (`ResizableHandle`), thicker for fingers: on touch it
+ * measures 8 px visibly, with a 32 px grab zone, and the knob grows. With a mouse it is the
+ * usual one. `components/ui/` is not touched.
  */
 export function ResizeHandle({ className, ...props }: ComponentProps<typeof ResizableHandle>) {
 	return (

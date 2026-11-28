@@ -2,6 +2,6 @@
 import type { CardSummary } from "./CardSummary";
 
 /**
- * Una ficha que falta en el deck y la carta que la crea.
+ * A token missing from the deck and the card that creates it.
  */
 export type SuggestedToken = { carta: CardSummary, creadaPor: string, };

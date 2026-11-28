@@ -6,8 +6,8 @@ function mount(layer = false) {
 	return { e, a: createBack(e) };
 }
 
-describe("crearAtras", () => {
-	it("una capa abierta se cierra antes que nada", () => {
+describe("createBack", () => {
+	it("an open layer is closed before anything else", () => {
 		const { e, a } = mount(true);
 		const m = vi.fn();
 		a.registrar(m);
@@ -16,7 +16,7 @@ describe("crearAtras", () => {
 		expect(m).not.toHaveBeenCalled();
 	});
 
-	it("el último registrado va primero y quita lo suyo al soltarse", () => {
+	it("the last registered goes first and removes its own when released", () => {
 		const { a } = mount();
 		const order: string[] = [];
 		a.registrar(() => {
@@ -33,7 +33,7 @@ describe("crearAtras", () => {
 		expect(order).toEqual(["b", "a"]);
 	});
 
-	it("un manejador que no puede pasa al siguiente y luego al de por defecto", () => {
+	it("a handler that cannot passes to the next and then to the default one", () => {
 		const { a } = mount();
 		const fallback = vi.fn();
 		a.fijarPorDefecto(fallback);
@@ -42,7 +42,7 @@ describe("crearAtras", () => {
 		expect(fallback).toHaveBeenCalled();
 	});
 
-	it("sin nada, nadie", () => {
+	it("with nothing, nobody", () => {
 		expect(mount().a.atras()).toBe("nadie");
 	});
 });

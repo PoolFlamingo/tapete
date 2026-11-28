@@ -5,40 +5,39 @@ import type { RectMm } from "./RectMm";
 import type { SlotFace } from "./SlotFace";
 
 /**
- * Una casilla ocupada.
+ * An occupied slot.
  */
 export type Slot = { 
 /**
- * Posición en el orden de las casillas frontales de la página
- * (fila a fila, de izquierda a derecha).
+ * Position in the order of the page's front slots (row by row, left to right).
  */
 index: number, 
 /**
- * Fila FRONTAL a la que pertenece (también en las hojas traseras).
+ * FRONT row it belongs to (on back sheets too).
  */
 row: number, col: number, cardId: string, face: SlotFace, 
 /**
- * `None` = casilla sin imagen (hueco, imagen pendiente o sin reverso).
+ * `None` = slot without an image (blank slot, pending image or no back).
  */
 image: FaceImage | null, 
 /**
- * Si se aplican los retoques de la carta (solo al frente).
+ * Whether the card's adjustments apply (only to the front).
  */
 applyEdits: boolean, 
 /**
- * Rectángulo de corte.
+ * Cut rectangle.
  */
 trim: RectMm, 
 /**
- * Hasta dónde se pinta la imagen (trim + sangrado recortado).
+ * How far the image is painted (trim + trimmed bleed).
  */
 bleed: RectMm, 
 /**
- * Sangrado completo que trae el render por cada lado (mm).
+ * Full bleed the render carries on each side (mm).
  */
 bleedFullMm: number, 
 /**
- * El idioma del sello de Tapete de esta casilla (`sello::idioma_de_carta`): lo usan la
- * miniatura y el PDF, así la pantalla no decide nada.
+ * The language of this slot's Tapete seal (`seal::card_language`): used by the
+ * thumbnail and the PDF, so the screen decides nothing.
  */
 sello: DesignLang, };

@@ -34,7 +34,7 @@ type ListViewColumn = ListColumn & {
 	derecha?: boolean;
 };
 
-/** Las columnas de la lista. `orden`: por dónde ordena pulsar su cabecera. */
+/** The list columns. `orden`: what pressing its header sorts by. */
 const COLUMNS: ListViewColumn[] = [
 	{ id: "nombre", titulo: markForTranslation("Name"), px: 240, orden: "nombre", movil: true },
 	{ id: "colores", titulo: markForTranslation("Colours"), px: 96, orden: "colores" },
@@ -70,7 +70,7 @@ const COLUMNS: ListViewColumn[] = [
 ];
 
 export function ListView({ decks }: { decks: DeckSummary[] }) {
-	// Las columnas que caben: según el ancho de la lista.
+	// The columns that fit: according to the list width.
 	const [width, setWidth] = useState(1200);
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
 	useEffect(() => {
@@ -188,7 +188,7 @@ function GameRow({
 	const [ref, setRef] = useState<HTMLDivElement | null>(null);
 	const visible = useVisible(ref);
 	const selected = sel.seleccion.includes(d.id);
-	// Con el dedo y casillas, mantener pulsado elige la fila (el menú es el «⋯»).
+	// With a finger and checkboxes, long-pressing selects the row (the menu is the “⋯”).
 	const selectsOnHold = o.tactil && sel.casillas && !!sel.entrarSeleccion;
 	const longPress = useLongPress(() => sel.entrarSeleccion?.(d.id));
 	const cell = (id: string) => {
@@ -368,7 +368,7 @@ function Price({ det }: { det: DeckDetails }) {
 	);
 }
 
-/** Imágenes propias (vinculadas) y cartas diseñadas. */
+/** Custom images (linked) and designed cards. */
 function CustomCount({ det }: { det: DeckDetails }) {
 	const { t } = useLang();
 	if (det.custom === 0 && det.designed === 0)
@@ -397,7 +397,7 @@ function CustomCount({ det }: { det: DeckDetails }) {
 	);
 }
 
-/** Una celda sin dato (un deck vacío). */
+/** A cell with no data (an empty deck). */
 function EmptyLibrary() {
 	return <span className="text-muted-foreground">—</span>;
 }

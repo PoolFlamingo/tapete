@@ -3,22 +3,20 @@ import { useEffect } from "react";
 const FRAME_TAGS = new Set(["IFRAME", "EMBED", "OBJECT"]);
 
 /**
- * **Que `Esc` no se pierda dentro de un visor** (Pablo, 02/10/2026).
+ * **So `Esc` does not get lost inside a viewer** (Pablo, 2026-10-02).
  *
- * Un `<embed>` de PDF o un `<iframe>` es otro documento: cuando se hace clic
- * dentro se queda con el foco y SUS teclas ya no llegan a esta página, así que
- * el `Esc` del diálogo deja de funcionar «hasta que haces clic en el modal,
- * fuera del visualizador».
+ * A PDF `<embed>` or an `<iframe>` is another document: when you click inside it, it keeps
+ * the focus and ITS keys no longer reach this page, so the dialog's `Esc` stops working
+ * “until you click on the modal, outside the viewer”.
  *
- * No se puede oír una tecla que se pulsa dentro del visor, pero sí saber CUÁNDO
- * se lo ha llevado (la ventana pierde el foco y el elemento activo es el
- * marco) y devolverlo en cuanto el puntero sale de él. Mientras el puntero está
- * sobre el PDF el foco es suyo —las flechas, `Ctrl+F` y el cajón de búsqueda
- * del propio visor siguen funcionando—; en cuanto se mueve al título, al borde
- * o al pie del diálogo, `Esc` vuelve a cerrarlo, sin hacer clic.
+ * A key pressed inside the viewer cannot be heard, but we can know WHEN it has taken the
+ * focus (the window loses focus and the active element is the frame) and give it back as soon
+ * as the pointer leaves it. While the pointer is over the PDF the focus is its own —the
+ * arrows, `Ctrl+F` and the viewer's own search box keep working; as soon as it moves to the
+ * title, the edge or the footer of the dialog, `Esc` closes it again, without clicking.
  *
- * Dentro de un marco el puntero no genera eventos aquí: cualquier movimiento
- * que llega al diálogo ya es fuera de él.
+ * Inside a frame the pointer generates no events here: any movement that reaches the dialog is
+ * already outside it.
  */
 export function useFrameFocus(el: HTMLElement | null) {
 	useEffect(() => {
@@ -26,7 +24,7 @@ export function useFrameFocus(el: HTMLElement | null) {
 		let frame: HTMLElement | null = null;
 
 		const onWindowBlur = () => {
-			// El elemento activo se actualiza justo después del `blur`.
+			// The active element is updated right after the `blur`.
 			window.setTimeout(() => {
 				const a = document.activeElement;
 				frame = a instanceof HTMLElement && FRAME_TAGS.has(a.tagName) && el.contains(a) ? a : null;

@@ -12,14 +12,14 @@ function table(visible: boolean, revealed: boolean, always = false) {
 	} as never;
 }
 
-describe("la de arriba de la biblioteca", () => {
-	it("se enseña si se acaba de revelar", () => {
+describe("the top card of the library", () => {
+	it("is shown if it has just been revealed", () => {
 		expect(revealedTopCard(table(true, true), 0)?.id).toBe(7);
 	});
-	it("se enseña si se juega con la de arriba revelada", () => {
+	it("is shown if playing with the top card revealed", () => {
 		expect(revealedTopCard(table(true, false, true), 0)?.id).toBe(7);
 	});
-	it("mirarla no la enseña, y si no se conoce tampoco", () => {
+	it("looking at it does not show it, nor if it is unknown", () => {
 		expect(revealedTopCard(table(true, false), 0)).toBeNull();
 		expect(revealedTopCard(table(false, true), 0)).toBeNull();
 	});

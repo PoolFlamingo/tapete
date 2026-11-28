@@ -30,7 +30,7 @@ import { useSearch } from "@/stores/search-store";
 import { FORMATS, RARITIES } from "./filters-panel";
 import { TextWithSymbols } from "./mana-symbols";
 
-/** La ficha de una carta: imagen, reglas, legalidad, precios e impresiones. */
+/** A card's details: image, rules, legality, prices and printings. */
 export function CardDetailsDialog() {
 	const id = useSearch((s) => s.ficha);
 	return (
@@ -55,7 +55,7 @@ function Content({ id }: { id: string }) {
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const open = useSearch((s) => s.abrirFicha);
 
-	// Al pasar a otra impresión se queda la de antes en pantalla hasta que llega.
+	// When moving to another printing, the previous one stays on screen until it arrives.
 	useEffect(() => {
 		let isCurrent = true;
 		setFailure(false);
@@ -81,7 +81,8 @@ function Content({ id }: { id: string }) {
 		if (!name || !language) return;
 		let isCurrent = true;
 		setPrintings(null);
-		// Las de su idioma. Sin ellas (o sin red) la ficha sigue valiendo: es solo una lista.
+		// The ones in its language. Without them (or without network) the details are still valid: it
+		// is only a list.
 		call("card_prints", { name: name, lang: language, highresOnly: false })
 			.then((r) => isCurrent && setPrintings(r.filter((c) => !c.fuente)))
 			.catch(() => isCurrent && setPrintings([]));
@@ -90,7 +91,7 @@ function Content({ id }: { id: string }) {
 		};
 	}, [name, language]);
 
-	// Las aclaraciones son de la carta, no de la impresión: basta con la primera.
+	// The rulings belong to the card, not to the printing: the first one is enough.
 	useEffect(() => {
 		if (!name) return;
 		let isCurrent = true;
@@ -127,12 +128,12 @@ function Content({ id }: { id: string }) {
 			className="flex h-[88vh] flex-col sm:max-w-4xl"
 			cambiosSinGuardar={false}
 			ocupado={adding}
-			// Sin foco al abrir: el primer campo es «Copias» y en el móvil sacaría el teclado.
+			// No focus on open: the first field is “Copies” and on mobile it would bring up the keyboard.
 			onOpenAutoFocus={(e) => e.preventDefault()}
 		>
 			<DialogHeader>
-				{/* `truncate` recorta todo lo que sale de la línea: con el `leading-none` del título se
-				    comía los rasgos de la «y» o la «g». */}
+				{/* `truncate` clips everything that goes outside the line: with the title's
+				    `leading-none` it ate the strokes of the “y” or the “g”. */}
 				<DialogTitle className="truncate leading-snug">{title}</DialogTitle>
 				<DialogDescription className="truncate">
 					{details
@@ -176,7 +177,7 @@ function Content({ id }: { id: string }) {
 							</div>
 							<div className="flex min-w-0 flex-col gap-4">
 								{details.caras.map((c, i) => (
-									// Las caras de una carta no cambian de sitio.
+									// A card's faces do not change places.
 									<CardFaceDetails key={i} cara={c} />
 								))}
 								<DetailSection titulo={t("This printing")}>
@@ -268,7 +269,10 @@ function Content({ id }: { id: string }) {
 	);
 }
 
-/** Lo escrito en una cara: lo impreso en su idioma o, si no hay, el Oracle en inglés. */
+/**
+ * What is written on a face: what is printed in its language or, if there is none, the English
+ * Oracle text.
+ */
 function CardFaceDetails({ cara: c }: { cara: CardDetailsFace }) {
 	const text = c.textoImpreso ?? c.texto;
 	const pt = c.fuerza !== null && c.resistencia !== null ? `${c.fuerza}/${c.resistencia}` : null;

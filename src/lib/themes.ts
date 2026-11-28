@@ -1,9 +1,9 @@
-// Generado en su día por `scripts/build-themes.mjs` (que vive en MacUp, no en
-// este repo). Aquí se edita a mano cuando hace falta, con cuidado de que el
-// orden y los nombres casen con `src/themes.css`.
+// Generated at one point by `scripts/build-themes.mjs` (which lives in MacUp, not in this
+// repo). Here it is edited by hand when needed, taking care that the order and names match
+// `src/themes.css`.
 export type Mode = "light" | "dark" | "system";
 
-/** Los temas que trae la app (`src/themes.css`). */
+/** The themes the app ships (`src/themes.css`). */
 export type BuiltInTheme =
 	| "base"
 	| "claymorphism"
@@ -50,16 +50,15 @@ export type BuiltInTheme =
 	| "soft-pop";
 
 /**
- * Uno de serie o uno de tweakcn instalado (`tw-<id>`). Los instalados se
- * añaden al final de `THEMES` al arrancar y al instalar o quitar uno
- * (`lib/temas-instalados.ts`): así el selector y el `ThemeProvider` los tratan
- * como a los demás.
+ * A stock one or an installed tweakcn one (`tw-<id>`). Installed ones are appended to the end
+ * of `THEMES` at startup and on installing or removing one (`lib/installed-themes.ts`): that
+ * way the selector and the `ThemeProvider` treat them like the others.
  */
 export type ThemeName = BuiltInTheme | `tw-${string}`;
 
 export const THEMES: { name: ThemeName; label: string; swatch: string }[] = [
-	// El primero a propósito: es el tema neutro de shadcn, la referencia contra
-	// la que se compara cuando algo se ve raro en un tema de color.
+	// The first on purpose: it is shadcn's neutral theme, the reference to compare against when
+	// something looks odd in a colour theme.
 	{ name: "base", label: "Base", swatch: "oklch(0.2050 0 0)" },
 	{ name: "claymorphism", label: "Claymorphism", swatch: "oklch(0.5854 0.2041 277.1173)" },
 	{ name: "starry-night", label: "Starry Night", swatch: "oklch(0.4815 0.1178 263.3758)" },
@@ -76,8 +75,8 @@ export const THEMES: { name: ThemeName; label: string; swatch: string }[] = [
 	{ name: "ocean-breeze", label: "Ocean Breeze", swatch: "oklch(0.7227 0.1920 149.5793)" },
 	{ name: "sage-garden", label: "Sage Garden", swatch: "oklch(0.6333 0.0309 154.9039)" },
 	{ name: "vercel", label: "Vercel", swatch: "oklch(0 0 0)" },
-	// Añadidos el 13/10/2026: el resto de presets oficiales de tweakcn
-	// (utils/theme-presets.ts del repositorio jnsahaj/tweakcn).
+	// Added on 2026-10-13: the rest of tweakcn's official presets (utils/theme-presets.ts of the
+	// jnsahaj/tweakcn repository).
 	{ name: "modern-minimal", label: "Modern Minimal", swatch: "#3b82f6" },
 	{ name: "violet-bloom", label: "Violet Bloom", swatch: "#7033ff" },
 	{ name: "t3-chat", label: "T3 Chat", swatch: "#a84370" },

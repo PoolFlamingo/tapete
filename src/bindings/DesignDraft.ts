@@ -3,6 +3,6 @@ import type { CardDesign } from "./CardDesign";
 import type { DesignWarning } from "./DesignWarning";
 
 /**
- * Lo que devuelve un borrador: el diseño y sus avisos.
+ * What a draft returns: the design and its warnings.
  */
 export type DesignDraft = { design: CardDesign, avisos: Array<DesignWarning>, };

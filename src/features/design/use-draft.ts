@@ -10,11 +10,11 @@ import { applyToDeck, type CardGroup, removeDesign, usedNumbers } from "./groups
 
 const COLLECTION_KEY = "proxybuilder.disenar.coleccion";
 
-/** Cuánto sin cambios antes de volver a pintar la vista previa (Pablo, 20/10/2026):
- *  repintar a cada letra al escribir molesta. */
+/** How long without changes before painting the preview again (Pablo, 2026-10-20): repainting on
+ *  every letter while typing is annoying. */
 const VIEW_WAIT_MS = 1000;
 
-/** La última colección usada para los borradores nuevos (en este equipo). */
+/** The last collection used for new drafts (on this device). */
 export function rememberedCollection(): string | null {
 	try {
 		return localStorage.getItem(COLLECTION_KEY);
@@ -28,46 +28,45 @@ export function rememberCollection(id: string | null) {
 		if (id) localStorage.setItem(COLLECTION_KEY, id);
 		else localStorage.removeItem(COLLECTION_KEY);
 	} catch {
-		/* sin almacenamiento */
+		/* no storage */
 	}
 }
 
 /**
- * El diseño que se está editando: el de la carta si ya lo tiene; si no, un
- * borrador que pide a Rust (datos de Scryfall en inglés y español). Vive aquí
- * hasta «Guardar»: entonces Rust pinta la miniatura y la carta va al deck con
- * un solo `setCartas` (deshacer sigue funcionando).
+ * The design being edited: the card's one if it already has it; otherwise, a draft requested from
+ * Rust (Scryfall data in English and Spanish). It lives here until “Save”: then Rust paints the
+ * thumbnail and the card goes into the deck with a single `setCartas` (undo keeps working).
  *
- * La vista previa se registra en Rust cuando se deja de tocar el diseño un
- * segundo (`ESPERA_VISTA_MS`; al cambiar de carta, cara o idioma, al
- * momento) y los avisos (texto que no cabe, símbolos que faltan…) con 400 ms.
+ * The preview is registered in Rust once the design has been left untouched for a second
+ * (`VIEW_WAIT_MS`; on changing card, face or language, at once), and the warnings (text that does
+ * not fit, missing symbols…) after 400 ms.
  */
 export function useDraft(
 	group: CardGroup | null,
 	face: number,
 	lang: DesignLang,
-	/** La copia del grupo que se edita (su posición). */
+	/** The copy of the group being edited (its position). */
 	copy: number,
-	/** Cambia cuando cambian colecciones, letras o packs: se vuelve a pintar. */
+	/** Changes when collections, fonts or packs change: it is painted again. */
 	resources: unknown,
 ) {
 	const { mensaje: message } = useLang();
 	const [design, setDesign] = useState<CardDesign | null>(null);
 	const [original, setOriginal] = useState<CardDesign | null>(null);
 	const [loading, setLoading] = useState(false);
-	// La huella registrada y el diseño del que es (para saber si está al día).
+	// The registered fingerprint and the design it belongs to (to know whether it is up to date).
 	const [fingerprint, setFingerprint] = useState<{ h: string; de: CardDesign } | null>(null);
 	const [notices, setNotices] = useState<DesignWarning[]>([]);
 	const [saving, setSaving] = useState(false);
-	// Sube al quitar el diseño: la carta vuelve a pedir un borrador nuevo.
+	// Goes up when the design is removed: the card asks for a new draft again.
 	const [reloadCount, setReloadCount] = useState(0);
 	const main = group?.cartas[copy] ?? group?.cartas[0] ?? null;
 	const mainId = main?.id ?? null;
 	const key = group?.clave ?? null;
-	// Para no pisar un borrador con la respuesta de una carta anterior.
+	// So as not to overwrite a draft with the answer for a previous card.
 	const generation = useRef(0);
 
-	// Al cambiar de carta: su diseño, o un borrador nuevo.
+	// When the card changes: its design, or a new draft.
 	useEffect(() => {
 		const ticket = ++generation.current;
 		setFingerprint(null);
@@ -95,7 +94,7 @@ export function useDraft(
 			.then((b) => {
 				if (generation.current !== ticket) return;
 				setDesign(b.design);
-				// Un borrador recién hecho no es un cambio: «Descartar» vuelve a él.
+				// A freshly made draft is not a change: “Discard” goes back to it.
 				setOriginal(b.design);
 				for (const a of b.avisos) setNotices((v) => [...v, a]);
 			})
@@ -103,8 +102,8 @@ export function useDraft(
 			.finally(() => generation.current === ticket && setLoading(false));
 	}, [key, mainId, reloadCount]);
 
-	// Si el diseño de la carta cambia por fuera (borradores en bloque,
-	// deshacer, renumerar) y aquí no hay nada sin guardar, se toma el nuevo.
+	// If the card's design changes from outside (batch drafts, undo, renumber) and there is nothing
+	// unsaved here, the new one is taken.
 	const fromOutside = main?.design;
 	const untouched = JSON.stringify(design) === JSON.stringify(original);
 	useEffect(() => {
@@ -114,9 +113,8 @@ export function useDraft(
 		setOriginal(fromOutside);
 	}, [fromOutside]);
 
-	// Vista previa: se registra al pasar `ESPERA_VISTA_MS` sin cambios (al
-	// momento si es otra carta, cara, idioma o recursos); si llegan varios
-	// mientras hay uno en marcha, solo el último.
+	// Preview: registered once `VIEW_WAIT_MS` passes without changes (at once if it is another card,
+	// face, language or resources); if several arrive while one is running, only the last one.
 	const queue = useRef<{ enVuelo: boolean; pendiente: (() => void) | null }>({
 		enVuelo: false,
 		pendiente: null,
@@ -154,7 +152,7 @@ export function useDraft(
 		return () => clearTimeout(id);
 	}, [design, face, lang, message, resources]);
 
-	// Avisos.
+	// Warnings.
 	useEffect(() => {
 		if (!design) return;
 		const id = setTimeout(() => {
@@ -215,7 +213,7 @@ export function useDraft(
 		cambiar: change,
 		cargando: loading,
 		huella: fingerprint?.h ?? null,
-		/** La huella es la del diseño de ahora (no de uno anterior). */
+		/** The fingerprint is that of the current design (not of an earlier one). */
 		alDia: !!design && fingerprint?.de === design,
 		avisos: notices,
 		guardar: save,

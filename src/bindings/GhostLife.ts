@@ -2,10 +2,10 @@
 import type { CardId } from "./CardId";
 
 /**
- * La vida del rival imaginado del solitario.
+ * The life of the imagined opponent in solo play.
  */
 export type GhostLife = { vida: number, danoComandante: { [key in CardId]: number }, visible: boolean, 
 /**
- * Catálogo v4; sin veneno no se escribe (la huella de antes no cambia).
+ * Catalogue v4; without poison nothing is written (the earlier fingerprint does not change).
  */
 veneno?: number, };

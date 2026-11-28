@@ -2,8 +2,8 @@ import { useEffect } from "react";
 import { useUi, ZOOM_MAX, ZOOM_MIN } from "@/stores/ui-store";
 
 /**
- * **Zoom con dos dedos** en la vista previa (plan del móvil, M3.3). Las
- * cuentas son puras; el hook solo engancha los eventos táctiles del viewport.
+ * **Two-finger zoom** in the preview (mobile plan, M3.3). The calculations are pure; the hook only
+ * hooks up the viewport's touch events.
  */
 
 export interface ScreenPoint {
@@ -20,9 +20,8 @@ export function midpoint(a: ScreenPoint, b: ScreenPoint): ScreenPoint {
 }
 
 /**
- * El zoom tras un pellizco: el de partida por lo que han cambiado las
- * distancias entre los dedos, dentro de los topes y a dos decimales (como
- * `setZoom`).
+ * The zoom after a pinch: the starting one times how much the distances between the fingers have
+ * changed, within the limits and to two decimals (like `setZoom`).
  */
 export function pinchZoom(
 	startZoom: number,
@@ -37,8 +36,8 @@ export function pinchZoom(
 }
 
 /**
- * Dónde queda el scroll al cambiar el zoom de `antes` a `despues` para que lo
- * que hay bajo `punto` (relativo al viewport) siga bajo los dedos.
+ * Where the scroll ends up on changing the zoom from `before` to `after` so that what is under
+ * `point` (relative to the viewport) stays under the fingers.
  */
 export function scrollAfterZoom(scroll: number, point: number, before: number, after: number) {
 	return (scroll + point) * (after / before) - point;
@@ -47,17 +46,16 @@ export function scrollAfterZoom(scroll: number, point: number, before: number, a
 interface Pinch {
 	distancia: number;
 	zoom: number;
-	/** El punto medio al empezar, relativo al viewport. */
+	/** The midpoint at the start, relative to the viewport. */
 	centro: ScreenPoint;
 	top: number;
 	left: number;
 }
 
 /**
- * Con dos dedos sobre `viewport`: acerca y aleja guardando el mismo `zoom` del
- * `ui-store` que la rueda y los botones. Con un dedo, el scroll de siempre
- * (`touch-action: pan-x pan-y` apaga el zoom de la página entera sin quitar el
- * desplazamiento).
+ * With two fingers on `viewport`: zooms in and out, saving the same `zoom` of the `ui-store` as the
+ * wheel and the buttons. With one finger, the usual scroll (`touch-action: pan-x pan-y` turns off
+ * the whole-page zoom without removing scrolling).
  */
 export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 	useEffect(() => {
@@ -94,7 +92,7 @@ export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 		const place = () => {
 			pending = 0;
 			if (!pinch) return;
-			// Dos cuadros: el primero deja que React pinte el zoom nuevo.
+			// Two frames: the first lets React paint the new zoom.
 			const p = pinch;
 			const z = last;
 			requestAnimationFrame(() => {
@@ -105,7 +103,7 @@ export function useTouchZoom(viewport: HTMLElement | null, active: boolean) {
 		const onMove = (e: TouchEvent) => {
 			const d = fingers(e);
 			if (!d || !pinch) return;
-			// Sin esto el navegador desplazaría la hoja con los dos dedos.
+			// Without this the browser would scroll the sheet with the two fingers.
 			if (e.cancelable) e.preventDefault();
 			const z = pinchZoom(pinch.zoom, pinch.distancia, distance(d[0], d[1]));
 			if (z === last) return;

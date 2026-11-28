@@ -4,16 +4,16 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * **Lo que se ve mientras algo carga, o si no se pudo**: un giro y su texto,
- * o el error con «Reintentar». Guarda el alto (`className`) para que la lista
- * que viene después no haga saltar el diálogo.
+ * **What you see while something loads, or when it could not**: a spinner and its text, or
+ * the error with “Retry”. It keeps its height (`className`) so that the list that comes
+ * next does not make the dialog jump.
  */
 export function LoadState({
 	error,
 	onReintentar: onRetry,
 	className,
 }: {
-	/** El error de la última carga (`null`: cargando). */
+	/** The error of the last load (`null`: loading). */
 	error: unknown;
 	onReintentar: () => void;
 	className?: string;

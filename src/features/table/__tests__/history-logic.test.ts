@@ -42,7 +42,7 @@ const row = (id: string, js: HistoryPlayer[], extra: Partial<GameRow> = {}): Gam
 	};
 };
 
-describe("filtrarPartidas", () => {
+describe("filterGames", () => {
 	const a = row("a", [player(0, "Elfos", "Cien", 1)]);
 	const b = row("b", [player(0, "Goblins", "", 3, "Ana")], {
 		formato: "limited",
@@ -51,12 +51,12 @@ describe("filtrarPartidas", () => {
 	const c = row("c", [player(0, "", "", 1)], { puesto: 0, gano: false });
 	const all = [a, b, c];
 
-	it("sin filtro deja todo", () => {
+	it("without a filter keeps everything", () => {
 		expect(filterGames(all, EMPTY_FILTER)).toEqual(all);
 		expect(hasFilter(EMPTY_FILTER)).toBe(false);
 	});
 
-	it("busca en deck, lista, jugador y nota, sin tildes ni mayúsculas", () => {
+	it("searches deck, list, player and note, ignoring accents and case", () => {
 		const q = (text: string) => filterGames(all, { ...EMPTY_FILTER, texto: text }).map((x) => x.id);
 		expect(q("elfos")).toEqual(["a"]);
 		expect(q("CIEN")).toEqual(["a"]);
@@ -68,25 +68,25 @@ describe("filtrarPartidas", () => {
 		expect(hasFilter({ ...EMPTY_FILTER, texto: "x" })).toBe(true);
 	});
 
-	it("las tildes no estorban", () => {
+	it("accents do not get in the way", () => {
 		const f = row("t", [player(0, "Ént", "Árbol")]);
 		expect(matchesText(f, "ent arbol")).toBe(true);
 		expect(matchesText(f, "Ént Árbol")).toBe(true);
 	});
 
-	it("ganadas y perdidas; sin deck propio no es ni una ni otra", () => {
+	it("won and lost; without a deck of your own it is neither", () => {
 		const r = (result: "ganadas" | "perdidas") =>
 			filterGames(all, { ...EMPTY_FILTER, resultado: result }).map((x) => x.id);
 		expect(r("ganadas")).toEqual(["a"]);
 		expect(r("perdidas")).toEqual(["b"]);
 	});
 
-	it("por formato", () => {
+	it("by format", () => {
 		const r = filterGames(all, { ...EMPTY_FILTER, formato: "limited" });
 		expect(r.map((x) => x.id)).toEqual(["b"]);
 	});
 
-	it("cuenta victorias", () => {
+	it("counts wins", () => {
 		expect(winsOf(all)).toBe(1);
 	});
 });

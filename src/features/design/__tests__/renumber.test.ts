@@ -17,7 +17,7 @@ const t = (es: string, p?: Record<string, string | number>) =>
 	es.replace(/\{(\w+)\}/g, (_, k) => String(p?.[k]));
 const message = (e: unknown) => `error: ${(e as { code: string }).code}`;
 
-/** Lo que responde Rust en cada prueba (por comando). */
+/** What Rust answers in each test (per command). */
 function respond(f: (cmd: string, args: { cards: DeckCard[]; lang: string }) => unknown) {
 	vi.mocked(call).mockImplementation(f as never);
 }
@@ -50,10 +50,10 @@ function load(cards: DeckCard[]) {
 const cards = () => useDeck.getState().deck?.cards ?? [];
 const cardNumber = (c: DeckCard) => c.design?.footer.number;
 
-describe("aplicarCambiadas", () => {
+describe("applyChanged", () => {
 	beforeEach(() => load([makeCard("a", "0001"), makeCard("b"), makeCard("c", "0003")]));
 
-	it("cambia solo las cartas que llegan, por id, en un paso de historial", () => {
+	it("changes only the cards that arrive, by id, in one history step", () => {
 		applyChanged([makeCard("c", "0002"), makeCard("zz", "9999")]);
 		expect(cards().map((c) => c.id)).toEqual(["a", "b", "c"]);
 		expect(cardNumber(cards()[2])).toBe("0002");
@@ -62,17 +62,17 @@ describe("aplicarCambiadas", () => {
 		expect(cardNumber(cards()[2])).toBe("0003");
 	});
 
-	it("una lista vacía no apunta nada en el historial", () => {
+	it("an empty list records nothing in the history", () => {
 		applyChanged([]);
 		expect(useDeck.getState().pasado).toHaveLength(0);
 		expect(useDeck.getState().guardado).toBe("saved");
 	});
 });
 
-describe("renumerar", () => {
+describe("renumber", () => {
 	beforeEach(() => load([makeCard("a", "0005"), makeCard("b", "0001")]));
 
-	it("manda las cartas del deck y el idioma del diseño, y aplica lo que vuelve", async () => {
+	it("sends the deck's cards and the design language, and applies what comes back", async () => {
 		respond((cmd, args) => {
 			expect(cmd).toBe("design_renumber");
 			expect(args.lang).toBe("es");
@@ -84,14 +84,14 @@ describe("renumerar", () => {
 		expect(useUi.getState().ultimaAccion).toBe("2 cards renumbered");
 	});
 
-	it("si no cambia nada, lo dice y no toca el historial", async () => {
+	it("if nothing changes, it says so and does not touch the history", async () => {
 		respond(() => []);
 		await renumber(t, message);
 		expect(useUi.getState().ultimaAccion).toBe("Numbering was already up to date");
 		expect(useDeck.getState().pasado).toHaveLength(0);
 	});
 
-	it("un error de Rust sale en un aviso y el deck se queda igual", async () => {
+	it("a Rust error shows in a notice and the deck stays the same", async () => {
 		respond(() => Promise.reject({ code: "Io", params: {} }));
 		await renumber(t, message);
 		expect(toast.error).toHaveBeenCalledWith("error: Io");
@@ -99,27 +99,27 @@ describe("renumerar", () => {
 		expect(useUi.getState().ultimaAccion).toBeNull();
 	});
 
-	it("sin deck abierto no llama a Rust", async () => {
+	it("with no open deck it does not call Rust", async () => {
 		useDeck.setState({ deck: null });
 		await renumber(t, message);
 		expect(call).not.toHaveBeenCalled();
 	});
 });
 
-describe("rehacerMiniaturas", () => {
-	it("sin cartas diseñadas no llama a Rust", async () => {
+describe("rebuildThumbnails", () => {
+	it("with no designed cards it does not call Rust", async () => {
 		load([makeCard("a"), makeCard("b")]);
 		await rebuildThumbnails();
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("sin deck no hace nada", async () => {
+	it("with no deck it does nothing", async () => {
 		useDeck.setState({ deck: null });
 		await rebuildThumbnails();
 		expect(call).not.toHaveBeenCalled();
 	});
 
-	it("pone las miniaturas nuevas sin apuntarlo en el historial", async () => {
+	it("sets the new thumbnails without recording it in the history", async () => {
 		load([makeCard("a", "0001"), makeCard("b")]);
 		respond((cmd, args) => {
 			expect(cmd).toBe("design_rerender");
@@ -132,10 +132,10 @@ describe("rehacerMiniaturas", () => {
 		expect(useDeck.getState().guardado).toBe("dirty");
 	});
 
-	it("si el usuario cambió la carta mientras tanto, gana su cambio", async () => {
+	it("if the user changed the card in the meantime, their change wins", async () => {
 		load([makeCard("a", "0001")]);
 		respond(async (_cmd, args) => {
-			// Mientras Rust pinta, el usuario edita la carta.
+			// While Rust paints, the user edits the card.
 			useDeck.getState().setCartas((cs) => cs.map((c) => ({ ...c, locked: true })));
 			return [{ ...args.cards[0], meta: { ...args.cards[0].meta, name: "nueva" } }];
 		});
@@ -144,7 +144,7 @@ describe("rehacerMiniaturas", () => {
 		expect(cards()[0].meta.name).toBe("");
 	});
 
-	it("un error se calla (se rehará la próxima vez)", async () => {
+	it("an error is swallowed (it will be redone next time)", async () => {
 		load([makeCard("a", "0001")]);
 		respond(() => Promise.reject({ code: "Io", params: {} }));
 		await expect(rebuildThumbnails()).resolves.toBeUndefined();

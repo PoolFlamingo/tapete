@@ -1,11 +1,11 @@
 /**
- * Los idiomas de la app: los de la interfaz y los de las cartas diseñadas son
- * los mismos, con los códigos de Scryfall (`pt`, `zhs`, `zht`) para que el
- * idioma de la pantalla, el de diseño y el de un deck usen la misma clave. El
- * BCP-47 de cada uno va en `locale` (para `Intl` y `<html lang>`).
+ * The app's languages: those of the interface and of the designed cards are the same, with
+ * Scryfall's codes (`pt`, `zhs`, `zht`) so that the screen language, the design language and
+ * a deck's use the same key. Each one's BCP-47 goes in `locale` (for `Intl` and
+ * `<html lang>`).
  *
- * El nombre de cada idioma va en su propio idioma y no se traduce: así se
- * reconoce en un selector.
+ * Each language's name is in its own language and is not translated: that way it is
+ * recognised in a selector.
  */
 
 export const LANGS = [
@@ -30,13 +30,13 @@ export type Lang = (typeof LANGS)[number];
 
 export type Language = {
 	codigo: Lang;
-	/** El nombre en su idioma. */
+	/** The name in its language. */
 	nativo: string;
-	/** Código ISO del país de su bandera. */
+	/** ISO code of its flag's country. */
 	pais: string;
-	/** BCP-47, para `Intl` y `<html lang>`. */
+	/** BCP-47, for `Intl` and `<html lang>`. */
 	locale: string;
-	/** Si Scryfall tiene cartas impresas en este idioma. */
+	/** Whether Scryfall has cards printed in this language. */
 	impresas: boolean;
 };
 
@@ -64,7 +64,7 @@ export function isLang(x: unknown): x is Lang {
 	return typeof x === "string" && BY_CODE.has(x);
 }
 
-/** El idioma de un código; uno desconocido, el inglés. */
+/** The language of a code; an unknown one, English. */
 export function languageInfo(code: string): Language {
 	return BY_CODE.get(code) ?? (BY_CODE.get("en") as Language);
 }
@@ -74,9 +74,8 @@ export function localeOf(lang: Lang): string {
 }
 
 /**
- * Los idiomas con cartas en Scryfall, en el orden de sus listas (el inglés
- * primero). El nombre de la variante portuguesa es el corto: en las cartas es
- * «Português».
+ * The languages with cards on Scryfall, in the order of its lists (English first). The name
+ * of the Portuguese variant is the short one: on cards it is “Português”.
  */
 export const SCRYFALL_LANGUAGES: readonly Language[] = (
 	["en", "es", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht"] as const

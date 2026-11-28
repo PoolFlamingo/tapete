@@ -2,19 +2,18 @@ import { create } from "zustand";
 import type { ReplayView } from "@/bindings/ReplayView";
 
 /**
- * Si se está viendo una repetición (H3) y dónde va. Es la respuesta de Rust
- * (`repeticion_*`); la pantalla de la mesa cambia su barra por la de la
- * repetición mientras haya una.
+ * Whether a replay is being watched (H3) and where it is. It is Rust's answer (`replay_*`);
+ * the table screen swaps its bar for the replay one while there is one.
  */
 type State = {
 	activa: ReplayView | null;
 	/**
-	 * Cuánto dura (ms) el desplazamiento de las cartas al pasar al siguiente
-	 * punto. Rust manda la partida entera de cada punto, sin el movimiento de
-	 * por medio: lo suave lo pone la pantalla. 0: sin animar (un salto grande).
+	 * How long (ms) the cards' movement lasts when going to the next point. Rust sends the whole
+	 * game of each point, without the movement in between: the screen provides the smoothness. 0:
+	 * no animation (a big jump).
 	 */
 	animarMs: number;
-	/** Cuántos saltos sin animar van: las cartas vuelven a apuntar dónde están. */
+	/** How many unanimated jumps there have been: the cards record again where they are. */
 	saltos: number;
 	poner: (v: ReplayView | null) => void;
 	animar: (ms: number) => void;

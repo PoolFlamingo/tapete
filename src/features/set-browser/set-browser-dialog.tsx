@@ -28,8 +28,8 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 
 /**
- * «Explorar sets» (Fase 8): elegir un set, filtrar por tipo, seleccionar
- * cartas y cargarlas en el deck o llevarlas a la lista.
+ * “Browse sets” (Phase 8): choose a set, filter by type, select cards and load them into the deck
+ * or take them to the list.
  */
 export function SetBrowserDialog() {
 	const isOpen = useUi((s) => s.dialogo?.tipo === "sets");
@@ -40,7 +40,7 @@ export function SetBrowserDialog() {
 	);
 }
 
-/** Las cartas elegidas como líneas de lista con set y número exactos. */
+/** The chosen cards as list lines with exact set and number. */
 function asList(cards: CardSummary[]): string {
 	return cards.map((c) => `1 ${c.name} (${c.set.toUpperCase()}) ${c.collectorNumber}`).join("\n");
 }
@@ -55,8 +55,8 @@ function Content() {
 	const [chosen, setChosen] = useState<Set<string>>(new Set());
 	const [loading, setLoading] = useState(false);
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-	// En móvil no caben las dos columnas: primero la lista de sets y, al elegir
-	// uno, sus cartas con un botón para volver a la lista.
+	// On mobile the two columns do not fit: first the set list and, on choosing one, its cards with a
+	// button to go back to the list.
 	const mobile = useFormFactor().tamano === "movil";
 	const showCards = !mobile || set !== null;
 	const showSets = !mobile || set === null;

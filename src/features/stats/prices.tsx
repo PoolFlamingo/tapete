@@ -7,10 +7,10 @@ import { WithTooltip } from "@/components/ui/with-tooltip";
 import { FilterBlock, FriendList, StatFigure, selectInDeck } from "./parts";
 import { type Currency, currencyFormat, TYPES } from "./texts";
 
-/** Cuántas filas salen antes de «Ver todas». */
+/** How many rows show before “Show all”. */
 const FIRST_COUNT = 25;
 
-/** Precio total, por tipo, por tramo y carta a carta. */
+/** Total price, by type, by price range and card by card. */
 export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Currency }) {
 	const { t, lang } = useLang();
 	const [all, setShowAll] = useState(false);
@@ -113,7 +113,8 @@ export function PriceList({ s, moneda: currency }: { s: DeckStats; moneda: Curre
 												size="icon-xs"
 												variant="ghost"
 												aria-label={t("Select in the deck")}
-												// táctil: sin ratón no hay «hover» de fila; el botón se ve siempre.
+												// touch: without a mouse there is no row “hover”; the button is always
+												// visible.
 												className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-tactil]_&]:opacity-100"
 												onClick={() =>
 													selectInDeck(

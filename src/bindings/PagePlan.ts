@@ -6,16 +6,16 @@ import type { RectMm } from "./RectMm";
 
 export type PagePlan = { grid: Grid, 
 /**
- * Trims de todas las casillas frontales sin desplazamientos (para pintar
- * los huecos vacíos de la última página).
+ * Trims of all the front slots without offsets (to paint the empty slots of the last
+ * page).
  */
 cells: Array<RectMm>, pages: Array<Page>, sheets: number, 
 /**
- * Cartas colocadas (cada casilla frontal ocupada cuenta una).
+ * Cards placed (each occupied front slot counts as one).
  */
 placed: number, warnings: Array<PlanWarning>, 
 /**
- * La rejilla y las casillas de las hojas de cartas grandes, si las hay.
- * Van al final, sin mezclarse con las normales.
+ * The grid and slots of the large-card sheets, if any.
+ * They go at the end, without mixing with the normal ones.
  */
 bigGrid: Grid | null, bigCells: Array<RectMm>, };

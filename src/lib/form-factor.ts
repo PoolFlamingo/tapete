@@ -3,18 +3,17 @@ import type { Platform } from "@/bindings/Platform";
 import { call } from "@/lib/ipc";
 
 /**
- * En qué tipo de pantalla está la app y cómo se toca. Una sola interfaz que
- * cambia de disposición según esto (nada de pantallas aparte para el móvil).
+ * What kind of screen the app is on and how it is touched. A single interface that changes
+ * its layout accordingly (no separate screens for phones).
  *
- * El ancho es el de la ventana en px de CSS (en Android, dp): menos de 640 es
- * móvil y menos de 1024, tableta. Una ventana de escritorio estrecha puede
- * salir como «tableta» a propósito: es la misma disposición.
+ * The width is the window's in CSS px (on Android, dp): under 640 is phone and under 1024,
+ * tablet. A narrow desktop window may come out as “tablet” on purpose: it is the same layout.
  */
 export type DeviceSize = "escritorio" | "tableta" | "movil";
 
 export interface FormFactor {
 	tamano: DeviceSize;
-	/** Se toca con el dedo (no hay ratón encima ni clic derecho). */
+	/** Touched with a finger (there is no hovering mouse or right click). */
 	tactil: boolean;
 	horizontal: boolean;
 }
@@ -28,7 +27,7 @@ export function sizeForWidth(width: number): DeviceSize {
 	return "escritorio";
 }
 
-/** Solo en desarrollo: fuerza el formato (`VITE_PB_FORMATO=movil|tableta`). */
+/** Development only: forces the form factor (`VITE_PB_FORMATO=movil|tableta`). */
 export function forcedFormFactor(value: string | undefined): DeviceSize | null {
 	return value === "movil" || value === "tableta" ? value : null;
 }
@@ -36,17 +35,16 @@ export function forcedFormFactor(value: string | undefined): DeviceSize | null {
 export interface Measurements {
 	ancho: number;
 	alto: number;
-	/** `(pointer: coarse)`: el puntero principal es un dedo. */
+	/** `(pointer: coarse)`: the primary pointer is a finger. */
 	puntero_grueso: boolean;
 	plataforma: Platform | null;
 	forzado: DeviceSize | null;
 }
 
 /**
- * Con el dedo, un lado corto de menos de 600 dp es un teléfono aunque esté de
- * lado (914 × 411 dp mide más de 640 de ancho): es la regla `sw600dp` de
- * Android. Sin ella, un móvil girado saldría como «tableta» y la mesa, que se
- * juega en horizontal, nunca tendría su formato de móvil.
+ * With a finger, a short side under 600 dp is a phone even if sideways (914 × 411 dp is more
+ * than 640 wide): it is Android's `sw600dp` rule. Without it, a rotated phone would come out
+ * as “tablet” and the table, which is played in landscape, would never get its phone format.
  */
 export const MOBILE_SHORT_SIDE = 600;
 
@@ -62,7 +60,7 @@ export function formFactorFor(m: Measurements): FormFactor {
 	};
 }
 
-// ── El hook ──────────────────────────────────────────────────────────────
+// ── The hook ─────────────────────────────────────────────────────────────
 
 let platform: Platform | null = null;
 let loading = false;
@@ -133,8 +131,8 @@ export function currentFormFactor(): FormFactor {
 	return current;
 }
 
-/** La suscripción de `useFormato`, estable (una nueva en cada render haría
- *  que React se suscribiera y se desuscribiera cada vez). */
+/** The `useFormFactor` subscription, stable (a new one on every render would make
+ *  React subscribe and unsubscribe every time). */
 function subscribeHook(notify: () => void) {
 	return subscribe(() => {
 		markHtml(currentFormFactor());
@@ -142,7 +140,7 @@ function subscribeHook(notify: () => void) {
 	});
 }
 
-/** El formato de la pantalla, al día al girarla o cambiar el tamaño. */
+/** The screen's form factor, kept up to date on rotation or resize. */
 export function useFormFactor(): FormFactor {
 	return useSyncExternalStore(subscribeHook, currentFormFactor, currentFormFactor);
 }

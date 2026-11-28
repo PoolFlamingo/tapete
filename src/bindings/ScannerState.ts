@@ -4,6 +4,6 @@ import type { Point } from "./Point";
 import type { RecognizedCard } from "./RecognizedCard";
 
 /**
- * Lo que el escáner le cuenta a la pantalla.
+ * What the scanner tells the frontend.
  */
 export type ScannerState = { "tipo": "viendo", esquinas: [Point, Point, Point, Point] | null, ancho: number, alto: number, leyendo: boolean, } | { "tipo": "reconocida", reconocida: RecognizedCard, } | { "tipo": "fallo", error: AppError, };

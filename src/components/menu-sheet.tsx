@@ -6,22 +6,21 @@ import { Dialog, DialogCuerpo, DialogDescription, DialogTitle } from "@/componen
 import { cn } from "@/lib/utils";
 
 /**
- * **El patrón de las hojas del móvil**, igual en toda la app: sube desde
- * abajo, con una cabecera de 3 rem (el título a la izquierda y la X a la
- * derecha, siempre en el mismo sitio) y debajo un cuerpo que se desplaza con
- * el dedo. Un menú es una hoja con filas (`FilaMenu`); un panel de opciones,
- * una hoja con lo que lleve dentro.
+ * **The phone sheet pattern**, the same across the whole app: it slides up from the bottom,
+ * with a 3 rem header (title on the left and the X on the right, always in the same place)
+ * and below it a body that scrolls with the finger. A menu is a sheet with rows
+ * (`MenuRow`); an options panel, a sheet with whatever it holds.
  *
- * Lo pinta `Hoja` (que no se toca): aquí solo se fijan la cabecera, la X y
- * el cuerpo para que todas se vean iguales.
+ * It is rendered by `Sheet` (which is not touched): here only the header, the X and the body
+ * are fixed so that they all look the same.
  */
 export const MENU_SHEET_CLASSES = cn(
 	"gap-0 p-0",
-	// La X de `DialogContent`, centrada en la cabecera y del tamaño de un botón.
+	// `DialogContent`'s X, centred in the header and the size of a button.
 	"[&>[data-slot=dialog-close]]:top-1 [&>[data-slot=dialog-close]]:right-1 [&>[data-slot=dialog-close]]:flex [&>[data-slot=dialog-close]]:size-10 [&>[data-slot=dialog-close]]:items-center [&>[data-slot=dialog-close]]:justify-center [&>[data-slot=dialog-close]]:rounded-lg [&>[data-slot=dialog-close]]:opacity-100",
 );
 
-/** Cierra la hoja de un `BotonMenu` (lo usa `FilaMenu` al pulsar). */
+/** Closes a `MenuButton`'s sheet (`MenuRow` uses it when pressed). */
 const CloseSheetContext = createContext<(() => void) | null>(null);
 
 export function MenuSheet({
@@ -38,11 +37,11 @@ export function MenuSheet({
 	onCerrar: () => void;
 	titulo: ReactNode;
 	children: ReactNode;
-	/** Lo que va fijo abajo (botones), fuera del scroll. */
+	/** What stays fixed at the bottom (buttons), outside the scroll. */
 	pie?: ReactNode;
 	className?: string;
 	cuerpoClassName?: string;
-	/** Sin el relleno de 1 rem del cuerpo (una lista que pone el suyo). */
+	/** Without the body's 1 rem padding (a list that adds its own). */
 	sinRelleno?: boolean;
 }) {
 	return (
@@ -50,7 +49,7 @@ export function MenuSheet({
 			<Sheet
 				cambiosSinGuardar={false}
 				aria-describedby={undefined}
-				// Sin foco al abrir: el primer botón enseñaría su tooltip al recibirlo.
+				// No focus on open: the first button would show its tooltip on receiving it.
 				onOpenAutoFocus={(e) => e.preventDefault()}
 				className={cn(MENU_SHEET_CLASSES, className)}
 			>
@@ -80,16 +79,16 @@ export function MenuSheet({
 }
 
 /**
- * La cabecera de una hoja: 3 rem, el título a la izquierda y sitio para la X
- * (que `CLASES_HOJA_MENU` centra a su altura). Para las hojas que no usan
- * `HojaMenu` entera (un cuerpo con su propio scroll).
+ * A sheet's header: 3 rem, the title on the left and room for the X (which
+ * `MENU_SHEET_CLASSES` centres at its height). For sheets that do not use the whole
+ * `MenuSheet` (a body with its own scroll).
  */
 export function SheetHeader({
 	titulo: title,
 	descripcion: description,
 }: {
 	titulo: ReactNode;
-	/** Para el lector de pantalla (no se ve). */
+	/** For the screen reader (not visible). */
 	descripcion?: string;
 }) {
 	return (
@@ -101,9 +100,8 @@ export function SheetHeader({
 }
 
 /**
- * Una fila de menú dentro de una `HojaMenu`: icono, texto y, a la derecha, lo
- * que haga falta (una cuenta, un interruptor). Al pulsarla, la hoja se cierra
- * (salvo `mantener`).
+ * A menu row inside a `MenuSheet`: icon, text and, on the right, whatever is needed (a
+ * count, a switch). Pressing it closes the sheet (unless `mantener`).
  */
 export function MenuRow({
 	icono: icon,
@@ -119,16 +117,16 @@ export function MenuRow({
 }: {
 	icono?: string;
 	texto: ReactNode;
-	/** Lo que en escritorio dice el tooltip, debajo del texto. */
+	/** What the tooltip says on desktop, below the text. */
 	detalle?: ReactNode;
 	onClick: () => void;
 	destructiva?: boolean;
 	disabled?: boolean;
-	/** Elegida (un orden, un filtro): en el color de la app. */
+	/** Selected (a sort order, a filter): in the app's colour. */
 	activa?: boolean;
-	/** No cerrar la hoja al pulsar. */
+	/** Do not close the sheet when pressed. */
 	mantener?: boolean;
-	/** Algo pegado al icono (el punto de la actualización). */
+	/** Something attached to the icon (the update dot). */
 	marca?: ReactNode;
 	extra?: ReactNode;
 }) {
@@ -170,8 +168,8 @@ export function MenuRow({
 }
 
 /**
- * El «⋯» de una barra del móvil: un botón de icono que abre una `HojaMenu`
- * con las acciones secundarias (`FilaMenu`).
+ * The “⋯” of a phone bar: an icon button that opens a `MenuSheet` with the secondary
+ * actions (`MenuRow`).
  */
 export function MenuButton({
 	etiqueta: label,
@@ -180,9 +178,9 @@ export function MenuButton({
 	icono: icon = "lucide:more-horizontal",
 	className,
 }: {
-	/** El `aria-label` del botón (y lo que enseña al mantenerlo pulsado). */
+	/** The button's `aria-label` (and what it shows on long press). */
 	etiqueta: string;
-	/** El título de la hoja (por defecto, `etiqueta`). */
+	/** The sheet's title (by default, `etiqueta`). */
 	titulo?: ReactNode;
 	children: ReactNode;
 	icono?: string;
@@ -214,7 +212,7 @@ export function MenuButton({
 	);
 }
 
-/** Cierra la `HojaMenu` en la que se está (o nada, fuera de una). */
+/** Closes the `MenuSheet` you are in (or nothing, outside one). */
 function useCloseSheet(): () => void {
 	const close = useContext(CloseSheetContext);
 	return close ?? (() => {});
@@ -224,10 +222,9 @@ const ROW_CLASSES =
 	"flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm active:bg-accent disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0";
 
 /**
- * Las piezas de un menú de Radix (`Item`, `Sub`, `CheckboxItem`…) pintadas
- * como filas de `HojaMenu`, para que un mismo menú se abra en el móvil como
- * hoja. Un submenú se despliega debajo de su fila. `onSelect` recibe un
- * evento: con `preventDefault()` la hoja sigue abierta (como en Radix).
+ * The pieces of a Radix menu (`Item`, `Sub`, `CheckboxItem`…) rendered as `MenuSheet` rows,
+ * so that the same menu opens as a sheet on a phone. A submenu unfolds below its row.
+ * `onSelect` receives an event: with `preventDefault()` the sheet stays open (as in Radix).
  */
 export function SheetItem({
 	onSelect,

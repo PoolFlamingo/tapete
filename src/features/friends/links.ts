@@ -7,10 +7,10 @@ import { useFriends } from "@/stores/friends-store";
 import { useTable } from "@/stores/table-store";
 
 /**
- * Llega un enlace (`tapete://` o `proxybuilder://`; Rust ya comprobó el código). Uno de
- * partida lleva a «Jugar en red» con el código puesto (con una partida en marcha no se hace
- * nada y se avisa); uno de amigo abre «Amigos» con el código en «Añadir». Unirse o pedir
- * amistad lo pulsa la persona. Devuelve si hay que ir a «Jugar».
+ * A link arrives (`tapete://` or `proxybuilder://`; Rust has already checked the code). A game one
+ * leads to “Network play” with the code filled in (with a game in progress nothing is done and a
+ * notice is shown); a friend one opens “Friends” with the code in “Add”. The person presses to join
+ * or to send the friend request. Returns whether to go to “Play”.
  */
 export function acceptLink(e: IncomingLink): boolean {
 	if (e.tipo === "amigo") {
@@ -29,8 +29,8 @@ export function acceptLink(e: IncomingLink): boolean {
 }
 
 /**
- * Escucha los enlaces (el que abrió la app, que Rust guardó, y los que lleguen después) y
- * lleva a la pestaña «Jugar» con `irAMesa` cuando toca.
+ * Listens for links (the one that opened the app, which Rust saved, and those that arrive later)
+ * and takes you to the “Play” tab with `goToTable` when appropriate.
  */
 export function useIncomingLinks(goToTable: () => void) {
 	useEffect(() => {

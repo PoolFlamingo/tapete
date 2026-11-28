@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 import { FilterBlock, FriendList } from "./parts";
 import { COLORS } from "./texts";
 
-/** Diferencia (en puntos) a partir de la que se avisa de pocas fuentes. */
+/** Difference (in points) from which there is a warning about few sources. */
 const SOURCES_WARNING = 0.1;
 
-/** Lo que piden los costes frente a lo que dan las tierras, color a color. */
+/** What the costs ask for against what the lands give, color by color. */
 export function Mana({ s }: { s: DeckStats }) {
 	const { t } = useLang();
 	const totalPips = s.colors.reduce((a, c) => a + c.pips, 0);

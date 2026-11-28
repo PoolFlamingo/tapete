@@ -2,22 +2,20 @@ import type { CardDesign } from "@/bindings/CardDesign";
 import type { FaceSettings } from "@/bindings/FaceSettings";
 
 /**
- * **Estilo y ajustes propios de cada cara** (cartas de dos caras impresas).
- * La carta guarda lo suyo (estilo, variante, marco, emblema y opciones) y una
- * cara puede llevar `faces[i].ajustes`: con ellos, esa cara se pinta con lo
- * suyo y no con lo de la carta. Las pestañas Carta, Marco y Ajustes finos
- * editan «un diseño»: para la cara con ajustes propios se les da el diseño
- * proyectado (`proyectar`) y lo que cambian vuelve a sus ajustes
- * (`cambiarEnCara`), así no saben nada de caras.
+ * **Own style and tweaks for each face** (cards with two printed faces). The card stores its own
+ * (style, variant, frame, emblem and options) and a face can carry `faces[i].ajustes`: with them,
+ * that face is painted with its own and not with the card's. The Card, Frame and Fine tuning tabs
+ * edit “a design”: for a face with its own tweaks they are given the projected design (`project`)
+ * and what they change goes back to its tweaks (`updateOnFace`), so they know nothing about faces.
  */
 
 type DesignUpdater = (f: (d: CardDesign) => CardDesign) => void;
 
-/** ¿Esta cara lleva ajustes propios? */
+/** Does this face have its own tweaks? */
 export const hasSettings = (d: CardDesign, face: number): boolean =>
 	d.faces[face]?.ajustes !== undefined;
 
-/** Lo de la carta que una cara puede llevar por su cuenta. */
+/** What a face can carry on its own, out of the card's settings. */
 export function cardFaceSettings(d: CardDesign): FaceSettings {
 	return {
 		style: d.style,
@@ -29,16 +27,16 @@ export function cardFaceSettings(d: CardDesign): FaceSettings {
 	};
 }
 
-/** El diseño tal como lo ve la cara: con sus ajustes en el sitio de los de la carta. */
+/** The design as the face sees it: with its tweaks in place of the card's. */
 export function project(d: CardDesign, face: number): CardDesign {
 	const a = d.faces[face]?.ajustes;
 	return a ? { ...d, ...a } : d;
 }
 
 /**
- * Un `cambiar` para el diseño proyectado de `cara`: lo que `f` cambia de
- * estilo, marco, emblema y opciones va a los ajustes de la cara y lo demás
- * (la colección, el estado…) a la carta. Sin ajustes propios, tal cual.
+ * An updater like `change` for the projected design of `face`: what `f` changes of style, frame,
+ * emblem and options goes to the face's tweaks, and the rest (collection, status…) to the card.
+ * Without its own tweaks, as is.
  */
 export function updateOnFace(change: DesignUpdater, face: number): DesignUpdater {
 	return (f) =>
@@ -54,7 +52,7 @@ export function updateOnFace(change: DesignUpdater, face: number): DesignUpdater
 		});
 }
 
-/** Da a la cara ajustes propios (de partida, los de la carta) o se los quita. */
+/** Gives the face its own tweaks (by default, the card's) or removes them. */
 export function withOwnSettings(d: CardDesign, face: number, own: boolean): CardDesign {
 	return {
 		...d,

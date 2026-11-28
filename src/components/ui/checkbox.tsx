@@ -1,16 +1,15 @@
 /**
- * La casilla de verificación de shadcn/ui.
+ * The shadcn/ui checkbox.
  *
- * 🛑 Se monta sobre el paquete unificado `radix-ui`, que **ya está instalado**
- * (`package.json`), y no sobre `@radix-ui/react-checkbox` suelto: el entorno del
- * asistente no instala paquetes, y añadir una dependencia nueva dejaría el
- * proyecto sin arrancar en el Mac hasta que alguien corriera `npm install`. Es
- * el mismo camino que `switch.tsx` y el resto de primitivas de esta carpeta.
+ * 🛑 It is built on the unified `radix-ui` package, which **is already installed**
+ * (`package.json`), and not on the standalone `@radix-ui/react-checkbox`: the assistant's
+ * environment does not install packages, and adding a new dependency would leave the project
+ * unable to start on the Mac until someone ran `npm install`. It is the same route as
+ * `switch.tsx` and the rest of the primitives in this folder.
  *
- * 🛑 Y es una casilla, no un interruptor. Un `Switch` dice «así queda
- * configurado»; una casilla dice «esto va con lo que estoy comprando ahora», y
- * eso es exactamente lo que significa «repetir cada mes» dentro de la tarjeta
- * de un paquete.
+ * 🛑 And it is a checkbox, not a switch. A `Switch` says “this is how it stays configured”; a
+ * checkbox says “this goes with what I am buying now”, and that is exactly what “repeat every
+ * month” means inside a package card.
  */
 
 import { Check } from "lucide-react";
@@ -27,8 +26,8 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
 				"peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none",
 				"focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
 				"disabled:cursor-not-allowed disabled:opacity-50",
-				// 🛑 También en oscuro: el `dark:bg-input/30` de abajo ganaba a
-				// `bg-primary`, y una casilla marcada parecía sin marcar.
+				// 🛑 In dark too: the `dark:bg-input/30` below beat `bg-primary`, and a checked box looked
+				// unchecked.
 				"data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary",
 				"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30",
 				className,

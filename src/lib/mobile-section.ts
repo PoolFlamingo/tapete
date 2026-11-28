@@ -1,12 +1,12 @@
 /**
- * Los diálogos con secciones (Ajustes, Estadísticas) en móvil son una lista que
- * entra en cada sección. El «atrás» de Android, estando la sección abierta,
- * tiene que volver a la lista y no cerrar el diálogo.
+ * Dialogs with sections (Settings, Statistics) on a phone are a list that enters each
+ * section. Android's “back”, with a section open, has to return to the list and not close the
+ * dialog.
  *
- * 🛑 Por qué no es un `registrarAtras` (`lib/atras.ts`): con un diálogo abierto,
- * `atras()` cierra la capa de Radix de arriba mandando un `Escape` y nunca
- * llega a los manejadores registrados. El `Escape` sí pasa por el
- * `onEscapeKeyDown` del `DialogContent`, que es donde se intercepta.
+ * 🛑 Why it is not a `registerBack` (`lib/back.ts`): with a dialog open, `goBack()` closes the
+ * top Radix layer by sending an `Escape` and never reaches the registered handlers. The
+ * `Escape` does go through the `DialogContent`'s `onEscapeKeyDown`, which is where it is
+ * intercepted.
  */
 export function backOnEscape(
 	inSection: boolean,

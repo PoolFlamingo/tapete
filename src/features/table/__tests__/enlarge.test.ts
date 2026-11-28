@@ -10,34 +10,34 @@ import {
 
 const enlargeEvent = (pointerType: string) => ({ pointerType }) as never;
 
-describe("leer una carta en grande", () => {
+describe("reading a card enlarged", () => {
 	afterEach(() => useTable.setState({ sobre: null }));
 
-	it("con el ratón y el lápiz hay «encima»; con el dedo no", () => {
+	it("mouse and pen have «hover»; a finger does not", () => {
 		expect(hasHover("mouse")).toBe(true);
 		expect(hasHover("pen")).toBe(true);
 		expect(hasHover("touch")).toBe(false);
 	});
 
-	it("con el ratón, entrar la pone y salir la quita (solo si sigue siendo ella)", () => {
+	it("with the mouse, entering sets it and leaving removes it (only if it is still that one)", () => {
 		expect(hoverAfter(null, 5, "entra", "mouse")).toBe(5);
 		expect(hoverAfter(5, 5, "sale", "mouse")).toBeNull();
-		// Ya se pasó a otra: salir de la primera no la quita.
+		// Already moved to another one: leaving the first does not remove it.
 		expect(hoverAfter(7, 5, "sale", "mouse")).toBeUndefined();
-		// Un clic no cambia nada.
+		// A click changes nothing.
 		expect(hoverAfter(null, 5, "toque", "mouse")).toBeUndefined();
 	});
 
-	it("con el dedo, solo cuenta el toque; entrar y salir (bajar y subir el dedo) no", () => {
+	it("with a finger only the tap counts; entering and leaving (finger down and up) do not", () => {
 		expect(hoverAfter(null, 5, "entra", "touch")).toBeUndefined();
 		expect(hoverAfter(5, 5, "sale", "touch")).toBeUndefined();
 		expect(hoverAfter(null, 5, "toque", "touch")).toBe(5);
-		// Tocar otra la cambia; tocar la misma la deja.
+		// Tapping another one changes it; tapping the same one keeps it.
 		expect(hoverAfter(5, 8, "toque", "touch")).toBe(8);
 		expect(hoverAfter(5, 5, "toque", "touch")).toBe(5);
 	});
 
-	it("los manejadores escriben en el store", () => {
+	it("the handlers write to the store", () => {
 		const m = enlargeHandlers(3);
 		m.onPointerEnter(enlargeEvent("mouse"));
 		expect(useTable.getState().sobre).toBe(3);
@@ -50,7 +50,7 @@ describe("leer una carta en grande", () => {
 		expect(useTable.getState().sobre).toBe(3);
 	});
 
-	it("sin toque propio, soltar el dedo no la lee (lo hace el gesto de la carta)", () => {
+	it("without its own tap, lifting the finger does not read it (the card gesture does that)", () => {
 		const m = enlargeHandlers(3, false);
 		m.onPointerUp(enlargeEvent("touch"));
 		expect(useTable.getState().sobre).toBeNull();
@@ -58,18 +58,18 @@ describe("leer una carta en grande", () => {
 	});
 });
 
-describe("el ancho de la vista grande", () => {
-	it("el de Ajustes si cabe de arriba abajo; si no, el que cabe", () => {
+describe("the width of the large view", () => {
+	it("the one from Settings if it fits top to bottom; otherwise, the one that fits", () => {
 		expect(enlargedWidth(320, 1080)).toBe(320);
-		// Un móvil en horizontal: 411 de alto.
+		// A phone in landscape: 411 high.
 		expect(enlargedWidth(320, 411)).toBe(248);
-		// Con el panel de estado debajo, menos.
+		// With the status panel underneath, less.
 		expect(enlargedWidth(320, 411, 120)).toBe(162);
 		expect(enlargedWidth(320, 100)).toBe(120);
 	});
 });
 
-describe("la carta en grande en un móvil", () => {
+describe("the enlarged card on a phone", () => {
 	const inner = (
 		r: { ancho: number; alto: number },
 		w: number,
@@ -87,23 +87,23 @@ describe("la carta en grande en un móvil", () => {
 		}
 	};
 
-	it("de lado ocupa el alto y deja sitio a la X al lado", () => {
+	it("sideways it takes the full height and leaves room for the X beside it", () => {
 		const r = mobileEnlargedSize(873, 392, true, 1, false);
 		expect(r.alto).toBeGreaterThan(360);
 		inner(r, 873, 392, 1, true);
 	});
 
-	it("de lado, con dos caras y panel, se encoge para caber a lo ancho", () => {
+	it("sideways, with two faces and a panel, it shrinks to fit the width", () => {
 		const r = mobileEnlargedSize(640, 360, true, 2, true);
 		inner(r, 640 - 184, 360, 2, true);
 	});
 
-	it("de pie ocupa el ancho y deja la X debajo", () => {
+	it("upright it takes the width and leaves the X underneath", () => {
 		const r = mobileEnlargedSize(392, 873, false, 1, true);
 		expect(r.ancho).toBe(376);
 		inner(r, 392, 873, 1, false);
 		inner(mobileEnlargedSize(392, 600, false, 2, false), 392, 600, 2, false);
-		// Muy baja: manda el alto.
+		// Very short: the height rules.
 		const short = mobileEnlargedSize(392, 420, false, 1, true);
 		expect(short.alto).toBeLessThanOrEqual(420 - 16 - 48 - 120);
 	});

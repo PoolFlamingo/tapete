@@ -20,45 +20,44 @@ import { startLiveIcon } from "@/lib/live-icon";
 import App from "./App";
 import "./index.css";
 
-// En producción no sale el menú contextual del WebView (Recargar, Inspeccionar)
-// donde la app no pone uno propio. Va en burbuja y mirando `defaultPrevented`:
-// si una carta abrió nuestro menú (Radix ya canceló el evento), no se toca.
+// In production the webview's context menu (Reload, Inspect) does not appear where the app
+// does not put one of its own. It goes in bubble phase and looking at `defaultPrevented`: if a
+// card opened our menu (Radix already cancelled the event), it is left alone.
 if (!import.meta.env.DEV) {
-	// táctil: no abre nada por sí mismo; el menú de cada sitio sale con la pulsación larga (`lib/pulsacion-larga.ts`)
+	// touch: opens nothing by itself; each place's menu comes out with the long press (`lib/long-press.ts`)
 	window.addEventListener("contextmenu", (e) => {
 		if (!e.defaultPrevented) e.preventDefault();
 	});
 }
 
-// Antes de montar: el `ThemeProvider` solo acepta un tema que esté en `THEMES`.
+// Before mounting: the `ThemeProvider` only accepts a theme that is in `THEMES`.
 prepareInstalledThemes();
-// Y el tema ya puesto en `<html>`: la ventana se enseña enseguida y el primer
-// pintado tiene que salir con sus colores, no con los claros por defecto.
+// And the theme already on `<html>`: the window is shown right away and the first paint has
+// to come out with its colours, not the default light ones.
 applyThemeBeforeMount();
 
 const root = document.getElementById("root");
-if (!root) throw new Error("Falta el elemento #root en index.html");
+if (!root) throw new Error("The #root element is missing in index.html");
 
-// La ventana arranca oculta y con fondo oscuro (`tauri.conf.json`). Se enseña
-// ya, sin esperar a que pinte: WebKitGTK no da fotogramas
-// (`requestAnimationFrame`) a una ventana oculta y entonces salía a los 3
-// segundos. No hay destello blanco porque el tema ya está puesto
-// (`ponerTemaAntesDeMontar`). Rust también la enseña al cargar la página.
+// The window starts hidden and with a dark background (`tauri.conf.json`). It is shown now,
+// without waiting for it to paint: WebKitGTK gives no frames (`requestAnimationFrame`) to a
+// hidden window and then it appeared after 3 seconds. There is no white flash because the
+// theme is already set (`applyThemeBeforeMount`). Rust also shows it when the page loads.
 function showWindow() {
 	import("@tauri-apps/api/window")
 		.then(({ getCurrentWindow }) => getCurrentWindow().show())
 		.catch(() => {});
 }
 
-// El formato en <html> (`data-formato`, `data-tactil`) antes del primer pintado,
-// y el botón «atrás» de Android, que solo existe allí.
+// The form factor on <html> (`data-formato`, `data-tactil`) before the first paint, and
+// Android's “back” button, which only exists there.
 currentFormFactor();
 call("app_platform")
 	.then((p) => {
-		// Escritorio: F11 y los controles de la ventana a pantalla completa.
+		// Desktop: F11 and the full-screen window controls.
 		if (p === "escritorio") {
 			initWindow();
-			// El icono de la barra de tareas, del color del tema.
+			// The taskbar icon, in the theme's colour.
 			startLiveIcon();
 		}
 		if (p !== "android" && p !== "ios") return;
@@ -70,7 +69,7 @@ call("app_platform")
 function mount(root: HTMLElement) {
 	ReactDOM.createRoot(root).render(
 		<React.StrictMode>
-			{/* Un error de render nunca debe dejar la ventana en blanco. */}
+			{/* A render error must never leave the window blank. */}
 			<ErrorBoundary>
 				<LanguageProvider>
 					<ThemeProvider>
@@ -78,9 +77,9 @@ function mount(root: HTMLElement) {
 						<TooltipProvider>
 							<App />
 							<Toaster position="bottom-right" />
-							{/* Ningún `title` nativo llega a pintarse: se convierte en el Tooltip de la casa. */}
+							{/* No native `title` ever gets painted: it becomes the house Tooltip. */}
 							<NativeTooltips />
-							{/* En táctil, mantener pulsado un botón de icono enseña su nombre. */}
+							{/* On touch, long-pressing an icon button shows its name. */}
 							<TouchLabels />
 						</TooltipProvider>
 					</ThemeProvider>
@@ -90,8 +89,8 @@ function mount(root: HTMLElement) {
 	);
 }
 
-// El diccionario del idioma elegido antes del primer pintado (el inglés ya va
-// en el paquete): así la app no sale un instante en otro idioma. Si no carga,
-// se monta igual y los textos caen al inglés.
+// The chosen language's dictionary before the first paint (English is already in the bundle):
+// that way the app does not show for an instant in another language. If it does not load, it
+// mounts anyway and the texts fall back to English.
 void loadDictionary(readLanguage()).finally(() => mount(root));
 showWindow();

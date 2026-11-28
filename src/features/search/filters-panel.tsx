@@ -21,7 +21,7 @@ const COLORS = [
 	{ id: "c", simbolo: "C", nombre: "Colourless" },
 ];
 
-/** Las rarezas de la búsqueda, con su nombre en la pantalla. */
+/** The search rarities, with their on-screen name. */
 export const RARITIES = [
 	{ id: "common", nombre: "Common" },
 	{ id: "uncommon", nombre: "Uncommon" },
@@ -29,7 +29,7 @@ export const RARITIES = [
 	{ id: "mythic", nombre: "Mythic" },
 ];
 
-/** Nombres propios de los formatos: no se traducen. */
+/** Proper names of the formats: not translated. */
 export const FORMATS: Record<string, string> = {
 	standard: "Standard",
 	pioneer: "Pioneer",
@@ -43,12 +43,14 @@ export const FORMATS: Record<string, string> = {
 	pauper: "Pauper",
 };
 
-/** Qué se quita y qué se pone al pulsar un valor de una lista de elegidos. */
+/** What is removed and what is added on pressing a value of a list of chosen ones. */
 function toggleValue(list: string[], value: string): string[] {
 	return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
-/** Lo que se puede afinar de una búsqueda: en el lateral o en una hoja, según el formato. */
+/**
+ * What can be refined in a search: in the side panel or in a sheet, depending on the form factor.
+ */
 export function FiltersPanel() {
 	const { t } = useLang();
 	const f = useSearch((s) => s.filtros);
@@ -158,7 +160,7 @@ export function FiltersPanel() {
 						valor={f.coste?.comparador ?? comparisonWithoutCost}
 						opciones={comparisons}
 						onChange={(comparison) => {
-							// Sin número no hay filtro: el comparador espera al primero que se escriba.
+							// Without a number there is no filter: the comparator waits for the first one typed.
 							setComparisonWithoutCost(comparison);
 							if (f.coste) update({ coste: { ...f.coste, comparador: comparison } });
 						}}

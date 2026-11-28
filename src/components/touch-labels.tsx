@@ -2,11 +2,10 @@ import { useEffect } from "react";
 import { PRESS_MS, PRESS_TOLERANCE } from "@/lib/long-press";
 
 /**
- * En táctil, mantener pulsado un botón que solo lleva un icono enseña su
- * nombre (su `aria-label`) en una etiqueta pequeña encima, como hace Android:
- * el `Tooltip` de Radix no sale con un toque y es la única forma de saber qué
- * hace. Se monta una vez en el shell. `tooltips-nativos.tsx` ya pasa los
- * `title` de esos botones a `aria-label`.
+ * On touch, long-pressing an icon-only button shows its name (its `aria-label`) in a small
+ * label above it, as Android does: the Radix `Tooltip` does not appear on a tap and it is
+ * the only way to know what it does. Mounted once in the shell. `native-tooltips.tsx`
+ * already moves those buttons' `title` to `aria-label`.
  */
 export function TouchLabels() {
 	useEffect(() => {
@@ -29,10 +28,12 @@ export function TouchLabels() {
 		};
 		const onDown = (e: PointerEvent) => {
 			stop();
-			// Un clic que no llegó (el dedo se movió y fue scroll) no se come el siguiente toque.
+			// A click that never arrived (the finger moved and it was a scroll) does not eat the next
+			// tap.
 			swallowClick = false;
 			if (e.pointerType === "mouse" || !(e.target instanceof Element)) return;
-			// Donde mantener pulsado ya hace algo (un menú, elegir), no se mezcla otro gesto.
+			// Where long-pressing already does something (a menu, selecting), no other gesture is
+			// mixed in.
 			if (e.target.closest('[data-pulsacion-larga], [data-slot="context-menu-trigger"]')) return;
 			const button = e.target.closest<HTMLElement>("button[aria-label], [role=button][aria-label]");
 			const name = button?.getAttribute("aria-label");

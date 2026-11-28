@@ -3,8 +3,8 @@ import type { ErrorCode } from "@/bindings/ErrorCode";
 import { markForTranslation } from "@/components/language-provider";
 
 /**
- * El texto de cada código de error de Rust (`src-tauri/src/error.rs`), en
- * español; `t()` lo pasa al idioma de la interfaz. Los `{datos}` salen de
+ * The text of each Rust error code (`src-tauri/src/error.rs`), in English (the source
+ * language); `t()` turns it into the interface language. The `{data}` placeholders come from
  * `params`.
  */
 const TEXTS: Record<ErrorCode, string> = {
@@ -25,10 +25,9 @@ const TEXTS: Record<ErrorCode, string> = {
 };
 
 /**
- * Los rechazos de la mesa (`mesa::Rechazo`, en `params.motivo`), la
- * actualización que espera a la partida (`Busy` con `motivo: partida`) y los
- * errores del servidor de Tapete (`params.code`), con su texto propio. Lo que
- * no esté aquí sale con el texto general de su código.
+ * The table's rejections (`mesa::Rejection`, in `params.motivo`), the update that waits for
+ * the game (`Busy` with `motivo: partida`) and the Tapete server's errors (`params.code`),
+ * with their own text. Whatever is not here comes out with the general text of its code.
  */
 const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 	Busy: {
@@ -41,13 +40,13 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		lista: markForTranslation("The game list isn't valid for this format: review it."),
 		lista_sin_nombre: markForTranslation("Give the list a name."),
 		codigo: markForTranslation("That code isn't valid: copy all of it, it starts with PB1-."),
-		// El de pasar un deck (`PBD1-…`) pegado donde va el de una partida.
+		// The one for a deck transfer code (`PBD1-…`) pasted where a game's goes.
 		codigo_de_deck: markForTranslation(
 			"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
 		),
 		deck: markForTranslation("Choose a deck to play."),
 		identidad: markForTranslation("That file is not a Tapete identity."),
-		// Amigos y mensajes (`commands/amigos.rs`).
+		// Friends and messages (`commands/friends.rs`).
 		amigos_apagado: markForTranslation("First agree to use friends."),
 		mensaje_largo: markForTranslation("The message is too long."),
 		vacio: markForTranslation("Write something before sending it."),
@@ -55,7 +54,7 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 			"That game can't be shared remotely yet: wait a few seconds and try again.",
 		),
 	},
-	// Los de `crate::error::{red, estado_http}`: el porqué de un fallo de red.
+	// Those of `crate::error::{network_error, http_status_error}`: the why of a network failure.
 	Network: {
 		conexion: markForTranslation(
 			"Couldn't connect to the server. Check your connection and that your firewall or antivirus lets the app go online.",
@@ -113,9 +112,8 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		version: markForTranslation(
 			"This game is from a newer version of the app: update to watch it.",
 		),
-		// Android: se ha abierto su ajuste de «instalar apps desconocidas»
-		// (`android::instalar_apk`).
-		// «Identificar por foto»: el escáner en vivo (`reconocer::vivo`).
+		// Android: its “install unknown apps” setting has been opened (`android::install_apk`).
+		// “Identify by photo”: the live scanner (`recognize::live`).
 		camara: markForTranslation("This device has no camera that can be used here."),
 		permiso_camara: markForTranslation(
 			"Tapete needs permission to use the camera. Grant it in Android settings.",
@@ -124,7 +122,7 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 			"Android needs your permission to install the update: its setting has been opened. Allow installing apps from Tapete, come back and tap “Install” again.",
 		),
 	},
-	// Los códigos del servidor de Tapete (`params.code`; `docs/api.md` del servidor).
+	// The Tapete server's codes (`params.code`; the server's `docs/api.md`).
 	Server: {
 		bad_request: markForTranslation("The server didn't understand the request."),
 		payload_too_large: markForTranslation("The message is too long."),
@@ -166,14 +164,14 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 	},
 };
 
-/** ¿Es un `AppError` de Rust? (Lo que llega del `invoke` es `unknown`.) */
+/** Is it a Rust `AppError`? (What arrives from `invoke` is `unknown`.) */
 export function isAppError(e: unknown): e is AppError {
 	if (typeof e !== "object" || e === null) return false;
 	const code = (e as { code?: unknown }).code;
 	return typeof code === "string" && code in TEXTS;
 }
 
-/** Cualquier error, en una frase para la persona. */
+/** Any error, in one sentence for the person. */
 export function errorMessage(
 	e: unknown,
 	t: (es: string, vars?: Record<string, string | number>) => string,

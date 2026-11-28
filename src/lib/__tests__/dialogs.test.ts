@@ -40,7 +40,7 @@ import {
 
 const remembered = () => calls.filter((l) => l.cmd === "folder_remember").map((l) => l.args);
 
-describe("diálogos de ficheros", () => {
+describe("file dialogs", () => {
 	beforeEach(() => {
 		calls.length = 0;
 		folder = "/inicio";
@@ -53,7 +53,7 @@ describe("diálogos de ficheros", () => {
 		save.mockClear();
 	});
 
-	it("importar empieza en la carpeta de importar y recuerda la primera ruta", async () => {
+	it("import starts in the import folder and remembers the first path", async () => {
 		openResponse = ["/a/uno.png", "/a/dos.png"];
 		const r = await openForImport({ multiple: true });
 		expect(r).toEqual(["/a/uno.png", "/a/dos.png"]);
@@ -65,12 +65,12 @@ describe("diálogos de ficheros", () => {
 		expect(remembered()).toEqual([{ kind: "importar", path: "/a/uno.png" }]);
 	});
 
-	it("importar con una sola ruta la devuelve en una lista", async () => {
+	it("import with a single path returns it in a list", async () => {
 		openResponse = "/a/lista.txt";
 		expect(await openForImport({})).toEqual(["/a/lista.txt"]);
 	});
 
-	it("si se cancela no devuelve nada ni recuerda", async () => {
+	it("if cancelled it returns nothing and remembers nothing", async () => {
 		openResponse = null;
 		expect(await openForImport({})).toBeNull();
 		saveResponse = null;
@@ -80,20 +80,20 @@ describe("diálogos de ficheros", () => {
 		expect(remembered()).toEqual([]);
 	});
 
-	it("una lista vacía no recuerda nada", async () => {
+	it("an empty list remembers nothing", async () => {
 		openResponse = [];
 		expect(await openForImport({})).toEqual([]);
 		expect(remembered()).toEqual([]);
 	});
 
-	it("sin carpeta guardada el diálogo empieza donde quiera el sistema", async () => {
+	it("without a saved folder the dialog starts wherever the system wants", async () => {
 		folder = null;
 		openResponse = "/x.png";
 		await openForImport({});
 		expect(open).toHaveBeenCalledWith({ defaultPath: undefined });
 	});
 
-	it("exportar propone el nombre en la carpeta de exportar y la recuerda", async () => {
+	it("export proposes the name in the export folder and remembers it", async () => {
 		folder = "/salida/deck.pdf";
 		saveResponse = "/otra/deck.pdf";
 		const r = await saveForExport({ filters: [] }, "deck.pdf");
@@ -103,14 +103,14 @@ describe("diálogos de ficheros", () => {
 		expect(remembered()).toEqual([{ kind: "exportar", path: "/otra/deck.pdf" }]);
 	});
 
-	it("si Rust no responde, exportar propone al menos el nombre", async () => {
+	it("if Rust does not answer, export proposes at least the name", async () => {
 		initialFails = true;
 		saveResponse = "/x.pdf";
 		await saveForExport({}, "mi deck.pdf");
 		expect(save).toHaveBeenCalledWith({ defaultPath: "mi deck.pdf" });
 	});
 
-	it("elegir carpeta pide un directorio y recuerda la elegida", async () => {
+	it("choosing a folder asks for a directory and remembers the chosen one", async () => {
 		openResponse = ["/png"];
 		expect(await chooseExportFolder()).toBe("/png");
 		expect(open).toHaveBeenCalledWith({
@@ -121,19 +121,19 @@ describe("diálogos de ficheros", () => {
 		expect(remembered()).toEqual([{ kind: "exportar", path: "/png" }]);
 	});
 
-	it("recordar no rompe si Rust falla", async () => {
+	it("remembering does not break if Rust fails", async () => {
 		rememberFails = true;
 		expect(() => remember("importar", "/a")).not.toThrow();
 		await Promise.resolve();
 		expect(remembered()).toEqual([{ kind: "importar", path: "/a" }]);
 	});
 
-	describe("en Android", () => {
+	describe("on Android", () => {
 		beforeEach(() => {
 			mobile = true;
 		});
 
-		it("importar no pregunta ni recuerda carpetas y devuelve los content://", async () => {
+		it("import neither asks for nor remembers folders and returns the content:// ones", async () => {
 			openResponse = ["content://docs/1", "content://docs/2"];
 			const r = await openForImport({
 				multiple: true,
@@ -147,7 +147,7 @@ describe("diálogos de ficheros", () => {
 			});
 		});
 
-		it("exportar propone solo el nombre, con el tipo del formato, y no recuerda nada", async () => {
+		it("export proposes only the name, with the format's type, and remembers nothing", async () => {
 			saveResponse = "content://docs/9";
 			const r = await saveForExport(
 				{ title: "x", filters: [{ name: "PDF", extensions: ["pdf"] }] },
@@ -162,12 +162,12 @@ describe("diálogos de ficheros", () => {
 			});
 		});
 
-		it("elegir carpeta no existe", async () => {
+		it("choosing a folder does not exist", async () => {
 			await expect(chooseExportFolder()).rejects.toMatchObject({ code: "Unsupported" });
 			expect(open).not.toHaveBeenCalled();
 		});
 
-		it("las imágenes con carpetas por idioma salen en un ZIP", async () => {
+		it("images with per-language folders come out as a ZIP", async () => {
 			saveResponse = "content://docs/zip";
 			const r = await chooseImagesDestination({ titulo: "PNG", nombre: "deck.zip" });
 			expect(r).toBe("content://docs/zip");
@@ -179,21 +179,21 @@ describe("diálogos de ficheros", () => {
 		});
 	});
 
-	it("en escritorio las imágenes salen en una carpeta", async () => {
+	it("on desktop images come out in a folder", async () => {
 		openResponse = ["/png"];
 		expect(await chooseImagesDestination({ titulo: "PNG", nombre: "deck.zip" })).toBe("/png");
 		expect(save).not.toHaveBeenCalled();
 	});
 });
 
-describe("filtros de Android", () => {
-	it("para abrir: con un formato sin tipo conocido no se filtra nada", () => {
+describe("Android filters", () => {
+	it("to open: with a format of unknown type nothing is filtered", () => {
 		expect(mobileOpenFilters([{ name: "Tapete", extensions: ["pbdeck"] }])).toEqual([]);
 		expect(mobileOpenFilters([{ name: "Letras", extensions: ["ttf", "otf"] }])).toEqual([]);
 		expect(mobileOpenFilters(undefined)).toEqual([]);
 	});
 
-	it("para abrir: los conocidos pasan a tipo, sin repetir, y un zip admite sus dos tipos", () => {
+	it("to open: known ones become types, without duplicates, and a zip accepts both of its types", () => {
 		expect(
 			mobileOpenFilters([{ name: "Imágenes", extensions: ["jpg", "JPEG", "png", "webp"] }]),
 		).toEqual([{ name: "Imágenes", extensions: ["image/jpeg", "image/png", "image/webp"] }]);
@@ -202,7 +202,7 @@ describe("filtros de Android", () => {
 		]);
 	});
 
-	it("para guardar: un solo tipo y, si no se conoce, el binario genérico", () => {
+	it("to save: a single type and, if unknown, the generic binary", () => {
 		expect(mobileSaveFilters([{ name: "ZIP", extensions: ["zip"] }])).toEqual([
 			{ name: "ZIP", extensions: ["application/zip"] },
 		]);

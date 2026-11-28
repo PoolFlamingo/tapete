@@ -2,13 +2,13 @@ import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 /**
- * **El logo de Tapete**: la mano que juega una carta sobre el paño, como el icono de la
- * app (`src-tauri/icons/icono.svg`) y el de la web. En pantalla el paño toma el color
- * primario del tema elegido (Pablo, 10/11/2026): con el tema verde de fábrica es el verde
- * del icono y con uno naranja, naranja, para que el logo no desentone con el resto. El
- * degradado oscurece el primario hacia abajo, como el del icono, y la carta es casi
- * blanca con un toque del primario. El icono de la barra de tareas (y, en Linux, el del
- * menú y el escritorio) sigue estos mismos colores: `lib/icono-vivo.ts`.
+ * **The Tapete logo**: the hand playing a card over the felt, like the app icon
+ * (`src-tauri/icons/icono.svg`) and the web one. On screen the felt takes the primary colour
+ * of the chosen theme (Pablo, 2026-11-10): with the factory green theme it is the icon's
+ * green, and with an orange one, orange, so the logo does not clash with the rest. The
+ * gradient darkens the primary downwards, like the icon's, and the card is nearly white with
+ * a touch of the primary. The taskbar icon (and, on Linux, the menu and desktop one) follows
+ * these same colours: `lib/live-icon.ts`.
  */
 export function Logo({ className }: { className?: string }) {
 	return (

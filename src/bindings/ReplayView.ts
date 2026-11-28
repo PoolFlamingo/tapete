@@ -3,14 +3,14 @@ import type { Milestone } from "./Milestone";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Lo que la pantalla necesita para pintar la línea de tiempo.
+ * What the screen needs to paint the timeline.
  */
 export type ReplayView = { 
 /**
- * Eventos que cuentan.
+ * Events that count.
  */
 total: number, pos: number, como: PlayerId | null, hitos: Array<Milestone>, 
 /**
- * La hora (del anfitrión) de cada evento, para el ritmo de la reproducción.
+ * The time (the host's) of each event, for the playback pace.
  */
 tMs: Array<number>, desdeHistorial: boolean, };

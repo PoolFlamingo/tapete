@@ -15,9 +15,9 @@ import { call } from "@/lib/ipc";
 import { friendName } from "@/stores/friends-store";
 
 /**
- * **El número de seguridad** (plan D3): 12 cifras sacadas de las claves de los dos, iguales en
- * los dos equipos. Si coinciden al compararlas en persona (o por otro canal de confianza), nadie
- * se ha metido en medio: el amigo queda «verificado». Si su clave cambia, la app avisa.
+ * **The security number** (plan D3): 12 digits derived from both people's keys, the same on both
+ * devices. If they match when compared in person (or through another trusted channel), nobody has
+ * got in the middle: the friend is marked “verified”. If their key changes, the app warns.
  */
 export function Security({
 	amigo: friend,
@@ -80,7 +80,7 @@ const REASONS = [
 	["other", markForTranslation("Other reason")],
 ] as const;
 
-/** Denunciar a alguien: motivo y, si se quiere, una nota (nunca se mandan los mensajes). */
+/** Reporting someone: a reason and, optionally, a note (the messages are never sent). */
 export function ReportDialog({
 	amigo: friend,
 	abierto: isOpen,

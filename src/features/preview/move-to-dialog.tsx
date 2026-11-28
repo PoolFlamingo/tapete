@@ -14,7 +14,7 @@ import { useDeck } from "@/stores/deck-store";
 import { useUi } from "@/stores/ui-store";
 import { moveTo } from "./card-actions";
 
-/** «Mover a posición…»: el número de casilla (1 = la primera del deck). */
+/** “Move to position…”: the slot number (1 = the first of the deck). */
 export function MoveToDialog() {
 	const { t } = useLang();
 	const dialog = useUi((s) => s.dialogo);

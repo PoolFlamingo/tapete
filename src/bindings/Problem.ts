@@ -2,10 +2,10 @@
 import type { CardCount } from "./CardCount";
 
 /**
- * Un problema de construcción según la clase de mazo.
+ * A construction problem according to the deck class.
  */
 export type Problem = { 
 /**
- * `copies` (demasiadas copias de una carta) o `size` (tamaño).
+ * `copies` (too many copies of a card) or `size` (size).
  */
 code: string, cards: Array<CardCount>, expected: number | null, actual: number | null, };

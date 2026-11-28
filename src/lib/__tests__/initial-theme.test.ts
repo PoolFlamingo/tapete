@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Lo justo del navegador: `<html>` con atributos y clases, y el almacenamiento.
+// Just enough of the browser: `<html>` with attributes and classes, and storage.
 const attributes = new Map<string, string>();
 const classNames = new Set<string>();
 const saved = new Map<string, string>();
@@ -21,7 +21,7 @@ vi.stubGlobal("window", { matchMedia: () => ({ matches: systemDark }) });
 
 const { applyThemeBeforeMount } = await import("@/lib/initial-theme");
 
-describe("el tema antes de montar", () => {
+describe("the theme before mounting", () => {
 	beforeEach(() => {
 		attributes.clear();
 		classNames.clear();
@@ -29,16 +29,16 @@ describe("el tema antes de montar", () => {
 		systemDark = false;
 	});
 
-	it("sin nada guardado, el de fábrica (verde) en oscuro y en mate, y queda guardado", () => {
+	it("with nothing saved, the factory one (green) in dark and matte, and it is saved", () => {
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("nature");
-		// El `ThemeProvider` (de solo lectura, con su propio tema de fábrica) lo lee como elegido.
+		// The `ThemeProvider` (read-only, with its own factory theme) reads it as chosen.
 		expect(saved.get("proxybuilder.theme")).toBe("nature");
 		expect(classNames.has("dark")).toBe(true);
 		expect(attributes.get("data-material")).toBe("matte");
 	});
 
-	it("el guardado, en claro y con su superficie", () => {
+	it("the saved one, in light and with its surface", () => {
 		saved.set("proxybuilder.theme", "claude");
 		saved.set("proxybuilder.mode", "light");
 		saved.set("proxybuilder.skin", "hera");
@@ -50,14 +50,14 @@ describe("el tema antes de montar", () => {
 		expect(attributes.has("data-material")).toBe(false);
 	});
 
-	it("en modo sistema, el del sistema", () => {
+	it("in system mode, the system's", () => {
 		saved.set("proxybuilder.mode", "system");
 		systemDark = true;
 		applyThemeBeforeMount();
 		expect(classNames.has("dark")).toBe(true);
 	});
 
-	it("un tema que ya no existe cae al de fábrica; el base va limpio", () => {
+	it("a theme that no longer exists falls back to the factory one; base goes clean", () => {
 		saved.set("proxybuilder.theme", "no-existe");
 		applyThemeBeforeMount();
 		expect(attributes.get("data-theme")).toBe("nature");

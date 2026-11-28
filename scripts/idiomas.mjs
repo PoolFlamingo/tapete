@@ -1,36 +1,36 @@
 #!/usr/bin/env node
-// Comprueba los idiomas de la interfaz (versión ampliada de la de judlex).
+// Checks the interface languages (an extended version of judlex's).
 //
-//   node scripts/idiomas.mjs            # falla si a algún idioma le falta algo
-//   node scripts/idiomas.mjs --detalle  # además, lista cada aviso
+//   node scripts/idiomas.mjs            # fails if any language is missing something
+//   node scripts/idiomas.mjs --detalle  # also lists every warning
 //
-// Cada diccionario (`src/i18n/<código>/`, un JSON por área, que `cargar.ts`
-// funde) se indexa por la CADENA FUENTE EN ESPAÑOL y `t()` cae al inglés (y
-// luego al español) cuando no encuentra la entrada. Es un respaldo deliberado,
-// pero hace que una traducción que falta NO se note programando: todo compila
-// y pinta, y el hueco solo se ve con la app en ese idioma. Este script es la
-// forma de enterarse.
+// Each dictionary (`src/i18n/<code>/`, one JSON per area, which `load.ts`
+// merges) is indexed by the SOURCE STRING IN ENGLISH, and `t()` falls back to
+// English (the source) when it does not find the entry. It is a deliberate
+// fallback, but it means that a missing translation is NOT noticed while
+// programming: everything compiles and renders, and the gap only shows with the
+// app in that language. This script is the way to find out.
 //
-// Cuenta como «pedido» todo literal dentro de `t("…")` y `markForTranslation("…")`.
-// Por idioma comprueba (fallo): que no falte ninguna cadena, que ninguna esté
-// en dos áreas ni dos veces en la misma, que cada traducción (y cada forma de
-// un plural) traiga los mismos `{x}` que la española, que cada plural tenga
-// todas las categorías de `Intl.PluralRules` de su idioma y que solo lleven
-// plural las cadenas con `{n}`. Avisa (sin fallar) de las que sobran y de las
-// idénticas al inglés. Las que deben ser iguales al inglés en un idioma («Deck»
-// en alemán) van en `src/i18n/<código>/identicas.json` (una lista de cadenas
-// fuente).
+// Every literal inside `t("…")` and `markForTranslation("…")` counts as "requested".
+// For each language it checks (error): that no string is missing, that none is
+// in two areas or twice in the same one, that each translation (and each form of
+// a plural) carries the same `{x}` as the source string, that each plural has
+// all the `Intl.PluralRules` categories of its language and that only strings
+// with `{n}` have a plural. It warns (without failing) about the unused ones and
+// the ones identical to English. Those that must be the same as English in a
+// language ("Deck" in German) go in `src/i18n/<code>/identicas.json` (a list of
+// source strings).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const RAIZ = fileURLToPath(new URL("..", import.meta.url));
-const I18N = join(RAIZ, "src/i18n");
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const I18N = join(ROOT, "src/i18n");
 
-/** Lo que puede ser igual en inglés y en otro idioma sin ser un despiste. */
-const IDENTICAS_PERMITIDAS = new Set([
+/** What may be the same in English and in another language without being an oversight. */
+const ALLOWED_IDENTICAL = new Set([
 	"OK",
 	"PDF",
 	"PNG",
@@ -50,207 +50,208 @@ const IDENTICAS_PERMITIDAS = new Set([
 	"Tapete",
 ]);
 
-const CATEGORIAS = new Set(["zero", "one", "two", "few", "many", "other"]);
+const CATEGORIES = new Set(["zero", "one", "two", "few", "many", "other"]);
 
-function fuentes(dir, salida = []) {
-	for (const nombre of readdirSync(dir)) {
-		if (nombre === "node_modules" || nombre.startsWith(".") || nombre === "bindings") continue;
-		const p = join(dir, nombre);
-		if (statSync(p).isDirectory()) fuentes(p, salida);
-		else if (/\.tsx?$/.test(nombre) && !/\.test\.tsx?$/.test(nombre)) salida.push(p);
+function sourceFiles(dir, out = []) {
+	for (const name of readdirSync(dir)) {
+		if (name === "node_modules" || name.startsWith(".") || name === "bindings") continue;
+		const p = join(dir, name);
+		if (statSync(p).isDirectory()) sourceFiles(p, out);
+		else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(p);
 	}
-	return salida;
+	return out;
 }
 
-const desescapar = (s) => s.replace(/\\"/g, '"').replace(/\\n/g, "\n");
+const unescapeLiteral = (s) => s.replace(/\\"/g, '"').replace(/\\n/g, "\n");
 
-/** Un `.ts` sin más imports que de tipos, evaluado a sus exportaciones. */
-async function importarTs(fichero) {
-	const js = ts.transpileModule(readFileSync(fichero, "utf8"), {
+/** A `.ts` with nothing but type imports, evaluated to its exports. */
+async function importTs(file) {
+	const js = ts.transpileModule(readFileSync(file, "utf8"), {
 		compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 	}).outputText;
 	return import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
 }
 
-/** Lo que la app pide traducir: cadena → fichero donde se pidió primero. */
-export function leerPedidas(raiz = RAIZ) {
-	const pedidas = new Map();
-	for (const f of fuentes(join(raiz, "src"))) {
+/** What the app asks to translate: string → file where it was first requested. */
+export function readRequested(root = ROOT) {
+	const requested = new Map();
+	for (const f of sourceFiles(join(root, "src"))) {
 		if (f.startsWith(I18N)) continue;
-		const texto = readFileSync(f, "utf8");
-		const patrones = [
+		const text = readFileSync(f, "utf8");
+		const patterns = [
 			/\bt\(\s*"((?:[^"\\]|\\.)*)"/g,
 			/\b(?:markForTranslation|paraTraducir)\(\s*"((?:[^"\\]|\\.)*)"/g,
 		];
-		for (const re of patrones) {
-			for (const m of texto.matchAll(re)) {
-				const k = desescapar(m[1]);
-				if (!pedidas.has(k)) pedidas.set(k, f.slice(raiz.length));
+		for (const re of patterns) {
+			for (const m of text.matchAll(re)) {
+				const k = unescapeLiteral(m[1]);
+				if (!requested.has(k)) requested.set(k, f.slice(root.length));
 			}
 		}
 	}
-	return pedidas;
+	return requested;
 }
 
-/** Los códigos de `src/lib/languages.ts` y su locale. */
-export async function leerTabla() {
-	const { LANGUAGES } = await importarTs(join(RAIZ, "src/lib/languages.ts"));
-	return LANGUAGES.map((i) => ({ codigo: i.codigo, locale: i.locale }));
+/** The codes of `src/lib/languages.ts` and their locale. */
+export async function readLanguageTable() {
+	const { LANGUAGES } = await importTs(join(ROOT, "src/lib/languages.ts"));
+	return LANGUAGES.map((i) => ({ code: i.codigo, locale: i.locale }));
 }
 
 /**
- * Los diccionarios en disco: código → { areas: { area: objeto }, identicas,
- * repetidas }. Cada área es un `<área>.json` de la carpeta del idioma.
- * `repetidas` son las cadenas que salen dos veces en el mismo fichero:
- * `JSON.parse` se las come en silencio (el TS de antes no las dejaba pasar).
+ * The dictionaries on disk: code → { areas: { area: object }, identical,
+ * duplicates }. Each area is an `<area>.json` in the language folder.
+ * `duplicates` are the strings that appear twice in the same file:
+ * `JSON.parse` swallows them silently (the previous TS did not let them through).
  */
-export function leerDiccionarios(dir = I18N) {
-	const salida = {};
-	for (const codigo of readdirSync(dir)) {
-		const p = join(dir, codigo);
-		if (!statSync(p).isDirectory() || codigo.startsWith("_")) continue;
+export function readDictionaries(dir = I18N) {
+	const out = {};
+	for (const code of readdirSync(dir)) {
+		const p = join(dir, code);
+		if (!statSync(p).isDirectory() || code.startsWith("_")) continue;
 		const areas = {};
-		const repetidas = [];
+		const duplicates = [];
 		for (const f of readdirSync(p)) {
 			if (f === "identicas.json" || !f.endsWith(".json")) continue;
 			const area = f.replace(/\.json$/, "");
-			const texto = readFileSync(join(p, f), "utf8");
-			areas[area] = JSON.parse(texto);
-			const vistas = new Set();
-			for (const m of texto.matchAll(/^\t"((?:[^"\\]|\\.)*)"\s*:/gm)) {
-				if (vistas.has(m[1])) repetidas.push(`repetida en ${area}: "${desescapar(m[1])}"`);
-				vistas.add(m[1]);
+			const text = readFileSync(join(p, f), "utf8");
+			areas[area] = JSON.parse(text);
+			const seen = new Set();
+			for (const m of text.matchAll(/^\t"((?:[^"\\]|\\.)*)"\s*:/gm)) {
+				if (seen.has(m[1])) duplicates.push(`duplicated in ${area}: "${unescapeLiteral(m[1])}"`);
+				seen.add(m[1]);
 			}
 		}
-		let identicas = [];
+		let identical = [];
 		try {
-			identicas = JSON.parse(readFileSync(join(p, "identicas.json"), "utf8"));
+			identical = JSON.parse(readFileSync(join(p, "identicas.json"), "utf8"));
 		} catch {
-			/* sin excepciones */
+			/* no exceptions */
 		}
-		salida[codigo] = { areas, identicas, repetidas };
+		out[code] = { areas, identical, duplicates };
 	}
-	return salida;
+	return out;
 }
 
-const marcadores = (s) => [...s.matchAll(/\{([^{}\s]*)\}/g)].map((m) => m[1]).sort();
-const mismos = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const placeholders = (s) => [...s.matchAll(/\{([^{}\s]*)\}/g)].map((m) => m[1]).sort();
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
- * Comprueba un idioma. Devuelve `{ errores, avisos, total }` (listas de
- * textos). `en` es el diccionario inglés fundido, para el aviso de idénticas.
+ * Checks one language. Returns `{ errors, warnings, total }` (lists of
+ * texts). `en` is the merged English dictionary, for the "identical" warning.
  */
-export function comprobar({
-	codigo,
+export function checkLanguage({
+	code,
 	locale,
 	areas,
-	repetidas = [],
-	pedidas,
+	duplicates = [],
+	requested,
 	areasEn,
 	en,
-	identicas = [],
+	identical = [],
 }) {
-	const permitidas = new Set(identicas);
-	const errores = [...repetidas];
-	const avisos = [];
-	const fundido = new Map();
-	for (const [area, dic] of Object.entries(areas)) {
-		for (const [k, v] of Object.entries(dic)) {
-			if (fundido.has(k)) errores.push(`en dos áreas (${fundido.get(k).area} y ${area}): "${k}"`);
-			else fundido.set(k, { area, v });
+	const allowed = new Set(identical);
+	const errors = [...duplicates];
+	const warnings = [];
+	const merged = new Map();
+	for (const [area, dict] of Object.entries(areas)) {
+		for (const [k, v] of Object.entries(dict)) {
+			if (merged.has(k)) errors.push(`in two areas (${merged.get(k).area} and ${area}): "${k}"`);
+			else merged.set(k, { area, v });
 		}
 	}
 	for (const area of areasEn) {
-		if (!(area in areas)) errores.push(`falta el área ${area}.json`);
+		if (!(area in areas)) errors.push(`missing area ${area}.json`);
 	}
-	const categorias = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
-	for (const [k, origen] of pedidas) {
-		if (!fundido.has(k)) errores.push(`falta "${k}"  ← ${origen}`);
+	const categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+	for (const [k, origin] of requested) {
+		if (!merged.has(k)) errors.push(`missing "${k}"  ← ${origin}`);
 	}
 	// English is the source: its entry is the string itself, or its plural forms.
-	if (codigo === "en") {
-		for (const [k, { v }] of fundido) {
+	if (code === "en") {
+		for (const [k, { v }] of merged) {
 			const source = typeof v === "string" ? v : v?.other;
-			if (source !== k.split("##")[0]) errores.push(`in en the value must be the source: "${k}"`);
+			if (source !== k.split("##")[0]) errors.push(`in en the value must be the source: "${k}"`);
 		}
 	}
-	for (const [k, { v }] of fundido) {
-		if (!pedidas.has(k)) {
-			avisos.push(`sobra "${k}"`);
+	for (const [k, { v }] of merged) {
+		if (!requested.has(k)) {
+			warnings.push(`unused "${k}"`);
 			continue;
 		}
-		const esperados = marcadores(k);
+		const expected = placeholders(k);
 		if (typeof v === "string") {
-			if (!mismos(marcadores(v), esperados)) errores.push(`marcadores distintos en "${k}": "${v}"`);
-			const ingles = en?.[k];
+			if (!sameList(placeholders(v), expected))
+				errors.push(`different placeholders in "${k}": "${v}"`);
+			const english = en?.[k];
 			if (
-				codigo !== "en" &&
-				typeof ingles === "string" &&
-				v === ingles &&
-				ingles !== k &&
+				code !== "en" &&
+				typeof english === "string" &&
+				v === english &&
+				english !== k &&
 				/\p{L}/u.test(v.replace(/\{[^}]*\}/g, "")) &&
-				!IDENTICAS_PERMITIDAS.has(v) &&
-				!permitidas.has(k)
+				!ALLOWED_IDENTICAL.has(v) &&
+				!allowed.has(k)
 			)
-				avisos.push(`idéntica al inglés: "${k}" → "${v}"`);
+				warnings.push(`same as English: "${k}" → "${v}"`);
 			continue;
 		}
 		if (!v || typeof v !== "object" || typeof v.other !== "string") {
-			errores.push(`valor no válido en "${k}"`);
+			errors.push(`invalid value in "${k}"`);
 			continue;
 		}
-		if (!esperados.includes("n")) errores.push(`plural en una cadena sin {n}: "${k}"`);
-		for (const [cat, forma] of Object.entries(v)) {
-			if (!CATEGORIAS.has(cat) || !categorias.includes(cat))
-				errores.push(`categoría de plural «${cat}» que ${codigo} no tiene: "${k}"`);
-			else if (!mismos(marcadores(forma), esperados))
-				errores.push(`marcadores distintos en "${k}" (${cat}): "${forma}"`);
+		if (!expected.includes("n")) errors.push(`plural in a string without {n}: "${k}"`);
+		for (const [cat, form] of Object.entries(v)) {
+			if (!CATEGORIES.has(cat) || !categories.includes(cat))
+				errors.push(`plural category «${cat}» that ${code} does not have: "${k}"`);
+			else if (!sameList(placeholders(form), expected))
+				errors.push(`different placeholders in "${k}" (${cat}): "${form}"`);
 		}
-		for (const cat of categorias) {
-			if (!(cat in v)) errores.push(`al plural le falta «${cat}»: "${k}"`);
+		for (const cat of categories) {
+			if (!(cat in v)) errors.push(`the plural is missing «${cat}»: "${k}"`);
 		}
 	}
-	return { errores, avisos, total: pedidas.size };
+	return { errors, warnings, total: requested.size };
 }
 
 async function main() {
-	const detalle = process.argv.includes("--detalle");
-	const pedidas = leerPedidas();
-	const tabla = await leerTabla();
-	const dics = leerDiccionarios();
-	const areasEn = Object.keys(dics.en?.areas ?? {});
-	const en = Object.assign({}, ...Object.values(dics.en?.areas ?? {}));
-	let mal = false;
-	for (const { codigo, locale } of tabla) {
-		const d = dics[codigo];
+	const detailed = process.argv.includes("--detalle");
+	const requested = readRequested();
+	const table = await readLanguageTable();
+	const dicts = readDictionaries();
+	const areasEn = Object.keys(dicts.en?.areas ?? {});
+	const en = Object.assign({}, ...Object.values(dicts.en?.areas ?? {}));
+	let failed = false;
+	for (const { code, locale } of table) {
+		const d = dicts[code];
 		if (!d) {
-			mal = true;
-			console.error(`✖ ${codigo}: no hay diccionario (src/i18n/${codigo}/)`);
+			failed = true;
+			console.error(`✖ ${code}: there is no dictionary (src/i18n/${code}/)`);
 			continue;
 		}
-		const { errores, avisos, total } = comprobar({
-			codigo,
+		const { errors, warnings, total } = checkLanguage({
+			code,
 			locale,
 			...d,
-			pedidas,
+			requested,
 			areasEn,
 			en,
 		});
-		const nota = avisos.length ? ` (${avisos.length} aviso(s))` : "";
-		if (errores.length) {
-			mal = true;
-			console.error(`✖ ${codigo}: ${errores.length} fallo(s)${nota}`);
-			for (const e of errores) console.error(`  ${e}`);
-		} else console.log(`✓ ${codigo}: ${total} cadenas${nota}`);
-		if (detalle) for (const a of avisos) console.log(`  · ${a}`);
+		const note = warnings.length ? ` (${warnings.length} warning(s))` : "";
+		if (errors.length) {
+			failed = true;
+			console.error(`✖ ${code}: ${errors.length} error(s)${note}`);
+			for (const e of errors) console.error(`  ${e}`);
+		} else console.log(`✓ ${code}: ${total} strings${note}`);
+		if (detailed) for (const w of warnings) console.log(`  · ${w}`);
 	}
-	for (const codigo of Object.keys(dics)) {
-		if (!tabla.some((i) => i.codigo === codigo)) {
-			mal = true;
-			console.error(`✖ ${codigo}: el directorio no es de ningún idioma de src/lib/languages.ts`);
+	for (const code of Object.keys(dicts)) {
+		if (!table.some((i) => i.code === code)) {
+			failed = true;
+			console.error(`✖ ${code}: the folder is not any language of src/lib/languages.ts`);
 		}
 	}
-	if (mal) process.exit(1);
+	if (failed) process.exit(1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

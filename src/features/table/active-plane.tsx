@@ -12,9 +12,9 @@ import { pendingPlaneswalk } from "./planar";
 import { useMobileTable } from "./table-format";
 
 /**
- * **El plano activo de Planechase**: la carta del plano, «Planeswalk» y el
- * dado planar con lo que cuesta la siguiente tirada. Sale solo con la
- * variante encendida (o si ya hay un plano activo).
+ * **The active Planechase plane**: the plane card, "Planeswalk" and the planar
+ * die with what the next roll costs. It only shows with the variant turned on
+ * (or if there is already an active plane).
  */
 export function PlanarPanel() {
 	const has = useTable(

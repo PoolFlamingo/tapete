@@ -1,16 +1,15 @@
 import type { FramingChange } from "./framing";
 
 /**
- * Los dedos (o el ratón) sobre la carta, sin React: con un puntero se arrastra
- * y con dos se arrastra y se acerca o se aleja (pellizco). Cada `tomar` da lo
- * que ha cambiado desde el anterior, así que quien lo usa suma pasos pequeños,
- * igual que la rueda del ratón. Al entrar o salir un dedo se vuelve a medir
- * desde cero: la ilustración no pega un salto.
+ * The fingers (or the mouse) on the card, without React: with one pointer you drag, and with two
+ * you drag and zoom in or out (pinch). Each `tomar` gives what has changed since the previous one,
+ * so the caller adds up small steps, just like the mouse wheel. When a finger goes down or up it
+ * measures again from scratch: the art does not jump.
  */
 export type ScreenPoint = { x: number; y: number };
 
-/** Lo que ha cambiado desde el último paso: el centro de los dedos (px) y la
- *  razón entre la distancia de ahora y la de antes (1 = sin pellizco). */
+/** What has changed since the last step: the center of the fingers (px) and the ratio between
+ *  the current distance and the previous one (1 = no pinch). */
 export type Gesture = { dx: number; dy: number; escala: number };
 
 type Measure = { centro: ScreenPoint; distancia: number };
@@ -19,7 +18,7 @@ export function createGestures() {
 	const fingers = new Map<number, ScreenPoint>();
 	let previous: Measure | null = null;
 
-	// Solo cuentan los dos primeros: un tercer dedo no cambia nada.
+	// Only the first two count: a third finger changes nothing.
 	const measure = (): Measure | null => {
 		const [a, b] = [...fingers.values()];
 		if (!a) return null;
@@ -31,20 +30,19 @@ export function createGestures() {
 	};
 
 	return {
-		/** Un dedo (o el ratón) toca la carta. */
+		/** A finger (or the mouse) touches the card. */
 		bajar(id: number, x: number, y: number) {
 			fingers.set(id, { x, y });
 			previous = measure();
 		},
-		/** Un dedo se mueve. Solo apunta dónde está: el cambio se pide con `tomar`. */
+		/** A finger moves. It only records where it is: the change is requested with `tomar`. */
 		mover(id: number, x: number, y: number) {
 			if (fingers.has(id)) fingers.set(id, { x, y });
 		},
 		/**
-		 * Lo que ha cambiado desde la última vez (`null` si nada). Se pide una vez
-		 * por fotograma y no a cada movimiento: con dos dedos el navegador manda un
-		 * movimiento por dedo, y contarlos por separado hacía que el centro
-		 * «bailase» y la ilustración se corriese en un pellizco recto.
+		 * What has changed since last time (`null` if nothing). It is requested once per frame and not
+		 * on every move: with two fingers the browser sends one move per finger, and counting them
+		 * separately made the center “wobble” and the art drift during a straight pinch.
 		 */
 		tomar(): Gesture | null {
 			const now = measure();
@@ -59,20 +57,20 @@ export function createGestures() {
 				escala: scale,
 			};
 		},
-		/** Un dedo se levanta (o se cancela). */
+		/** A finger is lifted (or cancelled). */
 		subir(id: number) {
 			fingers.delete(id);
 			previous = measure();
 		},
-		/** Cuántos punteros hay tocando. */
+		/** How many pointers are touching. */
 		cantidad: () => fingers.size,
 	};
 }
 
 /**
- * El gesto como cambio del encuadre: el arrastre en fracciones de la carta
- * (`marco`, en px) y el pellizco como suma al zoom de ahora (`zoom` ×
- * `escala`), que es lo que espera `moverEncuadre`.
+ * The gesture as a framing change: the drag in fractions of the card (`frame`, in px) and the pinch
+ * as an addition to the current zoom (`currentZoom` × `escala`), which is what `moveFraming`
+ * expects.
  */
 export function gestureChange(
 	g: Gesture,

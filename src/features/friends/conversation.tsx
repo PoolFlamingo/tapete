@@ -26,15 +26,15 @@ import { useUi } from "@/stores/ui-store";
 import { NameAndNote } from "./names";
 import { ReportDialog, Security } from "./security";
 
-/** Cada cuánto, como mucho, se avisa de que se está escribiendo (el otro lo enseña 6 s). */
+/** How often, at most, “typing” is notified (the other side shows it for 6 s). */
 const TYPING_NOTICE_MS = 3000;
 
-/** Lo más largo de un mensaje (Rust lo comprueba igual). */
+/** The longest a message can be (Rust checks it too). */
 export const MAX_MESSAGE = 2000;
 
 /**
- * **La conversación con un amigo** (plan D4 y D5): los mensajes, el campo con el botón de emojis
- * y, si esta app tiene una partida en red abierta como anfitrión, «Invitar a una partida».
+ * **The conversation with a friend** (plan D4 and D5): the messages, the field with the emoji
+ * button and, if this app has a network game open as host, “Invite to a game”.
  */
 export function Conversation({
 	amigo: friend,
@@ -52,7 +52,7 @@ export function Conversation({
 	const isTyping = useTyping(friend.clave);
 	const name = friendName(friend);
 	const lastNotice = useRef(0);
-	// «Estoy escribiendo», como mucho cada 3 s y solo con algo escrito.
+	// “I am typing”, at most every 3 s and only with something written.
 	const notifyTyping = (next: string) => {
 		const now = Date.now();
 		if (!next.trim() || now - lastNotice.current < TYPING_NOTICE_MS) return;
@@ -63,8 +63,8 @@ export function Conversation({
 	const cursor = useRef<{ inicio: number | null; fin: number | null } | null>(null);
 	const final = useRef<HTMLDivElement>(null);
 	const gameCode = useNet((s) => (s.papel === "anfitrion" && !s.empezada ? s.codigo : null));
-	// Sin partida propia en espera se puede invitar igual (se crea al llegar a «Jugar»); no si ya
-	// se está jugando o se es invitado en la de otro.
+	// Without a game of your own waiting you can still invite (it is created on arriving at “Play”);
+	// not if you are already playing or are a guest in someone else's.
 	const canInvite = useNet((s) => s.papel === null || (s.papel === "anfitrion" && !s.empezada));
 	const timeFormat = new Intl.DateTimeFormat(localeOf(lang), {
 		hour: "2-digit",
@@ -77,7 +77,7 @@ export function Conversation({
 		await call("friends_mark_read", { key: friend.clave });
 	}, [friend.clave]);
 
-	// Al abrir: la conversación, «leída», y el `sync` cada 10 s mientras se ve.
+	// On open: the conversation, “read”, and the `sync` every 10 s while it is visible.
 	useEffect(() => {
 		void load().catch(onError);
 		void call("friends_pace", { chatOpen: true });
@@ -105,7 +105,7 @@ export function Conversation({
 			const r = await call("friends_send", { key: friend.clave, text: clean });
 			setText("");
 			cursor.current = null;
-			// Lo siguiente que se escriba vuelve a avisar enseguida.
+			// The next thing typed notifies again straight away.
 			lastNotice.current = 0;
 			update(r.mensaje);
 			if (r.error) onError(r.error);
@@ -124,7 +124,7 @@ export function Conversation({
 	};
 	const invite = async () => {
 		if (!gameCode) {
-			// Como en Steam: «Jugar» crea la partida con el deck elegido y le manda la invitación.
+			// Like in Steam: “Play” creates the game with the chosen deck and sends them the invitation.
 			useFriends.getState().pedirInvitar(friend.clave);
 			useFriends.getState().cerrar();
 			useUi.getState().setVista("mesa");
@@ -172,7 +172,7 @@ export function Conversation({
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-2">
-			{/* Sin la cabecera del diálogo (de lado y con el teclado), la X queda a esta altura. */}
+			{/* Without the dialog header (in landscape with the keyboard), the X is at this height. */}
 			<div className="flex items-center gap-1.5 landscape:[[data-formato=movil][data-teclado]_&]:pr-8">
 				<WithTooltip content={t("Back to the list")}>
 					<Button
@@ -393,7 +393,7 @@ type FriendAction = {
 	destructiva?: boolean;
 };
 
-/** Lo secundario de un amigo: un desplegable en escritorio y una hoja que sube en el móvil. */
+/** A friend's secondary actions: a dropdown on desktop and a sheet that slides up on mobile. */
 function FriendMenu({
 	titulo: title,
 	acciones: actions,

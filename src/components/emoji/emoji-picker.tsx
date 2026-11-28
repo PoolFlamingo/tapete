@@ -5,18 +5,18 @@ import { cn } from "@/lib/utils";
 import { pickerLanguage, pickerTranslation } from "./language";
 
 /**
- * **El selector de EmojiMart**, en su propio trozo: solo se carga la primera
- * vez que se pulsa el botón (`boton-emoji.tsx` lo pide con `lazy`).
+ * **The EmojiMart picker**, in its own chunk: it is only loaded the first time the button
+ * is pressed (`emoji-button.tsx` requests it with `lazy`).
  *
- * 🛑 Nada de internet (la CSP solo deja `ipc:`, y la vista web no sale fuera):
- * - los datos, del paquete (`@emoji-mart/data`, juego 15 nativo);
- * - la traducción, del paquete y **siempre** (sin ella la pide a la CDN);
- * - el juego `native`: los emoji los pinta la letra del sistema, la misma que
- *   pinta el chat, así que se ve en el selector lo mismo que saldrá en el
- *   mensaje. Los otros juegos (google…) bajan sus imágenes de jsdelivr.
+ * 🛑 No internet at all (the CSP only allows `ipc:`, and the webview does not go outside):
+ * - the data, from the package (`@emoji-mart/data`, native set 15);
+ * - the translation, from the package and **always** (without it, it asks the CDN);
+ * - the `native` set: the emoji are drawn by the system font, the same one that draws the
+ *   chat, so what you see in the picker is what will appear in the message. The other sets
+ *   (google…) download their images from jsdelivr.
  *
- * Se usa el `Picker` de `emoji-mart` directamente (un elemento con su propia
- * sombra) y no `@emoji-mart/react`, que pide React ≤ 18 y solo hace esto mismo.
+ * `emoji-mart`'s `Picker` is used directly (an element with its own shadow root) and not
+ * `@emoji-mart/react`, which requires React ≤ 18 and only does this very thing.
  */
 
 let data: Promise<unknown> | null = null;
@@ -25,7 +25,7 @@ function nativeData(): Promise<unknown> {
 	return data;
 }
 
-/** Un color CSS cualquiera (oklch incluido) como «r, g, b», lo que pide emoji-mart. */
+/** Any CSS colour (oklch included) as “r, g, b”, which is what emoji-mart asks for. */
 function rgb(color: string): [number, number, number] | null {
 	const canvas = document.createElement("canvas");
 	canvas.width = 1;
@@ -39,7 +39,7 @@ function rgb(color: string): [number, number, number] | null {
 	return [r, g, b];
 }
 
-/** Los colores del tema que se ve ahora, leídos de los tokens de la app. */
+/** The colours of the theme on screen right now, read from the app's tokens. */
 function themeColors(): { variables: Record<string, string>; oscuro: boolean } {
 	const probe = document.createElement("div");
 	probe.style.display = "none";
@@ -71,7 +71,7 @@ function themeColors(): { variables: Record<string, string>; oscuro: boolean } {
 	}
 	if (text) v["--color-border"] = `rgba(${text.join(", ")}, .1)`;
 	if (text) v["--color-border-over"] = `rgba(${text.join(", ")}, .2)`;
-	// Claro u oscuro por el brillo del fondo, no por el modo: los temas mandan.
+	// Light or dark by the background's brightness, not by the mode: themes rule.
 	const dark = background
 		? 0.2126 * background[0] + 0.7152 * background[1] + 0.0722 * background[2] < 128
 		: true;
@@ -83,12 +83,12 @@ export default function EmojiPicker({
 	ancho: width,
 }: {
 	alElegir: (emoji: string) => void;
-	/** `"lleno"`: el ancho del contenedor (la hoja del móvil); si no, el suyo. */
+	/** `"lleno"`: the container's width (the phone sheet); otherwise, its own. */
 	ancho?: "lleno";
 }) {
 	const { lang } = useLang();
 	const bounds = useRef<HTMLDivElement>(null);
-	// El último callback, sin volver a montar el selector cuando cambia.
+	// The latest callback, without remounting the picker when it changes.
 	const choose = useRef(onPick);
 	choose.current = onPick;
 
@@ -117,9 +117,9 @@ export default function EmojiPicker({
 			for (const [k, v] of Object.entries(variables)) el.style.setProperty(k, v);
 			if (width === "lleno") {
 				el.style.width = "100%";
-				// En la hoja del móvil, lo que deja la hoja (`Hoja`: como mucho 85 dvh)
-				// menos su cabecera (3 rem) y el relleno: de lado solo hay ~411 dp y con
-				// 435 px se anidaban dos scrolls.
+				// In the phone sheet, whatever the sheet leaves (`Sheet`: at most 85 dvh) minus its
+				// header (3 rem) and the padding: in landscape there are only ~411 dp and with 435 px
+				// two scrolls ended up nested.
 				el.style.height = "min(435px, calc(85dvh - 4.25rem))";
 			}
 			bounds.current.appendChild(el);

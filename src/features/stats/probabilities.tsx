@@ -16,19 +16,19 @@ import { cn } from "@/lib/utils";
 import { FilterBlock, percent } from "./parts";
 import { ROLES } from "./texts";
 
-/** Turnos que se enseñan en la calculadora. */
+/** Turns shown in the calculator. */
 const TURNS = 10;
 
 /**
- * Cartas vistas en el turno `turno` (0 = mano inicial): yendo primero no se
- * roba en el turno 1. Es el índice de `bySeen` (0 = 7 cartas).
+ * Cards seen on turn `turn` (0 = opening hand): going first there is no draw on turn 1. It is the
+ * index of `bySeen` (0 = 7 cards).
  */
 function turnIndex(turn: number, first: boolean) {
 	if (turn === 0) return 0;
 	return first ? turn - 1 : turn;
 }
 
-/** Probabilidades de robo: tierras en mano, caídas de tierra y una calculadora. */
+/** Draw probabilities: lands in hand, land drops and a calculator. */
 export function ProbabilitiesTab({ s }: { s: DeckStats }) {
 	const { t } = useLang();
 	const p = s.probability;

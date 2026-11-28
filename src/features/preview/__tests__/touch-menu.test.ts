@@ -9,28 +9,28 @@ const base = {
 	toques: 1,
 };
 
-describe("tocarAbreElMenu", () => {
-	it("un toque en la casilla seleccionada abre el menú", () => {
+describe("tapOpensMenu", () => {
+	it("a tap on the selected slot opens the menu", () => {
 		expect(tapOpensMenu(base)).toBe(true);
 	});
 
-	it("el primer toque solo selecciona", () => {
+	it("the first tap only selects", () => {
 		expect(tapOpensMenu({ ...base, estabaSeleccionada: false })).toBe(false);
 	});
 
-	it("con ratón no cambia nada", () => {
+	it("with a mouse nothing changes", () => {
 		expect(tapOpensMenu({ ...base, tactil: false })).toBe(false);
 	});
 
-	it("un hueco abre «Añadir carta», no el menú", () => {
+	it("an empty slot opens “Add card”, not the menu", () => {
 		expect(tapOpensMenu({ ...base, hueco: true })).toBe(false);
 	});
 
-	it("el segundo toque de un doble toque abre el editor, no el menú", () => {
+	it("the second tap of a double tap opens the editor, not the menu", () => {
 		expect(tapOpensMenu({ ...base, toques: 2 })).toBe(false);
 	});
 
-	it("con Ctrl o Mayús es una selección múltiple", () => {
+	it("with Ctrl or Shift it is a multiple selection", () => {
 		expect(tapOpensMenu({ ...base, modificador: true })).toBe(false);
 	});
 });

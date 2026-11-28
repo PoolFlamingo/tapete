@@ -3,6 +3,6 @@ import type { AppError } from "./AppError";
 import type { MensajeAmigo } from "./MensajeAmigo";
 
 /**
- * Lo que devuelve mandar: el mensaje tal como quedó y, si el servidor dijo que no, por qué.
+ * What sending returns: the message as it ended up and, if the server said no, why.
  */
 export type SendResult = { mensaje: MensajeAmigo, error: AppError | null, };

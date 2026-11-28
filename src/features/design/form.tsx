@@ -50,7 +50,7 @@ type DesignUpdater = (f: (d: CardDesign) => CardDesign) => void;
 
 const EXTENSIONS = ["png", "jpg", "jpeg", "webp"];
 
-/** Un área de texto con el aspecto de los `Input` de la casa. */
+/** A text area with the look of the house `Input`s. */
 function TextArea({
 	valor: value,
 	onChange,
@@ -84,7 +84,7 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 	);
 }
 
-/** Cambia los textos de una cara en un idioma. */
+/** Changes the texts of a face in a language. */
 function withTexts(
 	d: CardDesign,
 	face: number,
@@ -99,7 +99,7 @@ function withTexts(
 	return { ...d, faces };
 }
 
-/** Cambia la línea de tipo de una cara en un idioma (la de la carta, no un texto del diseño). */
+/** Changes the type line of a face in a language (the card's one, not a design text). */
 function withTypeLine(
 	d: CardDesign,
 	face: number,
@@ -117,11 +117,10 @@ function withArt(d: CardDesign, face: number, art: ArtRef | undefined): CardDesi
 }
 
 /**
- * Las cartas de dos caras impresas: estilo, marco y ajustes por cara. Las
- * pestañas editan el diseño proyectado de la cara que se elige (`vista`,
- * `cambiarVista`); `porCara` es el selector de cara con su interruptor y
- * `contenido` envuelve lo que no se puede tocar mientras la cara sigue a la
- * carta. Lo usan el formulario de siempre y el del móvil.
+ * Cards with two printed faces: style, frame and tweaks per face. The tabs edit the design
+ * projected from the chosen face (`vista`, `cambiarVista`); `porCara` is the face selector with its
+ * switch and `contenido` wraps what cannot be touched while the face follows the card. Used by the
+ * usual form and the mobile one.
  */
 function perFaces({
 	design,
@@ -148,7 +147,7 @@ function perFaces({
 			resumen={summary}
 		/>
 	);
-	// Una cara que sigue a la carta no se edita aquí: se le dan antes los suyos.
+	// A face that follows the card is not edited here: it is given its own first.
 	const follows = separate && face > 0 && !hasSettings(design, face);
 	const content = (c: React.ReactNode) => (
 		<div className={cn("flex flex-col gap-3", follows && "pointer-events-none opacity-60")}>
@@ -158,8 +157,8 @@ function perFaces({
 	return { vista: view, cambiarVista: changeView, porCara: perFace, contenido: content };
 }
 
-/** El formulario de la derecha, en pestañas. */
-/** En un teléfono las seis no caben a partes iguales: cada una mide lo que su texto. */
+/** The form on the right, in tabs. */
+/** On a phone the six do not fit in equal parts: each one is as wide as its text. */
 const TAB_CLASSES =
 	"[[data-formato=movil]_&]:flex-auto [[data-formato=movil]_&]:px-1 [[data-formato=movil]_&]:leading-tight [[data-formato=movil]_&]:whitespace-normal";
 
@@ -176,12 +175,12 @@ export function Form({
 	design: CardDesign;
 	cambiar: DesignUpdater;
 	cara: number;
-	/** La parte (o cara) que se edita: la misma que elige la vista previa. */
+	/** The part (or face) being edited: the same one the preview selects. */
 	setCara: (c: number) => void;
 	colecciones: Collection[];
 	packs: PackInfo[];
 	resumen: LayoutSummary | null;
-	/** Una colección guardada desde aquí (para tenerla al día). */
+	/** A collection saved from here (to keep it up to date). */
 	onColeccion?: (c: Collection) => void;
 }) {
 	const { t } = useLang();
@@ -203,7 +202,7 @@ export function Form({
 			className="flex h-full min-h-0 flex-col gap-0"
 			data-tutorial="disenar-formulario"
 		>
-			{/* Un teléfono de lado con el teclado: solo quedan unos 120 dp, para el campo. */}
+			{/* A phone in landscape with the keyboard: only about 120 dp are left, for the field. */}
 			<div className="shrink-0 border-b px-2.5 py-2 landscape:[[data-formato=movil][data-teclado]_&]:hidden">
 				<TabsList className="w-full [[data-formato=movil]_&]:h-11">
 					<TabsTrigger className={TAB_CLASSES} value="carta">
@@ -292,9 +291,8 @@ export function Form({
 }
 
 /**
- * Qué parte (o cara) se edita en las cartas de dos: el mismo selector que el
- * de la vista previa, aquí al lado de lo que cambia (en una Secuela, la
- * ilustración de la mitad de abajo se pone con la parte 2).
+ * Which part (or face) is edited on two-part cards: the same selector as the preview's, here next
+ * to what changes (in an Aftermath card, the art of the bottom half is set with part 2).
  */
 function PartSelector({
 	design,
@@ -331,9 +329,9 @@ function PartSelector({
 }
 
 /**
- * Las cartas de dos caras impresas: qué cara se edita y, en las que no son la
- * primera, si lleva su propio estilo, marco, emblema y ajustes (de partida,
- * una copia de los de la carta) o sigue los de la cara 1.
+ * Cards with two printed faces: which face is edited and, on those other than the first, whether it
+ * has its own style, frame, emblem and tweaks (by default, a copy of the card's) or follows those
+ * of face 1.
  */
 function FaceSettings({
 	design,
@@ -367,13 +365,12 @@ function FaceSettings({
 	);
 }
 
-// ── Carta ──────────────────────────────────────────────────────────────────
+// ── Card ───────────────────────────────────────────────────────────────────
 
 /**
- * Un dato de la carta: etiqueta y valor, dentro de la rejilla de `Datos`. La
- * columna de las etiquetas mide lo que la más larga (como mucho la mitad):
- * con un ancho fijo, en otro idioma o con una letra más ancha se montaban
- * sobre el valor.
+ * One piece of card data: label and value, inside the data grid. The label column is as wide as the
+ * longest one (at most half): with a fixed width, in another language or with a wider font they
+ * overlapped the value.
  */
 function InfoRow({ etiqueta: label, children }: { etiqueta: string; children: React.ReactNode }) {
 	return (
@@ -384,7 +381,7 @@ function InfoRow({ etiqueta: label, children }: { etiqueta: string; children: Re
 	);
 }
 
-/** Cómo ha partido el motor el texto: habilidades, capítulos, niveles… */
+/** How the engine has split the text: abilities, chapters, levels… */
 function PartList({ partes: parts }: { partes: LayoutPart[] }) {
 	const { t } = useLang();
 	return (
@@ -414,7 +411,7 @@ function PartList({ partes: parts }: { partes: LayoutPart[] }) {
 	);
 }
 
-/** El estilo del marco y, si lo tiene, su variante. */
+/** The frame style and, if it has one, its variant. */
 function StyleRows({
 	design,
 	cambiar: change,
@@ -563,7 +560,7 @@ function CardTab({
 	);
 }
 
-// ── Textos ─────────────────────────────────────────────────────────────────
+// ── Texts ──────────────────────────────────────────────────────────────────
 
 function TextsTab({
 	design,
@@ -579,8 +576,8 @@ function TextsTab({
 	const texts = design.faces[face]?.texts;
 	const data = design.card.faces[face];
 	if (!texts || !data) return null;
-	// El idioma de diseño del deck y, debajo, el inglés (el original); con el
-	// inglés, el español. Los textos de los demás idiomas se guardan igual.
+	// The deck's design language and, below it, English (the original); with English, Spanish. The
+	// texts of the other languages are kept all the same.
 	const langs: DesignLang[] = designLang === "en" ? ["en", "es"] : [designLang, "en"];
 	const languages = langs.map((lang) => ({ lang, nombre: languageInfo(lang).nativo }));
 	return (
@@ -602,7 +599,7 @@ function TextsTab({
 							<Input
 								value={byLanguage(data.typeLine, lang)}
 								onChange={(e) => change((d) => withTypeLine(d, face, lang, e.target.value))}
-								// Vacío no vale: la línea de tipo vuelve a la original en inglés.
+								// Empty is not allowed: the type line goes back to the original English one.
 								onBlur={(e) => {
 									if (!e.target.value.trim())
 										change((d) => withTypeLine(d, face, lang, data.typeLine.en));
@@ -685,7 +682,7 @@ function TextsTab({
 	);
 }
 
-// ── Arte ───────────────────────────────────────────────────────────────────
+// ── Art ────────────────────────────────────────────────────────────────────
 
 function ArtTab({
 	design,
@@ -724,7 +721,7 @@ function ArtTab({
 		});
 	const paste = () =>
 		attempt(async () => {
-			// El portapapeles lo lee Rust: WebKitGTK no deja usar `navigator.clipboard.read()`.
+			// Rust reads the clipboard: WebKitGTK does not allow `navigator.clipboard.read()`.
 			const a = await call("art_from_clipboard", {});
 			if (!a) toast.info(t("There's no image on the clipboard."));
 			return a;
@@ -755,7 +752,7 @@ function ArtTab({
 					size="sm"
 					variant="outline"
 					onClick={scryfall}
-					// Una ficha que Scryfall no tiene no tiene arte allí.
+					// A token Scryfall does not have has no art there.
 					disabled={busy || !design.card.scryfallId}
 				>
 					<Icon icon="lucide:sparkles" />
@@ -850,7 +847,7 @@ function ArtTab({
 	);
 }
 
-// ── Marco ──────────────────────────────────────────────────────────────────
+// ── Frame ──────────────────────────────────────────────────────────────────
 
 const FACTORY: FrameOptions = {
 	pack: "builtin",
@@ -859,12 +856,12 @@ const FACTORY: FrameOptions = {
 	rulesBox: { kind: "auto" },
 };
 
-/** La opacidad (0–100) de un tinte `#rrggbb[aa]`; sin ella, el 80 % de siempre. */
+/** The opacity (0–100) of an `#rrggbb[aa]` tint; without it, the usual 80 %. */
 function opacityOf(hex: string): number {
 	return hex.length === 9 ? Math.round((Number.parseInt(hex.slice(7, 9), 16) / 255) * 100) : 80;
 }
 
-/** Los dos dígitos del alfa de una opacidad (0–100). */
+/** The two alpha digits of an opacity (0–100). */
 function alphaHex(opacity: number): string {
 	return Math.round((opacity / 100) * 255)
 		.toString(16)
@@ -893,9 +890,9 @@ export function FrameEditor({
 		valor: p.id,
 		etiqueta: p.importado ? p.nombre : t("Tapete (built-in)"),
 	}));
-	// Los originales se ofrecen siempre; si no están, elegirlos los descarga.
+	// The original ones are always offered; if missing, choosing them downloads them.
 	if (!hasOriginal) options.push({ valor: ORIGINAL_ID, etiqueta: t("Original (download)") });
-	// Y los del repositorio de packs (Balatro), igual.
+	// And the ones from the packs repository (Balatro), likewise.
 	const downloadables = useDownloadablePacks();
 	useEffect(() => {
 		if (!downloadables.lista) void downloadables.cargar();
@@ -1104,8 +1101,8 @@ export function FrameEditor({
 }
 
 /**
- * El marco de la carta: el propio o el de su colección. `propio` dice cuál se
- * edita y `marco` es el que se ve.
+ * The card's frame: its own or its collection's. `propio` says which one is edited and `marco` is
+ * the one that shows.
  */
 function frameOf(design: CardDesign, collections: Collection[]) {
 	const col = collections.find((c) => c.id === design.collection);
@@ -1113,8 +1110,8 @@ function frameOf(design: CardDesign, collections: Collection[]) {
 }
 
 /**
- * «Marco propio para esta carta» y, debajo, el editor del marco (apagado
- * mientras se usa el de la colección).
+ * “Own frame for this card” and, below it, the frame editor (disabled while the collection's one is
+ * used).
  */
 function EditableFrame({
 	design,
@@ -1144,7 +1141,7 @@ function EditableFrame({
 						change((d) => ({
 							...d,
 							frame: m,
-							// Un estilo propio que el pack nuevo no tiene: al de serie.
+							// A custom style the new pack does not have: back to the built-in one.
 							estiloPack: ownStylesOf(packs, m.pack).some((e) => e.id === d.estiloPack)
 								? d.estiloPack
 								: undefined,
@@ -1268,7 +1265,7 @@ function FrameTab({
 	);
 }
 
-// ── Ajustes finos ──────────────────────────────────────────────────────────
+// ── Fine tuning ────────────────────────────────────────────────────────────
 
 function SettingsTab({
 	design,
@@ -1287,8 +1284,8 @@ function SettingsTab({
 	const put = (fineTuning: FineTuning | undefined) =>
 		change((d) => ({ ...d, options: { ...d.options, fineTuning } }));
 	const [saving, setSaving] = useState(false);
-	// Los ajustes de esta carta pasan a ser los de su colección (y la carta
-	// deja de llevar los suyos: sigue a la colección).
+	// This card's tweaks become its collection's (and the card stops having its own: it follows the
+	// collection).
 	const moveToCollection = async () => {
 		if (!col || !own) return;
 		setSaving(true);
@@ -1343,7 +1340,7 @@ function SettingsTab({
 	);
 }
 
-// ── Pie ────────────────────────────────────────────────────────────────────
+// ── Footer ─────────────────────────────────────────────────────────────────
 
 function TextField({
 	etiqueta: label,
@@ -1356,8 +1353,8 @@ function TextField({
 	defecto?: string;
 	onChange: (v: string | undefined) => void;
 }) {
-	// Se aplica al escribir (la carta se repinta en tiempo real); vacío es «el
-	// de la colección», que se ve en gris.
+	// Applied while typing (the card is repainted in real time); empty means “the collection's”,
+	// which shows in gray.
 	return (
 		<Row apilarEnMovil etiqueta={label}>
 			<Input

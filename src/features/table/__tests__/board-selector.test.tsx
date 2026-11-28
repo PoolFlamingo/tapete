@@ -54,14 +54,14 @@ const player = (id: number, name: string) => ({
 	equipo: null,
 });
 
-describe("la lista de jugadores de «Un solo tablero»", () => {
+describe("the player list of «One board only»", () => {
 	let root: Root;
 	let stage: HTMLDivElement;
 
 	const paint = () => act(() => root.render(<BoardSelector />));
 	const row = (name: string) => {
 		const b = [...stage.querySelectorAll("button")].find((x) => x.textContent?.includes(name));
-		if (!b) throw new Error(`no está ${name}`);
+		if (!b) throw new Error(`${name} is missing`);
 		return b;
 	};
 	const press = (b: Element) =>
@@ -91,14 +91,14 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 		stage.remove();
 	});
 
-	it("sin flecha en marcha, pulsar a un jugador enseña su tablero", () => {
+	it("with no arrow in progress, clicking a player shows their board", () => {
 		paint();
 		press(row("Bea"));
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
 	});
 
-	it("con una flecha en marcha, pulsar a un jugador lo marca como objetivo", () => {
+	it("with an arrow in progress, clicking a player marks them as the target", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
 		press(row("Bea"));
@@ -112,11 +112,11 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 		expect(useScreen.getState().modo).toBeNull();
 	});
 
-	it("el ojo enseña su tablero sin terminar la flecha", () => {
+	it("the eye shows their board without finishing the arrow", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		paint();
 		const eye = stage.querySelector(`[aria-label="See Bea's board"]`);
-		if (!eye) throw new Error("no está el ojo");
+		if (!eye) throw new Error("the eye is missing");
 		press(eye);
 		expect(viewPlayer).toHaveBeenCalledWith(2);
 		expect(perform).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 		expect(stage.querySelector(`[aria-label="See Ana's board"]`)).toBeNull();
 	});
 
-	it("adjuntar solo admite cartas: pulsar sigue cambiando de tablero", () => {
+	it("attaching only accepts cards: clicking still switches boards", () => {
 		useScreen.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
 		paint();
 		press(row("Bea"));
@@ -132,7 +132,7 @@ describe("la lista de jugadores de «Un solo tablero»", () => {
 		expect(useScreen.getState().modo).not.toBeNull();
 	});
 
-	it("enseña cuántos ataques tiene cada jugador", () => {
+	it("shows how many attacks each player has", () => {
 		useTable.setState({
 			general: {
 				flechas: [

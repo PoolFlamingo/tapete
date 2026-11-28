@@ -4,72 +4,70 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 
 /**
- * Gráfico de barras del sistema de diseño.
+ * The design system's bar chart.
  *
- * ## Por qué no es Recharts
+ * ## Why it is not Recharts
  *
- * El lenguaje visual es el de los gráficos de shadcn/ui —rejilla horizontal
- * tenue, barras del acento del tema con la punta redondeada, eje de fechas
- * espaciado, tooltip en tarjeta—, pero **sin la dependencia**. Recharts pesa
- * cerca de medio mega y trae un motor de escalas, ejes y animaciones que aquí
- * no se usa: esto es una serie única, sin escalas logarítmicas, sin ejes
- * dobles ni zoom. La alternativa costaba un `npm install` en un proyecto que
- * ya se rompió una vez por instalar (ver CLAUDE.md) y sumaba superficie a una
- * aplicación cuyo argumento es que los datos no salen del ordenador.
+ * The visual language is that of the shadcn/ui charts —faint horizontal grid, bars in the
+ * theme's accent with a rounded tip, spaced date axis, tooltip in a card—, but **without the
+ * dependency**. Recharts weighs close to half a megabyte and brings an engine of scales,
+ * axes and animations that is not used here: this is a single series, with no logarithmic
+ * scales, no dual axes and no zoom. The alternative cost an `npm install` in a project that
+ * already broke once from installing (see CLAUDE.md) and added surface to an application
+ * whose selling point is that data does not leave the computer.
  *
- * Si algún día hacen falta líneas, áreas o series apiladas, la conversación
- * es otra y entonces sí toca traer la librería.
+ * If lines, areas or stacked series are ever needed, that is a different conversation and
+ * then it is time to bring in the library.
  *
- * ## Decisiones que en un gráfico de datos no son de gusto
+ * ## Decisions that in a data chart are not a matter of taste
  *
- * - **Las barras salen de cero.** Nada de escalas recortadas que conviertan
- *   una diferencia mínima en un desastre visual.
- * - **El techo de la escala se redondea a una cifra legible** (1, 2 o 5 por
- *   la potencia de diez que toque). Una rejilla en 0,0983 no dice nada; una
- *   en 0,10 permite estimar cualquier barra de un vistazo.
- * - 🛑 **Un cero se dibuja como cero**: hueco vacío sobre la línea base, sin
- *   mínimos «para que se vea algo». Un dibujo no puede afirmar un valor que
- *   no existió.
- * - **Las etiquetas del eje se saltan** las que no caben en vez de encogerse
- *   o girarse: un eje ilegible es peor que un eje con menos marcas.
+ * - **Bars start at zero.** No clipped scales turning a minimal difference into a visual
+ *   disaster.
+ * - **The top of the scale is rounded to a readable figure** (1, 2 or 5 times the relevant
+ *   power of ten). A grid line at 0.0983 says nothing; one at 0.10 lets you estimate any
+ *   bar at a glance.
+ * - 🛑 **A zero is drawn as zero**: an empty gap above the baseline, with no minimums “so
+ *   that something shows”. A drawing cannot assert a value that never existed.
+ * - **Axis labels that do not fit are skipped** instead of shrinking or rotating them: an
+ *   unreadable axis is worse than an axis with fewer marks.
  */
 
 export interface BarDatum {
-	/** Identificador estable del tramo. */
+	/** Stable identifier of the bucket. */
 	clave: string;
-	/** Lo que va bajo el eje. Puede omitirse en los tramos intermedios. */
+	/** What goes below the axis. Can be omitted on intermediate buckets. */
 	etiqueta: string;
 	valor: number;
-	/** Lo que se enseña al pasar el ratón. Si falta, se enseña la etiqueta. */
+	/** What is shown on mouse hover. If missing, the label is shown. */
 	detalle?: ReactNode;
 }
 
 /**
- * Ancho máximo de una barra.
+ * Maximum width of a bar.
  *
- * 🛑 Sin tope, la barra ocupa **todo su hueco**, y el hueco depende de cuántos
- * tramos haya: con 30 días salían finas, pero con 12 meses el mismo gráfico
- * las dibujaba de cien píxeles y parecía otra cosa (Claudio, 11/08/2026). El
- * grosor de una barra no significa nada —lo que significa es su altura—, así
- * que no puede cambiar según el periodo elegido. Con tope, la barra se centra
- * en su hueco y el gráfico se ve igual de fino en día, semana y mes.
+ * 🛑 Without a cap, the bar takes up **its whole slot**, and the slot depends on how many
+ * buckets there are: with 30 days they came out thin, but with 12 months the same chart drew
+ * them a hundred pixels wide and it looked like something else (Claudio, 2026-08-11). A
+ * bar's thickness means nothing —what means something is its height—, so it cannot change
+ * with the chosen period. With a cap, the bar is centred in its slot and the chart looks
+ * equally thin by day, week and month.
  */
 const MAX_BAR_WIDTH = "max-w-6";
 
-/** A cuántas etiquetas como mucho se aspira en el eje de abajo. */
+/** The most labels the bottom axis aims for. */
 const MAX_LABELS = 12;
 
 export function BarChart({
 	datos: data,
 	alto: height = "h-56",
-	/** Cuántas divisiones tiene la rejilla, sin contar la línea base. */
+	/** How many divisions the grid has, not counting the baseline. */
 	divisiones: requestedDivisions = 4,
-	/** Cómo se escribe un valor del eje vertical. */
+	/** How a vertical axis value is written. */
 	formatearValor: formatValue = (v: number) => v.toFixed(2),
-	/** Destaca el último tramo: en una serie temporal es «ahora». */
+	/** Highlights the last bucket: in a time series it is “now”. */
 	destacarUltimo: highlightLast = true,
-	/** Al pulsar un tramo: lo que lo forma (el panel económico, Fase 4). Sin
-	 *  esto, las barras solo se consultan con el ratón. */
+	/** On pressing a bucket: what makes it up (the finance panel, Phase 4). Without this,
+	 *  bars can only be inspected with the mouse. */
 	onPulsar: onPress,
 	enteros: wholeScale,
 	className,
@@ -80,25 +78,25 @@ export function BarChart({
 	formatearValor?: (v: number) => string;
 	destacarUltimo?: boolean;
 	onPulsar?: (key: string) => void;
-	/** Que las divisiones caigan en números enteros, con el valor multiplicado
-	 *  por esto (1 para recuentos, 100 para probabilidades en %). */
+	/** Make the divisions fall on whole numbers, with the value multiplied by this (1 for
+	 *  counts, 100 for probabilities in %). */
 	enteros?: number;
 	className?: string;
 }) {
 	const ceiling = useMemo(() => niceCeiling(Math.max(0, ...data.map((d) => d.valor))), [data]);
 	const divisions = wholeScale ? wholeDivisions(ceiling * wholeScale) : requestedDivisions;
 
-	// Una etiqueta de cada N, contando DESDE EL FINAL para que la última —la
-	// que más se mira— tenga siempre la suya. Con doce tramos o menos se
-	// etiquetan todos; con treinta días salen diez marcas.
+	// One label out of every N, counting FROM THE END so that the last one —the most looked
+	// at— always has its own. With twelve buckets or fewer they are all labelled; with thirty
+	// days you get ten marks.
 	const labelStep = Math.max(1, Math.ceil(data.length / MAX_LABELS));
 
 	if (data.length === 0) return null;
 
 	return (
 		<div className={cn("flex w-full gap-2", className)}>
-			{/* Eje vertical. Va fuera del área de barras para que la rejilla y las
-          barras compartan exactamente el mismo alto y nada se descuadre. */}
+			{/* Vertical axis. It goes outside the bar area so that the grid and the
+			          bars share exactly the same height and nothing gets misaligned. */}
 			<div
 				className={cn(
 					"flex w-12 shrink-0 flex-col justify-between text-right text-[9px] tabular-nums text-muted-foreground/70",
@@ -114,9 +112,9 @@ export function BarChart({
 
 			<div className="min-w-0 flex-1">
 				<div className={cn("relative", height)}>
-					{/* Rejilla: tenue, solo para poder estimar una altura. La línea de
-              abajo es la base y va un punto más marcada, porque es el cero y
-              el cero no es una división más. */}
+					{/* Grid: faint, only so a height can be estimated. The bottom line is
+					              the base and is marked a notch stronger, because it is zero and
+					              zero is not just another division. */}
 					{Array.from({ length: divisions + 1 }, (_, i) => (
 						<div
 							key={i}
@@ -135,9 +133,9 @@ export function BarChart({
 							return (
 								<Tooltip key={d.clave}>
 									<TooltipTrigger asChild>
-										{/* El botón ocupa TODA la altura aunque la barra sea de
-                        cero: así el ratón encuentra el tramo y se puede
-                        consultar igual que los demás. */}
+										{/* The button takes up the FULL height even if the bar is zero:
+										                        that way the mouse finds the bucket and it can be
+										                        inspected like the others. */}
 										<button
 											type="button"
 											className={cn(
@@ -166,13 +164,12 @@ export function BarChart({
 					</div>
 				</div>
 
-				{/* Eje de abajo.
-            🛑 Cada etiqueta va POSICIONADA sobre el centro de su hueco, no
-            metida dentro de él. La primera versión le daba a cada una una celda
-            del ancho de su barra y, con treinta días, «14 ago» no cabía en
-            cuarenta píxeles: el eje salía «14…», «18…», ilegible. Como solo se
-            pinta una de cada N, la etiqueta puede volar por encima de los
-            huecos vacíos de al lado sin pisar a nadie. */}
+				{/* Bottom axis.
+				            🛑 Each label is POSITIONED over the centre of its slot, not placed inside
+				            it. The first version gave each one a cell as wide as its bar and, with
+				            thirty days, “14 Aug” did not fit in forty pixels: the axis came out “14…”,
+				            “18…”, unreadable. Since only one in every N is painted, the label can
+				            spill over the empty slots next to it without stepping on anyone. */}
 				<div className="relative mt-1.5 h-3">
 					{data.map((d, i) =>
 						(data.length - 1 - i) % labelStep === 0 ? (
@@ -192,8 +189,8 @@ export function BarChart({
 }
 
 /**
- * Cuántas divisiones para que cada una sea un número entero (techo 50 → 5
- * divisiones de 10, no 4 de 12,5).
+ * How many divisions so that each one is a whole number (ceiling 50 → 5 divisions of 10,
+ * not 4 of 12.5).
  */
 export function wholeDivisions(ceiling: number): number {
 	const t = Math.round(ceiling * 1e6) / 1e6;
@@ -201,12 +198,11 @@ export function wholeDivisions(ceiling: number): number {
 }
 
 /**
- * El techo de la escala, redondeado hacia arriba a 1, 2 o 5 por su potencia
- * de diez.
+ * The top of the scale, rounded up to 1, 2 or 5 times its power of ten.
  *
- * Es lo que hace que la rejilla se pueda leer: con un máximo de 0,0983 las
- * divisiones caen en 0,0246 y no significan nada; redondeado a 0,10 caen en
- * 0,025 y cualquiera estima una barra sin pensarlo.
+ * It is what makes the grid readable: with a maximum of 0.0983 the divisions fall at 0.0246
+ * and mean nothing; rounded to 0.10 they fall at 0.025 and anyone estimates a bar without
+ * thinking.
  */
 export function niceCeiling(maximum: number): number {
 	if (!Number.isFinite(maximum) || maximum <= 0) return 1;

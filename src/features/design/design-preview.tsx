@@ -23,24 +23,23 @@ import { CARD_CONTROLS } from "./height";
 import { Issues } from "./issues";
 import { LiveArt } from "./live-art";
 
-/** Cada cuánto se pasa al diseño el encuadre mientras se arrastra. */
+/** How often the framing is passed on to the design while dragging. */
 const PUSH_MS = 100;
-/** Tras el último giro de rueda, cuándo se da por acabado. */
+/** After the last wheel turn, when it is considered finished. */
 const WHEEL_END_MS = 200;
-/** El hueco de la ilustración (fracciones de la carta) si aún no hay capa. */
+/** The art slot (fractions of the card) if there is no layer yet. */
 const TYPICAL_HOLE = [0.08, 0.12, 0.84, 0.45] as const;
-/** Tras el último cambio de la carta, cuándo se pide la capa por adelantado
- *  (para que el primer arrastre ya vaya en directo). */
+/** After the last change to the card, when the layer is requested ahead of time (so that the
+ *  first drag is already live). */
 const LAYER_LEAD_MS = 500;
 
 /**
- * La carta tal como saldrá, pintada por Rust (el mismo motor que el PDF).
- * Arrastrar sobre ella mueve la ilustración; la rueda la acerca o aleja. Con
- * el dedo, uno la mueve y dos (pellizco) la acercan o alejan (`gestos.ts`).
+ * The card as it will come out, painted by Rust (the same engine as the PDF). Dragging on it moves
+ * the art; the wheel zooms in or out. With a finger, one moves it and two (pinch) zoom in or out
+ * (`gestures.ts`).
  *
- * Mientras solo cambia el encuadre, la ilustración se mueve en la pantalla
- * (`ArteEnVivo`, por debajo de la carta sin ilustración) y Rust no pinta
- * nada hasta que se para; entonces entra la carta exacta.
+ * While only the framing changes, the art moves on screen (`LiveArt`, below the card without art)
+ * and Rust paints nothing until it stops; then the exact card comes in.
  */
 export function DesignPreview({
 	design,
@@ -60,35 +59,35 @@ export function DesignPreview({
 }: {
 	design: CardDesign | null;
 	huella: string | null;
-	/** `huella` es la del diseño de ahora. */
+	/** `huella` is that of the current design. */
 	alDia: boolean;
-	/** Cambia con colecciones, letras o packs: la capa ya no vale. */
+	/** Changes with collections, fonts or packs: the layer is no longer valid. */
 	recursos: unknown;
 	avisos: DesignWarning[];
 	lang: DesignLang;
 	setLang: (l: DesignLang) => void;
 	cara: number;
 	setCara: (c: number) => void;
-	/** La cara del diseño cuya ilustración enseña la parte elegida: ella misma
-	 *  o, en la segunda parte de una aventura o una flip, la primera. */
+	/** The face of the design whose art the chosen part shows: itself or, on the second part of an
+	 *  adventure or a flip card, the first one. */
 	caraArte: number;
 	onEncuadre: (framing: ArtFraming) => void;
 	cargando: boolean;
-	/** 2 en las de doble cara; en las partidas, aventuras… las caras son
-	 *  partes de una sola cara impresa. */
+	/** 2 on double-faced ones; on split cards, adventures… the faces are parts of a single printed
+	 *  face. */
 	carasImpresas: number;
-	/** El móvil: sin filas arriba ni abajo; lo suyo flota a los lados de la carta. */
+	/** Mobile: no rows above or below; its controls float on the sides of the card. */
 	compacta?: boolean;
 }) {
 	const { t } = useLang();
 	const { tactil: isTouch } = useFormFactor();
 	const [showSafeArea, setShowSafeArea] = useState(false);
 	const frame = useRef<HTMLDivElement>(null);
-	// Los punteros que tocan la carta: uno arrastra, dos arrastran y pellizcan.
+	// The pointers touching the card: one drags, two drag and pinch.
 	const [gestures] = useState(createGestures);
 	const [width, setWidth] = useState<ThumbnailWidth>(745);
 
-	// La resolución de la vista según el tamaño en pantalla.
+	// The resolution of the preview according to its size on screen.
 	useEffect(() => {
 		const m = frame.current;
 		if (!m) return;
@@ -100,7 +99,7 @@ export function DesignPreview({
 		return () => ro.disconnect();
 	}, []);
 
-	// ── Capa para mover la ilustración en la pantalla.
+	// ── Layer for moving the art on screen.
 	const art = design?.faces[artFace]?.art ?? null;
 	const hasArt = !!art;
 	const key = useMemo(
@@ -112,7 +111,7 @@ export function DesignPreview({
 	);
 	const requested = useRef<string | null>(null);
 	useEffect(() => {
-		// Otras colecciones, letras o packs: la que hay ya no vale.
+		// Different collections, fonts or packs: the current one is no longer valid.
 		setLayer(null);
 		requested.current = null;
 	}, [resources]);
@@ -131,15 +130,15 @@ export function DesignPreview({
 			});
 	}, [design, key, hasArt, artFace, lang, width]);
 	const layerValid = !!layer && layer.clave === key && layer.cara === artFace;
-	// Por adelantado, cuando la carta se queda quieta: si no, los primeros
-	// pasos del primer arrastre esperaban a la carta entera.
+	// Ahead of time, when the card stays still: otherwise the first steps of the first drag waited
+	// for the whole card.
 	useEffect(() => {
 		const id = setTimeout(requestLayer, LAYER_LEAD_MS);
 		return () => clearTimeout(id);
 	}, [requestLayer]);
 
-	// El encuadre mientras se arrastra o se gira la rueda: aquí, al momento;
-	// al diseño, cada `EMPUJE_MS` y al acabar.
+	// The framing while dragging or turning the wheel: here, at once; to the design, every `PUSH_MS`
+	// and when done.
 	const [live, setLive] = useState<ArtFraming | null>(null);
 	const liveRef = useRef<ArtFraming | null>(null);
 	const pendingPush = useRef<{ t: ReturnType<typeof setTimeout> | null; f: ArtFraming | null }>({
@@ -150,9 +149,8 @@ export function DesignPreview({
 	const moveIt = (c: FramingChange) => {
 		const base = liveRef.current ?? art?.framing;
 		if (!base || !art) return;
-		// El hueco de la última capa (cambia poco aunque cambien los textos)
-		// y, si la pieza va girada, el arrastre visto desde ella; sin capa
-		// todavía, uno típico.
+		// The slot of the last layer (it changes little even if the texts change) and, if the piece is
+		// rotated, the drag as seen from it; without a layer yet, a typical one.
 		const angle = layerValid ? (layer?.giro ?? 0) : 0;
 		const hole = unrotatedHole(layerValid && layer ? layer.arte : TYPICAL_HOLE, angle);
 		const f = moveFraming(base, dragOnPiece(c, angle), {
@@ -191,14 +189,14 @@ export function DesignPreview({
 		},
 		[],
 	);
-	// Si cambia el encuadre (los deslizadores del formulario), se pide la capa.
+	// If the framing changes (the form sliders), the layer is requested.
 	const framingKey = art ? JSON.stringify(art.framing) : null;
 	useEffect(() => {
 		if (framingKey) requestLayer();
 	}, [framingKey]);
 
-	// Mientras cambia seguido (escribir, mover un deslizador) se pide más
-	// pequeña para que siga al ratón; al parar, la buena.
+	// While it keeps changing (typing, moving a slider) it is requested smaller so that it follows
+	// the mouse; on stopping, the good one.
 	const burst = useBurst(fingerprint);
 	const url = fingerprint
 		? designUrl(fingerprint, burst ? (Math.min(width, 488) as ThumbnailWidth) : width)
@@ -206,16 +204,16 @@ export function DesignPreview({
 	const exact = fingerprint && upToDate ? designUrl(fingerprint, width) : null;
 	const [layerReady, setLayerReady] = useState(false);
 	const isLive = layerValid && layerReady && !!art;
-	// Con la ilustración moviéndose en la pantalla, Rust no pinta los pasos
-	// intermedios: solo la buena al parar.
+	// With the art moving on screen, Rust does not paint the intermediate steps: only the good one on
+	// stopping.
 	const frozen = useRef<string | null>(null);
 	if (!(isLive && (burst || live !== null))) frozen.current = url;
 	const { mostrada: shown, cargando: painting } = useLiveImage(frozen.current);
 	const compose = isLive && (live !== null || shown !== exact);
 
-	// Lo que han movido los dedos desde el último fotograma, a la carta. Se
-	// cuenta una vez por fotograma, no a cada `pointermove`: con dos dedos llega
-	// uno por dedo (ver `gestos.tomar`).
+	// How far the fingers have moved since the last frame, applied to the card. It is counted once
+	// per frame, not on every `pointermove`: with two fingers one arrives per finger (see
+	// `gestures.tomar`).
 	const frameRequest = useRef<number | null>(null);
 	const applyGestures = () => {
 		if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
@@ -235,8 +233,8 @@ export function DesignPreview({
 	);
 	const onDown = (e: React.PointerEvent) => {
 		if (!hasArt || (e.pointerType === "mouse" && e.button !== 0)) return;
-		// Sin «entrar» con el dedo, la capa se pide al tocar: antes de que
-		// empiece el arrastre (los primeros pasos ya van en directo).
+		// Without a finger “entering”, the layer is requested on touch: before the drag starts (the
+		// first steps are already live).
 		requestLayer();
 		e.currentTarget.setPointerCapture(e.pointerId);
 		applyGestures();
@@ -306,7 +304,7 @@ export function DesignPreview({
 			>
 				{compact && (
 					<>
-						{/* Lo que en escritorio va en las filas de encima y de debajo de la carta. */}
+						{/* What on desktop goes in the rows above and below the card. */}
 						<div className="absolute top-1 left-1 z-10 flex flex-col gap-1">
 							<LanguagePicker
 								valor={lang}
@@ -349,8 +347,8 @@ export function DesignPreview({
 						"relative aspect-[63/88] h-full max-h-full max-w-full touch-none select-none",
 						hasArt && "cursor-grab active:cursor-grabbing",
 					)}
-					// táctil: sin «entrar» con el dedo, la capa se pide en `alBajar` (el toque que
-					// empieza el arrastre) y, por adelantado, al quedarse quieta la carta.
+					// touch: without a finger “entering”, the layer is requested in `onDown` (the touch that
+					// starts the drag) and, ahead of time, when the card stays still.
 					onPointerEnter={requestLayer}
 					onPointerDown={onDown}
 					onPointerMove={onMove}
@@ -409,7 +407,7 @@ export function DesignPreview({
 						</WithTooltip>
 					)}
 				</div>
-				{/* Fuera de la carta: dentro, el toque empezaría un arrastre. */}
+				{/* Outside the card: inside it, the touch would start a drag. */}
 				{hasArt && shown && isTouch && (
 					<TouchHelp className="absolute right-2 bottom-2 [[data-tactil]_&]:size-10 bg-background/80">
 						{t(

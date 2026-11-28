@@ -11,14 +11,14 @@ import { useTable } from "@/stores/table-store";
 import { useUi } from "@/stores/ui-store";
 import { useUpdate } from "@/stores/update-store";
 
-/** La primera búsqueda espera a que la app haya arrancado del todo. */
+/** The first check waits until the app has fully started. */
 const FIRST_CHECK_MS = 8_000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /**
- * Si está encendido en Ajustes (lo está de fábrica): busca una versión nueva
- * al arrancar y cada 6 horas y la baja sin molestar (los avisos, en
- * `useAvisosActualizacion`). Sin red o sin release no dice nada.
+ * If it is on in Settings (it is by default): checks for a new version at startup and every 6 hours
+ * and downloads it without bothering (the notices, in `useUpdateNotices`). Without network or
+ * without a release it says nothing.
  */
 export function useAutoUpdate() {
 	const lang = useLang();
@@ -34,7 +34,7 @@ export function useAutoUpdate() {
 			if (!(await a.iniciar()) || !alive) return;
 			const info = await a.buscar();
 			if (!info || !alive) return;
-			// Los avisos los pone `useAvisosActualizacion`.
+			// The notices are put up by `useUpdateNotices`.
 			await useUpdate.getState().bajar();
 		};
 		const firstId = setTimeout(checkUpdates, FIRST_CHECK_MS);
@@ -48,9 +48,9 @@ export function useAutoUpdate() {
 }
 
 /**
- * Los avisos de la actualización, se baje sola o desde Ajustes: uno mientras
- * se descarga (con el porcentaje) que pasa a «lista, reiniciar» al terminar,
- * y otro si la descarga falla. Va montado una vez en `App`.
+ * The update notices, whether it downloads on its own or from Settings: one while downloading (with
+ * the percentage) that turns into “ready, restart” when done, and another if the download fails.
+ * Mounted once in `App`.
  */
 export function useUpdateNotices() {
 	const lang = useLang();
@@ -85,7 +85,7 @@ export function useUpdateNotices() {
 			}
 		});
 	}, []);
-	// Pedida la instalación con la mesa abierta: al salir de ella, se hace.
+	// Installation requested with the table open: it is done on leaving it.
 	useEffect(
 		() =>
 			useTable.subscribe((s, before) => {
@@ -125,7 +125,7 @@ function notify(
 	});
 }
 
-/** En la barra superior, mientras haya una versión bajada sin instalar. */
+/** In the top bar, while there is a downloaded version not yet installed. */
 export function UpdateButton() {
 	const { t, mensaje: message } = useLang();
 	const step = useUpdate((s) => s.paso);
@@ -170,8 +170,8 @@ export function UpdateButton() {
 }
 
 /**
- * El puntito sobre el botón de Ajustes: ámbar y latiendo mientras se baja una
- * versión nueva; del color de la app cuando está lista para instalarse.
+ * The little dot on the Settings button: amber and pulsing while a new version downloads; the app
+ * color when it is ready to install.
  */
 export function UpdateDot() {
 	const step = useUpdate((s) => s.paso);
@@ -187,7 +187,7 @@ export function UpdateDot() {
 	);
 }
 
-/** Lo que dice el botón de Ajustes mientras hay una actualización en marcha. */
+/** What the Settings button says while an update is in progress. */
 export function useSettingsNotice(): string | null {
 	const { t } = useLang();
 	const step = useUpdate((s) => s.paso);

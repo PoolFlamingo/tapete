@@ -10,11 +10,11 @@ import type { TeamId } from "./TeamId";
 
 export type PlayerView = { id: PlayerId, nombre: string, color: string, equipo: TeamId | null, vida: number, veneno: number, contadores: { [key in string]: number }, danoComandante: { [key in CardId]: number }, lanzamientos: { [key in CardId]: number }, sinCosteExtra: Array<CardId>, tapete: ImageRef | null, mulligans: number, eliminado: Elimination | null, 
 /**
- * Ha llegado a un límite (vida, veneno, comandante) y no ha sido
- * eliminado: la mesa lo avisa y la persona lo confirma (G8).
+ * Has reached a limit (life, poison, commander) and has not been eliminated: the table
+ * warns and the person confirms it (G8).
  */
 fueraDeJuego: Cause | null, manoRevelada: boolean, deArribaRevelada: boolean, senal: Signal | null, 
 /**
- * Las fichas de su deck (solo las del que mira).
+ * The tokens of their deck (only the viewer's).
  */
 fichas: Array<CardOrigin>, dorso: ImageRef, };

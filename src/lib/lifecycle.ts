@@ -3,20 +3,20 @@ import { saveNow } from "@/stores/deck-store";
 import { useEditing } from "@/stores/editing-store";
 
 /**
- * **Irse a segundo plano en Android no avisa antes de que el sistema congele o
- * mate la app**, y en móvil no hay «cerrar» ni pregunta. Así que al irse se
- * guarda ya todo lo que se tenga en pantalla: el deck y la carta que se está
- * diseñando. Rust guarda la partida (`src-tauri/src/ciclo.rs`).
+ * **Going to the background on Android gives no warning before the system freezes or kills
+ * the app**, and on a phone there is no “close” nor a question. So on leaving, everything on
+ * screen is saved right away: the deck and the card being designed. Rust saves the game
+ * (`src-tauri/src/lifecycle.rs`).
  *
- * Se entera por `visibilitychange` (lo primero que llega, antes de que el JS
- * pueda quedarse parado) y, por si acaso, por el evento `ciclo://pausa` que
- * manda Rust al recibir `WindowEvent::Suspended`.
+ * It finds out through `visibilitychange` (the first thing to arrive, before JS can be left
+ * stopped) and, just in case, through the `ciclo://pausa` event Rust sends on receiving
+ * `WindowEvent::Suspended`.
  */
 export async function saveAll(): Promise<void> {
 	await Promise.allSettled([saveNow(), useEditing.getState().pendiente?.guardar()]);
 }
 
-/** Engancha el guardado al irse. Devuelve cómo soltarlo. */
+/** Hooks saving on leaving. Returns how to unhook it. */
 export function hookLifecycle(): () => void {
 	const onChange = () => {
 		if (document.visibilityState === "hidden") void saveAll();

@@ -1,8 +1,7 @@
 /**
- * La zona que se marca al recortar la ilustración de una carta, con el dedo:
- * se agarra una esquina para cambiarla de tamaño, el interior para moverla o
- * el exterior para marcar otra desde cero. Todo en fracciones de la carta
- * (0–1); los radios, en px, porque un dedo agarra más ancho que un ratón.
+ * The zone marked when cropping a card's art, with a finger: you grab a corner to resize it, the
+ * inside to move it, or the outside to mark another from scratch. All in card fractions (0–1); the
+ * radii, in px, because a finger grabs wider than a mouse.
  */
 export type Rect = { x: number; y: number; w: number; h: number };
 export type ScreenPoint = { x: number; y: number };
@@ -14,7 +13,7 @@ const OPPOSITE: Record<Corner, Corner> = { nw: "se", ne: "sw", sw: "ne", se: "nw
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Las esquinas de una zona. */
+/** The corners of a zone. */
 export function cornerOf(z: Rect, which: Corner): ScreenPoint {
 	return {
 		x: which === "nw" || which === "sw" ? z.x : z.x + z.w,
@@ -23,9 +22,8 @@ export function cornerOf(z: Rect, which: Corner): ScreenPoint {
 }
 
 /**
- * Qué agarra un toque en `p`: la esquina más cercana si cae a menos de
- * `radio` px, si no el interior de la zona (mover) o el exterior (otra nueva).
- * `marco` es el tamaño de la carta en px.
+ * What a touch at `p` grabs: the closest corner if it falls within `radius` px, otherwise the
+ * inside of the zone (move) or the outside (a new one). `frame` is the card size in px.
  */
 export function gripAt(
 	zone: Rect,
@@ -56,9 +54,9 @@ const between = (a: ScreenPoint, b: ScreenPoint): Rect => ({
 });
 
 /**
- * La zona tras arrastrar desde `inicio` hasta `p`, partiendo de `base` (la que
- * había al tocar). Mover la deja dentro de la carta sin cambiarle el tamaño;
- * cambiar una esquina fija la contraria (y se puede pasar al otro lado).
+ * The zone after dragging from `start` to `p`, starting from `base` (the one there was on touch).
+ * Moving keeps it inside the card without changing its size; changing a corner fixes the opposite
+ * one (and it can cross to the other side).
  */
 export function dragRect(grip: Grip, base: Rect, start: ScreenPoint, p: ScreenPoint): Rect {
 	if (grip === "nuevo") return between({ x: clamp01(start.x), y: clamp01(start.y) }, p);

@@ -2,14 +2,14 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Cómo va el enlace de un jugador con el anfitrión.
+ * How a player's link with the host is going.
  */
 export type PlayerLink = { jugador: PlayerId, 
 /**
- * Ida y vuelta, en milisegundos (0 en el propio anfitrión).
+ * Round trip, in milliseconds (0 on the host itself).
  */
 rttMs: number, 
 /**
- * Camino directo (`true`) o por el relé (`false`).
+ * Direct path (`true`) or through the relay (`false`).
  */
 directo: boolean, };

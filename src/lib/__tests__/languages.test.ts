@@ -8,18 +8,18 @@ import {
 	SCRYFALL_LANGUAGES,
 } from "@/lib/languages";
 
-describe("tabla de idiomas", () => {
-	it("tiene los 15, sin repetir, en el orden de LANGS", () => {
+describe("language table", () => {
+	it("has all 15, without repeats, in the order of LANGS", () => {
 		expect(LANGUAGES).toHaveLength(15);
 		expect(new Set(LANGUAGES.map((i) => i.codigo)).size).toBe(15);
 		expect(LANGUAGES.map((i) => i.codigo)).toEqual([...LANGS]);
 	});
 
-	it("cada locale es un BCP-47 canónico", () => {
+	it("each locale is a canonical BCP-47", () => {
 		for (const i of LANGUAGES) expect(Intl.getCanonicalLocales(i.locale)).toEqual([i.locale]);
 	});
 
-	it("los de Scryfall son los 11 con cartas impresas", () => {
+	it("the Scryfall ones are the 11 with printed cards", () => {
 		expect(SCRYFALL_LANGUAGES.map((i) => i.codigo)).toEqual([
 			"en",
 			"es",
@@ -36,7 +36,7 @@ describe("tabla de idiomas", () => {
 		expect(LANGUAGES.filter((i) => i.impresas)).toHaveLength(11);
 	});
 
-	it("reconoce los códigos y cae al inglés con uno desconocido", () => {
+	it("recognises the codes and falls back to English with an unknown one", () => {
 		expect(isLang("zhs")).toBe(true);
 		expect(isLang("ph")).toBe(false);
 		expect(isLang(3)).toBe(false);

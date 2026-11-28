@@ -2,16 +2,15 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Los tipos en los que se escribe texto corrido: ahí sí se corrige. */
+/** The types in which running text is typed: there spelling is corrected. */
 const TEXT_INPUT_TYPES = new Set([undefined, "text", "search"]);
 
 /**
- * Con corrector ortográfico por defecto en los campos de texto (Pablo,
- * 08/10/2026; en Linux lo enciende `ventana.rs`, `corrector_de_linux`). No en
- * los que no son texto (clave, correo, URL, número, fecha…) ni en los de
- * letra monoespaciada, que en JUDLEX son siempre códigos (claves, hashes,
- * rutas). Un campo de códigos sin `font-mono` (un NIF, una referencia) lo apaga
- * con `spellCheck={false}`.
+ * Spell checking on by default in text fields (Pablo, 2026-10-08; on Linux it is turned on
+ * by `ventana.rs`, `corrector_de_linux`). Not on those that are not text (password, email,
+ * URL, number, date…) nor on monospaced ones, which in JUDLEX are always codes (keys,
+ * hashes, paths). A code field without `font-mono` (a tax ID, a reference) turns it off with
+ * `spellCheck={false}`.
  */
 function Input({ className, type, spellCheck, ...props }: React.ComponentProps<"input">) {
 	const autoCorrect =

@@ -13,19 +13,19 @@ const { useScreen } = await import("../screen");
 const t = (s: string) => s;
 const card = (id: number) => ({ id: id as CardId, controlador: 1 }) as unknown as CardView;
 
-describe("elegir objetivo", () => {
+describe("choosing a target", () => {
 	beforeEach(() => {
 		perform.mockClear();
 		useScreen.getState().setModo(null);
 	});
 
-	it("sin modo no hace nada y la carta se pulsa como siempre", () => {
+	it("without a mode it does nothing and the card is clicked as usual", () => {
 		expect(chooseCard(card(5), t)).toBe(false);
 		expect(choosePlayer(1, t)).toBe(false);
 		expect(perform).not.toHaveBeenCalled();
 	});
 
-	it("una flecha puede acabar en un jugador (pulsar su mesa) y termina el modo", () => {
+	it("an arrow can end on a player (click their table) and finishes the mode", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "ataque" });
 		expect(choosePlayer(1, t)).toBe(true);
 		expect(perform).toHaveBeenCalledWith({
@@ -37,13 +37,13 @@ describe("elegir objetivo", () => {
 		expect(useScreen.getState().modo).toBeNull();
 	});
 
-	it("adjuntar solo admite cartas: pulsar un jugador no cambia nada", () => {
+	it("attaching only accepts cards: clicking a player changes nothing", () => {
 		useScreen.getState().setModo({ tipo: "adjuntar", carta: 3 as CardId });
 		expect(choosePlayer(1, t)).toBe(false);
 		expect(useScreen.getState().modo).not.toBeNull();
 	});
 
-	it("una flecha a una carta de otra mesa la apunta y termina el modo", () => {
+	it("an arrow to a card on another table targets it and finishes the mode", () => {
 		useScreen.getState().setModo({ tipo: "flecha", de: 3 as CardId, flecha: "objetivo" });
 		expect(chooseCard(card(9), t)).toBe(true);
 		expect(perform).toHaveBeenCalledWith({
@@ -54,7 +54,7 @@ describe("elegir objetivo", () => {
 		});
 	});
 
-	it("en conjunto, cada elegida pone su flecha al mismo objetivo (menos el propio objetivo)", async () => {
+	it("together, each chosen one puts its arrow to the same target (except the target itself)", async () => {
 		perform.mockResolvedValue(true);
 		useScreen.getState().setModo({
 			tipo: "flecha",
@@ -73,7 +73,7 @@ describe("elegir objetivo", () => {
 		});
 	});
 
-	it("en conjunto, si el motor rechaza una flecha no se mandan las demás", async () => {
+	it("together, if the engine rejects an arrow the others are not sent", async () => {
 		perform.mockResolvedValue(false);
 		useScreen.getState().setModo({
 			tipo: "flecha",

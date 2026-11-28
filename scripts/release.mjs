@@ -1,33 +1,33 @@
 #!/usr/bin/env node
-// Saca una versión nueva de punta a punta.
+// Ships a new version end to end.
 //
 //   pnpm release patch               # 1.0.2 → 1.0.3
 //   pnpm release minor               # 1.0.2 → 1.1.0
 //   pnpm release major               # 1.0.2 → 2.0.0
-//   pnpm release 1.4.0               # versión exacta
-//   pnpm release patch --dry         # solo comprueba y enseña qué haría
-//   pnpm release patch --publicar    # publica el borrador sin preguntar
-//   pnpm release patch --notas "Arreglos del OCR"   # texto del release
-//   pnpm release patch --notas-fichero notas.md      # texto del release (Markdown)
-//   pnpm release patch --sin-notas   # solo el texto fijo de siempre
+//   pnpm release 1.4.0               # exact version
+//   pnpm release patch --dry         # only checks and shows what it would do
+//   pnpm release patch --publicar    # publishes the draft without asking
+//   pnpm release patch --notas "OCR fixes"           # release text
+//   pnpm release patch --notas-fichero notes.md      # release text (Markdown)
+//   pnpm release patch --sin-notas   # only the usual fixed text
 //
-// Sin ninguna de las tres de las notas, abre el editor ($VISUAL, $EDITOR,
-// nano/vi o notepad) con una plantilla en `tmp/` y la lista de commits; vacío
-// corta antes de tocar nada. Las notas van al borrador antes de preguntar si
-// se publica, con el texto fijo del workflow debajo.
+// Without any of the three notes options, it opens the editor ($VISUAL, $EDITOR,
+// nano/vi or notepad) with a template in `tmp/` and the list of commits; empty
+// stops before touching anything. The notes go into the draft before asking
+// whether to publish it, with the workflow's fixed text below.
 //
-// Pasos: comprueba que `main` está limpia y al día con origin → pide las notas → sube la versión
-// en los cuatro sitios (package.json, tauri.conf.json, Cargo.toml, Cargo.lock)
-// → commit «Versión X» y push → espera a la CI de ese commit → lanza el
-// workflow `release` (instaladores de Linux, Windows y macOS y el APK de
-// Android en un borrador) y espera → pone las notas al borrador y a su
-// `latest.json` (lo que enseña la app al avisar de la versión nueva) y le añade
-// la entrada `android-aarch64` (URL del APK y contenido de su `.sig`; el trabajo
-// de Android no toca `latest.json`: los de escritorio lo reescriben en
-// paralelo) → pregunta si publicarlo. Publicarlo crea
-// la etiqueta `vX` y, desde ese momento, las apps instaladas la ven.
+// Steps: checks that `main` is clean and up to date with origin → asks for the notes → bumps the
+// version in the four places (package.json, tauri.conf.json, Cargo.toml, Cargo.lock)
+// → «Versión X» commit and push → waits for the CI of that commit → starts the
+// `release` workflow (Linux, Windows and macOS installers and the Android
+// APK in a draft) and waits → puts the notes into the draft and into its
+// `latest.json` (what the app shows when announcing the new version) and adds
+// the `android-aarch64` entry (URL of the APK and content of its `.sig`; the
+// Android job does not touch `latest.json`: the desktop ones rewrite it in
+// parallel) → asks whether to publish it. Publishing it creates
+// the `vX` tag and, from that moment on, the installed apps see it.
 //
-// Necesita `git` y `gh` (con la sesión iniciada: `gh auth login`).
+// Needs `git` and `gh` (logged in: `gh auth login`).
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -46,127 +46,127 @@ import {
 	USO,
 } from "./release-notas.mjs";
 
-const RAIZ = new URL("..", import.meta.url).pathname;
-const RAMA = "main";
-const PAQUETE = join(RAIZ, "package.json");
-const TAURI = join(RAIZ, "src-tauri/tauri.conf.json");
-const CARGO = join(RAIZ, "src-tauri/Cargo.toml");
-const BLOQUEO = join(RAIZ, "src-tauri/Cargo.lock");
+const ROOT = new URL("..", import.meta.url).pathname;
+const BRANCH = "main";
+const PACKAGE_JSON = join(ROOT, "package.json");
+const TAURI_CONF = join(ROOT, "src-tauri/tauri.conf.json");
+const CARGO_TOML = join(ROOT, "src-tauri/Cargo.toml");
+const CARGO_LOCK = join(ROOT, "src-tauri/Cargo.lock");
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
-class Fallo extends Error {}
+class Failure extends Error {}
 
-let opciones;
+let options;
 try {
-	opciones = leerArgs(process.argv.slice(2));
+	options = leerArgs(process.argv.slice(2));
 } catch (e) {
 	if (!(e instanceof ErrorDeUso)) throw e;
 	console.error(`\n✖ ${e.message}\n${USO}`);
 	process.exit(1);
 }
-const { tipo, dry, publicarYa } = opciones;
+const { tipo: bump, dry, publicarYa: publishNow } = options;
 
-function ejecutar(cmd, params, { silencioso = true } = {}) {
+function run(cmd, params, { quiet = true } = {}) {
 	try {
 		return execFileSync(cmd, params, {
-			cwd: RAIZ,
+			cwd: ROOT,
 			encoding: "utf8",
-			stdio: ["ignore", "pipe", silencioso ? "pipe" : "inherit"],
+			stdio: ["ignore", "pipe", quiet ? "pipe" : "inherit"],
 		}).trim();
 	} catch (e) {
-		const detalle = `${e.stderr ?? ""}${e.stdout ?? ""}`.trim();
-		throw new Fallo(`«${cmd} ${params.join(" ")}» falló${detalle ? `:\n${detalle}` : "."}`);
+		const detail = `${e.stderr ?? ""}${e.stdout ?? ""}`.trim();
+		throw new Failure(`"${cmd} ${params.join(" ")}" failed${detail ? `:\n${detail}` : "."}`);
 	}
 }
-const git = (...p) => ejecutar("git", p);
-const gh = (...p) => ejecutar("gh", p);
+const git = (...p) => run("git", p);
+const gh = (...p) => run("gh", p);
 
-const paso = (texto) => console.log(`\n▸ ${texto}`);
+const step = (text) => console.log(`\n▸ ${text}`);
 
-// En --dry un problema se avisa y se sigue; si no, se corta.
-function problema(texto) {
-	if (!dry) throw new Fallo(texto);
-	console.log(`  ⚠ ${texto}`);
+// With --dry a problem is reported and it goes on; otherwise it stops.
+function problem(text) {
+	if (!dry) throw new Failure(text);
+	console.log(`  ⚠ ${text}`);
 }
 
-function versionDe(texto, patron, donde) {
-	const m = texto.match(patron);
-	if (!m) throw new Fallo(`No encuentro la versión en ${donde}.`);
+function versionIn(text, pattern, where) {
+	const m = text.match(pattern);
+	if (!m) throw new Failure(`Cannot find the version in ${where}.`);
 	return m[1];
 }
 
-const leer = (f) => readFileSync(f, "utf8");
-const PATRON_JSON = /"version":\s*"([^"]+)"/;
-const PATRON_CARGO = /^version = "([^"]+)"/m;
-const PATRON_BLOQUEO = /(name = "proxy-builder"\nversion = ")([^"]+)(")/;
+const read = (f) => readFileSync(f, "utf8");
+const JSON_PATTERN = /"version":\s*"([^"]+)"/;
+const CARGO_PATTERN = /^version = "([^"]+)"/m;
+const LOCK_PATTERN = /(name = "proxy-builder"\nversion = ")([^"]+)(")/;
 
-function versionActual() {
-	const versiones = {
-		"package.json": versionDe(leer(PAQUETE), PATRON_JSON, "package.json"),
-		"tauri.conf.json": versionDe(leer(TAURI), PATRON_JSON, "tauri.conf.json"),
-		"Cargo.toml": versionDe(leer(CARGO), PATRON_CARGO, "Cargo.toml"),
-		"Cargo.lock": versionDe(
-			leer(BLOQUEO),
+function currentVersion() {
+	const versions = {
+		"package.json": versionIn(read(PACKAGE_JSON), JSON_PATTERN, "package.json"),
+		"tauri.conf.json": versionIn(read(TAURI_CONF), JSON_PATTERN, "tauri.conf.json"),
+		"Cargo.toml": versionIn(read(CARGO_TOML), CARGO_PATTERN, "Cargo.toml"),
+		"Cargo.lock": versionIn(
+			read(CARGO_LOCK),
 			/name = "proxy-builder"\nversion = "([^"]+)"/,
 			"Cargo.lock",
 		),
 	};
-	if (new Set(Object.values(versiones)).size !== 1) {
-		throw new Fallo(
-			`Las versiones no coinciden: ${Object.entries(versiones)
+	if (new Set(Object.values(versions)).size !== 1) {
+		throw new Failure(
+			`The versions do not match: ${Object.entries(versions)
 				.map(([f, v]) => `${f} ${v}`)
-				.join(", ")}. Arréglalo a mano antes de sacar una versión.`,
+				.join(", ")}. Fix it by hand before shipping a version.`,
 		);
 	}
-	return versiones["package.json"];
+	return versions["package.json"];
 }
 
-function siguiente(actual, tipo) {
-	if (SEMVER.test(tipo)) return tipo;
-	const [ma, mi, pa] = actual.split(".").map(Number);
-	if (tipo === "major") return `${ma + 1}.0.0`;
-	if (tipo === "minor") return `${ma}.${mi + 1}.0`;
-	if (tipo === "patch") return `${ma}.${mi}.${pa + 1}`;
-	throw new Fallo(USO);
+function nextVersion(current, bump) {
+	if (SEMVER.test(bump)) return bump;
+	const [ma, mi, pa] = current.split(".").map(Number);
+	if (bump === "major") return `${ma + 1}.0.0`;
+	if (bump === "minor") return `${ma}.${mi + 1}.0`;
+	if (bump === "patch") return `${ma}.${mi}.${pa + 1}`;
+	throw new Failure(USO);
 }
 
-function subirVersion(nueva) {
-	const cambiar = (fichero, patron, reemplazo) => {
-		const antes = leer(fichero);
-		const despues = antes.replace(patron, reemplazo);
-		if (antes === despues) throw new Fallo(`No pude cambiar la versión en ${fichero}.`);
-		writeFileSync(fichero, despues);
+function bumpVersion(next) {
+	const replaceIn = (file, pattern, replacement) => {
+		const before = read(file);
+		const after = before.replace(pattern, replacement);
+		if (before === after) throw new Failure(`Could not change the version in ${file}.`);
+		writeFileSync(file, after);
 	};
-	cambiar(PAQUETE, PATRON_JSON, `"version": "${nueva}"`);
-	cambiar(TAURI, PATRON_JSON, `"version": "${nueva}"`);
-	cambiar(CARGO, PATRON_CARGO, `version = "${nueva}"`);
-	cambiar(BLOQUEO, PATRON_BLOQUEO, (_todo, antes, _vieja, despues) => `${antes}${nueva}${despues}`);
+	replaceIn(PACKAGE_JSON, JSON_PATTERN, `"version": "${next}"`);
+	replaceIn(TAURI_CONF, JSON_PATTERN, `"version": "${next}"`);
+	replaceIn(CARGO_TOML, CARGO_PATTERN, `version = "${next}"`);
+	replaceIn(CARGO_LOCK, LOCK_PATTERN, (_all, before, _old, after) => `${before}${next}${after}`);
 }
 
-async function preguntar(texto) {
+async function ask(text) {
 	const rl = createInterface({ input: process.stdin, output: process.stdout });
 	try {
-		return (await rl.question(texto)).trim().toLowerCase();
+		return (await rl.question(text)).trim().toLowerCase();
 	} finally {
 		rl.close();
 	}
 }
 
-// Los commits desde la última etiqueta, para la plantilla de las notas.
-function commitsDesdeLaUltima() {
-	let desde = "";
+// The commits since the last tag, for the notes template.
+function commitsSinceLastTag() {
+	let since = "";
 	try {
-		desde = git("describe", "--tags", "--abbrev=0");
+		since = git("describe", "--tags", "--abbrev=0");
 	} catch {
-		// Sin etiquetas: los últimos commits.
+		// No tags: the latest commits.
 	}
-	const rango = desde ? [`${desde}..HEAD`] : ["-20"];
-	return git("log", "--oneline", "--no-decorate", ...rango)
+	const range = since ? [`${since}..HEAD`] : ["-20"];
+	return git("log", "--oneline", "--no-decorate", ...range)
 		.split("\n")
 		.filter(Boolean);
 }
 
-function abrirEditor(fichero) {
+function openEditor(file) {
 	const editor =
 		process.env.VISUAL ||
 		process.env.EDITOR ||
@@ -175,58 +175,57 @@ function abrirEditor(fichero) {
 			: spawnSync("which", ["nano"]).status === 0
 				? "nano"
 				: "vi");
-	// El editor puede llevar argumentos («code --wait»).
+	// The editor may carry arguments («code --wait»).
 	const [cmd, ...params] = editor.split(" ").filter(Boolean);
-	const r = spawnSync(cmd, [...params, fichero], {
+	const r = spawnSync(cmd, [...params, file], {
 		stdio: "inherit",
 		shell: process.platform === "win32",
 	});
-	if (r.error || r.status !== 0) throw new Fallo(`No se pudo abrir el editor «${editor}».`);
+	if (r.error || r.status !== 0) throw new Failure(`Could not open the editor "${editor}".`);
 }
 
-// Las notas del release (sin el texto fijo), o null con --sin-notas.
-function obtenerNotas(version) {
-	if (opciones.sinNotas) return null;
-	let texto;
-	if (opciones.notas !== undefined) {
-		texto = opciones.notas;
-	} else if (opciones.notasFichero !== undefined) {
+// The release notes (without the fixed text), or null with --sin-notas.
+function getNotes(version) {
+	if (options.sinNotas) return null;
+	let text;
+	if (options.notas !== undefined) {
+		text = options.notas;
+	} else if (options.notasFichero !== undefined) {
 		try {
-			texto = readFileSync(resolve(process.cwd(), opciones.notasFichero), "utf8");
+			text = readFileSync(resolve(process.cwd(), options.notasFichero), "utf8");
 		} catch {
-			throw new Fallo(`No puedo leer ${opciones.notasFichero}.`);
+			throw new Failure(`Cannot read ${options.notasFichero}.`);
 		}
 	} else {
-		const carpeta = join(RAIZ, "tmp");
-		mkdirSync(carpeta, { recursive: true });
-		const fichero = join(carpeta, `release-notas-v${version}.md`);
-		writeFileSync(fichero, plantilla(version, commitsDesdeLaUltima()));
-		abrirEditor(fichero);
-		texto = readFileSync(fichero, "utf8");
+		const folder = join(ROOT, "tmp");
+		mkdirSync(folder, { recursive: true });
+		const file = join(folder, `release-notas-v${version}.md`);
+		writeFileSync(file, plantilla(version, commitsSinceLastTag()));
+		openEditor(file);
+		text = readFileSync(file, "utf8");
 	}
-	const limpias = limpiarNotas(texto);
-	if (!limpias) {
-		throw new Fallo("Las notas están vacías. Escríbelas o usa --sin-notas para el texto fijo.");
+	const clean = limpiarNotas(text);
+	if (!clean) {
+		throw new Failure("The notes are empty. Write them or use --sin-notas for the fixed text.");
 	}
-	return limpias;
+	return clean;
 }
 
-const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Espera a que aparezca una ejecución y la sigue hasta el final. Con
-// `toleraAndroid`, si solo falla el trabajo `android` (p. ej. sin los secretos
-// ANDROID_KEY_*), avisa y devuelve `{ android: false }`: el escritorio se
-// publica igual, sin la entrada `android-aarch64`. Si falla uno de escritorio,
-// corta como siempre.
-async function esperarEjecucion(flujo, sha, desde, extra = [], { toleraAndroid = false } = {}) {
+// Waits for a run to show up and follows it to the end. With `tolerateAndroid`,
+// if only the `android` job fails (e.g. without the ANDROID_KEY_* secrets), it
+// warns and returns `{ android: false }`: the desktop is published all the same,
+// without the `android-aarch64` entry. If a desktop one fails, it stops as usual.
+async function waitForRun(workflow, sha, since, extra = [], { tolerateAndroid = false } = {}) {
 	let id;
 	for (let i = 0; i < 30 && !id; i++) {
-		const lista = JSON.parse(
+		const list = JSON.parse(
 			gh(
 				"run",
 				"list",
 				"--workflow",
-				flujo,
+				workflow,
 				...extra,
 				"--json",
 				"databaseId,headSha,createdAt",
@@ -234,41 +233,43 @@ async function esperarEjecucion(flujo, sha, desde, extra = [], { toleraAndroid =
 				"10",
 			),
 		);
-		id = lista.find((r) => r.headSha === sha && new Date(r.createdAt) >= desde)?.databaseId;
-		if (!id) await dormir(4000);
+		id = list.find((r) => r.headSha === sha && new Date(r.createdAt) >= since)?.databaseId;
+		if (!id) await sleep(4000);
 	}
-	if (!id) throw new Fallo(`No aparece la ejecución de «${flujo}» para ${sha.slice(0, 7)}.`);
+	if (!id) throw new Failure(`The run of "${workflow}" for ${sha.slice(0, 7)} does not show up.`);
 	console.log(`  https://github.com/${repo()}/actions/runs/${id}`);
-	// A la vista: con la salida capturada la terminal se queda muda ~10 minutos
-	// y parece colgada (13/10/2026).
+	// In plain sight: with the output captured the terminal stays silent for ~10 minutes
+	// and looks hung (2026-10-13).
 	try {
 		execFileSync("gh", ["run", "watch", String(id), "--exit-status", "--interval", "10"], {
-			cwd: RAIZ,
+			cwd: ROOT,
 			stdio: ["ignore", "inherit", "inherit"],
 		});
 	} catch {
-		if (toleraAndroid) {
-			let fallos = null;
+		if (tolerateAndroid) {
+			let failures = null;
 			try {
-				fallos = fallosDeRelease(JSON.parse(gh("run", "view", String(id), "--json", "jobs")).jobs);
+				failures = fallosDeRelease(
+					JSON.parse(gh("run", "view", String(id), "--json", "jobs")).jobs,
+				);
 			} catch {
-				fallos = null;
+				failures = null;
 			}
-			if (fallos?.android && fallos.escritorio.length === 0) {
+			if (failures?.android && failures.escritorio.length === 0) {
 				console.warn(
-					"\n  ⚠ Solo ha fallado el trabajo «android» (¿faltan los secretos ANDROID_KEY_*?)." +
-						"\n  ⚠ Se sigue SIN el APK: latest.json no tendrá «android-aarch64» y los móviles" +
-						"\n  ⚠ no verán esta versión. Si el borrador tiene un .apk suelto, bórralo antes de publicar.\n",
+					"\n  ⚠ Only the «android» job has failed (are the ANDROID_KEY_* secrets missing?)." +
+						"\n  ⚠ Going on WITHOUT the APK: latest.json will not have «android-aarch64» and phones" +
+						"\n  ⚠ will not see this version. If the draft has a stray .apk, delete it before publishing.\n",
 				);
 				return { android: false };
 			}
-			if (fallos?.escritorio.length) {
-				throw new Fallo(
-					`«${flujo}» ha fallado en: ${fallos.escritorio.join(", ")}. Míralo en la URL de arriba.`,
+			if (failures?.escritorio.length) {
+				throw new Failure(
+					`"${workflow}" has failed in: ${failures.escritorio.join(", ")}. Check the URL above.`,
 				);
 			}
 		}
-		throw new Fallo(`«${flujo}» ha fallado. Míralo en la URL de arriba.`);
+		throw new Failure(`"${workflow}" has failed. Check the URL above.`);
 	}
 	return { android: true };
 }
@@ -280,50 +281,48 @@ function repo() {
 }
 
 async function main() {
-	if (!tipo) throw new Fallo(USO);
+	if (!bump) throw new Failure(USO);
 
-	paso("Comprobaciones");
+	step("Checks");
 	try {
 		gh("auth", "status");
 	} catch {
-		throw new Fallo("`gh` no tiene sesión: ejecuta `gh auth login`.");
+		throw new Failure("`gh` is not logged in: run `gh auth login`.");
 	}
-	const actual = versionActual();
-	const nueva = siguiente(actual, tipo);
-	if (!SEMVER.test(nueva)) throw new Fallo(`«${nueva}» no es una versión X.Y.Z.`);
-	if (nueva === actual) throw new Fallo(`Ya estás en la ${actual}.`);
-	const etiqueta = `v${nueva}`;
-	console.log(`  ${actual} → ${nueva}`);
+	const current = currentVersion();
+	const next = nextVersion(current, bump);
+	if (!SEMVER.test(next)) throw new Failure(`"${next}" is not an X.Y.Z version.`);
+	if (next === current) throw new Failure(`You are already on ${current}.`);
+	const tag = `v${next}`;
+	console.log(`  ${current} → ${next}`);
 
-	if (git("branch", "--show-current") !== RAMA) problema(`Hay que estar en «${RAMA}».`);
-	if (git("status", "--porcelain")) problema("Hay cambios sin commitear.");
+	if (git("branch", "--show-current") !== BRANCH) problem(`You must be on "${BRANCH}".`);
+	if (git("status", "--porcelain")) problem("There are uncommitted changes.");
 	git("fetch", "origin", "--tags");
-	if (git("rev-list", "--count", `HEAD..origin/${RAMA}`) !== "0") {
-		problema(`origin/${RAMA} tiene commits que no tienes: haz pull.`);
+	if (git("rev-list", "--count", `HEAD..origin/${BRANCH}`) !== "0") {
+		problem(`origin/${BRANCH} has commits you do not have: pull.`);
 	}
-	if (git("rev-list", "--count", `origin/${RAMA}..HEAD`) !== "0") {
-		problema(`Tienes commits sin subir: súbelos antes (o van dentro de la ${nueva}).`);
+	if (git("rev-list", "--count", `origin/${BRANCH}..HEAD`) !== "0") {
+		problem(`You have unpushed commits: push them first (or they go inside ${next}).`);
 	}
-	if (git("tag", "--list", etiqueta)) problema(`La etiqueta ${etiqueta} ya existe.`);
-	if (
-		gh("release", "list", "--json", "tagName", "--jq", ".[].tagName").split("\n").includes(etiqueta)
-	) {
-		problema(`Ya hay un release ${etiqueta} en GitHub.`);
+	if (git("tag", "--list", tag)) problem(`The tag ${tag} already exists.`);
+	if (gh("release", "list", "--json", "tagName", "--jq", ".[].tagName").split("\n").includes(tag)) {
+		problem(`There is already a ${tag} release on GitHub.`);
 	}
 
-	paso("Notas del release");
-	const notas = obtenerNotas(nueva);
-	console.log(notas === null ? "  (solo el texto fijo)" : notas.replace(/^/gm, "  "));
+	step("Release notes");
+	const notes = getNotes(next);
+	console.log(notes === null ? "  (only the fixed text)" : notes.replace(/^/gm, "  "));
 
 	if (dry) {
 		console.log(
-			`\nDry run: subiría la versión a ${nueva}, commit, push, CI, release con estas notas y publicar.`,
+			`\nDry run: it would bump the version to ${next}, commit, push, CI, release with these notes and publish.`,
 		);
 		return;
 	}
 
-	paso(`Subiendo la versión a ${nueva}`);
-	subirVersion(nueva);
+	step(`Bumping the version to ${next}`);
+	bumpVersion(next);
 	git(
 		"add",
 		"package.json",
@@ -331,107 +330,106 @@ async function main() {
 		"src-tauri/Cargo.toml",
 		"src-tauri/Cargo.lock",
 	);
-	git("commit", "-m", `Versión ${nueva}`);
+	git("commit", "-m", `Versión ${next}`);
 	const sha = git("rev-parse", "HEAD");
-	git("push", "origin", RAMA);
-	console.log(`  commit ${sha.slice(0, 7)} subido`);
+	git("push", "origin", BRANCH);
+	console.log(`  commit ${sha.slice(0, 7)} pushed`);
 
-	paso("Esperando a la CI");
-	await esperarEjecucion("ci.yml", sha, new Date(Date.now() - 60_000));
+	step("Waiting for the CI");
+	await waitForRun("ci.yml", sha, new Date(Date.now() - 60_000));
 
-	paso("Compilando los instaladores (unos 10 minutos)");
-	const desde = new Date(Date.now() - 5_000);
-	gh("workflow", "run", "release.yml", "--ref", RAMA);
-	const { android } = await esperarEjecucion(
+	step("Building the installers (about 10 minutes)");
+	const since = new Date(Date.now() - 5_000);
+	gh("workflow", "run", "release.yml", "--ref", BRANCH);
+	const { android } = await waitForRun(
 		"release.yml",
 		sha,
-		desde,
+		since,
 		["--event", "workflow_dispatch"],
-		{ toleraAndroid: true },
+		{ tolerateAndroid: true },
 	);
 
-	paso("Borrador listo");
-	const borrador = JSON.parse(
-		gh("release", "view", etiqueta, "--json", "isDraft,targetCommitish,assets,url"),
+	step("Draft ready");
+	const draft = JSON.parse(
+		gh("release", "view", tag, "--json", "isDraft,targetCommitish,assets,url"),
 	);
-	if (!borrador.isDraft || borrador.targetCommitish !== sha) {
-		throw new Fallo(`El release ${etiqueta} no es el borrador esperado (${borrador.url}).`);
+	if (!draft.isDraft || draft.targetCommitish !== sha) {
+		throw new Failure(`The ${tag} release is not the expected draft (${draft.url}).`);
 	}
-	console.log(`  ${borrador.assets.length} ficheros en ${borrador.url}`);
-	// El APK y su firma del actualizador (`release.yml`, trabajo `android`):
-	// si el trabajo salió bien, tienen que estar.
-	const apk = nombreApk(nueva);
-	for (const nombre of android ? [apk, `${apk}.sig`] : []) {
-		if (!borrador.assets.some((a) => a.name === nombre)) {
-			throw new Fallo(
-				`El borrador no tiene ${nombre} (${borrador.url}). ¿Están los secretos ANDROID_KEY_*? Mira el trabajo «android».`,
+	console.log(`  ${draft.assets.length} files at ${draft.url}`);
+	// The APK and its updater signature (`release.yml`, `android` job):
+	// if the job went well, they have to be there.
+	const apk = nombreApk(next);
+	for (const name of android ? [apk, `${apk}.sig`] : []) {
+		if (!draft.assets.some((a) => a.name === name)) {
+			throw new Failure(
+				`The draft does not have ${name} (${draft.url}). Are the ANDROID_KEY_* secrets there? Check the «android» job.`,
 			);
 		}
 	}
-	// Sin él las apps instaladas no se enteran de la versión nueva.
-	if (!borrador.assets.some((a) => a.name === "latest.json")) {
-		throw new Fallo(
-			`El borrador no tiene latest.json (${borrador.url}). ¿Están los secretos TAURI_SIGNING_PRIVATE_KEY?`,
+	// Without it the installed apps do not hear about the new version.
+	if (!draft.assets.some((a) => a.name === "latest.json")) {
+		throw new Failure(
+			`The draft does not have latest.json (${draft.url}). Are the TAURI_SIGNING_PRIVATE_KEY secrets there?`,
 		);
 	}
-	if (notas !== null) {
-		const fichero = join(RAIZ, "tmp", `release-notas-v${nueva}-final.md`);
-		mkdirSync(join(RAIZ, "tmp"), { recursive: true });
-		writeFileSync(fichero, componer(notas));
-		gh("release", "edit", etiqueta, "--notes-file", fichero);
-		console.log("  notas puestas en el borrador");
+	if (notes !== null) {
+		const file = join(ROOT, "tmp", `release-notas-v${next}-final.md`);
+		mkdirSync(join(ROOT, "tmp"), { recursive: true });
+		writeFileSync(file, componer(notes));
+		gh("release", "edit", tag, "--notes-file", file);
+		console.log("  notes put into the draft");
 	}
-	const carpetaJson = join(RAIZ, "tmp", `latest-v${nueva}`);
-	mkdirSync(carpetaJson, { recursive: true });
-	const ficheroJson = join(carpetaJson, "latest.json");
+	const jsonFolder = join(ROOT, "tmp", `latest-v${next}`);
+	mkdirSync(jsonFolder, { recursive: true });
+	const jsonFile = join(jsonFolder, "latest.json");
 	gh(
 		"release",
 		"download",
-		etiqueta,
+		tag,
 		"--pattern",
 		"latest.json",
 		...(android ? ["--pattern", `${apk}.sig`] : []),
 		"--dir",
-		carpetaJson,
+		jsonFolder,
 		"--clobber",
 	);
 	try {
-		const conNotas = notasDelActualizador(leer(ficheroJson), nueva, notas);
+		const withNotes = notasDelActualizador(read(jsonFile), next, notes);
 		if (android) {
-			const firmaApk = leer(join(carpetaJson, `${apk}.sig`));
-			writeFileSync(ficheroJson, conAndroid(conNotas, nueva, repo(), firmaApk));
+			const apkSignature = read(join(jsonFolder, `${apk}.sig`));
+			writeFileSync(jsonFile, conAndroid(withNotes, next, repo(), apkSignature));
 		} else {
-			writeFileSync(ficheroJson, conNotas);
+			writeFileSync(jsonFile, withNotes);
 		}
 	} catch (e) {
-		throw new Fallo(e.message);
+		throw new Failure(e.message);
 	}
-	gh("release", "upload", etiqueta, ficheroJson, "--clobber");
+	gh("release", "upload", tag, jsonFile, "--clobber");
 	console.log(
 		android
-			? "  notas y entrada de Android puestas en latest.json (lo que lee la app)"
-			: "  notas puestas en latest.json (lo que lee la app); ⚠ sin la entrada de Android",
+			? "  notes and Android entry put into latest.json (what the app reads)"
+			: "  notes put into latest.json (what the app reads); ⚠ without the Android entry",
 	);
 
 	if (!android) {
 		console.warn(
-			"\n  ⚠ Esta versión sale sin APK de Android: arregla el trabajo «android» y súbelo aparte.",
+			"\n  ⚠ This version ships without an Android APK: fix the «android» job and upload it separately.",
 		);
 	}
-	const publicar =
-		publicarYa ||
-		["s", "si", "sí", "y", "yes"].includes(await preguntar("\n¿Publicar ahora? [s/N] "));
-	if (!publicar) {
+	const publish =
+		publishNow || ["s", "si", "sí", "y", "yes"].includes(await ask("\nPublish now? [y/N] "));
+	if (!publish) {
 		console.log(
-			`\nQueda en borrador. Para publicarlo: gh release edit ${etiqueta} --draft=false --latest`,
+			`\nIt stays as a draft. To publish it: gh release edit ${tag} --draft=false --latest`,
 		);
 		return;
 	}
-	gh("release", "edit", etiqueta, "--draft=false", "--latest");
-	console.log(`\n✔ Publicado: https://github.com/${repo()}/releases/tag/${etiqueta}`);
+	gh("release", "edit", tag, "--draft=false", "--latest");
+	console.log(`\n✔ Published: https://github.com/${repo()}/releases/tag/${tag}`);
 }
 
 main().catch((e) => {
-	console.error(e instanceof Fallo ? `\n✖ ${e.message}` : e);
+	console.error(e instanceof Failure ? `\n✖ ${e.message}` : e);
 	process.exit(1);
 });

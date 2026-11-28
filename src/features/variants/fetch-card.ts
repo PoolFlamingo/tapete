@@ -3,9 +3,8 @@ import type { DeckCard } from "@/bindings/DeckCard";
 import { call } from "@/lib/ipc";
 
 /**
- * Trae una carta de una búsqueda como carta del deck: de Scryfall o, si es de
- * otra fuente (una ficha de Cockatrice), de allí (una propia con su imagen y
- * el vínculo).
+ * Brings a card from a search as a deck card: from Scryfall or, if it is from another source (a
+ * Cockatrice token), from there (a custom card with its image and the link).
  */
 export function fetchCard(c: Pick<CardSummary, "id" | "fuente">): Promise<DeckCard> {
 	return c.fuente

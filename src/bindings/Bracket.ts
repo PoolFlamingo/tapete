@@ -2,11 +2,11 @@
 import type { CardCount } from "./CardCount";
 
 /**
- * Estimación del bracket de Commander por lo que se puede ver en las
- * cartas (no detecta combos).
+ * Commander bracket estimate from what can be seen in the cards (it does not detect
+ * combos).
  */
 export type Bracket = { 
 /**
- * El bracket mínimo que permiten las cartas: 2, 3 o 4.
+ * The minimum bracket the cards allow: 2, 3 or 4.
  */
 level: number, gameChangers: Array<CardCount>, tutors: Array<CardCount>, extraTurns: Array<CardCount>, massLandDenial: Array<CardCount>, };

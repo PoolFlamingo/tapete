@@ -2,7 +2,7 @@
 import type { EdgeMode } from "./EdgeMode";
 
 /**
- * Oscurecer los bordes grisáceos de escaneos viejos.
+ * Darkening the grayish borders of old scans.
  */
 export type EdgeDarkening = { enabled: boolean, mode: EdgeMode, 
 /**
@@ -10,10 +10,10 @@ export type EdgeDarkening = { enabled: boolean, mode: EdgeMode,
  */
 amount: number, 
 /**
- * Ancho de la banda, en % del ancho de la carta.
+ * Band width, in % of the card width.
  */
 widthPct: number, 
 /**
- * No tocar cartas de borde blanco, sin borde o de arte completo.
+ * Do not touch white-bordered, borderless or full-art cards.
  */
 autoDetect: boolean, applyScryfall: boolean, applyUploads: boolean, applyBacks: boolean, };

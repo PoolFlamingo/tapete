@@ -51,13 +51,12 @@ import { PageView } from "./page-view";
 import { ScrollRootContext } from "./visibility";
 import { useTouchZoom } from "./zoom-gestures";
 
-/** Lo que sube o baja el zoom con cada paso (botones y rueda): 5 %. */
+/** How much the zoom goes up or down with each step (buttons and wheel): 5 %. */
 const ZOOM_STEP = 0.05;
 
 /**
- * Ctrl (o Cmd) + rueda sobre la vista previa: acerca o aleja de 5 en 5 y
- * deja quieto lo que hay bajo el ratón. El escuchador no es pasivo para poder
- * cancelar el zoom propio del navegador.
+ * Ctrl (or Cmd) + wheel over the preview: zooms in or out in steps of 5 and keeps what is under the
+ * mouse still. The listener is not passive so that it can cancel the browser's own zoom.
  */
 function useWheelZoom(viewport: HTMLDivElement | null) {
 	useEffect(() => {
@@ -66,7 +65,7 @@ function useWheelZoom(viewport: HTMLDivElement | null) {
 		const onWheel = (e: WheelEvent) => {
 			if (!(e.ctrlKey || e.metaKey)) return;
 			e.preventDefault();
-			// Ratón: un golpe de rueda es un paso. Panel táctil: se acumula.
+			// Mouse: one wheel notch is one step. Touchpad: it accumulates.
 			accumulated += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
 			if (Math.abs(accumulated) < 40) return;
 			const dir = accumulated > 0 ? -1 : 1;
@@ -92,13 +91,13 @@ function useWheelZoom(viewport: HTMLDivElement | null) {
 	}, [viewport]);
 }
 
-/** Si ya se ajustó el zoom al ancho en móvil (una vez por sesión). */
+/** Whether the zoom has already been fitted to the width on mobile (once per session). */
 let lastFittedZoom: number | null = null;
 
-/** Píxeles CSS por milímetro a zoom 100 %. */
+/** CSS pixels per millimeter at 100 % zoom. */
 const PX_PER_MM = 96 / 25.4;
 
-/** El ancho de miniatura más pequeño que cubre lo que se pinta (con el tope elegido). */
+/** The smallest thumbnail width that covers what is painted (with the chosen cap). */
 function widthFor(cardMm: number, scale: number, cap: ThumbnailWidth): ThumbnailWidth {
 	const needed = cardMm * scale * (window.devicePixelRatio || 1);
 	const fitting = WIDTHS.find((a) => a >= needed) ?? WIDTHS[WIDTHS.length - 1];
@@ -106,8 +105,8 @@ function widthFor(cardMm: number, scale: number, cap: ThumbnailWidth): Thumbnail
 }
 
 /**
- * **Panel central**: las hojas como saldrán impresas (las caras frontales;
- * «Ver reversos» enseña en cada casilla el dorso que llevará).
+ * **Center panel**: the sheets as they will be printed (the front faces; “Show backs” shows in each
+ * slot the back it will have).
  */
 export function PreviewPane() {
 	const { t, mensaje: message } = useLang();
@@ -127,24 +126,23 @@ export function PreviewPane() {
 	const { tamano: sizeClass, tactil: isTouch } = useFormFactor();
 	const mobile = sizeClass === "movil";
 	const [options, setOptions] = useState(false);
-	// Soltar ficheros sobre la vista: el propio hook no se registra en el móvil.
+	// Dropping files onto the preview: the hook itself does not register on mobile.
 	useFileDrop();
 	useKeyboardShortcuts();
 	useWheelZoom(viewport);
 	useTouchZoom(viewport, isTouch);
 
-	// En móvil el zoom ajusta la hoja al ancho de la pantalla (a 80 % se sale
-	// por la derecha) la primera vez y cada vez que cambia ese ancho (girar el
-	// teléfono: el zoom de horizontal, de pie, dejaba la hoja cortada). Solo si
-	// la persona no ha tocado el zoom desde el último ajuste: lo del pellizco
-	// manda. La pestaña Hojas se desmonta al cambiar a Lista o Exportar y
-	// volver no debe pisarlo, de ahí que el último ajuste viva fuera.
+	// On mobile the zoom fits the sheet to the screen width (at 80 % it goes off to the right) the
+	// first time and every time that width changes (rotating the phone: the landscape zoom, in
+	// portrait, left the sheet cut off). Only if the person has not touched the zoom since the last
+	// fit: the pinch rules. The Sheets tab is unmounted on switching to List or Export, and coming
+	// back must not override it, hence the last fit lives outside.
 	const sheetWidth = plan?.pages[0]?.widthMm;
 	useEffect(() => {
 		if (!mobile || !viewport || !sheetWidth) return;
 		const adjust = () => {
-			// 32 de relleno de la columna y unos px de borde y de redondeo del zoom:
-			// con solo 32 sobraban 4 px y salía una barra de desplazamiento.
+			// 32 of column padding and a few px for the border and the zoom rounding: with just 32 there
+			// were 4 px too many and a scrollbar appeared.
 			const freeWidth = viewport.clientWidth - 40;
 			if (freeWidth <= 0) return;
 			const z = Math.min(1, freeWidth / (sheetWidth * PX_PER_MM));
@@ -167,7 +165,7 @@ export function PreviewPane() {
 	const width = settings ? widthFor(settings.cardSize.widthMm, scale, quality) : quality;
 	const perPage = plan ? plan.grid.cols * plan.grid.rows : 9;
 
-	// Las casillas vacías de la última hoja.
+	// The empty slots of the last sheet.
 	const emptySlots = useMemo<RectMm[]>(() => {
 		const last = fronts.at(-1);
 		if (!plan || !last) return [];
@@ -175,9 +173,9 @@ export function PreviewPane() {
 		return (last.big ? plan.bigCells : plan.cells).filter((_, i) => !occupied.has(i));
 	}, [plan, fronts]);
 
-	// Con ratón, arrastrar la casilla entera a partir de 6 px. Con el dedo eso
-	// pelearía con el scroll: se arrastra por el asa de la casilla seleccionada
-	// (`slot-view.tsx`), con una espera corta que no se confunde con deslizar.
+	// With a mouse, drag the whole slot from 6 px on. With a finger that would fight with scrolling:
+	// it is dragged by the handle of the selected slot (`slot-view.tsx`), with a short delay that is
+	// not mistaken for swiping.
 	const pointer = useSensor(PointerSensor, { activationConstraint: { distance: 6 } });
 	const mouse = useSensor(MouseSensor, { activationConstraint: { distance: 6 } });
 	const touch = useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } });
@@ -334,7 +332,7 @@ export function PreviewPane() {
 			<div
 				className={cn(
 					"flex items-center gap-1.5 border-b bg-background",
-					// Móvil: la barra de arriba de siempre (`BarraSuperior`), en una fila.
+					// Mobile: the usual top bar (`TopBar`), in one row.
 					mobile ? "h-12 shrink-0 px-2" : "flex-wrap px-2.5 py-1.5",
 				)}
 				data-tutorial="vista-barra"
@@ -501,7 +499,7 @@ export function PreviewPane() {
 				</Button>
 			</div>
 
-			{/* Móvil: lo de la barra que no cabe (auto ordenar, reversos, DFC, estadísticas). */}
+			{/* Mobile: what does not fit in the bar (auto sort, backs, DFC, statistics). */}
 			{mobile && (
 				<MenuSheet abierta={options} onCerrar={() => setOptions(false)} titulo={t("View options")}>
 					<div className="flex flex-col gap-1.5">
@@ -530,11 +528,11 @@ export function PreviewPane() {
 	);
 }
 
-/** Supr borra la selección, Ctrl+D la duplica, Ctrl+A selecciona todo y Esc la quita. */
+/** Del deletes the selection, Ctrl+D duplicates it, Ctrl+A selects everything and Esc clears it. */
 function useKeyboardShortcuts() {
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
-			// El «atrás» de Android manda un Escape al `document` (`lib/atras.ts`): no es un elemento.
+			// Android's “back” sends an Escape to the `document` (`lib/back.ts`): it is not an element.
 			const el = e.target instanceof Element ? e.target : null;
 			if (
 				el?.closest(
@@ -563,9 +561,8 @@ function useKeyboardShortcuts() {
 }
 
 /**
- * Lo que va pegado al ratón al arrastrar: la propia carta, del tamaño de su
- * casilla (dnd-kit le da el de la que se arrastra) y algo inclinada; con
- * varias, una pila con el número.
+ * What sticks to the mouse while dragging: the card itself, the size of its slot (dnd-kit gives it
+ * that of the dragged one) and slightly tilted; with several, a stack with the number.
  */
 function DragPreview({
 	carta: card,

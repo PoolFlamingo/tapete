@@ -15,8 +15,8 @@ import {
 	withView,
 } from "../gestures";
 
-describe("arrastrar con el dedo", () => {
-	it("con el dedo hace falta moverse más de 8 px; con el ratón, 5", () => {
+describe("dragging with a finger", () => {
+	it("with a finger it takes moving more than 8 px; with the mouse, 5", () => {
 		expect(thresholdFor("touch")).toBe(8);
 		expect(thresholdFor("mouse")).toBe(5);
 		expect(isDrag("touch", 7, 0)).toBe(false);
@@ -27,14 +27,14 @@ describe("arrastrar con el dedo", () => {
 	});
 });
 
-describe("doble toque", () => {
-	it("dos toques seguidos en la misma carta son un doble toque, y el tercero empieza de cero", () => {
+describe("double tap", () => {
+	it("two quick taps on the same card are a double tap, and the third starts from zero", () => {
 		const d = createDoubleTap(300, 30);
 		expect(d.toque(1, 1000, 10, 10)).toBe(false);
 		expect(d.toque(1, 1200, 14, 12)).toBe(true);
 		expect(d.toque(1, 1300, 14, 12)).toBe(false);
 	});
-	it("otra carta, demasiado tarde o demasiado lejos no cuentan", () => {
+	it("another card, too late or too far do not count", () => {
 		const d = createDoubleTap(300, 30);
 		d.toque(1, 0, 0, 0);
 		expect(d.toque(2, 100, 0, 0)).toBe(false);
@@ -45,18 +45,18 @@ describe("doble toque", () => {
 	});
 });
 
-describe("mover y acercar el tablero con dos dedos", () => {
+describe("moving and zooming the board with two fingers", () => {
 	const W = 800;
 	const H = 400;
 	const a = { x: 300, y: 200 };
 	const b = { x: 500, y: 200 };
 
-	it("sin mover los dedos, la vista no cambia", () => {
+	it("without moving the fingers, the view does not change", () => {
 		const v = twoFingerView({ vista: FULL_VIEW, a, b }, { a, b }, W, H);
 		expect(isFullView(v)).toBe(true);
 	});
 
-	it("separar los dedos acerca, alrededor del medio de los dedos", () => {
+	it("spreading the fingers zooms in, around the midpoint of the fingers", () => {
 		const v = twoFingerView(
 			{ vista: FULL_VIEW, a, b },
 			{ a: { x: 200, y: 200 }, b: { x: 600, y: 200 } },
@@ -64,12 +64,12 @@ describe("mover y acercar el tablero con dos dedos", () => {
 			H,
 		);
 		expect(v.s).toBe(2);
-		// El punto (400, 200) sigue bajo el medio de los dedos (400, 200).
+		// The point (400, 200) stays under the midpoint of the fingers (400, 200).
 		expect(v.tx + 400 * v.s).toBeCloseTo(400);
 		expect(v.ty + 200 * v.s).toBeCloseTo(200);
 	});
 
-	it("no se acerca más del máximo ni se aleja de 1", () => {
+	it("does not zoom in past the maximum or out below 1", () => {
 		const near = twoFingerView(
 			{ vista: FULL_VIEW, a, b },
 			{ a: { x: 0, y: 200 }, b: { x: 800, y: 200 } },
@@ -87,7 +87,7 @@ describe("mover y acercar el tablero con dos dedos", () => {
 		expect(isFullView(far)).toBe(true);
 	});
 
-	it("mover los dos dedos corre el campo, sin dejar hueco en los bordes", () => {
+	it("moving both fingers pans the battlefield, without leaving a gap at the edges", () => {
 		const base = { s: 2, tx: -400, ty: -200 };
 		const v = twoFingerView(
 			{ vista: base, a, b },
@@ -108,61 +108,62 @@ describe("mover y acercar el tablero con dos dedos", () => {
 		expect(out.ty).toBe(0);
 	});
 
-	it("limitarVista deja el campo cubriendo la pantalla", () => {
+	it("clampView keeps the battlefield covering the screen", () => {
 		const v = clampView({ s: 2, tx: -5000, ty: 100 }, W, H);
 		expect(v).toEqual({ s: 2, tx: -W, ty: 0 });
 		expect(clampView({ s: 9, tx: 0, ty: 0 }, W, H).s).toBe(MAX_ZOOM);
 	});
 
-	it("el transform de CSS lleva lo pintado con una vista a como se vería con otra", () => {
+	it("the CSS transform takes what is painted with one view to how it would look with another", () => {
 		expect(transformBetween(FULL_VIEW, { s: 2, tx: -100, ty: -40 })).toBe(
 			"translate(-100px, -40px) scale(2)",
 		);
-		// Del doble al doble corrido: sin escala, solo el corrimiento.
+		// From double to double shifted: no scale, only the shift.
 		expect(transformBetween({ s: 2, tx: -100, ty: -40 }, { s: 2, tx: -150, ty: -40 })).toBe(
 			"translate(-50px, 0px) scale(1)",
 		);
 	});
 });
 
-describe("la disposición con zoom", () => {
-	it("sin zoom es la misma; con zoom, el campo ampliado y las cartas más grandes", () => {
+describe("the layout with zoom", () => {
+	it("without zoom it is the same; with zoom, the battlefield is enlarged and the cards bigger", () => {
 		const d = layoutBoard(1000, 500);
 		expect(withView(d, FULL_VIEW)).toBe(d);
 		const z = withView(d, { s: 2, tx: -200, ty: -50 });
 		expect(z.campo).toEqual({ x: -200, y: -50, w: d.campo.w * 2, h: d.campo.h * 2 });
 		expect(z.visible).toEqual(d.campo);
 		expect(z.carta.w).toBe(d.carta.w * 2);
-		// La mano y las zonas no se tocan.
+		// The hand and the zones are not touched.
 		expect(z.mano).toEqual(d.mano);
 		expect(z.zonas).toEqual(d.zonas);
 	});
 
-	it("soltar en el campo ampliado da la posición del motor correcta, y la mano sigue siendo la mano", () => {
+	it("dropping on the enlarged battlefield gives the right engine position, and the hand is still the hand", () => {
 		const d = layoutBoard(1000, 500);
 		const z = withView(d, { s: 2, tx: -300, ty: 0 });
-		// El punto (300, 100) de pantalla es el (600, 100) del campo ampliado: el (300, 50) del entero.
+		// Screen point (300, 100) is (600, 100) of the enlarged battlefield: (300, 50) of the whole one.
 		const destinationOf = dropDestination(z, 300, 100);
 		expect(destinationOf?.zona).toEqual({ tipo: "de", zona: "campo" });
-		if (destinationOf?.sitio.tipo !== "enCampo") throw new Error("no es del campo");
+		if (destinationOf?.sitio.tipo !== "enCampo")
+			throw new Error("it is not part of the battlefield");
 		expect(destinationOf.sitio.valor.x).toBe(Math.round((600 / (d.campo.w * 2)) * MAX_POS));
-		// Un punto de la mano no cae en el campo aunque el campo ampliado lo cubra.
+		// A point in the hand does not fall on the battlefield even if the enlarged one covers it.
 		const inHand = dropDestination(z, d.mano.x + 20, d.mano.y + 20);
 		expect(inHand?.zona).toMatchObject({ zona: "mano" });
 	});
 });
 
-describe("el clic que llega al soltar tras abrir un menú", () => {
-	it("se descarta una vez y los clics normales pasan", () => {
+describe("the click that arrives on release after opening a menu", () => {
+	it("is discarded once and normal clicks get through", () => {
 		const f = createClickAfterMenuFilter();
 		expect(f.clic()).toBe(false);
-		// Mantener pulsado: baja el dedo, sale el menú, se suelta y llega el clic.
+		// Long press: finger down, the menu appears, finger up and the click arrives.
 		f.bajar();
 		f.menu();
 		expect(f.clic()).toBe(true);
 		expect(f.clic()).toBe(false);
 	});
-	it("otro toque de por medio (elegir una opción del menú) deja pasar su clic", () => {
+	it("another tap in between (choosing a menu option) lets its click through", () => {
 		const f = createClickAfterMenuFilter();
 		f.menu();
 		f.bajar();

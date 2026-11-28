@@ -94,19 +94,19 @@ const d: DetailsById = {
 	}),
 	rimuru: det("rimuru", { colorIdentity: ["U", "R"], priceEur: 80, designed: 3 }),
 	shion: det("shion", { colorIdentity: ["R"], kind: "limited", langs: ["es"], custom: 2 }),
-	// «coliseo» aún sin detalles.
+	// “coliseo” with no details yet.
 };
 
-describe("filtrar", () => {
+describe("filter", () => {
 	const ids = (f: Partial<typeof EMPTY_FILTERS>) =>
 		filterDecks(decks, d, tags, { ...EMPTY_FILTERS, ...f }).map((x) => x.id);
 
-	it("sin filtros, todos", () => {
+	it("without filters, all of them", () => {
 		expect(ids({})).toEqual(["milim", "rimuru", "shion", "coliseo"]);
 		expect(hasFilters(EMPTY_FILTERS)).toBe(false);
 	});
 
-	it("el texto busca en nombre, portada, notas, etiquetas y cartas, sin tildes", () => {
+	it("the text searches name, cover, notes, tags and cards, ignoring accents", () => {
 		expect(ids({ texto: "milim" })).toEqual(["milim"]);
 		expect(ids({ texto: "tirana" })).toEqual(["shion"]);
 		expect(ids({ texto: "viernes" })).toEqual(["milim"]);
@@ -115,21 +115,21 @@ describe("filtrar", () => {
 		expect(ids({ texto: "es torneo" })).toEqual(["milim"]);
 	});
 
-	it("etiquetas: alguna o todas, sin etiqueta y favoritos", () => {
+	it("tags: any or all, untagged and favorites", () => {
 		expect(ids({ etiquetas: ["es", "tor"] })).toEqual(["milim", "rimuru", "shion"]);
 		expect(ids({ etiquetas: ["es", "tor"], todasLasEtiquetas: true })).toEqual(["milim"]);
 		expect(ids({ sinEtiqueta: true })).toEqual(["coliseo"]);
 		expect(ids({ favoritos: true })).toEqual(["milim"]);
 	});
 
-	it("colores: los incluye, exactos o dentro de ellos; sin detalles no pasa", () => {
+	it("colors: includes them, exactly them or within them; without details it does not pass", () => {
 		expect(ids({ colores: ["U"] })).toEqual(["milim", "rimuru"]);
 		expect(ids({ colores: ["U", "R"], modoColor: "exacto" })).toEqual(["rimuru"]);
 		expect(ids({ colores: ["U", "R"], modoColor: "dentro" })).toEqual(["rimuru", "shion"]);
 		expect(ids({ colores: ["C"] })).toEqual([]);
 	});
 
-	it("clase, formato, idioma, diseños y propias", () => {
+	it("kind, format, language, designs and custom cards", () => {
 		expect(ids({ clases: ["limited"] })).toEqual(["shion"]);
 		expect(ids({ formato: "commander" })).toEqual(["milim"]);
 		expect(ids({ idioma: "es" })).toEqual(["milim", "shion"]);
@@ -137,7 +137,7 @@ describe("filtrar", () => {
 		expect(ids({ conPropias: true })).toEqual(["shion"]);
 	});
 
-	it("el idioma elegido a mano manda sobre el calculado", () => {
+	it("the language chosen by hand wins over the computed one", () => {
 		const used = decks.map((x) => (x.id === "rimuru" ? { ...x, langOverride: "es" } : x));
 		const f = { ...EMPTY_FILTERS, idioma: "es" };
 		expect(filterDecks(used, d, tags, f).map((x) => x.id)).toEqual(["milim", "rimuru", "shion"]);
@@ -149,29 +149,29 @@ describe("filtrar", () => {
 	});
 });
 
-describe("ordenar", () => {
+describe("sort", () => {
 	const ids = (
 		...a: Parameters<typeof sortDecks> extends [unknown, unknown, ...infer R] ? R : never
 	) => sortDecks(decks, d, ...a).map((x) => x.id);
 
-	it("por fecha, nombre y precio, y lo que no tiene dato al final", () => {
+	it("by date, name and price, and whatever has no data at the end", () => {
 		expect(ids("modificado", false)).toEqual(["rimuru", "coliseo", "milim", "shion"]);
 		expect(ids("nombre", true)).toEqual(["coliseo", "rimuru", "milim", "shion"]);
 		expect(ids("precio", false)).toEqual(["milim", "rimuru", "coliseo", "shion"]);
 		expect(ids("precio", true)).toEqual(["rimuru", "milim", "coliseo", "shion"]);
 	});
 
-	it("con favoritos arriba", () => {
+	it("with favorites on top", () => {
 		expect(ids("modificado", false, true)[0]).toBe("milim");
 	});
 
-	it("por colores: primero los de menos", () => {
+	it("by colors: the ones with fewer first", () => {
 		expect(ids("colores", true)).toEqual(["shion", "milim", "rimuru", "coliseo"]);
 	});
 });
 
-describe("agrupar", () => {
-	it("por etiqueta, un deck en cada una de las suyas y luego los sin etiqueta", () => {
+describe("group", () => {
+	it("by tag, a deck in each of its own and then the untagged ones", () => {
 		const g = groupDecks(decks, d, tags, "etiqueta");
 		expect(g.map((x) => [x.id, x.decks.map((y) => y.id)])).toEqual([
 			["t:es", ["milim", "shion"]],
@@ -180,12 +180,12 @@ describe("agrupar", () => {
 		]);
 	});
 
-	it("por color, de menos a más colores, y los que no tienen datos al final", () => {
+	it("by color, from fewer to more colors, and the ones without data at the end", () => {
 		const g = groupDecks(decks, d, tags, "color");
 		expect(g.map((x) => x.id)).toEqual(["c:13", "c:201", "c:213", "sin-datos"]);
 	});
 
-	it("por idioma: el elegido a mano, aunque falten los detalles", () => {
+	it("by language: the one chosen by hand, even if the details are missing", () => {
 		const used = decks.map((x) => (x.id === "coliseo" ? { ...x, langOverride: "es" } : x));
 		const g = groupDecks(used, d, tags, "idioma");
 		expect(g.map((x) => [x.id, x.decks.map((y) => y.id)])).toEqual([
@@ -194,25 +194,25 @@ describe("agrupar", () => {
 		]);
 	});
 
-	it("por clase", () => {
+	it("by kind", () => {
 		const g = groupDecks(decks, d, tags, "clase");
 		expect(g.map((x) => x.id)).toEqual(["k:commander", "k:limited", "sin-datos"]);
 	});
 });
 
-describe("ayudas", () => {
-	it("contar", () => {
+describe("helpers", () => {
+	it("count", () => {
 		const c = countDecks(decks);
 		expect(c.porEtiqueta.get("es")).toBe(2);
 		expect(c.sinEtiqueta).toBe(1);
 		expect(c.favoritos).toBe(1);
 	});
 
-	it("normalizar", () => {
+	it("normalize", () => {
 		expect(normalize("Señora ÁNGEL")).toBe("senora angel");
 	});
 
-	it("seleccionar con Ctrl y con Mayús", () => {
+	it("selecting with Ctrl and with Shift", () => {
 		const v = ["a", "b", "c", "d"];
 		expect(updateSelection([], v, "b", null, "alternar")).toEqual(["b"]);
 		expect(updateSelection(["b"], v, "b", "b", "alternar")).toEqual([]);
@@ -221,34 +221,34 @@ describe("ayudas", () => {
 	});
 });
 
-describe("el modo selección del dedo", () => {
+describe("the finger selection mode", () => {
 	const without = { shiftKey: false, ctrlKey: false, metaKey: false };
 
-	it("tocar un deck sin nada elegido lo abre", () => {
+	it("tapping a deck with nothing selected opens it", () => {
 		expect(clickIntent(0, without)).toBe("abrir");
 	});
 
-	it("con algo elegido, los toques suman o quitan en vez de abrir", () => {
+	it("with something selected, taps add or remove instead of opening", () => {
 		expect(clickIntent(1, without)).toBe("alternar");
 		expect(clickIntent(5, without)).toBe("alternar");
 	});
 
-	it("Ctrl y Cmd suman aunque no haya nada elegido; Mayús elige el tramo", () => {
+	it("Ctrl and Cmd add even if nothing is selected; Shift picks the range", () => {
 		expect(clickIntent(0, { ...without, ctrlKey: true })).toBe("alternar");
 		expect(clickIntent(0, { ...without, metaKey: true })).toBe("alternar");
 		expect(clickIntent(3, { ...without, shiftKey: true })).toBe("tramo");
 	});
 
-	it("mantener pulsado elige el deck y entra en el modo selección", () => {
+	it("long-pressing selects the deck and enters selection mode", () => {
 		expect(enterSelection([], "a")).toEqual(["a"]);
 		expect(enterSelection(["a"], "b")).toEqual(["a", "b"]);
 	});
 
-	it("mantener pulsado uno ya elegido no lo quita", () => {
+	it("long-pressing an already selected one does not remove it", () => {
 		expect(enterSelection(["a", "b"], "a")).toEqual(["a", "b"]);
 	});
 
-	it("tocar el único elegido lo quita y se sale del modo selección", () => {
+	it("tapping the only selected one removes it and leaves selection mode", () => {
 		const v = ["a", "b", "c"];
 		const before = enterSelection([], "b");
 		expect(clickIntent(before.length, noKeys())).toBe("alternar");

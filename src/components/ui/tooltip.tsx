@@ -6,19 +6,18 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * El retardo de TODOS los tooltips de la app, en ms: el ratón tiene que estar
- * encima este tiempo antes de que salga el globo, y si se va antes no sale
- * (Radix cancela el temporizador al salir). Lo usan el `TooltipProvider` (que
- * lo trae por defecto) y `TooltipsNativos`, que abre el suyo a mano. **Es el
- * único sitio donde está**: no se pasa `delayDuration` a mano en ningún otro
- * (Pablo, 08/10/2026).
+ * The delay of ALL the app's tooltips, in ms: the mouse has to be over it for this long
+ * before the bubble appears, and if it leaves earlier it does not appear (Radix cancels the
+ * timer on leave). It is used by `TooltipProvider` (which sets it as default) and by
+ * `NativeTooltips`, which opens its own by hand. **It is the only place where it is**:
+ * `delayDuration` is not passed by hand anywhere else (Pablo, 2026-10-08).
  */
 export const TOOLTIP_DELAY = 700;
 
 function TooltipProvider({
 	delayDuration = TOOLTIP_DELAY,
-	// Radix deja abrir al instante el tooltip siguiente si se llega a él antes de
-	// 300 ms desde que se cerró el anterior. Aquí no: siempre el mismo retardo.
+	// Radix lets the next tooltip open instantly if you reach it within 300 ms of the previous
+	// one closing. Not here: always the same delay.
 	skipDelayDuration = 0,
 	...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
@@ -40,26 +39,25 @@ function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimiti
 	return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
-/** Escapes que ya hemos reenviado nosotros: no se vuelven a reenviar. */
+/** Escapes we have already forwarded ourselves: they are not forwarded again. */
 const forwardedEscapes = new WeakSet<Event>();
 
-/** Lo que puede haber DEBAJO de un tooltip y querer cerrarse con Escape. */
+/** What may be BELOW a tooltip and want to close with Escape. */
 const CLOSABLE_LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
 /**
- * 🛑 **Un tooltip no se queda con el Escape** (1/10/2026).
+ * 🛑 **A tooltip does not keep Escape for itself** (2026-10-01).
  *
- * Radix registra el tooltip como una capa más y solo la de más arriba atiende
- * Escape: con un tooltip abierto sobre un modal, la primera pulsación cerraba
- * el tooltip y el modal seguía ahí — había que pulsar dos veces. Un tooltip no
- * es algo que se «cierre»: se va solo al salir el ratón.
+ * Radix registers the tooltip as one more layer and only the topmost one handles Escape: with
+ * a tooltip open over a modal, the first press closed the tooltip and the modal stayed
+ * there —you had to press twice. A tooltip is not something you “close”: it goes away by
+ * itself when the mouse leaves.
  *
- * No se puede sacar la capa del tooltip de la pila de Radix, así que se hace
- * lo equivalente: el tooltip se cierra como siempre y, **en cuanto ha
- * desaparecido de verdad** (sigue en la pila mientras dura su animación de
- * salida), se vuelve a lanzar el mismo Escape para la capa de debajo. Solo si
- * hay alguna debajo: con un tooltip sobre la pantalla normal, Escape se queda
- * donde estaba. Y el reenviado va marcado para no reenviarse otra vez.
+ * The tooltip layer cannot be taken out of the Radix stack, so the equivalent is done: the
+ * tooltip closes as always and, **as soon as it has really disappeared** (it stays in the
+ * stack while its exit animation lasts), the same Escape is dispatched again for the layer
+ * below. Only if there is one below: with a tooltip over a normal screen, Escape stays where
+ * it was. And the forwarded one is marked so it is not forwarded again.
  */
 function forwardEscape(e: KeyboardEvent) {
 	if (forwardedEscapes.has(e)) return;
@@ -99,9 +97,9 @@ function TooltipContent({
 					if (!e.defaultPrevented) forwardEscape(e);
 				}}
 				className={cn(
-					// Tokens del tema: el par bg-popover / text-popover-foreground SIEMPRE
-					// contrasta (claro en light con texto oscuro, oscuro en dark con texto
-					// claro). No puede invertirse y queda en sintonía con la app.
+					// Theme tokens: the bg-popover / text-popover-foreground pair ALWAYS contrasts (light in
+					// light mode with dark text, dark in dark mode with light text). It cannot invert and stays
+					// in tune with the app.
 					"z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md",
 					"border border-border bg-popover text-popover-foreground",
 					"px-3 py-1.5 text-xs text-balance shadow-md",

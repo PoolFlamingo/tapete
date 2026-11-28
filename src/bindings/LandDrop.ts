@@ -2,6 +2,6 @@
 
 export type LandDrop = { turn: number, 
 /**
- * P(tener al menos `turn` tierras en ese turno) yendo primero y segundo.
+ * P(having at least `turn` lands on that turn) going first and second.
  */
 play: number, draw: number, };

@@ -18,39 +18,39 @@ const ev = (seq: number, tMs: number, change: Change): Event => ({
 });
 const action = (seq: number, tMs: number, a: Action) => ev(seq, tMs, { tipo: "accion", accion: a });
 
-describe("categorías y frases", () => {
-	it("cada acción tiene frase y categoría (y al revés)", () => {
+describe("categories and phrases", () => {
+	it("each action has a phrase and a category (and vice versa)", () => {
 		expect(Object.keys(ACTION_CATEGORIES).sort()).toEqual(Object.keys(PHRASES).sort());
 	});
-	it("cada tipo de cambio tiene categoría o la da la acción", () => {
+	it("each kind of change has a category or the action gives it", () => {
 		expect(Object.keys(CHANGE_CATEGORIES).sort()).toEqual(
 			["accion", "dados", "dadoPlanar", "monedas", "restaurar", "sparring"].sort(),
 		);
 	});
-	it("otra partida no es «deshacer»", () => {
+	it("another game is not «undo»", () => {
 		expect(eventCategory(ev(1, 0, { tipo: "restaurar", deshecho: null }))).toBe("fin");
 		expect(eventCategory(ev(1, 0, { tipo: "restaurar", deshecho: 3 }))).toBe("deshacer");
 		expect(eventCategory(action(1, 0, { que: "robar", n: 1 }))).toBe("biblioteca");
 	});
 });
 
-describe("duracionDeTurno", () => {
+describe("turnDuration", () => {
 	const entries = [
 		action(0, 1_000, { que: "mulligan" }),
 		action(1, 11_000, { que: "pasarTurno" }),
 		action(2, 20_000, { que: "robar", n: 1 }),
 		action(3, 62_000, { que: "pasarTurno" }),
 	];
-	it("cuenta desde el turno anterior o desde el principio", () => {
+	it("counts from the previous turn or from the start", () => {
 		expect(turnDuration(entries, 1)).toBe(10_000);
 		expect(turnDuration(entries, 3)).toBe(51_000);
 		expect(turnDuration(entries, 2)).toBeNull();
 	});
-	it("sin el principio en la lista no se sabe", () => {
+	it("without the start in the list it is unknown", () => {
 		expect(turnDuration(entries.slice(2, 4), 1)).toBeNull();
 		expect(turnDuration(entries.slice(2, 4), 0)).toBeNull();
 	});
-	it("otra partida reinicia la cuenta", () => {
+	it("another game restarts the count", () => {
 		const r = [
 			action(5, 100, { que: "pasarTurno" }),
 			ev(6, 5_000, { tipo: "restaurar", deshecho: null }),
@@ -60,7 +60,7 @@ describe("duracionDeTurno", () => {
 	});
 });
 
-describe("cartaParaApilar", () => {
+describe("cardToStack", () => {
 	const handleMove = (id: number, zone: "campo" | "mano"): Action => ({
 		que: "mover",
 		cartas: [id],
@@ -68,35 +68,35 @@ describe("cartaParaApilar", () => {
 		como: null,
 	});
 	const onBattlefield = { zona: { tipo: "de", jugador: 0, zona: "campo" } } as CardView;
-	it("solo una carta que se puso en el campo y sigue allí", () => {
+	it("only a card that was put onto the battlefield and is still there", () => {
 		const entries = [action(1, 0, handleMove(7, "campo")), action(2, 0, handleMove(8, "mano"))];
 		expect(cardToStack(entries, 0, { 7: onBattlefield, 8: onBattlefield })).toBe(7);
 		expect(cardToStack(entries, 1, { 7: onBattlefield, 8: onBattlefield })).toBeNull();
 		expect(cardToStack(entries, 0, {})).toBeNull();
 	});
-	it("solo en las últimas líneas", () => {
+	it("only in the last lines", () => {
 		const entries = Array.from({ length: 20 }, (_, i) => action(i, 0, handleMove(7, "campo")));
 		expect(cardToStack(entries, 0, { 7: onBattlefield })).toBeNull();
 		expect(cardToStack(entries, 19, { 7: onBattlefield })).toBe(7);
 	});
 });
 
-describe("textos en piezas", () => {
+describe("texts in parts", () => {
 	const cards = { 7: { origen: { nombre: "Sol Ring" } } } as unknown as Record<number, CardView>;
 	const players = { 0: { nombre: "Ana" } } as never;
-	it("el nombre de la carta sale como pieza aparte", () => {
+	it("the card name comes out as a separate part", () => {
 		const e = action(1, 0, { que: "adjuntar", carta: 7, a: 3 } as never);
 		const text = eventText(e, { cartas: cards, jugadores: players }, t, true);
 		expect(textParts(text)).toEqual(["Ana attaches ", { carta: 7, nombre: "Sol Ring" }]);
 		expect(eventText(e, { cartas: cards, jugadores: players }, t)).toBe("Ana attaches Sol Ring");
 	});
-	it("lo oculto sigue siendo «una carta»", () => {
+	it("what is hidden is still «a card»", () => {
 		const e = action(1, 0, { que: "adjuntar", carta: 9, a: 3 } as never);
 		expect(eventText(e, { cartas: cards, jugadores: players }, t, true)).toBe(
 			"Ana attaches a card",
 		);
 	});
-	it("la carta del fantasma sale como pieza aparte, junto a las de la mesa", () => {
+	it("the ghost's card comes out as a separate part, along with those on the table", () => {
 		const e = ev(1, 0, {
 			tipo: "sparring",
 			reaccion: {
@@ -120,7 +120,7 @@ describe("textos en piezas", () => {
 			"The ghost counters Sol Ring with Counterspell",
 		);
 	});
-	it("pasar el turno dice cuánto tardó", () => {
+	it("passing the turn says how long it took", () => {
 		const e = action(1, 0, { que: "pasarTurno" });
 		expect(eventText(e, { cartas: cards, jugadores: players }, t, false, "00:51")).toBe(
 			"Ana passes the turn after 00:51",

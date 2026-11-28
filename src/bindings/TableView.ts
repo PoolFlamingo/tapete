@@ -10,18 +10,18 @@ import type { ZoneView } from "./ZoneView";
 
 export type TableView = { 
 /**
- * El `seq` del último evento.
+ * The `seq` of the last event.
  */
 version: number, 
 /**
- * Quién mira (`None` = espectador o repetición).
+ * Who is looking (`None` = spectator or replay).
  */
 yo: PlayerId | null, formato: Format, variantes: Variants, opciones: Options, jugadores: Array<PlayerView>, 
 /**
- * Ordenadas por id.
+ * Sorted by id.
  */
 cartas: Array<CardView>, 
 /**
- * Ordenadas por zona.
+ * Sorted by zone.
  */
 zonas: Array<ZoneView>, general: GeneralView, };

@@ -23,10 +23,9 @@ const TONES = {
 } as const;
 
 /**
- * Una casilla ocupada de la vista previa. Se coloca en el `trim` del plan y
- * dentro recorta la imagen al rectángulo de sangrado (`slot.bleed`), igual
- * que hace el PDF: la imagen trae el sangrado completo en los cuatro lados y
- * la caja se queda con lo que el papel lleva de verdad.
+ * An occupied slot of the preview. It is placed at the plan's `trim` and inside it crops the image
+ * to the bleed rectangle (`slot.bleed`), just as the PDF does: the image carries the full bleed on
+ * all four sides and the box keeps what the paper really gets.
  */
 export const SlotView = memo(function SlotView({
 	slot,
@@ -45,7 +44,7 @@ export const SlotView = memo(function SlotView({
 	dorsoDeck: FaceImage | null;
 	conImagen: boolean;
 	ancho: ThumbnailWidth;
-	/** Se toca con el dedo: arrastra el asa y un toque en la seleccionada abre el menú. */
+	/** Being touched with a finger: the handle drags and a tap on the selected one opens the menu. */
 	tactil: boolean;
 }) {
 	const { t } = useLang();
@@ -67,8 +66,8 @@ export const SlotView = memo(function SlotView({
 	const full = slot.bleedFullMm;
 	const e = scale;
 
-	// Qué imagen se enseña: la de la casilla o, con «Ver reversos», el dorso
-	// que llevará la carta (en su sitio y sin espejo; solo vista).
+	// Which image is shown: the slot's or, with “Show backs”, the back the card will have (in its
+	// place and unmirrored; preview only).
 	let image: FaceImage | null = slot.image;
 	let isBack = slot.face === "back";
 	let edits = slot.applyEdits ? (card?.edits ?? null) : null;
@@ -80,11 +79,11 @@ export const SlotView = memo(function SlotView({
 	const url = image
 		? thumbnailUrl(
 				image.blob,
-				// A la medida de la casilla (las cartas grandes llevan la suya).
+				// To the slot's size (big cards have their own).
 				{
 					...encodeParams(settings, edits, isBack, full),
 					card: { widthMm: trim.w, heightMm: trim.h },
-					// El sello de Tapete, como saldrá impreso (el idioma lo decide Rust: `Slot.sello`).
+					// The Tapete seal, as it will print (Rust decides the language: `Slot.sello`).
 					sello: slot.sello,
 				},
 				width,
@@ -98,8 +97,8 @@ export const SlotView = memo(function SlotView({
 			<div
 				ref={setRef}
 				data-carta={id}
-				// Con ratón, la casilla entera arrastra. Con el dedo, solo el asa: deslizar
-				// por la casilla es hacer scroll y mantenerla pulsada abre el menú.
+				// With a mouse, the whole slot drags. With a finger, only the handle: swiping over the slot
+				// is scrolling, and long-pressing it opens the menu.
 				{...(isTouch ? {} : drag.listeners)}
 				{...drag.attributes}
 				role="button"
@@ -109,10 +108,10 @@ export const SlotView = memo(function SlotView({
 					const wasSelected = useUi.getState().seleccion.includes(id);
 					selectWithClick(id, ev);
 					const modifier = ev.ctrlKey || ev.metaKey || ev.shiftKey;
-					// Un clic suelto en un hueco abre «Añadir carta» para llenarlo.
+					// A single click on an empty slot opens “Add card” to fill it.
 					if (hole && !modifier) addAtBlank(id);
-					// Con el dedo, un toque en la ya seleccionada abre su menú (mantenerla
-					// pulsada lo abre también, por el `ContextMenu` de Radix).
+					// With a finger, a tap on the already selected one opens its menu (long-pressing it opens
+					// it too, through Radix's `ContextMenu`).
 					if (
 						tapOpensMenu({
 							tactil: isTouch,
@@ -171,7 +170,7 @@ export const SlotView = memo(function SlotView({
 					) : null}
 				</div>
 
-				{/* Encima, en el marco del trim: selección, marcas e info. */}
+				{/* On top, in the trim frame: selection, marks and info. */}
 				<div
 					className={cn(
 						"pointer-events-none absolute inset-0 rounded-[3px] transition-shadow",
@@ -197,14 +196,14 @@ export const SlotView = memo(function SlotView({
 						))}
 					</div>
 				)}
-				{/* Con el dedo, el asa para arrastrar: solo en la casilla seleccionada. */}
+				{/* With a finger, the drag handle: only on the selected slot. */}
 				{isTouch && selected && !hole && (
 					<button
 						type="button"
 						ref={drag.setActivatorNodeRef}
 						{...drag.listeners}
 						aria-label={t("Drag to move")}
-						// El asa no es un toque en la casilla (no la selecciona ni abre su menú).
+						// The handle is not a tap on the slot (it neither selects it nor opens its menu).
 						onPointerDown={(ev) => ev.stopPropagation()}
 						onClick={(ev) => ev.stopPropagation()}
 						style={{ touchAction: "none" }}

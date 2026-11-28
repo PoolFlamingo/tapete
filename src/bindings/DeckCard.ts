@@ -8,7 +8,7 @@ import type { CardSource } from "./CardSource";
 import type { FaceImage } from "./FaceImage";
 
 /**
- * Una copia física del deck.
+ * A physical copy of the deck.
  */
 export type DeckCard = { 
 /**
@@ -16,21 +16,21 @@ export type DeckCard = {
  */
 id: string, source: CardSource, 
 /**
- * `None` = hueco en blanco o imagen todavía sin descargar.
+ * `None` = blank slot or image not downloaded yet.
  */
 front: FaceImage | null, back: BackSpec, edits: CardEdits, 
 /**
- * Fijada: «Auto ordenar» y «Reaplicar idioma» no la tocan.
+ * Pinned: "Auto arrange" and "Reapply language" do not touch it.
  */
 locked: boolean, meta: CardMeta, 
 /**
- * El diseño del editor de cartas, si lo tiene (la 2.0). Opcional: los
- * decks 1.x se leen igual y las cartas subidas a mano no lo llevan.
+ * The card editor design, if it has one (2.0). Optional: 1.x decks are read the same and
+ * cards uploaded by hand do not carry it.
  */
 design?: CardDesign, 
 /**
- * Una marca fija para organizar el deck (no cambia lo que se imprime):
- * variante de diseño, opcional o banquillo. Las marcadas no cuentan para
- * el tamaño del mazo, las copias ni las estadísticas (`cuentan`).
+ * A fixed mark to organize the deck (it does not change what gets printed):
+ * design variant, optional or sideboard. Marked ones do not count towards the deck
+ * size, the copies or the statistics (`counted`).
  */
 marca?: CardMarker, };

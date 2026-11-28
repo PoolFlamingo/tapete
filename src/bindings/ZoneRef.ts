@@ -4,6 +4,6 @@ import type { SharedZone } from "./SharedZone";
 import type { Zone } from "./Zone";
 
 /**
- * Una zona de un jugador o una de la mesa.
+ * A player's zone or one of the table's.
  */
 export type ZoneRef = { "tipo": "de", jugador: PlayerId, zona: Zone, } | { "tipo": "comun", zona: SharedZone, };

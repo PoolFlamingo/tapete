@@ -3,10 +3,10 @@ import type { OriginalInfo } from "@/bindings/OriginalInfo";
 import { call, on } from "@/lib/ipc";
 
 /**
- * **Los marcos «Original»** (los de imagen de Card Conjurer): si están
- * descargados y la descarga en marcha. Rust los baja la primera vez que se
- * piden (`original_download`); `version` sube al terminar para que quien
- * lista los packs los vuelva a pedir.
+ * **The “Original” frames** (the Card Conjurer image ones): whether they are downloaded and the
+ * download in progress. Rust downloads them the first time they are asked for
+ * (`original_download`); `version` goes up when done so that whoever lists the packs asks for them
+ * again.
  */
 export const ORIGINAL_ID = "original";
 
@@ -15,7 +15,7 @@ type State = {
 	progreso: { hechas: number; total: number } | null;
 	version: number;
 	cargar: () => Promise<void>;
-	/** Descarga lo que falte. Rechaza con el error de Rust. */
+	/** Downloads whatever is missing. Rejects with the Rust error. */
 	descargar: () => Promise<void>;
 };
 
@@ -27,7 +27,7 @@ export const useOriginalFrames = create<State>((set, get) => ({
 		try {
 			set({ info: await call("original_info", {}) });
 		} catch {
-			/* sin datos: como no descargados */
+			/* no data: treated as not downloaded */
 		}
 	},
 	descargar: async () => {

@@ -19,15 +19,15 @@ import { CardDetailsDialog } from "./card-details";
 import { FiltersPanel } from "./filters-panel";
 import { countFilters, filtersKey, hasCriteria } from "./query";
 
-/** Lo que se espera al cambiar un filtro antes de buscar (se tocan varios seguidos). */
+/** How long to wait on changing a filter before searching (several get touched in a row). */
 const FILTERS_DELAY_MS = 350;
-/** Nada de seleccionadas: tocar una carta abre su ficha. */
+/** No selected ones at all: tapping a card opens its details. */
 const NONE = new Set<string>();
 
 /**
- * **Buscar**: consultar cualquier carta sin tocar el deck. El campo admite un
- * nombre (en cualquier idioma) o la sintaxis de Scryfall; los filtros, en un
- * lateral con sitio o en una hoja si no. Abrir una carta enseña su ficha.
+ * **Search**: look up any card without touching the deck. The field accepts a name (in any
+ * language) or Scryfall syntax; the filters, in a side panel when there is room or in a sheet
+ * otherwise. Opening a card shows its details.
  */
 export function SearchScreen() {
 	const { t, mensaje: message } = useLang();
@@ -53,7 +53,7 @@ export function SearchScreen() {
 			.catch((e) => toast.error(message(e)));
 	};
 
-	// Cambiar un filtro o el orden vuelve a buscar sola; al volver a la pantalla no.
+	// Changing a filter or the order searches again on its own; coming back to the screen does not.
 	const key = filtersKey(filters);
 	const previousKey = useRef(key);
 	const runSearchRef = useRef(runSearch);
@@ -112,7 +112,8 @@ export function SearchScreen() {
 						/>
 						{showSuggestions && suggestions.length > 0 && (
 							<div
-								// Que tocar una sugerencia no le quite antes el foco al campo y la cierre.
+								// So that tapping a suggestion does not first take focus away from the field and
+								// close it.
 								onMouseDown={(e) => e.preventDefault()}
 								className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col rounded-md border bg-popover p-1 shadow-lg"
 							>
@@ -227,7 +228,7 @@ export function SearchScreen() {
 											</Button>
 										</div>
 									) : (
-										// Al acercarse al final se piden más.
+										// On nearing the end, more are requested.
 										<LoadMore
 											alLlegar={() => void loadNextPage(message)}
 											cuantas={results.length}
@@ -261,7 +262,7 @@ async function loadNextPage(message: (e: unknown) => string) {
 	}
 }
 
-/** El final de la lista: al verse, avisa (y otra vez cada vez que llegan más). */
+/** The end of the list: when it becomes visible, it notifies (and again each time more arrive). */
 function LoadMore({
 	alLlegar: onReach,
 	cuantas: howMany,

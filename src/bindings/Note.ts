@@ -3,21 +3,21 @@ import type { CardId } from "./CardId";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Una nota que apunta un jugador para acordarse de algo: el maná que dejó
- * sacrificar un tesoro, un efecto hasta el final del turno…
+ * A note a player writes down to remember something: the mana left by sacrificing a
+ * treasure, an effect until end of turn…
  */
 export type Note = { id: number, autor: PlayerId, texto: string, 
 /**
- * Se borra sola al terminar el turno (como los contadores `~`).
+ * Deleted by itself at the end of the turn (like `~` counters).
  */
 temporal: boolean, 
 /**
- * Solo la ve su autor.
+ * Only its author sees it.
  */
 privada: boolean, 
 /**
- * La carta del campo a la que va atada (se suelta sola si la carta sale
- * del campo). Catálogo v4; `skip_serializing_if` para que las partidas
- * anteriores no cambien de huella.
+ * The battlefield card it is attached to (it comes loose by itself if the card leaves
+ * the battlefield). Catalogue v4; `skip_serializing_if` so that earlier games do not
+ * change fingerprint.
  */
 carta?: CardId | null, };

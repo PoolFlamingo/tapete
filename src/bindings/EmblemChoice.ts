@@ -2,6 +2,6 @@
 import type { FaceImage } from "./FaceImage";
 
 /**
- * El adorno a la derecha de la línea de tipo.
+ * The ornament to the right of the type line.
  */
 export type EmblemChoice = { "kind": "inherit" } | { "kind": "none" } | { "kind": "own", image: FaceImage, };

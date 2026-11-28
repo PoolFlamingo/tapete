@@ -1,23 +1,23 @@
 import { type PointerEvent, useEffect, useMemo, useRef } from "react";
 
-/** Lo que tarda en abrirse lo que haría el clic derecho, en ms. */
+/** How long it takes to open what a right click would, in ms. */
 export const PRESS_MS = 500;
-/** Cuánto puede moverse el dedo sin que deje de ser «quieto», en px. */
+/** How far the finger may move without ceasing to be “still”, in px. */
 export const PRESS_TOLERANCE = 8;
 
 export interface PressDetector {
 	empezar(x: number, y: number): void;
 	mover(x: number, y: number): void;
 	cancelar(): void;
-	/** ¿Ha saltado la pulsación larga y aún no se ha consumido? */
+	/** Has the long press fired and not been consumed yet? */
 	consumir(): boolean;
 }
 
 /**
- * La pulsación larga, sin React: un dedo (o lápiz) quieto `ms` milisegundos
- * dispara `alDisparar`; moverse más de `tolerancia` px, soltar o cancelar la
- * deshace. El `ContextMenu` de Radix ya lo hace a 700 ms y sin tolerancia;
- * esto es para todo lo demás, con los mismos 500 ms en toda la app.
+ * The long press, without React: a finger (or pen) held still for `ms` milliseconds fires
+ * `onFire`; moving more than `tolerance` px, releasing or cancelling undoes it. Radix's
+ * `ContextMenu` already does it at 700 ms and without tolerance; this is for everything else,
+ * with the same 500 ms across the app.
  */
 export function createDetector(
 	onFire: (x: number, y: number) => void,
@@ -57,9 +57,9 @@ export function createDetector(
 }
 
 /**
- * Los manejadores para ponerle la pulsación larga a un elemento. Solo con
- * dedo o lápiz: con el ratón sigue valiendo el clic derecho. Tras saltar, el
- * clic que llega al soltar se descarta (no debe hacer además lo de un toque).
+ * The handlers to give an element the long press. Only with finger or pen: with the mouse
+ * right click still applies. After firing, the click that arrives on release is discarded (it
+ * must not also do what a tap does).
  */
 export function useLongPress(
 	onPress: (x: number, y: number) => void,
