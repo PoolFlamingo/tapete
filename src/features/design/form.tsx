@@ -38,6 +38,7 @@ import { rebuildThumbnails } from "./renumber";
 import {
 	chooseStyle,
 	effectivePack,
+	findOwnStyle,
 	nameInLanguage,
 	ownStylesOf,
 	styleOptions,
@@ -1134,9 +1135,10 @@ function EditableFrame({
 							...d,
 							frame: m,
 							// A custom style the new pack does not have: back to the built-in one.
-							packStyle: ownStylesOf(packs, m.pack).some((e) => e.id === d.packStyle)
-								? d.packStyle
-								: undefined,
+							packStyle:
+								d.packStyle && findOwnStyle(ownStylesOf(packs, m.pack), d.packStyle)
+									? d.packStyle
+									: undefined,
 						}))
 					}
 					packs={packs}

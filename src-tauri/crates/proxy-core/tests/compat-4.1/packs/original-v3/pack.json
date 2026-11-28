@@ -1,0 +1,362 @@
+{
+ "id": "original",
+ "nombre": "Original",
+ "version": 3,
+ "paletas": {
+  "W": {
+   "claro": "#f1ede1",
+   "medio": "#e3dcc4",
+   "oscuro": "#716e62",
+   "tinte": "#383731",
+   "caja": "#f9f8f3",
+   "tinta": "#151515"
+  },
+  "U": {
+   "claro": "#8fb7da",
+   "medio": "#1f6fb5",
+   "oscuro": "#0f375a",
+   "tinte": "#071b2d",
+   "caja": "#d2e2f0",
+   "tinta": "#151515"
+  },
+  "B": {
+   "claro": "#a4a1a2",
+   "medio": "#4a4446",
+   "oscuro": "#252223",
+   "tinte": "#121111",
+   "caja": "#dad9da",
+   "tinta": "#151515"
+  },
+  "R": {
+   "claro": "#df9c95",
+   "medio": "#c0392b",
+   "oscuro": "#601c15",
+   "tinte": "#300e0a",
+   "caja": "#f2d7d4",
+   "tinta": "#151515"
+  },
+  "G": {
+   "claro": "#97c4a4",
+   "medio": "#2f8a4a",
+   "oscuro": "#174525",
+   "tinte": "#0b2212",
+   "caja": "#d5e7da",
+   "tinta": "#151515"
+  },
+  "gold": {
+   "claro": "#ecd59d",
+   "medio": "#d9ab3c",
+   "oscuro": "#6c551e",
+   "tinte": "#362a0f",
+   "caja": "#f7eed8",
+   "tinta": "#151515"
+  },
+  "artifact": {
+   "claro": "#d4d7db",
+   "medio": "#a9b0b7",
+   "oscuro": "#54585b",
+   "tinte": "#2a2c2d",
+   "caja": "#edeff0",
+   "tinta": "#151515"
+  },
+  "land": {
+   "claro": "#ccc1b0",
+   "medio": "#9a8461",
+   "oscuro": "#4d4230",
+   "tinte": "#262118",
+   "caja": "#eae6df",
+   "tinta": "#151515"
+  },
+  "colorless": {
+   "claro": "#dadada",
+   "medio": "#b5b5b5",
+   "oscuro": "#5a5a5a",
+   "tinte": "#2d2d2d",
+   "caja": "#f0f0f0",
+   "tinta": "#151515"
+  }
+ },
+ "letras": {
+  "titulo": {
+   "familia": "Spectral",
+   "peso": 700,
+   "mayuscula": 0.66
+  }
+ },
+ "estilos": {
+  "ficha": {
+   "base": "borderless",
+   "nombre": {
+    "es": "ficha",
+    "en": "ficha"
+   },
+   "arte": {
+    "x": 2,
+    "y": 2,
+    "w": 59,
+    "h": 40
+   },
+   "capas": [
+    {
+     "svg": "svg/0.svg"
+    }
+   ],
+   "huecos": {
+    "titulo": {
+     "x": 4,
+     "y": 17,
+     "w": 44,
+     "h": 4,
+     "rol": "titulo",
+     "mayuscula": 2.2,
+     "color": "#ffffff",
+     "sombra": true,
+     "mayusculas": true
+    },
+    "coste": {
+     "x": 40,
+     "y": 22,
+     "w": 20,
+     "h": 3.6
+    },
+    "tipo": {
+     "x": 4,
+     "y": 55,
+     "w": 40,
+     "h": 3.4,
+     "rol": "tipo",
+     "mayuscula": 1.7,
+     "color": "#ffffff"
+    },
+    "etiqueta": {
+     "x": 46,
+     "y": 55,
+     "w": 13,
+     "h": 3.4,
+     "rol": "tipo",
+     "mayuscula": 1.5,
+     "sombra": true
+    },
+    "reglas": {
+     "x": 5,
+     "y": 60,
+     "w": 53,
+     "h": 20,
+     "rol": "reglas",
+     "mayuscula": 1.8,
+     "color": "{{tintaCaja}}",
+     "alinearV": "inicio"
+    },
+    "fr": {
+     "x": 46,
+     "y": 78,
+     "w": 13,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2.4,
+     "color": "{{tintaFr}}",
+     "alinear": "centro"
+    },
+    "pie": {
+     "x": 4,
+     "y": 84,
+     "w": 55,
+     "h": 1.6,
+     "rol": "pie",
+     "mayuscula": 1.2,
+     "color": "#ffffff",
+     "tabs": [
+      10
+     ],
+     "interlinea": 1.7
+    },
+    "cinta": {
+     "x": 4,
+     "y": 22,
+     "w": 35,
+     "h": 2,
+     "rol": "cinta",
+     "mayuscula": 1.2,
+     "color": "#ffffff",
+     "alinear": "centro",
+     "versalitas": true
+    },
+    "emblema": {
+     "x": 4,
+     "y": 46,
+     "w": 8,
+     "h": 6
+    },
+    "simbolo": {
+     "x": 26,
+     "y": 60,
+     "w": 10,
+     "h": 10
+    },
+    "mano": {
+     "x": 3,
+     "y": 70,
+     "w": 20,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2,
+     "color": "#ffffff"
+    },
+    "vida": {
+     "x": 40,
+     "y": 70,
+     "w": 20,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2,
+     "color": "#ffffff"
+    }
+   },
+   "layoutSi": [
+    {
+     "si": {
+      "reglas": false
+     },
+     "layout": "sinReglas"
+    }
+   ],
+   "layouts": {
+    "sinReglas": {
+     "capas": [
+      {
+       "svg": "svg/alt.svg"
+      }
+     ]
+    }
+   }
+  },
+  "borderless": {
+   "arte": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 60
+   },
+   "capas": [
+    {
+     "svg": "svg/0.svg",
+     "si": {
+      "reglas": true
+     }
+    }
+   ],
+   "huecos": {
+    "titulo": {
+     "x": 4,
+     "y": 17,
+     "w": 44,
+     "h": 4,
+     "rol": "titulo",
+     "mayuscula": 2.2,
+     "color": "#ffffff",
+     "sombra": true,
+     "mayusculas": true
+    },
+    "coste": {
+     "x": 40,
+     "y": 22,
+     "w": 20,
+     "h": 3.6
+    },
+    "tipo": {
+     "x": 4,
+     "y": "yTipo+0.6",
+     "w": 40,
+     "h": 3.4,
+     "rol": "tipo",
+     "mayuscula": 1.7,
+     "color": "#ffffff"
+    },
+    "etiqueta": {
+     "x": 46,
+     "y": "yTipo+0.6",
+     "w": 13,
+     "h": 3.4,
+     "rol": "tipo",
+     "mayuscula": 1.5,
+     "sombra": true
+    },
+    "reglas": {
+     "x": 5,
+     "y": 60,
+     "w": 53,
+     "h": 20,
+     "rol": "reglas",
+     "mayuscula": 1.8,
+     "color": "{{tintaCaja}}",
+     "alinearV": "inicio"
+    },
+    "fr": {
+     "x": 46,
+     "y": 78,
+     "w": 13,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2.4,
+     "color": "{{tintaFr}}",
+     "alinear": "centro"
+    },
+    "pie": {
+     "x": 4,
+     "y": 84,
+     "w": 55,
+     "h": 1.6,
+     "rol": "pie",
+     "mayuscula": 1.2,
+     "color": "#ffffff",
+     "tabs": [
+      10
+     ],
+     "interlinea": 1.7
+    },
+    "cinta": {
+     "x": 4,
+     "y": 22,
+     "w": 35,
+     "h": 2,
+     "rol": "cinta",
+     "mayuscula": 1.2,
+     "color": "#ffffff",
+     "alinear": "centro",
+     "versalitas": true
+    },
+    "emblema": {
+     "x": 4,
+     "y": 46,
+     "w": 8,
+     "h": 6
+    },
+    "simbolo": {
+     "x": 26,
+     "y": 60,
+     "w": 10,
+     "h": 10
+    },
+    "mano": {
+     "x": 3,
+     "y": 70,
+     "w": 20,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2,
+     "color": "#ffffff"
+    },
+    "vida": {
+     "x": 40,
+     "y": 70,
+     "w": 20,
+     "h": 5,
+     "rol": "fr",
+     "mayuscula": 2,
+     "color": "#ffffff"
+    }
+   }
+  }
+ },
+ "layouts": {}
+}

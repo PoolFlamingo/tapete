@@ -3,18 +3,22 @@
 //! `compat-4.1/expected/` holds the value each one was read into (its `Debug` text). Rust
 //! identifiers do not change when stored names do, so a member that stopped being read (and
 //! silently took its default) shows up as a difference. The embedded data files are checked the
-//! same way: rewriting them with other names must not change what they say.
+//! same way: rewriting them with other names must not change what they say (the embedded frame
+//! packs are in version 4, so they are compared under the names 4.1 had, listed here on their own).
 //!
 //! 🛑 These files are never regenerated: a newer version writes other names, and rewriting them
 //! would throw the proof away.
 
+use std::collections::BTreeMap;
 use std::fmt::Debug;
 use std::path::PathBuf;
 
 use proxy_core::design::effective::{effective, EffectiveDesign};
 use proxy_core::design::layout_engine::CardLayout;
 use proxy_core::design::model::{CardDesign, Collection, DesignDraft, DesignLang};
-use proxy_core::design::pack::{Pack, PackDef, ORIGINAL, ORIGINAL_IMAGES};
+use proxy_core::design::pack::{
+    FrameSlot, Layer, NumExpr, Pack, PackDef, StyleDef, ORIGINAL, ORIGINAL_IMAGES,
+};
 use proxy_core::model::{Deck, Offset, PrintSettings, SetAside};
 use serde::de::DeserializeOwned;
 
@@ -102,15 +106,193 @@ fn frame_packs_with_the_old_names_read_the_same() {
     }
 }
 
+/// Version 4 names and the ones 4.1 had.
+const OLD: &[(&str, &str)] = &[
+    // Slots and font roles.
+    ("title", "titulo"),
+    ("cost", "coste"),
+    ("type", "tipo"),
+    ("emblem", "emblema"),
+    ("rules", "reglas"),
+    ("pt", "fr"),
+    ("footer", "pie"),
+    ("ribbon", "cinta"),
+    ("symbol", "simbolo"),
+    ("hand", "mano"),
+    ("life", "vida"),
+    // Layouts and the pack's own styles.
+    ("token", "ficha"),
+    ("tall", "alto"),
+    ("class", "clase"),
+    ("dungeon", "mazmorra"),
+    ("aftermathTop", "secuelaArriba"),
+    ("aftermathBottom", "secuelaAbajo"),
+    ("fuse", "fusionar"),
+    ("battle", "batalla"),
+    ("plane", "plano"),
+    ("scheme", "plan"),
+    ("noRules", "sinReglas"),
+    // Template variables.
+    ("boxInk", "tintaCaja"),
+    ("creamInk", "tintaCrema"),
+    ("ptInk", "tintaFr"),
+    ("boxRaise", "subeCaja"),
+    ("artExtension", "extensionArte"),
+    ("yRules", "yReglas"),
+    ("rulesHeight", "altoReglas"),
+    ("yType", "yTipo"),
+];
+
+/// Files of the embedded packs and the paths 4.1 had.
+const OLD_FILES: &[(&str, &str)] = &[
+    ("borderless/mask.svg", "despejado/mascara.svg"),
+    ("borderless/crown.svg", "despejado/corona.svg"),
+    ("borderless/title.svg", "despejado/titulo.svg"),
+    ("borderless/ribbon.svg", "despejado/cinta.svg"),
+    ("borderless/rules.svg", "despejado/reglas.svg"),
+    ("borderless/pt.svg", "despejado/fr.svg"),
+    ("extended/frame.svg", "extendido/marco.svg"),
+    ("extended/frame-tall.svg", "extendido/marco-alto.svg"),
+    ("extended/ribbon.svg", "extendido/cinta.svg"),
+    ("extended/crown.svg", "extendido/corona.svg"),
+    ("extended/pt.svg", "extendido/fr.svg"),
+    ("classic/frame.svg", "clasico/marco.svg"),
+    ("classic/frame-tall.svg", "clasico/marco-alto.svg"),
+    ("classic/ribbon.svg", "clasico/cinta.svg"),
+    ("classic/crown.svg", "clasico/corona.svg"),
+    ("classic/pt.svg", "clasico/fr.svg"),
+    ("landscape/band.svg", "paisaje/franja.svg"),
+    ("layouts/saga.svg", "layouts/saga.svg"),
+    ("layouts/dungeon.svg", "layouts/mazmorra.svg"),
+    ("layouts/aftermath-top.svg", "layouts/secuela-arriba.svg"),
+    ("layouts/aftermath-bottom.svg", "layouts/secuela-abajo.svg"),
+    ("layouts/fuse.svg", "layouts/fusionar.svg"),
+    ("layouts/flip.svg", "layouts/flip.svg"),
+    ("layouts/battle.svg", "layouts/batalla.svg"),
+    ("layouts/plane.svg", "layouts/plano.svg"),
+    ("layouts/scheme.svg", "layouts/plan.svg"),
+    ("layouts/vanguard.svg", "layouts/vanguard.svg"),
+    ("ribbon.svg", "cinta.svg"),
+    ("crown-cover.svg", "cubierta-corona.svg"),
+    ("footer-shadow.svg", "sombra-pie.svg"),
+    ("box-boost.svg", "refuerzo-caja.svg"),
+];
+
+fn old(name: &str) -> String {
+    OLD.iter()
+        .find(|(new, _)| *new == name)
+        .map_or(name, |(_, old)| old)
+        .to_string()
+}
+
+/// Every identifier of a text (an expression, a `{{variable}}`) under its old name.
+fn old_words(text: &str) -> String {
+    let mut out = String::new();
+    let mut word = String::new();
+    for c in text.chars().chain(std::iter::once('\0')) {
+        if c.is_ascii_alphabetic() {
+            word.push(c);
+        } else {
+            out.push_str(&old(&word));
+            word.clear();
+            if c != '\0' {
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
+fn old_keys<V>(map: &mut BTreeMap<String, V>) {
+    *map = std::mem::take(map)
+        .into_iter()
+        .map(|(k, v)| (old(&k), v))
+        .collect();
+}
+
+fn old_expr(n: &mut NumExpr) {
+    if let NumExpr::Expr(e) = n {
+        *e = old_words(e);
+    }
+}
+
+fn old_slot(s: &mut FrameSlot) {
+    for n in [&mut s.x, &mut s.y, &mut s.w, &mut s.h] {
+        old_expr(n);
+    }
+    s.role = s.role.as_deref().map(old);
+    s.color = s.color.as_deref().map(|c| {
+        if c.starts_with('#') {
+            c.to_string()
+        } else {
+            old_words(c)
+        }
+    });
+}
+
+fn old_slots(map: &mut BTreeMap<String, FrameSlot>) {
+    map.values_mut().for_each(old_slot);
+    old_keys(map);
+}
+
+fn old_layer(l: &mut Layer) {
+    if !l.svg.is_empty() {
+        let (_, path) = OLD_FILES
+            .iter()
+            .find(|(new, _)| *new == l.svg)
+            .unwrap_or_else(|| panic!("unknown file {}", l.svg));
+        l.svg = (*path).to_string();
+    }
+    for area in [&mut l.en, &mut l.from].into_iter().flatten() {
+        for n in [&mut area.x, &mut area.y, &mut area.w, &mut area.h] {
+            old_expr(n);
+        }
+    }
+}
+
+fn old_style(s: &mut StyleDef) {
+    old_slot(&mut s.art);
+    old_slots(&mut s.slots);
+    s.layers.iter_mut().for_each(old_layer);
+    s.background.iter_mut().for_each(old_layer);
+    for l in s.layouts.values_mut() {
+        if let Some(art) = &mut l.art {
+            old_slot(art);
+        }
+        old_slots(&mut l.slots);
+        l.layers.iter_mut().flatten().for_each(old_layer);
+        l.background.iter_mut().flatten().for_each(old_layer);
+    }
+    old_keys(&mut s.layouts);
+    for rule in &mut s.layout_rules {
+        rule.layout = old(&rule.layout);
+    }
+}
+
+/// A version 4 definition under the names (and the version) it had in 4.1.
+fn as_in_4_1(json: &str, version: u32) -> PackDef {
+    let mut def: PackDef = serde_json::from_str(json).unwrap();
+    assert_eq!(def.version, 4);
+    def.version = version;
+    old_keys(&mut def.fonts);
+    def.styles.values_mut().for_each(old_style);
+    old_keys(&mut def.styles);
+    def.layouts.values_mut().for_each(old_style);
+    old_keys(&mut def.layouts);
+    def
+}
+
+fn pack_json<'a>(mut files: impl Iterator<Item = (&'a str, &'a str)>) -> &'a str {
+    files.find(|(n, _)| *n == "pack.json").unwrap().1
+}
+
 #[test]
 fn the_embedded_packs_and_images_say_the_same() {
-    check("embedded-builtin", &Pack::factory_default().unwrap().def);
-    let original = ORIGINAL
-        .iter()
-        .find(|(n, _)| *n == "pack.json")
-        .map(|(_, t)| serde_json::from_str::<PackDef>(t).unwrap())
-        .unwrap();
-    check("embedded-original", &original);
+    let builtin = Pack::factory_default().unwrap().files;
+    let builtin = pack_json(builtin.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    check("embedded-builtin", &as_in_4_1(builtin, 1));
+    let original = pack_json(ORIGINAL.iter().copied());
+    check("embedded-original", &as_in_4_1(original, 3));
     // The list of images: only the values (its keys are free to change name).
     let list: serde_json::Value = serde_json::from_str(ORIGINAL_IMAGES).unwrap();
     let mut values = Vec::new();

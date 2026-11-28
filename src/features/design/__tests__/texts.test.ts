@@ -41,7 +41,7 @@ describe("warningText", () => {
 	});
 
 	it("tituloReducido: tells the type line apart from the title", () => {
-		expect(warningText({ kind: "titleShrunk", slot: "tipo" }, t)).toMatch(/^The type line/);
+		expect(warningText({ kind: "titleShrunk", slot: "type" }, t)).toMatch(/^The type line/);
 		expect(warningText({ kind: "titleShrunk", slot: "title" }, t)).toMatch(/^The title/);
 		// Any other slot counts as a title.
 		expect(warningText({ kind: "titleShrunk", slot: "other" }, t)).toMatch(/^The title/);

@@ -673,7 +673,7 @@ fn changing_a_pack_color_changes_the_golden() {
     let (pack, symbols, arts) = environment();
     let mut files = pack.files.clone();
     let mut v: serde_json::Value = serde_json::from_str(&files["pack.json"]).unwrap();
-    v["paletas"]["gold"]["medio"] = "#ff00ff".into();
+    v["palettes"]["gold"]["mid"] = "#ff00ff".into();
     files.insert("pack.json".into(), serde_json::to_string(&v).unwrap());
     let other = Pack::load(files).unwrap();
     assert_ne!(other.fingerprint, pack.fingerprint);
@@ -746,7 +746,7 @@ fn original_with_its_images() {
     use proxy_core::design::pack::{ORIGINAL, ORIGINAL_IMAGES};
     let base = PathBuf::from(std::env::var("PB_ORIGINAL").expect("PB_ORIGINAL"));
     let list: serde_json::Value = serde_json::from_str(ORIGINAL_IMAGES).unwrap();
-    let images = list["imagenes"]
+    let images = list["images"]
         .as_object()
         .unwrap()
         .keys()
@@ -964,19 +964,19 @@ fn balatro_against_the_author() {
                 })
                 .unwrap_or_default()
         };
-        let style = s("estilo");
+        let style = s("style");
         // The art: the author's card cropped to the art window.
-        let card = image::open(author.join(s("archivo"))).unwrap().to_rgba8();
+        let card = image::open(author.join(s("file"))).unwrap().to_rgba8();
         let card = if card.width() == 1365 {
             image::imageops::crop_imm(&card, 62, 62, 1240, 1730).to_image()
         } else {
             card
         };
         let def = pack.style(&style).unwrap();
-        let basic_layout = r["tipo"].as_str().unwrap_or("").starts_with("Basic");
+        let basic_layout = r["type"].as_str().unwrap_or("").starts_with("Basic");
         let art = if basic_layout {
             def.layouts
-                .get("basica")
+                .get("basic")
                 .and_then(|l| l.art.clone())
                 .unwrap_or(def.art.clone())
         } else {
@@ -997,30 +997,30 @@ fn balatro_against_the_author() {
         .to_image();
         let blob = format!("ref{i}");
         arts.insert(blob.clone(), Arc::new(crop));
-        let pt: Vec<String> = list("fr");
+        let pt: Vec<String> = list("pt");
         let face = FaceData {
-            name: s("nombre"),
-            mana_cost: s("coste"),
+            name: s("name"),
+            mana_cost: s("cost"),
             type_line: ByLang {
-                es: s("tipo"),
-                en: s("tipo"),
+                es: s("type"),
+                en: s("type"),
                 others: Default::default(),
             },
             rules: ByLang {
-                es: s("reglas"),
-                en: s("reglas"),
+                es: s("rules"),
+                en: s("rules"),
                 others: Default::default(),
             },
             printed_name_es: None,
             printed_names: Default::default(),
-            colors: list("colores"),
+            colors: list("colors"),
             power: pt.first().cloned(),
             toughness: pt.get(1).cloned(),
-            loyalty: r["lealtad"].as_str().map(String::from),
+            loyalty: r["loyalty"].as_str().map(String::from),
             defense: None,
         };
         let color_identity = {
-            let i = list("identidad");
+            let i = list("identity");
             if i.is_empty() {
                 face.colors.clone()
             } else {
@@ -1033,7 +1033,7 @@ fn balatro_against_the_author() {
             collection: Some("col".into()),
             style: DesignStyle::Classic,
             pack_style: Some(style.clone()),
-            pack_variant: r["variante"].as_str().map(String::from),
+            pack_variant: r["variant"].as_str().map(String::from),
             frame: None,
             faces: vec![FaceDesign {
                 art: Some(ArtRef {
@@ -1043,12 +1043,12 @@ fn balatro_against_the_author() {
                 }),
                 texts: ByLang {
                     es: FaceTexts {
-                        name: s("nombre"),
+                        name: s("name"),
                         flavor: String::new(),
                         rules_override: None,
                     },
                     en: FaceTexts {
-                        name: s("nombre"),
+                        name: s("name"),
                         flavor: String::new(),
                         rules_override: None,
                     },
@@ -1065,8 +1065,8 @@ fn balatro_against_the_author() {
             card: CardData {
                 scryfall_id: "x".into(),
                 layout: r["layout"].as_str().unwrap_or("normal").into(),
-                rarity: s("rareza"),
-                frame_effects: if r["legendaria"].as_bool().unwrap_or(false) {
+                rarity: s("rarity"),
+                frame_effects: if r["legendary"].as_bool().unwrap_or(false) {
                     vec!["legendary".into()]
                 } else {
                     vec![]
@@ -1085,7 +1085,7 @@ fn balatro_against_the_author() {
             thumb_key: None,
         };
         d.options.show_flavor = false;
-        cases.push((s("archivo"), d));
+        cases.push((s("file"), d));
     }
     let (_, symbols, _) = environment();
     let symbols = match &pack.symbols {
@@ -1132,7 +1132,7 @@ fn original_colors() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir());
     let list: serde_json::Value = serde_json::from_str(ORIGINAL_IMAGES).unwrap();
-    let images = list["imagenes"]
+    let images = list["images"]
         .as_object()
         .unwrap()
         .keys()

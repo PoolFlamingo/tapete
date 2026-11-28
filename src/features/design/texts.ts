@@ -55,7 +55,7 @@ export function warningText(a: DesignWarning, t: T): string {
 				mm: Math.round(a.excess * 10) / 10,
 			});
 		case "titleShrunk":
-			return a.slot === "tipo"
+			return a.slot === "type"
 				? t("The type line didn't fit even squeezed, so the font was made smaller.")
 				: t("The title didn't fit even squeezed, so the font was made smaller.");
 		case "rulesEdited":

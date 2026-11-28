@@ -1,0 +1,725 @@
+{
+	"id": "balatro",
+	"name": "Balatro",
+	"version": 4,
+	"palettes": {
+		"W": {
+			"light": "#f1ede1",
+			"mid": "#e3dcc4",
+			"dark": "#716e62",
+			"tint": "#383731",
+			"textBox": "#f9f8f3",
+			"ink": "#151515"
+		},
+		"U": {
+			"light": "#8fb7da",
+			"mid": "#1f6fb5",
+			"dark": "#0f375a",
+			"tint": "#071b2d",
+			"textBox": "#d2e2f0",
+			"ink": "#151515"
+		},
+		"B": {
+			"light": "#a4a1a2",
+			"mid": "#4a4446",
+			"dark": "#252223",
+			"tint": "#121111",
+			"textBox": "#dad9da",
+			"ink": "#151515"
+		},
+		"R": {
+			"light": "#df9c95",
+			"mid": "#c0392b",
+			"dark": "#601c15",
+			"tint": "#300e0a",
+			"textBox": "#f2d7d4",
+			"ink": "#151515"
+		},
+		"G": {
+			"light": "#97c4a4",
+			"mid": "#2f8a4a",
+			"dark": "#174525",
+			"tint": "#0b2212",
+			"textBox": "#d5e7da",
+			"ink": "#151515"
+		},
+		"gold": {
+			"light": "#ecd59d",
+			"mid": "#d9ab3c",
+			"dark": "#6c551e",
+			"tint": "#362a0f",
+			"textBox": "#f7eed8",
+			"ink": "#151515"
+		},
+		"artifact": {
+			"light": "#d4d7db",
+			"mid": "#a9b0b7",
+			"dark": "#54585b",
+			"tint": "#2a2c2d",
+			"textBox": "#edeff0",
+			"ink": "#151515"
+		},
+		"land": {
+			"light": "#ccc1b0",
+			"mid": "#9a8461",
+			"dark": "#4d4230",
+			"tint": "#262118",
+			"textBox": "#eae6df",
+			"ink": "#151515"
+		},
+		"colorless": {
+			"light": "#dadada",
+			"mid": "#b5b5b5",
+			"dark": "#5a5a5a",
+			"tint": "#2d2d2d",
+			"textBox": "#f0f0f0",
+			"ink": "#151515"
+		}
+	},
+	"fonts": {
+		"title": {
+			"family": "Spectral",
+			"weight": 700,
+			"capHeight": 0.66
+		}
+	},
+	"styles": {
+		"joker": {
+			"base": "classic",
+			"name": {
+				"es": "joker",
+				"en": "joker"
+			},
+			"art": {
+				"x": 2,
+				"y": 2,
+				"w": 59,
+				"h": 40
+			},
+			"layers": [
+				{
+					"svg": "svg/0.svg"
+				}
+			],
+			"slots": {
+				"title": {
+					"x": 4,
+					"y": 17,
+					"w": 44,
+					"h": 4,
+					"role": "title",
+					"capHeight": 2.2,
+					"color": "#ffffff",
+					"shadow": true,
+					"uppercase": true
+				},
+				"cost": {
+					"x": 40,
+					"y": 22,
+					"w": 20,
+					"h": 3.6
+				},
+				"type": {
+					"x": 4,
+					"y": 55,
+					"w": 40,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.7,
+					"color": "#ffffff"
+				},
+				"label": {
+					"x": 46,
+					"y": 55,
+					"w": 13,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.5,
+					"shadow": true
+				},
+				"rules": {
+					"x": 5,
+					"y": 60,
+					"w": 53,
+					"h": 20,
+					"role": "rules",
+					"capHeight": 1.8,
+					"color": "{{boxInk}}",
+					"verticalAlign": "start"
+				},
+				"pt": {
+					"x": 46,
+					"y": 78,
+					"w": 13,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2.4,
+					"color": "{{ptInk}}",
+					"align": "center"
+				},
+				"footer": {
+					"x": 4,
+					"y": 84,
+					"w": 55,
+					"h": 1.6,
+					"role": "footer",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"tabs": [10],
+					"lineSpacing": 1.7
+				},
+				"ribbon": {
+					"x": 4,
+					"y": 22,
+					"w": 35,
+					"h": 2,
+					"role": "ribbon",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"align": "center",
+					"smallCaps": true
+				},
+				"emblem": {
+					"x": 4,
+					"y": 46,
+					"w": 8,
+					"h": 6
+				},
+				"symbol": {
+					"x": 26,
+					"y": 60,
+					"w": 10,
+					"h": 10
+				},
+				"hand": {
+					"x": 3,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				},
+				"life": {
+					"x": 40,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				}
+			}
+		},
+		"land": {
+			"base": "fullArt",
+			"name": {
+				"es": "tierra",
+				"en": "tierra"
+			},
+			"art": {
+				"x": 2,
+				"y": 2,
+				"w": 59,
+				"h": 41
+			},
+			"layers": [
+				{
+					"svg": "svg/1.svg"
+				}
+			],
+			"slots": {
+				"title": {
+					"x": 4,
+					"y": 17,
+					"w": 44,
+					"h": 4,
+					"role": "title",
+					"capHeight": 2.2,
+					"color": "#ffffff",
+					"shadow": true,
+					"uppercase": true
+				},
+				"cost": {
+					"x": 40,
+					"y": 22,
+					"w": 20,
+					"h": 3.6
+				},
+				"type": {
+					"x": 4,
+					"y": 55,
+					"w": 40,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.7,
+					"color": "#ffffff"
+				},
+				"label": {
+					"x": 46,
+					"y": 55,
+					"w": 13,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.5,
+					"shadow": true
+				},
+				"rules": {
+					"x": 5,
+					"y": 60,
+					"w": 53,
+					"h": 20,
+					"role": "rules",
+					"capHeight": 1.8,
+					"color": "{{boxInk}}",
+					"verticalAlign": "start"
+				},
+				"pt": {
+					"x": 46,
+					"y": 78,
+					"w": 13,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2.4,
+					"color": "{{ptInk}}",
+					"align": "center"
+				},
+				"footer": {
+					"x": 4,
+					"y": 84,
+					"w": 55,
+					"h": 1.6,
+					"role": "footer",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"tabs": [10],
+					"lineSpacing": 1.7
+				},
+				"ribbon": {
+					"x": 4,
+					"y": 22,
+					"w": 35,
+					"h": 2,
+					"role": "ribbon",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"align": "center",
+					"smallCaps": true
+				},
+				"emblem": {
+					"x": 4,
+					"y": 46,
+					"w": 8,
+					"h": 6
+				},
+				"symbol": {
+					"x": 26,
+					"y": 60,
+					"w": 10,
+					"h": 10
+				},
+				"hand": {
+					"x": 3,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				},
+				"life": {
+					"x": 40,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				}
+			}
+		},
+		"planet": {
+			"base": "classic",
+			"name": {
+				"es": "planeta",
+				"en": "planeta"
+			},
+			"art": {
+				"x": 2,
+				"y": 2,
+				"w": 59,
+				"h": 42
+			},
+			"layers": [
+				{
+					"svg": "svg/2.svg"
+				}
+			],
+			"slots": {
+				"title": {
+					"x": 4,
+					"y": 17,
+					"w": 44,
+					"h": 4,
+					"role": "title",
+					"capHeight": 2.2,
+					"color": "#ffffff",
+					"shadow": true,
+					"uppercase": true
+				},
+				"cost": {
+					"x": 40,
+					"y": 22,
+					"w": 20,
+					"h": 3.6
+				},
+				"type": {
+					"x": 4,
+					"y": 55,
+					"w": 40,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.7,
+					"color": "#ffffff"
+				},
+				"label": {
+					"x": 46,
+					"y": 55,
+					"w": 13,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.5,
+					"shadow": true
+				},
+				"rules": {
+					"x": 5,
+					"y": 60,
+					"w": 53,
+					"h": 20,
+					"role": "rules",
+					"capHeight": 1.8,
+					"color": "{{boxInk}}",
+					"verticalAlign": "start"
+				},
+				"pt": {
+					"x": 46,
+					"y": 78,
+					"w": 13,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2.4,
+					"color": "{{ptInk}}",
+					"align": "center"
+				},
+				"footer": {
+					"x": 4,
+					"y": 84,
+					"w": 55,
+					"h": 1.6,
+					"role": "footer",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"tabs": [10],
+					"lineSpacing": 1.7
+				},
+				"ribbon": {
+					"x": 4,
+					"y": 22,
+					"w": 35,
+					"h": 2,
+					"role": "ribbon",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"align": "center",
+					"smallCaps": true
+				},
+				"emblem": {
+					"x": 4,
+					"y": 46,
+					"w": 8,
+					"h": 6
+				},
+				"symbol": {
+					"x": 26,
+					"y": 60,
+					"w": 10,
+					"h": 10
+				},
+				"hand": {
+					"x": 3,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				},
+				"life": {
+					"x": 40,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				}
+			}
+		},
+		"spectral": {
+			"base": "classic",
+			"name": {
+				"es": "espectral",
+				"en": "espectral"
+			},
+			"art": {
+				"x": 2,
+				"y": 2,
+				"w": 59,
+				"h": 43
+			},
+			"layers": [
+				{
+					"svg": "svg/3.svg"
+				}
+			],
+			"slots": {
+				"title": {
+					"x": 4,
+					"y": 17,
+					"w": 44,
+					"h": 4,
+					"role": "title",
+					"capHeight": 2.2,
+					"color": "#ffffff",
+					"shadow": true,
+					"uppercase": true
+				},
+				"cost": {
+					"x": 40,
+					"y": 22,
+					"w": 20,
+					"h": 3.6
+				},
+				"type": {
+					"x": 4,
+					"y": 55,
+					"w": 40,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.7,
+					"color": "#ffffff"
+				},
+				"label": {
+					"x": 46,
+					"y": 55,
+					"w": 13,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.5,
+					"shadow": true
+				},
+				"rules": {
+					"x": 5,
+					"y": 60,
+					"w": 53,
+					"h": 20,
+					"role": "rules",
+					"capHeight": 1.8,
+					"color": "{{boxInk}}",
+					"verticalAlign": "start"
+				},
+				"pt": {
+					"x": 46,
+					"y": 78,
+					"w": 13,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2.4,
+					"color": "{{ptInk}}",
+					"align": "center"
+				},
+				"footer": {
+					"x": 4,
+					"y": 84,
+					"w": 55,
+					"h": 1.6,
+					"role": "footer",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"tabs": [10],
+					"lineSpacing": 1.7
+				},
+				"ribbon": {
+					"x": 4,
+					"y": 22,
+					"w": 35,
+					"h": 2,
+					"role": "ribbon",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"align": "center",
+					"smallCaps": true
+				},
+				"emblem": {
+					"x": 4,
+					"y": 46,
+					"w": 8,
+					"h": 6
+				},
+				"symbol": {
+					"x": 26,
+					"y": 60,
+					"w": 10,
+					"h": 10
+				},
+				"hand": {
+					"x": 3,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				},
+				"life": {
+					"x": 40,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				}
+			}
+		},
+		"voucher": {
+			"base": "classic",
+			"name": {
+				"es": "vale",
+				"en": "vale"
+			},
+			"art": {
+				"x": 2,
+				"y": 2,
+				"w": 59,
+				"h": 44
+			},
+			"layers": [
+				{
+					"svg": "svg/4.svg"
+				}
+			],
+			"slots": {
+				"title": {
+					"x": 4,
+					"y": 17,
+					"w": 44,
+					"h": 4,
+					"role": "title",
+					"capHeight": 2.2,
+					"color": "#ffffff",
+					"shadow": true,
+					"uppercase": true
+				},
+				"cost": {
+					"x": 40,
+					"y": 22,
+					"w": 20,
+					"h": 3.6
+				},
+				"type": {
+					"x": 4,
+					"y": 55,
+					"w": 40,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.7,
+					"color": "#ffffff"
+				},
+				"label": {
+					"x": 46,
+					"y": 55,
+					"w": 13,
+					"h": 3.4,
+					"role": "type",
+					"capHeight": 1.5,
+					"shadow": true
+				},
+				"rules": {
+					"x": 5,
+					"y": 60,
+					"w": 53,
+					"h": 20,
+					"role": "rules",
+					"capHeight": 1.8,
+					"color": "{{boxInk}}",
+					"verticalAlign": "start"
+				},
+				"pt": {
+					"x": 46,
+					"y": 78,
+					"w": 13,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2.4,
+					"color": "{{ptInk}}",
+					"align": "center"
+				},
+				"footer": {
+					"x": 4,
+					"y": 84,
+					"w": 55,
+					"h": 1.6,
+					"role": "footer",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"tabs": [10],
+					"lineSpacing": 1.7
+				},
+				"ribbon": {
+					"x": 4,
+					"y": 22,
+					"w": 35,
+					"h": 2,
+					"role": "ribbon",
+					"capHeight": 1.2,
+					"color": "#ffffff",
+					"align": "center",
+					"smallCaps": true
+				},
+				"emblem": {
+					"x": 4,
+					"y": 46,
+					"w": 8,
+					"h": 6
+				},
+				"symbol": {
+					"x": 26,
+					"y": 60,
+					"w": 10,
+					"h": 10
+				},
+				"hand": {
+					"x": 3,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				},
+				"life": {
+					"x": 40,
+					"y": 70,
+					"w": 20,
+					"h": 5,
+					"role": "pt",
+					"capHeight": 2,
+					"color": "#ffffff"
+				}
+			}
+		}
+	},
+	"layouts": {},
+	"defaultStyle": "joker"
+}

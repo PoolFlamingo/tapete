@@ -155,12 +155,12 @@ fn face_layout(
         return Some("saga");
     }
     if body == Body::Dungeon {
-        return Some("mazmorra");
+        return Some("dungeon");
     }
     // Classes with their own layout (art on one side, levels on the other) if
     // the pack brings it; if not, the tall box (`style_for`).
     if body == Body::Levels && layout_kind == CardLayout::Class {
-        return Some("clase");
+        return Some("class");
     }
     let _ = face;
     let token = e.design.card.is_token()
@@ -169,14 +169,14 @@ fn face_layout(
             CardLayout::Emblem | CardLayout::DoubleFacedToken
         );
     if token {
-        return Some("ficha");
+        return Some("token");
     }
     // Bodies with sections need a bigger box.
     matches!(
         body,
         Body::Loyalty | Body::Levels | Body::Case | Body::Leveler | Body::Station
     )
-    .then_some("alto")
+    .then_some("tall")
 }
 
 /// MDFC without the other-face tab: it says nothing new when it is of the same
@@ -389,8 +389,8 @@ fn fuse_strip(
     // A pack without its own strip uses the house one.
     let Some(st) = rec
         .pack
-        .layout("fusionar")
-        .or_else(|| Pack::shared_factory_default().and_then(|p| p.layout("fusionar")))
+        .layout("fuse")
+        .or_else(|| Pack::shared_factory_default().and_then(|p| p.layout("fuse")))
         .cloned()
     else {
         return Ok(());
@@ -445,7 +445,7 @@ fn aftermath(
     let mut missing = Vec::new();
     // Top: a 63 × 51 canvas.
     let mut av = Vec::new();
-    let top = style(rec, e, lang, Some("secuelaArriba"), &mut av)?;
+    let top = style(rec, e, lang, Some("aftermathTop"), &mut av)?;
     let [wa, ha] = top.size.unwrap_or([63.0, 51.0]);
     let height_a = (aw * ha / wa).round() as u32;
     let mut o = PieceOptions::of(0, body_of(&e.design.card, 0), width, height_a);
@@ -472,7 +472,7 @@ fn aftermath(
     missing.extend(p.missing);
     // Bottom: a portrait canvas that gets turned.
     let mut av = Vec::new();
-    let bottom = style(rec, e, lang, Some("secuelaAbajo"), &mut av)?;
+    let bottom = style(rec, e, lang, Some("aftermathBottom"), &mut av)?;
     let [wb, hb] = bottom.size.unwrap_or([33.0, 63.0]);
     let y0 = height_a as f32;
     let region_h = ah - y0 - 4.6 * k;
@@ -518,8 +518,8 @@ fn loose_footer(
     // A pack without its own uses the house one.
     let Some(st) = rec
         .pack
-        .layout("pie")
-        .or_else(|| Pack::shared_factory_default().and_then(|p| p.layout("pie")))
+        .layout("footer")
+        .or_else(|| Pack::shared_factory_default().and_then(|p| p.layout("footer")))
         .cloned()
     else {
         return Ok(());
@@ -880,7 +880,7 @@ fn compose_piece(
             e,
             lang,
             rec,
-            "batalla",
+            "battle",
             0,
             width,
             height,
@@ -891,11 +891,11 @@ fn compose_piece(
             meld_back(engine, e, lang, rec, width, height)?
         }
         CardLayout::Plane => {
-            landscape_piece(engine, e, lang, rec, "plano", 0, width, height, None, layer)?
+            landscape_piece(engine, e, lang, rec, "plane", 0, width, height, None, layer)?
         }
         CardLayout::Scheme | CardLayout::Vanguard => {
             let name = if layout_kind == CardLayout::Scheme {
-                "plan"
+                "scheme"
             } else {
                 "vanguard"
             };
@@ -1678,9 +1678,9 @@ mod tests {
         let l = |body, m| face_layout(&e, 0, body, m);
         assert_eq!(l(Body::Text, CardLayout::Normal), None);
         assert_eq!(l(Body::Chapters, CardLayout::Saga), Some("saga"));
-        assert_eq!(l(Body::Dungeon, CardLayout::Dungeon), Some("mazmorra"));
-        assert_eq!(l(Body::Text, CardLayout::Emblem), Some("ficha"));
-        assert_eq!(l(Body::Text, CardLayout::DoubleFacedToken), Some("ficha"));
+        assert_eq!(l(Body::Dungeon, CardLayout::Dungeon), Some("dungeon"));
+        assert_eq!(l(Body::Text, CardLayout::Emblem), Some("token"));
+        assert_eq!(l(Body::Text, CardLayout::DoubleFacedToken), Some("token"));
         for body in [
             Body::Loyalty,
             Body::Levels,
@@ -1688,7 +1688,7 @@ mod tests {
             Body::Leveler,
             Body::Station,
         ] {
-            assert_eq!(l(body, CardLayout::Normal), Some("alto"), "{body:?}");
+            assert_eq!(l(body, CardLayout::Normal), Some("tall"), "{body:?}");
         }
         assert_eq!(l(Body::Prototype, CardLayout::Prototype), None);
         // A token is a token even if its body asks for a tall box, but a saga
@@ -1697,7 +1697,7 @@ mod tests {
         token.design.card.layout = "token".into();
         assert_eq!(
             face_layout(&token, 0, Body::Loyalty, CardLayout::Token),
-            Some("ficha")
+            Some("token")
         );
         assert_eq!(
             face_layout(&token, 0, Body::Chapters, CardLayout::Token),

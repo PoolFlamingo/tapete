@@ -1,7 +1,7 @@
 //! **"Original" frames**: the Card Conjurer image frames (regular M15, extended and borderless,
 //! masks, crowns and P/T boxes by color). They do not go in the app or the repository: they are
 //! downloaded the first time they are asked for, from a fixed version of the public repository, and
-//! the hash of each file is checked. They stay in `app_data_dir/marcos/original/` as one more pack;
+//! the hash of each file is checked. They stay in `app_data_dir/frames/original/` as one more pack;
 //! if a new version of the app asks for images that are not there yet, they are downloaded by
 //! themselves at startup (`complete`).
 
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use proxy_core::design::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGES};
+use proxy_core::design::pack::{Pack, PackError, ORIGINAL, ORIGINAL_IMAGES, ORIGINAL_OLD_FILES};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -94,13 +94,21 @@ pub fn info(state: &AppState) -> AppResult<OriginalInfo> {
 }
 
 /// Rewrites the pack definition (`pack.json` and its SVGs) in `dir` if the one on disk is not that
-/// of this version of the app. The images are not touched.
+/// of this version of the app, and removes the files an older definition had under other names
+/// (they would be read as part of the pack). The images are not touched.
 pub fn refresh_definition(dir: &Path) {
     for (rel, text) in ORIGINAL {
         let path = dir.join(rel);
         if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
             let _ = write_atomic(&path, text.as_bytes());
         }
+    }
+    remove_old_definition(dir);
+}
+
+fn remove_old_definition(dir: &Path) {
+    for rel in ORIGINAL_OLD_FILES {
+        let _ = std::fs::remove_file(dir.join(rel));
     }
 }
 
@@ -122,7 +130,7 @@ pub fn load(
     else {
         return whole;
     };
-    // `estilos` in a definition written by 4.1.
+    // `estilos` in a definition written by 4.1 (version 3).
     let key = if def.get("styles").is_some() {
         "styles"
     } else {
@@ -179,6 +187,7 @@ pub async fn download(
     for (rel, text) in ORIGINAL {
         write_atomic(&dir.join(rel), text.as_bytes())?;
     }
+    remove_old_definition(&dir);
     let l = list()?;
     let total = l.images.len() as u32;
     let missing = pending(&data)?;
@@ -250,7 +259,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (rel, text) = ORIGINAL[0];
         std::fs::write(dir.path().join(rel), b"{\"viejo\": true}").unwrap();
+        // A file of a 4.1 definition and a downloaded image.
+        std::fs::write(dir.path().join("cinta.svg"), b"<svg/>").unwrap();
+        std::fs::create_dir_all(dir.path().join("m15")).unwrap();
+        std::fs::write(dir.path().join("m15/image.png"), b"png").unwrap();
         refresh_definition(dir.path());
+        assert!(!dir.path().join("cinta.svg").exists());
+        assert!(dir.path().join("m15/image.png").exists());
         assert_eq!(std::fs::read_to_string(dir.path().join(rel)).unwrap(), text);
         for (rel, text) in ORIGINAL {
             assert_eq!(

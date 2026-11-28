@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88" width="63" height="88">
+<defs>{{defs}}</defs>
+<rect x="1" y="1" width="30" height="3" fill="url(#frame)"/><rect x="32" y="1" width="30" height="3" fill="url(#shine)"/>
+<rect x="1" y="5" width="12" height="3" fill="url(#panel)"/><rect x="14" y="5" width="12" height="3" fill="url(#panelPt)"/>
+<rect x="27" y="5" width="12" height="3" fill="url(#cream)"/><rect x="40" y="5" width="12" height="3" fill="url(#side)"/>
+<rect x="1" y="9" width="12" height="3" fill="url(#veins)"/><rect x="14" y="9" width="12" height="3" fill="url(#bevel)"/>
+<rect x="27" y="9" width="12" height="3" fill="url(#bar)"/>
+<rect x="1" y="13" width="6" height="3" fill="{{light}}"/><rect x="8" y="13" width="6" height="3" fill="{{mid}}"/>
+<rect x="15" y="13" width="6" height="3" fill="{{dark}}"/><rect x="22" y="13" width="6" height="3" fill="{{tint}}"/>
+<rect x="29" y="13" width="6" height="3" fill="{{textBox}}"/><rect x="36" y="13" width="6" height="3" fill="{{boxFill}}" fill-opacity="{{boxOpacity}}"/>
+<rect x="43" y="13" width="6" height="3" fill="{{boxInk}}"/><rect x="50" y="13" width="6" height="3" fill="{{creamInk}}"/>
+<rect x="57" y="13" width="4" height="3" fill="{{ptInk}}"/>
+<rect x="0" y="{{yRules}}" width="2" height="{{rulesHeight}}" fill="#ff00ff"/>
+<rect x="61" y="{{yType}}" width="2" height="3" fill="#00ffff"/><rect x="58" y="{{yType04}}" width="2" height="2" fill="#ffff00"/>
+<rect x="3" y="{{= 40 - boxRaise}}" width="2" height="6" fill="#ff8800"/>
+<rect x="6" y="{{= 40 + artExtension}}" width="2" height="6" fill="#0088ff"/>
+<rect x="9" y="40" width="2" height="6" fill="#000000" fill-opacity="{{boxBoost}}"/>
+</svg>

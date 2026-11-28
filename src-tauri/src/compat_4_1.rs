@@ -9,6 +9,9 @@
 //!
 //! 🛑 These files are never regenerated: a newer version writes other names, and rewriting them
 //! would throw the proof away.
+//!
+//! Frame packs of versions 1 to 3 are renamed as they are loaded; that they still paint the same
+//! is checked in `proxy-core/tests/frame_packs.rs`.
 
 #![allow(clippy::unwrap_used)]
 
@@ -322,11 +325,14 @@ fn snapshot(st: &AppState) -> String {
     put("packs", flat(&st.design.packs().unwrap()));
     put("symbols", flat(&st.design.symbols_info().unwrap()));
     let resources = st.design.snapshot("mi-pack").unwrap();
+    // As its file says it (the engine's copy has the version 4 identifiers).
+    let user_pack: proxy_core::design::pack::PackDef =
+        serde_json::from_str(&resources.pack.files["pack.json"]).unwrap();
     put(
         "user pack and cjk fonts",
         format!(
             "{}\n{}",
-            flat(&resources.pack.def),
+            flat(&user_pack),
             flat(&resources.cjk_fingerprints)
         ),
     );
@@ -574,7 +580,9 @@ fn old_packages_are_imported() {
 
 #[test]
 fn the_embedded_catalogues_say_the_same() {
-    let manifest = crate::design::downloadable_packs::manifest().unwrap();
+    // The manifest of 4.1 (the embedded one now pins another commit).
+    let manifest: crate::design::downloadable_packs::Manifest =
+        read("exchange/packs-descargables.json");
     check("downloadable-packs", &flat(&manifest));
     check(
         "cjk-fonts",

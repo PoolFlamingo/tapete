@@ -2,8 +2,8 @@
 //! packs imported by the user, the engine of each thread and the images from the store for the
 //! render.
 //!
-//! All in `app_data_dir`: `simbolos/` (with `indice.json`), `fuentes/` (`<sha256>.<ext>`) and
-//! `marcos/<id>/`.
+//! All in `app_data_dir`: `symbols/` (with `index.json`), `fonts/` (`<sha256>.<ext>`) and
+//! `frames/<id>/`.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -74,6 +74,9 @@ pub struct PackInfo {
 #[ts(export)]
 pub struct PackStyle {
     pub id: String,
+    /// Other ids it answers to: a deck saved with one of them uses this style (the styles
+    /// Tapete's own packs renamed).
+    pub other_ids: Vec<String>,
     /// The name by language code, as the pack brings it (the frontend picks that of the interface
     /// or, if it is not there, English; otherwise, the id).
     pub names: BTreeMap<String, String>,
@@ -325,6 +328,12 @@ fn pack_info(p: &Pack) -> PackInfo {
             .filter(|(id, _)| !proxy_core::design::pack::STOCK_STYLES.contains(&id.as_str()))
             .map(|(id, e)| PackStyle {
                 id: id.clone(),
+                other_ids: p
+                    .other_style_id(id)
+                    .filter(|other| !p.def.styles.contains_key(*other))
+                    .map(str::to_string)
+                    .into_iter()
+                    .collect(),
                 names: e.name.clone(),
                 base: serde_json::from_value(serde_json::Value::String(
                     e.base.clone().unwrap_or_else(|| "classic".into()),
@@ -614,7 +623,7 @@ impl DesignResources {
         Ok(info)
     }
 
-    /// Reads the pack `marcos/<id>/` from disk again (after downloading it).
+    /// Reads the pack `frames/<id>/` from disk again (after downloading it).
     pub fn reload_pack(&self, id: &str) -> AppResult<PackInfo> {
         let f = read_folder(&data_folders::folder(&self.dir, data_folders::FRAMES).join(id))?;
         let p = load_pack_for(id.as_ref(), f).map_err(pack_error)?;
@@ -869,5 +878,71 @@ mod tests {
             ErrorCode::InvalidInput
         );
         assert_eq!(DesignResources::open(dir.path()).packs().unwrap().len(), 1);
+    }
+
+    fn fixture(path: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("crates/proxy-core/tests")
+            .join(path)
+    }
+
+    /// A third party's version 2 pack, written with the Spanish names, from a folder and from a
+    /// `.zip`: it imports, keeps its own style ids and survives reopening.
+    #[test]
+    fn a_version_2_third_party_pack_is_imported() {
+        let source = fixture("compat-4.1/packs/third-party-v2");
+        let dir = tempfile::tempdir().unwrap();
+        let zip = dir.path().join("pack.zip");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
+        let files = read_folder(&source).unwrap();
+        for (name, bytes) in files
+            .texts
+            .iter()
+            .map(|(k, v)| (k, v.as_bytes()))
+            .chain(files.images.iter().map(|(k, v)| (k, v.as_slice())))
+        {
+            z.start_file(
+                format!("third-party/{name}"),
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+            std::io::Write::write_all(&mut z, bytes).unwrap();
+        }
+        z.finish().unwrap();
+        for from in [source, zip] {
+            let data = dir.path().join("data");
+            let _ = std::fs::remove_dir_all(&data);
+            let r = DesignResources::open(&data);
+            let info = r.import_pack(&from).unwrap();
+            assert_eq!(info.id, "third-party");
+            let ids: Vec<&str> = info.pack_styles.iter().map(|s| s.id.as_str()).collect();
+            assert_eq!(ids, ["ficha", "tierra"]);
+            // Their ids are their own, even if Tapete's packs renamed styles called like that.
+            assert!(info.pack_styles.iter().all(|s| s.other_ids.is_empty()));
+            let again = DesignResources::open(&data);
+            assert!(again.packs().unwrap().iter().any(|p| p.id == "third-party"));
+            // The file on disk is as it came.
+            let on_disk =
+                data_folders::folder(&data, data_folders::FRAMES).join("third-party/pack.json");
+            assert!(std::fs::read_to_string(on_disk)
+                .unwrap()
+                .contains("\"estilos\""));
+        }
+    }
+
+    /// The screen finds a stored style id under either of its two names.
+    #[test]
+    fn renamed_styles_are_listed_with_their_other_id() {
+        for (folder, id, other) in [
+            ("compat-4.1/packs/balatro-v2", "tierra", "land"),
+            ("packs-v4/balatro-v4", "land", "tierra"),
+            ("compat-4.1/packs/original-v3", "ficha", "token"),
+            ("packs-v4/original-v4", "token", "ficha"),
+        ] {
+            let f = read_folder(&fixture(folder)).unwrap();
+            let info = pack_info(&load_pack(f).unwrap());
+            let style = info.pack_styles.iter().find(|s| s.id == id).unwrap();
+            assert_eq!(style.other_ids, [other], "{folder}");
+        }
     }
 }

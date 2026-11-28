@@ -29,6 +29,7 @@ use super::pack::{
     fill_template, rgba, DefaultBox, Facts, FontDef, FrameSlot, Layer, LayerBlend, Pack,
     PaletteDef, SlotAlign, StyleDef,
 };
+use super::pack_legacy as legacy;
 use super::paint::{paint_block, TextPaint};
 use super::structure;
 use super::symbols::{sequence, Symbols};
@@ -335,15 +336,15 @@ fn frame_choice(e: &EffectiveDesign, face: usize) -> FrameChoice {
 fn defs(a: &Tones, b: Option<&Tones>, blend: &Tones) -> String {
     let frame = match b {
         None => format!(
-            r##"<linearGradient id="marco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{}"/><stop offset="0.45" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
-<linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.10"/></linearGradient>"##,
+            r##"<linearGradient id="frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{}"/><stop offset="0.45" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.10"/></linearGradient>"##,
             hex(a.light),
             hex(a.mid),
             hex(a.dark)
         ),
         Some(b) => format!(
-            r##"<linearGradient id="marco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{}"/><stop offset="0.35" stop-color="{}"/><stop offset="0.65" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
-<linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.40"/></linearGradient>"##,
+            r##"<linearGradient id="frame" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{}"/><stop offset="0.35" stop-color="{}"/><stop offset="0.65" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.40"/></linearGradient>"##,
             hex(a.mid),
             hex(a.mid),
             hex(b.mid),
@@ -354,12 +355,12 @@ fn defs(a: &Tones, b: Option<&Tones>, blend: &Tones) -> String {
     format!(
         r##"{frame}
 <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{oscuro}"/><stop offset="1" stop-color="{tinte}"/></linearGradient>
-<linearGradient id="panelfr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{claro}"/><stop offset="1" stop-color="{medio}"/></linearGradient>
-<linearGradient id="crema" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{caja}"/><stop offset="1" stop-color="{caja2}"/></linearGradient>
-<linearGradient id="lateral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.3" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="1" stop-color="#000000" stop-opacity="0.28"/></linearGradient>
-<linearGradient id="vetas" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.12" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.2" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.42" stop-color="#000000" stop-opacity="0.12"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.93" stop-color="#000000" stop-opacity="0.12"/></linearGradient>
-<linearGradient id="bisel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#f0f0f0"/></linearGradient>
-<linearGradient id="barra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="0.5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3c3c3c"/></linearGradient>"##,
+<linearGradient id="panelPt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{claro}"/><stop offset="1" stop-color="{medio}"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{caja}"/><stop offset="1" stop-color="{caja2}"/></linearGradient>
+<linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.3" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="1" stop-color="#000000" stop-opacity="0.28"/></linearGradient>
+<linearGradient id="veins" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.12" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.2" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.42" stop-color="#000000" stop-opacity="0.12"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.93" stop-color="#000000" stop-opacity="0.12"/></linearGradient>
+<linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#f0f0f0"/></linearGradient>
+<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="0.5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#3c3c3c"/></linearGradient>"##,
         oscuro = hex(m.dark),
         tinte = hex(m.tint),
         claro = hex(m.light),
@@ -375,21 +376,26 @@ pub fn sample_vars() -> BTreeMap<String, String> {
     let mut v = BTreeMap::new();
     v.insert("defs".into(), defs(&t, Some(&t), &t));
     for (k, val) in [
-        ("claro", "#ffffff"),
-        ("medio", "#888888"),
-        ("oscuro", "#333333"),
-        ("tinte", "#222222"),
-        ("fondoCaja", "#222222"),
-        ("opacidadCaja", "0.8"),
-        ("tintaCaja", "#ffffff"),
-        ("yReglas", "60"),
-        ("subeCaja", "0"),
-        ("extensionArte", "0"),
-        ("altoReglas", "23"),
-        ("yTipo", "54"),
-        ("yTipo04", "54.4"),
+        ("light", "#ffffff"),
+        ("mid", "#888888"),
+        ("dark", "#333333"),
+        ("tint", "#222222"),
+        ("boxFill", "#222222"),
+        ("boxOpacity", "0.8"),
+        ("boxInk", "#ffffff"),
+        ("yRules", "60"),
+        ("boxRaise", "0"),
+        ("artExtension", "0"),
+        ("rulesHeight", "23"),
+        ("yType", "54"),
+        ("yType04", "54.4"),
     ] {
         v.insert(k.into(), val.into());
+    }
+    for (old, new) in legacy::VARIABLES {
+        if let Some(val) = v.get(*new).cloned() {
+            v.insert((*old).into(), val);
+        }
     }
     v
 }
@@ -1204,6 +1210,9 @@ pub(super) struct DrawnCard<'a> {
     pub(super) fine_tuning: super::model::FineTuning,
     title_font: Option<String>,
     rules_font: Option<String>,
+    /// `{{defs}}` for the SVGs of a pack of versions 1 to 3 (the same gradients, with their old
+    /// ids).
+    old_defs: String,
     /// The card uses a different pack from its collection (`EffectiveDesign::other_pack`).
     other_pack: bool,
 }
@@ -1212,7 +1221,7 @@ pub(super) struct DrawnCard<'a> {
 /// the texts, Montserrat in the footer; those of the house pack and of the
 /// "Original" frames).
 fn has_own_font(role: &str, family: &str) -> bool {
-    let house_font = if role == "pie" {
+    let house_font = if role == "footer" {
         "Montserrat"
     } else {
         "Spectral"
@@ -1230,6 +1239,20 @@ pub(super) struct MmRect {
 }
 
 impl DrawnCard<'_> {
+    /// A number of the slot expressions, under its name and the one of older packs.
+    fn set_num(&mut self, name: &'static str, value: f32) {
+        self.nums.insert(name, value);
+        self.nums
+            .insert(legacy::old_name(legacy::VARIABLES, name), value);
+    }
+
+    /// Like `set_num`, for the template variables.
+    fn set_var(&mut self, name: &str, value: f32) {
+        for name in [name, legacy::old_name(legacy::VARIABLES, name)] {
+            self.vars.insert(name.into(), format!("{value}"));
+        }
+    }
+
     pub(super) fn slot(&self, name: &str) -> Option<(FrameSlot, MmRect)> {
         let h = self.style.slots.get(name)?.clone();
         let ev = |v: &super::pack::NumExpr| v.evaluate(&self.nums).unwrap_or(0.0);
@@ -1237,12 +1260,12 @@ impl DrawnCard<'_> {
         // The fine tuning lowers (or raises) each text; the rules are moved
         // when painting them, not here (their slot also measures the box).
         let dy = match name {
-            "titulo" => r.title,
-            "coste" => r.cost,
-            "tipo" => r.type_line,
-            "emblema" => r.emblem,
-            "fr" => r.pt,
-            "pie" => r.footer,
+            "title" => r.title,
+            "cost" => r.cost,
+            "type" => r.type_line,
+            "emblem" => r.emblem,
+            "pt" => r.pt,
+            "footer" => r.footer,
             _ => 0.0,
         } as f32;
         let c = MmRect {
@@ -1278,16 +1301,16 @@ impl DrawnCard<'_> {
         // own fonts (not the house ones), the pack's prevail.
         let from_collection = !(self.other_pack && has_own_font(role, &base.family));
         let requested = match role {
-            "titulo" | "tipo" | "fr" => self.title_font.clone(),
-            "reglas" | "cinta" => self.rules_font.clone(),
+            "title" | "type" | "pt" => self.title_font.clone(),
+            "rules" | "ribbon" => self.rules_font.clone(),
             _ => None,
         }
         .filter(|_| from_collection);
         // The weight asked for by the collection overrides the pack's.
         let weight = match role {
-            "titulo" => self.weights.title,
-            "tipo" => self.weights.card_type,
-            "reglas" => self.weights.rules,
+            "title" => self.weights.title,
+            "type" => self.weights.card_type,
+            "rules" => self.weights.rules,
             _ => None,
         }
         .filter(|_| from_collection);
@@ -1320,19 +1343,19 @@ impl DrawnCard<'_> {
     pub(super) fn text_scale(&self, role: &str) -> f32 {
         let r = &self.fine_tuning;
         let v = match role {
-            "titulo" | "cinta" => r.title_size,
-            "coste" => r.cost_size,
-            "tipo" => r.type_size,
-            "reglas" => r.rules_size,
-            "fr" => r.pt_size,
-            "pie" => r.footer_size,
+            "title" | "ribbon" => r.title_size,
+            "cost" => r.cost_size,
+            "type" => r.type_size,
+            "rules" => r.rules_size,
+            "pt" => r.pt_size,
+            "footer" => r.footer_size,
             _ => None,
         };
         v.unwrap_or(1.0) as f32
     }
 
     fn slot_text_style(&mut self, h: &FrameSlot) -> (TextStyle, f32) {
-        let role = h.role.as_deref().unwrap_or("reglas");
+        let role = h.role.as_deref().unwrap_or("rules");
         let font = self.font(role);
         let size = self.l.x(h.cap_height.unwrap_or(1.78)) / font.cap_height.max(0.3)
             * self.text_scale(role);
@@ -1342,7 +1365,7 @@ impl DrawnCard<'_> {
                 weight: font.weight,
                 size,
                 line_spacing: 1.06
-                    * if role == "reglas" {
+                    * if role == "rules" {
                         self.fine_tuning.rules_line_spacing.unwrap_or(1.0) as f32
                     } else {
                         1.0
@@ -1361,7 +1384,7 @@ impl DrawnCard<'_> {
                     .def
                     .text_colors
                     .as_ref()
-                    .filter(|_| role == "reglas")
+                    .filter(|_| role == "rules")
                     .and_then(|c| c.highlight.as_deref())
                     .and_then(rgba),
                 ability: self
@@ -1370,7 +1393,7 @@ impl DrawnCard<'_> {
                     .def
                     .text_colors
                     .as_ref()
-                    .filter(|_| role == "reglas")
+                    .filter(|_| role == "rules")
                     .and_then(|c| c.ability.as_deref())
                     .and_then(rgba),
             },
@@ -1482,7 +1505,7 @@ impl DrawnCard<'_> {
         let (e, cap) = self.slot_text_style(&h);
         let width = max_width.unwrap_or(c.w).min(c.w);
         // The collection's minimum squeeze, only on the title and the type.
-        let base = if matches!(name, "titulo" | "tipo") {
+        let base = if matches!(name, "title" | "type") {
             self.base_squeeze
         } else {
             1.0
@@ -1538,7 +1561,7 @@ impl DrawnCard<'_> {
     /// The cost, right-aligned in the `coste` slot. Returns where it
     /// starts (mm), so that the title does not overlap it.
     fn cost(&mut self, cost: &str) -> Option<f32> {
-        let (h, c) = self.slot("coste")?;
+        let (h, c) = self.slot("cost")?;
         let symbols = sequence(cost);
         if symbols.is_empty() {
             return None;
@@ -1548,7 +1571,7 @@ impl DrawnCard<'_> {
         let own_ones = self.rec.pack.symbols.is_some();
         // The smaller symbols (fine tuning) stay attached to the right
         // and centered in the height of the slot.
-        let side = c.h * self.text_scale("coste");
+        let side = c.h * self.text_scale("cost");
         let slot = side * self.rec.pack.def.cost_spacing.unwrap_or(0.05);
         let n = symbols.len() as f32;
         let total = n * side + (n - 1.0) * slot;
@@ -1623,15 +1646,33 @@ impl DrawnCard<'_> {
                 self.png_layer(layer);
                 continue;
             }
-            let Some(svg) =
-                self.rec.pack.files.get(&layer.svg).or_else(|| {
-                    Pack::shared_factory_default().and_then(|p| p.files.get(&layer.svg))
-                })
-            else {
-                continue;
-            };
-            let s = fill_template(svg, &self.vars);
-            let _ = self.l.svg(&s);
+            if let Some(s) = self.fill_svg(&layer.svg) {
+                let _ = self.l.svg(&s);
+            }
+        }
+    }
+
+    /// The SVG of a layer with its variables filled in: the pack's file or, for a house layout
+    /// the pack does not bring, the house one.
+    fn fill_svg(&self, path: &str) -> Option<String> {
+        let pack = self.rec.pack;
+        let old = pack.has_old_names();
+        // A house layout over an older pack: its own file under the 4.1 name still wins.
+        let own = pack.files.get(path).or_else(|| {
+            legacy::old_file(path)
+                .filter(|_| old)
+                .and_then(|p| pack.files.get(p))
+        });
+        match own {
+            Some(svg) if old => {
+                let mut vars = self.vars.clone();
+                vars.insert("defs".into(), self.old_defs.clone());
+                Some(fill_template(svg, &vars))
+            }
+            Some(svg) => Some(fill_template(svg, &self.vars)),
+            None => Pack::shared_factory_default()
+                .and_then(|p| p.files.get(path))
+                .map(|svg| fill_template(svg, &self.vars)),
         }
     }
 
@@ -1873,7 +1914,7 @@ impl DrawnCard<'_> {
 
     /// The label box of the type line, if this card has it.
     pub(super) fn label_rect(&self, card: &CardData, face: usize) -> Option<MmRect> {
-        let (h, text_box) = self.slot("etiqueta")?;
+        let (h, text_box) = self.slot("label")?;
         let value = label_value(card, face, h.content.as_deref())?;
         self.rec
             .pack
@@ -1887,7 +1928,7 @@ impl DrawnCard<'_> {
     /// land type): its background (a pack PNG or a color) and its text in
     /// the design language.
     pub(super) fn label(&mut self, card: &CardData, face: usize, lang: DesignLang) {
-        let Some((h, text_box)) = self.slot("etiqueta") else {
+        let Some((h, text_box)) = self.slot("label") else {
             return;
         };
         let Some((value, def)) = label_value(card, face, h.content.as_deref())
@@ -1930,7 +1971,7 @@ impl DrawnCard<'_> {
             .as_deref()
             .and_then(rgba)
             .unwrap_or_else(|| self.color(&h));
-        let role = h.role.clone().unwrap_or_else(|| "tipo".into());
+        let role = h.role.clone().unwrap_or_else(|| "type".into());
         let cap = h.cap_height.unwrap_or(text_box.h * 0.42);
         let (cx, cy) = (text_box.x + text_box.w / 2.0, text_box.y + text_box.h / 2.0);
         // The shadow: the same text, dark and a bit down to the left.
@@ -1953,7 +1994,7 @@ impl DrawnCard<'_> {
     /// stops) and what comes after `{>}`, attached to the right. `★` and `✎` go as
     /// icons.
     fn footer(&mut self, text: &str) {
-        let Some((h, c)) = self.slot("pie") else {
+        let Some((h, c)) = self.slot("footer") else {
             return;
         };
         let (e, cap) = self.slot_text_style(&h);
@@ -2074,7 +2115,7 @@ impl DrawnCard<'_> {
     /// The face indicator to the left of the title (sun/moon on
     /// transform cards, triangles on MDFCs). Returns how much it takes up (mm).
     fn indicator_mark(&mut self, ind: FaceIndicator) -> f32 {
-        let Some((_, t)) = self.slot("titulo") else {
+        let Some((_, t)) = self.slot("title") else {
             return 0.0;
         };
         let side = (t.h * 0.72).min(3.6);
@@ -2169,10 +2210,10 @@ pub(super) fn style_for(
     // A class without its own layout in the pack: the tall box, like the other
     // cards with sections.
     let layout = match layout {
-        Some("clase")
-            if !base.layouts.contains_key("clase") && rec.pack.layout("clase").is_none() =>
+        Some("class")
+            if !base.layouts.contains_key("class") && rec.pack.layout("class").is_none() =>
         {
-            Some("alto")
+            Some("tall")
         }
         l => l,
     };
@@ -2181,8 +2222,8 @@ pub(super) fn style_for(
     // with the house frame), and without a warning; and like the other cards, with whatever
     // `layoutSi` chooses (the Original's boxless token).
     let layout = match layout {
-        Some("ficha")
-            if !base.layouts.contains_key("ficha") && rec.pack.layout("ficha").is_none() =>
+        Some("token")
+            if !base.layouts.contains_key("token") && rec.pack.layout("token").is_none() =>
         {
             None
         }
@@ -2194,7 +2235,14 @@ pub(super) fn style_for(
     let by_card: Option<String> = match (layout, facts) {
         (None, Some(h)) => h
             .variant
-            .clone()
+            .as_deref()
+            .map(|v| {
+                if rec.pack.has_old_names() {
+                    legacy::upgraded(legacy::LAYOUTS, v)
+                } else {
+                    v.to_string()
+                }
+            })
             .filter(|v| base.layouts.contains_key(v))
             .or_else(|| {
                 base.layout_rules
@@ -2231,7 +2279,7 @@ pub(super) fn style_for(
             e = full.clone();
         } else {
             // The tall variant is optional: without it, the normal box.
-            if l != "alto" {
+            if l != "tall" {
                 warnings.push(DesignWarning::PackWithoutLayout { layout: l.into() });
             }
         }
@@ -2248,12 +2296,12 @@ pub(super) fn label_value(card: &CardData, face: usize, content: Option<&str>) -
         .or_else(|| card.faces.first())
         .map(|f| f.type_line.en.to_lowercase())
         .unwrap_or_default();
-    match content.unwrap_or("rareza") {
-        "rareza" => (!card.rarity.is_empty()).then(|| card.rarity.to_lowercase()),
-        "supertipo" => {
+    match content.unwrap_or("rarity") {
+        "rarity" => (!card.rarity.is_empty()).then(|| card.rarity.to_lowercase()),
+        "supertype" => {
             (card_type.contains("legendary") || card.is_legendary()).then(|| "legendary".into())
         }
-        "subtipoTierra" => ["plains", "island", "swamp", "mountain", "forest", "wastes"]
+        "landSubtype" => ["plains", "island", "swamp", "mountain", "forest", "wastes"]
             .into_iter()
             .find(|t| {
                 card_type
@@ -2585,18 +2633,20 @@ pub(super) fn paint_face(
     };
 
     let mut vars = BTreeMap::new();
-    vars.insert("defs".to_string(), defs(&a, b.as_ref(), &blend));
+    let gradients = defs(&a, b.as_ref(), &blend);
+    let old_defs = legacy::old_gradient_ids(&gradients);
+    vars.insert("defs".to_string(), gradients);
     for (k, c) in [
-        ("claro", blend.light),
-        ("medio", blend.mid),
-        ("oscuro", blend.dark),
-        ("tinte", blend.tint),
-        ("caja", blend.text_box),
-        ("fondoCaja", box_mode.0),
-        ("tintaCaja", box_ink),
-        ("tintaCrema", blend.ink),
+        ("light", blend.light),
+        ("mid", blend.mid),
+        ("dark", blend.dark),
+        ("tint", blend.tint),
+        ("textBox", blend.text_box),
+        ("boxFill", box_mode.0),
+        ("boxInk", box_ink),
+        ("creamInk", blend.ink),
         (
-            "tintaFr",
+            "ptInk",
             if luminance(blend.mid) > 0.45 {
                 blend.ink
             } else {
@@ -2606,13 +2656,13 @@ pub(super) fn paint_face(
     ] {
         vars.insert(k.to_string(), hex(c));
     }
-    vars.insert("opacidadCaja".into(), format!("{}", box_mode.1));
+    vars.insert("boxOpacity".into(), format!("{}", box_mode.1));
     // For frames with the box in the image (Original): how much to darken it.
-    vars.insert("refuerzoCaja".into(), format!("{boost}"));
+    vars.insert("boxBoost".into(), format!("{boost}"));
     // The custom-sized rules box (fine tuning): how far its top edge
     // goes up. Fixed frames use it in their slots and their SVGs.
     let box_raise = e.fine_tuning.rules_box_height.unwrap_or(0.0) as f32;
-    vars.insert("subeCaja".into(), format!("{box_raise}"));
+    vars.insert("boxRaise".into(), format!("{box_raise}"));
     // How far the art continues below its window (the frame's
     // black starts that much lower). With its own fade, the
     // extension is its own too; without it, both are the frame's.
@@ -2623,7 +2673,13 @@ pub(super) fn paint_face(
             .art_fade_extension
             .map_or(style.art_fade_extension, |v| v as f32),
     };
-    vars.insert("extensionArte".into(), format!("{art_extension}"));
+    vars.insert("artExtension".into(), format!("{art_extension}"));
+    // Every variable also under its name of versions 1 to 3.
+    for (old, new) in legacy::VARIABLES {
+        if let Some(value) = vars.get(*new).cloned() {
+            vars.insert((*old).into(), value);
+        }
+    }
 
     let mut c = DrawnCard {
         l,
@@ -2631,7 +2687,7 @@ pub(super) fn paint_face(
         rec,
         style,
         vars,
-        nums: BTreeMap::from([("subeCaja", box_raise), ("extensionArte", art_extension)]),
+        nums: BTreeMap::new(),
         warnings: Vec::new(),
         missing: Vec::new(),
         color_key: frame_key(e, face),
@@ -2644,13 +2700,16 @@ pub(super) fn paint_face(
         fine_tuning: e.fine_tuning,
         title_font: e.font_title.clone(),
         rules_font: e.font_rules.clone(),
+        old_defs,
         other_pack: e.other_pack,
     };
+    c.set_num("boxRaise", box_raise);
+    c.set_num("artExtension", art_extension);
     c.warnings.append(&mut warnings);
     // With a tint asked for over the box painted in the image, the rules
     // text takes the color that reads over it.
     if c.requested_box_tint.is_some() && c.style.layers.iter().any(|k| k.rules_box_tint) {
-        if let Some(h) = c.style.slots.get_mut("reglas") {
+        if let Some(h) = c.style.slots.get_mut("rules") {
             h.color = Some(hex(box_ink));
         }
     }
@@ -2698,7 +2757,7 @@ pub(super) fn paint_face(
     // MDFC: the other-face strip takes a bit from the box.
     let strip = if o.other_face.is_some() { 2.6 } else { 0.0 };
 
-    let rules_slot = c.style.slots.get("reglas").cloned();
+    let rules_slot = c.style.slots.get("rules").cloned();
     let dynamic_box = c.style.text_box.clone();
     let mut rules_text: Option<(LaidContent, MmRect)> = None;
     // The growing box, at its maximum height (dynamic height off): the text
@@ -2761,7 +2820,7 @@ pub(super) fn paint_face(
                 // If the last line reaches the power/toughness box,
                 // that space is left free at the bottom.
                 if pt.is_some() {
-                    if let Some(pt_slot) = c.style.slots.get("fr") {
+                    if let Some(pt_slot) = c.style.slots.get("pt") {
                         let pt_x = pt_slot.x.evaluate(&BTreeMap::new()).unwrap_or(48.0);
                         let pt_y = pt_slot.y.evaluate(&BTreeMap::new()).unwrap_or(80.0);
                         let free = c.l.x(pt_x - 0.6 - text_x);
@@ -2821,20 +2880,19 @@ pub(super) fn paint_face(
             };
             if fitted.1 > 0.0 {
                 c.warnings.push(DesignWarning::TextDoesNotFit {
-                    slot: "reglas".into(),
+                    slot: "rules".into(),
                     excess: f64::from(fitted.1 / c.l.ky),
                 });
             }
             let rules_y = din.background - box_height;
             let type_y = rules_y - din.type_bar;
-            c.nums.insert("yReglas", rules_y + din.pad_top);
-            c.nums
-                .insert("altoReglas", box_height - din.pad_top - pad_bottom);
-            c.nums.insert("yTipo", type_y);
-            c.vars.insert("yReglas".into(), format!("{rules_y}"));
-            c.vars.insert("altoReglas".into(), format!("{box_height}"));
-            c.vars.insert("yTipo".into(), format!("{type_y}"));
-            c.vars.insert("yTipo04".into(), format!("{}", type_y + 0.4));
+            c.set_num("yRules", rules_y + din.pad_top);
+            c.set_num("rulesHeight", box_height - din.pad_top - pad_bottom);
+            c.set_num("yType", type_y);
+            c.set_var("yRules", rules_y);
+            c.set_var("rulesHeight", box_height);
+            c.set_var("yType", type_y);
+            c.set_var("yType04", type_y + 0.4);
             rules_box_mm = Some(MmRect {
                 x: text_x,
                 y: rules_y,
@@ -2850,7 +2908,7 @@ pub(super) fn paint_face(
                     h: box_height - din.pad_top - pad_bottom,
                 },
             ));
-        } else if let Some((h, text_box)) = c.slot("reglas") {
+        } else if let Some((h, text_box)) = c.slot("rules") {
             let (st, _) = c.slot_text_style(&h);
             let mut text_box = MmRect {
                 h: text_box.h - strip,
@@ -2872,17 +2930,16 @@ pub(super) fn paint_face(
             // (up to what the fine tuning allows: 10 mm less). The frame
             // follows it through `subeCaja`; if it does not use it, nothing happens.
             if c.fine_tuning.rules_box_dynamic == Some(true) && fitted.1 <= 0.0 {
-                let raise = c.nums.get("subeCaja").copied().unwrap_or(0.0);
+                let raise = c.nums.get("boxRaise").copied().unwrap_or(0.0);
                 let needed = fitted.0.height() / c.l.ky + 1.0;
                 let crop = (text_box.h - needed)
                     .min(raise + super::model::MAX_BOX_HEIGHT_MM as f32)
                     .max(0.0);
                 if crop > 0.05 {
-                    c.nums.insert("subeCaja", raise - crop);
-                    match c.slot("reglas") {
+                    c.set_num("boxRaise", raise - crop);
+                    match c.slot("rules") {
                         Some((_, other)) if other.h - strip < text_box.h - 0.01 => {
-                            c.vars
-                                .insert("subeCaja".into(), format!("{}", raise - crop));
+                            c.set_var("boxRaise", raise - crop);
                             text_box = MmRect {
                                 h: other.h - strip,
                                 ..other
@@ -2900,14 +2957,14 @@ pub(super) fn paint_face(
                             );
                         }
                         _ => {
-                            c.nums.insert("subeCaja", raise);
+                            c.set_num("boxRaise", raise);
                         }
                     }
                 }
             }
             if fitted.1 > 0.0 {
                 c.warnings.push(DesignWarning::TextDoesNotFit {
-                    slot: "reglas".into(),
+                    slot: "rules".into(),
                     excess: f64::from(fitted.1 / c.l.ky),
                 });
             }
@@ -3001,7 +3058,7 @@ pub(super) fn paint_face(
         }
     };
     let original = original_name_of(&d.card);
-    let in_ribbon = e.original_name == OriginalName::Ribbon && c.style.slots.contains_key("cinta");
+    let in_ribbon = e.original_name == OriginalName::Ribbon && c.style.slots.contains_key("ribbon");
     if e.original_name == OriginalName::Ribbon && !in_ribbon {
         c.warnings.push(DesignWarning::NoRibbon);
     }
@@ -3050,7 +3107,7 @@ pub(super) fn paint_face(
     // The face indicator pushes the title to the right.
     if let Some(ind) = o.indicator {
         let shift = c.indicator_mark(ind);
-        if let Some(t) = c.style.slots.get_mut("titulo") {
+        if let Some(t) = c.style.slots.get_mut("title") {
             if let (super::pack::NumExpr::Num(x), super::pack::NumExpr::Num(w)) =
                 (&mut t.x, &mut t.w)
             {
@@ -3061,50 +3118,46 @@ pub(super) fn paint_face(
     }
     // The cost only takes room from the title if they are at the same height (on
     // some frames it goes below, centered).
-    let cost_beside = match (c.slot("titulo"), c.slot("coste")) {
+    let cost_beside = match (c.slot("title"), c.slot("cost")) {
         (Some((_, t)), Some((_, k))) => k.y < t.y + t.h && t.y < k.y + k.h,
         _ => false,
     };
-    let title_width = c.slot("titulo").map(|(_, t)| {
+    let title_width = c.slot("title").map(|(_, t)| {
         cost_end
             .filter(|_| cost_beside)
             .map_or(t.w, |x0| x0 - 0.6 - t.x)
     });
-    c.line("titulo", &text::plain(&name), title_width, squeeze);
+    c.line("title", &text::plain(&name), title_width, squeeze);
     if in_ribbon {
         let p = vec![text::Fragment::Text {
             text: original.clone(),
             italic: true,
         }];
-        c.line("cinta", &p, None, squeeze);
+        c.line("ribbon", &p, None, squeeze);
     }
     let card_type = data.type_line.get(lang).clone();
     // The same with the label (the rarity pill) on the type line.
-    let type_width = match (c.slot("tipo"), c.label_rect(&d.card, face)) {
+    let type_width = match (c.slot("type"), c.label_rect(&d.card, face)) {
         (Some((_, t)), Some(e)) if e.y < t.y + t.h && t.y < e.y + e.h && e.x > t.x => {
             Some(t.w.min(e.x - 0.6 - t.x))
         }
         _ => None,
     };
-    c.line("tipo", &text::with_symbols(&card_type), type_width, squeeze);
+    c.line("type", &text::with_symbols(&card_type), type_width, squeeze);
     c.label(&d.card, face, lang);
     if let Some(em) = &e.emblem {
-        c.image("emblema", &em.blob);
+        c.image("emblem", &em.blob);
     }
-    if d.style == DesignStyle::FullArt && c.style.slots.contains_key("simbolo") {
+    if d.style == DesignStyle::FullArt && c.style.slots.contains_key("symbol") {
         let s = d
             .card
             .color_identity
             .first()
             .cloned()
             .unwrap_or_else(|| "C".into());
-        c.symbol("simbolo", &s);
+        c.symbol("symbol", &s);
     }
-    let ink = c
-        .vars
-        .get("tintaCaja")
-        .and_then(|t| rgba(t))
-        .unwrap_or(WHITE);
+    let ink = c.vars.get("boxInk").and_then(|t| rgba(t)).unwrap_or(WHITE);
     if let Some((laid, spot)) = &rules_text {
         // In fixed boxes (also the growing one with dynamic height
         // off), normal text goes centered vertically; sections
@@ -3119,7 +3172,7 @@ pub(super) fn paint_face(
         let vertical = c
             .style
             .slots
-            .get("reglas")
+            .get("rules")
             .and_then(|h| h.vertical_align)
             .unwrap_or(SlotAlign::Center);
         let free = if (dynamic_box.is_some() && !fixed_growing_box) || distributes {
@@ -3143,7 +3196,7 @@ pub(super) fn paint_face(
         );
     }
     if !rooms.is_empty() {
-        if let Some((h, mut text_box)) = c.slot("reglas") {
+        if let Some((h, mut text_box)) = c.slot("rules") {
             text_box.y += e.fine_tuning.rules as f32;
             let (st, _) = c.slot_text_style(&h);
             let note = structure::dungeon_note(&effective_rules(d, face, lang));
@@ -3152,8 +3205,8 @@ pub(super) fn paint_face(
     }
     // Vanguard: the hand and life modifiers.
     for (slot, value, es, en) in [
-        ("mano", &d.card.hand_modifier, "Mano", "Hand"),
-        ("vida", &d.card.life_modifier, "Vida", "Life"),
+        ("hand", &d.card.hand_modifier, "Mano", "Hand"),
+        ("life", &d.card.life_modifier, "Vida", "Life"),
     ] {
         if let Some(v) = value {
             let word = if lang == DesignLang::Es { es } else { en };
@@ -3164,7 +3217,7 @@ pub(super) fn paint_face(
         c.other_face_strip(other_type, other_cost, text_box, ink);
     }
     if let Some(pt) = &pt {
-        c.line("fr", &text::plain(pt), None, squeeze);
+        c.line("pt", &text::plain(pt), None, squeeze);
     }
     if !o.no_footer {
         let footer_original = if in_ribbon || e.original_name == OriginalName::Hidden {
@@ -3202,7 +3255,7 @@ impl DrawnCard<'_> {
         let w = (text_box.w * 0.62).min(34.0);
         let x = text_box.x - 0.3;
         self.draw_shape(&format!(
-            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.5" fill="#101010" fill-opacity="0.85" stroke="url(#marco)" stroke-width="0.2"/><path d="M{a},{b} L{c},{d} L{a},{e} Z" fill="#f2f2f2"/>"##,
+            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.5" fill="#101010" fill-opacity="0.85" stroke="url(#frame)" stroke-width="0.2"/><path d="M{a},{b} L{c},{d} L{a},{e} Z" fill="#f2f2f2"/>"##,
             a = x + 0.7,
             b = y + 0.55,
             c = x + 1.7,
@@ -3218,7 +3271,7 @@ impl DrawnCard<'_> {
         let width = w - 2.6;
         self.left_text(
             &text,
-            "reglas",
+            "rules",
             0.95,
             [242, 242, 242, 255],
             x + 2.2,
@@ -3503,13 +3556,13 @@ mod tests {
         let a = Tones::from_color([200, 40, 40, 255]);
         let b = Tones::from_color([40, 40, 200, 255]);
         let one = defs(&a, None, &a);
-        assert!(one.contains(r#"id="marco" x1="0" y1="0" x2="0" y2="1""#));
+        assert!(one.contains(r#"id="frame" x1="0" y1="0" x2="0" y2="1""#));
         let two = defs(&a, Some(&b), &Tones::mix_tones(&a, &b));
-        assert!(two.contains(r#"id="marco" x1="0" y1="0" x2="1" y2="0""#));
+        assert!(two.contains(r#"id="frame" x1="0" y1="0" x2="1" y2="0""#));
         assert!(two.contains(&hex(b.mid)));
         // The sample variables bring everything the layers use.
         let v = sample_vars();
-        for k in ["defs", "tintaCaja", "yReglas", "altoReglas", "yTipo04"] {
+        for k in ["defs", "boxInk", "yRules", "rulesHeight", "yType04"] {
             assert!(v.contains_key(k), "missing {k}");
         }
     }
@@ -3527,17 +3580,17 @@ mod tests {
     #[test]
     fn pack_own_style_or_its_base() {
         let mut p = house_pack();
-        // "prueba": classic with another radius, inheriting from classic.
+        // "probe": classic with another radius, inheriting from classic.
         let mut own = p.style("classic").unwrap().clone();
         own.radius = 9.0;
         own.base = Some("classic".into());
-        p.def.styles.insert("prueba".into(), own.clone());
+        p.def.styles.insert("probe".into(), own.clone());
         let s = Symbols::empty();
         let mut warnings = Vec::new();
         let e = style_for(
             &resources(&p, &s),
             DesignStyle::Classic,
-            Some("prueba"),
+            Some("probe"),
             None,
             None,
             &mut warnings,
@@ -3550,7 +3603,7 @@ mod tests {
         let e = style_for(
             &resources(&q, &s),
             DesignStyle::Classic,
-            Some("prueba"),
+            Some("probe"),
             None,
             None,
             &mut warnings,
@@ -3560,7 +3613,7 @@ mod tests {
         assert_eq!(
             warnings,
             vec![DesignWarning::StyleNotInPack {
-                style: "prueba".into()
+                style: "probe".into()
             }]
         );
     }
@@ -3569,19 +3622,19 @@ mod tests {
     fn layout_by_card_and_by_variant() {
         let mut p = house_pack();
         let mut classic = p.style("classic").unwrap().clone();
-        // "noBasica": another art window; "sinCaja": the variant.
+        // "nonbasic": another art window; "boxless": the variant.
         let mut nonbasic = super::super::pack::LayoutDef::default();
         let mut art = classic.art.clone();
         art.y = super::super::pack::NumExpr::Num(1.0);
         nonbasic.art = Some(art.clone());
-        classic.layouts.insert("noBasica".into(), nonbasic.clone());
+        classic.layouts.insert("nonbasic".into(), nonbasic.clone());
         let mut variant = nonbasic.clone();
         art.y = super::super::pack::NumExpr::Num(2.0);
         variant.art = Some(art);
-        classic.layouts.insert("sinCaja".into(), variant.clone());
+        classic.layouts.insert("boxless".into(), variant.clone());
         classic.layout_rules = vec![super::super::pack::LayoutRule {
-            when: serde_json::from_str(r#"{"tipo": ["land"], "basica": false}"#).unwrap(),
-            layout: "noBasica".into(),
+            when: serde_json::from_str(r#"{"cardType": ["land"], "basic": false}"#).unwrap(),
+            layout: "nonbasic".into(),
         }];
         p.def.styles.insert("classic".into(), classic);
         let s = Symbols::empty();
@@ -3604,7 +3657,7 @@ mod tests {
         assert_eq!(Some(&given(land.clone()).art), nonbasic.art.as_ref());
         // The chosen variant rules.
         let chosen = given(Facts {
-            variant: Some("sinCaja".into()),
+            variant: Some("boxless".into()),
             ..land.clone()
         });
         assert_eq!(Some(&chosen.art), variant.art.as_ref());
@@ -3623,7 +3676,7 @@ mod tests {
 
     /// The Original token: without rules or flavor, no box (the type bar
     /// at the bottom); with text, the usual box. Also when the card asks for the
-    /// `ficha` layout, which the Original does not bring.
+    /// `token` layout, which the Original does not bring.
     #[test]
     fn original_token_without_text_has_no_box() {
         use crate::design::pack::{ORIGINAL, ORIGINAL_IMAGES};
@@ -3637,7 +3690,7 @@ mod tests {
             .write_to(&mut std::io::Cursor::new(&mut b), image::ImageFormat::Png)
             .unwrap();
         let png = Arc::new(b);
-        let im = list["imagenes"]
+        let im = list["images"]
             .as_object()
             .unwrap()
             .keys()
@@ -3646,14 +3699,14 @@ mod tests {
         let p = Pack::load_with_images(files, im).unwrap();
         let s = Symbols::empty();
         let r = resources(&p, &s);
-        let token = p.style("ficha").unwrap();
-        let no_rules = token.layouts["sinReglas"].layers.clone().unwrap();
-        for layout in [None, Some("ficha")] {
+        let token = p.style("token").unwrap();
+        let no_rules = token.layouts["noRules"].layers.clone().unwrap();
+        for layout in [None, Some("token")] {
             let given = |rules: bool| {
                 style_for(
                     &r,
                     DesignStyle::Borderless,
-                    Some("ficha"),
+                    Some("token"),
                     layout,
                     Some(&Facts {
                         rules,
@@ -3675,7 +3728,7 @@ mod tests {
             &r,
             DesignStyle::Borderless,
             None,
-            Some("ficha"),
+            Some("token"),
             Some(&Facts::default()),
             &mut Vec::new(),
         )
@@ -3700,16 +3753,16 @@ mod tests {
         let rare = card("rare", "Legendary Creature — Human");
         assert_eq!(label_value(&rare, 0, None).as_deref(), Some("rare"));
         assert_eq!(
-            label_value(&rare, 0, Some("supertipo")).as_deref(),
+            label_value(&rare, 0, Some("supertype")).as_deref(),
             Some("legendary")
         );
-        assert_eq!(label_value(&rare, 0, Some("subtipoTierra")), None);
+        assert_eq!(label_value(&rare, 0, Some("landSubtype")), None);
         let mountain = card("common", "Basic Land — Mountain");
         assert_eq!(
-            label_value(&mountain, 0, Some("subtipoTierra")).as_deref(),
+            label_value(&mountain, 0, Some("landSubtype")).as_deref(),
             Some("mountain")
         );
-        assert_eq!(label_value(&mountain, 0, Some("supertipo")), None);
+        assert_eq!(label_value(&mountain, 0, Some("supertype")), None);
         assert_eq!(label_value(&card("", "Instant"), 0, None), None);
     }
 
@@ -3764,13 +3817,13 @@ mod tests {
         let p = house_pack();
         let s = Symbols::empty();
         let base = p.style("borderless").unwrap();
-        let def = &base.layouts["ficha"];
+        let def = &base.layouts["token"];
         let mut warnings = Vec::new();
         let e = style_for(
             &resources(&p, &s),
             DesignStyle::Borderless,
             None,
-            Some("ficha"),
+            Some("token"),
             None,
             &mut warnings,
         )
@@ -3812,12 +3865,12 @@ mod tests {
             &resources(&p, &s),
             DesignStyle::Borderless,
             None,
-            Some("batalla"),
+            Some("battle"),
             None,
             &mut warnings,
         )
         .unwrap();
-        assert_eq!(&e, house_pack().layout("batalla").unwrap());
+        assert_eq!(&e, house_pack().layout("battle").unwrap());
         assert!(warnings.is_empty());
     }
 
@@ -3842,13 +3895,13 @@ mod tests {
                 layout: "inventado".into()
             }]
         );
-        // Full art does not bring "ficha": its own style, without a warning.
+        // Full art does not bring "token": its own style, without a warning.
         let mut warnings = Vec::new();
         let e = style_for(
             &resources(&p, &s),
             DesignStyle::FullArt,
             None,
-            Some("ficha"),
+            Some("token"),
             None,
             &mut warnings,
         )
@@ -3866,7 +3919,7 @@ mod tests {
             &resources(&p, &s),
             DesignStyle::FullArt,
             None,
-            Some("alto"),
+            Some("tall"),
             None,
             &mut warnings,
         )
@@ -3930,7 +3983,7 @@ mod tests {
             .get_mut("borderless")
             .unwrap()
             .layouts
-            .remove("ficha");
+            .remove("token");
         // A pack style different from the house one, to notice the change.
         p.def.styles.get_mut("borderless").unwrap().radius = 9.0;
         let s = Symbols::empty();
@@ -3939,7 +3992,7 @@ mod tests {
             &resources(&p, &s),
             DesignStyle::Borderless,
             None,
-            Some("ficha"),
+            Some("token"),
             None,
             &mut warnings,
         )
@@ -4168,21 +4221,21 @@ mod tests {
         };
         let (mut f, mut im) = crate::design::pack::tests::with_png();
         im.insert(
-            "mitades.png".into(),
+            "halves.png".into(),
             halves([255, 0, 0, 255], [0, 255, 0, 255]),
         );
-        im.insert("mascara.png".into(), halves([0, 0, 0, 255], [0, 0, 0, 0]));
+        im.insert("mask.png".into(), halves([0, 0, 0, 255], [0, 0, 0, 0]));
         crate::design::pack::tests::with_json(&mut f, |v| {
-            v["estilos"]["borderless"]["capas"] = serde_json::json!([
-                { "png": "marco{color}.png" },
+            v["styles"]["borderless"]["layers"] = serde_json::json!([
+                { "png": "frame{color}.png" },
                 // The right half (green) in a square at the top left.
-                { "png": "mitades.png", "desde": { "x": 31.5, "y": 0, "w": 31.5, "h": 88 },
-                  "en": { "x": 0, "y": 0, "w": 10, "h": 10 } },
-                // Without `en`: in its place (the right half of the card, bottom).
-                { "png": "mitades.png", "desde": { "x": 31.5, "y": 60, "w": 31.5, "h": 28 } },
+                { "png": "halves.png", "from": { "x": 31.5, "y": 0, "w": 31.5, "h": 88 },
+                  "area": { "x": 0, "y": 0, "w": 10, "h": 10 } },
+                // Without `area`: in its place (the right half of the card, bottom).
+                { "png": "halves.png", "from": { "x": 31.5, "y": 60, "w": 31.5, "h": 28 } },
                 // Whole, but only what the mask lets through (the left half).
-                { "png": "mitades.png", "mascara": "mascara.png",
-                  "en": { "x": 0, "y": 30, "w": 63, "h": 20 } }
+                { "png": "halves.png", "mask": "mask.png",
+                  "area": { "x": 0, "y": 30, "w": 63, "h": 20 } }
             ]);
         });
         let p = Pack::load_with_images(f, im).unwrap();

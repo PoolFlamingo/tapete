@@ -7,6 +7,11 @@ import type { PackVariant } from "./PackVariant";
  */
 export type PackStyle = { id: string, 
 /**
+ * Other ids it answers to: a deck saved with one of them uses this style (the styles
+ * Tapete's own packs renamed).
+ */
+otherIds: Array<string>, 
+/**
  * The name by language code, as the pack brings it (the frontend picks that of the interface
  * or, if it is not there, English; otherwise, the id).
  */

@@ -1,7 +1,8 @@
 //! **Frame packs**: what each card style is like. A pack is a
 //! `pack.json` and its layers, SVG or PNG (image frames, one per color). The house one
 //! (`builtin`) goes inside the app and is written in this same format, so a pack made by anyone
-//! works the same. The format is documented in `docs/packs-de-marcos.md`.
+//! works the same. The format is documented in `docs/frame-packs.md`. Packs of versions 1 to 3,
+//! with Spanish names, keep loading (serde aliases here, identifiers in `pack_legacy`).
 //!
 //! - Measures in **millimeters** on the 63×88 card; the engine scales them
 //!   to the card size and the output pixels.
@@ -9,7 +10,7 @@
 //!   painting them: palette colors, the geometry of the growing rules box
 //!   and the gradients (`{{defs}}`).
 //! - Slots can use simple expressions with those variables
-//!   (`"yTipo+1.5"`).
+//!   (`"yType+1.5"`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -17,13 +18,16 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::pack_legacy as legacy;
+
 /// Version of the format this app understands.
 /// Version 2 (2026-10-19) brings own styles, variants, symbols, labels,
 /// text colors, background layers, `pixel` scaling and blends: an earlier
 /// app rejects a pack that uses them instead of painting it wrong without warning.
-/// Version 3 adds to PNG layers the fragment (`desde`) and the mask (`mascara`), and
-/// the condition on the chosen rules box (`si.caja`).
-pub const PACK_VERSION: u32 = 3;
+/// Version 3 adds to PNG layers the fragment (`from`) and the mask (`mask`), and
+/// the condition on the chosen rules box (`when.textBox`). Version 4 renames everything to
+/// English: field names, values, identifiers (slots, font roles, layouts…) and template variables.
+pub const PACK_VERSION: u32 = 4;
 
 /// What can fail when loading a pack (codes, not prose).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -44,7 +48,7 @@ pub enum PackError {
     Expression(String),
 }
 
-/// A number or an expression with variables (`"yTipo+1.5"`).
+/// A number or an expression with variables (`"yType+1.5"`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NumExpr {
@@ -172,7 +176,7 @@ pub struct Condition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "simbolos")]
     pub symbols: Option<[u8; 2]>,
-    /// The style variant the user has chosen (`variantes`).
+    /// The style variant the user has chosen (`variants`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "variante")]
     pub variant: Option<String>,
@@ -190,7 +194,7 @@ pub struct Condition {
     pub rules: Option<bool>,
 }
 
-/// What is known about the card being painted, for the conditions (`si`).
+/// What is known about the card being painted, for the conditions (`when`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Facts {
     pub crown: bool,
@@ -248,7 +252,7 @@ pub struct Area {
     pub h: f32,
 }
 
-/// A rectangle in mm whose sides can be expressions (`"yTipo-1.3"`):
+/// A rectangle in mm whose sides can be expressions (`"yType-1.3"`):
 /// the area of a layer that moves with the growing rules box.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AreaExpr {
@@ -307,13 +311,14 @@ pub struct Layer {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub svg: String,
     /// Path of a PNG inside the pack. `{color}` is replaced with the letter of the
-    /// frame color (see `colores`): `m15/m15Frame{color}.png`.
+    /// frame color (see `colors`): `m15/m15Frame{color}.png`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub png: Option<String>,
     /// Where the PNG goes (stretched to that area); without it, the whole card. Its
-    /// sides accept the variables of the growing box (`yTipo`, `yReglas`,
-    /// `altoReglas`).
+    /// sides accept the variables of the growing box (`yType`, `yRules`,
+    /// `rulesHeight`). Called `area` in `pack.json` (`en` before version 4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "area", alias = "en")]
     pub en: Option<AreaExpr>,
     /// Stretch only the middle: the mm at the top and bottom (at the scale
     /// of its width) are painted without distortion and what is in between is stretched
@@ -322,7 +327,7 @@ pub struct Layer {
     #[serde(alias = "tramos")]
     pub slices: Option<[f32; 2]>,
     /// Only this fragment of the PNG: a rectangle in mm measured as if the image
-    /// covered the whole card. Without `en`, it goes in that same place on the
+    /// covered the whole card. Without `area`, it goes in that same place on the
     /// card; with it, stretched to that area. To take a piece from another
     /// frame (the parchment of the classic rules box on the borderless).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -330,12 +335,12 @@ pub struct Layer {
     pub from: Option<AreaExpr>,
     /// A card-sized PNG of the pack whose transparency clips
     /// the layer (Card Conjurer's masks: only the type bar). With
-    /// `desde`, the same fragment of the mask is clipped.
+    /// `from`, the same fragment of the mask is clipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "mascara")]
     pub mask: Option<String>,
-    /// It is not an image: the tint of the rules box goes here (in the `en`
-    /// area) when the design asks for one (dark, light or another tint). For
+    /// It is not an image: the tint of the rules box goes here (in its
+    /// `area`) when the design asks for one (dark, light or another tint). For
     /// image frames, which bring the box painted; with it, the rules
     /// text changes color so that it can be read.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -367,7 +372,7 @@ pub struct Layer {
 impl Layer {
     /// The PNG path for palette `key` (`W`, `gold`…), if it is a PNG one.
     /// `{color1}` and `{color2}` are the card's first and second color
-    /// (`colores`, in WUBRG order; without colors, the colorless letter; with only
+    /// (in WUBRG order; without colors, the colorless letter; with only
     /// one, both the same): the color squares next to the title.
     pub fn png_for(&self, pack: &PackDef, key: &str, colors: &[String]) -> Option<String> {
         let template = self.png.as_ref()?;
@@ -462,14 +467,14 @@ pub struct FrameSlot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "alinearV")]
     pub vertical_align: Option<SlotAlign>,
-    /// In the `etiqueta` slot, what it holds: `rareza` (initially),
-    /// `supertipo` ("Legendaria") or `subtipoTierra` ("Montaña").
+    /// In the `label` slot, what it holds: `rarity` (initially),
+    /// `supertype` ("Legendary") or `landSubtype` ("Mountain").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "contenido")]
     pub content: Option<String>,
 }
 
-/// A label of the type line (the pack's `etiquetas`, by value:
+/// A label of the type line (the pack's `labels`, by value:
 /// `common`, `uncommon`, `rare`, `mythic`, `special`, `bonus`, `legendary`,
 /// `plains`…).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -527,12 +532,13 @@ pub struct BadgeSkin {
     pub text: Option<String>,
 }
 
-/// The growing rules box (§3.7 of the plan): from `altoMin` to `altoMax`
-/// with the bottom edge fixed at `fondo`. The type bar goes above.
+/// The growing rules box (§3.7 of the plan): from `minHeight` to `maxHeight`
+/// with the bottom edge fixed at `bottom`. The type bar goes above.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GrowingBox {
-    #[serde(alias = "fondo")]
+    /// Where the bottom edge of the box is (mm). Called `bottom` in `pack.json`.
+    #[serde(rename = "bottom", alias = "fondo")]
     pub background: f32,
     #[serde(alias = "altoMin")]
     pub min_height: f32,
@@ -546,11 +552,11 @@ pub struct GrowingBox {
     pub pad_bottom: f32,
     /// How far the box grows (mm) before shrinking the font a bit (down to
     /// 75 %): this way a long text does not eat the art. Without it, the box grows
-    /// up to `altoMax` with the full font.
+    /// up to `maxHeight` with the full font.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "altoComodo")]
     pub comfort_height: Option<f32>,
-    /// The box always measures `altoMax` as long as the user does not ask for the height
+    /// The box always measures `maxHeight` as long as the user does not ask for the height
     /// according to the text (fine tuning `rulesBoxDynamic`). Without this, by default
     /// it adapts to the text.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -662,12 +668,12 @@ pub struct StyleDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
     /// Variants the user chooses (id → name per language): they turn on the
-    /// layers with `si.variante` and, if there is a layout with its same id, that one.
+    /// layers with `when.variant` and, if there is a layout with its same id, that one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(alias = "variantes")]
     pub variants: BTreeMap<String, BTreeMap<String, String>>,
     /// Layouts chosen by the card (the first rule that is met):
-    /// `[{"si": {"tipo": ["land"], "basica": false}, "layout": "noBasica"}]`.
+    /// `[{"when": {"cardType": ["land"], "basic": false}, "layout": "nonbasic"}]`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(alias = "layoutSi")]
     pub layout_rules: Vec<LayoutRule>,
@@ -759,7 +765,7 @@ pub struct PackDef {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(alias = "simbolos")]
     pub symbols: BTreeMap<String, String>,
-    /// The labels of the type line (`etiqueta` slot), by value.
+    /// The labels of the type line (`label` slot), by value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[serde(alias = "etiquetas")]
     pub labels: BTreeMap<String, LabelDef>,
@@ -822,7 +828,7 @@ pub struct Pack {
 }
 
 /// The slots every style has to have.
-pub const REQUIRED_SLOTS: &[&str] = &["titulo", "tipo", "reglas", "pie"];
+pub const REQUIRED_SLOTS: &[&str] = &["title", "type", "rules", "footer"];
 /// The palettes the engine picks on its own.
 pub const PALETTES: &[&str] = &[
     "W",
@@ -836,7 +842,7 @@ pub const PALETTES: &[&str] = &[
     "colorless",
 ];
 /// The font roles.
-pub const ROLES: &[&str] = &["titulo", "tipo", "reglas", "fr", "pie", "cinta"];
+pub const ROLES: &[&str] = &["title", "type", "rules", "pt", "footer", "ribbon"];
 
 /// `#rgb`, `#rrggbb` or `#rrggbbaa`?
 pub fn is_valid_color(c: &str) -> bool {
@@ -875,10 +881,14 @@ impl Pack {
         let json = files
             .get("pack.json")
             .ok_or_else(|| PackError::MissingFile("pack.json".into()))?;
-        let def: PackDef =
+        let mut def: PackDef =
             serde_json::from_str(json).map_err(|e| PackError::Json(e.to_string()))?;
         if def.version == 0 || def.version > PACK_VERSION {
             return Err(PackError::Version(def.version));
+        }
+        let old_names = def.version < legacy::ENGLISH_VERSION;
+        if old_names {
+            legacy::upgrade(&mut def);
         }
         for (name, p) in &def.palettes {
             for c in [&p.light, &p.mid, &p.dark, &p.tint, &p.text_box, &p.ink] {
@@ -931,9 +941,15 @@ impl Pack {
             }
             for h in REQUIRED_SLOTS {
                 if !e.slots.contains_key(*h) {
+                    // With the name the pack itself uses.
+                    let slot = if old_names {
+                        legacy::old_name(legacy::SLOTS, h)
+                    } else {
+                        h
+                    };
                     return Err(PackError::MissingSlot {
                         style: name.clone(),
-                        slot: (*h).into(),
+                        slot: slot.into(),
                     });
                 }
             }
@@ -1045,7 +1061,7 @@ impl Pack {
         Pack::load(files)
     }
 
-    /// A complete layout of the pack (`saga`, `batalla`…), if it brings it.
+    /// A complete layout of the pack (`saga`, `battle`…), if it brings it.
     pub fn layout(&self, name: &str) -> Option<&StyleDef> {
         self.def.layouts.get(name)
     }
@@ -1053,13 +1069,33 @@ impl Pack {
     pub fn style(&self, name: &str) -> Result<&StyleDef, PackError> {
         self.def
             .styles
-            .get(name)
+            .get(self.style_id(name))
             .ok_or_else(|| PackError::MissingStyle(name.into()))
     }
 
+    /// The id this pack has for style `id`: itself or, for a style Tapete's own packs renamed
+    /// (`tierra` and `land` in Balatro), whichever of the two the pack brings.
+    pub fn style_id<'a>(&'a self, id: &'a str) -> &'a str {
+        match self.other_style_id(id) {
+            Some(other) if !self.def.styles.contains_key(id) => other,
+            _ => id,
+        }
+    }
+
+    /// The other id a renamed style also answers to (decks may name either).
+    pub fn other_style_id(&self, id: &str) -> Option<&'static str> {
+        legacy::other_style_id(&self.def.id, id)
+    }
+
+    /// Whether its identifiers are the Spanish ones of versions 1 to 3: its templates are then
+    /// painted with the gradients they know.
+    pub(super) fn has_old_names(&self) -> bool {
+        self.def.version < legacy::ENGLISH_VERSION
+    }
+
     /// The own style stock style `stock` is painted with if the
-    /// pack does not bring it: one based on it (`estiloPorDefecto` if it is one of
-    /// those; if not, the first by id) or, if none, `estiloPorDefecto`.
+    /// pack does not bring it: one based on it (`defaultStyle` if it is one of
+    /// those; if not, the first by id) or, if none, `defaultStyle`.
     /// This way a themed pack (Balatro) always paints with its frames and not with
     /// the house ones. `None` if the pack brings the stock one or has none of its own.
     pub fn substitute_for(&self, stock_style: &str) -> Option<&str> {
@@ -1104,7 +1140,7 @@ fn check_layer(
     // The fragment and the mask belong to PNGs, and are not mixed with slices.
     if (c.from.is_some() || c.mask.is_some()) && (c.png.is_none() || c.slices.is_some()) {
         return Err(PackError::Json(
-            "desde and mascara go in png layers without slices".into(),
+            "a fragment and a mask go in png layers without slices".into(),
         ));
     }
     if let Some(m) = &c.mask {
@@ -1183,7 +1219,7 @@ macro_rules! file {
     ($path:literal) => {
         (
             $path,
-            include_str!(concat!("../../assets/marcos/builtin/", $path)),
+            include_str!(concat!("../../assets/frames/builtin/", $path)),
         )
     };
 }
@@ -1191,32 +1227,32 @@ macro_rules! file {
 /// The files of the house pack.
 const BUILTIN: &[(&str, &str)] = &[
     file!("pack.json"),
-    file!("despejado/mascara.svg"),
-    file!("despejado/corona.svg"),
-    file!("despejado/titulo.svg"),
-    file!("despejado/cinta.svg"),
-    file!("despejado/reglas.svg"),
-    file!("despejado/fr.svg"),
-    file!("extendido/marco.svg"),
-    file!("extendido/marco-alto.svg"),
-    file!("extendido/cinta.svg"),
-    file!("extendido/corona.svg"),
-    file!("extendido/fr.svg"),
-    file!("clasico/marco.svg"),
-    file!("clasico/marco-alto.svg"),
-    file!("clasico/cinta.svg"),
-    file!("clasico/corona.svg"),
-    file!("clasico/fr.svg"),
-    file!("paisaje/franja.svg"),
+    file!("borderless/mask.svg"),
+    file!("borderless/crown.svg"),
+    file!("borderless/title.svg"),
+    file!("borderless/ribbon.svg"),
+    file!("borderless/rules.svg"),
+    file!("borderless/pt.svg"),
+    file!("extended/frame.svg"),
+    file!("extended/frame-tall.svg"),
+    file!("extended/ribbon.svg"),
+    file!("extended/crown.svg"),
+    file!("extended/pt.svg"),
+    file!("classic/frame.svg"),
+    file!("classic/frame-tall.svg"),
+    file!("classic/ribbon.svg"),
+    file!("classic/crown.svg"),
+    file!("classic/pt.svg"),
+    file!("landscape/band.svg"),
     file!("layouts/saga.svg"),
-    file!("layouts/mazmorra.svg"),
-    file!("layouts/secuela-arriba.svg"),
-    file!("layouts/secuela-abajo.svg"),
-    file!("layouts/fusionar.svg"),
+    file!("layouts/dungeon.svg"),
+    file!("layouts/aftermath-top.svg"),
+    file!("layouts/aftermath-bottom.svg"),
+    file!("layouts/fuse.svg"),
     file!("layouts/flip.svg"),
-    file!("layouts/batalla.svg"),
-    file!("layouts/plano.svg"),
-    file!("layouts/plan.svg"),
+    file!("layouts/battle.svg"),
+    file!("layouts/plane.svg"),
+    file!("layouts/scheme.svg"),
     file!("layouts/vanguard.svg"),
 ];
 
@@ -1226,28 +1262,36 @@ const BUILTIN: &[(&str, &str)] = &[
 pub const ORIGINAL: &[(&str, &str)] = &[
     (
         "pack.json",
-        include_str!("../../assets/marcos/original/pack.json"),
+        include_str!("../../assets/frames/original/pack.json"),
     ),
     (
-        "cinta.svg",
-        include_str!("../../assets/marcos/original/cinta.svg"),
+        "ribbon.svg",
+        include_str!("../../assets/frames/original/ribbon.svg"),
     ),
     (
-        "cubierta-corona.svg",
-        include_str!("../../assets/marcos/original/cubierta-corona.svg"),
+        "crown-cover.svg",
+        include_str!("../../assets/frames/original/crown-cover.svg"),
     ),
     (
-        "sombra-pie.svg",
-        include_str!("../../assets/marcos/original/sombra-pie.svg"),
+        "footer-shadow.svg",
+        include_str!("../../assets/frames/original/footer-shadow.svg"),
     ),
     (
-        "refuerzo-caja.svg",
-        include_str!("../../assets/marcos/original/refuerzo-caja.svg"),
+        "box-boost.svg",
+        include_str!("../../assets/frames/original/box-boost.svg"),
     ),
 ];
 
-/// `{ commit, base, imagenes: { path: sha256 } }` of the "Original" pack.
-pub const ORIGINAL_IMAGES: &str = include_str!("../../assets/marcos/original/imagenes.json");
+/// The files of an older definition of the "Original" pack, under the names it had.
+pub const ORIGINAL_OLD_FILES: &[&str] = &[
+    "cinta.svg",
+    "cubierta-corona.svg",
+    "sombra-pie.svg",
+    "refuerzo-caja.svg",
+];
+
+/// `{ commit, base, images: { path: sha256 } }` of the "Original" pack.
+pub const ORIGINAL_IMAGES: &str = include_str!("../../assets/frames/original/images.json");
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -1255,28 +1299,38 @@ pub(crate) mod tests {
 
     #[test]
     fn layer_area_accepts_expressions() {
-        let c: Layer = serde_json::from_str(
-            r#"{"png": "caja.png", "en": {"x": 2, "y": "yTipo+1.5", "w": 59, "h": "80-yTipo"},
-                "tramos": [1.6, 0.5]}"#,
-        )
-        .unwrap();
-        let mut v = BTreeMap::new();
-        v.insert("yTipo", 50.0);
-        let z = c.en.as_ref().unwrap().evaluate(&v).unwrap();
-        assert_eq!((z.x, z.y, z.w, z.h), (2.0, 51.5, 59.0, 30.0));
-        assert_eq!(c.slices, Some([1.6, 0.5]));
-        // Without the variable (fixed box), error: the layer is not painted.
-        assert!(c.en.unwrap().evaluate(&BTreeMap::new()).is_err());
+        // With the version 4 names and with those of versions 1 to 3.
+        for (json, y_type) in [
+            (
+                r#"{"png": "box.png", "area": {"x": 2, "y": "yType+1.5", "w": 59, "h": "80-yType"},
+                    "slices": [1.6, 0.5]}"#,
+                "yType",
+            ),
+            (
+                r#"{"png": "box.png", "en": {"x": 2, "y": "yTipo+1.5", "w": 59, "h": "80-yTipo"},
+                    "tramos": [1.6, 0.5]}"#,
+                "yTipo",
+            ),
+        ] {
+            let c: Layer = serde_json::from_str(json).unwrap();
+            let mut v = BTreeMap::new();
+            v.insert(y_type, 50.0);
+            let z = c.en.as_ref().unwrap().evaluate(&v).unwrap();
+            assert_eq!((z.x, z.y, z.w, z.h), (2.0, 51.5, 59.0, 30.0));
+            assert_eq!(c.slices, Some([1.6, 0.5]));
+            // Without the variable (fixed box), error: the layer is not painted.
+            assert!(c.en.unwrap().evaluate(&BTreeMap::new()).is_err());
+        }
     }
 
     #[test]
     fn expressions() {
         let mut v = BTreeMap::new();
-        v.insert("yTipo", 50.0);
-        assert_eq!(evaluate("yTipo+1.5", &v).unwrap(), 51.5);
-        assert_eq!(evaluate("yTipo - 2 + 0.5", &v).unwrap(), 48.5);
+        v.insert("yType", 50.0);
+        assert_eq!(evaluate("yType+1.5", &v).unwrap(), 51.5);
+        assert_eq!(evaluate("yType - 2 + 0.5", &v).unwrap(), 48.5);
         assert_eq!(evaluate("-3", &v).unwrap(), -3.0);
-        assert!(evaluate("yNada+1", &v).is_err());
+        assert!(evaluate("yNone+1", &v).is_err());
         assert!(evaluate("", &v).is_err());
     }
 
@@ -1285,7 +1339,7 @@ pub(crate) mod tests {
         assert_eq!(rgba("#ff0080"), Some([255, 0, 128, 255]));
         assert_eq!(rgba("#fff"), Some([255, 255, 255, 255]));
         assert_eq!(rgba("#00000080"), Some([0, 0, 0, 128]));
-        assert!(!is_valid_color("rojo"));
+        assert!(!is_valid_color("red"));
         assert!(!is_valid_color("#12345"));
     }
 
@@ -1332,29 +1386,29 @@ pub(crate) mod tests {
     #[test]
     fn each_error_gives_its_code() {
         let mut f = minimal();
-        f.remove("despejado/corona.svg");
+        f.remove("borderless/crown.svg");
         assert_eq!(
             Pack::load(f).unwrap_err(),
-            PackError::MissingFile("despejado/corona.svg".into())
+            PackError::MissingFile("borderless/crown.svg".into())
         );
 
         let mut f = minimal();
         with_json(&mut f, |v| {
-            v["estilos"]["borderless"]["huecos"]
+            v["styles"]["borderless"]["slots"]
                 .as_object_mut()
                 .unwrap()
-                .remove("titulo");
+                .remove("title");
         });
         assert_eq!(
             Pack::load(f).unwrap_err(),
             PackError::MissingSlot {
                 style: "borderless".into(),
-                slot: "titulo".into()
+                slot: "title".into()
             }
         );
 
         let mut f = minimal();
-        with_json(&mut f, |v| v["paletas"]["W"]["claro"] = "#zzzzzz".into());
+        with_json(&mut f, |v| v["palettes"]["W"]["light"] = "#zzzzzz".into());
         assert!(matches!(Pack::load(f).unwrap_err(), PackError::Color(_)));
 
         let mut f = minimal();
@@ -1378,18 +1432,18 @@ pub(crate) mod tests {
     pub(crate) fn with_png() -> (BTreeMap<String, String>, PngMap) {
         let mut f = minimal();
         with_json(&mut f, |v| {
-            v["estilos"]["borderless"]["capas"] = serde_json::json!([
-                { "png": "marco{color}.png" },
-                { "png": "fr-{color}.png", "en": { "x": 40, "y": 70, "w": 10, "h": 5 },
-                  "colores": { "colorless": "c", "land": "c" }, "si": { "fr": true } }
+            v["styles"]["borderless"]["layers"] = serde_json::json!([
+                { "png": "frame{color}.png" },
+                { "png": "pt-{color}.png", "area": { "x": 40, "y": 70, "w": 10, "h": 5 },
+                  "colors": { "colorless": "c", "land": "c" }, "when": { "pt": true } }
             ]);
         });
         let mut im = BTreeMap::new();
         for l in ["W", "U", "B", "R", "G", "M", "A", "L", "C"] {
-            im.insert(format!("marco{l}.png"), png([10, 20, 30, 255]));
+            im.insert(format!("frame{l}.png"), png([10, 20, 30, 255]));
         }
         for l in ["W", "U", "B", "R", "G", "M", "A", "c"] {
-            im.insert(format!("fr-{l}.png"), png([200, 0, 0, 255]));
+            im.insert(format!("pt-{l}.png"), png([200, 0, 0, 255]));
         }
         (f, im)
     }
@@ -1404,7 +1458,7 @@ pub(crate) mod tests {
             ..Facts::default()
         };
         let when: Condition =
-            serde_json::from_str(r#"{"tipo": ["land"], "basica": false, "colores": [2, 5]}"#)
+            serde_json::from_str(r#"{"cardType": ["land"], "basic": false, "colors": [2, 5]}"#)
                 .unwrap();
         assert!(when.holds(&land));
         assert!(!when.holds(&Facts {
@@ -1415,13 +1469,14 @@ pub(crate) mod tests {
             types: vec!["creature".into()],
             ..land.clone()
         }));
-        let three: Condition = serde_json::from_str(r#"{"simbolos": [3, 3]}"#).unwrap();
+        let three: Condition = serde_json::from_str(r#"{"symbols": [3, 3]}"#).unwrap();
         assert!(!three.holds(&land));
         assert!(three.holds(&Facts {
             symbols: 3,
             ..Facts::default()
         }));
-        let text_box: Condition = serde_json::from_str(r#"{"caja": ["auto", "light"]}"#).unwrap();
+        let text_box: Condition =
+            serde_json::from_str(r#"{"textBox": ["auto", "light"]}"#).unwrap();
         assert!(text_box.holds(&Facts {
             text_box: "light".into(),
             ..Facts::default()
@@ -1430,16 +1485,16 @@ pub(crate) mod tests {
             text_box: "tint".into(),
             ..Facts::default()
         }));
-        let textless: Condition = serde_json::from_str(r#"{"reglas": false}"#).unwrap();
+        let textless: Condition = serde_json::from_str(r#"{"rules": false}"#).unwrap();
         assert!(textless.holds(&Facts::default()));
         assert!(!textless.holds(&Facts {
             rules: true,
             ..Facts::default()
         }));
-        let variant: Condition = serde_json::from_str(r#"{"variante": "sinDados"}"#).unwrap();
+        let variant: Condition = serde_json::from_str(r#"{"variant": "noDice"}"#).unwrap();
         assert!(!variant.holds(&Facts::default()));
         assert!(variant.holds(&Facts {
-            variant: Some("sinDados".into()),
+            variant: Some("noDice".into()),
             ..Facts::default()
         }));
         // Asking for nothing, it always holds.
@@ -1451,26 +1506,26 @@ pub(crate) mod tests {
         let probe = |layer: serde_json::Value| {
             let (mut f, im) = with_png();
             with_json(&mut f, |v| {
-                v["estilos"]["borderless"]["capas"] = serde_json::json!([layer]);
+                v["styles"]["borderless"]["layers"] = serde_json::json!([layer]);
             });
             Pack::load_with_images(f, im).map(|_| ())
         };
         let area = serde_json::json!({ "x": 0, "y": 0, "w": 10, "h": 10 });
-        assert!(probe(serde_json::json!({ "png": "marco{color}.png", "desde": area })).is_ok());
-        assert!(probe(serde_json::json!({ "svg": "despejado/fr.svg", "desde": area })).is_err());
+        assert!(probe(serde_json::json!({ "png": "frame{color}.png", "from": area })).is_ok());
+        assert!(probe(serde_json::json!({ "svg": "borderless/pt.svg", "from": area })).is_err());
         assert!(probe(
-            serde_json::json!({ "png": "marco{color}.png", "desde": area, "tramos": [1, 1] })
+            serde_json::json!({ "png": "frame{color}.png", "from": area, "slices": [1, 1] })
         )
         .is_err());
         assert_eq!(
-            probe(serde_json::json!({ "png": "marco{color}.png", "mascara": "no.png" })),
-            Err(PackError::MissingFile("no.png".into()))
+            probe(serde_json::json!({ "png": "frame{color}.png", "mask": "none.png" })),
+            Err(PackError::MissingFile("none.png".into()))
         );
         assert!(
-            probe(serde_json::json!({ "png": "marco{color}.png", "mascara": "frW.png" })).is_err()
+            probe(serde_json::json!({ "png": "frame{color}.png", "mask": "ptW.png" })).is_err()
         );
         assert!(
-            probe(serde_json::json!({ "png": "marco{color}.png", "mascara": "fr-W.png" })).is_ok()
+            probe(serde_json::json!({ "png": "frame{color}.png", "mask": "pt-W.png" })).is_ok()
         );
     }
 
@@ -1479,16 +1534,16 @@ pub(crate) mod tests {
         let (f, im) = with_png();
         let p = Pack::load_with_images(f, im).unwrap();
         let layer = Layer {
-            png: Some("cuadro{color1}-{color2}.png".into()),
+            png: Some("box{color1}-{color2}.png".into()),
             ..Layer::default()
         };
         let c = |v: &[&str]| -> Option<String> {
             let v: Vec<String> = v.iter().map(|s| s.to_string()).collect();
             layer.png_for(&p.def, "gold", &v)
         };
-        assert_eq!(c(&["U", "R"]).as_deref(), Some("cuadroU-R.png"));
-        assert_eq!(c(&["G"]).as_deref(), Some("cuadroG-G.png"));
-        assert_eq!(c(&[]).as_deref(), Some("cuadroC-C.png"));
+        assert_eq!(c(&["U", "R"]).as_deref(), Some("boxU-R.png"));
+        assert_eq!(c(&["G"]).as_deref(), Some("boxG-G.png"));
+        assert_eq!(c(&[]).as_deref(), Some("boxC-C.png"));
     }
 
     #[test]
@@ -1498,29 +1553,29 @@ pub(crate) mod tests {
         let layers = &p.style("borderless").unwrap().layers;
         assert_eq!(
             layers[0].png_for(&p.def, "gold", &[]).as_deref(),
-            Some("marcoM.png")
+            Some("frameM.png")
         );
         assert_eq!(
             layers[0].png_for(&p.def, "U", &[]).as_deref(),
-            Some("marcoU.png")
+            Some("frameU.png")
         );
         assert_eq!(
             layers[1].png_for(&p.def, "land", &[]).as_deref(),
-            Some("fr-c.png")
+            Some("pt-c.png")
         );
         assert_eq!(
             layers[1].png_for(&p.def, "artifact", &[]).as_deref(),
-            Some("fr-A.png")
+            Some("pt-A.png")
         );
     }
 
     #[test]
     fn a_color_png_is_missing() {
         let (f, mut im) = with_png();
-        im.remove("marcoL.png");
+        im.remove("frameL.png");
         assert_eq!(
             Pack::load_with_images(f, im).unwrap_err(),
-            PackError::MissingFile("marcoL.png".into())
+            PackError::MissingFile("frameL.png".into())
         );
     }
 
@@ -1528,7 +1583,7 @@ pub(crate) mod tests {
     fn layer_is_svg_or_png_not_both() {
         let (mut f, im) = with_png();
         with_json(&mut f, |v| {
-            v["estilos"]["borderless"]["capas"][0]["svg"] = "despejado/titulo.svg".into();
+            v["styles"]["borderless"]["layers"][0]["svg"] = "borderless/title.svg".into();
         });
         assert!(matches!(
             Pack::load_with_images(f, im.clone()).unwrap_err(),
@@ -1536,7 +1591,7 @@ pub(crate) mod tests {
         ));
         let (mut f, _) = with_png();
         with_json(&mut f, |v| {
-            v["estilos"]["borderless"]["capas"][0] = serde_json::json!({});
+            v["styles"]["borderless"]["layers"][0] = serde_json::json!({});
         });
         assert!(Pack::load_with_images(f, im).is_err());
     }
@@ -1546,7 +1601,7 @@ pub(crate) mod tests {
         let (f, im) = with_png();
         let a = Pack::load_with_images(f.clone(), im.clone()).unwrap();
         let mut im2 = im;
-        im2.insert("marcoW.png".into(), png([1, 2, 3, 255]));
+        im2.insert("frameW.png".into(), png([1, 2, 3, 255]));
         let b = Pack::load_with_images(f, im2).unwrap();
         assert_ne!(a.fingerprint, b.fingerprint);
     }
@@ -1558,7 +1613,7 @@ pub(crate) mod tests {
             .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
             .collect();
         let list: serde_json::Value = serde_json::from_str(ORIGINAL_IMAGES).unwrap();
-        let paths: Vec<String> = list["imagenes"]
+        let paths: Vec<String> = list["images"]
             .as_object()
             .unwrap()
             .keys()
@@ -1570,11 +1625,11 @@ pub(crate) mod tests {
             .collect();
         let p = Pack::load_with_images(files.clone(), im.clone()).unwrap();
         assert_eq!(p.def.id, "original");
-        for e in ["borderless", "extended", "classic", "fullArt", "ficha"] {
+        for e in ["borderless", "extended", "classic", "fullArt", "token"] {
             p.style(e).unwrap();
         }
         // Token is an own style that inherits from borderless.
-        let token = p.style("ficha").unwrap();
+        let token = p.style("token").unwrap();
         assert_eq!(token.base.as_deref(), Some("borderless"));
         assert_eq!(token.name.len(), 15);
         // On borderless, the type bar and the box go after the window
@@ -1593,7 +1648,7 @@ pub(crate) mod tests {
             .enumerate()
             .filter(|(_, c)| {
                 c.en.as_ref()
-                    .is_some_and(|h| matches!(&h.y, NumExpr::Expr(y) if y.contains("yTipo")))
+                    .is_some_and(|h| matches!(&h.y, NumExpr::Expr(y) if y.contains("yType")))
             })
             .map(|(i, _)| i)
             .collect();

@@ -780,7 +780,7 @@ impl DrawnCard<'_> {
 
     /// A badge centered at `(cx, cy)` (mm), in a section `height` mm tall.
     fn badge(&mut self, badge: &Badge, cx: f32, cy: f32, height: f32) {
-        let mid = self.vars.get("medio").cloned().unwrap_or_default();
+        let mid = self.vars.get("mid").cloned().unwrap_or_default();
         // The pack's skin, if it brings one; if not, black with the color's border.
         let skin = self.rec.pack.def.badges.clone().unwrap_or_default();
         // Level badges can have their own on top.
@@ -829,7 +829,7 @@ impl DrawnCard<'_> {
                         r##"<path d="{d}" fill="{background}" stroke="{mid}" stroke-width="0.32" stroke-linejoin="round"/>"##
                     )),
                 }
-                self.centered_text(cost, "fr", 1.75, ink, cx, cy, w - 0.6);
+                self.centered_text(cost, "pt", 1.75, ink, cx, cy, w - 0.6);
             }
             Badge::Chapters(nums) => {
                 let (w, h, sep) = (4.3, 3.5, 0.4);
@@ -846,7 +846,7 @@ impl DrawnCard<'_> {
                     self.draw_shape(&format!(
                         r##"<path d="{d}" fill="{background}" stroke="{mid}" stroke-width="0.3" stroke-linejoin="round"/>"##
                     ));
-                    self.centered_text(&to_roman(*n), "fr", 1.3, ink, cx, ym, w - 0.8);
+                    self.centered_text(&to_roman(*n), "pt", 1.3, ink, cx, ym, w - 0.8);
                     y += h + sep;
                 }
             }
@@ -861,10 +861,10 @@ impl DrawnCard<'_> {
                     r##"<path d="{d}" fill="{background}" stroke="{mid}" stroke-width="0.3" stroke-linejoin="round"/>"##
                 ));
                 if label.is_empty() {
-                    self.centered_text(value, "fr", 1.6, ink, cx - 0.5, cy, w - 1.6);
+                    self.centered_text(value, "pt", 1.6, ink, cx - 0.5, cy, w - 1.6);
                 } else {
-                    self.centered_text(label, "fr", 0.8, ink, cx - 0.5, cy - 1.05, w - 1.6);
-                    self.centered_text(value, "fr", 1.45, ink, cx - 0.5, cy + 0.75, w - 1.6);
+                    self.centered_text(label, "pt", 0.8, ink, cx - 0.5, cy - 1.05, w - 1.6);
+                    self.centered_text(value, "pt", 1.45, ink, cx - 0.5, cy + 0.75, w - 1.6);
                 }
             }
             Badge::Prototype { cost, pt } => {
@@ -887,16 +887,16 @@ impl DrawnCard<'_> {
             return;
         }
         self.draw_shape(&format!(
-            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.6" fill="url(#panelfr)" stroke="#000" stroke-opacity="0.6" stroke-width="0.15"/>"##,
+            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="0.6" fill="url(#panelPt)" stroke="#000" stroke-opacity="0.6" stroke-width="0.15"/>"##,
             x = cx - w / 2.0,
             y = cy - h / 2.0
         ));
         let ink = self
             .vars
-            .get("tintaFr")
+            .get("ptInk")
             .and_then(|t| super::pack::rgba(t))
             .unwrap_or([255, 255, 255, 255]);
-        self.centered_text(pt, "fr", 1.6, ink, cx, cy, w - 0.6);
+        self.centered_text(pt, "pt", 1.6, ink, cx, cy, w - 0.6);
     }
 
     /// The power/toughness box of the style itself (its PNG layer with its
@@ -905,7 +905,7 @@ impl DrawnCard<'_> {
     /// bring it as an image (the house frames draw it in SVG).
     fn pack_pt_box(&mut self, pt: &str, cx: f32, cy: f32, w: f32, h: f32) -> bool {
         use super::pack::{AreaExpr, NumExpr};
-        let Some(slot) = self.style.slots.get("fr").cloned() else {
+        let Some(slot) = self.style.slots.get("pt").cloned() else {
             return false;
         };
         let ev = |v: &NumExpr, nums: &std::collections::BTreeMap<&str, f32>| v.evaluate(nums).ok();
@@ -958,7 +958,7 @@ impl DrawnCard<'_> {
         let cap = (slot.cap_height.unwrap_or(2.3) * k)
             .max(1.4)
             .min(hh * k * 0.6);
-        self.centered_text(pt, "fr", cap, ink, cx, cy, hw * k * 0.9);
+        self.centered_text(pt, "pt", cap, ink, cx, cy, hw * k * 0.9);
         true
     }
 }
@@ -1193,7 +1193,7 @@ impl DrawnCard<'_> {
                 let t = typeset(self, min_size, true);
                 let h = heights(&t, min_size);
                 let warning = super::model::DesignWarning::TextDoesNotFit {
-                    slot: "reglas".into(),
+                    slot: "rules".into(),
                     excess: f64::from(h.iter().sum::<f32>() - map.h),
                 };
                 if !self.warnings.contains(&warning) {
@@ -1222,7 +1222,7 @@ impl DrawnCard<'_> {
         let light_floor = super::render::luminance(ink) < 0.5;
         let wall_color = self
             .vars
-            .get(if light_floor { "oscuro" } else { "medio" })
+            .get(if light_floor { "dark" } else { "mid" })
             .cloned()
             .unwrap_or_else(|| "#2c2c2c".into());
         let mut svg = format!(

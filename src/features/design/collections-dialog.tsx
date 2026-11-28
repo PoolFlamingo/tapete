@@ -492,7 +492,7 @@ function Editor({
 					)}
 					onChange={(v) => {
 						const e = chooseStyle(v, ownStylesOf(packs, c.frame.pack), c.defaultStyle);
-						put({ defaultStyle: e.style, defaultPackStyle: e.estiloPack });
+						put({ defaultStyle: e.style, defaultPackStyle: e.packStyle });
 					}}
 					width="w-52"
 				/>

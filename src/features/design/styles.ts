@@ -7,7 +7,7 @@ import { STYLES } from "./texts";
 
 /**
  * **Built-in styles and the frame pack's own styles** in a single selector. A custom style is
- * stored as `estiloPack` (its id in the pack) with `style` = its built-in style (the one it falls
+ * stored as `packStyle` (its id in the pack) with `style` = its built-in style (the one it falls
  * back to if the pack does not have it). In the selector, custom ones appear as `pack:<id>`.
  */
 const PREFIX = "pack:";
@@ -23,6 +23,14 @@ export function effectivePack(d: CardDesign, collections: Collection[]): string 
 /** A pack's own styles. */
 export function ownStylesOf(packs: PackInfo[], pack: string): PackStyle[] {
 	return packs.find((p) => p.id === pack)?.packStyles ?? [];
+}
+
+/**
+ * The pack style a stored id names: by its id or by another one it answers to (Tapete's own packs
+ * renamed some, and a card or a collection may store either).
+ */
+export function findOwnStyle(own: PackStyle[], id: string): PackStyle | undefined {
+	return own.find((e) => e.id === id) ?? own.find((e) => e.otherIds.includes(id));
 }
 
 /**
@@ -58,19 +66,21 @@ export function styleOptions(t: T, lang: string, own: PackStyle[], current?: str
  * frame that is actually seen.
  */
 export function styleValue(style: DesignStyle, packStyle?: string | null, pack?: PackInfo): string {
-	if (packStyle) return `${PREFIX}${packStyle}`;
+	if (packStyle) {
+		return `${PREFIX}${findOwnStyle(pack?.packStyles ?? [], packStyle)?.id ?? packStyle}`;
+	}
 	const substitute = pack?.substitutes[style];
 	return substitute ? `${PREFIX}${substitute}` : style;
 }
 
-/** What is chosen in the selector, as `style` + `estiloPack`. */
+/** What is chosen in the selector, as `style` + `packStyle`. */
 export function chooseStyle(
 	value: string,
 	own: PackStyle[],
 	current: DesignStyle,
-): { style: DesignStyle; estiloPack: string | undefined } {
-	if (!value.startsWith(PREFIX)) return { style: value as DesignStyle, estiloPack: undefined };
+): { style: DesignStyle; packStyle: string | undefined } {
+	if (!value.startsWith(PREFIX)) return { style: value as DesignStyle, packStyle: undefined };
 	const id = value.slice(PREFIX.length);
 	const p = own.find((e) => e.id === id);
-	return { style: p?.base ?? current, estiloPack: id };
+	return { style: p?.base ?? current, packStyle: id };
 }
