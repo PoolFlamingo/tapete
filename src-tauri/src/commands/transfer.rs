@@ -343,7 +343,7 @@ pub async fn package_import(
     resolution: Option<Resolution>,
 ) -> AppResult<ImportedPackage> {
     if choice == Choice::No {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "eleccion"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "choice"));
     }
     let copy = file_access::read(&app, &path, None)?;
     // The local deck it matches, looked up now and not trusted to the screen.
@@ -369,7 +369,7 @@ pub async fn package_import(
         (Some(c), Some(Resolution::Replace)) => package::ImportTarget::Replace(c.deck_id),
         (Some(_), Some(Resolution::KeepBoth)) => package::ImportTarget::KeepBoth,
         (Some(_), None) => {
-            return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "falta_resolucion"))
+            return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "missing_resolution"))
         }
         (None, _) => package::ImportTarget::NewDeck,
     };

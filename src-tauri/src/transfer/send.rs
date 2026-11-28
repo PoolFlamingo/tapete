@@ -121,8 +121,8 @@ fn network_error(reason: &str) -> AppError {
 /// outside text becomes `importar`.
 fn done_reason(m: Option<String>) -> &'static str {
     match m.as_deref() {
-        Some("huella") => "huella",
-        _ => "importar",
+        Some("fingerprint") => "fingerprint",
+        _ => "import",
     }
 }
 
@@ -137,7 +137,7 @@ pub async fn send<E: TransferEnv>(
 ) -> AppResult<()> {
     let st = e.app_state();
     if ids.is_empty() || ids.len() > MAX_DECKS {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "decks"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "decks"));
     }
     // The decks have to exist already, before calling anyone.
     for id in &ids {
@@ -157,7 +157,7 @@ pub async fn send<E: TransferEnv>(
             let (addr, pass) = lock(&st.transfer.search)
                 .as_ref()
                 .and_then(|b| b.destination(&id))
-                .ok_or_else(|| network_error("no_esta"))?;
+                .ok_or_else(|| network_error("gone"))?;
             DialTarget {
                 addr,
                 secret: None,
@@ -166,13 +166,13 @@ pub async fn send<E: TransferEnv>(
         }
     };
     if target.addr.id == ep.id() {
-        return Err(network_error("uno_mismo"));
+        return Err(network_error("yourself"));
     }
     let gen = st.transfer.next_generation();
     {
         let mut g = lock(&st.transfer.sender);
         if g.as_ref().is_some_and(|r| !is_final(r.state.phase)) {
-            return Err(AppError::new(ErrorCode::Busy).with("motivo", "enviando"));
+            return Err(AppError::new(ErrorCode::Busy).with("reason", "sending"));
         }
         *g = Some(DeckSender {
             gen,
@@ -275,7 +275,7 @@ async fn dial(ep: &Endpoint, target: &DialTarget) -> Result<Connection, Ending> 
             };
         if tokio::time::Instant::now() >= until {
             return Err(Ending::Error(crate::error::non_http_network_error(
-                "conexion",
+                "connection",
                 failure
                     .as_ref()
                     .map(|e| e as &(dyn std::error::Error + 'static)),
@@ -298,8 +298,8 @@ impl From<crate::net::protocol::FrameError> for Ending {
             crate::net::protocol::FrameError::Io(_) => Ending::Cancelled,
             other => Ending::Error(
                 AppError::new(ErrorCode::InvalidInput)
-                    .with("motivo", "protocolo")
-                    .with("detalle", other),
+                    .with("reason", "protocol")
+                    .with("detail", other),
             ),
         }
     }
@@ -430,26 +430,24 @@ async fn session<E: TransferEnv>(
                 Some(iroh::endpoint::ConnectionError::ApplicationClosed(c))
                     if c.error_code == CLOSE_UNEXPECTED.into() =>
                 {
-                    Ending::Error(network_error("no_espera"))
+                    Ending::Error(network_error("not_waiting"))
                 }
                 _ => Ending::Cancelled,
             });
         }
         Ok(Err(err)) => return Err(err.into()),
-        Err(_) => return Err(Ending::Error(network_error("tiempo"))),
+        Err(_) => return Err(Ending::Error(network_error("timeout"))),
     };
     let other_nickname = match reply {
         ToSender::Ready { nickname } => clean_nickname(&nickname),
         ToSender::Rejection { reason } => {
             let m = match reason.as_str() {
-                m @ ("version" | "codigo" | "no_admite" | "caducado" | "rechazado" | "ocupado") => {
-                    m
-                }
-                _ => "rechazado",
+                m @ ("version" | "code" | "not_admitted" | "expired" | "declined" | "busy") => m,
+                _ => "declined",
             };
             return Err(Ending::Error(network_error(m)));
         }
-        _ => return Err(Ending::Error(network_error("protocolo"))),
+        _ => return Err(Ending::Error(network_error("protocol"))),
     };
     mutate(e, gen, |r| {
         r.state.remote = Some(RemoteDevice {
@@ -464,7 +462,7 @@ async fn session<E: TransferEnv>(
     let mut frame = serde_json::to_vec(&ToReceiver::Offer {
         decks: offer.clone(),
     })
-    .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detalle", er)))?;
+    .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detail", er)))?;
     if frame.len() > OFFER_WITHOUT_COVERS {
         for d in &mut offer {
             d.cover = None;
@@ -472,11 +470,11 @@ async fn session<E: TransferEnv>(
         frame = serde_json::to_vec(&ToReceiver::Offer {
             decks: offer.clone(),
         })
-        .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detalle", er)))?;
+        .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detail", er)))?;
     }
     if frame.len() > FRAME_CAP {
         return Err(Ending::Error(
-            AppError::new(ErrorCode::InvalidInput).with("motivo", "oferta_grande"),
+            AppError::new(ErrorCode::InvalidInput).with("reason", "offer_too_big"),
         ));
     }
     crate::net::protocol::write_frame(&mut tx, &frame, FRAME_CAP).await?;
@@ -489,14 +487,14 @@ async fn session<E: TransferEnv>(
     let decisions = tokio::select! {
         r = timeout(REPLY_TIMEOUT, read::<_, ToSender>(&mut rx)) => match r {
             Ok(Ok(ToSender::Reply { decisions: decisiones })) => decisiones,
-            Ok(Ok(_)) => return Err(Ending::Error(network_error("protocolo"))),
+            Ok(Ok(_)) => return Err(Ending::Error(network_error("protocol"))),
             Ok(Err(err)) => return Err(err.into()),
-            Err(_) => return Err(Ending::Error(network_error("tiempo"))),
+            Err(_) => return Err(Ending::Error(network_error("timeout"))),
         },
         _ = conn.closed() => return Err(Ending::Cancelled),
     };
     if decisions.len() != offer.len() {
-        return Err(Ending::Error(network_error("protocolo")));
+        return Err(Ending::Error(network_error("protocol")));
     }
 
     let accepted = decisions.iter().filter(|d| **d != Choice::No).count() as u32;
@@ -566,7 +564,7 @@ async fn session<E: TransferEnv>(
                 size,
                 fingerprint,
             })
-            .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detalle", er)))?,
+            .map_err(|er| Ending::Error(AppError::new(ErrorCode::Internal).with("detail", er)))?,
             FRAME_CAP,
         )
         .await?;
@@ -596,9 +594,9 @@ async fn session<E: TransferEnv>(
         // The receiver imports it and reports.
         let done = match timeout(DONE_TIMEOUT, read::<_, ToSender>(&mut rx)).await {
             Ok(Ok(ToSender::Done { index, ok, reason })) if index == i as u32 => (ok, reason),
-            Ok(Ok(_)) => return Err(Ending::Error(network_error("protocolo"))),
+            Ok(Ok(_)) => return Err(Ending::Error(network_error("protocol"))),
             Ok(Err(err)) => return Err(err.into()),
-            Err(_) => return Err(Ending::Error(network_error("tiempo"))),
+            Err(_) => return Err(Ending::Error(network_error("timeout"))),
         };
         results.push(OpResult {
             name,
@@ -609,7 +607,7 @@ async fn session<E: TransferEnv>(
                 OpStatus::Failed
             },
             error: (!done.0).then(|| {
-                AppError::new(ErrorCode::InvalidInput).with("motivo", done_reason(done.1))
+                AppError::new(ErrorCode::InvalidInput).with("reason", done_reason(done.1))
             }),
             missing_images: 0,
             replaced: false,
@@ -623,7 +621,7 @@ async fn session<E: TransferEnv>(
     write(&mut tx, &ToReceiver::Finished).await?;
     let _ = tx.finish();
     let _ = timeout(GOODBYE_TIMEOUT, read::<_, ToSender>(&mut rx)).await;
-    conn.close(CLOSE_DONE.into(), b"fin");
+    conn.close(CLOSE_DONE.into(), b"done");
     Ok(())
 }
 
@@ -650,9 +648,9 @@ mod tests {
 
     #[test]
     fn outside_reasons_use_a_closed_list() {
-        assert_eq!(done_reason(Some("huella".into())), "huella");
-        assert_eq!(done_reason(Some("importar".into())), "importar");
-        assert_eq!(done_reason(None), "importar");
-        assert_eq!(done_reason(Some("<script>\u{1b}[31m".into())), "importar");
+        assert_eq!(done_reason(Some("fingerprint".into())), "fingerprint");
+        assert_eq!(done_reason(Some("import".into())), "import");
+        assert_eq!(done_reason(None), "import");
+        assert_eq!(done_reason(Some("<script>\u{1b}[31m".into())), "import");
     }
 }

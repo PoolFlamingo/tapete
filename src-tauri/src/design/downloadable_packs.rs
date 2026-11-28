@@ -119,8 +119,7 @@ pub struct PackDownloadProgressEvent {
 }
 
 pub(crate) fn manifest() -> AppResult<Manifest> {
-    serde_json::from_str(MANIFEST)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::from_str(MANIFEST).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 fn find_pack(id: &str) -> AppResult<(Manifest, DownloadablePack)> {
@@ -286,7 +285,7 @@ async fn fetch_remote(
 fn check(b: Vec<u8>, path: &str, sha: &str) -> AppResult<Vec<u8>> {
     // What arrives has to be exactly what is expected.
     if fingerprint(&b) != sha {
-        return Err(AppError::new(ErrorCode::Network).with("fichero", path));
+        return Err(AppError::new(ErrorCode::Network).with("file", path));
     }
     Ok(b)
 }

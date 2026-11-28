@@ -55,11 +55,11 @@ pub struct IconCollection {
 }
 
 fn network_error(detail: impl std::fmt::Display) -> AppError {
-    AppError::new(ErrorCode::Network).with("detalle", detail)
+    AppError::new(ErrorCode::Network).with("detail", detail)
 }
 
 fn invalid(reason: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+    AppError::new(ErrorCode::InvalidInput).with("reason", reason)
 }
 
 /// A `prefix:name` id with what Iconify allows (lowercase, digits and dashes): nothing else ever
@@ -181,7 +181,7 @@ pub async fn names(
     prefix: &str,
 ) -> AppResult<Vec<String>> {
     if split_id(&format!("{prefix}:x")).is_none() {
-        return Err(invalid("icono"));
+        return Err(invalid("icon"));
     }
     let path = cache_dir(cache).join(format!("{prefix}.json"));
     if let Some(v) = from_cache(&path) {
@@ -590,7 +590,7 @@ pub async fn choose(external: &ExternalFetcher, data: &Path, id: &str) -> AppRes
     let d = data_of(external, data, &[id.to_string()])
         .await?
         .remove(id)
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("icono", id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("icon", id))?;
     let mut chosen = read_chosen(data);
     if chosen.get(id) != Some(&d) {
         chosen.insert(id.to_string(), d.clone());

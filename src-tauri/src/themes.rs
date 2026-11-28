@@ -135,7 +135,7 @@ pub struct InstalledTheme {
 }
 
 fn invalid(reason: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+    AppError::new(ErrorCode::InvalidInput).with("reason", reason)
 }
 
 /// The id of a theme from whatever the user pastes: the id as is or a tweakcn link (`/themes/<id>`,
@@ -187,7 +187,7 @@ fn block(selector: &str, vars: &[(&String, &String)]) -> AppResult<String> {
     let mut s = format!("{selector} {{\n");
     for (k, v) in vars {
         if !is_valid_name(k) || !is_valid_value(v) {
-            return Err(invalid("tema").with("variable", k.as_str()));
+            return Err(invalid("theme").with("variable", k.as_str()));
         }
         s.push_str(&format!("  --{k}: {v};\n"));
     }
@@ -249,7 +249,7 @@ fn fingerprint(b: &[u8]) -> String {
 /// The catalog of the official tweakcn registry.
 pub async fn catalog(external: &ExternalFetcher) -> AppResult<Vec<CatalogTheme>> {
     let b = external.download(REGISTRY, MAX_JSON).await?;
-    let r: Registry = serde_json::from_slice(&b).map_err(|_| invalid("tema"))?;
+    let r: Registry = serde_json::from_slice(&b).map_err(|_| invalid("theme"))?;
     Ok(r.items
         .into_iter()
         .filter_map(|i| {
@@ -273,7 +273,7 @@ pub async fn catalog(external: &ExternalFetcher) -> AppResult<Vec<CatalogTheme>>
 
 /// Any tweakcn theme by its id or its link, to see it before installing it.
 pub async fn fetch_remote(external: &ExternalFetcher, text: &str) -> AppResult<CatalogTheme> {
-    let id = id_from(text).ok_or_else(|| invalid("tema_enlace"))?;
+    let id = id_from(text).ok_or_else(|| invalid("theme_link"))?;
     let item = item(external, &id).await?;
     Ok(CatalogTheme {
         name: item.title.clone().unwrap_or_else(|| item.name.clone()),
@@ -289,7 +289,7 @@ async fn item(external: &ExternalFetcher, id: &str) -> AppResult<RegistryItem> {
     let b = external
         .download(&format!("{THEME_URL}{id}"), MAX_JSON)
         .await?;
-    serde_json::from_slice(&b).map_err(|_| invalid("tema"))
+    serde_json::from_slice(&b).map_err(|_| invalid("theme"))
 }
 
 /// The `@font-face` (latin) of a Google Fonts family, with its woff2 files downloaded to `fuentes/`
@@ -301,7 +301,7 @@ async fn fonts_for(external: &ExternalFetcher, dir: &Path, family: &str) -> AppR
         family.replace(' ', "+")
     );
     let css = String::from_utf8(external.download_as_browser(&url, MAX_JSON).await?)
-        .map_err(|_| invalid("letra"))?;
+        .map_err(|_| invalid("font"))?;
     let mut out = String::new();
     let mut downloaded: BTreeMap<String, String> = BTreeMap::new();
     for chunk in css.split("/* ").skip(1) {
@@ -326,7 +326,7 @@ async fn fonts_for(external: &ExternalFetcher, dir: &Path, family: &str) -> AppR
                 let b = external.download(woff, MAX_FONT_BYTES).await?;
                 // Only real woff2 (the header), nothing that is not a font.
                 if !b.starts_with(b"wOF2") {
-                    return Err(invalid("letra"));
+                    return Err(invalid("font"));
                 }
                 let h = fingerprint(&b);
                 write_atomic(&dir.join(format!("{h}.woff2")), &b)?;
@@ -345,7 +345,7 @@ pub async fn install(
     data: &Path,
     text: &str,
 ) -> AppResult<InstalledTheme> {
-    let id = id_from(text).ok_or_else(|| invalid("tema_enlace"))?;
+    let id = id_from(text).ok_or_else(|| invalid("theme_link"))?;
     let item = item(external, &id).await?;
     let data_theme = format!("tw-{id}");
     let mut css = to_css(&data_theme, &item.css_vars)?;
@@ -383,8 +383,8 @@ pub async fn install(
         id: data_theme,
         css,
     };
-    let json = serde_json::to_vec(&t)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+    let json =
+        serde_json::to_vec(&t).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     write_atomic(&dir.join(format!("{id}.json")), &json)?;
     Ok(t)
 }
@@ -406,7 +406,7 @@ pub fn installed(data: &Path) -> Vec<InstalledTheme> {
 /// Removes an installed theme (its fonts stay: they may belong to another one).
 pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     let id = id.trim_start_matches("tw-");
-    let id = id_from(id).ok_or_else(|| invalid("tema_enlace"))?;
+    let id = id_from(id).ok_or_else(|| invalid("theme_link"))?;
     let f = folder(data).join(format!("{id}.json"));
     if f.exists() {
         std::fs::remove_file(f)?;

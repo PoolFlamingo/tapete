@@ -278,16 +278,16 @@ pub async fn fetch(conn: &Connection, folder: &Path, sha: &str, playmat: bool) -
         read_frame(&mut rx, cap).await.map_err(net_error)
     })
     .await
-    .map_err(|_| AppError::new(ErrorCode::Network).with("motivo", "sin_respuesta"))??;
+    .map_err(|_| AppError::new(ErrorCode::Network).with("reason", "no_reply"))??;
     if bytes.is_empty() {
-        return Err(AppError::new(ErrorCode::NotFound).with("imagen", sha));
+        return Err(AppError::new(ErrorCode::NotFound).with("image", sha));
     }
     if fingerprint(&bytes) != sha {
         tracing::warn!(
             sha,
             "an image arrived with another fingerprint: discarding it"
         );
-        return Err(AppError::new(ErrorCode::Image).with("motivo", "huella"));
+        return Err(AppError::new(ErrorCode::Image).with("reason", "fingerprint"));
     }
     save(folder, sha, bytes, playmat).await
 }

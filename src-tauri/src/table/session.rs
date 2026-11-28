@@ -136,7 +136,7 @@ impl From<Rejection> for AppError {
         // The screen translates the serialized name, not the Rust identifier.
         let reason = serde_json::to_value(r).ok();
         let reason = reason.as_ref().and_then(|v| v.as_str()).unwrap_or_default();
-        AppError::new(ErrorCode::Rejected).with("motivo", reason)
+        AppError::new(ErrorCode::Rejected).with("reason", reason)
     }
 }
 
@@ -390,7 +390,7 @@ impl Session {
     pub fn action(&mut self, action: Action, as_player: Option<PlayerId>) -> AppResult<()> {
         // Watching the replay in place, the screen only talks (the chat).
         if self.replay.is_some() && !action.is_communication() {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "repeticion"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "replay"));
         }
         // The guest applies nothing: it asks the host (without predicting,
         // decision D-E2 of the plan) and waits for the event.
@@ -400,7 +400,7 @@ impl Session {
         // Acting in another's name only makes sense in a local game
         // (whoever commands the laptop); over the network each one is who they are.
         if self.net.is_some() && as_player.is_some_and(|c| c != self.me) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "como"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "as_other"));
         }
         let actor = as_player.unwrap_or(self.me);
         self.perform(actor, action, None)
@@ -411,10 +411,10 @@ impl Session {
     /// included, and sent whole. Over the network it cannot be done.
     pub fn switch_me(&mut self, player: PlayerId) -> AppResult<()> {
         if self.net.is_some() {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "red"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "online"));
         }
         if self.game().player(player).is_none() {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_existe"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "missing"));
         }
         if player != self.me {
             self.me = player;
@@ -434,7 +434,7 @@ impl Session {
     /// (G8). Only valid on the host of a networked game.
     pub fn act_for(&mut self, actor: PlayerId, action: Action) -> AppResult<()> {
         if !matches!(self.net, Some(NetSession::Host(_))) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_anfitrion"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "not_host"));
         }
         self.perform(actor, action, None)
     }
@@ -452,13 +452,13 @@ impl Session {
         // missing could be carrying on the game with someone else.
         if let Some(NetSession::Host(a)) = &self.net {
             if !a.is_active() {
-                return Err(AppError::new(ErrorCode::Rejected).with("motivo", "sin_mayoria"));
+                return Err(AppError::new(ErrorCode::Rejected).with("reason", "no_majority"));
             }
         }
         // Starting another or ending everyone's is decided by the host (the bar
         // only offers it to the host); a guest's is not done.
         if origin.is_some() && matches!(action, Action::Restart | Action::Finish { .. }) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "NotPermitted"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "NotPermitted"));
         }
         let now = now_ms();
         // The ghost looks at the game before and after (only if it is
@@ -694,7 +694,7 @@ pub(crate) mod tests {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
         let e = s.action(Action::PassTurn, None).unwrap_err();
         assert_eq!(e.code, ErrorCode::Rejected);
-        assert_eq!(e.params["motivo"], "NotAllowed");
+        assert_eq!(e.params["reason"], "NotAllowed");
     }
 
     /// With "Ruthless", playing creatures in round 6 ends up bringing a

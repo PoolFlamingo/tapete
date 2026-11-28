@@ -64,7 +64,7 @@ describe("cardToStack", () => {
 	const handleMove = (id: number, zone: "battlefield" | "hand"): Action => ({
 		type: "move",
 		cards: [id],
-		to: { zone: { type: "owned", zone: zone }, player: null, sitio: "top" } as never,
+		to: { zone: { type: "owned", zone: zone }, player: null, position: { type: "top" } } as never,
 		how: null,
 	});
 	const onBattlefield = { zone: { type: "owned", player: 0, zone: "battlefield" } } as CardView;

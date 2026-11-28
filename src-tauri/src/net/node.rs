@@ -84,7 +84,7 @@ fn for_production(own: Option<&str>) -> Relay {
 }
 
 pub(crate) fn net_error(e: impl std::fmt::Display) -> AppError {
-    AppError::new(ErrorCode::Network).with("detalle", e.to_string())
+    AppError::new(ErrorCode::Network).with("detail", e.to_string())
 }
 
 /// Brings up a node with this key and these relays.
@@ -176,7 +176,7 @@ pub(crate) mod tests {
             let mut buf = [0u8; 4];
             rx.read_exact(&mut buf).await.unwrap();
             assert_eq!(&buf, b"hola");
-            conn.close(0u32.into(), b"fin");
+            conn.close(0u32.into(), b"done");
         }
         let seen = server.await.unwrap();
         assert_eq!(seen, vec![ALPN_TABLE.to_vec(), ALPN_IMG.to_vec()]);
@@ -203,7 +203,7 @@ pub(crate) mod tests {
         let mut buf = [0u8; 4];
         rx.read_exact(&mut buf).await.unwrap();
         assert_eq!(&buf, b"deck");
-        conn.close(0u32.into(), b"fin");
+        conn.close(0u32.into(), b"done");
         assert_eq!(server.await.unwrap(), ALPN_DECK.to_vec());
     }
 }

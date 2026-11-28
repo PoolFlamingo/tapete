@@ -78,7 +78,7 @@ pub fn image(state: &AppState, fingerprint: &str, width: u32) -> AppResult<Vec<u
         .lock()
         .map_err(|_| AppError::new(ErrorCode::Internal))?
         .get(fingerprint)
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("diseno", fingerprint))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("design", fingerprint))?;
     let r = paint(
         state,
         &e,
@@ -215,9 +215,9 @@ pub fn layer_image(state: &AppState, fingerprint: &str, width: u32) -> AppResult
         .lock()
         .map_err(|_| AppError::new(ErrorCode::Internal))?
         .get(fingerprint)
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("diseno", fingerprint))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("design", fingerprint))?;
     let c = paint_layer(state, &e, face, lang, width)?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("diseno", fingerprint))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("design", fingerprint))?;
     let bytes = proxy_core::imaging::encode::png(&c.image)?;
     let _ = crate::store::blobs::write_atomic(&path, &bytes);
     Ok(bytes)

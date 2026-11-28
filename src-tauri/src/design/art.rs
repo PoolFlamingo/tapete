@@ -73,7 +73,7 @@ pub async fn from_scryfall(state: &AppState, scryfall_id: &str, face: usize) -> 
     let url = own
         .or_else(|| c.image_uris.as_ref().and_then(|u| u.art_crop.clone()))
         .or_else(|| art_of_face(0))
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_arte"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_art"))?;
     let mut bytes = state.scryfall.download(&url).await?;
     if let Some(seam) = half {
         let img = proxy_core::imaging::decode::decode(&bytes)?;
@@ -106,7 +106,7 @@ pub fn from_card(
         (c(y + h) * ih).round() as u32,
     );
     if x1 <= x0 + 8 || y1 <= y0 + 8 {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "recorte_vacio"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "empty_crop"));
     }
     let crop = image::imageops::crop_imm(&img, x0, y0, x1 - x0, y1 - y0).to_image();
     let png = proxy_core::imaging::encode::png(&crop)?;

@@ -354,15 +354,15 @@ fn pack_info(p: &Pack) -> PackInfo {
 }
 
 fn pack_error(e: PackError) -> AppError {
-    let a = AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_invalido");
+    let a = AppError::new(ErrorCode::InvalidInput).with("reason", "invalid_pack");
     match e {
-        PackError::MissingFile(f) => a.with("falta", f),
-        PackError::MissingSlot { style, slot } => a.with("estilo", style).with("hueco", slot),
-        PackError::MissingStyle(s) => a.with("estilo", s),
+        PackError::MissingFile(f) => a.with("missing", f),
+        PackError::MissingSlot { style, slot } => a.with("style", style).with("slot", slot),
+        PackError::MissingStyle(s) => a.with("style", s),
         PackError::Color(c) => a.with("color", c),
         PackError::Version(v) => a.with("version", v),
-        PackError::Json(j) => a.with("detalle", j),
-        PackError::Expression(x) => a.with("expresion", x),
+        PackError::Json(j) => a.with("detail", j),
+        PackError::Expression(x) => a.with("expression", x),
     }
 }
 
@@ -387,13 +387,13 @@ impl DesignResources {
     fn read(&self) -> AppResult<std::sync::RwLockReadGuard<'_, ResourceState>> {
         self.state
             .read()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "recursos"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "recursos"))
     }
 
     fn write(&self) -> AppResult<std::sync::RwLockWriteGuard<'_, ResourceState>> {
         self.state
             .write()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "recursos"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "recursos"))
     }
 
     /// What a render with the requested pack needs (if it does not exist, the house one; the caller
@@ -405,7 +405,7 @@ impl DesignResources {
             .get(pack)
             .or_else(|| e.packs.get("builtin"))
             .cloned()
-            .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detalle", "sin pack"))?;
+            .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "sin pack"))?;
         let fonts: Vec<&str> = e.fonts.iter().map(|(i, _)| i.id.as_str()).collect();
         // The pack symbols (if it brings any) on top of the Scryfall ones.
         let symbols = match &p.symbols {
@@ -478,7 +478,7 @@ impl DesignResources {
             index.symbols.insert(s.symbol, file);
         }
         let json = serde_json::to_vec(&index)
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
         write_atomic(&base.join("index.json"), &json)?;
         let (s, h, f) = read_symbols(&self.dir);
         let mut e = self.write()?;
@@ -592,7 +592,7 @@ impl DesignResources {
             .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
             .collect();
         if id.is_empty() || id == "builtin" {
-            return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_id"));
+            return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "pack_id"));
         }
         let destination = data_folders::folder(&self.dir, data_folders::FRAMES).join(&id);
         if destination.exists() {
@@ -630,7 +630,7 @@ impl DesignResources {
 
     pub fn remove_pack(&self, id: &str) -> AppResult<()> {
         if id == "builtin" || id.contains(['/', '\\', '.']) {
-            return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_id"));
+            return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "pack_id"));
         }
         let d = data_folders::folder(&self.dir, data_folders::FRAMES).join(id);
         if d.exists() {
@@ -663,7 +663,7 @@ impl DesignResources {
             Some((_, m)) => m,
             None => {
                 let mut m = Engine::factory_default()
-                    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+                    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
                 for d in &fonts {
                     let _ = m.fonts.load(d.as_ref().clone());
                 }
@@ -718,7 +718,7 @@ fn read_zip(path: &Path) -> AppResult<PackFiles> {
             continue;
         }
         if e.size() > cap {
-            return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "pack_grande"));
+            return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "pack_too_big"));
         }
         let mut b = Vec::new();
         e.read_to_end(&mut b)

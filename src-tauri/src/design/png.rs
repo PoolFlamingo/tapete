@@ -112,7 +112,7 @@ pub fn export_png(
     let cols = collections_by_id(state)?;
     let list = tasks(cards, langs);
     let total = list.len() as u32;
-    let io = |e: std::io::Error| AppError::new(ErrorCode::Io).with("detalle", e);
+    let io = |e: std::io::Error| AppError::new(ErrorCode::Io).with("detail", e);
     for lang in langs {
         std::fs::create_dir_all(destination.join(folder(*lang))).map_err(io)?;
     }
@@ -145,7 +145,7 @@ pub fn export_png(
         let mut image = r.image;
         proxy_core::seal::paint_as(&mut image, t.lang, proxy_core::seal::Origin::Design);
         let bytes = proxy_core::imaging::encode::png(&image)
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
         std::fs::write(destination.join(folder(t.lang)).join(file), bytes).map_err(io)?;
         written += 1;
         on_progress(i as u32 + 1, total);

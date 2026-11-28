@@ -188,7 +188,7 @@ where
     match download().await {
         Ok(n) if !n.is_empty() => {
             let json = serde_json::to_vec(&n)
-                .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+                .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
             write_atomic(path, &json)?;
             Ok(n)
         }

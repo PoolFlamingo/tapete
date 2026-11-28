@@ -130,7 +130,7 @@ export function TweakcnThemes({ isOpen, onClose }: { isOpen: boolean; onClose: (
 		try {
 			setViewing(await call("theme_fetch", { id: text }));
 		} catch (e) {
-			if (isAppError(e) && e.params.motivo === "tema_enlace") {
+			if (isAppError(e) && e.params.reason === "theme_link") {
 				toast.error(t("That isn't a tweakcn theme link or id."));
 			} else if (isAppError(e) && e.code === "NotFound") {
 				toast.error(t("tweakcn has no theme with that link."));

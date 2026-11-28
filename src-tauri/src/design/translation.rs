@@ -130,7 +130,7 @@ fn query(sentence: &str, code: &str) -> String {
 fn is_rejected(e: &crate::error::AppError) -> bool {
     e.code == ErrorCode::Network
         && e.params
-            .get("estado")
+            .get("status")
             .and_then(|x| x.parse::<u16>().ok())
             .is_some_and(|x| (400..500).contains(&x))
 }

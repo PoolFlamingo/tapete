@@ -78,21 +78,21 @@ pub fn from_session(s: &Session) -> SavedGame {
 /// The game as compressed JSON (the format of the file and of the history).
 pub fn encode(g: &SavedGame) -> AppResult<Vec<u8>> {
     let json =
-        serde_json::to_vec(g).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        serde_json::to_vec(g).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let mut gz = GzEncoder::new(Vec::new(), Compression::default());
     gz.write_all(&json)?;
     Ok(gz.finish()?)
 }
 
 /// The opposite of `encode`. A game from a newer version of the
-/// catalogue cannot be read (`Unsupported`, `motivo: version`).
+/// catalogue cannot be read (`Unsupported`, `reason: version`).
 pub fn decode(bytes: &[u8]) -> AppResult<SavedGame> {
     let mut json = Vec::new();
     GzDecoder::new(bytes).read_to_end(&mut json)?;
     let g: SavedGame = serde_json::from_slice(&json)
-        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detail", e))?;
     if g.catalog_version > CATALOG_VERSION {
-        return Err(AppError::new(ErrorCode::Unsupported).with("motivo", "version"));
+        return Err(AppError::new(ErrorCode::Unsupported).with("reason", "version"));
     }
     Ok(g)
 }

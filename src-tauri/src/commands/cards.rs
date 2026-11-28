@@ -420,7 +420,7 @@ pub(crate) async fn fetch_card<A: CardApi>(
     let c = api
         .card(scryfall_id)
         .await?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("carta", scryfall_id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("card", scryfall_id))?;
     cache::save(&state.db, &c)?;
     let fetch_face = |face: usize| {
         let c = &c;
@@ -500,7 +500,7 @@ pub struct ArchidektImport {
 #[tauri::command]
 pub async fn import_archidekt(url: String, include_sideboard: bool) -> AppResult<ArchidektImport> {
     let id = archidekt::id_from_url(&url)
-        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "bad_url"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "bad_url"))?;
     let api = format!("https://archidekt.com/api/decks/{id}/");
     let r = crate::tls::reqwest(reqwest::Client::builder())
         .user_agent(crate::tls::USER_AGENT)
@@ -800,6 +800,6 @@ mod tests {
         let (_dir, s) = current_state();
         let e = fetch_card(&api(Vec::new()), &s, "nadie").await.unwrap_err();
         assert_eq!(e.code, ErrorCode::NotFound);
-        assert_eq!(e.params.get("carta").map(String::as_str), Some("nadie"));
+        assert_eq!(e.params.get("card").map(String::as_str), Some("nadie"));
     }
 }

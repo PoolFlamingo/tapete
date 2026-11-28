@@ -258,7 +258,7 @@ impl FriendsClient {
     ) -> AppResult<T> {
         let body = match body {
             Some(c) => serde_json::to_vec(c)
-                .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?,
+                .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?,
             None => Vec::new(),
         };
         let signed_path = format!("/api/v1{path}");
@@ -279,8 +279,8 @@ impl FriendsClient {
         if current_state.is_success() {
             return serde_json::from_slice(&bytes).map_err(|e| {
                 AppError::new(ErrorCode::Network)
-                    .with("motivo", "respuesta")
-                    .with("detalle", e)
+                    .with("reason", "response")
+                    .with("detail", e)
             });
         }
         match serde_json::from_slice::<ServerError>(&bytes) {
@@ -339,7 +339,7 @@ impl FriendsClient {
         {
             Ok(id)
         } else {
-            Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "id"))
+            Err(AppError::new(ErrorCode::InvalidInput).with("reason", "id"))
         }
     }
 
@@ -452,7 +452,7 @@ impl FriendsClient {
         Ok(c.friend_code)
     }
 
-    /// Opens `/events` (SSE). A server without it (404) gives `NotFound`, `motivo: sin_directo`.
+    /// Opens `/events` (SSE). A server without it (404) gives `NotFound`, `reason: no_live`.
     pub async fn open_live(&self, key: &SecretKey) -> AppResult<reqwest::Response> {
         let path = "/api/v1/events";
         let h = signature::sign(key, "GET", path, &[]);
@@ -476,7 +476,7 @@ impl FriendsClient {
         match serde_json::from_slice::<ServerError>(&bytes) {
             Ok(e) => Err(AppError::new(ErrorCode::Server).with("code", e.code)),
             Err(_) if current_state == reqwest::StatusCode::NOT_FOUND => {
-                Err(AppError::new(ErrorCode::NotFound).with("motivo", "sin_directo"))
+                Err(AppError::new(ErrorCode::NotFound).with("reason", "no_live"))
             }
             Err(_) => Err(error::http_status_error(current_state)),
         }

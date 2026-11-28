@@ -303,7 +303,7 @@ function Viewfinder({
 function NoCamera({ error }: { error: unknown }) {
 	const { t, message } = useLang();
 	const noPermission =
-		(error as { params?: { motivo?: string } })?.params?.motivo === "permiso_camara";
+		(error as { params?: { reason?: string } })?.params?.reason === "camera_permission";
 	return (
 		<div className="flex h-full flex-col items-center justify-center gap-2.5 bg-background p-4 text-center">
 			<Icon icon="lucide:camera-off" className="size-8 text-muted-foreground" />

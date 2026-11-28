@@ -75,7 +75,7 @@ pub fn paint(
     state
         .design
         .with_engine(|m| render(m, e, face as usize, lang, &assets, card, width, output))?
-        .map_err(|e| AppError::new(ErrorCode::Image).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Image).with("detail", e))
 }
 
 /// The card without the art and where it goes (see [`render_overlay`]); `None` for composite and
@@ -103,7 +103,7 @@ pub fn paint_layer(
     state
         .design
         .with_engine(|m| render_overlay(m, e, face as usize, lang, &assets, CardSize::MTG, width))?
-        .map_err(|e| AppError::new(ErrorCode::Image).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Image).with("detail", e))
 }
 
 /// Which face of the design goes in a slot of the plan, if any: the front of the card, or the other

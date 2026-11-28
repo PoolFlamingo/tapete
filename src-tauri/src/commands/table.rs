@@ -86,7 +86,7 @@ pub struct FaceRules {
 }
 
 fn no_game() -> AppError {
-    AppError::new(ErrorCode::NotFound).with("motivo", "sin_partida")
+    AppError::new(ErrorCode::NotFound).with("reason", "no_game")
 }
 
 fn with_session<T>(state: &AppState, f: impl FnOnce(&mut Session) -> AppResult<T>) -> AppResult<T> {
@@ -123,15 +123,15 @@ pub(crate) fn save_if_due(state: &AppState, force: bool) {
 
 /// A player's game list, checked. Without a list, the whole deck,
 /// unless it has more cards than fit in the format: then one has to be
-/// chosen (`motivo: falta_lista`). A list that is not valid for the format
-/// does not allow starting (`motivo: lista`).
+/// chosen (`reason: missing_list`). A list that is not valid for the format
+/// does not allow starting (`reason: list`).
 async fn playable_list(
     state: &AppState,
     deck: &Deck,
     id: Option<&str>,
     format: Format,
 ) -> AppResult<Option<GameList>> {
-    let bad = |reason: &str| AppError::new(ErrorCode::InvalidInput).with("motivo", reason);
+    let bad = |reason: &str| AppError::new(ErrorCode::InvalidInput).with("reason", reason);
     let Some(id) = id else {
         let counted = table_sections(deck, None)
             .iter()
@@ -143,17 +143,17 @@ async fn playable_list(
             })
             .count() as u32;
         if DeckRules::from(format).is_some_and(|c| c.requires_list(counted)) {
-            return Err(bad("falta_lista"));
+            return Err(bad("missing_list"));
         }
         return Ok(None);
     };
-    let list = game_lists::one(&state.db, &deck.id, id)?.ok_or_else(|| bad("lista"))?;
+    let list = game_lists::one(&state.db, &deck.id, id)?.ok_or_else(|| bad("list"))?;
     let cards = list_cards(state, state.scryfall.as_ref(), deck).await?;
     if check(&cards, &list, format)
         .iter()
         .any(ListWarning::prevents)
     {
-        return Err(bad("lista"));
+        return Err(bad("list"));
     }
     Ok(Some(list))
 }
@@ -452,7 +452,7 @@ pub fn table_view(state: State<'_, AppState>) -> AppResult<TableView> {
 }
 
 /// Switches to watching (and playing) as another player of the local game. Over the network,
-/// `Rejected { motivo: "red" }`.
+/// `Rejected { reason: "online" }`.
 #[tauri::command]
 pub fn table_view_as(state: State<'_, AppState>, player: PlayerId) -> AppResult<()> {
     with_session(&state, |s| s.switch_me(player))
@@ -465,7 +465,7 @@ pub fn table_action(
     as_player: Option<PlayerId>,
 ) -> AppResult<()> {
     if !state.has_game() && state.has_spectator() {
-        return Err(AppError::new(ErrorCode::Rejected).with("motivo", "espectador"));
+        return Err(AppError::new(ErrorCode::Rejected).with("reason", "spectator"));
     }
     with_session(&state, |s| s.action(action, as_player))?;
     save_if_due(&state, false);
@@ -530,8 +530,8 @@ async fn host_reply(
 ) -> AppResult<SideboardView> {
     match tokio::time::timeout(std::time::Duration::from_secs(10), rx).await {
         Ok(Ok(Ok(v))) => Ok(v),
-        Ok(Ok(Err(reason))) => Err(AppError::new(ErrorCode::Rejected).with("motivo", reason)),
-        _ => Err(AppError::new(ErrorCode::Network).with("motivo", "sin_respuesta")),
+        Ok(Ok(Err(reason))) => Err(AppError::new(ErrorCode::Rejected).with("reason", reason)),
+        _ => Err(AppError::new(ErrorCode::Network).with("reason", "no_reply")),
     }
 }
 
@@ -641,11 +641,11 @@ pub fn table_leave(app: AppHandle, state: State<'_, AppState>, save: bool) -> Ap
 /// table.
 #[tauri::command]
 pub fn replay_open(state: State<'_, AppState>, id: String) -> AppResult<ReplayView> {
-    let rejection = |m: &str| AppError::new(ErrorCode::Rejected).with("motivo", m);
+    let rejection = |m: &str| AppError::new(ErrorCode::Rejected).with("reason", m);
     if state.has_game() {
-        return Err(rejection("partida_abierta"));
+        return Err(rejection("game_is_open"));
     }
-    let bytes = games::log(&state.db, &id)?.ok_or_else(|| rejection("sin_registro"))?;
+    let bytes = games::log(&state.db, &id)?.ok_or_else(|| rejection("no_log"))?;
     let s = Session::from_saved(saved_game::decode(&bytes)?)?;
     let v = s.replay_view()?;
     let mut m = state
@@ -653,7 +653,7 @@ pub fn replay_open(state: State<'_, AppState>, id: String) -> AppResult<ReplayVi
         .lock()
         .map_err(|_| AppError::new(ErrorCode::Internal))?;
     if m.is_some() {
-        return Err(rejection("partida_abierta"));
+        return Err(rejection("game_is_open"));
     }
     *m = Some(s);
     Ok(v)
@@ -681,7 +681,7 @@ pub fn replay_missing_images(state: State<'_, AppState>) -> AppResult<Vec<String
 pub fn replay_current(state: State<'_, AppState>) -> AppResult<ReplayView> {
     with_session(&state, |s| {
         if s.game().end.is_none() {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "sin_terminar"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "unfinished"));
         }
         s.enter_replay(false)
     })
@@ -721,7 +721,7 @@ pub async fn table_card_info(state: State<'_, AppState>, card: CardId) -> AppRes
         let c = p.cards.get(&card).ok_or_else(no_game)?;
         let (z, i) = p.location(card).ok_or_else(no_game)?;
         if !mesa::visibility::sees(p, c, &z, i, s.viewer()) {
-            return Err(AppError::new(ErrorCode::Rejected).with("motivo", "NotPermitted"));
+            return Err(AppError::new(ErrorCode::Rejected).with("reason", "NotPermitted"));
         }
         Ok(c.origin.clone())
     })?;

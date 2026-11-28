@@ -331,7 +331,7 @@ async fn wrong_secret_or_version_cannot_join() {
     )
     .await
     .unwrap_err();
-    assert_eq!(e.params["motivo"], "codigo");
+    assert_eq!(e.params["reason"], "code");
     // With the right code but the game already started, not as a player.
     let e = join_game(
         ep,
@@ -345,7 +345,7 @@ async fn wrong_secret_or_version_cannot_join() {
     )
     .await
     .unwrap_err();
-    assert_eq!(e.params["motivo"], "empezada");
+    assert_eq!(e.params["reason"], "started");
 }
 
 pub(super) fn is_host(m: &MemoryTable) -> bool {
@@ -373,7 +373,7 @@ pub(super) fn is_active(m: &MemoryTable) -> bool {
 
 fn act(m: &MemoryTable, action: Action) -> Result<(), String> {
     m.with_session(|s| s.as_mut().unwrap().action(action, None))
-        .map_err(|e| e.params.get("motivo").cloned().unwrap_or_default())
+        .map_err(|e| e.params.get("reason").cloned().unwrap_or_default())
 }
 
 #[tokio::test]
@@ -445,7 +445,7 @@ async fn with_two_players_the_survivor_waits() {
     assert!(!is_active(&b.table));
     assert_eq!(
         act(&b.table, Action::Draw { n: 1 }),
-        Err("sin_mayoria".into())
+        Err("no_majority".into())
     );
     assert!(notices(&b.table).contains(&NetNotice::Majority {
         active: false,
@@ -516,7 +516,7 @@ async fn lonely_host_pauses_then_joins_the_new_one() {
     wait_for("the host to stop", || !p.host_state.is_active()).await;
     assert_eq!(
         act(&p.host.table, Action::Draw { n: 1 }),
-        Err("sin_mayoria".into())
+        Err("no_majority".into())
     );
     wait_for("B to be the host", || is_host(&b.table)).await;
     wait_for("C to join B", || guest_epoch(&c.table) == Some(2)).await;
@@ -1355,7 +1355,7 @@ async fn room_change_midway_starts_nothing() {
         &[7],
     )
     .unwrap_err();
-    assert_eq!(e.params["motivo"], "sala_cambio");
+    assert_eq!(e.params["reason"], "room_changed");
     assert!(!host_state.started());
     assert!(host.table.with_session(|s| s.is_none()));
 }
@@ -1380,7 +1380,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
     // Without finishing the game nothing is touched.
     assert_eq!(
         guest_sideboard(&b.table, ToHost::AskSideboard).await,
-        Err("sin_terminar".into())
+        Err("unfinished".into())
     );
     act(&p.host.table, host_wins()).unwrap();
     wait_for("the end on the guest", || {
@@ -1401,7 +1401,7 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         },
     )
     .await;
-    assert_eq!(bad, Err("cambio".into()));
+    assert_eq!(bad, Err("swap".into()));
     // A good one: what it returns is their deck already changed.
     let (leaves, enters) = (v.deck[0].id.clone(), v.sideboard[0].id.clone());
     let fresh = guest_sideboard(
@@ -1422,12 +1422,12 @@ async fn guest_swaps_sideboard_and_host_opens_next_game() {
         .table
         .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
         .unwrap_err();
-    assert_eq!(foreign.params["motivo"], "ajeno");
+    assert_eq!(foreign.params["reason"], "not_yours");
     let direct = b
         .table
         .with_session(|s| s.as_ref().unwrap().sideboard(PlayerId(1)))
         .unwrap_err();
-    assert_eq!(direct.params["motivo"], "invitado");
+    assert_eq!(direct.params["reason"], "invitado");
     // The host opens the next game with the changed deck.
     p.host
         .table

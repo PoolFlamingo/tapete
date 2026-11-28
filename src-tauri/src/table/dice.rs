@@ -102,7 +102,7 @@ fn is_color(c: &str) -> bool {
 }
 
 fn bad_color() -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", "color")
+    AppError::new(ErrorCode::InvalidInput).with("reason", "color")
 }
 
 /// The saved look (or the factory one).
@@ -158,7 +158,7 @@ pub fn save(state: &AppState, a: &DiceLook) -> AppResult<()> {
         }
     }
     let j = serde_json::to_string(&a)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     settings::set(&state.db, KEY, &j)
 }
 
@@ -177,7 +177,7 @@ pub const IMAGE_CAP: u64 = 128 * 1024 * 1024;
 pub fn import_image_bytes(state: &AppState, bytes: &[u8]) -> AppResult<String> {
     let info = proxy_core::imaging::probe::probe(bytes)?;
     if info.width > MAX_SIDE || info.height > MAX_SIDE {
-        return Err(AppError::new(ErrorCode::Image).with("motivo", "too_large"));
+        return Err(AppError::new(ErrorCode::Image).with("reason", "too_large"));
     }
     let img = proxy_core::imaging::decode::decode(bytes)?;
     let side = img.width().min(img.height()).max(1);

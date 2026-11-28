@@ -146,8 +146,8 @@ export function Updates() {
 
 /** Android has sent the person to its “install unknown apps” setting: it is not a failure. */
 function isInstallPermission(e: unknown): boolean {
-	const x = e as { code?: string; params?: { motivo?: string } } | null;
-	return x?.code === "Unsupported" && x.params?.motivo === "instalar_permiso";
+	const x = e as { code?: string; params?: { reason?: string } } | null;
+	return x?.code === "Unsupported" && x.params?.reason === "install_permission";
 }
 
 /** A line with what is going on. */

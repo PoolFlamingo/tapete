@@ -135,7 +135,7 @@ function onNetNotice(a: NetNotice) {
 			break;
 		case "refused":
 			toast.error(
-				errorMessage({ code: "Rejected", params: { motivo: a.reason } }, standaloneTranslation),
+				errorMessage({ code: "Rejected", params: { reason: a.reason } }, standaloneTranslation),
 			);
 			void leaveNet();
 			break;

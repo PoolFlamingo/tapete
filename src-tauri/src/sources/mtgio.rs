@@ -109,7 +109,7 @@ pub async fn english_names(external: &ExternalFetcher, name: &str, language: &st
 
 async fn request(external: &ExternalFetcher, name: &str, api_lang: &str) -> AppResult<Vec<String>> {
     let mut url = reqwest::Url::parse(API).map_err(|e| {
-        crate::error::AppError::new(crate::error::ErrorCode::Internal).with("detalle", e)
+        crate::error::AppError::new(crate::error::ErrorCode::Internal).with("detail", e)
     })?;
     url.query_pairs_mut()
         .append_pair("name", name)

@@ -75,8 +75,8 @@ struct ForeignName {
 fn read_names(json: impl Read) -> AppResult<BTreeSet<(String, String, String)>> {
     let a: Atomic = serde_json::from_reader(BufReader::new(json)).map_err(|e| {
         AppError::new(ErrorCode::InvalidInput)
-            .with("motivo", "mtgjson")
-            .with("detalle", e)
+            .with("reason", "mtgjson")
+            .with("detail", e)
     })?;
     let mut out = BTreeSet::new();
     for (english_prices, faces) in a.data {
@@ -220,8 +220,8 @@ pub async fn download(
     if expected.len() != 64 || fingerprint != expected {
         let _ = std::fs::remove_file(&zip);
         return Err(AppError::new(ErrorCode::Network)
-            .with("motivo", "huella")
-            .with("fichero", "AtomicCards.json.zip"));
+            .with("reason", "fingerprint")
+            .with("file", "AtomicCards.json.zip"));
     }
     progress(NamesPhase::Reading, 0, 1);
     let path = dir.join(DATABASE);
@@ -230,23 +230,23 @@ pub async fn download(
         let f = std::fs::File::open(&zip2)?;
         let mut a = zip::ZipArchive::new(f).map_err(|e| {
             AppError::new(ErrorCode::InvalidInput)
-                .with("motivo", "mtgjson")
-                .with("detalle", e)
+                .with("reason", "mtgjson")
+                .with("detail", e)
         })?;
         let mut input = a.by_name("AtomicCards.json").map_err(|e| {
             AppError::new(ErrorCode::InvalidInput)
-                .with("motivo", "mtgjson")
-                .with("detalle", e)
+                .with("reason", "mtgjson")
+                .with("detail", e)
         })?;
         if input.size() > MAX_JSON {
-            return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "grande"));
+            return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "too_big"));
         }
         let names = read_names((&mut input).take(MAX_JSON))?;
         close_database();
         write_database(&path, &names)
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))??;
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))??;
     let _ = std::fs::remove_file(&zip);
     progress(NamesPhase::Reading, 1, 1);
     Ok(info(cache))

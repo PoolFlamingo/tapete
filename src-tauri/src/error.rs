@@ -41,7 +41,7 @@ pub enum ErrorCode {
     Busy,
     /// Unexpected internal failure (a programming error).
     Internal,
-    /// The game table does not accept that action (`params.motivo`: the `mesa::Rejection`,
+    /// The game table does not accept that action (`params.reason`: the `mesa::Rejection`,
     /// "NotPermitted", "EmptyZone"…).
     Rejected,
     /// The room server said no (`params.code`; Phase F).
@@ -75,13 +75,13 @@ impl AppError {
 
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {
-        AppError::new(ErrorCode::Io).with("detalle", e)
+        AppError::new(ErrorCode::Io).with("detail", e)
     }
 }
 
 impl From<rusqlite::Error> for AppError {
     fn from(e: rusqlite::Error) -> Self {
-        AppError::new(ErrorCode::Db).with("detalle", e)
+        AppError::new(ErrorCode::Db).with("detail", e)
     }
 }
 
@@ -92,26 +92,26 @@ impl From<proxy_core::layout::LayoutError> for AppError {
             L::CardDoesNotFit => "card_does_not_fit",
             L::InvalidSettings => "invalid_settings",
         };
-        AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+        AppError::new(ErrorCode::InvalidInput).with("reason", reason)
     }
 }
 
 pub type AppResult<T> = Result<T, AppError>;
 
-/// A `reqwest` failure, with the reason in `motivo` so that the frontend does not report everything
-/// as "no connection": `conexion` (it did not get there: DNS, firewall, antivirus, proxy), `tiempo`
-/// (the deadline passed) or `respuesta` (something arrived that cannot be understood). `detalle`
+/// A `reqwest` failure, with the reason in `reason` so that the frontend does not report everything
+/// as "no connection": `connection` (it did not get there: DNS, firewall, antivirus, proxy), `timeout`
+/// (the deadline passed) or `response` (something arrived that cannot be understood). `detail`
 /// carries the whole chain of causes, which `reqwest` hides in its `Display`, and it stays in the
 /// log.
 pub fn network_error(e: reqwest::Error) -> AppError {
     let reason = if e.is_timeout() {
-        "tiempo"
+        "timeout"
     } else if e.is_connect() {
-        "conexion"
+        "connection"
     } else if e.is_decode() || e.is_body() {
-        "respuesta"
+        "response"
     } else {
-        "otro"
+        "other"
     };
     let mut detail = e.to_string();
     let mut cause = std::error::Error::source(&e);
@@ -123,18 +123,18 @@ pub fn network_error(e: reqwest::Error) -> AppError {
     let host = e.url().and_then(|u| u.host_str()).unwrap_or("").to_string();
     tracing::warn!(%host, reason, %detail, "network: failure");
     AppError::new(ErrorCode::Network)
-        .with("motivo", reason)
-        .with("detalle", detail)
+        .with("reason", reason)
+        .with("detail", detail)
 }
 
-/// A network failure that is not HTTP (iroh, mDNS) with its `motivo`. Like [`network_error`], it
-/// records the whole chain of causes in the log (and carries it in `detalle`); without an
+/// A network failure that is not HTTP (iroh, mDNS) with its `reason`. Like [`network_error`], it
+/// records the whole chain of causes in the log (and carries it in `detail`); without an
 /// underlying error (a deadline, a rejection from the other side), only the reason.
 pub fn non_http_network_error(
     reason: &str,
     e: Option<&(dyn std::error::Error + 'static)>,
 ) -> AppError {
-    let mut err = AppError::new(ErrorCode::Network).with("motivo", reason);
+    let mut err = AppError::new(ErrorCode::Network).with("reason", reason);
     if let Some(e) = e {
         let mut detail = e.to_string();
         let mut cause = e.source();
@@ -144,26 +144,26 @@ pub fn non_http_network_error(
             cause = c.source();
         }
         tracing::warn!(reason, %detail, "network: failure");
-        err = err.with("detalle", detail);
+        err = err.with("detail", detail);
     } else {
         tracing::warn!(reason, "network: failure");
     }
     err
 }
 
-/// The server answered with an error status that is not retried. `motivo`: `rechazo` if it is
+/// The server answered with an error status that is not retried. `reason`: `refused` if it is
 /// 401/403 (typical of Cloudflare with an IP it does not like, a VPN or a proxy: the browser passes
-/// the challenge and the app does not) or `estado` for the others.
+/// the challenge and the app does not) or `status` for the others.
 pub fn http_status_error(app_state: reqwest::StatusCode) -> AppError {
     let reason = if matches!(app_state.as_u16(), 401 | 403) {
-        "rechazo"
+        "refused"
     } else {
-        "estado"
+        "status"
     };
     tracing::warn!(estado = app_state.as_u16(), reason, "network: error status");
     AppError::new(ErrorCode::Network)
-        .with("motivo", reason)
-        .with("estado", app_state.as_u16())
+        .with("reason", reason)
+        .with("status", app_state.as_u16())
 }
 
 #[cfg(test)]
@@ -172,21 +172,21 @@ mod tests {
 
     #[test]
     fn error_travels_as_code_and_data() {
-        let e = AppError::new(ErrorCode::InvalidInput).with("linea", 12);
+        let e = AppError::new(ErrorCode::InvalidInput).with("line", 12);
         let json = serde_json::to_value(&e).unwrap();
         assert_eq!(json["code"], "InvalidInput");
-        assert_eq!(json["params"]["linea"], "12");
+        assert_eq!(json["params"]["line"], "12");
     }
 
     #[test]
     fn a_403_is_a_rejection_not_no_connection() {
         let e = http_status_error(reqwest::StatusCode::FORBIDDEN);
         assert_eq!(e.code, ErrorCode::Network);
-        assert_eq!(e.params["motivo"], "rechazo");
-        assert_eq!(e.params["estado"], "403");
+        assert_eq!(e.params["reason"], "refused");
+        assert_eq!(e.params["status"], "403");
         assert_eq!(
-            http_status_error(reqwest::StatusCode::BAD_REQUEST).params["motivo"],
-            "estado"
+            http_status_error(reqwest::StatusCode::BAD_REQUEST).params["reason"],
+            "status"
         );
     }
 
@@ -199,7 +199,7 @@ mod tests {
             .await
             .unwrap_err();
         let e = network_error(e);
-        assert_eq!(e.params["motivo"], "conexion");
-        assert!(e.params["detalle"].len() > 10);
+        assert_eq!(e.params["reason"], "connection");
+        assert!(e.params["detail"].len() > 10);
     }
 }

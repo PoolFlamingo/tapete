@@ -172,11 +172,11 @@ fn copy_old_folder(
             write_private(&target, &bytes)?;
             written.push(target.clone());
             if std::fs::read(&target)? != bytes {
-                return Err(AppError::new(ErrorCode::Io).with("detalle", "identity copy"));
+                return Err(AppError::new(ErrorCode::Io).with("detail", "identity copy"));
             }
         }
         if expected.is_some() && peek(data, &CURRENT, vault) != expected {
-            return Err(AppError::new(ErrorCode::Io).with("detalle", "identity copy"));
+            return Err(AppError::new(ErrorCode::Io).with("detail", "identity copy"));
         }
         Ok(())
     };
@@ -222,7 +222,7 @@ fn read_plaintext(path: &Path) -> Option<SecretKey> {
 fn seal_checked(vault: &dyn Vault, plain: &[u8]) -> AppResult<Vec<u8>> {
     let sealed_bytes = vault.seal(plain)?;
     if vault.open(&sealed_bytes)? != plain {
-        return Err(AppError::new(ErrorCode::Internal).with("detalle", "cofre"));
+        return Err(AppError::new(ErrorCode::Internal).with("detail", "cofre"));
     }
     Ok(sealed_bytes)
 }
@@ -370,13 +370,13 @@ pub fn export_identity(key: &SecretKey, path: &Path) -> AppResult<()> {
         id: key.public().to_string(),
     };
     let json = serde_json::to_vec_pretty(&f)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     write_private(path, &json)
 }
 
 /// Reads an exported identity file and checks that it is valid.
 pub fn read_identity_file(path: &Path) -> AppResult<SecretKey> {
-    let bad = || AppError::new(ErrorCode::InvalidInput).with("motivo", "identidad");
+    let bad = || AppError::new(ErrorCode::InvalidInput).with("reason", "identity");
     let meta = std::fs::metadata(path)?;
     if !meta.is_file() || meta.len() > MAX_FILE {
         return Err(bad());
@@ -469,10 +469,10 @@ pub fn save_nickname(db: &Db, nickname: &str) -> AppResult<()> {
 pub fn save(db: &Db, nickname: &str, avatar: Option<&str>) -> AppResult<()> {
     let nickname = nickname.split_whitespace().collect::<Vec<_>>().join(" ");
     if nickname.chars().count() > MAX_NICKNAME {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "apodo"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "nickname"));
     }
     if avatar.is_some_and(|a| !crate::store::blobs::is_fingerprint(a)) {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "avatar"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "avatar"));
     }
     {
         // The avatar is protected from image deletion like the playmat. The

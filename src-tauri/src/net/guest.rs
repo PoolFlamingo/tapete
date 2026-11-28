@@ -74,7 +74,7 @@ impl Guest {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.tx
             .send(question)
-            .map_err(|_| AppError::new(ErrorCode::Network).with("motivo", "desconectado"))?;
+            .map_err(|_| AppError::new(ErrorCode::Network).with("reason", "disconnected"))?;
         self.sideboard = Some(tx);
         Ok(rx)
     }
@@ -86,7 +86,7 @@ impl Guest {
         self.pending.insert(id, action.clone());
         self.tx
             .send(ToHost::Intent { id, action })
-            .map_err(|_| AppError::new(ErrorCode::Network).with("motivo", "desconectado"))
+            .map_err(|_| AppError::new(ErrorCode::Network).with("reason", "disconnected"))
     }
 
     pub fn confirmed(&mut self, id: u64) {
@@ -171,10 +171,10 @@ pub(super) async fn connect(
     .map_err(net_error)?;
     let first_one = tokio::time::timeout(REPLY_TIMEOUT, read_from_host(&mut rx))
         .await
-        .map_err(|_| AppError::new(ErrorCode::Network).with("motivo", "sin_respuesta"))?
+        .map_err(|_| AppError::new(ErrorCode::Network).with("reason", "no_reply"))?
         .map_err(net_error)?;
     if let FromHost::Rejection { id: None, reason } = &first_one {
-        return Err(AppError::new(ErrorCode::Rejected).with("motivo", reason.clone()));
+        return Err(AppError::new(ErrorCode::Rejected).with("reason", reason.clone()));
     }
     Ok((conn, tx, rx, first_one))
 }
@@ -389,7 +389,7 @@ async fn accept_loop<M: Table>(
                     break;
                 }
                 Err(e) if e.code == ErrorCode::Rejected => {
-                    let reason = e.params.get("motivo").cloned().unwrap_or_default();
+                    let reason = e.params.get("reason").cloned().unwrap_or_default();
                     table.remember_rejoin(None);
                     table.notify(NetNotice::Refused { reason });
                     return;
@@ -509,7 +509,7 @@ async fn handle<M: Table>(
     preload.abort();
     latency.abort();
     if !matches!(end, Ending::Dropped) {
-        conn.close(0u32.into(), b"fin");
+        conn.close(0u32.into(), b"done");
     }
     end
 }

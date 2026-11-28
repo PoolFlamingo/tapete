@@ -106,7 +106,7 @@ pub async fn make_drafts(
                             preview::apply(&app2.state::<AppState>(), &card, &d, lang)
                         })
                         .await
-                        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+                        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
                         .map(Some)
                     }
                     Err(e) => Err(e),

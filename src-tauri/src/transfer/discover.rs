@@ -146,7 +146,7 @@ pub fn qr_svg(text: &str) -> AppResult<String> {
     use qrcode::render::svg;
     use qrcode::{EcLevel, QrCode};
     let q = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::L)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     Ok(q.render::<svg::Color>()
         .min_dimensions(240, 240)
         .quiet_zone(true)

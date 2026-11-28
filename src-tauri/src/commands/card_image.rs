@@ -24,7 +24,7 @@ fn destination_and_format(path: &str) -> AppResult<(PathBuf, ImageEncoding)> {
         None => Ok((path.with_extension("png"), ImageEncoding::Png)),
         Some(e) => {
             let f = ImageEncoding::from_extension(e)
-                .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "formato"))?;
+                .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "format"))?;
             Ok((path, f))
         }
     }
@@ -61,7 +61,7 @@ fn format_from_name(name: Option<&str>) -> AppResult<ImageEncoding> {
     match name.and_then(crate::file_access::extension) {
         None => Ok(ImageEncoding::Png),
         Some(e) => ImageEncoding::from_extension(&e)
-            .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "formato")),
+            .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "format")),
     }
 }
 
@@ -94,7 +94,7 @@ fn generate(
         }
         _ => {
             let img = face_image(card, back, default_back)
-                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_imagen"))?;
+                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_image"))?;
             let is_back = back && !matches!(card.back, BackSpec::Dfc { .. });
             let spec = RenderSpec {
                 blob: img.blob.clone(),
@@ -168,7 +168,7 @@ pub async fn card_export_image(
             .map(|p: PathBuf| p.to_string_lossy().into_owned())
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }
 
 #[cfg(test)]

@@ -204,10 +204,8 @@ pub(crate) fn fits_when_receiving(current_state: &AppState, bytes: u64) -> bool 
 pub(crate) fn cut_reason(conn: &Connection) -> Option<&'static str> {
     use iroh::endpoint::ConnectionError as C;
     match conn.close_reason()? {
-        C::TimedOut | C::Reset | C::TransportError(_) => Some("cortado"),
-        C::ApplicationClosed(c) if c.error_code == CLOSE_NO_SPACE.into() => {
-            Some("otro_sin_espacio")
-        }
+        C::TimedOut | C::Reset | C::TransportError(_) => Some("cut"),
+        C::ApplicationClosed(c) if c.error_code == CLOSE_NO_SPACE.into() => Some("no_space_there"),
         _ => None,
     }
 }

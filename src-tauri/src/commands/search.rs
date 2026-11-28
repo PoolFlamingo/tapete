@@ -435,7 +435,7 @@ pub async fn search_card_details(state: State<'_, AppState>, id: String) -> AppR
         .scryfall
         .card(&id)
         .await?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("carta", &id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("card", &id))?;
     if c.lang != "en" && without_prices(&c.prices) {
         // Without a price the details can still be seen: a failure here does not drop them.
         if let Ok(Some(english_card)) = state

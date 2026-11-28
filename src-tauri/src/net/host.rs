@@ -454,7 +454,7 @@ impl Host {
                 .iter_mut()
                 .find(|p| p.node == node && p.player.is_some())
             else {
-                return Err("empezada");
+                return Err("started");
             };
             p.connection = connection;
             p.tx = Some(tx);
@@ -482,7 +482,7 @@ impl Host {
             RoomRole::Spectator => MAX_SPECTATORS,
         };
         if count >= max {
-            return Err("llena");
+            return Err("full");
         }
         // If they were already there (returning to the room), their connection is replaced.
         s.peers.retain(|p| !(p.node == node && p.player.is_none()));
@@ -636,11 +636,11 @@ impl Host {
             if let Some(tx) = p.tx.take() {
                 let _ = tx.send(FromHost::Rejection {
                     id: None,
-                    reason: "expulsado".into(),
+                    reason: "kicked".into(),
                 });
             }
             if let Some(c) = p.conn.take() {
-                c.close(4u32.into(), b"expulsado");
+                c.close(4u32.into(), b"kicked");
             }
         }
         if !started {
@@ -756,7 +756,7 @@ impl Host {
                 if let Some(tx) = p.tx.take() {
                     let _ = tx.send(FromHost::Rejection {
                         id: None,
-                        reason: "sin_deck".into(),
+                        reason: "no_deck".into(),
                     });
                 }
             }
@@ -869,13 +869,13 @@ impl Host {
         let mut s = lock(&self.room);
         let started = s.started;
         let Some(p) = s.peers.iter_mut().find(|p| p.connection == connection) else {
-            return Err(Some("sin_partida"));
+            return Err(Some("no_game"));
         };
         let Some(j) = p.player.filter(|_| started) else {
             return Err(Some(if p.role == RoomRole::Spectator {
-                "espectador"
+                "spectator"
             } else {
-                "sin_partida"
+                "no_game"
             }));
         };
         if id <= p.last_id {
@@ -890,7 +890,7 @@ impl Host {
             p.pace.pop_front();
         }
         if p.pace.len() >= PACE {
-            return Err(Some("ritmo"));
+            return Err(Some("too_fast"));
         }
         p.pace.push_back(now);
         p.last_id = id;
@@ -934,7 +934,7 @@ pub fn start_game<M: Table>(
         if in_room != requested {
             return Err(
                 crate::error::AppError::new(crate::error::ErrorCode::Rejected)
-                    .with("motivo", "sala_cambio"),
+                    .with("reason", "room_changed"),
             );
         }
         guests = order
@@ -996,7 +996,7 @@ fn sideboard_of<M: Table>(
         host_state.send(
             connection,
             FromHost::SideboardRefused {
-                reason: "sin_partida".into(),
+                reason: "no_game".into(),
             },
         );
         return;
@@ -1019,7 +1019,7 @@ fn sideboard_of<M: Table>(
             Err(e) => FromHost::SideboardRefused {
                 reason: e
                     .params
-                    .get("motivo")
+                    .get("reason")
                     .cloned()
                     .unwrap_or_else(|| format!("{:?}", e.code)),
             },
@@ -1271,9 +1271,9 @@ pub(crate) async fn handle_connection<M: Table>(
         if protocol != PROTOCOL || v != app_version() || catalog_version != mesa::CATALOG_VERSION {
             Some("version")
         } else if !host_state.lets_in(node, secret.as_deref()) {
-            Some("codigo")
+            Some("code")
         } else if only_if_active && !host_state.is_active() {
-            Some("no_activo")
+            Some("not_active")
         } else {
             None
         };
@@ -1381,7 +1381,7 @@ pub(crate) async fn handle_connection<M: Table>(
                     if let Err(e) = r {
                         let reason = e
                             .params
-                            .get("motivo")
+                            .get("reason")
                             .cloned()
                             .unwrap_or_else(|| format!("{:?}", e.code));
                         host_state.send(

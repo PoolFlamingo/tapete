@@ -187,7 +187,7 @@ fn cache_of(app: &AppHandle) -> AppResult<PathBuf> {
     app.try_state::<AppState>()
         .map(|s| s.paths.cache.clone())
         .or_else(|| app.path().app_cache_dir().ok())
-        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detalle", "sin carpeta de caché"))
+        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "sin carpeta de caché"))
 }
 
 /// Deletes what is left from earlier sessions (copies that were never dropped).
@@ -326,14 +326,14 @@ fn read_bytes_with(access: &dyn FileAccess, path: &str, cap: u64) -> AppResult<V
     let mut bytes = Vec::new();
     f.take(cap.saturating_add(1)).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > cap {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "fichero_grande"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "file_too_big"));
     }
     Ok(bytes)
 }
 
 fn uri_io_error(e: std::io::Error) -> AppError {
     tracing::warn!("could not open a content://: {e}");
-    AppError::new(ErrorCode::Io).with("detalle", e)
+    AppError::new(ErrorCode::Io).with("detail", e)
 }
 
 // ── Writing ─────────────────────────────────────────────────────────────
@@ -425,7 +425,7 @@ fn copy_to_with(access: &dyn FileAccess, path: &str, origin_value: &Path) -> App
 fn from_zip(e: zip::result::ZipError) -> AppError {
     match e {
         zip::result::ZipError::Io(e) => e.into(),
-        other => AppError::new(ErrorCode::Io).with("detalle", other),
+        other => AppError::new(ErrorCode::Io).with("detail", other),
     }
 }
 
@@ -513,9 +513,9 @@ fn for_sharing_with(
         let name = copy.name.clone();
         (copy.keep(), name)
     } else if !origin_value.is_file() {
-        return Err(AppError::new(ErrorCode::NotFound).with("motivo", "compartir"));
+        return Err(AppError::new(ErrorCode::NotFound).with("reason", "share"));
     } else if !inside(cache) {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "compartir_fuera"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "share_outside"));
     } else if inside(&in_cache) {
         let name = origin_value
             .file_name()

@@ -165,7 +165,7 @@ fn merge_qualities(c: &mut BTreeMap<String, u8>, another: BTreeMap<String, u8>) 
 /// Replaces every hash in the deck with the new one.
 fn with_new_hashes(deck: &Deck, changes: &BTreeMap<String, String>) -> AppResult<Deck> {
     let internal =
-        |e: serde_json::Error| AppError::new(crate::error::ErrorCode::Internal).with("detalle", e);
+        |e: serde_json::Error| AppError::new(crate::error::ErrorCode::Internal).with("detail", e);
     let mut v = serde_json::to_value(deck).map_err(internal)?;
     package::replace_fingerprints(&mut v, changes);
     serde_json::from_value(v).map_err(internal)
@@ -233,7 +233,7 @@ pub fn optimize(
         &st.db,
         DISCARDED,
         &serde_json::to_string(&excluded)
-            .map_err(|e| AppError::new(crate::error::ErrorCode::Internal).with("detalle", e))?,
+            .map_err(|e| AppError::new(crate::error::ErrorCode::Internal).with("detail", e))?,
     )?;
 
     // 2. The decks, each one all at once.

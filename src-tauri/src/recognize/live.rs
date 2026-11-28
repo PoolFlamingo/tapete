@@ -286,13 +286,13 @@ pub fn start(app: &AppHandle, channel: Channel<ScannerState>) -> AppResult<()> {
     });
     match ACTIVE.lock() {
         Ok(mut g) => *g = Some(c.clone()),
-        Err(_) => return Err(AppError::new(ErrorCode::Internal).with("detalle", "escáner")),
+        Err(_) => return Err(AppError::new(ErrorCode::Internal).with("detail", "escáner")),
     }
     let app = app.clone();
     std::thread::Builder::new()
         .name("escaner-cartas".into())
         .spawn(move || work_loop(app, c, channel))
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?;
     Ok(())
 }
 

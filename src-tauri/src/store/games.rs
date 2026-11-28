@@ -142,7 +142,7 @@ pub struct GeneralHistory {
 }
 
 fn json<T: Serialize>(v: &T) -> AppResult<String> {
-    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 /// Saves a finished game (or replaces it if it is finished again).
@@ -206,7 +206,7 @@ fn fill_game_lists(db: &Db, p: &mut NewGame) {
 }
 
 fn from_json<T: for<'a> Deserialize<'a>>(s: &str) -> AppResult<T> {
-    serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 /// A row of `games` (with its best placing and whether it can be replayed, in columns 10 and 11)

@@ -40,12 +40,12 @@ pub async fn design_draft(
                     .await?;
                 let f = c
                     .by_id(&r.id)
-                    .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("ficha", &r.id))?;
+                    .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("token", &r.id))?;
                 draft::cockatrice_data(f, lang, crate::store::now_ms())
             }
         }
     } else {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "sin_vincular"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "unlinked"));
     };
     let collection_data = match &collection {
         Some(c) => collections::get(&state.db, c)?,
@@ -221,7 +221,7 @@ async fn on_thread<T: Send + 'static>(
 ) -> AppResult<T> {
     tauri::async_runtime::spawn_blocking(move || f(&app.state::<AppState>()))
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }
 
 /// Registers the design being edited for the preview (`/d/<huella>/<ancho>`).
@@ -251,7 +251,7 @@ pub async fn design_overlay(
     width: u32,
 ) -> AppResult<Option<crate::design::preview::LayerInfo>> {
     if !crate::protocol::WIDTHS.contains(&width) {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("ancho", width));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("width", width));
     }
     on_thread(app, move |s| {
         crate::design::preview::layer(s, &design, face, lang, width)
@@ -359,7 +359,7 @@ pub fn design_export_png(
     langs: Vec<DesignLang>,
 ) -> AppResult<u32> {
     if !matches!(dpi, 300 | 600 | 900) || langs.is_empty() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "png"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "png"));
     }
     let (job_id, cancelled) = state.jobs.register();
     tauri::async_runtime::spawn_blocking(move || {
@@ -463,13 +463,13 @@ pub async fn design_suggest_translation(
     lang: DesignLang,
 ) -> AppResult<crate::design::translation::Suggestion> {
     if lang == DesignLang::En || !lang.has_printed_cards() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "idioma"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "language"));
     }
     let f = design
         .card
         .faces
         .get(face as usize)
-        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "cara"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "face"))?;
     crate::design::translation::suggest(
         state.scryfall.as_ref(),
         &f.name,

@@ -12,7 +12,7 @@ pub const TTL_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
 pub fn save(db: &Db, c: &ScryCard) -> AppResult<()> {
     let json = serde_json::to_string(c)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     db.conn()?.execute(
         "INSERT INTO scryfall_cards (id, oracle_id, name, lang, set_code, collector_number, json, fetched_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
@@ -44,7 +44,7 @@ pub fn read(db: &Db, id: &str) -> AppResult<Option<(ScryCard, i64)>> {
     row.map(|(j, t)| {
         serde_json::from_str(&j)
             .map(|c| (c, t))
-            .map_err(|e| AppError::new(ErrorCode::Db).with("detalle", e))
+            .map_err(|e| AppError::new(ErrorCode::Db).with("detail", e))
     })
     .transpose()
 }
@@ -69,7 +69,7 @@ pub fn read_printing(
     row.map(|(j, t)| {
         serde_json::from_str(&j)
             .map(|c| (c, t))
-            .map_err(|e| AppError::new(ErrorCode::Db).with("detalle", e))
+            .map_err(|e| AppError::new(ErrorCode::Db).with("detail", e))
     })
     .transpose()
 }

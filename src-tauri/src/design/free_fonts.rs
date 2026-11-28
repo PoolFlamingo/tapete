@@ -69,7 +69,7 @@ pub(crate) struct Catalog {
 }
 
 pub(crate) fn catalog() -> AppResult<Catalog> {
-    serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 /// A font of the catalog and whether it is already there.
@@ -118,7 +118,7 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
         .families
         .iter()
         .find(|f| f.id == id)
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("letra", id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("font", id))?;
     let owned: HashSet<String> = state.design.fonts()?.into_iter().map(|l| l.id).collect();
     let http = crate::tls::reqwest(reqwest::Client::builder())
         .user_agent(crate::tls::USER_AGENT)
@@ -145,7 +145,7 @@ pub async fn download(state: &AppState, id: &str) -> AppResult<FreeFont> {
             let b = r.bytes().await.map_err(crate::error::network_error)?;
             // What arrives has to be exactly what is expected.
             if fingerprint(&b) != sha {
-                return Err(AppError::new(ErrorCode::Network).with("fichero", path));
+                return Err(AppError::new(ErrorCode::Network).with("file", path));
             }
             Ok::<Vec<u8>, AppError>(b.to_vec())
         }

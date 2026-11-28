@@ -62,7 +62,7 @@ pub(crate) struct Notified {
 pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
     std::fs::create_dir_all(folder(data))?;
     let json =
-        serde_json::to_vec(t).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        serde_json::to_vec(t).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     std::fs::write(file(data, TEXTS), json)?;
     Ok(())
 }
@@ -71,7 +71,7 @@ pub fn save_texts(data: &Path, t: &NoticeTexts) -> AppResult<()> {
 pub fn save_aliases(data: &Path, alias: &BTreeMap<String, String>) -> AppResult<()> {
     std::fs::create_dir_all(folder(data))?;
     let json = serde_json::to_vec(alias)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     std::fs::write(file(data, ALIAS), json)?;
     Ok(())
 }

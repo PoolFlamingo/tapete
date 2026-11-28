@@ -37,7 +37,7 @@ pub fn ping() -> String {
 /// the screen with their code and are translated.
 #[tauri::command]
 pub fn ping_error() -> AppResult<()> {
-    Err(AppError::new(ErrorCode::InvalidInput).with("detalle", "prueba"))
+    Err(AppError::new(ErrorCode::InvalidInput).with("detail", "prueba"))
 }
 
 /// Which system the app runs on (the screen uses it to decide whether it is touched with a
@@ -83,7 +83,7 @@ pub async fn app_share_text(app: tauri::AppHandle, text: String) -> AppResult<()
         crate::android::share(&app, &path, "text/plain")
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }
 
 #[cfg(test)]
@@ -111,5 +111,5 @@ pub async fn app_icon(
         crate::app_icon::apply(&app, &app.state::<crate::state::AppState>(), &colors)
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }

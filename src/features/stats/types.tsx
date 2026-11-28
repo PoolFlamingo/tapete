@@ -66,7 +66,7 @@ export function TypesTab({ s }: { s: DeckStats }) {
 							key: String(i),
 							label: i === 7 ? "7+" : String(i),
 							value: n,
-							detalle: t("{n} creatures with power {f}", { n, f: i === 7 ? "7+" : i }),
+							detail: t("{n} creatures with power {f}", { n, f: i === 7 ? "7+" : i }),
 						}))}
 					/>
 				)}

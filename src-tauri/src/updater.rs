@@ -114,7 +114,7 @@ impl AppUpdater {
                     .filter(|p| p.update.version == version)
                     .map(|p| p.update.clone())
             })
-            .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("detalle", version))
+            .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("detail", version))
     }
 }
 
@@ -169,7 +169,7 @@ fn with_local_endpoint(
     };
     let url: tauri::Url = url
         .parse()
-        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detail", e))?;
     tracing::warn!(%url, "updates from a local URL (PB_ACTUALIZAR_URL)");
     builder.endpoints(vec![url]).map_err(error)
 }
@@ -188,7 +188,7 @@ pub async fn search(
     cache: &Path,
 ) -> AppResult<Option<UpdateInfo>> {
     if !supported() {
-        return Err(AppError::new(ErrorCode::Unsupported).with("detalle", "updater"));
+        return Err(AppError::new(ErrorCode::Unsupported).with("detail", "updater"));
     }
     let app2 = app.clone();
     let mut builder = app
@@ -265,7 +265,7 @@ pub async fn download(
             std::fs::write(&destination, downloaded)
         })
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))??;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))??;
         DownloadedPackage::Apk(path)
     } else {
         DownloadedPackage::Memory(downloaded)
@@ -298,7 +298,7 @@ pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> 
                 };
                 (p.update.clone(), bytes)
             }
-            _ => return Err(AppError::new(ErrorCode::NotFound).with("detalle", version)),
+            _ => return Err(AppError::new(ErrorCode::NotFound).with("detail", version)),
         }
     };
     tracing::info!(version, "installing the new version");
@@ -308,7 +308,7 @@ pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> 
         (update, downloaded, r)
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let (update, downloaded, r) = outcome;
     if let Err(e) = r {
         // It can be tried again (e.g. if the password was cancelled).
@@ -327,7 +327,7 @@ pub async fn install(app: &AppHandle, app_state: &AppUpdater, version: &str) -> 
 /// installer. Without restarting: the system asks for confirmation, replaces the app and relaunches
 /// it. The package stays in case it is cancelled and retried; if Android does not allow installing
 /// from the app, `install_apk` opens its "install unknown apps" setting and returns `Unsupported`
-/// with `motivo: instalar_permiso`.
+/// with `reason: install_permission`.
 async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str) -> AppResult<()> {
     let (update, path) = {
         let g = app_state
@@ -339,7 +339,7 @@ async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str)
                 update,
                 downloaded: Some(DownloadedPackage::Apk(path)),
             }) if update.version == version => (update.clone(), path.clone()),
-            _ => return Err(AppError::new(ErrorCode::NotFound).with("detalle", version)),
+            _ => return Err(AppError::new(ErrorCode::NotFound).with("detail", version)),
         }
     };
     tracing::info!(version, "opening the Android installer");
@@ -349,7 +349,7 @@ async fn install_android(app: &AppHandle, app_state: &AppUpdater, version: &str)
         update.verify(&bytes).map_err(error)
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))??;
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))??;
     crate::android::install_apk(app, &path)
 }
 
@@ -374,7 +374,7 @@ fn error(e: tauri_plugin_updater::Error) -> AppError {
         E::Io(_) => ErrorCode::Io,
         _ => ErrorCode::Internal,
     };
-    AppError::new(code).with("detalle", e)
+    AppError::new(code).with("detail", e)
 }
 
 #[cfg(test)]

@@ -41,5 +41,5 @@ pub fn themes_open_community(app: tauri::AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .open_url(themes::COMMUNITY, None::<&str>)
-        .map_err(|e| crate::error::AppError::new(crate::error::ErrorCode::Io).with("detalle", e))
+        .map_err(|e| crate::error::AppError::new(crate::error::ErrorCode::Io).with("detail", e))
 }

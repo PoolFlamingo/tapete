@@ -136,9 +136,9 @@ describe("texts and figures", () => {
 		const t = (es: string) => es;
 		const general = () => "GENERAL";
 		expect(
-			errorText({ code: "InvalidInput", params: { motivo: "codigo_de_partida" } }, t, general),
+			errorText({ code: "InvalidInput", params: { reason: "game_code" } }, t, general),
 		).toContain("PBD1-");
-		expect(errorText({ code: "Network", params: { motivo: "raro" } }, t, general)).toBe("GENERAL");
+		expect(errorText({ code: "Network", params: { reason: "raro" } }, t, general)).toBe("GENERAL");
 		expect(errorText(new Error("x"), t, general)).toBe("GENERAL");
 	});
 });

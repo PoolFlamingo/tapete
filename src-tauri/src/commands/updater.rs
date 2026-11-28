@@ -42,7 +42,7 @@ pub async fn update_download(
 /// Installs the downloaded version and restarts (on Android, opens the system
 /// installer: see `updater::install`). Not with a long job running
 /// (a half-written PDF would be lost) or with the table open: the update
-/// waits until the game ends or is left (`motivo: partida`).
+/// waits until the game ends or is left (`reason: game_open`).
 #[tauri::command]
 pub async fn update_install(
     app: AppHandle,
@@ -51,7 +51,7 @@ pub async fn update_install(
     version: String,
 ) -> AppResult<()> {
     if state.has_game() {
-        return Err(AppError::new(ErrorCode::Busy).with("motivo", "partida"));
+        return Err(AppError::new(ErrorCode::Busy).with("reason", "game_open"));
     }
     if state.is_busy() {
         return Err(AppError::new(ErrorCode::Busy));
@@ -66,5 +66,5 @@ pub fn update_open_release(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .open_url(updater::RELEASES_PAGE, None::<&str>)
-        .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
 }

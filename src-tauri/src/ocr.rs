@@ -130,12 +130,12 @@ pub async fn download_models(data: &Path) -> AppResult<()> {
         while let Some(chunk) = r.chunk().await.map_err(crate::error::network_error)? {
             bytes.extend_from_slice(&chunk);
             if bytes.len() > MAX_MODEL_BYTES {
-                return Err(AppError::new(ErrorCode::Network).with("motivo", "tamano"));
+                return Err(AppError::new(ErrorCode::Network).with("reason", "size"));
             }
         }
         // Exactly the expected model: another one (or a half-finished one) is not saved.
         if fingerprint(&bytes) != m.sha256 {
-            return Err(AppError::new(ErrorCode::Network).with("motivo", "huella"));
+            return Err(AppError::new(ErrorCode::Network).with("reason", "fingerprint"));
         }
         write_atomic(&destination, &bytes)?;
     }

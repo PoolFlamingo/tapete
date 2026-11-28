@@ -11,14 +11,14 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 #[cfg(not(target_os = "android"))]
 fn no_android() -> AppError {
-    AppError::new(ErrorCode::Unsupported).with("detalle", "android")
+    AppError::new(ErrorCode::Unsupported).with("detail", "android")
 }
 
 /// A Kotlin failure, as an app error (the text goes to the log).
 #[cfg(target_os = "android")]
 fn from_plugin(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
     tracing::warn!("Android plugin: {e}");
-    AppError::new(ErrorCode::Internal).with("detalle", format!("android: {e}"))
+    AppError::new(ErrorCode::Internal).with("detail", format!("android: {e}"))
 }
 
 #[cfg(target_os = "android")]
@@ -40,15 +40,15 @@ pub fn share(_app: &AppHandle, _path: &Path, _kind: &str) -> AppResult<()> {
     Err(no_android())
 }
 
-/// A failure when opening the camera: no permission or no camera, with its `motivo`
+/// A failure when opening the camera: no permission or no camera, with its `reason`
 /// (`lib/errors.ts`); everything else, like any plugin failure.
 #[cfg(target_os = "android")]
 fn from_camera(e: tauri::plugin::mobile::PluginInvokeError) -> AppError {
     let text = e.to_string();
     if text.contains("no-permission") {
-        AppError::new(ErrorCode::Unsupported).with("motivo", "permiso_camara")
+        AppError::new(ErrorCode::Unsupported).with("reason", "camera_permission")
     } else if text.contains("no-camera") {
-        AppError::new(ErrorCode::Unsupported).with("motivo", "camara")
+        AppError::new(ErrorCode::Unsupported).with("reason", "camera")
     } else {
         from_plugin(e)
     }
@@ -63,7 +63,7 @@ pub fn scanner_open(app: &AppHandle) -> AppResult<()> {
 
 #[cfg(not(target_os = "android"))]
 pub fn scanner_open(_app: &AppHandle) -> AppResult<()> {
-    Err(AppError::new(ErrorCode::Unsupported).with("motivo", "camara"))
+    Err(AppError::new(ErrorCode::Unsupported).with("reason", "camera"))
 }
 
 #[cfg(target_os = "android")]
@@ -201,12 +201,12 @@ fn system_multicast(_app: &AppHandle, _enabled: bool) -> AppResult<()> {
 
 /// Opens the Android installer with this APK (already downloaded to the cache). If the "install
 /// unknown apps" permission is missing, it opens its setting and returns `Unsupported` with
-/// `motivo: instalar_permiso` (the person comes back and tries again).
+/// `reason: install_permission` (the person comes back and tries again).
 #[cfg(target_os = "android")]
 pub fn install_apk(app: &AppHandle, path: &Path) -> AppResult<()> {
     match plugin(app).install_apk(path).map_err(from_plugin)? {
         true => Ok(()),
-        false => Err(AppError::new(ErrorCode::Unsupported).with("motivo", "instalar_permiso")),
+        false => Err(AppError::new(ErrorCode::Unsupported).with("reason", "install_permission")),
     }
 }
 
@@ -305,7 +305,7 @@ impl crate::net::identity::Vault for AndroidVault {
             .vault_seal(&b.encode(plaintext))
             .map_err(from_plugin)?;
         b.decode(s)
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
     }
 
     fn open(&self, sealed: &[u8]) -> AppResult<Vec<u8>> {
@@ -315,7 +315,7 @@ impl crate::net::identity::Vault for AndroidVault {
             .vault_open(&b.encode(sealed))
             .map_err(from_plugin)?;
         b.decode(s)
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
     }
 }
 

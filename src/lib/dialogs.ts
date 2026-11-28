@@ -119,7 +119,7 @@ export async function saveForExport(
  * Android (`FolderPickerNotImplemented`): there a ZIP is exported with `saveForExport`.
  */
 export async function chooseExportFolder(): Promise<string | null> {
-	if (await isMobile()) throw { code: "Unsupported", params: { detalle: "carpeta" } };
+	if (await isMobile()) throw { code: "Unsupported", params: { detail: "folder" } };
 	const r = await open({
 		directory: true,
 		multiple: false,

@@ -16,7 +16,7 @@ use crate::store::friends::{self as almacen, Message};
 use crate::store::settings;
 
 fn disabled() -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", "amigos_apagado")
+    AppError::new(ErrorCode::InvalidInput).with("reason", "friends_off")
 }
 
 fn require_enabled(st: &AppState) -> AppResult<()> {
@@ -109,7 +109,7 @@ pub async fn friends_request(app: AppHandle, code: String) -> AppResult<String> 
     require_enabled(&st)?;
     // The bare code or the whole link works (pasted or read from a QR).
     let Some(code) = crate::deep_link::pasted_friend_code(&code) else {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "codigo"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "code"));
     };
     let r = st
         .friends
@@ -182,7 +182,7 @@ pub async fn friends_report(
     let st = app.state::<AppState>();
     require_enabled(&st)?;
     if !["spam", "abuse", "impersonation", "cheating", "other"].contains(&reason.as_str()) {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "motivo"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "reason"));
     }
     let note = note
         .map(|n| n.chars().take(2000).collect::<String>())
@@ -237,7 +237,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
     encryption::close(&me, &to, &card)?;
     let mut client_id = [0u8; 16];
     getrandom::fill(&mut client_id)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let client_id = crate::friends::signature::hex(&client_id);
     let id = almacen::save_mine(&st.db, key, &card, &client_id, now_ms())?;
     let error = sync_now::send_stored(&st, &me, &friend, &card, &client_id)
@@ -245,7 +245,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
         .err();
     let message = almacen::mine(&st.db, id)?
         .map(|(m, _)| m)
-        .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detalle", "mensaje perdido"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::Internal).with("detail", "mensaje perdido"))?;
     Ok(SendResult { message, error })
 }
 
@@ -253,7 +253,7 @@ async fn send_message(app: &AppHandle, key: &str, content: Content) -> AppResult
 pub async fn friends_send(app: AppHandle, key: String, text: String) -> AppResult<SendResult> {
     let text = text.trim().to_string();
     if text.is_empty() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "vacio"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "empty"));
     }
     send_message(&app, &key, Content::Text { text }).await
 }
@@ -405,5 +405,5 @@ pub fn friends_privacy(app: AppHandle) -> AppResult<()> {
     let url = format!("{}/privacy", crate::friends::client::base());
     app.opener()
         .open_url(url, None::<&str>)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }

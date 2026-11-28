@@ -95,8 +95,8 @@ pub enum ToSender {
         #[serde(alias = "apodo")]
         nickname: String,
     },
-    /// Not accepted (`motivo`: `version`, `codigo`, `no_admite`, `ocupado`,
-    /// `rechazado`, `caducado`).
+    /// Not accepted (`reason`: `version`, `code`, `not_admitted`, `busy`,
+    /// `declined`, `expired`).
     #[serde(alias = "rechazo")]
     Rejection {
         #[serde(alias = "motivo")]
@@ -148,19 +148,19 @@ pub fn validate_offer(decks: &[OfferedDeck]) -> Result<(), &'static str> {
     }
     for d in decks {
         if !sane_text(&d.name, MAX_NAME) {
-            return Err("nombre");
+            return Err("name");
         }
         if d.cards > 100_000 {
-            return Err("cartas");
+            return Err("cards");
         }
         if d.lineage
             .as_deref()
             .is_some_and(|l| l.is_empty() || l.len() > 64 || !l.chars().all(is_id_char))
         {
-            return Err("linaje");
+            return Err("lineage");
         }
         if d.cover.as_deref().is_some_and(|p| p.len() > MAX_COVER) {
-            return Err("portada");
+            return Err("cover");
         }
     }
     Ok(())
@@ -367,11 +367,11 @@ mod tests {
         assert_eq!(validate_offer(&[]), Err("decks"));
         let many: Vec<_> = (0..=MAX_DECKS).map(|i| deck(&i.to_string())).collect();
         assert_eq!(validate_offer(&many), Err("decks"));
-        assert_eq!(validate_offer(&[deck("  ")]), Err("nombre"));
-        assert_eq!(validate_offer(&[deck("a\nb")]), Err("nombre"));
+        assert_eq!(validate_offer(&[deck("  ")]), Err("name"));
+        assert_eq!(validate_offer(&[deck("a\nb")]), Err("name"));
         assert_eq!(
             validate_offer(&[deck(&"x".repeat(MAX_NAME + 1))]),
-            Err("nombre")
+            Err("name")
         );
         // The weight has no limit: whoever receives decides on seeing it.
         let mut d = deck("g");
@@ -379,10 +379,10 @@ mod tests {
         assert_eq!(validate_offer(&[d]), Ok(()));
         let mut d = deck("l");
         d.lineage = Some("x'; --".into());
-        assert_eq!(validate_offer(&[d]), Err("linaje"));
+        assert_eq!(validate_offer(&[d]), Err("lineage"));
         let mut d = deck("p");
         d.cover = Some("A".repeat(MAX_COVER + 1));
-        assert_eq!(validate_offer(&[d]), Err("portada"));
+        assert_eq!(validate_offer(&[d]), Err("cover"));
     }
 
     #[test]

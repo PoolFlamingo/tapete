@@ -265,7 +265,7 @@ pub enum FromHost {
         #[serde(alias = "vista")]
         view: SideboardView,
     },
-    /// To a player: the sideboard thing could not be done (`motivo`, the engine's).
+    /// To a player: the sideboard thing could not be done (`reason`, the engine's).
     #[serde(alias = "banquilloNo")]
     SideboardRefused {
         #[serde(alias = "motivo")]
@@ -555,7 +555,7 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
         return Err("deck");
     }
     if d.playmat.as_ref().is_some_and(|t| !valid_image(t)) {
-        return Err("tapete");
+        return Err("playmat");
     }
     for c in &d.cards {
         let o = &c.origin;
@@ -571,7 +571,7 @@ pub fn validate_deck(d: &TableDeck) -> Result<(), &'static str> {
             && info.roles.len() <= 30
             && info.colors.len() <= 6;
         if !ok {
-            return Err("carta");
+            return Err("card");
         }
     }
     Ok(())
@@ -673,7 +673,7 @@ mod tests {
             },
             FromHost::Rejection {
                 id: Some(8),
-                reason: "ritmo".into(),
+                reason: "too_fast".into(),
             },
             // With cards: their ids are keys of a map inside a tagged
             // enum (they arrive as text).
@@ -725,7 +725,7 @@ mod tests {
                 },
             },
             FromHost::SideboardRefused {
-                reason: "sin_terminar".into(),
+                reason: "unfinished".into(),
             },
             FromHost::Match {
                 current_match: Some(Match::new_card(3).unwrap()),
@@ -824,7 +824,7 @@ mod tests {
             },
             FromHost::Rejection {
                 id: Some(8),
-                reason: "ritmo".into(),
+                reason: "too_fast".into(),
             },
             FromHost::Closed,
             FromHost::Handover {
@@ -841,7 +841,7 @@ mod tests {
                 },
             },
             FromHost::SideboardRefused {
-                reason: "sin_terminar".into(),
+                reason: "unfinished".into(),
             },
             FromHost::Match {
                 current_match: Some(Match::new_card(3).unwrap()),
@@ -976,7 +976,7 @@ mod tests {
             face: 0,
             url: "https://malo.example/x.jpg".into(),
         }];
-        assert_eq!(validate_deck(&d), Err("carta"));
+        assert_eq!(validate_deck(&d), Err("card"));
         // A fingerprint that is not one.
         let mut d = deck(1);
         d.cards[0].origin.faces = vec![ImageRef::Custom {
@@ -984,7 +984,7 @@ mod tests {
             width: 1,
             height: 1,
         }];
-        assert_eq!(validate_deck(&d), Err("carta"));
+        assert_eq!(validate_deck(&d), Err("card"));
         assert_eq!(validate_deck(&deck(10)), Ok(()));
     }
 

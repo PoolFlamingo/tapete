@@ -46,7 +46,7 @@ pub(crate) struct Catalog {
 }
 
 pub(crate) fn catalog() -> AppResult<Catalog> {
-    serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::from_str(CATALOG).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 fn fingerprint(b: &[u8]) -> String {
@@ -79,12 +79,12 @@ async fn fetch(http: &reqwest::Client, url: &str, sha: &str) -> AppResult<Vec<u8
     while let Some(chunk) = r.chunk().await.map_err(crate::error::network_error)? {
         b.extend_from_slice(&chunk);
         if b.len() > CAP {
-            return Err(AppError::new(ErrorCode::Network).with("motivo", "tamano"));
+            return Err(AppError::new(ErrorCode::Network).with("reason", "size"));
         }
     }
     // What arrives has to be exactly what is expected.
     if fingerprint(&b) != sha {
-        return Err(AppError::new(ErrorCode::Network).with("motivo", "huella"));
+        return Err(AppError::new(ErrorCode::Network).with("reason", "fingerprint"));
     }
     Ok(b)
 }

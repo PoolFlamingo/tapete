@@ -64,7 +64,7 @@ impl Db {
     pub fn conn(&self) -> AppResult<MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "candado de la base"))
+            .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "candado de la base"))
     }
 }
 
@@ -102,14 +102,14 @@ fn copy_before_renaming(conn: &Connection, path: &Path) -> AppResult<()> {
         _ => {}
     }
     let target = part.to_str().ok_or_else(|| {
-        AppError::new(ErrorCode::Io).with("detalle", "the data folder path is not UTF-8")
+        AppError::new(ErrorCode::Io).with("detail", "the data folder path is not UTF-8")
     })?;
     // A consistent copy, including what is still in the WAL.
     conn.execute("VACUUM INTO ?1", [target])?;
     let check: String =
         Connection::open(&part)?.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
     if check != "ok" {
-        return Err(AppError::new(ErrorCode::Io).with("detalle", "the database copy is damaged"));
+        return Err(AppError::new(ErrorCode::Io).with("detail", "the database copy is damaged"));
     }
     std::fs::OpenOptions::new()
         .write(true)

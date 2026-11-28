@@ -88,7 +88,7 @@ pub fn save(state: &AppState, deck: Option<&str>, t: Option<&Playmat>) -> AppRes
                 (owner(deck), &t.blob),
             )?;
             let j = serde_json::to_string(t)
-                .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+                .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
             // The connection is released before `settings::set`, which requests it again.
             drop(c);
             settings::set(&state.db, &key(deck), &j)
@@ -127,7 +127,7 @@ pub async fn import_file<A: CardApi>(
             let url = card
                 .face_uris(0)
                 .and_then(|u| u.art_crop.clone())
-                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_arte"))?;
+                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_art"))?;
             let bytes = api.download(&url).await?;
             Ok(state
                 .blobs

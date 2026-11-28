@@ -406,7 +406,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     )
     .await
     .unwrap_err();
-    assert_eq!(e.params["motivo"], "codigo_de_partida");
+    assert_eq!(e.params["reason"], "game_code");
 
     // A wrong secret: rejected, and "Receive" goes on waiting.
     let bad = crate::net::code::Code {
@@ -425,7 +425,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     .await
     .unwrap();
     let s = sender_phase(&a, SenderPhase::Error).await;
-    assert_eq!(s.error.unwrap().params["motivo"], "codigo");
+    assert_eq!(s.error.unwrap().params["reason"], "code");
     assert_eq!(receive::state(&b).unwrap().phase, ReceiverPhase::Waiting);
     send::forget(&a);
 
@@ -457,7 +457,7 @@ async fn used_or_bad_codes_do_not_get_in() {
     .await
     .unwrap();
     let s = sender_phase(&a, SenderPhase::Error).await;
-    assert_eq!(s.error.unwrap().params["motivo"], "no_espera");
+    assert_eq!(s.error.unwrap().params["reason"], "not_waiting");
 }
 
 #[tokio::test]
@@ -593,7 +593,7 @@ async fn existing_deck_asks_and_replace_keeps_local_data() {
     // Without saying what to do, it is not valid.
     assert!(receive::respond(&b, vec![decision(0, Choice::WithProxies, None)]).is_ok());
     let s = receiver_phase(&b, ReceiverPhase::Error).await;
-    assert_eq!(s.error.unwrap().params["motivo"], "falta_resolucion");
+    assert_eq!(s.error.unwrap().params["reason"], "missing_resolution");
     sender_phase(&a, SenderPhase::Cancelled).await;
     send::forget(&a);
     assert_eq!(decks::open(&b.st.db, &id_b).unwrap().cards.len(), 3);
@@ -784,7 +784,7 @@ mod cheater {
         // A frame larger than the limit is not even read.
         tx.write_all(&(70_000u32).to_be_bytes()).await.unwrap();
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
-        assert_eq!(s.error.unwrap().params["motivo"], "protocolo");
+        assert_eq!(s.error.unwrap().params["reason"], "protocol");
         drop(conn);
     }
 
@@ -823,7 +823,7 @@ mod cheater {
         .await
         .unwrap();
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
-        assert_eq!(s.error.unwrap().params["motivo"], "sin_espacio");
+        assert_eq!(s.error.unwrap().params["reason"], "no_space");
         assert!(decks::list(&b.st.db).unwrap().is_empty());
         // The sender learns why, not a "cancelled".
         let reason = tokio::time::timeout(Duration::from_secs(5), conn.closed())
@@ -835,7 +835,7 @@ mod cheater {
             }
             other => panic!("expected an application close: {other:?}"),
         }
-        assert_eq!(super::super::cut_reason(&conn), Some("otro_sin_espacio"));
+        assert_eq!(super::super::cut_reason(&conn), Some("no_space_there"));
     }
 
     /// An offer claiming to weigh more than the disk is cut before asking.
@@ -863,7 +863,7 @@ mod cheater {
         receiver_phase(&b, ReceiverPhase::Offer).await;
         receive::respond(&b, vec![decision(0, Choice::WithProxies, None)]).unwrap();
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
-        assert_eq!(s.error.unwrap().params["motivo"], "sin_espacio");
+        assert_eq!(s.error.unwrap().params["reason"], "no_space");
     }
 
     #[tokio::test]
@@ -902,7 +902,7 @@ mod cheater {
         .unwrap();
         tx.write_all(b"hola!").await.unwrap();
         let s = receiver_phase(&b, ReceiverPhase::Error).await;
-        assert_eq!(s.error.unwrap().params["motivo"], "huella");
+        assert_eq!(s.error.unwrap().params["reason"], "fingerprint");
         assert!(decks::list(&b.st.db).unwrap().is_empty());
     }
 }
@@ -1096,7 +1096,7 @@ async fn without_announcement_pass_nobody_is_asked() {
         .await
         .unwrap();
         let s = sender_phase(&a, SenderPhase::Error).await;
-        assert_eq!(s.error.unwrap().params["motivo"], "no_admite");
+        assert_eq!(s.error.unwrap().params["reason"], "not_admitted");
         assert_eq!(receive::state(&b).unwrap().phase, ReceiverPhase::Waiting);
         assert!(!b
             .receiver
@@ -1203,7 +1203,7 @@ async fn six_digit_code_accepts_a_local_peer() {
     receiver_phase(&b, ReceiverPhase::PendingRequest).await;
     super::answer_request(&b, false);
     let s = sender_phase(&a, SenderPhase::Error).await;
-    assert_eq!(s.error.unwrap().params["motivo"], "rechazado");
+    assert_eq!(s.error.unwrap().params["reason"], "declined");
     receiver_phase(&b, ReceiverPhase::Waiting).await;
 }
 

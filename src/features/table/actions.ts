@@ -56,7 +56,7 @@ export async function perform(action: Action): Promise<boolean> {
 
 /** Whether an error is the rejection for touching someone else's things. */
 function isNotPermitted(e: unknown): boolean {
-	return isAppError(e) && e.code === "Rejected" && e.params.motivo === "NotPermitted";
+	return isAppError(e) && e.code === "Rejected" && e.params.reason === "NotPermitted";
 }
 
 export const positions = {

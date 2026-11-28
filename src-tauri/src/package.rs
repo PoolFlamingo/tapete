@@ -156,13 +156,13 @@ struct PackageTag {
 }
 
 fn invalid(reason: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+    AppError::new(ErrorCode::InvalidInput).with("reason", reason)
 }
 
 fn from_zip(e: zip::result::ZipError) -> AppError {
     match e {
         zip::result::ZipError::Io(e) => e.into(),
-        other => invalid("zip").with("detalle", other),
+        other => invalid("zip").with("detail", other),
     }
 }
 
@@ -410,7 +410,7 @@ fn write<W: Write + Seek>(
         collections: cols,
         library: Some(library),
     };
-    let internal = |e: serde_json::Error| AppError::new(ErrorCode::Internal).with("detalle", e);
+    let internal = |e: serde_json::Error| AppError::new(ErrorCode::Internal).with("detail", e);
     let json = if changes.is_empty() {
         serde_json::to_vec_pretty(&manifest).map_err(internal)?
     } else {
@@ -529,12 +529,12 @@ fn read_entry<R: Read + Seek>(zip: &mut ZipArchive<R>, i: usize, cap: u64) -> Ap
     let mut f = zip.by_index(i).map_err(from_zip)?;
     let claimed_size = f.size();
     if claimed_size > cap {
-        return Err(invalid("tamano"));
+        return Err(invalid("size"));
     }
     let mut v = Vec::with_capacity(claimed_size as usize);
     (&mut f).take(claimed_size + 1).read_to_end(&mut v)?;
     if v.len() as u64 > claimed_size {
-        return Err(invalid("tamano"));
+        return Err(invalid("size"));
     }
     Ok(v)
 }
@@ -577,7 +577,7 @@ fn valid_lineage(l: &str) -> bool {
 /// Checks the outside manifest before doing anything with it.
 fn validate_manifest(m: &Manifest) -> AppResult<()> {
     if m.format != FORMAT {
-        return Err(invalid("formato"));
+        return Err(invalid("format"));
     }
     if m.version > VERSION {
         return Err(AppError::new(ErrorCode::Unsupported).with("version", m.version));
@@ -594,7 +594,7 @@ fn validate_manifest(m: &Manifest) -> AppResult<()> {
     if is_valid {
         Ok(())
     } else {
-        Err(invalid("manifiesto"))
+        Err(invalid("manifest"))
     }
 }
 
@@ -620,21 +620,21 @@ fn read_package<R: Read + Seek>(zip: &mut ZipArchive<R>) -> AppResult<ParsedPack
         let name = f
             .enclosed_name()
             .and_then(|p| p.to_str().map(|s| s.replace('\\', "/")))
-            .ok_or_else(|| invalid("ruta"))?;
+            .ok_or_else(|| invalid("path"))?;
         if name == "manifest.json" {
             manifest_index = Some(i);
         } else if let Some(rest) = name.strip_prefix("blobs/") {
             let hash = rest.split('.').next().unwrap_or_default();
             if !is_fingerprint(hash) || rest.contains('/') {
-                return Err(invalid("ruta"));
+                return Err(invalid("path"));
             }
             images.insert(hash.to_string(), i);
         }
         // Any other entry is ignored.
     }
-    let i = manifest_index.ok_or_else(|| invalid("manifiesto"))?;
+    let i = manifest_index.ok_or_else(|| invalid("manifest"))?;
     let bytes = read_entry(zip, i, MAX_MANIFEST)?;
-    let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifiesto"))?;
+    let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifest"))?;
     validate_manifest(&m)?;
     Ok(ParsedPackage {
         manifest: m,
@@ -686,7 +686,7 @@ pub fn import_with<R: Read + Seek>(
         .iter()
         .find(|h| !images.contains_key(h.as_str()) && !already_present(h))
     {
-        return Err(invalid("falta_imagen").with("blob", missing));
+        return Err(invalid("missing_image").with("blob", missing));
     }
     // Only those that are not there yet, and if they fit. What each entry claims to measure is
     // trustworthy: reading does not go past it (`read_entry`).
@@ -699,7 +699,7 @@ pub fn import_with<R: Read + Seek>(
         }
     }
     if !blobs.fits(total) {
-        return Err(invalid("sin_espacio"));
+        return Err(invalid("no_space"));
     }
     for (h, i) in new_ones {
         let bytes = read_entry(&mut zip, i, MAX_ENTRY)?;
@@ -708,7 +708,7 @@ pub fn import_with<R: Read + Seek>(
             .map(|b| format!("{b:02x}"))
             .collect();
         if actual != *h {
-            return Err(invalid("huella").with("blob", h));
+            return Err(invalid("fingerprint").with("blob", h));
         }
         blobs.put_bytes(db, &bytes, deck_image_origin(&deck, h))?;
     }
@@ -894,9 +894,9 @@ pub fn read_summary<R: Read + Seek>(r: R) -> AppResult<PackageSummary> {
     let mut zip = ZipArchive::new(r).map_err(from_zip)?;
     let idx = zip
         .index_for_name("manifest.json")
-        .ok_or_else(|| invalid("manifiesto"))?;
+        .ok_or_else(|| invalid("manifest"))?;
     let bytes = read_entry(&mut zip, idx, MAX_MANIFEST)?;
-    let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifiesto"))?;
+    let m: Manifest = serde_json::from_slice(&bytes).map_err(|_| invalid("manifest"))?;
     validate_manifest(&m)?;
     let b = m.library.unwrap_or_default();
     // The cover: the chosen one or the first card with an image.
@@ -1208,7 +1208,7 @@ mod tests {
             let p = rewrite_manifest(&path, remap);
             let (_d2, db2, s2) = environment();
             let e = import(std::io::Cursor::new(p), &s2, &db2).unwrap_err();
-            assert_eq!(e.params["motivo"], "manifiesto");
+            assert_eq!(e.params["reason"], "manifest");
         }
         // A name with line breaks gets in clean.
         let p = rewrite_manifest(&path, |v| v["deck"]["name"] = " a\nb\u{1b} ".into());
@@ -1297,7 +1297,7 @@ mod tests {
         }
         let (_d2, db2, s2) = environment();
         let e = import(std::fs::File::open(&huge).unwrap(), &s2, &db2).unwrap_err();
-        assert_eq!(e.params["motivo"], "tamano");
+        assert_eq!(e.params["reason"], "size");
     }
 
     #[test]

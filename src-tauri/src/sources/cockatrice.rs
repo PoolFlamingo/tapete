@@ -74,8 +74,8 @@ impl CockatriceCatalog {
     pub fn read(xml: &str) -> AppResult<CockatriceCatalog> {
         let doc = roxmltree::Document::parse(xml).map_err(|e| {
             AppError::new(ErrorCode::InvalidInput)
-                .with("motivo", "cockatrice")
-                .with("detalle", e)
+                .with("reason", "cockatrice")
+                .with("detail", e)
         })?;
         let child = |n: roxmltree::Node, name: &str| -> String {
             n.children()
@@ -227,7 +227,7 @@ pub async fn catalog(
         (_, old) => match external.download(URL, MAX_CATALOG).await {
             Ok(b) => {
                 let x = String::from_utf8(b).map_err(|_| {
-                    AppError::new(ErrorCode::InvalidInput).with("motivo", "cockatrice")
+                    AppError::new(ErrorCode::InvalidInput).with("reason", "cockatrice")
                 })?;
                 // It is only saved if it can be understood.
                 CockatriceCatalog::read(&x)?;

@@ -4,7 +4,7 @@
 //! `Hola`: without it nobody is admitted. It is text: `PB1-` + base64url of the JSON.
 //!
 //! The one for **transferring decks** (`transfer/`) has the same format with another prefix,
-//! `PBD1-`: pasting one in place of the other gives a clear error (`motivo`
+//! `PBD1-`: pasting one in place of the other gives a clear error (`reason`
 //! `codigo_de_deck` or `codigo_de_partida`) and not a strange connection.
 
 use base64::Engine;
@@ -39,7 +39,7 @@ pub fn relay_only(t: &str) -> AppResult<String> {
         .addrs
         .retain(|a| matches!(a, iroh::TransportAddr::Relay(_)));
     if c.addr.addrs.is_empty() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "sin_rele"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "no_relay"));
     }
     c.to_text()
 }
@@ -47,7 +47,7 @@ pub fn relay_only(t: &str) -> AppResult<String> {
 pub fn new_secret() -> AppResult<String> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?;
     Ok(b.iter().map(|x| format!("{x:02x}")).collect())
 }
 
@@ -72,7 +72,7 @@ impl Code {
 
     fn to_text_with(&self, prefix: &str) -> AppResult<String> {
         let j = serde_json::to_vec(self)
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
         Ok(format!(
             "{prefix}{}",
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(j)
@@ -81,17 +81,17 @@ impl Code {
 
     /// A game code (`PB1-…`). A deck transfer one gives `codigo_de_deck`.
     pub fn from_text(t: &str) -> AppResult<Code> {
-        Self::from_text_with(t, PREFIX, DECK_PREFIX, "codigo_de_deck")
+        Self::from_text_with(t, PREFIX, DECK_PREFIX, "deck_code")
     }
 
     /// A deck transfer code (`PBD1-…`). A game one gives
     /// `codigo_de_partida`.
     pub fn from_deck_text(t: &str) -> AppResult<Code> {
-        Self::from_text_with(t, DECK_PREFIX, PREFIX, "codigo_de_partida")
+        Self::from_text_with(t, DECK_PREFIX, PREFIX, "game_code")
     }
 
     fn from_text_with(t: &str, prefix: &str, other: &str, other_reason: &str) -> AppResult<Code> {
-        let bad = || AppError::new(ErrorCode::InvalidInput).with("motivo", "codigo");
+        let bad = || AppError::new(ErrorCode::InvalidInput).with("reason", "code");
         let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
         if t.len() > MAX {
             return Err(bad());
@@ -99,7 +99,7 @@ impl Code {
         let body = match t.strip_prefix(prefix) {
             Some(c) => c,
             None if t.starts_with(other) => {
-                return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", other_reason))
+                return Err(AppError::new(ErrorCode::InvalidInput).with("reason", other_reason))
             }
             None => return Err(bad()),
         };
@@ -142,7 +142,7 @@ mod tests {
             secret: "ab".repeat(16),
         };
         let e = relay_only(&without.to_text().unwrap()).unwrap_err();
-        assert_eq!(e.params.get("motivo").map(String::as_str), Some("sin_rele"));
+        assert_eq!(e.params.get("reason").map(String::as_str), Some("no_relay"));
     }
 
     #[test]
@@ -191,17 +191,17 @@ mod tests {
         assert_eq!(Code::from_deck_text(&deck).unwrap(), c);
         // Each one in its place.
         let e = Code::from_text(&deck).unwrap_err();
-        assert_eq!(e.params["motivo"], "codigo_de_deck");
+        assert_eq!(e.params["reason"], "deck_code");
         let e = Code::from_deck_text(&game).unwrap_err();
-        assert_eq!(e.params["motivo"], "codigo_de_partida");
+        assert_eq!(e.params["reason"], "game_code");
         // And what is neither, the usual error.
         assert_eq!(
-            Code::from_deck_text("PB2-abc").unwrap_err().params["motivo"],
-            "codigo"
+            Code::from_deck_text("PB2-abc").unwrap_err().params["reason"],
+            "code"
         );
         assert_eq!(
-            Code::from_text("PBD2-abc").unwrap_err().params["motivo"],
-            "codigo"
+            Code::from_text("PBD2-abc").unwrap_err().params["reason"],
+            "code"
         );
     }
 }

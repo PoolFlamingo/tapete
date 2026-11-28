@@ -18,8 +18,8 @@ impl From<ImagingError> for AppError {
     fn from(e: ImagingError) -> Self {
         match e {
             ImagingError::Unsupported => AppError::new(ErrorCode::Unsupported),
-            ImagingError::TooLarge => AppError::new(ErrorCode::Image).with("motivo", "too_large"),
-            other => AppError::new(ErrorCode::Image).with("detalle", other),
+            ImagingError::TooLarge => AppError::new(ErrorCode::Image).with("reason", "too_large"),
+            other => AppError::new(ErrorCode::Image).with("detail", other),
         }
     }
 }
@@ -229,12 +229,12 @@ mod tests {
         let e = AppError::from(ImagingError::TooLarge);
         assert_eq!(e.code, ErrorCode::Image);
         assert_eq!(
-            e.params.get("motivo").map(String::as_str),
+            e.params.get("reason").map(String::as_str),
             Some("too_large")
         );
         let e = AppError::from(ImagingError::Corrupt("x".into()));
         assert_eq!(e.code, ErrorCode::Image);
-        assert!(e.params.contains_key("detalle"));
+        assert!(e.params.contains_key("detail"));
     }
 
     // ── Specs ──

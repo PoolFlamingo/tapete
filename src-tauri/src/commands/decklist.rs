@@ -45,7 +45,7 @@ pub fn deck_list_save(
         .and_then(|e| e.to_str())
         .is_some_and(|e| e.eq_ignore_ascii_case("txt"));
     if !p.is_absolute() || !is_txt {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("detalle", path));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("detail", path));
     }
     write_atomic(&p, decklist::export_list(&deck, format).as_bytes())
 }

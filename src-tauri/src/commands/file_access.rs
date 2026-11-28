@@ -25,5 +25,5 @@ pub async fn file_share(app: AppHandle, path: String) -> AppResult<()> {
         crate::android::share(&app, &file_path, kind)
     })
     .await
-    .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+    .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }

@@ -34,7 +34,7 @@ pub(crate) struct ImageList {
 
 pub(crate) fn list() -> AppResult<ImageList> {
     serde_json::from_str(ORIGINAL_IMAGES)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 /// The state of the original frames.
@@ -207,7 +207,7 @@ pub async fn download(
         let b = r.bytes().await.map_err(crate::error::network_error)?;
         // What arrives has to be exactly what is expected.
         if fingerprint(&b) != sha {
-            return Err(AppError::new(ErrorCode::Network).with("fichero", path));
+            return Err(AppError::new(ErrorCode::Network).with("file", path));
         }
         write_atomic(&dir.join(&path), &b)?;
         completed += 1;

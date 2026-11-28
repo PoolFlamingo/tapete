@@ -134,56 +134,56 @@ export function isSenderBusy(e: SenderState | null): boolean {
 	return !!e && !(["finished", "cancelled", "error"] as SenderState["phase"][]).includes(e.phase);
 }
 
-/** The texts for what can go wrong. The Rust data only carries the `motivo`. */
+/** The texts for what can go wrong. The Rust data only carries the `reason`. */
 const REASONS: Record<string, string> = {
-	codigo_de_partida: markForTranslation(
+	game_code: markForTranslation(
 		"That is the code of a game (it starts with PB1-). Here you need the one from “Receive a deck” (it starts with PBD1-).",
 	),
-	codigo_de_deck: markForTranslation(
+	deck_code: markForTranslation(
 		"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
 	),
-	codigo: markForTranslation("That code isn't valid: copy all of it; it starts with PBD1-."),
-	caducado: markForTranslation("The code has expired: ask for a new one on the receiving device."),
-	rechazado: markForTranslation("The other device didn't accept the transfer."),
-	ocupado: markForTranslation("The other device is already receiving from someone: wait a moment."),
+	code: markForTranslation("That code isn't valid: copy all of it; it starts with PBD1-."),
+	expired: markForTranslation("The code has expired: ask for a new one on the receiving device."),
+	declined: markForTranslation("The other device didn't accept the transfer."),
+	busy: markForTranslation("The other device is already receiving from someone: wait a moment."),
 	version: markForTranslation(
 		"The two devices have different versions of the app: update them both.",
 	),
-	no_admite: markForTranslation(
+	not_admitted: markForTranslation(
 		'That device didn\'t let the connection in. Close and reopen "Receive" on it, or use its code.',
 	),
-	no_espera: markForTranslation(
+	not_waiting: markForTranslation(
 		"The other device isn't waiting for a deck. Open “Receive” on it and use the new code.",
 	),
-	no_esta: markForTranslation("That device is no longer nearby: check the list again."),
-	uno_mismo: markForTranslation("That code belongs to this same device."),
-	conexion: markForTranslation(
+	gone: markForTranslation("That device is no longer nearby: check the list again."),
+	yourself: markForTranslation("That code belongs to this same device."),
+	connection: markForTranslation(
 		'Couldn\'t reach the other device. Check that you both have internet and that it still has the app open on "Receive".',
 	),
-	cortado: markForTranslation(
+	cut: markForTranslation(
 		"The connection dropped. Anything that had fully arrived has been saved: try again with better coverage.",
 	),
-	sin_espacio: markForTranslation(
+	no_space: markForTranslation(
 		"There isn't enough free space on this device. Free up some space or choose only the original cards.",
 	),
-	otro_sin_espacio: markForTranslation(
+	no_space_there: markForTranslation(
 		"The other device doesn't have enough free space. It can free up some space or receive only the original cards.",
 	),
-	tiempo: markForTranslation("The other device took too long to respond."),
-	protocolo: markForTranslation("The other device sent something this app doesn't understand."),
+	timeout: markForTranslation("The other device took too long to respond."),
+	protocol: markForTranslation("The other device sent something this app doesn't understand."),
 	mdns: markForTranslation("This device can't look for others on the local network."),
-	huella: markForTranslation("The deck arrived damaged and wasn't saved. Try again."),
-	paquete: markForTranslation("The other device sent something this app doesn't understand."),
-	oferta: markForTranslation("The other device sent something this app doesn't understand."),
-	oferta_grande: markForTranslation("That's too many decks to send at once: send fewer."),
-	falta_resolucion: markForTranslation("Choose what to do with the decks you already have."),
-	sin_oferta: markForTranslation("There's nothing left to choose."),
-	enviando: markForTranslation("A transfer is already in progress."),
+	fingerprint: markForTranslation("The deck arrived damaged and wasn't saved. Try again."),
+	package: markForTranslation("The other device sent something this app doesn't understand."),
+	offer: markForTranslation("The other device sent something this app doesn't understand."),
+	offer_too_big: markForTranslation("That's too many decks to send at once: send fewer."),
+	missing_resolution: markForTranslation("Choose what to do with the decks you already have."),
+	no_offer: markForTranslation("There's nothing left to choose."),
+	sending: markForTranslation("A transfer is already in progress."),
 	decks: markForTranslation("Choose between 1 and 32 decks."),
 };
 
 /**
- * A deck transfer error in one sentence: the text of its `motivo` if it is here and, otherwise, the
+ * A deck transfer error in one sentence: the text of its `reason` if it is here and, otherwise, the
  * general one for its code (`mensaje`, that of `useLang`).
  */
 export function errorText(
@@ -191,7 +191,7 @@ export function errorText(
 	t: (es: string, vars?: Record<string, string | number>) => string,
 	message: (e: unknown) => string,
 ): string {
-	const reason = (e as AppError | undefined)?.params?.motivo;
+	const reason = (e as AppError | undefined)?.params?.reason;
 	const text = reason ? REASONS[reason] : undefined;
 	return text ? t(text) : message(e);
 }

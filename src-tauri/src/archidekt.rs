@@ -86,7 +86,7 @@ pub struct ImportedDeck {
 /// out; what Archidekt marks as outside the deck (maybeboard) never gets in.
 pub fn from_json(json: &str, with_sideboard: bool) -> AppResult<ImportedDeck> {
     let m: Deck = serde_json::from_str(json)
-        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::InvalidInput).with("detail", e))?;
     let included: HashMap<&str, bool> = m
         .categories
         .iter()

@@ -82,9 +82,9 @@ pub fn apply_at_startup(app: &AppHandle, st: &AppState) {
 pub fn apply(app: &AppHandle, st: &AppState, hex: &IconColorsHex) -> AppResult<()> {
     let c = hex
         .colors()
-        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "color"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "color"))?;
     let json = serde_json::to_string(hex)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     if settings::get(&st.db, KEY)?.as_deref() != Some(json.as_str()) {
         settings::set(&st.db, KEY, &json)?;
     }

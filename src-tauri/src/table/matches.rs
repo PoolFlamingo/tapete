@@ -71,7 +71,7 @@ pub struct MatchView {
 }
 
 fn rejection(reason: &str) -> AppError {
-    AppError::new(ErrorCode::Rejected).with("motivo", reason)
+    AppError::new(ErrorCode::Rejected).with("reason", reason)
 }
 
 impl Session {
@@ -134,16 +134,16 @@ impl Session {
         // A host that inherited the game does not have the others' decks
         // (each one keeps their own): it cannot open the next one.
         if self.decks.len() != self.game().players.len() {
-            return Err(rejection("sin_mazos"));
+            return Err(rejection("no_decks"));
         }
         self.current_winners()
-            .ok_or_else(|| rejection("sin_terminar"))
+            .ok_or_else(|| rejection("unfinished"))
     }
 
     /// Over the network, whoever plays from this screen only touches their own deck.
     fn require_mine(&self, player: PlayerId) -> AppResult<()> {
         if self.net.is_some() && player != self.me {
-            return Err(rejection("ajeno"));
+            return Err(rejection("not_yours"));
         }
         Ok(())
     }
@@ -161,7 +161,7 @@ impl Session {
         let deck = self
             .decks
             .get(usize::from(player.0))
-            .ok_or_else(|| rejection("no_existe"))?;
+            .ok_or_else(|| rejection("missing"))?;
         let from = |s: TableSection| {
             let mut v: Vec<SideboardCard> = deck
                 .cards
@@ -204,8 +204,8 @@ impl Session {
         let deck = self
             .decks
             .get_mut(usize::from(player.0))
-            .ok_or_else(|| rejection("no_existe"))?;
-        swap(deck, &leaves, &enters).map_err(|e| rejection("cambio").with("detalle", e.to_string()))
+            .ok_or_else(|| rejection("missing"))?;
+        swap(deck, &leaves, &enters).map_err(|e| rejection("swap").with("detail", e.to_string()))
     }
 
     /// Closes the current game, adds its result to the score and opens the
@@ -304,17 +304,17 @@ mod tests {
     fn unfinished_game_blocks_sideboard_and_next() {
         let mut s = two_player_match();
         assert_eq!(
-            s.sideboard(PlayerId(0)).unwrap_err().params["motivo"],
-            "sin_terminar"
+            s.sideboard(PlayerId(0)).unwrap_err().params["reason"],
+            "unfinished"
         );
-        assert_eq!(s.next_game().unwrap_err().params["motivo"], "sin_terminar");
+        assert_eq!(s.next_game().unwrap_err().params["reason"], "unfinished");
     }
 
     #[test]
     fn a_single_game_has_no_match() {
         let mut s = Session::create(config(), vec![test_deck()]).unwrap();
         assert!(s.match_view().state.is_none());
-        assert_eq!(s.next_game().unwrap_err().params["motivo"], "sin_encuentro");
+        assert_eq!(s.next_game().unwrap_err().params["reason"], "sin_encuentro");
     }
 
     #[test]
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(end.winners, vec![PlayerId(0)]);
         // And there is no other one.
         assert_eq!(
-            s.next_game().unwrap_err().params["motivo"],
+            s.next_game().unwrap_err().params["reason"],
             "encuentro_terminado"
         );
     }
@@ -408,7 +408,7 @@ mod tests {
                 vec![before.deck[1].id.clone()],
             )
             .unwrap_err();
-        assert_eq!(e.params["motivo"], "cambio");
+        assert_eq!(e.params["reason"], "swap");
         assert_eq!(s.sideboard(PlayerId(0)).unwrap(), before);
     }
 

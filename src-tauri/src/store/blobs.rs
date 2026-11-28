@@ -69,7 +69,7 @@ impl From<ProbeError> for AppError {
     fn from(e: ProbeError) -> Self {
         match e {
             ProbeError::Unsupported => AppError::new(ErrorCode::Unsupported),
-            ProbeError::Corrupt => AppError::new(ErrorCode::Image).with("motivo", "corrupt"),
+            ProbeError::Corrupt => AppError::new(ErrorCode::Image).with("reason", "corrupt"),
         }
     }
 }
@@ -194,7 +194,7 @@ impl BlobStore {
     pub fn put_bytes(&self, db: &Db, bytes: &[u8], origin: ImageOrigin) -> AppResult<FaceImage> {
         let info = probe(bytes)?;
         if info.width > MAX_SIDE || info.height > MAX_SIDE {
-            return Err(AppError::new(ErrorCode::Image).with("motivo", "too_large"));
+            return Err(AppError::new(ErrorCode::Image).with("reason", "too_large"));
         }
         let hash = hex(&Sha256::digest(bytes));
         let destination = self.path_of(&hash, info.kind.ext());
@@ -363,7 +363,7 @@ static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 pub fn write_atomic(destination: &Path, bytes: &[u8]) -> AppResult<()> {
     let dir = destination
         .parent()
-        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detalle", "ruta sin carpeta"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::Io).with("detail", "ruta sin carpeta"))?;
     std::fs::create_dir_all(dir)?;
     let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = destination.with_extension(format!(

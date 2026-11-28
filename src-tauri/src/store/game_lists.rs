@@ -9,7 +9,7 @@ use super::db::Db;
 use crate::error::{AppError, AppResult, ErrorCode};
 
 fn json(v: &[String]) -> AppResult<String> {
-    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 fn from_json(s: &str) -> Vec<String> {
@@ -57,7 +57,7 @@ pub fn save(db: &Db, deck_id: &str, list: &GameList) -> AppResult<GameList> {
         .take(60)
         .collect();
     if l.name.is_empty() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "lista_sin_nombre"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "unnamed_list"));
     }
     db.conn()?.execute(
         "INSERT INTO deck_game_lists (deck_id, id, name, commanders, cards, updated_at)

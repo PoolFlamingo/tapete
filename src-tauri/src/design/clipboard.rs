@@ -11,7 +11,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 
 #[cfg(not(mobile))]
 fn failure(e: impl ToString) -> AppError {
-    AppError::new(ErrorCode::Internal).with("detalle", e)
+    AppError::new(ErrorCode::Internal).with("detail", e)
 }
 
 /// The image in the clipboard, if any; `None` if there is none.

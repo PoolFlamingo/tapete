@@ -12,7 +12,7 @@ vi.mock("@/lib/ipc", () => ({
 		calls.push({ cmd, args });
 		if (cmd === failure) throw { code: "Network", params: {} };
 		if (cmd === "update_install" && busyWithGame)
-			throw { code: "Busy", params: { motivo: "partida" } };
+			throw { code: "Busy", params: { reason: "game_open" } };
 		switch (cmd) {
 			case "update_status":
 				return { supported: true, current: "2.3.0", systemInstalls: onAndroid };

@@ -94,7 +94,7 @@ pub fn allowed_url(text: &str) -> AppResult<Url> {
 
 fn not_allowed(url: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput)
-        .with("motivo", "host")
+        .with("reason", "host")
         .with("url", url)
 }
 
@@ -151,7 +151,7 @@ impl ExternalFetcher {
             return Err(if r.status() == reqwest::StatusCode::NOT_FOUND {
                 AppError::new(ErrorCode::NotFound)
                     .with("url", url.as_str())
-                    .with("estado", r.status().as_u16())
+                    .with("status", r.status().as_u16())
             } else {
                 crate::error::http_status_error(r.status()).with("url", url.as_str())
             });
@@ -222,7 +222,7 @@ impl ExternalFetcher {
 
 fn too_large(url: &str) -> AppError {
     AppError::new(ErrorCode::InvalidInput)
-        .with("motivo", "grande")
+        .with("reason", "too_big")
         .with("url", url)
 }
 
@@ -231,9 +231,9 @@ fn too_large(url: &str) -> AppError {
 /// PNG.
 pub fn sanitize_image(bytes: &[u8]) -> AppResult<Vec<u8>> {
     let measures = imagesize::blob_size(bytes)
-        .map_err(|_| AppError::new(ErrorCode::Image).with("motivo", "no_es_imagen"))?;
+        .map_err(|_| AppError::new(ErrorCode::Image).with("reason", "not_an_image"))?;
     if measures.width > MAX_SIDE || measures.height > MAX_SIDE {
-        return Err(AppError::new(ErrorCode::Image).with("motivo", "demasiado_grande"));
+        return Err(AppError::new(ErrorCode::Image).with("reason", "image_too_big"));
     }
     let img = decode::decode(bytes)?;
     let is_jpeg = bytes.starts_with(&[0xFF, 0xD8]);
@@ -254,9 +254,9 @@ pub fn sanitize_image(bytes: &[u8]) -> AppResult<Vec<u8>> {
 /// always as JPEG 85: it is reduced, if needed, to fit in `max_width` × `max_height`.
 pub fn sanitize_image_to(bytes: &[u8], max_width: u32, max_height: u32) -> AppResult<Vec<u8>> {
     let measures = imagesize::blob_size(bytes)
-        .map_err(|_| AppError::new(ErrorCode::Image).with("motivo", "no_es_imagen"))?;
+        .map_err(|_| AppError::new(ErrorCode::Image).with("reason", "not_an_image"))?;
     if measures.width > MAX_SIDE || measures.height > MAX_SIDE {
-        return Err(AppError::new(ErrorCode::Image).with("motivo", "demasiado_grande"));
+        return Err(AppError::new(ErrorCode::Image).with("reason", "image_too_big"));
     }
     let img = decode::decode(bytes)?;
     let (w, h) = (img.width().max(1), img.height().max(1));
@@ -364,11 +364,11 @@ pub async fn cockatrice_card(state: &AppState, id: &str) -> AppResult<DeckCard> 
     let catalog = cockatrice::catalog(&state.external, &state.paths.cache).await?;
     let f = catalog
         .by_id(id)
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("ficha", id))?
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("token", id))?
         .clone();
     let mut error = AppError::new(ErrorCode::NotFound)
-        .with("motivo", "sin_imagen")
-        .with("ficha", &f.name);
+        .with("reason", "no_image")
+        .with("token", &f.name);
     for (_, url) in &f.images {
         let cleaned = match state.external.download(url, MAX_IMAGE).await {
             Ok(b) => sanitize_image(&b),

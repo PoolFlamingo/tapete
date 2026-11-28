@@ -122,7 +122,7 @@ pub async fn full_card<A: CardApi>(db: &Db, api: &A, id: &str) -> AppResult<Scry
     let c = api
         .card(id)
         .await?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("carta", id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("card", id))?;
     cache::save(db, &c)?;
     Ok(c)
 }

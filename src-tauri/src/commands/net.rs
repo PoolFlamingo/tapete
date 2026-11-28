@@ -67,7 +67,7 @@ pub async fn net_identity_import(
     path: String,
 ) -> AppResult<Identity> {
     if state.net.busy() || state.has_game() || state.has_spectator() {
-        return Err(AppError::new(ErrorCode::Busy).with("motivo", "partida"));
+        return Err(AppError::new(ErrorCode::Busy).with("reason", "game_open"));
     }
     let fresh = {
         let copy = crate::file_access::read(&app, &path, Some("identidad.json"))?;
@@ -107,7 +107,7 @@ pub struct NetState {
 }
 
 fn busy() -> AppError {
-    AppError::new(ErrorCode::Busy).with("motivo", "partida")
+    AppError::new(ErrorCode::Busy).with("reason", "game_open")
 }
 
 /// During a game no other one is opened by code.
@@ -189,7 +189,7 @@ pub async fn net_create(
 }
 
 fn no_room() -> AppError {
-    AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala")
+    AppError::new(ErrorCode::NotFound).with("reason", "no_room")
 }
 
 /// Changes what this app is called in the waiting room: the host tells
@@ -309,7 +309,7 @@ fn finish(app: &AppHandle, job_id: u32, r: AppResult<()>) {
 
 /// Joins the game of a code: prepares the deck (if playing) and connects.
 /// It is a job (`mesa://progress`, `mesa://done`); a rejection from the
-/// host arrives as a `Rejected` error with its `motivo`.
+/// host arrives as a `Rejected` error with its `reason`.
 /// What the screen joins a game with.
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -346,7 +346,7 @@ pub fn net_join(
     let code = Code::from_text(&code)?;
     let deck_id = match role {
         RoomRole::Player => Some(
-            deck_id.ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("motivo", "deck"))?,
+            deck_id.ok_or_else(|| AppError::new(ErrorCode::InvalidInput).with("reason", "deck"))?,
         ),
         RoomRole::Spectator => None,
     };
@@ -432,7 +432,7 @@ pub fn net_rejoin(app: AppHandle, state: State<'_, AppState>) -> AppResult<u32> 
         return Err(busy());
     }
     let (code, nickname) = rejoin::to_rejoin(&state.db)?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_vuelta"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_rejoin"))?;
     let (job_id, _) = state.jobs.register();
     spawn_job(app.clone(), job_id, async move {
         let current_state = app.state::<AppState>();
@@ -491,7 +491,7 @@ pub fn net_start(
             }
             _ => None,
         })
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_sala"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_room"))?;
     // The host and, after it, what it chose for each guest (color and
     // team), in the same order as `guests`.
     if config.players.is_empty() || config.players.len() > 1 + guests.len() {
@@ -578,7 +578,7 @@ pub fn net_kick(app: AppHandle, state: State<'_, AppState>, player: u8) -> AppRe
             Some(Room::Host { host_state, .. }) => Some(host_state.clone()),
             _ => None,
         })
-        .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("motivo", "no_anfitrion"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("reason", "not_host"))?;
     let me = state.net.key().public();
     let node = host_state
         .nodes(me)

@@ -22,21 +22,21 @@ describe("errorMessage", () => {
 	});
 
 	it("a table rejection comes out with the text of its reason", () => {
-		const e = { code: "Rejected", params: { motivo: "NotPermitted" } };
+		const e = { code: "Rejected", params: { reason: "NotPermitted" } };
 		expect(errorMessage(e, t)).toBe(
-			'That belongs to another player: you can\'t touch it.|{"motivo":"NotPermitted"}',
+			'That belongs to another player: you can\'t touch it.|{"reason":"NotPermitted"}',
 		);
 		// An unknown reason, with the general text.
-		const other = { code: "Rejected", params: { motivo: "Nuevo" } };
+		const other = { code: "Rejected", params: { reason: "Nuevo" } };
 		expect(errorMessage(other, t)).toBe(
-			'The table doesn\'t allow that right now.|{"motivo":"Nuevo"}',
+			'The table doesn\'t allow that right now.|{"reason":"Nuevo"}',
 		);
 	});
 
 	it("updating with the table open says to finish the game", () => {
-		const e = { code: "Busy", params: { motivo: "partida" } };
+		const e = { code: "Busy", params: { reason: "game_open" } };
 		expect(errorMessage(e, t)).toBe(
-			'A game is open: finish it or leave the table to update.|{"motivo":"partida"}',
+			'A game is open: finish it or leave the table to update.|{"reason":"game_open"}',
 		);
 		expect(errorMessage({ code: "Busy", params: {} }, t)).toBe(
 			"A job is running; wait for it to finish.|{}",

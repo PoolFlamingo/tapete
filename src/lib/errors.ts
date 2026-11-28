@@ -25,52 +25,52 @@ const TEXTS: Record<ErrorCode, string> = {
 };
 
 /**
- * The table's rejections (`mesa::Rejection`, in `params.motivo`), the update that waits for
- * the game (`Busy` with `motivo: partida`) and the Tapete server's errors (`params.code`),
+ * The table's rejections (`mesa::Rejection`, in `params.reason`), the update that waits for
+ * the game (`Busy` with `reason: game_open`) and the Tapete server's errors (`params.code`),
  * with their own text. Whatever is not here comes out with the general text of its code.
  */
 const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 	Busy: {
-		partida: markForTranslation("A game is open: finish it or leave the table to update."),
+		game_open: markForTranslation("A game is open: finish it or leave the table to update."),
 	},
 	InvalidInput: {
-		falta_lista: markForTranslation(
+		missing_list: markForTranslation(
 			"This deck has more cards than are played: choose a game list.",
 		),
-		lista: markForTranslation("The game list isn't valid for this format: review it."),
-		lista_sin_nombre: markForTranslation("Give the list a name."),
-		codigo: markForTranslation("That code isn't valid: copy all of it, it starts with PB1-."),
+		list: markForTranslation("The game list isn't valid for this format: review it."),
+		unnamed_list: markForTranslation("Give the list a name."),
+		code: markForTranslation("That code isn't valid: copy all of it, it starts with PB1-."),
 		// The one for a deck transfer code (`PBD1-…`) pasted where a game's goes.
-		codigo_de_deck: markForTranslation(
+		deck_code: markForTranslation(
 			"That is the code from “Receive a deck” (it starts with PBD1-), not a game code.",
 		),
 		deck: markForTranslation("Choose a deck to play."),
-		identidad: markForTranslation("That file is not a Tapete identity."),
+		identity: markForTranslation("That file is not a Tapete identity."),
 		// Friends and messages (`commands/friends.rs`).
-		amigos_apagado: markForTranslation("First agree to use friends."),
-		mensaje_largo: markForTranslation("The message is too long."),
-		vacio: markForTranslation("Write something before sending it."),
-		sin_rele: markForTranslation(
+		friends_off: markForTranslation("First agree to use friends."),
+		message_too_long: markForTranslation("The message is too long."),
+		empty: markForTranslation("Write something before sending it."),
+		no_relay: markForTranslation(
 			"That game can't be shared remotely yet: wait a few seconds and try again.",
 		),
 	},
 	// Those of `crate::error::{network_error, http_status_error}`: the why of a network failure.
 	Network: {
-		conexion: markForTranslation(
+		connection: markForTranslation(
 			"Couldn't connect to the server. Check your connection and that your firewall or antivirus lets the app go online.",
 		),
-		tiempo: markForTranslation("The server took too long to respond. Try again."),
-		respuesta: markForTranslation("The server sent a response the app doesn't understand."),
-		rechazo: markForTranslation(
+		timeout: markForTranslation("The server took too long to respond. Try again."),
+		response: markForTranslation("The server sent a response the app doesn't understand."),
+		refused: markForTranslation(
 			"The server refused the request (error {estado}). This is usually a VPN, a proxy or a blocked network: try another connection.",
 		),
-		estado: markForTranslation("The server returned an error ({estado}). Try again later."),
-		sin_respuesta: markForTranslation("The host isn't responding."),
-		desconectado: markForTranslation("The connection to the game has been lost."),
+		status: markForTranslation("The server returned an error ({estado}). Try again later."),
+		no_reply: markForTranslation("The host isn't responding."),
+		disconnected: markForTranslation("The connection to the game has been lost."),
 	},
 	NotFound: {
-		sin_sala: markForTranslation("There's no online game open."),
-		sin_vuelta: markForTranslation("There is no longer any game to go back to."),
+		no_room: markForTranslation("There's no online game open."),
+		no_rejoin: markForTranslation("There is no longer any game to go back to."),
 	},
 	Rejected: {
 		NotFound: markForTranslation("That card or player is no longer there."),
@@ -79,34 +79,34 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		OutOfTurn: markForTranslation("Only the active player can do that."),
 		Limit: markForTranslation("That's too much (a number or text exceeds the limit)."),
 		NotAllowed: markForTranslation("That can't be done right now."),
-		codigo: markForTranslation("The code isn't this game's: ask the host for a new one."),
+		code: markForTranslation("The code isn't this game's: ask the host for a new one."),
 		version: markForTranslation(
 			"You have different versions of the app: both of you should update.",
 		),
-		llena: markForTranslation("The game is full."),
-		empezada: markForTranslation("The game has already started: you can join to watch."),
-		sin_deck: markForTranslation("The game started without you: you hadn't chosen a deck."),
-		ritmo: markForTranslation("Too many actions in a row: wait a moment."),
-		espectador: markForTranslation("You're watching: spectators can't play."),
-		sin_partida: markForTranslation("The game hasn't started yet."),
-		expulsado: markForTranslation("The host has removed you from the game."),
-		no_anfitrion: markForTranslation("Only the host can do that."),
-		sin_mayoria: markForTranslation(
+		full: markForTranslation("The game is full."),
+		started: markForTranslation("The game has already started: you can join to watch."),
+		no_deck: markForTranslation("The game started without you: you hadn't chosen a deck."),
+		too_fast: markForTranslation("Too many actions in a row: wait a moment."),
+		spectator: markForTranslation("You're watching: spectators can't play."),
+		no_game: markForTranslation("The game hasn't started yet."),
+		kicked: markForTranslation("The host has removed you from the game."),
+		not_host: markForTranslation("Only the host can do that."),
+		no_majority: markForTranslation(
 			"Without most of the players connected nobody can play: wait for them to come back.",
 		),
-		no_activo: markForTranslation("That host doesn't have most of the players yet."),
-		partida_abierta: markForTranslation("A game is open: leave the table to watch a replay."),
-		sin_registro: markForTranslation("This game wasn't saved in full: it can't be replayed."),
-		sin_terminar: markForTranslation("The game hasn't finished yet."),
-		sala_cambio: markForTranslation(
+		not_active: markForTranslation("That host doesn't have most of the players yet."),
+		game_is_open: markForTranslation("A game is open: leave the table to watch a replay."),
+		no_log: markForTranslation("This game wasn't saved in full: it can't be replayed."),
+		unfinished: markForTranslation("The game hasn't finished yet."),
+		room_changed: markForTranslation(
 			"The room changed while you were choosing: check the players and start again.",
 		),
-		ajeno: markForTranslation("Online, everyone changes only their own deck."),
-		sin_mazos: markForTranslation(
+		not_yours: markForTranslation("Online, everyone changes only their own deck."),
+		no_decks: markForTranslation(
 			"After a host handover the next game of the match can't be opened: everyone's decks are no longer there.",
 		),
-		cambio: markForTranslation("That sideboard swap doesn't fit: check the cards."),
-		repeticion: markForTranslation("You're watching a replay: you can't play."),
+		swap: markForTranslation("That sideboard swap doesn't fit: check the cards."),
+		replay: markForTranslation("You're watching a replay: you can't play."),
 	},
 	Unsupported: {
 		version: markForTranslation(
@@ -114,11 +114,11 @@ const REASONS: Partial<Record<ErrorCode, Record<string, string>>> = {
 		),
 		// Android: its “install unknown apps” setting has been opened (`android::install_apk`).
 		// “Identify by photo”: the live scanner (`recognize::live`).
-		camara: markForTranslation("This device has no camera that can be used here."),
-		permiso_camara: markForTranslation(
+		camera: markForTranslation("This device has no camera that can be used here."),
+		camera_permission: markForTranslation(
 			"Tapete needs permission to use the camera. Grant it in Android settings.",
 		),
-		instalar_permiso: markForTranslation(
+		install_permission: markForTranslation(
 			"Android needs your permission to install the update: its setting has been opened. Allow installing apps from Tapete, come back and tap “Install” again.",
 		),
 	},
@@ -177,9 +177,11 @@ export function errorMessage(
 	t: (es: string, vars?: Record<string, string | number>) => string,
 ): string {
 	if (isAppError(e)) {
-		const key = e.params.motivo ?? e.params.code;
+		const key = e.params.reason ?? e.params.code;
 		const own = key ? REASONS[e.code]?.[key] : undefined;
-		return t(own ?? TEXTS[e.code], e.params);
+		// `{estado}` is the placeholder of the translated sentences for the HTTP status.
+		const status = e.params.status;
+		return t(own ?? TEXTS[e.code], status ? { ...e.params, estado: status } : e.params);
 	}
 	if (e instanceof Error) return e.message;
 	return String(e);

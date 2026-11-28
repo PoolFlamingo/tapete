@@ -261,7 +261,7 @@ pub async fn read_image(state: &AppState, img: image::RgbaImage) -> AppResult<oc
     }
     tauri::async_runtime::spawn_blocking(move || ocr::read_card(&data, &img))
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
 }
 
 /// Proposes the real card for what was read (`ocr_reading`) and the hint (the file
@@ -586,7 +586,7 @@ pub async fn card_link_external(
                 crate::sources::cockatrice::catalog(&state.external, &state.paths.cache).await?;
             let f = c
                 .by_id(&id)
-                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("ficha", &id))?;
+                .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("token", &id))?;
             Ok(crate::sources::cockatrice_meta(f))
         }
     }
@@ -603,7 +603,7 @@ pub async fn card_link(state: State<'_, AppState>, scryfall_id: String) -> AppRe
         .scryfall
         .card(&scryfall_id)
         .await?
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("carta", &scryfall_id))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("card", &scryfall_id))?;
     cache::save(&state.db, &c)?;
     Ok(meta_of(&c, false))
 }

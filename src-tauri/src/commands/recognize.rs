@@ -26,7 +26,7 @@ pub async fn recognize_photo(
     let img =
         tauri::async_runtime::spawn_blocking(move || proxy_core::imaging::decode::decode(&bytes))
             .await
-            .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))??;
+            .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))??;
     recognize::recognize(&state, img).await
 }
 
@@ -40,7 +40,7 @@ pub async fn recognize_live_open(
     channel: Channel<ScannerState>,
 ) -> AppResult<()> {
     if !cfg!(target_os = "android") {
-        return Err(AppError::new(ErrorCode::Unsupported).with("motivo", "camara"));
+        return Err(AppError::new(ErrorCode::Unsupported).with("reason", "camera"));
     }
     let data = state.paths.data.clone();
     if !crate::ocr::models_ready(&data) {
@@ -50,7 +50,7 @@ pub async fn recognize_live_open(
     let a = app.clone();
     let open = tauri::async_runtime::spawn_blocking(move || crate::android::scanner_open(&a))
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?;
     if let Err(e) = open {
         recognize::live::stop();
         return Err(e);
@@ -68,7 +68,7 @@ pub async fn recognize_live_close(app: AppHandle) -> AppResult<()> {
     let a = app.clone();
     let closed = tauri::async_runtime::spawn_blocking(move || crate::android::scanner_close(&a))
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?;
     let _ = crate::android::keep_screen_on(&app, ScreenUse::Scanner, false);
     closed
 }
@@ -78,5 +78,5 @@ pub async fn recognize_live_close(app: AppHandle) -> AppResult<()> {
 pub async fn recognize_live_torch(app: AppHandle, enabled: bool) -> AppResult<bool> {
     tauri::async_runtime::spawn_blocking(move || crate::android::scanner_torch(&app, enabled))
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e.to_string()))?
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e.to_string()))?
 }

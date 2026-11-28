@@ -34,7 +34,7 @@ pub fn get(db: &Db, id: &str) -> AppResult<Option<Collection>> {
         |r| r.get(0),
     ))?;
     json.map(|j| {
-        serde_json::from_str(&j).map_err(|e| AppError::new(ErrorCode::Db).with("detalle", e))
+        serde_json::from_str(&j).map_err(|e| AppError::new(ErrorCode::Db).with("detail", e))
     })
     .transpose()
 }
@@ -44,13 +44,13 @@ pub fn save(db: &Db, col: &Collection) -> AppResult<Collection> {
     let mut col = col.clone();
     col.name = col.name.trim().to_string();
     if col.name.is_empty() {
-        return Err(AppError::new(ErrorCode::InvalidInput).with("motivo", "nombre_vacio"));
+        return Err(AppError::new(ErrorCode::InvalidInput).with("reason", "empty_name"));
     }
     if col.id.is_empty() {
         col.id = uuid::Uuid::new_v4().to_string();
     }
     let json = serde_json::to_string(&col)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let mut c = db.conn()?;
     let tx = c.transaction()?;
     if let Some(e) = &col.emblem {
@@ -61,7 +61,7 @@ pub fn save(db: &Db, col: &Collection) -> AppResult<Collection> {
         )?;
         if !exists {
             return Err(AppError::new(ErrorCode::InvalidInput)
-                .with("motivo", "blob_missing")
+                .with("reason", "blob_missing")
                 .with("blob", &e.blob));
         }
     }
@@ -166,8 +166,8 @@ pub(crate) mod tests {
     fn nameless_or_missing_emblem_is_not_saved() {
         let db = Db::in_memory().unwrap();
         assert_eq!(
-            save(&db, &new_collection("  ")).unwrap_err().params["motivo"],
-            "nombre_vacio"
+            save(&db, &new_collection("  ")).unwrap_err().params["reason"],
+            "empty_name"
         );
         let mut c = new_collection("X");
         c.emblem = Some(proxy_core::model::FaceImage {
@@ -176,6 +176,6 @@ pub(crate) mod tests {
             height: 1,
             origin: ImageOrigin::Upload,
         });
-        assert_eq!(save(&db, &c).unwrap_err().params["motivo"], "blob_missing");
+        assert_eq!(save(&db, &c).unwrap_err().params["reason"], "blob_missing");
     }
 }

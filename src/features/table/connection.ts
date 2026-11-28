@@ -143,7 +143,7 @@ function apply(m: TableMessage) {
 			useScreen.getState().setDragging(null);
 			if (m.reason === "NotPermitted") break; // touching someone else's things does nothing, without a notice
 			toast.error(
-				errorMessage({ code: "Rejected", params: { motivo: m.reason } }, standaloneTranslation),
+				errorMessage({ code: "Rejected", params: { reason: m.reason } }, standaloneTranslation),
 			);
 			break;
 	}

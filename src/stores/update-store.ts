@@ -137,6 +137,6 @@ export const useUpdate = create<UpdateStore>((set, get) => ({
 }));
 
 function waitsForGame(e: unknown): boolean {
-	const x = e as { code?: string; params?: { motivo?: string } } | null;
-	return x?.code === "Busy" && x.params?.motivo === "partida";
+	const x = e as { code?: string; params?: { reason?: string } } | null;
+	return x?.code === "Busy" && x.params?.reason === "game_open";
 }

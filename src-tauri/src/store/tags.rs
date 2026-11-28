@@ -30,7 +30,7 @@ pub struct Tag {
 }
 
 fn invalid(reason: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+    AppError::new(ErrorCode::InvalidInput).with("reason", reason)
 }
 
 /// Clean name (without extra spaces, up to 40 characters) and valid color.
@@ -38,7 +38,7 @@ fn clean(name: &str, color: &str) -> AppResult<(String, String)> {
     let name: String = name.split_whitespace().collect::<Vec<_>>().join(" ");
     let name: String = name.chars().take(40).collect();
     if name.is_empty() {
-        return Err(invalid("tag_vacio"));
+        return Err(invalid("empty_tag"));
     }
     let color = if COLORS.contains(&color) {
         color.to_string()
@@ -107,7 +107,7 @@ pub fn create(db: &Db, name: &str, color: &str) -> AppResult<Tag> {
 pub fn update(db: &Db, id: &str, name: &str, color: &str) -> AppResult<Tag> {
     let (name, color) = clean(name, color)?;
     if find_by_name(db, &name)?.is_some_and(|t| t.id != id) {
-        return Err(invalid("tag_repetido").with("nombre", &name));
+        return Err(invalid("duplicate_tag").with("name", &name));
     }
     let n = db.conn()?.execute(
         "UPDATE tags SET name = ?2, color = ?3 WHERE id = ?1",
@@ -130,7 +130,7 @@ pub fn update(db: &Db, id: &str, name: &str, color: &str) -> AppResult<Tag> {
 /// Sets or removes the icon (an Iconify id).
 pub fn set_icon(db: &Db, id: &str, icon: Option<&str>) -> AppResult<()> {
     if icon.is_some_and(|i| !crate::icons::valid_id(i)) {
-        return Err(invalid("icono"));
+        return Err(invalid("icon"));
     }
     let n = db
         .conn()?
@@ -232,8 +232,8 @@ pub fn set_language(db: &Db, decks: &[String], lang: Option<&str>) -> AppResult<
     if let Some(l) = lang {
         if !LANGUAGES.contains(&l) {
             return Err(AppError::new(ErrorCode::InvalidInput)
-                .with("motivo", "idioma")
-                .with("idioma", l));
+                .with("reason", "language")
+                .with("language", l));
         }
     }
     let mut c = db.conn()?;
@@ -308,7 +308,7 @@ mod tests {
         let a = create(&db, "Español", "red").unwrap();
         create(&db, "Inglés", "blue").unwrap();
         let e = update(&db, &a.id, "inglés", "red").unwrap_err();
-        assert_eq!(e.params["motivo"], "tag_repetido");
+        assert_eq!(e.params["reason"], "duplicate_tag");
         // The same name with different case, on the same tag, yes.
         let a2 = update(&db, &a.id, "ESPAÑOL", "green").unwrap();
         assert_eq!((a2.name.as_str(), a2.color.as_str()), ("ESPAÑOL", "green"));

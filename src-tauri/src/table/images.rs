@@ -215,7 +215,7 @@ pub fn serve(state: &AppState, img: &TableImage, width: u32) -> AppResult<Vec<u8
     };
     if width >= TABLE_WIDTH {
         return std::fs::read(&origin)
-            .map_err(|_| AppError::new(ErrorCode::NotFound).with("imagen", name));
+            .map_err(|_| AppError::new(ErrorCode::NotFound).with("image", name));
     }
     let shrunk = state
         .renders_dir()
@@ -225,7 +225,7 @@ pub fn serve(state: &AppState, img: &TableImage, width: u32) -> AppResult<Vec<u8
         return Ok(b);
     }
     let bytes = std::fs::read(&origin)
-        .map_err(|_| AppError::new(ErrorCode::NotFound).with("imagen", name))?;
+        .map_err(|_| AppError::new(ErrorCode::NotFound).with("image", name))?;
     let img = proxy_core::imaging::decode::decode(&bytes)?;
     let height =
         ((u64::from(img.height()) * u64::from(width)) / u64::from(img.width().max(1))) as u32;

@@ -56,7 +56,7 @@ pub fn remember(db: &Db, u: &JoinInfo) -> AppResult<()> {
         when_ms: now_ms(),
     };
     let j = serde_json::to_string(&g)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     settings::set(db, KEY, &j)
 }
 

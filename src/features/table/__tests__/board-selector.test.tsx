@@ -79,7 +79,7 @@ describe("the player list of «One board only»", () => {
 			watching: null,
 			cards: {},
 			players: { 1: player(1, "Ana"), 2: player(2, "Bea") },
-			general: { arrows: [], teams: [], turn: { activo: 1 } },
+			general: { arrows: [], teams: [], turn: { active: 1 } },
 		} as never);
 		stage = document.createElement("div");
 		document.body.append(stage);
@@ -144,7 +144,7 @@ describe("the player list of «One board only»", () => {
 					},
 				],
 				teams: [],
-				turn: { activo: 1 },
+				turn: { active: 1 },
 			},
 		} as never);
 		paint();

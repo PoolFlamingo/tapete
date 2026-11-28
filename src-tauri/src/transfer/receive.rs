@@ -345,9 +345,9 @@ pub fn respond<E: TransferEnv>(e: &E, decisions: Vec<Decision>) -> AppResult<()>
     let tx = lock(&e.app_state().transfer.receiver)
         .as_mut()
         .and_then(|r| r.decisions.take())
-        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("motivo", "sin_oferta"))?;
+        .ok_or_else(|| AppError::new(ErrorCode::NotFound).with("reason", "no_offer"))?;
     tx.send(decisions)
-        .map_err(|_| AppError::new(ErrorCode::NotFound).with("motivo", "sin_oferta"))
+        .map_err(|_| AppError::new(ErrorCode::NotFound).with("reason", "no_offer"))
 }
 
 // ── An exchange ─────────────────────────────────────────────────────────
@@ -370,25 +370,25 @@ impl From<crate::net::protocol::FrameError> for Exit {
             crate::net::protocol::FrameError::Io(io)
                 if io.kind() == std::io::ErrorKind::TimedOut =>
             {
-                Exit::Error(crate::error::non_http_network_error("tiempo", None))
+                Exit::Error(crate::error::non_http_network_error("timeout", None))
             }
             crate::net::protocol::FrameError::Io(io)
                 if io.kind() == std::io::ErrorKind::StorageFull =>
             {
-                bad("sin_espacio")
+                bad("no_space")
             }
             crate::net::protocol::FrameError::Io(_) => Exit::Cancelled,
             other => Exit::Error(
                 AppError::new(ErrorCode::InvalidInput)
-                    .with("motivo", "protocolo")
-                    .with("detalle", other),
+                    .with("reason", "protocol")
+                    .with("detail", other),
             ),
         }
     }
 }
 
 fn bad(reason: &str) -> Exit {
-    Exit::Error(AppError::new(ErrorCode::InvalidInput).with("motivo", reason))
+    Exit::Error(AppError::new(ErrorCode::InvalidInput).with("reason", reason))
 }
 
 /// Reserves the mode for this exchange. `None`: nobody is expected or there
@@ -410,7 +410,7 @@ fn reserve<E: TransferEnv>(e: &E, conn: &Connection) -> Option<u64> {
 
 pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
     let Some(gen) = reserve(&e, &conn) else {
-        conn.close(CLOSE_UNEXPECTED.into(), b"ocupado");
+        conn.close(CLOSE_UNEXPECTED.into(), b"busy");
         return;
     };
     e.keep_screen_on(true);
@@ -435,10 +435,10 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
             });
             // Give them time to read the rejection before closing.
             tokio::time::sleep(Duration::from_millis(200)).await;
-            conn.close(CLOSE_UNEXPECTED.into(), b"rechazado");
+            conn.close(CLOSE_UNEXPECTED.into(), b"declined");
         }
         Exit::Finished => {
-            conn.close(CLOSE_DONE.into(), b"fin");
+            conn.close(CLOSE_DONE.into(), b"done");
             mutate(&e, gen, |r| {
                 if !is_final(r.state.phase) {
                     r.state.phase = ReceiverPhase::Finished;
@@ -463,7 +463,7 @@ pub(crate) async fn session<E: TransferEnv>(e: E, conn: Connection) {
         Exit::Error(err) => {
             tracing::warn!(codigo = ?err.code, params = ?err.params, "transfer: cutting what was being received");
             // The sender learns that it does not fit: it is not that anyone cancelled.
-            let closing = if err.params.get("motivo").is_some_and(|m| m == "sin_espacio") {
+            let closing = if err.params.get("reason").is_some_and(|m| m == "no_space") {
                 CLOSE_NO_SPACE
             } else {
                 CLOSE_CANCELLED
@@ -538,15 +538,15 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
             let reason = {
                 let mut g = lock(&e.app_state().transfer.receiver);
                 match g.as_mut().filter(|r| r.gen == gen) {
-                    None => Some("caducado"),
-                    Some(r) if now_ms() >= r.state.expires => Some("caducado"),
+                    None => Some("expired"),
+                    Some(r) if now_ms() >= r.state.expires => Some("expired"),
                     Some(r) => match r.secret.as_deref() {
                         Some(good) if same_secret(good, &s) => {
                             // A single use.
                             r.secret = None;
                             None
                         }
-                        _ => Some("codigo"),
+                        _ => Some("code"),
                     },
                 }
             };
@@ -565,7 +565,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
                 .zip(pass.as_deref())
                 .is_some_and(|(good, given)| same_secret(good, given));
             if !admitted {
-                let _ = reject(&mut tx, "no_admite").await;
+                let _ = reject(&mut tx, "not_admitted").await;
                 return Exit::Rejection;
             }
             let (question, reply) = oneshot::channel::<bool>();
@@ -580,7 +580,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
                 _ = conn.closed() => return Exit::Cancelled,
             };
             if !accepts {
-                let _ = reject(&mut tx, "rechazado").await;
+                let _ = reject(&mut tx, "declined").await;
                 return Exit::Rejection;
             }
         }
@@ -607,9 +607,9 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     // The offer.
     let offered_decks = match timeout(OFFER_TIMEOUT, read::<_, ToReceiver>(&mut rx)).await {
         Ok(Ok(ToReceiver::Offer { decks })) => decks,
-        Ok(Ok(_)) => return bad("oferta"),
+        Ok(Ok(_)) => return bad("offer"),
         Ok(Err(err)) => return err.into(),
-        Err(_) => return bad("tiempo"),
+        Err(_) => return bad("timeout"),
     };
     if let Err(m) = validate_offer(&offered_decks) {
         return bad(m);
@@ -654,7 +654,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
         })
         .fold(0, u64::saturating_add);
     if !fits_when_receiving(e.app_state(), ticket) {
-        return bad("sin_espacio");
+        return bad("no_space");
     }
     let choices: Vec<Choice> = plan.iter().map(|p| p.choice).collect();
     if let Err(err) = write(&mut tx, &ToSender::Reply { decisions: choices }).await {
@@ -715,7 +715,7 @@ async fn inner<E: TransferEnv>(e: &E, gen: u64, conn: &Connection) -> Exit {
     // The end: the sender says `Finished` and says goodbye.
     match timeout(END_TIMEOUT, read::<_, ToReceiver>(&mut rx)).await {
         Ok(Ok(ToReceiver::Finished)) | Ok(Err(_)) | Err(_) => {}
-        Ok(Ok(_)) => return bad("fin"),
+        Ok(Ok(_)) => return bad("done"),
     }
     let _ = write(&mut tx, &ToSender::Goodbye).await;
     let _ = tx.finish();
@@ -738,14 +738,14 @@ pub(crate) fn plan_for(
     decisions: &[Decision],
 ) -> Result<Vec<ImportPlan>, &'static str> {
     if decisions.len() != offer.len() {
-        return Err("decisiones");
+        return Err("decisions");
     }
     let mut plan: Vec<Option<ImportPlan>> = vec![None; offer.len()];
     for d in decisions {
         let i = d.index as usize;
-        let deck = offer.get(i).ok_or("decisiones")?;
+        let deck = offer.get(i).ok_or("decisions")?;
         if plan[i].is_some() {
-            return Err("decisiones");
+            return Err("decisions");
         }
         // "Originals only" of a deck without proxies is the same as the deck.
         let choice = match d.choice {
@@ -756,7 +756,7 @@ pub(crate) fn plan_for(
             _ if choice == Choice::No => ImportTarget::NewDeck,
             (Some(c), Some(Resolution::Replace)) => ImportTarget::Replace(c.deck_id.clone()),
             (Some(_), Some(Resolution::KeepBoth)) => ImportTarget::KeepBoth,
-            (Some(_), None) => return Err("falta_resolucion"),
+            (Some(_), None) => return Err("missing_resolution"),
             (None, _) => ImportTarget::NewDeck,
         };
         plan[i] = Some(ImportPlan {
@@ -766,7 +766,7 @@ pub(crate) fn plan_for(
     }
     plan.into_iter()
         .collect::<Option<Vec<_>>>()
-        .ok_or("decisiones")
+        .ok_or("decisions")
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -783,7 +783,7 @@ async fn receive_one<E: TransferEnv>(
     let frame = match timeout(PACKAGE_TIMEOUT, read::<_, ToReceiver>(rx)).await {
         Ok(Ok(t)) => t,
         Ok(Err(err)) => return Err(err.into()),
-        Err(_) => return Err(bad("tiempo")),
+        Err(_) => return Err(bad("timeout")),
     };
     let ToReceiver::Package {
         index: i,
@@ -791,19 +791,19 @@ async fn receive_one<E: TransferEnv>(
         fingerprint,
     } = frame
     else {
-        return Err(bad("paquete"));
+        return Err(bad("package"));
     };
     if i != index
         || size == 0
         || fingerprint.len() != 64
         || !fingerprint.chars().all(|c| c.is_ascii_hexdigit())
     {
-        return Err(bad("paquete"));
+        return Err(bad("package"));
     }
     // No fixed limit: the disk rules. What is really going to arrive is
     // looked at, which may not be what the offer said.
     if !fits_when_receiving(e.app_state(), size) {
-        return Err(bad("sin_espacio"));
+        return Err(bad("no_space"));
     }
     let temporary = TempFolder::create(e.app_state()).map_err(|er| Exit::Error(er.into()))?;
     let path = temporary.0.join("deck.pbdeck");
@@ -840,11 +840,11 @@ async fn receive_one<E: TransferEnv>(
             &ToSender::Done {
                 index,
                 ok: false,
-                reason: Some("huella".into()),
+                reason: Some("fingerprint".into()),
             },
         )
         .await;
-        return Err(bad("huella"));
+        return Err(bad("fingerprint"));
     }
 
     // Import it. If something fails, the deck does not exist and the rest goes on.
@@ -885,7 +885,7 @@ async fn receive_one<E: TransferEnv>(
                 &ToSender::Done {
                     index,
                     ok: false,
-                    reason: Some("importar".into()),
+                    reason: Some("import".into()),
                 },
             )
             .await;
@@ -1020,7 +1020,7 @@ mod tests {
         // One that exists and is accepted, without saying what to do, is not valid.
         assert_eq!(
             plan_for(&offers[1..2], &[decision(0, Choice::WithProxies, None)]).unwrap_err(),
-            "falta_resolucion"
+            "missing_resolution"
         );
     }
 

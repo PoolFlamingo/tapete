@@ -43,11 +43,11 @@ pub struct DeckSummary {
 }
 
 fn json<T: Serialize>(v: &T) -> AppResult<String> {
-    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))
+    serde_json::to_string(v).map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))
 }
 
 fn from_json<T: serde::de::DeserializeOwned>(s: &str) -> AppResult<T> {
-    serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Db).with("detalle", e))
+    serde_json::from_str(s).map_err(|e| AppError::new(ErrorCode::Db).with("detail", e))
 }
 
 fn back_blob(b: &BackSpec) -> Option<&str> {
@@ -165,7 +165,7 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
             let ok: bool = exists.query_row([h], |r| r.get(0))?;
             if !ok {
                 return Err(AppError::new(ErrorCode::InvalidInput)
-                    .with("motivo", "blob_missing")
+                    .with("reason", "blob_missing")
                     .with("blob", h));
             }
         }
@@ -216,7 +216,7 @@ fn save_in(tx: &rusqlite::Transaction<'_>, deck: &Deck, now: i64) -> AppResult<(
                     if f.code == rusqlite::ErrorCode::ConstraintViolation =>
                 {
                     AppError::new(ErrorCode::InvalidInput)
-                        .with("motivo", "duplicate_card_id")
+                        .with("reason", "duplicate_card_id")
                         .with("card", &card.id)
                 }
                 other => other.into(),
@@ -570,7 +570,7 @@ mod tests {
         deck.cards.push(sample_card(0, &fake));
         let e = save(&db, &deck).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidInput);
-        assert_eq!(e.params["motivo"], "blob_missing");
+        assert_eq!(e.params["reason"], "blob_missing");
         assert!(open(&db, &deck.id).unwrap().cards.is_empty());
     }
 
@@ -662,7 +662,7 @@ mod tests {
         let mut deck = create(&db, "x", None).unwrap();
         deck.cards = vec![sample_card(0, &img), sample_card(0, &img)];
         let e = save(&db, &deck).unwrap_err();
-        assert_eq!(e.params["motivo"], "duplicate_card_id");
+        assert_eq!(e.params["reason"], "duplicate_card_id");
     }
 
     fn with_design(card: &mut DeckCard, art: &FaceImage) {
@@ -785,7 +785,7 @@ mod tests {
         };
         with_design(&mut deck.cards[0], &fake);
         let e = save(&db, &deck).unwrap_err();
-        assert_eq!(e.params["motivo"], "blob_missing");
+        assert_eq!(e.params["reason"], "blob_missing");
     }
 
     #[test]

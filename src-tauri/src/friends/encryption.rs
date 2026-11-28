@@ -112,29 +112,29 @@ pub struct Letter {
 }
 
 fn invalid(reason: &str) -> AppError {
-    AppError::new(ErrorCode::InvalidInput).with("motivo", reason)
+    AppError::new(ErrorCode::InvalidInput).with("reason", reason)
 }
 
 /// Encrypts a letter for a friend.
 pub fn close(me: &SecretKey, to: &Pub, card: &Letter) -> AppResult<Vec<u8>> {
     if let Content::Text { text } = &card.content {
         if text.chars().count() > MAX_TEXT_LENGTH {
-            return Err(invalid("mensaje_largo"));
+            return Err(invalid("message_too_long"));
         }
     }
     let plain = serde_json::to_vec(card).map_err(|e| invalid(&e.to_string()))?;
     let mut nonce = [0u8; 24];
     getrandom::fill(&mut nonce)
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let boxed = SalsaBox::new(to, &secret(me))
         .encrypt(Nonce::from_slice(&nonce), plain.as_slice())
-        .map_err(|_| AppError::new(ErrorCode::Internal).with("detalle", "cifrar"))?;
+        .map_err(|_| AppError::new(ErrorCode::Internal).with("detail", "cifrar"))?;
     let mut out = Vec::with_capacity(1 + 24 + boxed.len());
     out.push(VERSION);
     out.extend_from_slice(&nonce);
     out.extend_from_slice(&boxed);
     if out.len() > MAX_CIPHERTEXT {
-        return Err(invalid("mensaje_largo"));
+        return Err(invalid("message_too_long"));
     }
     Ok(out)
 }

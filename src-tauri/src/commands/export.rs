@@ -36,7 +36,7 @@ impl From<PdfError> for AppError {
     fn from(e: PdfError) -> Self {
         match e {
             PdfError::Cancelled => AppError::new(ErrorCode::Cancelled),
-            other => AppError::new(ErrorCode::Pdf).with("detalle", other),
+            other => AppError::new(ErrorCode::Pdf).with("detail", other),
         }
     }
 }
@@ -213,7 +213,7 @@ pub fn run_export(
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
         .build()
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     let list: Vec<(&String, &RenderSpec)> = order.specs.iter().collect();
     type PreparedImage = (String, Rendered, Vec<(DesignLang, Placement)>);
     let prepared: Vec<AppResult<PreparedImage>> = pool.install(|| {
@@ -225,7 +225,7 @@ pub fn run_export(
                 let r = match &spec.design {
                     Some(d) => {
                         let e = order.designs.get(&d.fingerprint).ok_or_else(|| {
-                            AppError::new(ErrorCode::Internal).with("detalle", "diseño perdido")
+                            AppError::new(ErrorCode::Internal).with("detail", "diseño perdido")
                         })?;
                         render_design_for_pdf(state, e, d, spec)?
                     }
@@ -268,7 +268,7 @@ pub fn run_export(
         } else {
             Image::from_png(data, true)
         }
-        .map_err(|e| AppError::new(ErrorCode::Pdf).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Pdf).with("detail", e))?;
         images.insert(k, img);
     }
 
@@ -378,7 +378,7 @@ fn export_into(
         zip
     } else {
         PathBuf::from(r.paths.first().ok_or_else(|| {
-            AppError::new(ErrorCode::Internal).with("detalle", "exportación sin ficheros")
+            AppError::new(ErrorCode::Internal).with("detail", "exportación sin ficheros")
         })?)
     };
     crate::file_access::copy_to(app, destination, &to_copy)?;
@@ -448,7 +448,7 @@ pub fn export_pdf(
                 &app, &app_state, &deck, &path, as_zip, lang_app, &cancelled, &progress,
             )
         }))
-        .unwrap_or_else(|_| Err(AppError::new(ErrorCode::Internal).with("detalle", "pánico")));
+        .unwrap_or_else(|_| Err(AppError::new(ErrorCode::Internal).with("detail", "pánico")));
         app_state.jobs.unregister(job_id);
         let (result, error) = match r {
             Ok(x) => (Some(x), None),
@@ -601,13 +601,13 @@ pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
             crate::android::share(&app, &file_path, kind)
         })
         .await
-        .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?;
     }
     use tauri_plugin_opener::OpenerExt;
     let p = exported_file(&path)?;
     app.opener()
         .open_path(p.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
 }
 
 /// Shows an exported file in its folder (does not exist on Android).
@@ -615,12 +615,12 @@ pub async fn export_open(app: AppHandle, path: String) -> AppResult<()> {
 pub fn export_reveal(app: AppHandle, path: String) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
     if crate::file_access::is_uri(&path) {
-        return Err(AppError::new(ErrorCode::Unsupported).with("detalle", "content"));
+        return Err(AppError::new(ErrorCode::Unsupported).with("detail", "content"));
     }
     let p = exported_file(&path)?;
     app.opener()
         .reveal_item_in_dir(p)
-        .map_err(|e| AppError::new(ErrorCode::Io).with("detalle", e))
+        .map_err(|e| AppError::new(ErrorCode::Io).with("detail", e))
 }
 
 #[tauri::command]

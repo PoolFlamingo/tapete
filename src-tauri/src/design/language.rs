@@ -85,7 +85,7 @@ pub async fn complete_deck(
                     preview::apply(&app2.state::<AppState>(), &card, &n, lang)
                 })
                 .await
-                .map_err(|e| AppError::new(ErrorCode::Internal).with("detalle", e))?
+                .map_err(|e| AppError::new(ErrorCode::Internal).with("detail", e))?
                 .map(Some)
             }
             Err(e) => Err(e),

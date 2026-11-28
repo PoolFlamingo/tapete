@@ -91,12 +91,12 @@ impl Session {
 
     /// Goes to point `pos` (events applied) watching the game as `as_player`.
     pub fn replay_seek(&mut self, pos: u32, as_player: Option<PlayerId>) -> AppResult<ReplayView> {
-        let outside = || AppError::new(ErrorCode::Rejected).with("motivo", "no_es_repeticion");
+        let outside = || AppError::new(ErrorCode::Rejected).with("reason", "not_a_replay");
         let r = self.replay.as_ref().ok_or_else(outside)?;
         let pos = pos.min(r.seqs.len() as u32);
         if let Some(c) = as_player {
             if self.log.game().player(c).is_none() {
-                return Err(AppError::new(ErrorCode::Rejected).with("motivo", "no_existe"));
+                return Err(AppError::new(ErrorCode::Rejected).with("reason", "missing"));
             }
         }
         // A message said in the middle of something that was undone: the table, that of the
@@ -112,7 +112,7 @@ impl Session {
         let point = self
             .log
             .within(seq.max(self.log.initial.seq))
-            .map_err(|e| AppError::new(ErrorCode::Rejected).with("motivo", e.to_string()))?;
+            .map_err(|e| AppError::new(ErrorCode::Rejected).with("reason", e.to_string()))?;
         if let Some(r) = self.replay.as_mut() {
             r.point = point;
             r.pos = pos;
@@ -147,7 +147,7 @@ impl Session {
         let r = self
             .replay
             .as_ref()
-            .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("motivo", "no_es_repeticion"))?;
+            .ok_or_else(|| AppError::new(ErrorCode::Rejected).with("reason", "not_a_replay"))?;
         let in_effect = self.log.in_effect();
         Ok(ReplayView {
             total: r.seqs.len() as u32,
@@ -173,7 +173,7 @@ fn index(s: &Session) -> AppResult<(Vec<u64>, Vec<Milestone>)> {
     let mut next = 0usize;
     for ev in &s.log.events {
         apply(&mut p, ev).map_err(|e| {
-            AppError::new(ErrorCode::Internal).with("detalle", format!("repetición: {e}"))
+            AppError::new(ErrorCode::Internal).with("detail", format!("repetición: {e}"))
         })?;
         if next < seqs.len() && seqs[next] == ev.seq {
             next += 1;
@@ -243,7 +243,7 @@ mod tests {
         assert!(v.milestones.len() >= 6, "{:?}", v.milestones);
         assert!(v.milestones.windows(2).all(|w| w[0].pos < w[1].pos));
         let e = s.action(Action::Draw { n: 1 }, None).unwrap_err();
-        assert_eq!(e.params["motivo"], "repeticion");
+        assert_eq!(e.params["reason"], "replay");
         assert!(!s.savable());
         // Leaving leaves the game as it ended.
         s.replay_seek(0, None).unwrap();

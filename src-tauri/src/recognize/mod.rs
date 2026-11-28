@@ -118,7 +118,7 @@ fn thumbnail(card: &RgbaImage) -> String {
 }
 
 fn internal_error(e: impl std::fmt::Display) -> AppError {
-    AppError::new(ErrorCode::Internal).with("detalle", e.to_string())
+    AppError::new(ErrorCode::Internal).with("detail", e.to_string())
 }
 
 /// Did this reading give anything?
